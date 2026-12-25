@@ -8,7 +8,7 @@
 
 ## Compositor composition root
 
-`Aurea-Platform/aurea-compositor/src/compositor.rs` owns the `AureaCompositor` state aggregate, construction and Smithay protocol trait wiring. New session behavior belongs in the narrowest module under `src/compositor/`.
+`Aurea-Platform/aurea-compositor/src/compositor.rs` owns the `AureaCompositor` state aggregate, construction and legacy compositor backend protocol trait wiring. New session behavior belongs in the narrowest module under `src/compositor/`.
 
 | Module | Owns | Must not own |
 |---|---|---|
@@ -79,7 +79,7 @@
 3. Use narrow `pub(super)` visibility for cross-module helpers and `pub(crate)` only for crate-internal contracts.
 4. Keep DRM/KMS, GBM, EGL/GLES, libinput, Udev and libseat integration in their dedicated AureaOS platform services and adapters.
 5. Keep shared technology-neutral contracts in `Aurea-APIs/aurea-desktop-api`.
-6. Keep window policy separate from Smithay protocol plumbing and rendering.
+6. Keep window policy separate from legacy compositor backend protocol plumbing and rendering.
 7. Preserve behavior and public method signatures during structural moves.
 8. Do not run builds or tests during the current structural pass; run one grouped verification after the refactor is complete and requested.
 
@@ -96,13 +96,13 @@ each operation to a focused module.
 | `server/rendering/timeouts.rs` | Detect expired page flips, disable affected outputs, withdraw them from Wayland/output inventory and reconcile the remaining display inventory. |
 | `server/rendering/dispatch.rs` | Select pending output frames, resolve their transitional device/renderer and invoke the shared render-scene contract. |
 | `server/rendering/failures.rs` | Abort staged KMS modes and complete the pending display-configuration request on rendering preparation failure. |
-| `server/rendering/smithay_gles_backend.rs` | Transitional adapter from the render-backend contract to Smithay GLES presenter methods. It is an adapter only, not a second renderer owner. |
+| `server/rendering/legacy compositor backend_gles_backend.rs` | Transitional adapter from the render-backend contract to legacy compositor backend GLES presenter methods. It is an adapter only, not a second renderer owner. |
 
 The decomposition preserves the current runtime behavior and makes the
-remaining Smithay boundary explicit. It does **not** make the render path
-native: frame selection still resolves a Smithay `DrmNode`, the GLES renderer
-is still Smithay-owned, and presentation still goes through
-`SmithayDrmOutput`. Future native rendering work must replace these concrete
+remaining legacy compositor backend boundary explicit. It does **not** make the render path
+native: frame selection still resolves a legacy compositor backend `DrmNode`, the GLES renderer
+is still legacy compositor backend-owned, and presentation still goes through
+`legacy compositor backendDrmOutput`. Future native rendering work must replace these concrete
 adapters with AureaOS-owned services without turning this coordinator into a
 general-purpose compositor framework.
 
@@ -119,20 +119,20 @@ operations without creating a second device manager.
 | `drm/device/error.rs` | Device acquisition, lifecycle and closure error vocabulary. |
 | `drm/device/lifecycle.rs` | Primary-device acquisition, libseat open/close ordering and active-state query. |
 | `drm/device/native.rs` | Descriptor cloning, `LinuxDrmDevice` construction and Aurea KMS resource leases. |
-| `drm/device/legacy.rs` | The only device-owner module allowed to construct Smithay's DRM adapter, derive a transitional `DrmNode`, or create a legacy `DrmSurface`. |
+| `drm/device/legacy.rs` | The only device-owner module allowed to construct legacy compositor backend's DRM adapter, derive a transitional `DrmNode`, or create a legacy `DrmSurface`. |
 
-The device facade no longer names or exposes Smithay device types. The
+The device facade no longer names or exposes legacy compositor backend device types. The
 transitional adapter is isolated in `LegacyDrmAdapter`; native identity,
 session registration, descriptor access and resource lifecycle remain
-AureaOS-owned. This is an isolation step, not complete Smithay removal:
+AureaOS-owned. This is an isolation step, not complete legacy compositor backend removal:
 `LegacyDrmAdapter` is still opened during device acquisition because the live
-output path still consumes Smithay `DrmSurface` objects. The next migration
+output path still consumes legacy compositor backend `DrmSurface` objects. The next migration
 must connect the native output owner to real modeset, framebuffer and
 presentation lifetimes before that adapter can be deleted.
 
 ## DRM presenter lifecycle (transitional implementation)
 
-`Aurea-Platform/aurea-compositor/src/drm/output_registry/mod.rs` owns the one authoritative `SmithayOutputRegistry`, including presenter instances and the staged modeset transaction state. Its focused implementation modules are:
+`Aurea-Platform/aurea-compositor/src/drm/output_registry/mod.rs` owns the one authoritative `legacy compositor backendOutputRegistry`, including presenter instances and the staged modeset transaction state. Its focused implementation modules are:
 
 | Module | Responsibility |
 |---|---|
@@ -152,7 +152,7 @@ Do not duplicate the presenter map or staged-transaction flags in another manage
 |---|---|
 | `render/surface_composition.rs` | Stable facade for surface composition. | Implementation details. |
 | `render/surface_composition/hit_testing.rs` | Wayland surface-tree hit testing. | Render-element generation. |
-| `render/surface_composition/elements.rs` | Smithay render-element generation. | Surface identity policy. |
+| `render/surface_composition/elements.rs` | legacy compositor backend render-element generation. | Surface identity policy. |
 | `render/surface_composition/previews.rs` | Window and Dock preview snapshots. | Scene ownership. |
 | `render/surface_composition/snapshots.rs` | SHM/DMA-BUF snapshots and authoritative cross-buffer stacking order. | Output presentation.
 | `render/surface_tree.rs` | Surface-tree traversal and per-surface snapshot collection. |
@@ -182,7 +182,7 @@ The presenter owns the per-output CPU snapshot map; the GLES cache owns uploaded
 
 ## Renderer-local desktop artwork cache
 
-`Aurea-Platform/aurea-compositor/src/gles/desktop_artwork.rs` is the composition root for the bounded artwork texture cache owned by one Smithay GLES renderer/EGL context. It owns the cache map and the uploaded texture record; it does not decide which asset a desktop item represents or access the filesystem.
+`Aurea-Platform/aurea-compositor/src/gles/desktop_artwork.rs` is the composition root for the bounded artwork texture cache owned by one legacy compositor backend GLES renderer/EGL context. It owns the cache map and the uploaded texture record; it does not decide which asset a desktop item represents or access the filesystem.
 
 | Module | Responsibility |
 |---|---|
@@ -190,11 +190,11 @@ The presenter owns the per-output CPU snapshot map; the GLES cache owns uploaded
 | `gles/desktop_artwork/render.rs` | Converts an existing texture into an output-local logical render element with validated geometry and opacity. |
 | `gles/desktop_artwork/lifecycle.rs` | Retains dynamic asset revisions and explicitly clears/releases renderer-owned textures. |
 
-The CPU snapshot map remains owned by each `SmithayDrmOutput`; the GLES cache remains owned by that output's renderer context. The asset descriptor/loader layer, CPU snapshot ownership and GPU texture lifetime are separate boundaries. Cache capacity is explicit: no implicit eviction may invalidate in-flight presentation resources.
+The CPU snapshot map remains owned by each `legacy compositor backendDrmOutput`; the GLES cache remains owned by that output's renderer context. The asset descriptor/loader layer, CPU snapshot ownership and GPU texture lifetime are separate boundaries. Cache capacity is explicit: no implicit eviction may invalidate in-flight presentation resources.
 
-## Smithay output artwork composition
+## legacy compositor backend output artwork composition
 
-`Aurea-Platform/aurea-compositor/src/drm/smithay_output/artwork.rs` is now a narrow composition root. It declares the artwork presenters and the shared raster snapshot helpers; output-facing operations remain methods on the existing `SmithayDrmOutput` owner.
+`Aurea-Platform/aurea-compositor/src/drm/legacy compositor backend_output/artwork.rs` is now a narrow composition root. It declares the artwork presenters and the shared raster snapshot helpers; output-facing operations remain methods on the existing `legacy compositor backendDrmOutput` owner.
 
 | Module | Responsibility |
 |---|---|
@@ -224,7 +224,7 @@ owns one operation group:
 
 The split preserves the existing runtime flow; it does not claim that the
 underlying presenter is native yet. Event completion and surface presentation
-still cross the transitional Smithay output boundary. The separate inventory
+still cross the transitional legacy compositor backend output boundary. The separate inventory
 manager remains the owner of discovered paths and queued Udev changes.
 
 ## DRM surface ownership decomposition
@@ -239,7 +239,7 @@ The DRM surface module is now a directory with separate responsibilities:
 - `surfaces/initialize.rs`: orchestration of topology selection and transitional surface construction.
 - `surfaces/mod.rs`: narrow public and crate-internal exports.
 
-The surface model still contains Smithay `DrmSurface` and the handoff
+The surface model still contains legacy compositor backend `DrmSurface` and the handoff
 adapter still calls the transitional `DrmDevice::recreate_surface`. Connector,
 encoder and CRTC selection now live in `surfaces/topology.rs`, which uses the
 AureaOS KMS selection policy and returns plain physical assignments without
@@ -249,7 +249,7 @@ kernel-defined names. Property IDs are retained only as a per-open-device
 capability snapshot; incomplete atomic support is reported and does not
 authorize a native commit. `surfaces/initialize.rs` coordinates those
 observations with the remaining legacy surface-construction boundary. Native
-surface lifetime and scanout have not yet replaced Smithay.
+surface lifetime and scanout have not yet replaced legacy compositor backend.
 
 ## Udev device service decomposition
 
@@ -266,7 +266,7 @@ The device entry point is a directory module, not a monolithic
 The directory's `mod.rs` exports only the operations needed by the Udev
 coordinator and server startup. These files retain the existing transitional
 presenter calls; the decomposition is a responsibility boundary, not a claim
-that Smithay has been removed.
+that legacy compositor backend has been removed.
 
 ## Udev device inventory manager
 
@@ -287,8 +287,8 @@ and device removal use that owner rather than editing collections directly.
 
 This is an inventory/lifecycle boundary, not a replacement for the Udev
 provider or the DRM presentation backend. The current manager still uses
-Smithay's `DrmNode` as a transitional key because the presenter and output
-lifecycle remain Smithay-backed. The next identity-boundary step is to move
+legacy compositor backend's `DrmNode` as a transitional key because the presenter and output
+lifecycle remain legacy compositor backend-backed. The next identity-boundary step is to move
 that key to AureaOS `DrmDeviceIdentity` while keeping any legacy conversion
 strictly at the remaining presenter edge.
 
@@ -306,52 +306,52 @@ The GPU manager does not open DRM devices, create EGL contexts or own output pre
 
 ## DRM device and session ownership
 
-`Aurea-Platform/aurea-compositor/src/drm/device.rs` still owns the transitional Smithay DRM handle. DRM readiness and event decoding now use `aurea-kms` native Calloop sources over duplicated Aurea Session descriptors; Smithay's transferable DRM notifier is no longer retained or registered. The compatibility `DrmNode` key is derived from the `DrmDeviceIdentity` captured by AureaOS at acquisition, not queried from Smithay's device object. The wrapper no longer exposes Smithay's DRM file descriptor; native consumers must obtain a descriptor through Aurea Session and `LinuxDrmDevice`. The adapter still closes the authoritative registration through the owning session.
+`Aurea-Platform/aurea-compositor/src/drm/device.rs` still owns the transitional legacy compositor backend DRM handle. DRM readiness and event decoding now use `aurea-kms` native Calloop sources over duplicated Aurea Session descriptors; legacy compositor backend's transferable DRM notifier is no longer retained or registered. The compatibility `DrmNode` key is derived from the `DrmDeviceIdentity` captured by AureaOS at acquisition, not queried from legacy compositor backend's device object. The wrapper no longer exposes legacy compositor backend's DRM file descriptor; native consumers must obtain a descriptor through Aurea Session and `LinuxDrmDevice`. The adapter still closes the authoritative registration through the owning session.
 
 `drm/device_manager.rs` owns the collection of opened devices, keyed by canonical `DrmDeviceIdentity`. The opened device resolves and stores that identity once from the kernel device number at session acquisition; the manager consumes the stored identity rather than resolving the device path again. The manager does not discover devices, open descriptors, own session state or create renderers. `drm/session.rs` remains the sole owner of the native libseat session and its notifier.
 
 The teardown order is intentional: unregister notifier sources, disable and release presenters, drop surfaces and all GBM/EGL references, then close the DRM descriptor through libseat. A manager drain transfers ownership to the session coordinator; it is not permission to close a descriptor while dependent resources remain alive.
 
-## Smithay output presenter
+## legacy compositor backend output presenter
 
 The compositor output module is the per-output GLES/GBM/KMS composition root. It owns the native `DrmCompositor`, per-output artwork caches and the state required to coordinate one queued frame. It must not create another DRM device, EGL display or GBM allocator independent of the GlesBackend.
 
 | Module | Responsibility |
 |---|---|
-| `drm/smithay_output/artwork.rs` and `artwork/*` | Desktop artwork preparation and renderer-local texture caches. |
-| `drm/smithay_output/scene.rs` | Assembly of ordered render elements for the current immutable scene. |
-| `drm/smithay_output/capture.rs` | Output capture/readback boundary. |
-| `drm/smithay_output/modeset.rs` | Staged KMS mode transition decisions and rollback state. |
-| `drm/smithay_output/lifecycle.rs` | Frame submission/VBlank completion, pending-frame diagnostics, disable and buffer reset. |
+| `drm/legacy compositor backend_output/artwork.rs` and `artwork/*` | Desktop artwork preparation and renderer-local texture caches. |
+| `drm/legacy compositor backend_output/scene.rs` | Assembly of ordered render elements for the current immutable scene. |
+| `drm/legacy compositor backend_output/capture.rs` | Output capture/readback boundary. |
+| `drm/legacy compositor backend_output/modeset.rs` | Staged KMS mode transition decisions and rollback state. |
+| `drm/legacy compositor backend_output/lifecycle.rs` | Frame submission/VBlank completion, pending-frame diagnostics, disable and buffer reset. |
 
-The lifecycle module implements methods on the same `SmithayDrmOutput`; it does not own a second presenter state. A queued frame remains pending until Smithay confirms completion for its matching VBlank. A timeout is diagnostic only and must never release scanout ownership or trigger an unsafe rollback.
+The lifecycle module implements methods on the same `legacy compositor backendDrmOutput`; it does not own a second presenter state. A queued frame remains pending until legacy compositor backend confirms completion for its matching VBlank. A timeout is diagnostic only and must never release scanout ownership or trigger an unsafe rollback.
 
 
 ### Desktop artwork decomposition
 
-The artwork subsystem is split by visible desktop responsibility while retaining the same `SmithayDrmOutput` caches and immutable snapshot map:
+The artwork subsystem is split by visible desktop responsibility while retaining the same `legacy compositor backendDrmOutput` caches and immutable snapshot map:
 
 | Module | Responsibility |
 |---|---|
-| `drm/smithay_output/artwork.rs` | Composition root, approved asset preload and static desktop icon presentation. |
-| `drm/smithay_output/artwork/launcher.rs` | Launcher panel, material, backdrop, Colosseum artwork and power controls. |
-| `drm/smithay_output/artwork/panels.rs` | Overview, App Exposé, system settings and power-confirmation panel presentation. |
-| `drm/smithay_output/artwork/desktop_overlays.rs` | Workspace OSD/transitions, Snap Assist thumbnails/titles, window previews and context-menu artwork. |
-| `drm/smithay_output/artwork/snapshots.rs` | CPU-side snapshot generation and stable artwork cache revisions. |
-| `drm/smithay_output/artwork/dock.rs` | Dock material and surface snapshot generation. |
+| `drm/legacy compositor backend_output/artwork.rs` | Composition root, approved asset preload and static desktop icon presentation. |
+| `drm/legacy compositor backend_output/artwork/launcher.rs` | Launcher panel, material, backdrop, Colosseum artwork and power controls. |
+| `drm/legacy compositor backend_output/artwork/panels.rs` | Overview, App Exposé, system settings and power-confirmation panel presentation. |
+| `drm/legacy compositor backend_output/artwork/desktop_overlays.rs` | Workspace OSD/transitions, Snap Assist thumbnails/titles, window previews and context-menu artwork. |
+| `drm/legacy compositor backend_output/artwork/snapshots.rs` | CPU-side snapshot generation and stable artwork cache revisions. |
+| `drm/legacy compositor backend_output/artwork/dock.rs` | Dock material and surface snapshot generation. |
 
 These modules implement methods on the existing output presenter. They do not own independent renderer caches, asset registries or scene state. The render thread remains the only place that uploads textures to GLES.
 
 ### Shell panel raster ownership
 
-Toast, OSD, notification-center and Quick Settings drawing is **shell presentation**, not compositor logic (see `SMITHAY-SERVICE-OWNERSHIP-MATRIX.md`). It lives in `components/aurea-panel-raster`, which depends only on `aurea-desktop-api` and `aurea-human-interfaces` and exposes no Smithay, renderer or compositor type.
+Toast, OSD, notification-center and Quick Settings drawing is **shell presentation**, not compositor logic (see `legacy compositor backend-SERVICE-OWNERSHIP-MATRIX.md`). It lives in `components/aurea-panel-raster`, which depends only on `aurea-desktop-api` and `aurea-human-interfaces` and exposes no legacy compositor backend, renderer or compositor type.
 
 | Piece | Owner |
 |---|---|
 | Builders (`toast_card_content`, `toast_clear_all`, `osd_plate`, `notification_center_content`, `quick_settings_surface`), `Canvas`, palette, `wrap`/`truncate` | `aurea-panel-raster` |
 | Layout rectangles shared with hit-testing | `aurea-desktop-api::desktop_interaction::*_layout` |
 | Glyph rasterization (`TextPainter` seam) | Compositor `render/text_painter.rs` today; the shared font service later. Swapping it does not touch the raster crate |
-| Upload to a texture, cache keys, placement | `drm/smithay_output/artwork/snapshots/shell_raster.rs` and the artwork presenters (transitional adapter) |
+| Upload to a texture, cache keys, placement | `drm/legacy compositor backend_output/artwork/snapshots/shell_raster.rs` and the artwork presenters (transitional adapter) |
 
 Rasters are drawn in logical units at an integer density chosen from the output scale (`output_raster_scale`, 2..=4 for toasts/OSD/center) or from the panel's physical width (`quick_tiles_layout::raster_scale`, 2..=8, Quick Settings). The density is part of every cache key. The remaining modal panels (Overview, App Exposé, Snap layouts, Emoji picker, Power confirmation, Permission consent, Run dialog: 256 x 160 reference space; System Settings: 960 x 600) are still drawn by compositor code, but at an integer density: `artwork/panel_density.rs` picks the scale that covers the panel's physical width (2..=8), and `snapshots/panel_pixels.rs` multiplies every coordinate (`fill_panel_rect`, `fill_rounded_panel_rect`, `draw_panel_text`), recovering the scale from the buffer length. Call sites keep drawing in reference units. The scale is part of every cache key. These panels should migrate to `aurea-panel-raster`'s `Canvas` when their owners move them out of the compositor.
 
@@ -360,9 +360,9 @@ Rasters are drawn in logical units at an integer density chosen from the output 
 
 ## Architecture migration note — AureaOS-owned display backend
 
-The detailed Smithay presenter and DRM ownership descriptions above document
+The detailed legacy compositor backend presenter and DRM ownership descriptions above document
 the current transitional implementation, not the target architecture. They
-must not be interpreted as a mandate to preserve Smithay or to reproduce its
+must not be interpreted as a mandate to preserve legacy compositor backend or to reproduce its
 internal abstractions in AureaOS.
 
 The target ownership model is:
@@ -386,10 +386,10 @@ ownership. Each opened DRM device resolves its `DrmDeviceIdentity` once during
 acquisition and stores it as device state; `DrmDeviceManager` indexes that
 stored identity rather than independently re-reading the device path.
 
-The following are still transitional and must be replaced: Smithay udev
-discovery, `DrmNode`-keyed compositor maps, Smithay DRM device/notifier
-handling, Smithay KMS surfaces and output presenters, and Smithay-backed GBM
-integration. The compositor still exposes Smithay protocol trait wiring and
+The following are still transitional and must be replaced: legacy compositor backend udev
+discovery, `DrmNode`-keyed compositor maps, legacy compositor backend DRM device/notifier
+handling, legacy compositor backend KMS surfaces and output presenters, and legacy compositor backend-backed GBM
+integration. The compositor still exposes legacy compositor backend protocol trait wiring and
 render-element integration in other areas; this note covers the display
 migration only.
 
@@ -406,11 +406,11 @@ migration only.
 5. A failed disable/rollback retains resources that may still be used by the
    kernel; cleanup must not trade memory release for unsafe scanout.
 6. AureaOS services must express AureaOS display behavior. Do not copy
-   Smithay's generic compositor, presenter or swapchain API as a proprietary
+   legacy compositor backend's generic compositor, presenter or swapchain API as a proprietary
    substitute.
 
-The sections above that name `SmithayOutputRegistry`,
-`SmithayDrmOutput` and `DrmNode` describe legacy implementation details
+The sections above that name `legacy compositor backendOutputRegistry`,
+`legacy compositor backendDrmOutput` and `DrmNode` describe legacy implementation details
 until their respective migrations are complete.
 
 
@@ -419,7 +419,7 @@ until their respective migrations are complete.
 `Aurea-Platform/aurea-drm/src/device_registry.rs` owns the discovered-device
 inventory keyed by `DrmDeviceIdentity`. It stores device-node paths as metadata,
 resolves kernel device numbers, validates registrations, and tracks primary
-device selection. The crate has no Smithay dependency and does not open device
+device selection. The crate has no legacy compositor backend dependency and does not open device
 nodes, own file descriptors, create KMS objects or register event sources.
 
 `Aurea-Platform/aurea-compositor/src/drm/registry.rs` is temporarily retained
@@ -431,16 +431,16 @@ transitional device manager until the descriptor/notifier migration is complete.
 
 ## Native KMS GBM ownership — migration update
 
-`Aurea-Platform/aurea-kms/src/gbm.rs` now owns `GbmDeviceManager`. The manager is keyed only by `DrmDeviceIdentity`, duplicates descriptors supplied by the AureaOS session owner, and owns the corresponding GBM devices. It has no dependency on Smithay or compositor types.
+`Aurea-Platform/aurea-kms/src/gbm.rs` now owns `GbmDeviceManager`. The manager is keyed only by `DrmDeviceIdentity`, duplicates descriptors supplied by the AureaOS session owner, and owns the corresponding GBM devices. It has no dependency on legacy compositor backend or compositor types.
 
 The former `aurea-compositor/src/drm/gbm.rs` implementation has been removed. The compositor consumes the manager through the public `aurea-kms` API; it must not reintroduce a compositor-local GBM owner.
 
-This is a completed ownership move, not yet a complete graphics migration. The current GBM lifecycle adapter still accepts transitional `DrmNode` values to locate opened devices, and EGL/GLES context creation and output rendering still depend on Smithay. The next migration must remove those remaining framework dependencies without introducing a second GBM device or EGL display.
+This is a completed ownership move, not yet a complete graphics migration. The current GBM lifecycle adapter still accepts transitional `DrmNode` values to locate opened devices, and EGL/GLES context creation and output rendering still depend on legacy compositor backend. The next migration must remove those remaining framework dependencies without introducing a second GBM device or EGL display.
 
 
 ### Native DRM discovery boundary (migration in progress)
 
-Connector, encoder, resource-handle, and compatible-CRTC discovery in aurea-compositor/src/drm/surfaces/initialize.rs now uses LinuxDrmDevice from aurea-kms, wrapping only a descriptor cloned from the authoritative Aurea Session registration. These queries no longer pass through Smithay's DRM device wrapper. The final DrmSurface construction remains a legacy Smithay boundary and is explicitly not considered migrated. The next required step is replacing that surface/presenter ownership with the existing Aurea KMS output lifecycle and atomic presentation path; do not introduce a parallel Smithay-shaped abstraction.
+Connector, encoder, resource-handle, and compatible-CRTC discovery in aurea-compositor/src/drm/surfaces/initialize.rs now uses LinuxDrmDevice from aurea-kms, wrapping only a descriptor cloned from the authoritative Aurea Session registration. These queries no longer pass through legacy compositor backend's DRM device wrapper. The final DrmSurface construction remains a legacy legacy compositor backend boundary and is explicitly not considered migrated. The next required step is replacing that surface/presenter ownership with the existing Aurea KMS output lifecycle and atomic presentation path; do not introduce a parallel legacy compositor backend-shaped abstraction.
 
 ## Aurea KMS device lifecycle service
 
@@ -465,27 +465,27 @@ KMS inventory might suggest:
    CRTC compatibility queries. This discovery portion is native.
 2. The initializer calls the narrow `DrmDevice::create_kms_surface(...)`
    entry point. That method still delegates to the embedded
-   `SmithayDrmDevice` and creates a Smithay `DrmSurface`.
+   `legacy compositor backendDrmDevice` and creates a legacy compositor backend `DrmSurface`.
    `drm/surfaces/model.rs` stores it in `ManagedDrmSurface`, alongside recovery
    metadata.
 3. `DrmSurfaceManager` transfers the surface to the output initialization
    path. If presenter construction fails after consumption, recovery calls
-   `DrmDevice::recreate_surface`, which still recreates a Smithay surface.
-4. `drm/smithay_output.rs` passes that surface to
-   `smithay::backend::drm::compositor::DrmCompositor::new`. The resulting
-   `SmithayDrmOutput` still owns frame rendering, GBM swapchain allocation,
+   `DrmDevice::recreate_surface`, which still recreates a legacy compositor backend surface.
+4. `drm/legacy compositor backend_output.rs` passes that surface to
+   `legacy compositor backend::backend::drm::compositor::DrmCompositor::new`. The resulting
+   `legacy compositor backendDrmOutput` still owns frame rendering, GBM swapchain allocation,
    framebuffer export, plane selection and KMS frame submission.
 5. `server/udev_events/device/events.rs` routes page-flip/VBlank completion,
-   rollback and output refresh through `SmithayOutputRegistry`. Runtime maps
+   rollback and output refresh through `legacy compositor backendOutputRegistry`. Runtime maps
    still use transitional `DrmNode` keys.
 
-The device wrapper's lifecycle phase and canonical device identity are AureaOS-owned. Its compatibility `DrmNode` is derived from the stored Linux device number, and no Smithay descriptor accessor is exposed to native consumers. However, the wrapper still owns a `LegacyDrmAdapter` for legacy surface construction and presenter compatibility. The native KMS adapter and transitional presenter therefore coexist; this is not yet native device ownership.
+The device wrapper's lifecycle phase and canonical device identity are AureaOS-owned. Its compatibility `DrmNode` is derived from the stored Linux device number, and no legacy compositor backend descriptor accessor is exposed to native consumers. However, the wrapper still owns a `LegacyDrmAdapter` for legacy surface construction and presenter compatibility. The native KMS adapter and transitional presenter therefore coexist; this is not yet native device ownership.
 
 The runtime also contains an AureaOS `KmsOutputRouteRegistry` indexed by
 `DrmDeviceIdentity`, and the native `aurea-kms` crate provides atomic request,
 framebuffer, mode-blob, page-flip and output lifecycle primitives. Their
 presence does not mean the presenter has migrated: the verified construction
-and frame path above still enters Smithay. In particular, do not remove the
+and frame path above still enters legacy compositor backend. In particular, do not remove the
 surface transfer/recovery code until a real native scanout owner can safely
 cover initialization failure, modeset rollback, in-flight frame retention,
 output removal and session pause/resume.
@@ -533,8 +533,8 @@ active compositor scanout path:
 - `build_modeset_writes` and `commit_atomic_request` are used by the
   KMS presentation coordinator, but that coordinator itself has no live
   compositor owner in the current runtime path.
-- The active output path still creates a Smithay `DrmSurface` and hands it
-  to Smithay's presenter; it does not yet allocate a native scanout framebuffer
+- The active output path still creates a legacy compositor backend `DrmSurface` and hands it
+  to legacy compositor backend's presenter; it does not yet allocate a native scanout framebuffer
   or submit a native atomic modeset.
 
 Consequently, do not add a `Framebuffer` or `KmsSurface` lifecycle lease to
@@ -545,7 +545,7 @@ initialization and removal, owns the connector/CRTC/plane assignment, creates
 and registers its scanout framebuffer, retains the mode blob and buffers
 through kernel completion, and performs disable/rollback before releasing
 those objects. Only then can framebuffer/surface leases be connected to the
-actual owner and the Smithay presenter path be retired safely.
+actual owner and the legacy compositor backend presenter path be retired safely.
 
 
 ## Native windowing policy service
@@ -576,10 +576,10 @@ callback reserves the AureaOS identity and binds the live Wayland surface
 there. This mapping is intentionally outside `aurea-windowing`; no
 Wayland resource is stored by the native policy crate.
 
-This is only the first lifecycle handoff. The legacy Smithay-backed
+This is only the first lifecycle handoff. The legacy legacy compositor backend-backed
 `WindowManager` still sends initial configure and owns mapping, unmapping,
 geometry, focus and destruction behavior. The native identity is currently
 reserved but not yet populated with authoritative committed geometry or
 mapped state. The remaining cutover must route configure/commit/map/unmap/
 destroy and focus transitions through the native service, then remove the
-legacy manager and its Smithay-owned surface records.
+legacy manager and its legacy compositor backend-owned surface records.
