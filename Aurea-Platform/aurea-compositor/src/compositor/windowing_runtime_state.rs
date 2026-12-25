@@ -12,6 +12,9 @@
 //! removed before this aggregate can be called independent.
 
 pub(super) struct WindowingRuntimeState {
+    /// Native protocol-independent window policy service. Legacy protocol-bound
+    /// surface bookkeeping remains separate until the adapter cutover.
+    pub(super) native: aurea_windowing::WindowingService,
     pub(super) window_manager: crate::window_manager::WindowManager,
     pub(super) tiling_configs: Vec<crate::tiling::TilingConfig>,
     pub(super) tiling_settings: aurea_desktop_api::tiling::TilingSettingsController,
