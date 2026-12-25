@@ -323,3 +323,21 @@ transitions. The legacy manager still owns configure, mapping, geometry,
 focus and destruction. The next cutover must move those policy transitions
 to the native service and keep only resource translation in the Wayland
 adapter. No tests, builds or CI were run.
+
+
+## 25 December 2026 — native window lifecycle module split
+
+Moved mapping, unmapping, focus and window destruction operations out of the
+windowing service coordinator into the focused `aurea-windowing::lifecycle`
+module. The manager now delegates lifecycle behavior to that module rather
+than implementing those transitions inline.
+
+Added explicit reservation tracking to the native service. A Wayland adapter
+can reserve a stable `WindowId` before the first committed geometry, register
+that exact reservation once, or cancel it if protocol-resource binding is
+abandoned. Unknown or already-consumed reservations are rejected.
+
+This is a native-service foundation only. The compositor's `client::commit`
+path and XDG destruction path still need to route their transitions through
+the protocol registry and `aurea-windowing`; the legacy window manager remains
+active and Smithay has not been removed. No tests, builds or CI were run.
