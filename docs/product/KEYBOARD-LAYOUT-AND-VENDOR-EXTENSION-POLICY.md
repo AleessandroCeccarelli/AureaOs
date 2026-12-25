@@ -122,7 +122,7 @@ Each responsibility must live in a small, focused module. Do not create a monoli
 
 ## 8. Implementation sequence
 
-1. Audit the existing Smithay/XKB keyboard path and identify the current keymap configuration boundary.
+1. Audit the existing AureaOS keyboard and XKB services and identify the current keymap configuration boundary.
 2. Introduce a small software-managed layout model and explicit XKB configuration flow.
 3. Add layout selection, persistence and switching UI through the shell only when its settings contract is ready.
 4. Validate Italian, US English, German and other non-US layouts, including dead keys and compose behavior.
@@ -133,7 +133,7 @@ Each responsibility must live in a small, focused module. Do not create a monoli
 
 ## 9. Current implementation status
 
-The compositor currently initializes its Smithay keyboard with `XkbConfig::default()`. Its keyboard event path resolves global shortcuts and forwards other events to the focused Wayland client. The current input backend dispatches keyboard events from libinput.
+The former compositor keyboard integration has been removed. The native path must connect AureaOS keyboard-layout policy, Linux libinput ingestion, XKB keymap configuration, shortcut resolution and focused Wayland-client delivery through explicit service contracts.
 
 This is a baseline, not a complete layout-management system. The repository must not describe automatic layout selection, vendor extensions or advanced device configuration as implemented until their modules, settings and end-to-end tests exist.
 
