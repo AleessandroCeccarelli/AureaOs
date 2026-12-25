@@ -165,8 +165,8 @@ The source tree, tests and recorded hardware evidence remain the authority for
 completion status. The display backend is undergoing an incremental native migration. AureaOS
 session ownership, udev discovery, DRM identity, KMS resource inspection,
 atomic request construction and page-flip primitives exist, but the live
-compositor still retains Smithay device, surface/presenter and GLES integration.
-Smithay is a removal target, not an accepted service dependency. The native
+compositor still retains legacy compositor backend device, surface/presenter and GLES integration.
+legacy compositor backend is a removal target, not an accepted service dependency. The native
 backend is not complete; see [Platform Adapters](AURORA/04-PLATFORM-ADAPTERS.md),
 [Core Services and Interoperability](AURORA/08-CORE-SERVICES-AND-INTEROPERABILITY.md)
 and the [Implementation Roadmap](AURORA/07-IMPLEMENTATION-ROADMAP.md).
