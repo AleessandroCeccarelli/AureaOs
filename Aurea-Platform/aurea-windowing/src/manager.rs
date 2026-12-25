@@ -25,8 +25,8 @@ pub struct WindowingService {
     pub(super) reserved: BTreeSet<WindowId>,
     pub(super) stacking: Vec<WindowId>,
     pub(super) focused: Option<WindowId>,
-    next_window_id: u64,
-    next_stacking_order: u64,
+    pub(super) next_window_id: u64,
+    pub(super) next_stacking_order: u64,
 }
 
 impl Default for WindowingService {
