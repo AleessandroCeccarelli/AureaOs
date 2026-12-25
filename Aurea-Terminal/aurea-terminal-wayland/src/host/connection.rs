@@ -56,7 +56,9 @@ impl ConnectionPump {
         if let Some(guard) = self.queue.prepare_read() {
             match guard.read() {
                 Ok(_) => {}
-                Err(WaylandError::Io(error)) if error.kind() == ErrorKind::WouldBlock => {}
+                // Nothing to read, or interrupted by a signal: retry next turn.
+                Err(WaylandError::Io(error))
+                    if matches!(error.kind(), ErrorKind::WouldBlock | ErrorKind::Interrupted) => {}
                 Err(error) => return Err(error.into()),
             }
         }
@@ -67,7 +69,11 @@ impl ConnectionPump {
     pub fn flush(&self) -> Result<(), Box<dyn std::error::Error>> {
         match self.connection.flush() {
             Ok(()) => Ok(()),
-            Err(WaylandError::Io(error)) if error.kind() == ErrorKind::WouldBlock => Ok(()),
+            Err(WaylandError::Io(error))
+                if matches!(error.kind(), ErrorKind::WouldBlock | ErrorKind::Interrupted) =>
+            {
+                Ok(())
+            }
             Err(error) => Err(error.into()),
         }
     }
