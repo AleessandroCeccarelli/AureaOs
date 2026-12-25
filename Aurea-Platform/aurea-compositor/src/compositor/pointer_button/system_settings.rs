@@ -671,10 +671,10 @@ impl AureaCompositor {
                         })
                 });
             // Mouse acceleration and speed are edited on the owning mouse card.
-            let mouse_target = self.output_manager.registry().iter()
+            let mouse_target = self.display.output_manager.registry().iter()
                 .filter(|output| output.is_enabled())
                 .find_map(|output| {
-                    let bounds = self.output_manager.logical_bounds(output.id()).ok().flatten()?;
+                    let bounds = self.display.output_manager.logical_bounds(output.id()).ok().flatten()?;
                     let origin = bounds.origin();
                     let size = bounds.size();
                     let panel_width = (size.width as f32 * 0.88).clamp(1.0, 1280.0);
