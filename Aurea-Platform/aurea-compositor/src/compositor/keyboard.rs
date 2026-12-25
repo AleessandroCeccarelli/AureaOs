@@ -824,8 +824,6 @@ impl AureaCompositor {
                 {
                     tracing::debug!(?window_id, ?error, "Native window focus was not applied");
                 }
-            } else {
-                self.windowing.native.clear_focus();
             }
         } else {
             self.windowing.native.clear_focus();
