@@ -6,7 +6,7 @@ This document describes the product direction and planned user experience of Aur
 
 AureaOS targets Fedora Linux 45, `amd64` (x86-64), with a GUI-first, Wayland-first desktop.
 
-The repository includes the Rust desktop session coordinator, legacy compositor backend Wayland compositor, shared desktop APIs, Human Interfaces foundations and the Fedora 45 KIWI image workflow. The AureaOS desktop was observed running on physical Lenovo hardware during the December 7–8 development session, without visible flicker. This moves the project beyond a purely technical/headless prototype, but does not mean the complete desktop, every interaction, all hardware configurations or the release image are finished.
+The repository contains AureaOS desktop/session, shared API, Human Interfaces and Fedora image foundations. The former compositor implementation was removed on 25 December 2026 because it was not a reliable compiling base for the new architecture. The current compositor crate is empty and does not provide a running Wayland compositor. The historical Lenovo observation from 7–8 December applies only to the earlier source revision and must not be presented as the state of current main.
 
 Current user-observed gaps include contextual-menu actions, touchpad single-tap behavior, Launcher visual/interaction polish, Dock completion and tiling validation with real windows. The installer, complete Settings workflows and several first-party applications remain under development or planned.
 
@@ -131,17 +131,17 @@ The repository already contains two initial Rust implementations:
 - **Aurea Shell (`aurea-shell`):** coordinates the desktop session lifecycle, manages lifecycle events, starts and coordinates the compositor, and handles shutdown.
 - **Aurea Compositor (`aurea-compositor`):** provides the initial Wayland server, XDG shell integration, surface tracking, DRM device management, and output lifecycle management.
 
-The compositor uses legacy compositor backend, Calloop, libseat, Udev, and Linux DRM interfaces.
+The former compositor integration was removed. Current service crates declare separate dependencies for Wayland, Session, Input and KMS; their integration is subject to the repository inventory.
 
 The current implementation also includes initial connector and display-mode discovery, output registration and reconciliation, logical output layout, and Wayland output publication.
 
 These components provide the technical foundation for Aurea Desktop. The desktop was observed running on physical Lenovo hardware during the December 7–8, 2026 session, without visible flicker. This confirms a visible desktop session on that tested machine, not a complete or release-ready desktop.
 
-The source contains the legacy compositor backend GLES2/EGL rendering and presentation path, per-output DRM/KMS presenters, GBM swapchain allocation, KMS frame submission and CRTC VBlank completion, together with wallpaper, desktop artwork and native pointer rendering. The physical session demonstrates that a desktop frame was presented on the tested Lenovo. It does not certify every output lifecycle, hotplug/modeset transition, hardware family or ISO revision. Complete display configuration, input behavior, window management and the finished graphical shell remain in development. The current user-observed gaps include contextual-menu actions, touchpad single-tap behavior, Launcher refinement, Dock completion and real-window tiling validation.
+The previous rendering and presentation implementation is no longer present in the current source tree. Historical hardware observations do not establish that the current main revision can start a desktop session. Display, scene, windowing and shell integration must be reconstructed from the independent AureaOS services.
 
 Rust is the primary programming language for AureaOS components where appropriate.
 
-**OpenGL ES 2 through EGL using legacy compositor backend is the sole compositor rendering and presentation path. No Pixman or other software-renderer fallback is planned.** The GLES2/EGL-to-DRM/KMS path is implemented in source and was observed presenting a desktop on the Lenovo during the December 7–8 session. A fresh, checksum-identified KIWI image build and structural validation remain separate evidence gates.
+The future renderer and presentation path has not yet been selected or implemented in the current compositor crate. EGL/GLES, DRM/KMS and GBM remain candidate platform technologies to be evaluated against the service contracts; no active compositor rendering path is claimed.
 
 ## 6. First-Party Applications and System Integration
 
@@ -316,7 +316,7 @@ The intended technical direction includes:
 - Linux kernel and established system infrastructure.
 - Rust as the primary programming language for AureaOS applications and components where appropriate; see [Technology Principles](TECHNOLOGY.md).
 - Wayland as the native desktop display architecture.
-- legacy compositor backend as the current foundation for the Wayland compositor prototype.
+- The former compositor implementation is historical only; native reconstruction is planned after service inventory.
 - Calloop, libseat, Udev, and Linux DRM interfaces for current compositor integration.
 - **OpenGL ES through EGL as the exclusive compositor rendering path.**
 - PipeWire and WirePlumber for audio.
