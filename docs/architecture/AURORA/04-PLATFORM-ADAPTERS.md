@@ -46,7 +46,7 @@ The service contracts use AureaOS-owned identifiers and values. The
 `aurea-kms` crate owns per-output in-flight frame state, completion matching,
 scanout-buffer retirement and mode-transaction progression. It wraps
 descriptors supplied by Aurea Session with direct drm-rs interfaces and reads
-connector, CRTC, plane and timing inventories without Smithay. It discovers
+connector, CRTC, plane and timing inventories without legacy compositor backend. It discovers
 object property names, current values, mutability and atomic capability
 directly from the kernel. Required write properties are resolved by exact
 kernel name and rejected when missing, ambiguous, immutable or not atomic;
@@ -110,11 +110,11 @@ output/connector/CRTC/mode assignments after a successful kernel transaction;
 it rejects duplicate output, connector and CRTC ownership. The registry
 does not issue ioctls or claim a requested route is active before the caller
 confirms the transaction. The final native handle lookup and temporary
-Smithay surface construction remain in the legacy presentation path. The existing surface initialization and presentation lifecycle
-still use Smithay and have not been migrated by the discovery change.
+legacy compositor backend surface construction remain in the legacy presentation path. The existing surface initialization and presentation lifecycle
+still use legacy compositor backend and have not been migrated by the discovery change.
 
 Native kernel object numbers may be retained as opaque numeric identifiers,
-but Smithay types, aliases, re-exports and compatibility adapters are
+but legacy compositor backend types, aliases, re-exports and compatibility adapters are
 forbidden.
 
 ## Current implementation boundary
@@ -123,7 +123,7 @@ forbidden.
 inventory and direct DRM UAPI foundations. Output discovery in the compositor now
 queries connector, encoder, CRTC, property and EDID data through a duplicated
 session-owned descriptor wrapped by `aurea_kms::LinuxDrmDevice`; this path no
-longer queries DRM resources through Smithay's device FD. The duplicate is
+longer queries DRM resources through legacy compositor backend's device FD. The duplicate is
 short-lived and does not replace Aurea Session's authoritative registration. `aurea-drm` also defines typed, backend-neutral
 observations for connector, CRTC, plane and framebuffer identifiers, display
 timings and resource snapshots. These are value contracts only: no descriptor,
@@ -131,27 +131,27 @@ kernel object, event source or KMS operation is hidden inside them.
 
 Primary-GPU selection in the compositor now uses the native `udev` crate
 directly: it filters DRM card nodes by seat, prefers PCI `boot_vga=1`, and
-otherwise selects the first sorted card path. This removes Smithay from that
+otherwise selects the first sorted card path. This removes legacy compositor backend from that
 discovery decision only.
 
 The compositor hotplug monitor also uses libudev directly. AureaOS enumerates
 seat-filtered DRM card nodes, installs a native udev monitor on Calloop
 readiness, drains queued events only from the readable callback, and routes
 add/change/remove into the existing device lifecycle. The monitor itself is
-AureaOS-owned; downstream device/output lifecycle still uses Smithay DRM node
+AureaOS-owned; downstream device/output lifecycle still uses legacy compositor backend DRM node
 and presentation types.
 
-Smithay still owns the opened DRM device abstraction and its notifier, as well
+legacy compositor backend still owns the opened DRM device abstraction and its notifier, as well
 as KMS surfaces/presenters and GLES integration. Those implementations are
 not accepted as AureaOS services and are scheduled for removal, not
-preservation behind a facade. **Smithay has not yet been removed from the
+preservation behind a facade. **legacy compositor backend has not yet been removed from the
 repository.**
 
 ## Replacement order
 
-1. Replace Smithay udev discovery with direct udev enumeration and monitoring;
+1. Replace legacy compositor backend udev discovery with direct udev enumeration and monitoring;
    preserve seat filtering, primary-device policy and safe remove handling.
-2. Replace Smithay device/notifier ownership with direct DRM descriptors opened
+2. Replace legacy compositor backend device/notifier ownership with direct DRM descriptors opened
    and closed through Aurea Session, plus AureaOS event delivery.
 3. Move device, notifier, output, surface and renderer registries to
    `DrmDeviceIdentity`; paths remain discovery metadata only.
@@ -161,9 +161,9 @@ repository.**
 5. Complete native atomic modeset assembly from the resolved connector, CRTC\n   and plane property catalogs, including mode-blob and framebuffer lifetime.\n   The current builder emits connector routing, CRTC mode/active state and\n   primary-plane framebuffer, source rectangle (16.16 fixed point) and\n   destination rectangle writes. Source dimensions are range-checked before\n   encoding; validate with TEST_ONLY before any real commit.\n6. Connect GBM/EGL through Aurea Graphics resource ownership and explicit
    capability contracts; do not reimplement Mesa, GBM or EGL.
 7. Move scene-to-frame submission to AureaOS-owned render/presentation
-   contracts. Remove Smithay render elements and protocol integration rather
+   contracts. Remove legacy compositor backend render elements and protocol integration rather
    than recreating a general-purpose compositor framework.
-8. Delete Smithay imports, dependency declarations, lockfile entries and
+8. Delete legacy compositor backend imports, dependency declarations, lockfile entries and
    obsolete modules only when their replacement is complete. No transitional
    compatibility layer is permitted.
 
