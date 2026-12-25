@@ -251,7 +251,33 @@ impl AureaCompositor {
                 aurea_human_interfaces::localization::Locale::from_language_tag(&active_locale_tag),
             )
         });
-        RenderScene::from_window_manager(&self.windowing.window_manager)
+        // AureaOS window policy is the source of truth for the output
+        // scene. Resolve protocol handles only after native filtering and
+        // ordering, at this adapter boundary.
+        let native_render_targets = self
+            .windowing
+            .native
+            .snapshot()
+            .into_iter()
+            .filter_map(|window| {
+                let surface = self.window_protocols.surface(window.id)?;
+                let toplevel = self
+                    .windowing
+                    .window_manager()
+                    .toplevel_for_surface(surface)?;
+                Some(crate::render::NativeWindowRenderTarget {
+                    surface: toplevel,
+                    window_id: window.id.get(),
+                    geometry: window.geometry,
+                    maximized: window.state == aurea_windowing::WindowState::Maximized,
+                })
+            })
+            .collect::<Vec<_>>();
+
+        RenderScene::from_native_windowing(
+            &self.windowing.window_manager,
+            &native_render_targets,
+        )
             // Capture keyboard focus from the complete desktop scene before
             // Peek filters the rendered toplevel list to one preview target.
             .with_keyboard_focus(focused_window.as_ref())
