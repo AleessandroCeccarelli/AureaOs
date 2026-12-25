@@ -83,8 +83,8 @@ impl AureaCompositor {
                 .desktop_panel_consumed_buttons
                 .remove(&(device, button))
         {
-            if button == BTN_LEFT && self.touchpad_speed_drag.is_some() {
-                self.touchpad_speed_drag = None;
+            if button == BTN_LEFT && self.pointing.touchpad_speed_drag.is_some() {
+                self.pointing.touchpad_speed_drag = None;
             }
             if button == BTN_LEFT {
                 self.end_quick_slider_drag();
@@ -101,7 +101,7 @@ impl AureaCompositor {
         // at a different, pre-transition position.
         if self.windowing.workspace_transition_progress().is_some() && is_desktop_context_button(button) {
             if state == AureaPointerButtonState::Pressed {
-                self.desktop_panel_consumed_buttons.insert((device, button));
+                self.pointing.desktop_panel_consumed_buttons.insert((device, button));
             }
             return;
         }
@@ -176,7 +176,7 @@ impl AureaCompositor {
                     );
                 }
             }
-            self.desktop_panel_consumed_buttons.insert((device, button));
+            self.pointing.desktop_panel_consumed_buttons.insert((device, button));
             return;
         }
 
@@ -185,11 +185,11 @@ impl AureaCompositor {
             let location = pointer.current_location();
             let shell_location = super::pointer_location::PointerLocation::new(location.x, location.y);
             if self.handle_notification_center_press(shell_location, button == BTN_LEFT) {
-                self.desktop_panel_consumed_buttons.insert((device, button));
+                self.pointing.desktop_panel_consumed_buttons.insert((device, button));
                 return;
             }
             if self.handle_notification_toast_press(shell_location, button == BTN_LEFT) {
-                self.desktop_panel_consumed_buttons.insert((device, button));
+                self.pointing.desktop_panel_consumed_buttons.insert((device, button));
                 return;
             }
         }
@@ -224,7 +224,7 @@ impl AureaCompositor {
             } else {
                 self.dismiss_snap_assist();
             }
-            self.desktop_panel_consumed_buttons.insert((device, button));
+            self.pointing.desktop_panel_consumed_buttons.insert((device, button));
             self.request_all_output_frames();
             return;
         }
@@ -254,7 +254,7 @@ impl AureaCompositor {
                 if self.desktop_interactions.send(interaction).is_err() {
                     tracing::debug!("Shell context-menu receiver is no longer available");
                 }
-                self.desktop_panel_consumed_buttons.insert((device, button));
+                self.pointing.desktop_panel_consumed_buttons.insert((device, button));
                 self.request_all_output_frames();
                 return;
             }
@@ -343,7 +343,7 @@ impl AureaCompositor {
             let _ = self
                 .desktop_interactions
                 .send(DesktopInteraction::DismissActivePanel);
-            self.desktop_panel_consumed_buttons.insert((device, button));
+            self.pointing.desktop_panel_consumed_buttons.insert((device, button));
             self.request_all_output_frames();
             return;
         }
@@ -362,7 +362,7 @@ impl AureaCompositor {
                         self.close_window(&surface);
                     }
                 }
-                self.desktop_panel_consumed_buttons.insert((device, button));
+                self.pointing.desktop_panel_consumed_buttons.insert((device, button));
                 return;
             }
         }
@@ -371,7 +371,7 @@ impl AureaCompositor {
             let location = pointer.current_location();
             if let Some((group_id, surface)) = self.windowing.window_manager.tab_at_location(location) {
                 self.activate_tiling_tab(group_id, &surface);
-                self.desktop_panel_consumed_buttons.insert((device, button));
+                self.pointing.desktop_panel_consumed_buttons.insert((device, button));
                 return;
             }
         }
@@ -435,7 +435,7 @@ impl AureaCompositor {
             }
             // A pending system credential prompt is modal: pointer clicks never
             // reach the application underneath, including clicks outside Settings.
-            self.desktop_panel_consumed_buttons.insert((device, button));
+            self.pointing.desktop_panel_consumed_buttons.insert((device, button));
             self.request_all_output_frames();
             return;
         }
@@ -466,7 +466,7 @@ impl AureaCompositor {
                         launcher_presentation.progress,
                     )
                     {
-                        self.desktop_panel_consumed_buttons.insert((device, button));
+                        self.pointing.desktop_panel_consumed_buttons.insert((device, button));
                         return;
                     }
                     let power_action = self
@@ -530,7 +530,7 @@ impl AureaCompositor {
                         {
                             tracing::debug!("Shell power-action receiver is no longer available");
                         }
-                        self.desktop_panel_consumed_buttons.insert((device, button));
+                        self.pointing.desktop_panel_consumed_buttons.insert((device, button));
                         self.request_all_output_frames();
                         return;
                     }
@@ -676,7 +676,7 @@ impl AureaCompositor {
                         ).is_err() {
                             tracing::debug!("Shell Bluetooth Settings receiver is no longer available");
                         }
-                        self.desktop_panel_consumed_buttons.insert((device, button));
+                        self.pointing.desktop_panel_consumed_buttons.insert((device, button));
                         self.request_all_output_frames();
                         return;
                     }
@@ -716,7 +716,7 @@ impl AureaCompositor {
                     let _ = self
                         .desktop_interactions
                         .send(DesktopInteraction::ToggleDockQuickSettings);
-                    self.desktop_panel_consumed_buttons.insert((device, button));
+                    self.pointing.desktop_panel_consumed_buttons.insert((device, button));
                     self.request_all_output_frames();
                     return;
                 }
@@ -762,7 +762,7 @@ impl AureaCompositor {
                     {
                         tracing::debug!("Shell Date & Time receiver is no longer available");
                     }
-                    self.desktop_panel_consumed_buttons.insert((device, button));
+                    self.pointing.desktop_panel_consumed_buttons.insert((device, button));
                     self.request_all_output_frames();
                     return;
                 }
@@ -772,7 +772,7 @@ impl AureaCompositor {
                 if let Some(window_id) = self.dock_preview_window_at(location) {
                     let _ = self.activate_dock_window(window_id);
                     self.dock_previews.publish(None);
-                    self.desktop_panel_consumed_buttons.insert((device, button));
+                    self.pointing.desktop_panel_consumed_buttons.insert((device, button));
                     self.request_all_output_frames();
                     return;
                 }
@@ -840,7 +840,7 @@ impl AureaCompositor {
                         });
                 if let Some(window_id) = running_hit {
                     let _ = self.activate_dock_window(window_id);
-                    self.desktop_panel_consumed_buttons.insert((device, button));
+                    self.pointing.desktop_panel_consumed_buttons.insert((device, button));
                     self.request_all_output_frames();
                     return;
                 }
@@ -887,13 +887,13 @@ impl AureaCompositor {
                     {
                         tracing::debug!("Shell application-launch receiver is no longer available");
                     }
-                    self.desktop_panel_consumed_buttons.insert((device, button));
+                    self.pointing.desktop_panel_consumed_buttons.insert((device, button));
                     self.request_all_output_frames();
                     return;
                 }
 
                 if self.activate_launcher_at(location) {
-                    self.desktop_panel_consumed_buttons.insert((device, button));
+                    self.pointing.desktop_panel_consumed_buttons.insert((device, button));
                     return;
                 }
             }
