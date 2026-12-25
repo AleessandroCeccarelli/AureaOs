@@ -88,6 +88,37 @@ impl CompositorHandler for AureaCompositor {
             }
         }
 
+        // Transitional adapter: translate the committed protocol event into
+        // native AureaOS geometry and lifecycle state. Only the identity registry
+        // crosses this boundary; the native service receives no protocol objects.
+        if let Some(window_id) = self.window_protocols.id_for_surface(surface) {
+            if self.windowing.native.window(window_id).is_none()
+                && let Some(geometry) = self
+                    .windowing
+                    .window_manager()
+                    .native_geometry_for_surface(surface)
+            {
+                if let Err(error) = self
+                    .windowing
+                    .native
+                    .register_reserved_window(window_id, geometry)
+                {
+                    tracing::warn!(?window_id, ?error, "Unable to register native AureaOS window");
+                }
+            }
+
+            if self.windowing.native.window(window_id).is_some() {
+                let transition = match mapped {
+                    Some(true) => self.windowing.native.map_window(window_id),
+                    Some(false) => self.windowing.native.unmap_window(window_id),
+                    None => Ok(()),
+                };
+                if let Err(error) = transition {
+                    tracing::warn!(?window_id, ?error, "Unable to apply native AureaOS window lifecycle transition");
+                }
+            }
+        }
+
         if let Some(mapped) = self.windowing.window_manager().update_surface_buffer(surface, mapped) {
             if mapped {
                 crate::compositor::tiling::retile_active_workspace(self);
