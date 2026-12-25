@@ -6,7 +6,11 @@
 //! Native connector/encoder/CRTC topology discovery.
 //!
 //! This module selects physical output routes using AureaOS KMS policy. It
-//! creates no surface, presenter, framebuffer or rendering resource.
+//! also observes atomic property availability, but creates no surface,
+//! presenter, framebuffer or rendering resource.
+
+mod properties;
+use properties::{AtomicOutputProperties, discover_atomic_output_properties};
 
 use std::collections::HashSet;
 
@@ -27,6 +31,7 @@ pub(super) struct OutputCrtcAssignment {
     pub(super) crtc: crtc::Handle,
     pub(super) mode: drm::control::Mode,
     pub(super) native_modes: Vec<(crate::drm::output::DrmModeInfo, drm::control::Mode)>,
+    pub(super) atomic_properties: Option<AtomicOutputProperties>,
 }
 
 /// Discovers compatible CRTC assignments without creating KMS surfaces.
@@ -89,12 +94,17 @@ pub(super) fn select_output_crtcs(
             return Err(DrmSurfaceManagerError::DuplicateCrtc(crtc));
         }
 
+        let atomic_properties = discover_atomic_output_properties(
+            &native_device, connector_handle, crtc,
+        ).map_err(DrmSurfaceManagerError::Discovery)?;
+
         assignments.push(OutputCrtcAssignment {
             output_id,
             connector: connector_handle,
             crtc,
             mode,
             native_modes: descriptor.native_modes().to_vec(),
+            atomic_properties,
         });
     }
 
