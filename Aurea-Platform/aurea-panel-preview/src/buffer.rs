@@ -4,7 +4,7 @@
 // Copyright (C) 2026 Alessandro Ceccarelli
 
 //! Owned premultiplied RGBA8 pixels, standing in for the compositor's
-//! `ShmBufferSnapshot` (which is tied to Smithay's Wayland buffer types).
+//! `ShmBufferSnapshot` (which is tied to legacy compositor backend's Wayland buffer types).
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ShmBufferSnapshot {
