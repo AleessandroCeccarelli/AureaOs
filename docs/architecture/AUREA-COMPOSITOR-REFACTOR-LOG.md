@@ -103,3 +103,29 @@ The extracted state still includes transitional Smithay protocol resources.
 This refactor does not claim that Smithay has been removed.
 
 No tests, builds or CI were run.
+
+## 25 December 2026 — keyboard runtime state ownership
+
+The keyboard runtime data has been separated from the compositor's flat
+field list into `compositor/keyboard_runtime.rs`. The new
+`KeyboardRuntimeState` owns only keyboard-domain runtime data:
+
+- durable Num Lock preference;
+- durable physical keyboard geometry preferences;
+- privacy-preserving identities for connected keyboards;
+- Emoji Picker's transient XKB Compose state;
+- the pending standalone Super-key tap.
+
+The compositor state now contains one `keyboard` aggregate for these values.
+The constructor creates that aggregate in one place. Keyboard input,
+physical-keyboard settings and Emoji Picker pointer handling now access the
+aggregate explicitly through `self.keyboard` / `compositor.keyboard`.
+
+This is a first bounded state-ownership extraction, not completion of keyboard
+modularization: shortcut configuration/capture and keyboard layout/Settings
+presentation still remain separate fields and are intentionally not folded
+into this runtime aggregate until their ownership and call sites are migrated
+as a coherent unit. Wayland seat/protocol resources remain outside this
+keyboard runtime state.
+
+No tests, builds or CI were run.
