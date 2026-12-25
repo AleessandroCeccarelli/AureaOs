@@ -156,6 +156,7 @@ impl<'a> RenderScene<'a> {
             native_cursor_scale: 1.0,
             cursor_trail: Vec::new(),
         }
+    }
 
     /// Builds the actual output scene from AureaOS-owned window policy.
     ///
@@ -217,6 +218,5 @@ impl<'a> RenderScene<'a> {
             .collect();
 
         scene
-    }
     }
 }
