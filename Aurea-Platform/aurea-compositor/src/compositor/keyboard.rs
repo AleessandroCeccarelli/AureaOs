@@ -177,6 +177,7 @@ impl AureaCompositor {
 
         let serial = SERIAL_COUNTER.next_serial();
         let mut num_lock_toggled = false;
+        let keycode_identity = keycode.to_string();
 
         keyboard.input(
             self,
@@ -292,7 +293,7 @@ impl AureaCompositor {
                 // another key is pressed first, the pending tap is cancelled
                 // and Super remains available as a normal chord modifier.
                 if state == KeyState::Released
-                    && compositor.keyboard.pending_launcher_key == Some(keycode)
+                    && compositor.keyboard.pending_launcher_key.as_deref() == Some(keycode_identity.as_str())
                 {
                     compositor.keyboard.pending_launcher_key = None;
                     compositor.consumed_shortcut_keys.remove(&keycode);
@@ -324,14 +325,14 @@ impl AureaCompositor {
                     && !modifiers.alt
                     && !modifiers.shift
                 {
-                    compositor.keyboard.pending_launcher_key = Some(keycode);
+                    compositor.keyboard.pending_launcher_key = Some(keycode_identity.clone());
                     compositor.consumed_shortcut_keys.insert(keycode);
                     return FilterResult::Intercept(());
                 }
 
                 if state == KeyState::Pressed
                     && compositor.keyboard.pending_launcher_key.is_some()
-                    && compositor.keyboard.pending_launcher_key != Some(keycode)
+                    && compositor.keyboard.pending_launcher_key.as_deref() != Some(keycode_identity.as_str())
                 {
                     // Any intervening key means this is a chord, not a tap.
                     compositor.keyboard.pending_launcher_key = None;
