@@ -116,6 +116,7 @@ mod pointer_gestures;
 mod pointer_placement;
 mod pointer_location;
 mod pointer_position;
+mod pointing_runtime_state;
 mod pointer_settings;
 mod pointing_devices;
 pub(crate) mod popup_placement;
