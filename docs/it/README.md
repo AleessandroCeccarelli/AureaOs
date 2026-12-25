@@ -26,7 +26,7 @@ Le versioni italiane sono pensate per facilitare la collaborazione e la revision
 - [Composizione Device Lighting con AURORA Runtime](../architecture/AURORA/15-DEVICE-LIGHTING-RUNTIME-COMPOSITION.md) — registrazione del servizio, proprietà dei provider, dipendenze e coordinamento della sessione.
 - [Blocco di composizione desktop AURORA](../architecture/AURORA/16-DESKTOP-COMPOSITION-DEVICE-LIGHTING-BLOCKER.md) — lacune verificate nella composizione di produzione tra AuroraRuntime, Aurea Session, Shell e desktop.
 - [Proprietà della sessione nella composizione AURORA](../architecture/AURORA/17-DESKTOP-COMPOSITION-SESSION-OWNERSHIP.md) — proprietario del seat, vincoli di thread, conferma della pausa libseat e ordine di avvio/arresto.
-- [Sospensione e conferma Disable della sessione](../architecture/AURORA/18-SESSION-DISABLE-QUIESCENCE-ACKNOWLEDGEMENT.md) — quiescenza dei partecipanti, borrow di RefCell, conferma libseat e politica fail-safe.
+- [Sospensione e conferma Disable della sessione](../architecture/AURORA/18-SESSION-DISABLE-QUIESCENCE-ACKNOWLEDGEMENT.md) — quiescenza dei partecipanti, borrow di RefCell, conferma libseat e politica fail-safe.\n- [Inventario dei partecipanti alla sospensione](../architecture/AURORA/19-SESSION-PAUSE-PARTICIPANT-INVENTORY.md) — distingue partecipanti DRM/Input previsti, provider Device Lighting condizionali e stato effettivo della composizione.
 - [Architettura delle API applicative AureaOS](../architecture/AUREAOS-APPLICATION-API-ARCHITECTURE.md)
 - [Guida per sviluppatori di applicazioni](../development/APP-DEVELOPER-GUIDE.md)
 - [Interfacce D-Bus dei servizi desktop AureaOS](../architecture/AUREAOS-DBUS-SERVICE-INTERFACES.md)
