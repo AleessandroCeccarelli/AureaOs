@@ -83,6 +83,29 @@
 7. Preserve behavior and public method signatures during structural moves.
 8. Do not run builds or tests during the current structural pass; run one grouped verification after the refactor is complete and requested.
 
+## Rendering pipeline coordinator
+
+`Aurea-Platform/aurea-compositor/src/server/rendering.rs` is the single
+frame-pipeline coordinator. It owns no duplicate renderer, presenter, output
+inventory or transaction state; it sequences the existing owners and delegates
+each operation to a focused module.
+
+| Module | Responsibility |
+|---|---|
+| `server/rendering.rs` | Ordering: retire expired outputs, resolve invalidated display transactions, then dispatch eligible frames. |
+| `server/rendering/timeouts.rs` | Detect expired page flips, disable affected outputs, withdraw them from Wayland/output inventory and reconcile the remaining display inventory. |
+| `server/rendering/dispatch.rs` | Select pending output frames, resolve their transitional device/renderer and invoke the shared render-scene contract. |
+| `server/rendering/failures.rs` | Abort staged KMS modes and complete the pending display-configuration request on rendering preparation failure. |
+| `server/rendering/smithay_gles_backend.rs` | Transitional adapter from the render-backend contract to Smithay GLES presenter methods. It is an adapter only, not a second renderer owner. |
+
+The decomposition preserves the current runtime behavior and makes the
+remaining Smithay boundary explicit. It does **not** make the render path
+native: frame selection still resolves a Smithay `DrmNode`, the GLES renderer
+is still Smithay-owned, and presentation still goes through
+`SmithayDrmOutput`. Future native rendering work must replace these concrete
+adapters with AureaOS-owned services without turning this coordinator into a
+general-purpose compositor framework.
+
 ## DRM presenter lifecycle (transitional implementation)
 
 `Aurea-Platform/aurea-compositor/src/drm/output_registry/mod.rs` owns the one authoritative `SmithayOutputRegistry`, including presenter instances and the staged modeset transaction state. Its focused implementation modules are:
