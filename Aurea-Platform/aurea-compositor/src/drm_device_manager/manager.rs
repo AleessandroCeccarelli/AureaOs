@@ -11,7 +11,7 @@ use std::{
 };
 
 use aurea_drm::{DrmDeviceIdentity, DrmDeviceRegistry};
-use aurea_kms::DrmDeviceResource;
+use aurea_kms::{DrmDeviceLifecycle, DrmDeviceResource};
 use aurea_session::SessionEvent;
 
 use crate::session_manager::SessionManager;
@@ -130,7 +130,12 @@ impl DrmDeviceManager {
             });
         }
 
-        let managed = ManagedDrmDevice::open(session_device, identity)?;
+        let mut lifecycle = DrmDeviceLifecycle::new();
+        if let Err(error) = lifecycle.open() {
+            self.session.close_device(session_device)?;
+            return Err(error.into());
+        }
+        let managed = ManagedDrmDevice::new(session_device, identity, lifecycle);
         self.open_devices.insert(identity, managed);
         Ok(())
     }
