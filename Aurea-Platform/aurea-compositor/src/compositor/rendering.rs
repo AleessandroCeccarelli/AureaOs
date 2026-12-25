@@ -95,7 +95,7 @@ impl AureaCompositor {
                 != Some(aurea_desktop_api::desktop_interaction::DesktopPanelKind::SystemSettings)
                 || self.desktop_interactions.settings_section()
                     != aurea_desktop_api::desktop_interaction::SettingsSection::Keyboard
-                || self.keyboard_settings_tab != crate::render::KeyboardSettingsTab::Shortcuts)
+                || self.keyboard_settings.settings_tab != crate::render::KeyboardSettingsTab::Shortcuts)
         {
             self.keyboard_shortcuts.capture = None;
             changed = true;
@@ -233,7 +233,7 @@ impl AureaCompositor {
             .desktop_interactions
             .context_menu_position()
             .and_then(|anchor| self.context_menu_layout(anchor));
-        let mut keyboard_layout_settings = self.keyboard_layout_settings_snapshot().clone();
+        let mut keyboard_layout_settings = self.keyboard_settings.layout_settings_snapshot().clone();
         if let Some(query) = self
             .desktop_interactions
             .settings_text_field_controller()
@@ -364,7 +364,7 @@ impl AureaCompositor {
             .with_active_panel(self.desktop_interactions.active_panel())
             .with_settings_section(self.desktop_interactions.settings_section())
             .with_pointing_settings_tab(self.pointing_settings_tab)
-            .with_keyboard_settings_tab(self.keyboard_settings_tab)
+            .with_keyboard_settings_tab(self.keyboard_settings.settings_tab)
             .with_keyboard_layout_settings(keyboard_layout_settings)
             .with_keyboard_shortcuts.settings(self.keyboard_shortcuts.settings.snapshot())
             .with_keyboard_shortcuts.capture_id(
@@ -771,7 +771,7 @@ impl AureaCompositor {
                         .snapshot(),
                 )
                 .with_system_osd(self.desktop_interactions.osd_controller().snapshot())
-                .with_keyboard_identification(self.keyboard_identification.clone())
+                .with_keyboard_identification(self.keyboard_settings.identification.clone())
                 .with_notification_center(
                     self.desktop_interactions
                         .notification_center_controller()
