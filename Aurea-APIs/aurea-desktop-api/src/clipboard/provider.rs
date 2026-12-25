@@ -69,7 +69,7 @@ pub trait ClipboardProvider: Send + Sync {
     /// This associates a provider-created offer with a registered protocol peer.
     /// It does not mirror native Wayland selections or authenticate the installed
     /// application behind the peer. Native application selections remain owned
-    /// exclusively by Smithay and never enter this provider.
+    /// exclusively by the compositor's Wayland protocol implementation and never enter this provider.
     fn write_for(
         &self,
         client: ClipboardClientId,
