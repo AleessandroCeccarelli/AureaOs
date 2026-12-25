@@ -49,7 +49,7 @@ When sources disagree, do not silently merge them. Follow the newest decision wi
 
 | Document | Authority and exclusive scope |
 |---|---|
-| [Desktop Rendering and Media Pipeline](DESKTOP-RENDERING-AND-MEDIA-PIPELINE.md) | Cross-component rendering snapshot: visible desktop composition, asset pipeline, media handoff and current implementation gates. |\n| [Native Scene Composition and Display Presentation](AUREA-NATIVE-SCENE-AND-DISPLAY-PRESENTATION.md) | Implementation contract for removing Smithay from scene composition and DRM presentation, including verified coupling, buffer ownership and migration gates. |
+| [Desktop Rendering and Media Pipeline](DESKTOP-RENDERING-AND-MEDIA-PIPELINE.md) | Cross-component rendering snapshot: visible desktop composition, asset pipeline, media handoff and current implementation gates. |\n| [Native Scene Composition and Display Presentation](AUREA-NATIVE-SCENE-AND-DISPLAY-PRESENTATION.md) | Implementation contract for removing legacy compositor backend from scene composition and DRM presentation, including verified coupling, buffer ownership and migration gates. |
 | [Wayland Surface Lifecycle](WAYLAND-SURFACE-LIFECYCLE.md) | Narrow implementation note for native surface lifecycle and current SHM limitations. |
 | [Input Event Coverage](INPUT-EVENT-COVERAGE.md) | Source/API coverage audit for input events; audit evidence is not proof of physical-device behavior. |
 | [Touchpad Compatibility](TOUCHPAD-COMPATIBILITY.md) | Hardware/transport research and feature compatibility matrix for touchpads. |
