@@ -14,13 +14,30 @@ use aurea_desktop_api::{
     input::{InputDeviceId, InputDeviceProvider},
 };
 use smithay::{
-    backend::input::ButtonState,
+    backend::input::ButtonState as WaylandButtonState,
     input::pointer::{ButtonEvent, Focus, GrabStartData},
     reexports::wayland_server::Resource,
     utils::SERIAL_COUNTER,
 };
 
 use super::AureaCompositor;
+
+/// AureaOS-owned physical pointer-button transition.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum AureaPointerButtonState {
+    Pressed,
+    Released,
+}
+
+impl From<AureaPointerButtonState> for WaylandButtonState {
+    fn from(state: AureaPointerButtonState) -> Self {
+        match state {
+            AureaPointerAureaPointerButtonState::Pressed => Self::Pressed,
+            AureaPointerAureaPointerButtonState::Released => Self::Released,
+        }
+    }
+}
+
 
 const BTN_LEFT: u32 = 0x110;
 const BTN_RIGHT: u32 = 0x111;
@@ -52,16 +69,16 @@ impl AureaCompositor {
         device: InputDeviceId,
         physical_button: u32,
         button: u32,
-        state: ButtonState,
+        state: AureaPointerButtonState,
         time: u32,
     ) {
         let seat_transition = self.pointer_manager.update_physical_button(
             device,
             physical_button,
             button,
-            state == ButtonState::Pressed,
+            state == AureaPointerButtonState::Pressed,
         );
-        if state == ButtonState::Released
+        if state == AureaPointerButtonState::Released
             && self
                 .desktop_panel_consumed_buttons
                 .remove(&(device, button))
@@ -83,7 +100,7 @@ impl AureaCompositor {
         // clicks during the 200 ms motion so a visible window cannot be clicked
         // at a different, pre-transition position.
         if self.workspace_transition_progress().is_some() && is_desktop_context_button(button) {
-            if state == ButtonState::Pressed {
+            if state == AureaPointerButtonState::Pressed {
                 self.desktop_panel_consumed_buttons.insert((device, button));
             }
             return;
@@ -97,7 +114,7 @@ impl AureaCompositor {
         // Both the title-bar X and the explicit Cancel action dismiss it; clicks
         // elsewhere are contained by the modal instead of reaching applications.
         if self.keyboard_identification.is_some()
-            && state == ButtonState::Pressed
+            && state == AureaPointerButtonState::Pressed
             && is_desktop_context_button(button)
         {
             let location = pointer.current_location();
@@ -164,7 +181,7 @@ impl AureaCompositor {
         }
 
         // System notifications are the top-most pointer target after the cursor.
-        if state == ButtonState::Pressed {
+        if state == AureaPointerButtonState::Pressed {
             let location = pointer.current_location();
             let shell_location = super::pointer_location::PointerLocation::new(location.x, location.y);
             if self.handle_notification_center_press(shell_location, button == BTN_LEFT) {
@@ -192,7 +209,7 @@ impl AureaCompositor {
 
         // Snap Assist owns primary/secondary pointer input while its offer
         // is visible. A zone click changes destination; a window click commits.
-        if state == ButtonState::Pressed
+        if state == AureaPointerButtonState::Pressed
             && is_desktop_context_button(button)
             && self.snap_assist.is_some()
         {
@@ -214,7 +231,7 @@ impl AureaCompositor {
 
         // Desktop menus own only primary/secondary clicks. Auxiliary mouse
         // buttons (including browser back/forward) must always reach clients.
-        if state == ButtonState::Pressed
+        if state == AureaPointerButtonState::Pressed
             && is_desktop_context_button(button)
             && self.desktop_interactions.context_menu_is_open()
         {
@@ -292,7 +309,7 @@ impl AureaCompositor {
         // Overview and App Exposé own pointer presses. A primary click on a
         // real preview activates that mapped toplevel; every other click
         // dismisses the panel without leaking through to an application.
-        if state == ButtonState::Pressed
+        if state == AureaPointerButtonState::Pressed
             && is_desktop_context_button(button)
             && matches!(
                 self.desktop_interactions.active_panel(),
@@ -331,7 +348,7 @@ impl AureaCompositor {
             return;
         }
 
-        if state == ButtonState::Pressed && button == BTN_LEFT {
+        if state == AureaPointerButtonState::Pressed && button == BTN_LEFT {
             let location = pointer.current_location();
             if let Some((surface, action)) = self.window_manager.caption_action_at(location) {
                 match action {
@@ -350,7 +367,7 @@ impl AureaCompositor {
             }
         }
 
-        if state == ButtonState::Pressed && button == BTN_LEFT {
+        if state == AureaPointerButtonState::Pressed && button == BTN_LEFT {
             let location = pointer.current_location();
             if let Some((group_id, surface)) = self.window_manager.tab_at_location(location) {
                 self.activate_tiling_tab(group_id, &surface);
@@ -359,7 +376,7 @@ impl AureaCompositor {
             }
         }
 
-        if state == ButtonState::Pressed
+        if state == AureaPointerButtonState::Pressed
             && is_desktop_context_button(button)
             && self.desktop_interactions.active_panel()
                 == Some(aurea_desktop_api::desktop_interaction::DesktopPanelKind::SystemSettings)
@@ -423,7 +440,7 @@ impl AureaCompositor {
             return;
         }
 
-        if state == ButtonState::Pressed && button == BTN_LEFT {
+        if state == AureaPointerButtonState::Pressed && button == BTN_LEFT {
             let location = pointer.current_location();
             // Re-evaluate edge/hover reveal on the press itself. Pointer motion
             // normally updates this state, but a click can arrive before the
@@ -882,7 +899,7 @@ impl AureaCompositor {
             }
         }
 
-        if state == ButtonState::Pressed && matches!(button, BTN_LEFT | BTN_RIGHT) {
+        if state == AureaPointerButtonState::Pressed && matches!(button, BTN_LEFT | BTN_RIGHT) {
             let location = pointer.current_location();
             let focused_toplevel = {
                 let scene = crate::render::RenderScene::from_window_manager(&self.window_manager);
@@ -922,7 +939,7 @@ impl AureaCompositor {
 
         // A primary press on the manual layout's divider belongs to the
         // compositor resize grab, not to the window underneath the gap.
-        if state == ButtonState::Pressed && button == BTN_LEFT && !pointer.is_grabbed() {
+        if state == AureaPointerButtonState::Pressed && button == BTN_LEFT && !pointer.is_grabbed() {
             let start_data = GrabStartData {
                 focus: pointer
                     .current_focus()
@@ -938,7 +955,7 @@ impl AureaCompositor {
 
         // Dragging the title bar moves a window without requiring Alt.
         // Caption controls have already been intercepted above.
-        if state == ButtonState::Pressed && button == BTN_LEFT && !pointer.is_grabbed() {
+        if state == AureaPointerButtonState::Pressed && button == BTN_LEFT && !pointer.is_grabbed() {
             let location = pointer.current_location();
             if let Some(surface) = self.window_manager.caption_drag_surface_at(location) {
                 let start_data = GrabStartData {
@@ -960,7 +977,7 @@ impl AureaCompositor {
         // Keep Alt+left as an additional compositor-wide move shortcut.
         // Popup grabs, client DnD, resize grabs and all other active grabs
         // remain untouched.
-        if state == ButtonState::Pressed
+        if state == AureaPointerButtonState::Pressed
             && button == BTN_LEFT
             && !pointer.is_grabbed()
             && self
@@ -987,7 +1004,7 @@ impl AureaCompositor {
                 serial,
                 time,
                 button,
-                state,
+                state: state.into(),
             },
         );
         pointer.frame(self);
