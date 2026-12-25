@@ -5,9 +5,15 @@
 
 //! Software-managed keyboard layout contracts.
 
+mod event;
 mod identification_layout;
 mod layout;
 mod shortcuts;
+
+pub use event::{
+    KeyboardEvent, KeyboardKeyMeaning, KeyboardMediaKey, KeyboardModifierState,
+    KeyboardModifiers, PhysicalKeyIdentity,
+};
 
 pub use identification_layout::{
     KeyboardIdentificationDialogLayout, KeyboardIdentificationPresentation,
