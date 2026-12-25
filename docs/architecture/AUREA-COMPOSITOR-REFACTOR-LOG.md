@@ -57,3 +57,29 @@ construction from runtime coordination, not yet a decomposition of the
 compositor's state ownership.
 
 No tests, builds or CI were run.
+
+
+## 25 December 2026 — remaining service boundaries
+
+Three additional responsibilities have been moved out of the root coordinator:
+
+- `compositor/session_services.rs` defines the construction capability bundle
+  supplied by the session owner. The public crate-internal path remains
+  `compositor::CompositorSessionServices` through a re-export.
+- `compositor/clipboard_selection.rs` contains the synchronization of
+  application-owned Clipboard offers with the transitional Wayland
+  data-device selection adapter.
+- `compositor/tablet_publication.rs` contains the three tablet pad/tool/client
+  publication lifecycle operations, gated by the DRM feature.
+
+These modules coordinate existing owners; they do not become replacement
+clipboard, tablet-input or session services. The root compositor no longer
+contains those method bodies or the session capability struct.
+
+The remaining state declaration is still large and mixes Wayland protocol
+resources with desktop, keyboard, pointer, output and interaction state. The
+next structural phase must split that state by coherent ownership and update
+construction at the same time; no further unrelated feature work should be
+started before that boundary is addressed.
+
+No tests, builds or CI were run.
