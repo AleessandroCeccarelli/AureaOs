@@ -75,6 +75,7 @@ use crate::server::{
     TabletWaylandManager,
 };
 
+mod seat_handlers;
 mod clipboard_flyout_input;
 mod clipboard_flyout_keys;
 mod cursor;
@@ -311,47 +312,7 @@ pub struct AureaCompositor {
         Option<aurea_desktop_api::input::keyboard::KeyboardIdentificationPresentation>,
 }
 
-impl TabletSeatHandler for AureaCompositor {}
 
-impl InputMethodHandler for AureaCompositor {
-    fn new_popup(&mut self, _surface: PopupSurface) {}
-    fn dismiss_popup(&mut self, _surface: PopupSurface) {}
-    fn popup_repositioned(&mut self, _surface: PopupSurface) {}
-    fn parent_geometry(
-        &self,
-        _parent: &WlSurface,
-    ) -> smithay::utils::Rectangle<i32, smithay::utils::Logical> {
-        smithay::utils::Rectangle::default()
-    }
-}
-
-impl SeatHandler for AureaCompositor {
-    type KeyboardFocus = WlSurface;
-    type PointerFocus = WlSurface;
-    type TouchFocus = WlSurface;
-
-    fn seat_state(&mut self) -> &mut SeatState<Self> {
-        &mut self.seat_state
-    }
-
-    fn focus_changed(&mut self, seat: &Seat<Self>, focused: Option<&WlSurface>) {
-        self.text_focus.keyboard_focus_changed();
-        smithay::wayland::selection::data_device::set_data_device_focus(
-            &self.display_handle,
-            seat,
-            focused.and_then(|surface| surface.client()),
-        );
-    }
-
-    fn cursor_image(&mut self, _seat: &Seat<Self>, image: CursorImageStatus) {
-        self.cursor_image = image;
-        if matches!(&self.cursor_image, CursorImageStatus::Named(_)) {
-            self.cursor_asset_warmup_until =
-                Some(std::time::Instant::now() + std::time::Duration::from_secs(3));
-        }
-        self.request_all_output_frames();
-    }
-}
 
 /// Closely related session services consumed during compositor construction.
 /// Keeping them together prevents the constructor from accumulating one
