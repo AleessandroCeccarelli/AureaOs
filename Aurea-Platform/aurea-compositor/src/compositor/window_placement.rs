@@ -95,9 +95,12 @@ pub(crate) fn center_first_mapped_window(compositor: &mut AureaCompositor, surfa
     // No popup tree can exist before the first toplevel is mapped. Keep this
     // initial placement on the manager path; interactive moves use the
     // compositor-level API so reactive popup trees are reconstrained.
-    compositor
+    if compositor
         .window_manager
-        .set_toplevel_location(surface, location);
+        .set_toplevel_location(surface, location)
+    {
+        compositor.synchronize_native_window_geometry(surface);
+    }
 }
 
 fn centered_window_origin(
