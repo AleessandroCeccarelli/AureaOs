@@ -26,7 +26,7 @@ impl AureaCompositor {
         match action {
             ShortcutAction::CreateWorkspace => self.create_workspace().is_some(),
             ShortcutAction::RemoveWorkspace => {
-                let active = self.window_manager.active_workspace();
+                let active = self.windowing.window_manager.active_workspace();
                 self.remove_workspace(active).is_some()
             }
             ShortcutAction::DismissPanel => {
@@ -40,8 +40,8 @@ impl AureaCompositor {
                     .is_ok()
             }
             ShortcutAction::PreviousWorkspace | ShortcutAction::NextWorkspace => {
-                let current = self.window_manager.active_workspace();
-                let count = self.window_manager.workspace_count();
+                let current = self.windowing.window_manager.active_workspace();
+                let count = self.windowing.window_manager.workspace_count();
                 let next = match action {
                     ShortcutAction::PreviousWorkspace => (current + count - 1) % count,
                     ShortcutAction::NextWorkspace => (current + 1) % count,
@@ -84,8 +84,8 @@ impl AureaCompositor {
             }
             ShortcutAction::MoveActiveWindowToPreviousWorkspace
             | ShortcutAction::MoveActiveWindowToNextWorkspace => {
-                let current = self.window_manager.active_workspace();
-                let count = self.window_manager.workspace_count();
+                let current = self.windowing.window_manager.active_workspace();
+                let count = self.windowing.window_manager.workspace_count();
                 let target = match action {
                     ShortcutAction::MoveActiveWindowToPreviousWorkspace => {
                         (current + count - 1) % count
@@ -93,7 +93,7 @@ impl AureaCompositor {
                     ShortcutAction::MoveActiveWindowToNextWorkspace => (current + 1) % count,
                     _ => unreachable!("matched only window-transfer actions"),
                 };
-                let Some(surface) = self.window_manager.active_workspace_surface() else {
+                let Some(surface) = self.windowing.window_manager.active_workspace_surface() else {
                     return false;
                 };
                 if !self
@@ -106,7 +106,7 @@ impl AureaCompositor {
                 // Keep the current desktop active and focus the next visible
                 // window after the moved surface leaves this workspace.
                 super::tiling::retile_active_workspace(self);
-                self.focus_surface(self.window_manager.active_workspace_surface());
+                self.focus_surface(self.windowing.window_manager.active_workspace_surface());
                 self.refresh_pointer_focus_at_current_location();
                 self.request_all_output_frames();
                 true
@@ -124,7 +124,7 @@ impl AureaCompositor {
                 {
                     return false;
                 }
-                self.snap_layout_selected_index = 0;
+                self.windowing.snap_layout_selected_index = 0;
                 self.desktop_interactions
                     .send(
                         aurea_desktop_api::desktop_interaction::DesktopInteraction::ShowSnapLayouts,
@@ -196,7 +196,7 @@ impl AureaCompositor {
     pub(crate) fn apply_snap_layout_selection(&mut self) {
         use aurea_desktop_api::desktop_interaction::DesktopInteraction;
 
-        let selected = self.snap_layout_selected_index.min(
+        let selected = self.windowing.snap_layout_selected_index.min(
             crate::tiling::snap_layout::SNAP_LAYOUT_CARDS
                 .len()
                 .saturating_sub(1),
@@ -239,18 +239,18 @@ impl AureaCompositor {
             .snapshot()
             .snap_enabled
             && let (Some(surface), Some(area)) =
-                (self.window_manager.active_workspace_surface(), output_area)
+                (self.windowing.window_manager.active_workspace_surface(), output_area)
         {
-            let workspace = self.window_manager.active_workspace();
-            let gap = self.tiling_configs[workspace].gap;
+            let workspace = self.windowing.window_manager.active_workspace();
+            let gap = self.windowing.tiling_configs[workspace].gap;
             if let Some(zone) = preset.primary_zone(area, gap) {
-                self.window_manager.set_toplevel_floating(&surface, true);
-                self.window_manager.set_toplevel_geometry(
+                self.windowing.window_manager.set_toplevel_floating(&surface, true);
+                self.windowing.window_manager.set_toplevel_geometry(
                     &surface,
                     (zone.x, zone.y),
                     (zone.width, zone.height),
                 );
-                self.window_manager.raise_toplevel(&surface);
+                self.windowing.window_manager.raise_toplevel(&surface);
                 self.focus_surface(Some(surface));
             }
         }
