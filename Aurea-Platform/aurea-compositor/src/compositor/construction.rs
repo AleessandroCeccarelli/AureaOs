@@ -120,6 +120,7 @@ impl AureaCompositor {
                 capture: None,
             },
             windowing: windowing_runtime_state::WindowingRuntimeState {
+                native: aurea_windowing::WindowingService::new(),
                 window_manager: WindowManager::new(),
                 tiling_configs: vec![crate::tiling::TilingConfig::default();
                     WindowManager::WORKSPACE_COUNT],
