@@ -8,6 +8,16 @@
 use super::*;
 
 impl WindowManager {
+    /// Returns protocol surfaces whose XDG toplevel role has been destroyed.
+    /// The caller must release their native identity before pruning the handles.
+    pub(crate) fn dead_toplevel_surfaces(&self) -> Vec<WlSurface> {
+        self.toplevels
+            .iter()
+            .filter(|toplevel| !toplevel.surface.alive())
+            .map(|toplevel| toplevel.surface.wl_surface().clone())
+            .collect()
+    }
+
     /// Requests the standard XDG close event for a managed toplevel.
     pub fn close_toplevel(&self, surface: &WlSurface) -> bool {
         let Some(window) = self
