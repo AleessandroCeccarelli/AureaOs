@@ -432,3 +432,24 @@ and several interaction paths still require native cutover. The older
 `RenderScene::from_window_manager` path remains for transitional hit testing
 and surface snapshots; only the real output rendering path now consumes the
 native snapshot projection. No tests, builds or CI were run.
+
+
+## 25 December 2026 — native snapshots enter the output render path
+
+The actual output render-scene builder now receives the ordered snapshots from
+`aurea-windowing`. For windows selected by the transitional workspace/tab
+visibility policy, the native service supplies stacking order and committed
+logical geometry. The Wayland boundary resolves each native identity to its
+live toplevel resource only after the native snapshot has been produced.
+Window chrome bounds are built from the same native geometry, so drawing and
+caption hit-area presentation no longer take their position or size from the
+legacy manager.
+
+The legacy manager still selects workspace/tab visibility, supplies
+transition-animation and tab-strip metadata, and retains the old Dock
+presentation identity. This is intentionally a bounded migration stage:
+workspace membership, minimize/maximize policy, hit testing, popup placement,
+and several interaction paths still require native cutover. The older
+`RenderScene::from_window_manager` path remains for transitional hit testing
+and surface snapshots; only the real output rendering path now consumes the
+native snapshot projection. No tests, builds or CI were run.
