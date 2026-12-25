@@ -79,9 +79,7 @@ pub struct AureaCompositor {
     pub(super) wayland_outputs: BTreeMap<OutputId, Output>,
     pub(super) surface_output_tracker: SurfaceOutputTracker,
     pub(super) cursor_image: CursorImageStatus,
-    pub(super) pointer_settings: PointerSettings,
     /// AureaOS-owned cursor position; the Wayland seat is a temporary protocol adapter.
-    pub(super) pointer_position: pointer_position::PointerPositionState,
     pub(super) _pointer_gestures_state: smithay::wayland::pointer_gestures::PointerGesturesState,
     /// Lets clients ask for a cursor by name (`wp_cursor_shape_v1`); the
     /// request lands in `cursor_image` as `CursorImageStatus::Named`.
@@ -110,10 +108,7 @@ pub struct AureaCompositor {
     pub(super) touchscreen_calibration_sessions: TouchscreenCalibrationSessions,
     pub(super) touchscreen_slots: TouchscreenSlotMap,
     /// Per-contact tap/drag qualification for native touchscreen sequences.
-    pub(super) touch_contact_manager: TouchContactManager,
     /// Stable ownership for active physical input sequences.
-    pub(super) interaction_coordinator: InteractionCoordinator,
-    pub(super) interaction_engine: InteractionEngine,
     #[cfg(feature = "drm")]
     pub(super) pointer_gesture_owner: pointer_gestures::PointerGestureOwner,
     pub(super) desktop_interactions: DesktopInteractionSender,
@@ -126,21 +121,14 @@ pub struct AureaCompositor {
     pub(super) desktop_selection: aurea_desktop_api::desktop_interaction::DesktopSelectionController,
     pub(super) desktop_click_tracker: DesktopClickTracker,
     /// Pointer buttons consumed by compositor-owned desktop panels.
-    pub(super) desktop_panel_consumed_buttons: HashSet<(aurea_desktop_api::input::InputDeviceId, u32)>,
     /// Touchpad whose pointer-speed slider currently owns a primary-button drag.
-    pub(super) touchpad_speed_drag: Option<aurea_desktop_api::input::InputDeviceId>,
     /// Independent shake-detection history for each physical pointer device.
-    pub(super) pointer_shake: aurea_input::MouseShakeManager,
-    pub(super) cursor_locate_animation: CursorLocateAnimation,
-    pub(super) cursor_trail: CursorTrail,
     /// Keeps frames flowing briefly while the first native cursor asset is decoded and uploaded.
-    pub(super) cursor_asset_warmup_until: Option<std::time::Instant>,
     /// Defers output-driven pointer recentering until any active client grab ends.
-    pub(super) pointer_recenter_pending: bool,
     /// Current page of display choices shown on touchscreen Settings cards.
-    pub(super) touchscreen_output_page: usize,
     /// Active subpage in System Settings > Mouse and Touchpad.
-    pub(super) pointing_settings_tab: crate::render::PointingSettingsTab,
+    /// Native pointer and physical-interaction policy state.
+    pub(super) pointing: pointing_runtime_state::PointingRuntimeState,
     /// Keyboard Settings domain state; independent from Wayland protocol resources.
     pub(super) keyboard_settings: keyboard_settings_state::KeyboardSettingsState,
 }
