@@ -142,7 +142,11 @@ The keyboard-identification popup layout contract exists in the shared API, and 
 
 No test/build/CI/ISO/hardware work is part of these steps until explicitly authorized.
 
-## 6. Open decisions — do not guess
+## 6. Session device access ownership
+
+The current Linux Input adapter's session-mediated descriptor and registration lifecycle is governed by [Aurea Session — Domain Device Access and Resource Ownership](26-SESSION-DOMAIN-DEVICE-ACCESS-OWNERSHIP.md). In particular, a failed mutable borrow during libinput close must not be reported as a successful immediate registration close.
+
+## 7. Open decisions — do not guess
 
 - Whether keyboard layouts are per seat, per physical keyboard, or support both with an explicit policy.
 - Whether a keyboard-specific layout override is part of the existing `KeyboardLayoutSelection.device_override` contract and how it is persisted.
