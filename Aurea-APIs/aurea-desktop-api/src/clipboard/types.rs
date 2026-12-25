@@ -206,7 +206,7 @@ pub struct ClipboardSnapshot {
     /// Wayland client. `None` identifies a provider/application-owned offer.
     ///
     /// Compositor bridges must use this field to avoid echoing native Wayland
-    /// selections back into Smithay as compositor-owned selections.
+    /// selections back into the compositor as compositor-owned selections.
     pub owner: Option<ClipboardClientId>,
     pub read_permission: ClipboardPermission,
     pub write_permission: ClipboardPermission,
