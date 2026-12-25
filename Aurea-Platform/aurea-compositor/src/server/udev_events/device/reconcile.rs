@@ -9,7 +9,7 @@ use std::io;
 
 use smithay::backend::drm::DrmNode;
 
-use super::super::state::WaylandState;
+use super::super::super::state::WaylandState;
 use super::lifecycle::open_and_integrate;
 use super::surfaces::initialize_drm_surfaces;
 use super::super::outputs::{refresh_device_outputs, restore_before_publish};
@@ -18,7 +18,7 @@ use super::super::outputs::{refresh_device_outputs, restore_before_publish};
 pub(super) fn retry_invalidated_kms_batch(state: &mut WaylandState) -> bool {
     match state.smithay_outputs.retry_invalidated_mode_batch() {
         Ok(true) => {
-            super::super::display_configuration::discard_invalidated_if_rolled_back(state);
+            super::super::super::display_configuration::discard_invalidated_if_rolled_back(state);
             true
         }
         Ok(false) => false,
@@ -76,19 +76,19 @@ pub(super) fn retry_queued_device_changes(state: &mut WaylandState) {
             // DRM event repeated the same check without ever rebuilding GBM
             // or retrying the renderer. Re-establish dependencies in order,
             // while keeping the existing DRM device owner intact.
-            if !super::super::gbm_lifecycle::has_gbm_device(state, node)
-                && let Err(error) = super::super::gbm_lifecycle::register_gbm_device(state, node)
+            if !super::super::super::gbm_lifecycle::has_gbm_device(state, node)
+                && let Err(error) = super::super::super::gbm_lifecycle::register_gbm_device(state, node)
             {
                 tracing::warn!(%node, %error, "AureaOS: deferred GBM recovery is still unavailable");
                 state.udev_inventory.queue_change(node);
                 continue;
             }
 
-            if !super::super::gles_lifecycle::initialize_gles_backend(state, node) {
+            if !super::super::super::gles_lifecycle::initialize_gles_backend(state, node) {
                 state.udev_inventory.queue_change(node);
                 continue;
             }
-            super::super::gles_lifecycle::refresh_gles_dmabuf_feedback(state);
+            super::super::super::gles_lifecycle::refresh_gles_dmabuf_feedback(state);
         }
 
         let result = restore_before_publish(
