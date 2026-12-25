@@ -47,6 +47,7 @@ When sources disagree, inspect the current source and follow the newest approved
 |---|---|
 | [Wayland Surface Lifecycle](WAYLAND-SURFACE-LIFECYCLE.md) | Surface lifecycle and SHM limitations. |
 | [Aurea Input Architecture](AUREA-INPUT-ARCHITECTURE.md) | Input ownership, event flow and device policy. |
+| [AURORA Input Service Boundaries](AURORA/10-INPUT-SERVICE-BOUNDARIES.md) | Current source-backed split between neutral Input core, Linux backend, keyboard contracts and Shell integration gaps. |
 | [Input Event Coverage](INPUT-EVENT-COVERAGE.md) | Source/API coverage; not hardware proof. |
 | [Touchpad Compatibility](TOUCHPAD-COMPATIBILITY.md) | Touchpad transport and feature compatibility. |
 | [Display Intelligence](DISPLAY-INTELLIGENCE.md) | Display capability discovery and mode selection. |
