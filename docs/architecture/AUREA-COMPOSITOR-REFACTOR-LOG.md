@@ -341,3 +341,18 @@ This is a native-service foundation only. The compositor's `client::commit`
 path and XDG destruction path still need to route their transitions through
 the protocol registry and `aurea-windowing`; the legacy window manager remains
 active and Smithay has not been removed. No tests, builds or CI were run.
+
+
+## 25 December 2026 — native window identity module split
+
+Moved stable identity reservation, cancellation and initial registration into
+`aurea-windowing::identity`. The coordinator no longer implements identity
+allocation inline. Reservation IDs are tracked separately from registered
+window records, and a reservation must be consumed exactly once by the
+registration operation or explicitly cancelled by its protocol adapter.
+
+The next integration step remains the XDG/Wayland adapter cutover: register
+the first committed geometry in the native service, then route map, unmap,
+focus and destruction events through `WindowProtocolRegistry` and the native
+lifecycle service. The legacy manager and Smithay dependencies remain present.
+No tests, builds or CI were run.
