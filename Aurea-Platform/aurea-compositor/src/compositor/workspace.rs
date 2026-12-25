@@ -494,225 +494,24 @@ impl AureaCompositor {
         );
         let native_window_id = self.window_protocols.id_for_surface(&surface)
             .filter(|window_id| self.windowing.native.window(*window_id).is_some());
-        if let Some(window_id) = native_window_id
-            && let Err(error) = self.windowing.native.maximize_window_to_geometry(window_id, target_geometry)
-        {
-            tracing::warn!(?window_id, ?error, "Native window service rejected vertical maximize");
-            return false;
-        }
-
-        let changed = self.windowing.window_manager.maximize_toplevel_vertically(
-            &surface,
-            (target_x, output_y),
-            (target_width, output_height),
-            (width, height),
-        );
-        if changed {
-            self.synchronize_native_window_geometry(&surface);
-            self.windowing.window_manager.raise_toplevel(&surface);
-            self.focus_surface(Some(surface));
-            self.refresh_pointer_focus_at_current_location();
-            self.request_all_output_frames();
-        } else if let Some(window_id) = native_window_id {
-            let _ = self.windowing.native.restore_maximized_window(window_id);
-        }
-        changed
-    }
-
-    /// Restores the exact geometry saved by vertical maximize.
-    pub fn restore_active_window_vertical_geometry(&mut self) -> bool {
-        let Some(surface) = self
-            .seat
-            .get_keyboard()
-            .and_then(|keyboard| keyboard.current_focus())
-        else {
-            return false;
-        };
-        let native_window_id = self.window_protocols.id_for_surface(&surface)
-            .filter(|window_id| self.windowing.native.window(*window_id).is_some());
-        let previous_native_geometry = native_window_id
-            .and_then(|window_id| self.windowing.native.window(window_id).map(|window| window.geometry));
-        if let Some(window_id) = native_window_id
-            && let Err(error) = self.windowing.native.restore_maximized_window(window_id)
-        {
-            tracing::warn!(?window_id, ?error, "Native window service rejected vertical restore");
-            return false;
-        }
-
-        let restored = self.window_manager.restore_toplevel_vertical_geometry(&surface);
-        if restored {
-            self.synchronize_native_window_geometry(&surface);
-            self.refresh_pointer_focus_at_current_location();
-            self.request_all_output_frames();
-        } else if let (Some(window_id), Some(geometry)) = (native_window_id, previous_native_geometry) {
-            let _ = self.windowing.native.maximize_window_to_geometry(window_id, geometry);
-        }
-        restored
-    }
-
-    /// Maximizes the focused window without toggling an already maximized one.
-    pub fn maximize_active_window(&mut self) -> bool {
-        let Some(surface) = self
-            .seat
-            .get_keyboard()
-            .and_then(|keyboard| keyboard.current_focus())
-        else {
-            return false;
-        };
-        if self.windowing.window_manager.is_toplevel_maximized(&surface) {
-            return true;
-        }
-        self.toggle_window_maximized(&surface)
-    }
-
-    /// Implements Win+Down: restore a maximized window, otherwise minimize it.
-    pub fn minimize_or_restore_active_window(&mut self) -> bool {
-        let Some(surface) = self
-            .seat
-            .get_keyboard()
-            .and_then(|keyboard| keyboard.current_focus())
-        else {
-            return false;
-        };
-        if self.windowing.window_manager.is_toplevel_maximized(&surface) {
-            return self.toggle_window_maximized(&surface);
-        }
-        self.minimize_window(&surface)
-    }
-
-    /// Moves the focused window to the nearest enabled output in the requested direction.
-    /// Its center keeps the same relative position on the destination output; size is
-    /// preserved unless the destination is too small to contain it. Maximized windows
-    /// remain maximized on the destination output.
-    pub fn move_active_window_to_adjacent_output(&mut self, right: bool) -> bool {
-        let Some(surface) = self
-            .seat
-            .get_keyboard()
-            .and_then(|keyboard| keyboard.current_focus())
-        else {
-            return false;
-        };
-        let Some(((window_x, window_y), (window_width, window_height))) =
-            self.windowing.window_manager.mapped_toplevel_drag_geometry(&surface)
-        else {
-            return false;
-        };
-
-        let outputs: Vec<(i64, i64, i64, i64)> = self
-            .output_manager
-            .registry()
-            .iter()
-            .filter(|output| output.is_enabled())
-            .filter_map(|output| {
-                let bounds = self
-                    .output_manager
-                    .logical_bounds(output.id())
-                    .ok()
-                    .flatten()?;
-                let origin = bounds.origin();
-                let size = bounds.size();
-                (size.width > 0 && size.height > 0).then_some((
-                    origin.x,
-                    origin.y,
-                    i64::from(size.width),
-                    i64::from(size.height),
-                ))
-            })
-            .collect();
-        if outputs.len() < 2 {
-            return false;
-        }
-
-        let window_center_x = i64::from(window_x) + i64::from(window_width) / 2;
-        let window_center_y = i64::from(window_y) + i64::from(window_height) / 2;
-        let source_index = outputs
-            .iter()
-            .position(|(x, y, width, height)| {
-                window_center_x >= *x
-                    && window_center_x < x.saturating_add(*width)
-                    && window_center_y >= *y
-                    && window_center_y < y.saturating_add(*height)
-            })
-            .or_else(|| {
-                outputs
-                    .iter()
-                    .enumerate()
-                    .min_by_key(|(_, (x, y, width, height))| {
-                        let cx = x + width / 2;
-                        let cy = y + height / 2;
-                        (cx - window_center_x)
-                            .abs()
-                            .saturating_add((cy - window_center_y).abs())
-                    })
-                    .map(|(index, _)| index)
-            });
-        let Some(source_index) = source_index else {
-            return false;
-        };
-        let (sx, sy, sw, sh) = outputs[source_index];
-        let source_center_x = sx + sw / 2;
-        let source_center_y = sy + sh / 2;
-
-        let destination = outputs
-            .iter()
-            .enumerate()
-            .filter(|(index, (x, _, width, _))| {
-                *index != source_index
-                    && if right {
-                        x + width / 2 > source_center_x
-                    } else {
-                        x + width / 2 < source_center_x
-                    }
-            })
-            .min_by_key(|(_, (x, y, width, height))| {
-                let center_x = x + width / 2;
-                let center_y = y + height / 2;
-                let primary_gap = if right {
-                    (*x - (sx + sw)).max(0)
-                } else {
-                    (sx - (x + width)).max(0)
-                };
-                let perpendicular = (center_y - source_center_y).abs();
-                (
-                    primary_gap,
-                    perpendicular,
-                    (center_x - source_center_x).abs(),
-                )
-            })
-            .map(|(_, rect)| *rect);
-        let Some((dx, dy, dw, dh)) = destination else {
-            return false;
-        };
-
-        let source_area = aurea_windowing::WindowGeometry::new(
-            match i32::try_from(sx) { Ok(value) => value, Err(_) => return false },
-            match i32::try_from(sy) { Ok(value) => value, Err(_) => return false },
-            match u32::try_from(sw) { Ok(value) => value, Err(_) => return false },
-            match u32::try_from(sh) { Ok(value) => value, Err(_) => return false },
-        );
-        let destination_area = aurea_windowing::WindowGeometry::new(
-            match i32::try_from(dx) { Ok(value) => value, Err(_) => return false },
-            match i32::try_from(dy) { Ok(value) => value, Err(_) => return false },
-            match u32::try_from(dw) { Ok(value) => value, Err(_) => return false },
-            match u32::try_from(dh) { Ok(value) => value, Err(_) => return false },
-        );
-        let native_window_id = self.window_protocols.id_for_surface(&surface)
-            .filter(|window_id| self.windowing.native.window(*window_id).is_some());
-        let native_geometry = if let Some(window_id) = native_window_id {
-            match self.windowing.native.relocate_window_between_work_areas(
+        let relocation_plan = if let Some(window_id) = native_window_id {
+            match self.windowing.native.plan_window_relocation(
                 window_id,
                 source_area,
                 destination_area,
             ) {
-                Ok(geometry) => Some(geometry),
+                Ok(plan) => Some(plan),
                 Err(error) => {
-                    tracing::warn!(?window_id, ?error, "Native window service rejected output relocation");
+                    tracing::warn!(?window_id, ?error, "Native window service rejected output relocation plan");
                     return false;
                 }
             }
         } else {
             None
         };
+        let native_geometry = relocation_plan.map(|plan| plan.geometry);
+        let native_restore_geometry = relocation_plan.and_then(|plan| plan.restore_geometry);
+
         let native_restore_geometry = native_window_id
             .and_then(|window_id| self.windowing.native.restore_geometry(window_id));
 
@@ -764,18 +563,10 @@ impl AureaCompositor {
                 return false;
             }
         }
-        if let Some(window_id) = native_window_id
-            && was_maximized
-            && let Err(error) = self.windowing.native.maximize_window(window_id, destination_area)
+        if let Some(plan) = relocation_plan
+            && let Err(error) = self.windowing.native.commit_window_relocation(plan)
         {
-            tracing::warn!(?window_id, ?error, "Native window service could not retain maximized state on destination output");
-            return false;
-        }
-        if let Some(window_id) = native_window_id
-            && !was_maximized
-            && let Err(error) = self.windowing.native.set_geometry(window_id, target_geometry)
-        {
-            tracing::warn!(?window_id, ?error, "Native window service rejected relocated geometry");
+            tracing::warn!(?error, "Native window service could not commit accepted output relocation");
             return false;
         }
         self.windowing.window_manager.raise_toplevel(&surface);
