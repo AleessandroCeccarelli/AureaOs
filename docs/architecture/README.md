@@ -61,6 +61,7 @@ When sources disagree, inspect the current source and follow the newest approved
 | [Desktop Composition — Startup Failure and Rollback](AURORA/23-DESKTOP-COMPOSITION-STARTUP-ROLLBACK.md) | Source-backed inventory of current Shell and AURORA Runtime rollback, plus ownership-based requirements for future composition. |
 | [Desktop Composition — Normal Shutdown](AURORA/24-DESKTOP-COMPOSITION-NORMAL-SHUTDOWN.md) | Separates current Shell shutdown from future composition shutdown, session release and failure handling. |
 | [Session Coordinator — Desktop Integration Boundary](AURORA/25-SESSION-COORDINATOR-DESKTOP-INTEGRATION.md) | Defines the future owner-thread/event-loop integration boundary, participant registration, Shell and Runtime separation, and current source blockers. |
+| [Aurea Session — Domain Device Access and Resource Ownership](AURORA/26-SESSION-DOMAIN-DEVICE-ACCESS-OWNERSHIP.md) | Defines the libseat registration versus consumer descriptor ownership, domain-specific access, close ordering, and current Input/Display/Lighting boundaries. |
 | [AURORA Keyboard Event Contract](AURORA/11-KEYBOARD-EVENT-CONTRACT.md) | Separates physical key identity, layout-resolved meaning, modifier/lock state and keyboard event lifecycle. |
 | [Input Event Coverage](INPUT-EVENT-COVERAGE.md) | Source/API coverage; not hardware proof. |
 | [Touchpad Compatibility](TOUCHPAD-COMPATIBILITY.md) | Touchpad transport and feature compatibility. |
