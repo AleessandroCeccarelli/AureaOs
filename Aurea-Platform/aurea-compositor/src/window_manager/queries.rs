@@ -8,6 +8,32 @@
 use super::*;
 
 impl WindowManager {
+    /// Projects the legacy protocol adapter's current logical geometry into
+    /// the protocol-independent AureaOS window model.
+    ///
+    /// This is a migration bridge only: the native service receives plain
+    /// integer geometry and never retains a Smithay or Wayland object.
+    pub(crate) fn native_geometry_for_surface(
+        &self,
+        surface: &WlSurface,
+    ) -> Option<aurea_windowing::WindowGeometry> {
+        let toplevel = self.toplevels.iter().find(|window| {
+            window.surface.alive() && window.surface.wl_surface() == surface
+        })?;
+        let geometry = Window::new_wayland_window(toplevel.surface.clone()).geometry();
+        if geometry.size.w <= 0 || geometry.size.h <= 0 {
+            return None;
+        }
+        let width = u32::try_from(geometry.size.w).ok()?;
+        let height = u32::try_from(geometry.size.h).ok()?;
+        Some(aurea_windowing::WindowGeometry::new(
+            toplevel.location.x.saturating_add(geometry.loc.x),
+            toplevel.location.y.saturating_add(geometry.loc.y),
+            width,
+            height,
+        ))
+    }
+
     /// Builds the authoritative Dock projection from every live mapped toplevel.
     /// Window identity is compositor-assigned; app metadata remains client-provided.
     pub fn dock_window_snapshots(
