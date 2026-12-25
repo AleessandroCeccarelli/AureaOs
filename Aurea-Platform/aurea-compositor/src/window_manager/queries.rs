@@ -34,6 +34,15 @@ impl WindowManager {
         ))
     }
 
+    /// Resolves a live protocol toplevel resource for the narrow rendering adapter.
+    /// Window membership, order and geometry are never derived from this lookup.
+    pub(crate) fn toplevel_for_surface(&self, surface: &WlSurface) -> Option<&ToplevelSurface> {
+        self.toplevels
+            .iter()
+            .find(|window| window.surface.alive() && window.surface.wl_surface() == surface)
+            .map(|window| &window.surface)
+    }
+
     /// Builds the authoritative Dock projection from every live mapped toplevel.
     /// Window identity is compositor-assigned; app metadata remains client-provided.
     pub fn dock_window_snapshots(
