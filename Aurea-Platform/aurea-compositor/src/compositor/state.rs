@@ -48,6 +48,8 @@ pub struct AureaCompositor {
     pub(super) text_focus: text_focus::TextFocusTracker,
     pub(super) touch: Option<TouchHandle<Self>>,
     pub(super) consumed_shortcut_keys: HashSet<Keycode>,
+    /// Keyboard-domain preferences and transient keyboard interaction state.
+    pub(super) keyboard: keyboard_runtime::KeyboardRuntimeState,
     /// User-editable global shortcut bindings, authoritative for desktop chord resolution.
     pub(super) keyboard_shortcut_settings:
         aurea_desktop_api::input::keyboard::KeyboardShortcutSettingsController,
@@ -56,15 +58,10 @@ pub struct AureaCompositor {
     /// Shortcut currently awaiting a replacement key chord from Settings.
     pub(super) keyboard_shortcut_capture: Option<aurea_desktop_api::input::keyboard::KeyboardShortcutId>,
     /// Durable default Num Lock preference, independent from the active XKB layout.
-    pub(super) keyboard_num_lock_store: keyboard_num_lock_store::KeyboardNumLockStore,
     /// Durable physical ANSI/ISO/JIS geometry preferences keyed by stable device identity.
-    pub(super) keyboard_geometry_store: keyboard_geometry_store::KeyboardGeometryStore,
     /// Stable privacy-preserving identities for currently connected keyboards.
-    pub(super) keyboard_device_identities: HashMap<aurea_desktop_api::input::InputDeviceId, String>,
     /// XKB Compose state used only for Emoji Picker search text composition.
-    pub(super) emoji_compose: Option<keyboard_compose::XkbComposeState>,
     /// Super opens the Launcher only when released without forming a key chord.
-    pub(super) pending_launcher_key: Option<Keycode>,
     pub(super) window_manager: WindowManager,
     /// Independent tiling preferences retained for each virtual workspace.
     pub(super) tiling_configs: Vec<crate::tiling::TilingConfig>,
