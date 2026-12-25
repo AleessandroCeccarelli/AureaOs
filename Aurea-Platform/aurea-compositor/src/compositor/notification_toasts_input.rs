@@ -75,7 +75,7 @@ impl AureaCompositor {
             return None;
         }
         let counts: Vec<usize> = snapshot.entries.iter().map(|e| e.actions.len()).collect();
-        self.output_manager
+        self.display.output_manager
             .registry()
             .iter()
             .filter(|output| output.is_enabled())
