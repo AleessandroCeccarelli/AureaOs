@@ -39,6 +39,7 @@ src/
 - `geometry.rs` defines logical geometry values and deterministic snap regions.
 - `identity.rs` allocates stable window identities and registers initial records.
 - `lifecycle.rs` owns visibility, focus, minimize/maximize and destruction transitions.
+- Public state changes must go through lifecycle operations; callers cannot assign `WindowState` directly. This preserves the relationship between mapped visibility, maximize restore geometry, minimize/restore and focus.
 - `workspace.rs` owns workspace identity, ordering and validation.
 - `manager.rs` owns shared registries and counters and declares focused operation modules.
 - `manager/state.rs`, `manager/workspaces.rs` and
