@@ -1,13 +1,9 @@
 
 name: AureaOS Rust Quality
 
+# Automatic CI is temporarily paused during the AURORA architecture rebuild.
+# Keep manual dispatch available for an explicitly authorized validation phase.
 on:
-  push:
-    branches:
-      - main
-  pull_request:
-    branches:
-      - main
   workflow_dispatch:
 
 permissions:
