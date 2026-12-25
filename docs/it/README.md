@@ -33,6 +33,7 @@ Le versioni italiane sono pensate per facilitare la collaborazione e la revision
 - [Arresto normale della composizione desktop](AURORA-COMPOSIZIONE-DESKTOP-ARRESTO-NORMALE.md) — arresto Shell attuale, ordine futuro di rilascio, chiusura sessione e gestione degli errori.
 - [Coordinatore sessione — Integrazione nel desktop](AURORA-COORDINATORE-SESSIONE-INTEGRAZIONE-DESKTOP.md) — confine tra composition root, event loop proprietario, Aurea Session, AURORA Runtime, partecipanti e Shell.
 - [Aurea Session — Proprietà e accesso ai dispositivi dei domini](AUREA-SESSIONE-ACCESSO-DISPOSITIVI-DOMINI.md) — separa registrazione libseat, descrittore del consumatore, responsabilità di Input/Display/Device Lighting e ordine di rilascio.
+- [Aurea Session — Rilascio, revoca e guasti dei dispositivi](AUREA-SESSIONE-RILASCIO-REVOCA-GUASTI-DISPOSITIVI.md) — definisce esito verificato, chiusure fallite, cleanup parziale, revoca forzata e limiti di Drop.
 - [Architettura delle API applicative AureaOS](../architecture/AUREAOS-APPLICATION-API-ARCHITECTURE.md)
 - [Guida per sviluppatori di applicazioni](../development/APP-DEVELOPER-GUIDE.md)
 - [Interfacce D-Bus dei servizi desktop AureaOS](../architecture/AUREAOS-DBUS-SERVICE-INTERFACES.md)
