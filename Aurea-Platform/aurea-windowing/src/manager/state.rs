@@ -44,7 +44,7 @@ impl WindowingService {
             .collect()
     }
 
-    pub(super) fn topmost_mapped_in_active_workspace(&self) -> Option<WindowId> {
+    pub(crate) fn topmost_mapped_in_active_workspace(&self) -> Option<WindowId> {
         self.stacking.iter().rev()
             .find(|id| self.windows.get(id)
                 .is_some_and(|window| window.mapped && window.workspace == self.workspaces.active()))
