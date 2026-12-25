@@ -97,6 +97,7 @@ mod keyboard_compose;
 mod keyboard_geometry_store;
 mod keyboard_num_lock_store;
 mod keyboard_runtime;
+mod keyboard_shortcut_state;
 mod keyboard_shortcuts;
 mod notification_center_input;
 mod notification_toasts_input;
