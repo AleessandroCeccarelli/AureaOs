@@ -636,7 +636,7 @@ impl WaylandServer {
             eprintln!(
                 "AureaOS compositor: session_active={} discovered_drm_devices={} active_outputs={} smithay_presenters={} output_surface_managers={} gles_backends={}",
                 self.state.session_active,
-                self.state.udev_device_ids.len(),
+                self.state.udev_inventory.len(),
                 active_outputs,
                 smithay_presenters,
                 self.state.drm_surfaces.len(),
