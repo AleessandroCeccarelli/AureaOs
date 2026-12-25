@@ -75,6 +75,7 @@ use crate::server::TabletWaylandManager;
 mod seat_handlers;
 mod keyboard_settings;
 mod construction;
+mod display_runtime_state;
 mod state;
 mod session_services;
 pub(crate) use session_services::CompositorSessionServices;
