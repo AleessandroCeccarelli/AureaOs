@@ -33,6 +33,34 @@ impl WorkspaceRegistry {
     pub const MIN_COUNT: usize = 1;
     pub const MAX_COUNT: usize = 16;
 
+    /// Reconstructs a persisted workspace order without depending on compositor
+    /// or protocol types. Invalid, duplicate, or inconsistent identities fail closed.
+    pub fn from_persisted(ordered_ids: &[u64], active_id: u64, next_id: u64) -> Option<Self> {
+        if !(Self::MIN_COUNT..=Self::MAX_COUNT).contains(&ordered_ids.len())
+            || active_id == 0
+            || next_id == 0
+        {
+            return None;
+        }
+        let mut ordered = Vec::with_capacity(ordered_ids.len());
+        for value in ordered_ids {
+            let id = WorkspaceId::new(*value)?;
+            if ordered.contains(&id) {
+                return None;
+            }
+            ordered.push(id);
+        }
+        let active = WorkspaceId::new(active_id)?;
+        if !ordered.contains(&active)
+            || next_id <= ordered.iter().map(|id| id.get()).max()?
+        {
+            return None;
+        }
+        Some(Self { ordered, active, next_id })
+    }
+
+    pub const fn next_id(&self) -> u64 { self.next_id }
+
     pub fn ordered(&self) -> &[WorkspaceId] { &self.ordered }
     pub const fn active(&self) -> WorkspaceId { self.active }
     pub fn index_of(&self, id: WorkspaceId) -> Option<usize> {
