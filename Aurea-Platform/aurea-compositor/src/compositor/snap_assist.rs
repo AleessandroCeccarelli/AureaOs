@@ -350,7 +350,7 @@ impl AureaCompositor {
 
         let session_output_id = self.snap_assist.as_ref().map(|session| session.output_id);
         let output_still_matches = session_output_id.is_some_and(|output_id| {
-            self.output_manager
+            self.display.output_manager
                 .registry()
                 .get(output_id)
                 .filter(|output| output.is_enabled())
