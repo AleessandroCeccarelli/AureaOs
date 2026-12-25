@@ -3,7 +3,7 @@
 # AureaOS Keyboard Event Contract
 
 **Date:** 25 December 2026  
-**Status:** architecture contract proposal grounded in current source; implementation not started.
+**Status:** first public Rust semantic types implemented; Linux event mapping and runtime integration remain pending.
 
 ## 1. Purpose
 
@@ -16,7 +16,7 @@ Define one public keyboard model that separates:
 
 The contract must not expose evdev numbers, XKB keycodes, keysyms, libinput objects or Wayland protocol types as universal AureaOS identity.
 
-This document defines the target contract and migration rules. It does not claim that current source already implements it.
+This document defines the target contract and migration rules. The first public API slice is implemented in `aurea-desktop-api/src/input/keyboard/event.rs`; it does not yet claim end-to-end event integration.
 
 ## 2. Current source facts
 
@@ -169,7 +169,13 @@ The exact order between logical seat aggregation and keymap state updates must b
 6. Replace legacy Shell-to-compositor keyboard/settings wiring with narrow Input service contracts under AURORA.
 7. Remove the legacy `InputEvent::KeyboardKey.key_code` only after all consumers have migrated. Do not keep two competing authoritative keyboard paths indefinitely.
 
-## 9. Acceptance criteria for a future implementation phase
+## 9. Implemented public API slice
+
+The shared API now defines `PhysicalKeyIdentity`, `KeyboardKeyMeaning`, `KeyboardMediaKey`, `KeyboardModifiers`, `KeyboardModifierState` and `KeyboardEvent`. These types are re-exported from `aurea_desktop_api::input::keyboard`. Physical identity is explicitly the HID Usage page/usage pair; construction rejects zero page or usage. Unknown identity and logical meaning remain optional rather than guessed. The modifier snapshot separates depressed, latched, locked and effective semantic states.
+
+This is a contract-only slice: the legacy `InputEvent::KeyboardKey { key_code }` and Linux normalizer are intentionally unchanged until the backend can map physical usages reliably and all event consumers are migrated. The current XKB adapter still provides effective modifier state and keysyms/text, but does not yet populate this neutral event. No second runtime event stream has been introduced.
+
+## 10. Acceptance criteria for a future implementation phase
 
 - No public AureaOS keyboard contract requires an evdev or XKB integer.
 - Physical key identity remains unchanged when the selected layout changes.
@@ -183,9 +189,9 @@ The exact order between logical seat aggregation and keymap state updates must b
 - Shell displays localized names but sends locale-independent identifiers.
 - Build, tests and hardware verification are a separate later phase and remain disabled until explicitly authorized.
 
-## 10. Explicitly unresolved decisions
+## 11. Explicitly unresolved decisions
 
-- The exact public Rust representation and versioning of `PhysicalKeyIdentity`.
+- Whether the HID Usage Tables namespace needs an explicit version field in the public value.
 - Whether a fallback physical-position namespace is required for keys without a HID usage mapping.
 - Per-seat versus per-device default layout policy and persistence behavior.
 - Whether modifier snapshots are emitted on every key transition or as a separate state-change event with a revision.
