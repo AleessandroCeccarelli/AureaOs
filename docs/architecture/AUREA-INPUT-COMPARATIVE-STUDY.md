@@ -39,8 +39,8 @@ AureaOS decisions:
 - Device identity must include backend/session namespace; a backend-local ID alone is not globally unique.
 - Suppressed or latched physical input must be keyed by source and device, then cleared on disconnect.
 - Keep event decoding separate from policy decisions and Wayland delivery.
-- Keep seat assignment and protocol delivery in the Smithay adapter, not in the hardware-neutral core.
-- Treat COSMIC as an architectural reference, not as evidence that Smithay currently exposes every event family we need.
+- Keep seat assignment and protocol delivery in the legacy compositor backend adapter, not in the hardware-neutral core.
+- Treat COSMIC as an architectural reference, not as evidence that legacy compositor backend currently exposes every event family we need.
 
 ### Sway — explicit device, seat and tablet-pad lifecycle
 
@@ -67,7 +67,7 @@ wlroots is useful as a reference for the boundary between backend event producti
 AureaOS decisions:
 - Linux backend owns udev/libinput/evdev handles and translates them into typed Aurea events.
 - Core managers consume typed events and stable Aurea identifiers, not backend handles.
-- Smithay integration translates Aurea decisions into seat and protocol operations.
+- legacy compositor backend integration translates Aurea decisions into seat and protocol operations.
 
 ## Comparative capability map
 
@@ -77,11 +77,11 @@ AureaOS decisions:
 | Backend-scoped identity | COSMIC backend ID | composite source/device identity |
 | Mouse motion/buttons/axes | libinput normalized events | MouseManager; preserve raw physical codes |
 | Touchpad behavior | libinput capabilities and quirks | TouchpadManager; capability-aware settings |
-| Touch contacts | typed touch events and seat routing | TouchscreenManager + Smithay adapter |
+| Touch contacts | typed touch events and seat routing | TouchscreenManager + legacy compositor backend adapter |
 | Pen tool | separate tablet/tool lifecycle | TabletManager/PenManager |
 | Pad buttons/ring/strip | distinct Sway event listeners | native typed pad event path |
 | Pad-to-tablet pairing | libinput device group | verified group association service |
-| Focus and protocol delivery | compositor/seat responsibility | SmithayAdapter only |
+| Focus and protocol delivery | compositor/seat responsibility | legacy compositor backendAdapter only |
 | Hot-unplug | explicit cleanup and reset | lifecycle transaction and stale-event rejection |
 | Output mapping | reconfigure when outputs change | MappingManager with explicit unavailable state |
 
@@ -94,7 +94,7 @@ The repository already has substantial input work. This study must not create a 
 - Device removal already clears gesture ownership, touch contacts, pressed-button state, per-device settings and retained backend state in a deliberate order.
 - Device IDs derived from kernel input sysnames are session/runtime identifiers; persistent settings must use a stable physical identity.
 - Touchscreen calibration and monitor assignment have durable profile support, subject to stable identity evidence.
-- Tablet-tool routing exists, but the Smithay 0.7 event surface documented in `INPUT-EVENT-COVERAGE.md` does not expose TabletPad button/ring/strip events.
+- Tablet-tool routing exists, but the legacy compositor backend event surface documented in `INPUT-EVENT-COVERAGE.md` does not expose TabletPad button/ring/strip events.
 - Mouse auxiliary-button observation and mapping exist, while advanced vendor functions are not assumed unless the backend exposes them.
 
 These statements describe source/documentation state, not proof of end-to-end hardware operation.
@@ -111,7 +111,7 @@ These statements describe source/documentation state, not proof of end-to-end ha
 1. Define distinct Aurea event types for mouse, touchpad gestures, touchscreen contacts, tablet tool and tablet pad controls.
 2. Preserve timestamp, source, device, physical code, state, value and frame boundaries where relevant.
 3. Do not flatten pad ring/strip into generic scroll or pen buttons into pad buttons.
-4. Keep native Wayland delivery in the Smithay adapter.
+4. Keep native Wayland delivery in the legacy compositor backend adapter.
 
 ### P2 — vendor and model metadata
 1. Add profile adapters only for verified schemas and formats.
@@ -120,8 +120,8 @@ These statements describe source/documentation state, not proof of end-to-end ha
 4. Treat metadata as enrichment; live backend capability remains authoritative.
 
 ### P3 — Tablet Pad event path
-1. Confirm the exact Smithay revision and re-exported input crate event surface.
-2. If no supported pad events exist, choose between an upstream Smithay contribution or a narrowly scoped, separately verified libinput event adapter.
+1. Confirm the exact legacy compositor backend revision and re-exported input crate event surface.
+2. If no supported pad events exist, choose between an upstream legacy compositor backend contribution or a narrowly scoped, separately verified libinput event adapter.
 3. Do not patch/fork blindly and do not advertise pad controls before the event, focus, lifecycle and protocol paths are complete.
 4. Pair pad and pen only with reliable physical grouping evidence.
 
@@ -139,7 +139,7 @@ Documentation, behavior and architecture can inform an independent implementatio
 
 ## Immediate implementation order
 
-1. Audit the existing input module and map each current type/store/manager to the target crate; identify actual Smithay-only imports.
+1. Audit the existing input module and map each current type/store/manager to the target crate; identify actual legacy compositor backend-only imports.
 2. Extract the smallest hardware-neutral contract first: device identity, capability snapshot, typed event envelope and lifecycle messages.
 3. Move existing manager logic without changing behavior; avoid introducing empty placeholder modules.
 4. Keep the current compositor event path as the adapter until all call sites are migrated.
