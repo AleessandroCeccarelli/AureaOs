@@ -33,7 +33,7 @@ It should not become the home for every runtime operation. New behavior belongs 
 - `aurea-shell` consumes those contracts and coordinates session-level behavior.
 - `aurea-compositor` remains authoritative for compositor-owned window, output and input state.
 - `aurea-human-interfaces` owns shared presentation semantics and reusable controls.
-- `aurea-text-services` owns its service core. Basic Clipboard is not a Shell service: the compositor's native Wayland data-device implementation owns the live selection and transfer routing.
+- `aurea-text-services` owns its service core. Basic Clipboard is not a Shell service: the intended owner of live selection and transfer routing is the compositor's native Wayland data-device implementation; that runtime integration remains pending.
 
 The runtime submodules are not separate processes. They are source-level responsibility boundaries around a single `ShellRuntime` instance. Cross-module private coordination is limited to `pub(super)` methods. Do not widen these methods to `pub` unless they are intentionally part of the external Shell API.
 
