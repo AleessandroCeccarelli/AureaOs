@@ -642,3 +642,18 @@ relocated in advance. It does not make the legacy adapter transactional:
 partial mutations inside a failed legacy operation remain a separate
 compatibility-layer concern. No build, tests, CI, ISO or hardware validation
 were run, in accordance with the migration constraint.
+
+
+## 25 December 2026 — native-first minimize and restore
+
+Minimize and Dock restore now transition registered windows through
+aurea-windowing first. The compositor applies the matching transitional
+WindowManager operation only after native acceptance. If the transitional
+adapter rejects the operation, the native state is rolled back. Native
+rejection is now propagated to the caller rather than being logged while
+returning success.
+
+The native restore ledger remains intact across minimize/restore, including
+for maximized windows. Workspace selection and XDG configure translation
+remain at the compositor boundary. No build, tests, CI, ISO or hardware
+validation were run.
