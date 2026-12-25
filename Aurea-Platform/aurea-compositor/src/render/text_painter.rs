@@ -12,7 +12,7 @@
 
 use std::sync::{Arc, OnceLock};
 
-use aurea_panel_raster::{TextPainter, TextRun};
+use aurea_panel_raster::{InkExtent, TextPainter, TextRun, ink_extent};
 
 use super::text::draw_ui_text;
 
@@ -35,6 +35,10 @@ impl TextPainter for CompositorTextPainter {
             run.pixel_size,
             run.color,
         )
+    }
+
+    fn measure(&self, text: &str, pixel_size: f32) -> Option<InkExtent> {
+        ink_extent(self, text, pixel_size)
     }
 }
 

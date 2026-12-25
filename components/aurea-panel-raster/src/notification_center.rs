@@ -116,10 +116,9 @@ pub fn notification_center_content(
         let clear = relative(clear_all_rect(panel), panel);
         canvas.fill_round(clear, clear.height / 2.0, button);
         let label = NotificationCenterText::ClearAll.resolve(locale);
-        let approx = label.chars().count() as f32 * 12.0 * 0.55;
-        canvas.text(
+        canvas.text_centered(
             label,
-            clear.x + (clear.width - approx).max(8.0) / 2.0,
+            (clear.x, clear.width),
             clear.y + clear.height / 2.0 + 4.0,
             12.0,
             primary,

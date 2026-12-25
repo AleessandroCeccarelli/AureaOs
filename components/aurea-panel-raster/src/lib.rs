@@ -37,7 +37,7 @@ pub use osd::osd_plate;
 pub use palette::{resolve_notification_material, semantic_rgb, semantic_rgba};
 pub use quick_settings::quick_settings_surface;
 pub use surface::{RasterSurface, RasterSurfaceError};
-pub use text::{TextPainter, TextRun, truncate, wrap};
+pub use text::{InkExtent, TextPainter, TextRun, ink_extent, truncate, wrap};
 pub use toasts::{toast_card_content, toast_clear_all};
 
 /// Raster density for toasts, the OSD and the notification center on an

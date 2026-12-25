@@ -71,3 +71,63 @@ fn glyph_pixel_size_scales_with_the_raster() {
         assert!((b - a * 2.0).abs() < 0.01);
     }
 }
+
+/// Paints a 10-pixel-wide, 4-pixel-tall box per character, starting at the
+/// run's origin; measures itself by drawing, like the real painters.
+struct BoxPainter;
+
+impl TextPainter for BoxPainter {
+    fn draw(
+        &self,
+        pixels: &mut [u8],
+        (width, height): (usize, usize),
+        run: &TextRun<'_>,
+    ) -> Result<(), String> {
+        let columns = run.text.chars().count() * 10;
+        for y in 0..4_usize.min(height) {
+            for column in 0..columns {
+                let x = run.origin_x + column as i32;
+                if x >= 0 && (x as usize) < width {
+                    pixels[(y * width + x as usize) * 4 + 3] = 255;
+                }
+            }
+        }
+        Ok(())
+    }
+
+    fn measure(&self, text: &str, pixel_size: f32) -> Option<crate::InkExtent> {
+        crate::ink_extent(self, text, pixel_size)
+    }
+}
+
+#[test]
+fn ink_extent_measures_what_the_painter_draws() {
+    let extent = crate::ink_extent(&BoxPainter, "abcd", 12.0).expect("extent");
+    assert_eq!(extent.left, 0.0);
+    assert_eq!(extent.width, 40.0);
+    assert!(crate::ink_extent(&BoxPainter, "", 12.0).is_none());
+}
+
+#[test]
+fn centered_text_sits_in_the_middle_of_its_box() {
+    let style = PanelStyle {
+        painter: Arc::new(BoxPainter),
+        raster_scale: 2,
+        scheme: ColorScheme::Dark,
+        locale: Locale::EnglishUnitedStates,
+    };
+    let mut canvas = style.canvas(100.0, 20.0).expect("canvas");
+    // 4 characters at 10 device pixels each = 20 logical units at scale 2.
+    canvas
+        .text_centered("abcd", (0.0, 100.0), 10.0, 12.0, [255, 255, 255])
+        .expect("text");
+    let surface = canvas.finish().expect("surface");
+    let width = surface.width() as usize;
+    let alpha = |x: usize| surface.pixels()[x * 4 + 3];
+    // Ink spans logical 40..60, i.e. device pixels 80..120.
+    assert_eq!(alpha(79), 0);
+    assert_eq!(alpha(80), 255);
+    assert_eq!(alpha(119), 255);
+    assert_eq!(alpha(120), 0);
+    assert_eq!(width, 200);
+}

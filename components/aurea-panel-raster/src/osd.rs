@@ -48,10 +48,9 @@ pub fn osd_plate(style: &PanelStyle, osd: &OsdSnapshot) -> Result<RasterSurface,
         osd.event.level_percent
     };
     let label = format!("{shown_level}%");
-    let approx_width = label.chars().count() as f32 * 18.0 * 0.58;
-    canvas.text(
+    canvas.text_centered(
         &label,
-        (plate.width - approx_width) / 2.0,
+        (0.0, plate.width),
         osd_layout::ICON_SIZE + osd_layout::PADDING + 26.0,
         18.0,
         OSD_TEXT,

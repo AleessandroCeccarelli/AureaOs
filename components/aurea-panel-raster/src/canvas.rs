@@ -108,6 +108,28 @@ impl Canvas {
             .draw(&mut self.pixels, (self.width, self.height), &run)
     }
 
+    /// Draws `text` with its glyphs centered in `[left, left + width]`
+    /// (logical units). The painter's real ink extent is used when it can
+    /// measure; otherwise the width is estimated from the character count.
+    pub fn text_centered(
+        &mut self,
+        text: &str,
+        (left, width): (f32, f32),
+        baseline: f32,
+        size: f32,
+        color: [u8; 3],
+    ) -> Result<(), String> {
+        let scale = self.scale as f32;
+        let x = match self.painter.measure(text, size * scale) {
+            Some(extent) => left + (width - extent.width / scale) / 2.0 - extent.left / scale,
+            None => {
+                let estimate = text.chars().count() as f32 * size * 0.55;
+                left + (width - estimate).max(8.0) / 2.0
+            }
+        };
+        self.text(text, x, baseline, size, color)
+    }
+
     pub fn finish(self) -> Result<RasterSurface, String> {
         RasterSurface::new(self.width, self.height, self.pixels).map_err(|error| error.to_string())
     }
@@ -157,12 +179,9 @@ impl Canvas {
                 } else {
                     1.0 - coverage
                 };
-                for channel in 0..4 {
-                    let below = f32::from(self.pixels[offset + channel]);
-                    self.pixels[offset + channel] = (source[channel] * coverage + below * keep)
-                        .round()
-                        .clamp(0.0, 255.0)
-                        as u8;
+                for (target, value) in self.pixels[offset..offset + 4].iter_mut().zip(source) {
+                    let below = f32::from(*target);
+                    *target = (value * coverage + below * keep).round().clamp(0.0, 255.0) as u8;
                 }
             }
         }

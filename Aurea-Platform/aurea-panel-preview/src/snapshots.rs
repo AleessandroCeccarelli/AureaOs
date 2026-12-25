@@ -12,7 +12,7 @@ use std::sync::Arc;
 use aurea_desktop_api::appearance::SemanticColorRole;
 use aurea_human_interfaces::localization::Locale;
 use aurea_human_interfaces::{MaterialRole, resolve_material};
-use aurea_panel_raster::{PanelStyle, RasterSurface, TextPainter, TextRun};
+use aurea_panel_raster::{InkExtent, PanelStyle, RasterSurface, TextPainter, TextRun, ink_extent};
 
 use crate::buffer::ShmBufferSnapshot;
 use crate::theme::DesktopTheme;
@@ -36,6 +36,10 @@ impl TextPainter for PreviewTextPainter {
             run.pixel_size,
             run.color,
         )
+    }
+
+    fn measure(&self, text: &str, pixel_size: f32) -> Option<InkExtent> {
+        ink_extent(self, text, pixel_size)
     }
 }
 

@@ -94,10 +94,9 @@ pub fn toast_card_content(
             },
         );
         let label = truncate(action.label(), 18);
-        let approx_width = label.chars().count() as f32 * 13.0 * 0.55;
-        canvas.text(
+        canvas.text_centered(
             &label,
-            rect.x + (rect.width - approx_width).max(8.0) / 2.0,
+            (rect.x, rect.width),
             rect.y + rect.height / 2.0 + 4.5,
             13.0,
             primary,
@@ -138,10 +137,9 @@ pub fn toast_clear_all(style: &PanelStyle, hovered: bool) -> Result<RasterSurfac
         fill,
     );
     let label = NotificationText::ClearAll.resolve(style.locale);
-    let approx_width = label.chars().count() as f32 * 13.0 * 0.55;
-    canvas.text(
+    canvas.text_centered(
         label,
-        (size.0 - approx_width).max(8.0) / 2.0,
+        (0.0, size.0),
         size.1 / 2.0 + 4.5,
         13.0,
         semantic_rgb(scheme, SemanticColorRole::PrimaryText),
