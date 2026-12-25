@@ -118,7 +118,7 @@ This is an architectural extension point only. Aurea Intelligence is not connect
 
 The existing `aurea-media` Rust crate currently provides bounded static-image decoding and owned RGBA8 output. It does not yet provide general video playback, audio decoding, editing, encoding, muxing or PipeWire integration.
 
-Keep the crate's stable image API and resource limits independent from GPU objects, Smithay and compositor scheduling. GStreamer integration for applications should be introduced behind a separate, explicit media-pipeline API; codec and pipeline work must never run on the compositor render thread. The compositor must not become the owner of codec logic.
+Keep the crate's stable image API and resource limits independent from GPU objects and compositor scheduling. GStreamer integration for applications should be introduced behind a separate, explicit media-pipeline API; codec and pipeline work must never run on the compositor render thread. The compositor must not become the owner of codec logic.
 
 ## Archive and compression interoperability
 
