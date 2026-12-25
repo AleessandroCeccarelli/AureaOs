@@ -56,7 +56,7 @@ impl AureaCompositor {
         identity: Option<String>,
     ) {
         if let Some(identity) = identity {
-            self.keyboard_device_identities.insert(device, identity);
+            self.keyboard.device_identities.insert(device, identity);
         }
         let keyboards = &mut self.keyboard_layout_settings.physical_keyboards;
         keyboards.retain(|keyboard| keyboard.device != device);
@@ -130,8 +130,8 @@ impl AureaCompositor {
         {
             return false;
         }
-        if let Some(identity) = self.keyboard_device_identities.get(&device).cloned() {
-            if let Err(error) = self.keyboard_geometry_store.set(identity, geometry) {
+        if let Some(identity) = self.keyboard.device_identities.get(&device).cloned() {
+            if let Err(error) = self.keyboard.geometry_store.set(identity, geometry) {
                 tracing::warn!(device_id = device.0, %error, "Could not persist manually selected keyboard geometry");
                 return false;
             }
@@ -155,7 +155,7 @@ impl AureaCompositor {
         self.keyboard_layout_settings
             .physical_keyboards
             .retain(|keyboard| keyboard.device != device);
-        self.keyboard_device_identities.remove(&device);
+        self.keyboard.device_identities.remove(&device);
         if self.keyboard_layout_settings.selected_physical_keyboard == Some(device) {
             self.keyboard_layout_settings.selected_physical_keyboard = self
                 .keyboard_layout_settings
@@ -233,7 +233,7 @@ impl AureaCompositor {
         &self,
         identity: &str,
     ) -> Option<aurea_desktop_api::input::keyboard::KeyboardGeometry> {
-        self.keyboard_geometry_store.get(identity)
+        self.keyboard.geometry_store.get(identity)
     }
 
     /// Persists a confirmed physical keyboard geometry without storing event codes or serials.
@@ -242,7 +242,7 @@ impl AureaCompositor {
         identity: String,
         geometry: aurea_desktop_api::input::keyboard::KeyboardGeometry,
     ) -> std::io::Result<()> {
-        self.keyboard_geometry_store.set(identity, geometry)
+        self.keyboard.geometry_store.set(identity, geometry)
     }
 
     /// Returns the immutable keyboard layout state captured for Settings.
