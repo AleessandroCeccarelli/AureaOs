@@ -32,8 +32,10 @@ AURORA is organized into six cooperating layers:
    device discovery, system services and established Linux interfaces.
 2. **Platform adapters** — small boundary components that acquire external
    resources and translate hardware/platform events into AureaOS types.
-3. **AURORA runtime** — composes services, resolves dependencies, starts and
-   stops components, supervises health and coordinates resource ownership.
+3. **AURORA runtime** — registers domain services, resolves service
+   dependencies, starts and stops services, and reports service lifecycle
+   outcomes. The desktop composition root retains ownership of the platform
+   session, its event source and owner-thread coordination.
 4. **AURORA domain services** — own system capabilities, state, policies,
    validation and lifecycle for their domain.
 5. **Public AureaOS APIs** — expose stable, documented contracts to other
@@ -56,8 +58,9 @@ it.
 6. Events and requests travel through typed contracts to the owning service.
 7. The service validates identity, authority, state and capability before acting.
 8. Results and state changes are published to subscribers.
-9. Shutdown reverses ownership safely: stop new work, cancel tasks, release
-   resources and close services in dependency order.
+9. Shutdown stops new work, cancels tasks and stops domain services in reverse
+   dependency order. The desktop composition root then releases platform
+   session and event-loop resources after their consumers have quiesced.
 
 A service is not ready merely because its constructor returned. Readiness means
 its required dependencies and resources are available and it can honor its
@@ -140,9 +143,11 @@ See [Platform Adapters](AURORA/04-PLATFORM-ADAPTERS.md).
 
 ## Lifecycle, reliability and security
 
-The runtime makes startup order, readiness, shutdown, failure propagation,
-resource ownership and recovery explicit. Services fail independently where
-possible and never publish false readiness or stale state.
+The runtime makes service startup order, readiness, shutdown and lifecycle
+failure propagation explicit. Platform session ownership and owner-thread
+resource coordination remain with the desktop composition root. Services
+fail independently where possible and never publish false readiness or stale
+state.
 
 Privileged operations are authorized at the owning service boundary. A user
 interface hiding a control is not a security mechanism. Resources are acquired
@@ -188,3 +193,4 @@ and the [Implementation Roadmap](AURORA/07-IMPLEMENTATION-ROADMAP.md).
 - [Security and Resource Ownership](AURORA/06-SECURITY-AND-RESOURCES.md)
 - [Implementation Roadmap](AURORA/07-IMPLEMENTATION-ROADMAP.md)
 - [Core Services and Interoperability](AURORA/08-CORE-SERVICES-AND-INTEROPERABILITY.md)
+- [Desktop Composition — Module Boundaries and Manager Ownership](AURORA/28-DESKTOP-COMPOSITION-MODULE-BOUNDARIES.md)
