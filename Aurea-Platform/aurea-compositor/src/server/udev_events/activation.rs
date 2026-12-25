@@ -11,7 +11,7 @@ use super::{
     super::state::WaylandState,
     device::{initialize_drm_surfaces, open_and_integrate},
     outputs::{refresh_device_outputs, remove_device_outputs, restore_before_publish},
-    tracking::{forget_changed_device, queue_changed_device, retry_pending_changes},
+    tracking::retry_pending_changes,
 };
 
 /// Restores graphics backends for existing devices, integrates devices
@@ -82,9 +82,10 @@ pub(in crate::server) fn activate_discovered_devices(state: &mut WaylandState) {
 
     // Integrate devices discovered while the session was inactive.
     let discovered = state
-        .udev_device_ids
-        .iter()
-        .map(|(node, _)| *node)
+        .udev_inventory
+        .snapshot()
+        .into_iter()
+        .map(|(node, _)| node)
         .collect::<Vec<_>>();
 
     for node in discovered {
@@ -92,12 +93,12 @@ pub(in crate::server) fn activate_discovered_devices(state: &mut WaylandState) {
             // Devices discovered while the seat was inactive were not queued
             // by add_device(). Queue them before attempting integration so a
             // transient open/GBM/GLES failure survives this activation pass.
-            queue_changed_device(&mut state.udev_changed_devices, node);
+            state.udev_inventory.queue_change(node);
             match open_and_integrate(state, node) {
                 Ok(()) if state.drm_devices.contains(node) => {
                     // open_and_integrate already restores KMS and publishes
                     // outputs, so no deferred connector refresh is needed.
-                    forget_changed_device(&mut state.udev_changed_devices, node);
+                    state.udev_inventory.forget_change(node);
                 }
                 Ok(()) => {}
                 Err(error) => {
@@ -112,7 +113,7 @@ pub(in crate::server) fn activate_discovered_devices(state: &mut WaylandState) {
     // Retry connector changes that arrived while the session was inactive.
     let managed = state.drm_devices.iter().map(|(node, _)| *node).collect();
 
-    let pending = std::mem::take(&mut state.udev_changed_devices);
+    let pending = state.udev_inventory.take_changes();
 
     let (pending, failures) = retry_pending_changes(pending, &managed, |node| {
         if restored_nodes.contains(&node) {
@@ -130,7 +131,7 @@ pub(in crate::server) fn activate_discovered_devices(state: &mut WaylandState) {
         }
     });
 
-    state.udev_changed_devices = pending;
+    state.udev_inventory.replace_changes(pending);
     for node in retry_after_activation {
         queue_changed_device(&mut state.udev_changed_devices, node);
     }
