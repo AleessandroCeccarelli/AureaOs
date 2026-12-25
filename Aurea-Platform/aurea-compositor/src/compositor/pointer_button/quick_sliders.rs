@@ -24,7 +24,7 @@ impl AureaCompositor {
         clamped: bool,
     ) -> Option<(f32, f32)> {
         let style = self.dock_presentation.style();
-        self.output_manager
+        self.display.output_manager
             .registry()
             .iter()
             .filter(|output| output.is_enabled())
