@@ -10,12 +10,6 @@ use smithay::{
     wayland::compositor::{SurfaceAttributes, with_states},
 };
 
-use crate::render::{
-    buffer_transform::BufferTransform,
-    shm_surface::surface_snapshot,
-    wayland_adapter::buffer_transform_from_smithay,
-};
-
 use super::AureaCompositor;
 
 /// Centers the first mapped window in the first enabled output.
@@ -36,34 +30,6 @@ pub(crate) fn center_first_mapped_window(compositor: &mut AureaCompositor, surfa
     if first_mapped_surface != *surface {
         return;
     }
-
-    let Some(snapshot) = surface_snapshot(surface) else {
-        return;
-    };
-
-    let (buffer_scale, transform): (i32, BufferTransform) = with_states(surface, |states| {
-        let mut attributes = states.cached_state.get::<SurfaceAttributes>();
-        let current = attributes.current();
-        (
-            current.buffer_scale,
-            buffer_transform_from_smithay(current.buffer_transform),
-        )
-    });
-
-    if buffer_scale <= 0 {
-        return;
-    }
-
-    let (buffer_width, buffer_height) = if transform.swaps_dimensions() {
-        (snapshot.height(), snapshot.width())
-    } else {
-        (snapshot.width(), snapshot.height())
-    };
-
-    let window_size = (
-        f64::from(buffer_width) / f64::from(buffer_scale),
-        f64::from(buffer_height) / f64::from(buffer_scale),
-    );
 
     let Some(output) = compositor
         .output_manager
