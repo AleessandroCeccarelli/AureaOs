@@ -235,14 +235,18 @@ The DRM surface module is now a directory with separate responsibilities:
 - `surfaces/model.rs`: retained output metadata and transitional handoff records.
 - `surfaces/manager.rs`: per-device output/CRTC ownership registry.
 - `surfaces/handoff.rs`: transfer to, and recovery from, the legacy presenter.
-- `surfaces/initialize.rs`: connector discovery and initial CRTC assignment.
+- `surfaces/topology.rs`: native connector/encoder discovery and compatible-CRTC assignment; creates no surfaces or presenters.
+- `surfaces/initialize.rs`: orchestration of topology selection and transitional surface construction.
 - `surfaces/mod.rs`: narrow public and crate-internal exports.
 
-This is a structural separation only. The model still contains Smithay
-`DrmSurface` and the handoff adapter still calls the transitional
-`DrmDevice::recreate_surface`. Native KMS topology discovery and assignment
-are already performed through AureaOS-owned identity and KMS APIs, but native
-surface lifetime and presentation have not yet replaced that adapter.
+The surface model still contains Smithay `DrmSurface` and the handoff
+adapter still calls the transitional `DrmDevice::recreate_surface`. Connector,
+encoder and CRTC selection now live in `surfaces/topology.rs`, which uses the
+AureaOS KMS selection policy and returns plain physical assignments without
+creating surfaces or presenters. `surfaces/initialize.rs` only coordinates
+those assignments with the remaining legacy surface-construction boundary.
+This separates physical topology from presentation, but native surface
+lifetime and scanout have not yet replaced Smithay.
 
 ## Udev device service decomposition
 
