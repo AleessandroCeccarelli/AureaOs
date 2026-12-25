@@ -21,3 +21,22 @@ cohesive ownership, and avoid moving unrelated input, DRM, rendering or
 Wayland-server domains ahead of that work.
 
 No tests, builds or CI were run as part of this change.
+
+
+## 25 December 2026 — keyboard Settings operations
+
+The Settings-facing keyboard operations have been extracted from the root
+compositor implementation into `compositor/keyboard_settings.rs` (16 methods).
+The module owns the compositor-side coordination for layout selection,
+physical keyboard inventory and geometry preferences, and the guided
+identification prompt. It does not own hardware event ingestion or key
+translation; those remain in the AureaOS input domain.
+
+The root `compositor.rs` now delegates this cohesive Settings boundary to the
+child module. The extraction preserves the existing state fields and behavior;
+it does not claim that keyboard state ownership has already been moved out of
+the compositor. The next refactoring should continue decomposing the remaining
+coordinator methods and state by actual ownership boundaries rather than
+creating larger catch-all modules.
+
+No tests, builds or CI were run.
