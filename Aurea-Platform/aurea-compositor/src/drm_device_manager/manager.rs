@@ -7,12 +7,11 @@
 
 use std::{
     collections::HashMap,
-    os::fd::AsFd,
     path::{Path, PathBuf},
 };
 
 use aurea_drm::{DrmDeviceIdentity, DrmDeviceRegistry};
-use aurea_kms::{DrmDeviceResource, LinuxDrmDevice};
+use aurea_kms::DrmDeviceResource;
 use aurea_session::SessionEvent;
 
 use crate::session_manager::SessionManager;
@@ -168,17 +167,6 @@ impl DrmDeviceManager {
         self.session.close_device(session_device)?;
         lifecycle.closed()?;
         Ok(())
-    }
-
-    /// Returns a borrowed native DRM device for internal KMS adapters.
-    ///
-    /// This is crate-private so descriptor and backend details never become
-    /// part of the compositor's public application-facing API.
-    pub(crate) fn linux_device(
-        &self,
-        identity: DrmDeviceIdentity,
-    ) -> Option<&LinuxDrmDevice<aurea_session::SessionDevice>> {
-        self.open_devices.get(&identity).map(ManagedDrmDevice::linux_device)
     }
 
     /// Returns the number of currently open DRM devices.
