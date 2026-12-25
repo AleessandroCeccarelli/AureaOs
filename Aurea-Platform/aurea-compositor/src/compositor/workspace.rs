@@ -21,12 +21,12 @@ impl AureaCompositor {
         if let Err(error) = sink.save_workspaces(&wallpapers) {
             tracing::warn!(%error, "Could not persist workspace wallpaper preferences");
         }
-        let ordered_ids = self.window_manager.workspace_ids();
-        let active_id = self.window_manager.active_workspace_id().get();
+        let ordered_ids = self.windowing.window_manager.workspace_ids();
+        let active_id = self.windowing.window_manager.active_workspace_id().get();
         if let Err(error) = sink.save_workspace_registry(
             &ordered_ids,
             active_id,
-            self.window_manager.next_workspace_id(),
+            self.windowing.window_manager.next_workspace_id(),
         ) {
             tracing::warn!(%error, "Could not persist stable workspace identities");
         }
@@ -37,8 +37,8 @@ impl AureaCompositor {
         let Some(sink) = self.wallpaper_preferences_sink.as_ref() else {
             return;
         };
-        let ordered_ids = self.window_manager.workspace_ids();
-        let tiling = self.tiling_settings.snapshot();
+        let ordered_ids = self.windowing.window_manager.workspace_ids();
+        let tiling = self.windowing.tiling_settings.snapshot();
         let automatic = self
             .tiling_settings
             .window_management()
@@ -83,7 +83,7 @@ impl AureaCompositor {
                 return false;
             }
         };
-        let workspace_ids = self.window_manager.workspace_ids();
+        let workspace_ids = self.windowing.window_manager.workspace_ids();
         let mut seen = std::collections::HashSet::new();
         if preferences.iter().any(|preference| {
             preference.workspace_id == 0
@@ -117,19 +117,19 @@ impl AureaCompositor {
                 return false;
             }
         }
-        self.tiling_settings_initialized = false;
+        self.windowing.tiling_settings_initialized = false;
         self.sync_tiling_settings();
         true
     }
 
     /// Toggles Show Desktop while retaining an exact restore set.
     pub fn toggle_show_desktop(&mut self) -> bool {
-        if !self.window_manager.toggle_show_desktop() {
+        if !self.windowing.window_manager.toggle_show_desktop() {
             return false;
         }
         super::tiling::retile_active_workspace(self);
         self.reconcile_snap_assist_candidates();
-        self.focus_surface(self.window_manager.active_workspace_surface());
+        self.focus_surface(self.windowing.window_manager.active_workspace_surface());
         self.refresh_pointer_focus_at_current_location();
         self.request_all_output_frames();
         true
@@ -147,7 +147,7 @@ impl AureaCompositor {
         else {
             return false;
         };
-        if !self.window_manager.raise_toplevel(&surface) {
+        if !self.windowing.window_manager.raise_toplevel(&surface) {
             return false;
         }
         self.focus_surface(Some(surface));
@@ -158,12 +158,12 @@ impl AureaCompositor {
 
     /// Minimizes a window into the Dock's running-app state without closing it.
     pub fn minimize_window(&mut self, surface: &WlSurface) -> bool {
-        if !self.window_manager.minimize_toplevel(surface) {
+        if !self.windowing.window_manager.minimize_toplevel(surface) {
             return false;
         }
         super::tiling::retile_active_workspace(self);
         self.reconcile_snap_assist_candidates();
-        self.focus_surface(self.window_manager.active_workspace_surface());
+        self.focus_surface(self.windowing.window_manager.active_workspace_surface());
         self.refresh_pointer_focus_at_current_location();
         self.request_all_output_frames();
         true
@@ -193,7 +193,7 @@ impl AureaCompositor {
         else {
             return false;
         };
-        let Some(((x, y), _)) = self.window_manager.mapped_toplevel_drag_geometry(&surface) else {
+        let Some(((x, y), _)) = self.windowing.window_manager.mapped_toplevel_drag_geometry(&surface) else {
             return false;
         };
         let area = self
@@ -236,8 +236,8 @@ impl AureaCompositor {
         } else {
             half_width
         };
-        if !self.window_manager.set_toplevel_floating(&surface, true)
-            || !self.window_manager.set_toplevel_geometry(
+        if !self.windowing.window_manager.set_toplevel_floating(&surface, true)
+            || !self.windowing.window_manager.set_toplevel_geometry(
                 &surface,
                 (target_x, area.y),
                 (target_width, area.height),
@@ -245,7 +245,7 @@ impl AureaCompositor {
         {
             return false;
         }
-        self.window_manager.raise_toplevel(&surface);
+        self.windowing.window_manager.raise_toplevel(&surface);
         self.focus_surface(Some(surface));
         self.refresh_pointer_focus_at_current_location();
         self.request_all_output_frames();
@@ -262,7 +262,7 @@ impl AureaCompositor {
             return false;
         };
         let Some(((x, y), (width, height))) =
-            self.window_manager.mapped_toplevel_drag_geometry(&surface)
+            self.windowing.window_manager.mapped_toplevel_drag_geometry(&surface)
         else {
             return false;
         };
@@ -318,8 +318,8 @@ impl AureaCompositor {
         } else {
             half_height
         };
-        if !self.window_manager.set_toplevel_floating(&surface, true)
-            || !self.window_manager.set_toplevel_geometry(
+        if !self.windowing.window_manager.set_toplevel_floating(&surface, true)
+            || !self.windowing.window_manager.set_toplevel_geometry(
                 &surface,
                 (output_x, target_y),
                 (output_width, target_height),
@@ -327,7 +327,7 @@ impl AureaCompositor {
         {
             return false;
         }
-        self.window_manager.raise_toplevel(&surface);
+        self.windowing.window_manager.raise_toplevel(&surface);
         self.focus_surface(Some(surface));
         self.refresh_pointer_focus_at_current_location();
         self.request_all_output_frames();
@@ -343,11 +343,11 @@ impl AureaCompositor {
         else {
             return false;
         };
-        if self.window_manager.is_toplevel_maximized(&surface) {
+        if self.windowing.window_manager.is_toplevel_maximized(&surface) {
             return false;
         }
         let Some(((x, y), (width, height))) =
-            self.window_manager.mapped_toplevel_drag_geometry(&surface)
+            self.windowing.window_manager.mapped_toplevel_drag_geometry(&surface)
         else {
             return false;
         };
@@ -400,14 +400,14 @@ impl AureaCompositor {
         let Ok(target_x) = i32::try_from(target_x) else {
             return false;
         };
-        let changed = self.window_manager.maximize_toplevel_vertically(
+        let changed = self.windowing.window_manager.maximize_toplevel_vertically(
             &surface,
             (target_x, output_y),
             (target_width, output_height),
             (width, height),
         );
         if changed {
-            self.window_manager.raise_toplevel(&surface);
+            self.windowing.window_manager.raise_toplevel(&surface);
             self.focus_surface(Some(surface));
             self.refresh_pointer_focus_at_current_location();
             self.request_all_output_frames();
@@ -443,7 +443,7 @@ impl AureaCompositor {
         else {
             return false;
         };
-        if self.window_manager.is_toplevel_maximized(&surface) {
+        if self.windowing.window_manager.is_toplevel_maximized(&surface) {
             return true;
         }
         self.toggle_window_maximized(&surface)
@@ -458,8 +458,8 @@ impl AureaCompositor {
         else {
             return false;
         };
-        if self.window_manager.is_toplevel_maximized(&surface) {
-            let restored = self.window_manager.restore_maximized_toplevel(&surface);
+        if self.windowing.window_manager.is_toplevel_maximized(&surface) {
+            let restored = self.windowing.window_manager.restore_maximized_toplevel(&surface);
             if restored {
                 super::tiling::retile_active_workspace(self);
                 self.reconcile_snap_assist_candidates();
@@ -483,7 +483,7 @@ impl AureaCompositor {
             return false;
         };
         let Some(((window_x, window_y), (window_width, window_height))) =
-            self.window_manager.mapped_toplevel_drag_geometry(&surface)
+            self.windowing.window_manager.mapped_toplevel_drag_geometry(&surface)
         else {
             return false;
         };
@@ -574,12 +574,12 @@ impl AureaCompositor {
             return false;
         };
 
-        let was_maximized = self.window_manager.is_toplevel_maximized(&surface);
-        if was_maximized && !self.window_manager.restore_maximized_toplevel(&surface) {
+        let was_maximized = self.windowing.window_manager.is_toplevel_maximized(&surface);
+        if was_maximized && !self.windowing.window_manager.restore_maximized_toplevel(&surface) {
             return false;
         }
         let Some(((restored_x, restored_y), (restored_width, restored_height))) =
-            self.window_manager.mapped_toplevel_drag_geometry(&surface)
+            self.windowing.window_manager.mapped_toplevel_drag_geometry(&surface)
         else {
             return false;
         };
@@ -598,8 +598,8 @@ impl AureaCompositor {
         let target_x = target_x.clamp(dx, dx + dw - width);
         let target_y = target_y.clamp(dy, dy + dh - height);
 
-        if !self.window_manager.set_toplevel_floating(&surface, true)
-            || !self.window_manager.set_toplevel_geometry(
+        if !self.windowing.window_manager.set_toplevel_floating(&surface, true)
+            || !self.windowing.window_manager.set_toplevel_geometry(
                 &surface,
                 (target_x as i32, target_y as i32),
                 (width as i32, height as i32),
@@ -611,10 +611,10 @@ impl AureaCompositor {
             let target_area =
                 crate::tiling::TileRect::new(dx as i32, dy as i32, dw as i32, dh as i32);
             if let Some(target_area) = target_area {
-                self.window_manager.maximize_toplevel(&surface, target_area);
+                self.windowing.window_manager.maximize_toplevel(&surface, target_area);
             }
         }
-        self.window_manager.raise_toplevel(&surface);
+        self.windowing.window_manager.raise_toplevel(&surface);
         self.focus_surface(Some(surface));
         self.refresh_pointer_focus_at_current_location();
         self.reconcile_snap_assist_candidates();
@@ -643,7 +643,7 @@ impl AureaCompositor {
 
     /// Restores all minimized applications on the active workspace.
     pub fn restore_active_workspace_minimized_windows(&mut self) -> bool {
-        let surfaces = self.window_manager.minimized_toplevels();
+        let surfaces = self.windowing.window_manager.minimized_toplevels();
         let mut changed = false;
         for surface in surfaces {
             changed |= self.restore_minimized_window(&surface);
@@ -653,7 +653,7 @@ impl AureaCompositor {
 
     /// Returns minimized application surfaces and workspace identities for Dock entries.
     pub fn minimized_windows_for_dock(&self) -> Vec<(usize, WlSurface)> {
-        self.window_manager.all_minimized_toplevels()
+        self.windowing.window_manager.all_minimized_toplevels()
     }
 
     /// Restores a minimized window from the Dock, switching workspace when needed.
@@ -666,15 +666,15 @@ impl AureaCompositor {
         let Some(target_workspace) = target_workspace else {
             return false;
         };
-        if target_workspace != self.window_manager.active_workspace()
+        if target_workspace != self.windowing.window_manager.active_workspace()
             && !self.switch_workspace(target_workspace)
         {
             return false;
         }
-        if !self.window_manager.restore_minimized_toplevel(surface) {
+        if !self.windowing.window_manager.restore_minimized_toplevel(surface) {
             return false;
         }
-        self.window_manager.raise_toplevel(surface);
+        self.windowing.window_manager.raise_toplevel(surface);
         super::tiling::retile_active_workspace(self);
         self.reconcile_snap_assist_candidates();
         self.focus_surface(Some(surface.clone()));
@@ -690,7 +690,7 @@ impl AureaCompositor {
     /// workspace, raise and receive keyboard focus.
     pub fn activate_dock_window(&mut self, window_id: u64) -> bool {
         let Some((workspace, surface, minimized)) =
-            self.window_manager.dock_window_target(window_id)
+            self.windowing.window_manager.dock_window_target(window_id)
         else {
             return false;
         };
@@ -699,12 +699,12 @@ impl AureaCompositor {
             return self.restore_minimized_window(&surface);
         }
 
-        if workspace != self.window_manager.active_workspace() && !self.switch_workspace(workspace)
+        if workspace != self.windowing.window_manager.active_workspace() && !self.switch_workspace(workspace)
         {
             return false;
         }
 
-        if !self.window_manager.raise_toplevel(&surface) {
+        if !self.windowing.window_manager.raise_toplevel(&surface) {
             return false;
         }
         self.focus_surface(Some(surface));
@@ -715,8 +715,8 @@ impl AureaCompositor {
 
     /// Toggles maximize/restore using the logical bounds of the window's output.
     pub fn toggle_window_maximized(&mut self, surface: &WlSurface) -> bool {
-        if self.window_manager.is_toplevel_maximized(surface) {
-            let restored = self.window_manager.restore_maximized_toplevel(surface);
+        if self.windowing.window_manager.is_toplevel_maximized(surface) {
+            let restored = self.windowing.window_manager.restore_maximized_toplevel(surface);
             if restored {
                 super::tiling::retile_active_workspace(self);
                 self.reconcile_snap_assist_candidates();
@@ -725,7 +725,7 @@ impl AureaCompositor {
             return restored;
         }
 
-        let Some(((x, y), _)) = self.window_manager.mapped_toplevel_drag_geometry(surface) else {
+        let Some(((x, y), _)) = self.windowing.window_manager.mapped_toplevel_drag_geometry(surface) else {
             return false;
         };
         let area = self
@@ -770,7 +770,7 @@ impl AureaCompositor {
         let Some(area) = area else {
             return false;
         };
-        let changed = self.window_manager.maximize_toplevel(surface, area);
+        let changed = self.windowing.window_manager.maximize_toplevel(surface, area);
         if changed {
             self.request_all_output_frames();
             self.reconcile_snap_assist_candidates();
@@ -780,24 +780,24 @@ impl AureaCompositor {
 
     /// Sends the standard XDG close request to the selected application.
     pub fn close_window(&mut self, surface: &WlSurface) -> bool {
-        self.window_manager.close_toplevel(surface)
+        self.windowing.window_manager.close_toplevel(surface)
     }
 
     /// Returns the zero-based index of the active virtual workspace.
     pub fn active_workspace(&self) -> usize {
-        self.window_manager.active_workspace()
+        self.windowing.window_manager.active_workspace()
     }
 
     /// Extends all compositor-owned workspace state without publishing UI events.
     fn append_workspace_state(&mut self) -> Option<usize> {
-        let count = self.window_manager.workspace_count();
+        let count = self.windowing.window_manager.workspace_count();
         if count >= crate::window_manager::WorkspaceRegistry::MAX_WORKSPACES
-            || self.tiling_configs.len() != count
+            || self.windowing.tiling_configs.len() != count
             || self.desktop_items.len() != count
             || self.desktop_selections.len() != count
             || self.workspace_state_ids.len() != count
             || self.desktop_manager.workspace_count() != count
-            || self.tiling_settings.snapshot().len() != count
+            || self.windowing.tiling_settings.snapshot().len() != count
         {
             return None;
         }
@@ -805,8 +805,8 @@ impl AureaCompositor {
         // All capacity and alignment checks happen before the registry mutates.
         // The remaining append operations are bounded Vec pushes with reserved
         // capacity managed by the standard allocator.
-        let index = self.window_manager.create_workspace()?;
-        if !self.tiling_settings.append_workspace() {
+        let index = self.windowing.window_manager.create_workspace()?;
+        if !self.windowing.tiling_settings.append_workspace() {
             tracing::error!("Shared tiling settings rejected workspace creation");
             return None;
         }
@@ -814,11 +814,11 @@ impl AureaCompositor {
             tracing::error!("Desktop appearance rejected workspace creation");
             return None;
         }
-        self.tiling_configs
+        self.windowing.tiling_configs
             .push(crate::tiling::TilingConfig::default());
         self.desktop_items.push(super::DesktopItemsManager::default());
         self.desktop_selections.push(None);
-        let stable_id = self.window_manager.workspace_id_at(index)?.get();
+        let stable_id = self.windowing.window_manager.workspace_id_at(index)?.get();
         self.workspace_state_ids.push(stable_id);
         Some(index)
     }
@@ -832,36 +832,36 @@ impl AureaCompositor {
         {
             return false;
         }
-        while self.window_manager.workspace_count() > count {
-            let last = self.window_manager.workspace_count() - 1;
+        while self.windowing.window_manager.workspace_count() > count {
+            let last = self.windowing.window_manager.workspace_count() - 1;
             if self.remove_workspace(last).is_none() {
                 return false;
             }
         }
-        while self.window_manager.workspace_count() < count {
+        while self.windowing.window_manager.workspace_count() < count {
             if self.append_workspace_state().is_none() {
                 return false;
             }
         }
-        if !self.window_manager.switch_workspace(0) || !self.desktop_manager.switch_workspace(0) {
+        if !self.windowing.window_manager.switch_workspace(0) || !self.desktop_manager.switch_workspace(0) {
             return false;
         }
         if let Err(error) = self
             .window_management_store
-            .set(self.tiling_settings.window_management().snapshot())
+            .set(self.windowing.tiling_settings.window_management().snapshot())
         {
             tracing::warn!(%error, "Could not persist restored workspace window preferences");
         }
         self.persist_workspace_wallpaper_and_registry();
-        let count = self.window_manager.workspace_count();
+        let count = self.windowing.window_manager.workspace_count();
         let _ = self
             .desktop_interactions
             .send(DesktopInteraction::WorkspaceChanged {
-                workspace_id: self.window_manager.active_workspace_id().get(),
+                workspace_id: self.windowing.window_manager.active_workspace_id().get(),
                 index: 0,
                 count: count as u8,
             });
-        self.snap_assist = None;
+        self.windowing.snap_assist = None;
         self.workspace_osd_until = None;
         self.workspace_transition = None;
         true
@@ -886,7 +886,7 @@ impl AureaCompositor {
             return false;
         };
         let ordered_ids = registry.ordered_ids();
-        if !self.window_manager.restore_workspace_registry(registry) {
+        if !self.windowing.window_manager.restore_workspace_registry(registry) {
             return false;
         }
         if !self.desktop_manager.switch_workspace(active_index) {
@@ -901,7 +901,7 @@ impl AureaCompositor {
                 index: active_index as u8,
                 count: ids.len() as u8,
             });
-        self.snap_assist = None;
+        self.windowing.snap_assist = None;
         self.workspace_osd_until = None;
         self.workspace_transition = None;
         true
@@ -912,21 +912,21 @@ impl AureaCompositor {
         let index = self.append_workspace_state()?;
         if let Err(error) = self
             .window_management_store
-            .set(self.tiling_settings.window_management().snapshot())
+            .set(self.windowing.tiling_settings.window_management().snapshot())
         {
             tracing::warn!(%error, "Could not persist new workspace window preferences");
         }
         self.persist_workspace_wallpaper_preferences();
-        self.snap_assist = None;
+        self.windowing.snap_assist = None;
         self.workspace_osd_until =
             Some(std::time::Instant::now() + std::time::Duration::from_millis(2500));
         if let Ok(index) = u8::try_from(index) {
             let _ = self
                 .desktop_interactions
                 .send(DesktopInteraction::WorkspaceChanged {
-                    workspace_id: self.window_manager.active_workspace_id().get(),
+                    workspace_id: self.windowing.window_manager.active_workspace_id().get(),
                     index,
-                    count: self.window_manager.workspace_count() as u8,
+                    count: self.windowing.window_manager.workspace_count() as u8,
                 });
         }
         self.request_all_output_frames();
@@ -938,25 +938,25 @@ impl AureaCompositor {
     /// The last workspace cannot be removed. Per-workspace state is shifted
     /// together so no settings, wallpaper or desktop selection becomes orphaned.
     pub fn remove_workspace(&mut self, workspace: usize) -> Option<usize> {
-        let count = self.window_manager.workspace_count();
+        let count = self.windowing.window_manager.workspace_count();
         if count <= crate::window_manager::WorkspaceRegistry::MIN_WORKSPACES
             || workspace >= count
-            || self.tiling_configs.len() != count
+            || self.windowing.tiling_configs.len() != count
             || self.desktop_items.len() != count
             || self.desktop_selections.len() != count
             || self.workspace_state_ids.len() != count
             || self.desktop_manager.workspace_count() != count
-            || self.tiling_settings.snapshot().len() != count
+            || self.windowing.tiling_settings.snapshot().len() != count
         {
             return None;
         }
 
-        let active_id = self.window_manager.active_workspace_id().get();
+        let active_id = self.windowing.window_manager.active_workspace_id().get();
         let active_before = self.workspace_index_by_id(active_id)?;
         let selection = self.desktop_selection.selected_item();
         self.desktop_selections[active_before] = selection;
-        let active_after = self.window_manager.remove_workspace(workspace)?;
-        if !self.tiling_settings.remove_workspace(workspace) {
+        let active_after = self.windowing.window_manager.remove_workspace(workspace)?;
+        if !self.windowing.tiling_settings.remove_workspace(workspace) {
             tracing::error!(
                 workspace,
                 "Shared tiling settings rejected workspace removal"
@@ -972,31 +972,31 @@ impl AureaCompositor {
         }
         if let Err(error) = self
             .window_management_store
-            .set(self.tiling_settings.window_management().snapshot())
+            .set(self.windowing.tiling_settings.window_management().snapshot())
         {
             tracing::warn!(%error, workspace, "Could not persist removed workspace window preferences");
         }
-        self.tiling_configs.remove(workspace);
+        self.windowing.tiling_configs.remove(workspace);
         self.desktop_items.remove(workspace);
         self.persist_workspace_wallpaper_preferences();
         self.desktop_selections.remove(workspace);
         self.workspace_state_ids.remove(workspace);
         self.desktop_selection
             .set_selected_item(self.desktop_selections[active_after].clone());
-        self.snap_assist = None;
+        self.windowing.snap_assist = None;
         self.workspace_transition = Some((std::time::Instant::now(), 1));
         self.workspace_osd_until =
             Some(std::time::Instant::now() + std::time::Duration::from_millis(2500));
         super::tiling::retile_active_workspace(self);
-        self.focus_surface(self.window_manager.active_workspace_surface());
+        self.focus_surface(self.windowing.window_manager.active_workspace_surface());
         self.refresh_pointer_focus_at_current_location();
         if let Ok(index) = u8::try_from(active_after) {
             let _ = self
                 .desktop_interactions
                 .send(DesktopInteraction::WorkspaceChanged {
-                    workspace_id: self.window_manager.active_workspace_id().get(),
+                    workspace_id: self.windowing.window_manager.active_workspace_id().get(),
                     index,
-                    count: self.window_manager.workspace_count() as u8,
+                    count: self.windowing.window_manager.workspace_count() as u8,
                 });
         }
         self.request_all_output_frames();
@@ -1008,24 +1008,24 @@ impl AureaCompositor {
     /// Returns `false` when the index is outside the current workspace set.
     /// Keyboard focus is moved to a mapped surface on the new workspace.
     pub fn switch_workspace(&mut self, workspace: usize) -> bool {
-        if workspace >= self.window_manager.workspace_count() {
+        if workspace >= self.windowing.window_manager.workspace_count() {
             return false;
         }
-        let previous_workspace = self.window_manager.active_workspace();
+        let previous_workspace = self.windowing.window_manager.active_workspace();
         if previous_workspace == workspace {
             return false;
         }
-        let previous_id = self.window_manager.active_workspace_id().get();
+        let previous_id = self.windowing.window_manager.active_workspace_id().get();
         let Some(previous_state_index) = self.workspace_index_by_id(previous_id) else {
             return false;
         };
         self.desktop_selections[previous_state_index] = self.desktop_selection.selected_item();
-        if !self.window_manager.switch_workspace(workspace) {
+        if !self.windowing.window_manager.switch_workspace(workspace) {
             return false;
         }
         // Snap Assist is scoped to the workspace that produced its candidates.
         // Clear it only after the window manager has accepted the transition.
-        self.snap_assist = None;
+        self.windowing.snap_assist = None;
         // Keep desktop appearance and visible application surfaces on the
         // same workspace identity before scheduling the next frame.
         if !self.desktop_manager.switch_workspace(workspace) {
@@ -1036,7 +1036,7 @@ impl AureaCompositor {
             return false;
         }
 
-        let active_workspace_id = self.window_manager.active_workspace_id().get();
+        let active_workspace_id = self.windowing.window_manager.active_workspace_id().get();
         let Some(active_state_index) = self.workspace_index_by_id(active_workspace_id) else {
             return false;
         };
@@ -1065,16 +1065,16 @@ impl AureaCompositor {
             tracing::debug!("Shell workspace-selection receiver is no longer available");
         }
         super::tiling::retile_active_workspace(self);
-        self.focus_surface(self.window_manager.active_workspace_surface());
+        self.focus_surface(self.windowing.window_manager.active_workspace_surface());
         self.refresh_pointer_focus_at_current_location();
         self.request_all_output_frames();
-        if let Ok(index) = u8::try_from(self.window_manager.active_workspace())
+        if let Ok(index) = u8::try_from(self.windowing.window_manager.active_workspace())
             && self
                 .desktop_interactions
                 .send(DesktopInteraction::WorkspaceChanged {
-                    workspace_id: self.window_manager.active_workspace_id().get(),
+                    workspace_id: self.windowing.window_manager.active_workspace_id().get(),
                     index,
-                    count: self.window_manager.workspace_count() as u8,
+                    count: self.windowing.window_manager.workspace_count() as u8,
                 })
                 .is_err()
         {
@@ -1089,17 +1089,17 @@ impl AureaCompositor {
     /// The revision check avoids locking the shared settings store on every
     /// output frame and applies a complete four-workspace snapshot atomically.
     pub(crate) fn sync_tiling_settings(&mut self) {
-        let revision = self.tiling_settings.revision();
-        let window_revision = self.tiling_settings.window_management().revision();
-        if self.tiling_settings_initialized
-            && revision == self.tiling_settings_revision
-            && window_revision == self.window_management_revision
+        let revision = self.windowing.tiling_settings.revision();
+        let window_revision = self.windowing.tiling_settings.window_management().revision();
+        if self.windowing.tiling_settings_initialized
+            && revision == self.windowing.tiling_settings_revision
+            && window_revision == self.windowing.window_management_revision
         {
             return;
         }
 
-        let snapshot = self.tiling_settings.snapshot();
-        let window_preferences = self.tiling_settings.window_management().snapshot();
+        let snapshot = self.windowing.tiling_settings.snapshot();
+        let window_preferences = self.windowing.tiling_settings.window_management().snapshot();
         let mut active_changed = false;
         for (index, settings) in snapshot.into_iter().enumerate() {
             let stored_mode = match settings.mode {
@@ -1141,14 +1141,14 @@ impl AureaCompositor {
                     .unwrap_or(crate::tiling::SplitRatio::EVEN),
                 gap: i32::from(settings.gap),
             };
-            if self.tiling_configs[index] != config {
-                self.tiling_configs[index] = config;
-                active_changed |= index == self.window_manager.active_workspace();
+            if self.windowing.tiling_configs[index] != config {
+                self.windowing.tiling_configs[index] = config;
+                active_changed |= index == self.windowing.window_manager.active_workspace();
             }
         }
-        self.tiling_settings_revision = revision;
-        self.window_management_revision = window_revision;
-        self.tiling_settings_initialized = true;
+        self.windowing.tiling_settings_revision = revision;
+        self.windowing.window_management_revision = window_revision;
+        self.windowing.tiling_settings_initialized = true;
 
         // Enabling Automatic Tiling applies the selected policy to the
         // active workspace. Disabling it resolves to Floating without moving
@@ -1186,7 +1186,7 @@ impl AureaCompositor {
     /// Returns None if the registry and per-workspace state have diverged.
     pub fn workspace_index_by_id(&self, workspace_id: u64) -> Option<usize> {
         if workspace_id == 0
-            || self.workspace_state_ids.len() != self.window_manager.workspace_count()
+            || self.workspace_state_ids.len() != self.windowing.window_manager.workspace_count()
             || self.desktop_items.len() != self.workspace_state_ids.len()
             || self.desktop_selections.len() != self.workspace_state_ids.len()
         {
@@ -1196,7 +1196,7 @@ impl AureaCompositor {
             .workspace_state_ids
             .iter()
             .position(|id| *id == workspace_id)?;
-        (self.window_manager.workspace_id_at(index)?.get() == workspace_id).then_some(index)
+        (self.windowing.window_manager.workspace_id_at(index)?.get() == workspace_id).then_some(index)
     }
 
     /// Returns the stable identity associated with a compositor-state slot.
@@ -1209,7 +1209,7 @@ impl AureaCompositor {
     ///
     /// Invalid workspace indices return None.
     pub fn workspace_tiling_config(&self, workspace: usize) -> Option<crate::tiling::TilingConfig> {
-        self.tiling_configs.get(workspace).copied()
+        self.windowing.tiling_configs.get(workspace).copied()
     }
 
     /// Sets the tiling preferences for one workspace and reapplies its layout
@@ -1219,7 +1219,7 @@ impl AureaCompositor {
         workspace: usize,
         config: crate::tiling::TilingConfig,
     ) -> bool {
-        let Some(current) = self.tiling_configs.get_mut(workspace) else {
+        let Some(current) = self.windowing.tiling_configs.get_mut(workspace) else {
             return false;
         };
         // Pointer-driven divider motion can deliver many samples with the
@@ -1253,10 +1253,10 @@ impl AureaCompositor {
             master_ratio: config.master_ratio.per_mille(),
             gap: config.gap.clamp(0, 128) as u16,
         };
-        self.tiling_settings.set_workspace(workspace, shared);
-        self.tiling_settings_revision = self.tiling_settings.revision();
+        self.windowing.tiling_settings.set_workspace(workspace, shared);
+        self.windowing.tiling_settings_revision = self.windowing.tiling_settings.revision();
         self.persist_workspace_wallpaper_preferences();
-        if workspace == self.window_manager.active_workspace() {
+        if workspace == self.windowing.window_manager.active_workspace() {
             super::tiling::retile_active_workspace(self);
             self.reconcile_snap_assist_candidates();
             self.request_all_output_frames();
@@ -1317,7 +1317,7 @@ impl AureaCompositor {
     /// Swaps two windows in the tile order without changing their visual
     /// stacking order. Both windows must be mapped on the active workspace.
     pub fn swap_tiling_order(&mut self, first: &WlSurface, second: &WlSurface) -> bool {
-        if !self.window_manager.swap_tiling_order(first, second) {
+        if !self.windowing.window_manager.swap_tiling_order(first, second) {
             return false;
         }
         super::tiling::retile_active_workspace(self);
@@ -1333,7 +1333,7 @@ impl AureaCompositor {
         first: &WlSurface,
         second: &WlSurface,
     ) -> Option<u64> {
-        let id = self.window_manager.create_tab_group(first, second)?;
+        let id = self.windowing.window_manager.create_tab_group(first, second)?;
         super::tiling::retile_active_workspace(self);
         self.reconcile_snap_assist_candidates();
         self.request_all_output_frames();
@@ -1342,7 +1342,7 @@ impl AureaCompositor {
 
     /// Adds an ungrouped tiled window to an existing active-workspace group.
     pub fn add_window_to_tiling_tab_group(&mut self, group_id: u64, surface: &WlSurface) -> bool {
-        if !self.window_manager.add_to_tab_group(group_id, surface) {
+        if !self.windowing.window_manager.add_to_tab_group(group_id, surface) {
             return false;
         }
         super::tiling::retile_active_workspace(self);
@@ -1359,7 +1359,7 @@ impl AureaCompositor {
         {
             return false;
         }
-        self.window_manager.raise_toplevel(surface);
+        self.windowing.window_manager.raise_toplevel(surface);
         self.reconcile_snap_assist_candidates();
         self.focus_surface(Some(surface.clone()));
         self.refresh_pointer_focus_at_current_location();
@@ -1369,7 +1369,7 @@ impl AureaCompositor {
 
     /// Removes a window from its tab group, dissolving groups with one member.
     pub fn detach_window_from_tiling_tab_group(&mut self, surface: &WlSurface) -> bool {
-        if self.window_manager.detach_from_tab_group(surface).is_none() {
+        if self.windowing.window_manager.detach_from_tab_group(surface).is_none() {
             return false;
         }
         self.reconcile_snap_assist_candidates();
@@ -1380,7 +1380,7 @@ impl AureaCompositor {
 
     /// Returns tab-group snapshots for the active workspace.
     pub fn active_tiling_tab_groups(&self) -> Vec<crate::window_manager::TilingTabGroup> {
-        self.window_manager
+        self.windowing.window_manager
             .active_workspace_tab_groups()
             .cloned()
             .collect()
@@ -1412,7 +1412,7 @@ impl AureaCompositor {
     /// The new dimensions are sent to the client through the XDG configure
     /// handshake. Returns false when the surface is not managed.
     pub fn resize_toplevel(&mut self, surface: &WlSurface, size: (i32, i32)) -> bool {
-        let resized = self.window_manager.resize_toplevel(surface, size);
+        let resized = self.windowing.window_manager.resize_toplevel(surface, size);
         if resized {
             self.reconcile_snap_assist_candidates();
         }
@@ -1434,7 +1434,7 @@ impl AureaCompositor {
         // Moving a proposed window away from the active workspace invalidates
         // its Snap Assist candidate; reconcile before the next scene is drawn.
         self.reconcile_snap_assist_candidates();
-        self.focus_surface(self.window_manager.active_workspace_surface());
+        self.focus_surface(self.windowing.window_manager.active_workspace_surface());
         self.refresh_pointer_focus_at_current_location();
         self.request_all_output_frames();
 
