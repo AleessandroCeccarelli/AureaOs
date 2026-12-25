@@ -1327,12 +1327,12 @@ impl AureaCompositor {
                         }
                     });
                 if let Some(control) = control {
-                    let controller = self.tiling_settings.window_management();
+                    let controller = self.windowing.tiling_settings.window_management();
                     let mut preferences = controller.snapshot();
                     if control == 0 {
                         preferences.snap_enabled = !preferences.snap_enabled;
                     } else {
-                        let workspace = self.window_manager.active_workspace();
+                        let workspace = self.windowing.window_manager.active_workspace();
                         preferences.automatic_tiling_enabled[workspace] =
                             !preferences.automatic_tiling_enabled[workspace];
                     }
@@ -1345,7 +1345,7 @@ impl AureaCompositor {
                     {
                         let _ = controller.set_automatic_tiling_enabled(workspace, enabled);
                     }
-                    if let Err(error) = self.window_management_store.set(preferences) {
+                    if let Err(error) = self.windowing.window_management_store.set(preferences) {
                         tracing::warn!(%error, "Could not persist window-management preferences");
                     }
                     self.request_all_output_frames();
