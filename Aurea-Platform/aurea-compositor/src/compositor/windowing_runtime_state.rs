@@ -21,4 +21,10 @@ pub(super) struct WindowingRuntimeState {
     pub(super) window_drag_preview: Option<crate::tiling::drag::DragPreview>,
     pub(super) snap_layout_selected_index: usize,
     pub(super) snap_assist: Option<super::snap_assist::SnapAssistSession>,
+    /// Stable identity parallel to each per-workspace desktop-state slot.
+    pub(super) workspace_state_ids: Vec<u64>,
+    pub(super) desktop_items: Vec<aurea_desktop_api::desktop::DesktopManager>,
+    pub(super) desktop_selections: Vec<Option<String>>,
+    pub(super) workspace_osd_until: Option<std::time::Instant>,
+    pub(super) workspace_transition: Option<(std::time::Instant, i8)>,
 }
