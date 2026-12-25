@@ -28,7 +28,7 @@ pub enum KeyboardTransition {
 
 /// Aggregates per-device key ownership into the single logical Wayland seat.
 ///
-/// This service deliberately knows nothing about evdev, XKB, Wayland or Smithay.
+/// This service deliberately knows nothing about evdev, XKB or Wayland protocol objects.
 /// Key codes are opaque Linux input key codes at the current platform boundary.
 /// XKB interpretation remains in the platform adapter until it is moved here
 /// behind a platform-neutral event contract.
