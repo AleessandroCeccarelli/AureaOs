@@ -90,6 +90,10 @@ The exact ordering between Shell, compositor, platform event loop and AURORA Run
 
 ## 7. Failure reporting and unresolved decisions
 
+Rollback of session-managed device acquisition must preserve each registration's close outcome. In particular, a failed open-time descriptor duplication can also have a failed libseat close rollback; that registration must not disappear from ownership accounting. See [Session Device Release, Revocation and Partial-Failure Contract](27-SESSION-DEVICE-RELEASE-REVOCATION-FAILURE.md).
+
+
+
 The future composition must preserve at least:
 
 - the primary startup stage and cause;
