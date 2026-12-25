@@ -157,7 +157,7 @@ impl AureaCompositor {
 
     /// Returns whether a window snap/split preview still needs entrance frames.
     pub fn window_drag_animation_active(&self) -> bool {
-        self.window_drag_preview.is_some_and(|preview| {
+        self.windowing.window_drag_preview.is_some_and(|preview| {
             preview.animation_active(
                 std::time::Instant::now(),
                 self.dock_presentation.reduced_motion(),
@@ -167,7 +167,7 @@ impl AureaCompositor {
 
     /// Returns whether any managed window lifecycle transition needs another frame.
     pub fn window_lifecycle_animation_active(&self) -> bool {
-        self.window_manager
+        self.windowing.window_manager
             .window_transitions_active(std::time::Instant::now())
     }
 
@@ -251,7 +251,7 @@ impl AureaCompositor {
                 aurea_human_interfaces::localization::Locale::from_language_tag(&active_locale_tag),
             )
         });
-        RenderScene::from_window_manager(&self.window_manager)
+        RenderScene::from_window_manager(&self.windowing.window_manager)
             // Capture keyboard focus from the complete desktop scene before
             // Peek filters the rendered toplevel list to one preview target.
             .with_keyboard_focus(focused_window.as_ref())
@@ -347,7 +347,7 @@ impl AureaCompositor {
             .with_applications(self.applications.snapshot())
             .with_dock_windows(self.dock_windows.snapshot())
             .with_snap_groups(
-                self.window_manager
+                self.windowing.window_manager
                     .active_snap_groups()
                     .flat_map(|group| {
                         group.members().iter().map(|(surface, _)| {
@@ -551,7 +551,7 @@ impl AureaCompositor {
                     .secret_input_controller()
                     .snapshot(),
             )
-            .with_snap_layout_selected_index(self.snap_layout_selected_index)
+            .with_snap_layout_selected_index(self.windowing.snap_layout_selected_index)
             .with_emoji_picker_query(
                 self.desktop_interactions
                     .emoji_picker_search_controller()
@@ -584,8 +584,8 @@ impl AureaCompositor {
                     .snapshot(),
             )
             .with_window_management(
-                self.tiling_settings.window_management().snapshot(),
-                self.window_manager.active_workspace(),
+                self.windowing.tiling_settings.window_management().snapshot(),
+                self.windowing.window_manager.active_workspace(),
             )
             .with_locale_tag(
                 &self
@@ -616,12 +616,12 @@ impl AureaCompositor {
             )
             .with_workspace_osd(
                 self.workspace_osd_active()
-                    .then_some((self.window_manager.active_workspace() + 1) as u8),
+                    .then_some((self.windowing.window_manager.active_workspace() + 1) as u8),
             )
             .with_workspace_transition(self.workspace_transition_progress())
-            .with_drag_preview(self.window_drag_preview)
+            .with_drag_preview(self.windowing.window_drag_preview)
             .with_snap_assist(
-                self.snap_assist
+                self.windowing.snap_assist
                     .as_ref()
                     .and_then(super::snap_assist::SnapAssistSession::presentation),
             )
@@ -710,7 +710,7 @@ impl AureaCompositor {
                     self.dock_presentation.set_dock_visible(true);
                 }
                 aurea_desktop_api::desktop::DockPresentationMode::Intelligent => {
-                    let fullscreen = self.window_manager.active_window_is_fullscreen();
+                    let fullscreen = self.windowing.window_manager.active_window_is_fullscreen();
                     let pointer_at_bottom_edge = self
                         .pointer_position
                         .current()
