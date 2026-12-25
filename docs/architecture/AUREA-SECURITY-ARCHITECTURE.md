@@ -76,7 +76,7 @@ The following is the target ownership map, not a claim that these modules alread
 - `Aurea-Shell`: consent and Settings UI, with no direct authority over key material.
 - Domain services such as Clipboard: enforce their own data classification and call shared security contracts; they do not implement private cryptography or store master keys.
 
-Each file has one responsibility. Public contracts contain no Smithay, D-Bus or Fedora-specific types. OS adapters must not leak implementation details into domain APIs. Do not add a new crate until a real dependency boundary and consumer justify it.
+Each file has one responsibility. Public contracts contain no compositor-backend, D-Bus or Fedora-specific types. OS adapters must not leak implementation details into domain APIs. Do not add a new crate until a real dependency boundary and consumer justify it.
 
 ## 5. Identity and authorization
 
