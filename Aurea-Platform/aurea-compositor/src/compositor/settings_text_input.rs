@@ -88,8 +88,8 @@ impl AureaCompositor {
         if field.active() == Some(SettingsField::KeyboardLayoutSearch)
             && let Some(query) = field.text_of(SettingsField::KeyboardLayoutSearch)
         {
-            self.keyboard_layout_settings.search_query = query;
-            self.keyboard_layout_settings.page = 0;
+            self.keyboard_settings.layout_settings.search_query = query;
+            self.keyboard_settings.layout_settings.page = 0;
         }
         self.request_all_output_frames();
         true
@@ -104,8 +104,8 @@ impl AureaCompositor {
                     .request(NotificationSettingsRequest::SetPushServer(text));
             }
             SettingsField::KeyboardLayoutSearch => {
-                self.keyboard_layout_settings.search_query = text;
-                self.keyboard_layout_settings.page = 0;
+                self.keyboard_settings.layout_settings.search_query = text;
+                self.keyboard_settings.layout_settings.page = 0;
                 self.request_all_output_frames();
             }
         }
