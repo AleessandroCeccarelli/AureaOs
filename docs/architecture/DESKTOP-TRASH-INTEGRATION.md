@@ -25,7 +25,7 @@ The hook verifies that every expected file exists and has exactly `size × size 
 - `Aurea-Shell/aurea-shell/src/desktop/trash_artwork.rs` embeds the six canonical SVG masters for shell-level semantic artwork selection.
 - `Aurea-Platform/aurea-compositor/src/desktop/icon_assets.rs` resolves the theme, Trash contents state and output-scale-specific generated RGBA8 path.
 - `Aurea-Platform/aurea-compositor/src/desktop/item_geometry.rs` converts the item position to per-output geometry and clipping.
-- `Aurea-Platform/aurea-compositor/src/drm/smithay_output/artwork.rs` loads the validated RGBA8 snapshot, uploads it through the bounded desktop-artwork GLES cache and appends the resulting render element to the native scene.
+- The former compositor artwork implementation has been removed with the legacy compositor. Reconnect this artwork through the native AureaOS scene and rendering services when those boundaries are implemented; do not restore the former adapter.
 
 The renderer reads from the explicit Human Interfaces asset root, defaulting to `/usr/share/aureaos/human-interfaces`. A development checkout can override it with `AUREA_HUMAN_INTERFACES_ROOT`.
 
