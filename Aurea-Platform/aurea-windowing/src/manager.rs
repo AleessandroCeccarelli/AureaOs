@@ -6,6 +6,7 @@
 //! Windowing service coordinator and shared state.
 
 mod geometry;
+mod layout;
 mod state;
 mod workspaces;
 
