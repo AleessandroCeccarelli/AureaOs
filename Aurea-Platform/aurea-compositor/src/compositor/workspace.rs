@@ -804,14 +804,18 @@ impl AureaCompositor {
     /// Toggles maximize/restore using the logical bounds of the window's output.
     pub fn toggle_window_maximized(&mut self, surface: &WlSurface) -> bool {
         if self.windowing.window_manager.is_toplevel_maximized(surface) {
+            // Restore geometry is authoritative in aurea-windowing. Apply it
+            // before asking the transitional protocol adapter to emit XDG configure.
+            if let Some(window_id) = self.window_protocols.id_for_surface(surface)
+                && self.windowing.native.window(window_id).is_some()
+                && let Err(error) = self.windowing.native.restore_maximized_window(window_id)
+            {
+                tracing::warn!(?window_id, ?error, "Native window service rejected maximize restore");
+                return false;
+            }
             let restored = self.windowing.window_manager.restore_maximized_toplevel(surface);
             if restored {
-                if let Some(window_id) = self.window_protocols.id_for_surface(surface)
-                    && self.windowing.native.window(window_id).is_some()
-                    && let Err(error) = self.windowing.native.restore_maximized_window(window_id)
-                {
-                    tracing::warn!(?window_id, ?error, "Native window service rejected maximize restore");
-                }
+                self.synchronize_native_window_geometry(surface);
                 super::tiling::retile_active_workspace(self);
                 self.reconcile_snap_assist_candidates();
                 self.request_all_output_frames();
@@ -864,11 +868,9 @@ impl AureaCompositor {
         let Some(area) = area else {
             return false;
         };
-        let changed = self.windowing.window_manager.maximize_toplevel(surface, area);
-        if changed
-            && let Some(window_id) = self.window_protocols.id_for_surface(surface)
-            && self.windowing.native.window(window_id).is_some()
-        {
+        let native_window_id = self.window_protocols.id_for_surface(surface)
+            .filter(|window_id| self.windowing.native.window(*window_id).is_some());
+        if let Some(window_id) = native_window_id {
             let native_area = aurea_windowing::WindowGeometry::new(
                 area.x,
                 area.y,
@@ -877,7 +879,19 @@ impl AureaCompositor {
             );
             if let Err(error) = self.windowing.native.maximize_window(window_id, native_area) {
                 tracing::warn!(?window_id, ?error, "Native window service rejected maximize transition");
+                return false;
             }
+        }
+
+        // The legacy manager is now only the XDG configure adapter for this
+        // already-decided native geometry transition.
+        let changed = self.windowing.window_manager.maximize_toplevel(surface, area);
+        if changed {
+            self.synchronize_native_window_geometry(surface);
+        } else if let Some(window_id) = native_window_id {
+            // Avoid retaining a native maximize record if the protocol adapter
+            // could not accept the configure transition.
+            let _ = self.windowing.native.restore_maximized_window(window_id);
         }
         if changed {
             self.request_all_output_frames();
