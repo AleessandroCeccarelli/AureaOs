@@ -16,7 +16,7 @@ pub(super) struct DiscoveredDevice {
 }
 
 impl DiscoveredDevice {
-    pub(super) const fn new(node: DrmNode, path: PathBuf) -> Self {
+    pub(super) fn new(node: DrmNode, path: PathBuf) -> Self {
         Self { node, path }
     }
 
