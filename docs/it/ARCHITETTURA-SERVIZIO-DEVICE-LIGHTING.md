@@ -782,3 +782,71 @@ La specifica tecnica è in
 Questa è una ricognizione architetturale dei sorgenti: non sono state
 modificate implementazioni e non sono state eseguite build, test, CI, ISO
 o prove hardware.
+
+
+## Coordinatore della sessione: dispatch e politica di errore
+
+La composizione desktop possiede un unico coordinatore sul thread proprietario
+di Aurea Session. Il coordinatore gestisce il dispatch libseat e l'elenco dei
+partecipanti effettivamente attivi. AURORA Runtime non possiede il seat e non
+gestisce la conferma Disable.
+
+### Sequenza Disable
+
+1. Il loop eventi rileva il descrittore libseat.
+2. Il proprietario esegue il dispatch con un borrow mutabile breve.
+3. La callback registra `PausePending`, rifiuta nuove aperture e non invoca
+   codice dei partecipanti.
+4. Il dispatch termina e il borrow viene rilasciato.
+5. Il coordinatore invoca in modo sincrono i partecipanti registrati.
+6. Ogni partecipante interrompe le nuove operazioni, arresta l'I/O,
+   rilascia descrittori duplicati e chiude le registrazioni Aurea Session.
+7. Solo se tutti confermano `Quiesced`, il coordinatore riacquisisce il
+   borrow e chiama `Seat::disable()`.
+8. La sessione pubblica la pausa confermata.
+
+Le callback dei partecipanti non possono essere invocate durante il borrow
+usato per il dispatch: le callback di chiusura libinput devono poter
+riacquisire la sessione per chiudere le registrazioni.
+
+### Limiti e fallimento
+
+Ogni partecipante restituisce `Quiesced` oppure `Failed`. Un timeout è
+sempre un fallimento, mai una conferma implicita. I limiti dei partecipanti
+devono derivare da un'unica scadenza condivisa, lasciando margine per il
+dispatch e la chiamata di conferma.
+
+Non viene fissato un numero arbitrario di millisecondi: prima va verificata
+la scadenza prevista dal contratto libseat e dal backend effettivamente
+selezionato.
+
+Se un partecipante fallisce o supera il proprio limite:
+
+- la sessione resta in stato di errore/sospensione non confermata;
+- nuove aperture e operazioni dipendenti dal seat restano bloccate;
+- non si chiama `Seat::disable()` fingendo che la quiescenza sia riuscita;
+- il desktop entra in recupero controllato o arresto;
+- un'eventuale revoca forzata libseat viene trattata come emergenza, non come
+  sospensione riuscita.
+
+Se fallisce la stessa chiamata `Seat::disable()`, la sessione entra in
+`Failed` e non riattiva automaticamente i partecipanti.
+
+### Ripresa e arresto
+
+Dopo Enable, ogni partecipante riacquisisce e verifica autonomamente le
+risorse. Non riutilizza descrittori o generazioni precedenti e pubblica la
+disponibilità soltanto dopo la verifica.
+
+All'avvio il loop eventi deve essere operativo prima che un servizio possa
+attendere sincronicamente una richiesta al thread proprietario. All'arresto
+si fermano prima i consumatori, si chiudono le registrazioni e si rimuove
+l'event source; Aurea Session viene chiusa per ultima.
+
+La specifica completa è in
+[ AURORA Session Coordinator — Owner-Thread Dispatch and Failure Policy
+](../architecture/AURORA/20-SESSION-COORDINATOR-DISPATCH-AND-FAILURE-POLICY.md).
+
+Questa decisione non introduce API Rust speculative, event bus globale o
+metodi generici pause/resume nel runtime. Non sono state eseguite build,
+test, CI, ISO o prove hardware.
