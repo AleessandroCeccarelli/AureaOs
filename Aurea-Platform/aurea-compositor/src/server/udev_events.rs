@@ -9,6 +9,7 @@ mod activation;
 pub(super) mod device;
 mod outputs;
 mod tracking;
+pub(super) mod device_inventory;
 
 use std::{
     io,
@@ -130,9 +131,10 @@ fn process_pending_udev_events(
                     .identity_for_device_number(device_id);
                 let node = identity.and_then(|identity| {
                     state
-                        .udev_device_ids
-                        .iter()
-                        .map(|(node, _)| *node)
+                        .udev_inventory
+                        .snapshot()
+                        .into_iter()
+                        .map(|(node, _)| node)
                         .find(|node| {
                             aurea_drm::DrmDeviceIdentity::from_device_number(node.dev_id())
                                 == Some(identity)
