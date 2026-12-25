@@ -251,6 +251,7 @@ impl AureaCompositor {
         {
             return false;
         }
+        self.synchronize_native_window_geometry(&surface);
         self.windowing.window_manager.raise_toplevel(&surface);
         self.focus_surface(Some(surface));
         self.refresh_pointer_focus_at_current_location();
@@ -413,6 +414,7 @@ impl AureaCompositor {
             (width, height),
         );
         if changed {
+            self.synchronize_native_window_geometry(&surface);
             self.windowing.window_manager.raise_toplevel(&surface);
             self.focus_surface(Some(surface));
             self.refresh_pointer_focus_at_current_location();
@@ -434,6 +436,7 @@ impl AureaCompositor {
             .window_manager
             .restore_toplevel_vertical_geometry(&surface);
         if restored {
+            self.synchronize_native_window_geometry(&surface);
             self.refresh_pointer_focus_at_current_location();
             self.request_all_output_frames();
         }
@@ -1488,6 +1491,7 @@ impl AureaCompositor {
     pub fn resize_toplevel(&mut self, surface: &WlSurface, size: (i32, i32)) -> bool {
         let resized = self.windowing.window_manager.resize_toplevel(surface, size);
         if resized {
+            self.synchronize_native_window_geometry(surface);
             self.reconcile_snap_assist_candidates();
         }
         resized
