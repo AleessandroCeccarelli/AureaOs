@@ -194,10 +194,7 @@ impl AureaCompositor {
             pointer_recenter_pending: false,
             touchscreen_output_page: 0,
             pointing_settings_tab: crate::render::PointingSettingsTab::default(),
-            keyboard_settings_tab: crate::render::KeyboardSettingsTab::default(),
-            keyboard_layout_settings: Default::default(),
-            keyboard_layout_manager: None,
-            keyboard_identification: None,
+            keyboard_settings: keyboard_settings_state::KeyboardSettingsState::default(),
         };
         // Import persisted workspace layouts before the first event-loop sync.
         // The revision counters are initialized from the current controller,
