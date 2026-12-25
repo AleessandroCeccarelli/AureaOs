@@ -9,7 +9,7 @@ use std::io;
 
 use smithay::backend::drm::DrmNode;
 
-use super::super::state::WaylandState;
+use super::super::super::state::WaylandState;
 
 pub(super) fn initialize_drm_surfaces(state: &mut WaylandState, node: DrmNode) -> io::Result<()> {
     // Surface replacement tears down every presenter on this device. It must
@@ -60,7 +60,7 @@ pub(super) fn initialize_drm_surfaces(state: &mut WaylandState, node: DrmNode) -
                 "cannot refresh DRM surfaces for {node}; staged KMS transaction recovery is incomplete: {error}"
             ))
         })?;
-    super::super::display_configuration::discard_invalidated_if_rolled_back(state);
+    super::super::super::display_configuration::discard_invalidated_if_rolled_back(state);
 
     // First disable every Smithay-owned KMS plane while this DRM device is
     // still active. If any disable fails, retain every presenter and its
@@ -75,7 +75,7 @@ pub(super) fn initialize_drm_surfaces(state: &mut WaylandState, node: DrmNode) -
         })?;
     state.smithay_outputs.remove_device(device_id);
 
-    if !super::super::gbm_lifecycle::output_presentation_ready(state.gbm_devices.contains(node)) {
+    if !super::super::super::gbm_lifecycle::output_presentation_ready(state.gbm_devices.contains(node)) {
         return Err(io::Error::other(format!(
             "DRM device {node} has no usable GBM presentation device"
         )));
@@ -83,7 +83,7 @@ pub(super) fn initialize_drm_surfaces(state: &mut WaylandState, node: DrmNode) -
 
     // Never drop an existing manager until every KMS surface was disabled.
     if let Some(existing) = state.drm_surfaces.get_mut(&node) {
-        super::super::drm_surface_lifecycle::clear_manager(existing).map_err(|error| {
+        super::super::super::drm_surface_lifecycle::clear_manager(existing).map_err(|error| {
             io::Error::other(format!(
                 "cannot replace DRM surfaces for {node}; previous surfaces remain owned: {error}"
             ))
