@@ -527,3 +527,101 @@ La revisione tecnica completa è in
 ](../architecture/AURORA/16-DESKTOP-COMPOSITION-DEVICE-LIGHTING-BLOCKER.md).
 
 Nessuna build, test, CI, ISO o prova hardware è stata eseguita o autorizzata.
+
+
+## Decisione: composizione desktop e proprietà della sessione
+
+L'analisi dei sorgenti attuali ha chiarito un punto ulteriore: il vecchio
+compositor è stato rimosso. `aurea-compositor` contiene soltanto il confine
+di ricostruzione; il punto d'ingresso desktop conserva ancora riferimenti
+all'API precedente. Non è quindi una composizione desktop funzionante da
+estendere.
+
+La Shell possiede un proprio `ShellRuntime` e una `DesktopSession`, ma
+questi rappresentano il ciclo di vita dell'interfaccia. Non sono il
+proprietario del seat Linux e non devono sostituire `AureaSession`.
+
+### Proprietà approvata
+
+Il desktop ricostruito deve avere un unico proprietario della composizione,
+responsabile di costruire le risorse di piattaforma, una sola istanza
+`AureaSession`, i servizi, le dipendenze e il ciclo dell'event loop.
+
+- Aurea Session possiede il seat e le registrazioni dei dispositivi.
+- AURORA Runtime possiede registrazione, dipendenze, avvio, rollback e
+  arresto dei servizi di dominio.
+- Il proprietario della composizione coordina la sessione e il runtime.
+- Ogni servizio possiede la propria politica e le proprie risorse.
+- Shell possiede presentazione e interazioni, non la gestione delle periferiche.
+
+### Vincolo di thread
+
+Il tipo Rust `libseat::Seat` non implementa `Send` né `Sync`. Anche
+l'adapter Input usa intenzionalmente `Rc<RefCell<AureaSession>>` sul thread
+dell'event loop. Non dobbiamo spostare la sessione in un `Arc<Mutex<_>>`
+per adattarla artificialmente al contratto generico
+`ServiceLifecycle: Send + Sync`.
+
+La sessione e il suo event source sono risorse di piattaforma possedute dal
+contesto che esegue il dispatch. AURORA Runtime non deve possedere
+direttamente il tipo libseat.
+
+### Disattivazione: problema concreto
+
+La callback libseat Disable deve essere riconosciuta rapidamente, ma soltanto
+dopo che il client ha smesso di utilizzare i dispositivi della sessione.
+
+Nel codice attuale `AureaSession::open()` chiama immediatamente
+`seat.disable()` nella callback e soltanto dopo invia
+`SessionEvent::Pause` sul canale. I consumatori ricevono quindi la notifica
+dopo l'acknowledgement: non è dimostrato che DRM/KMS, Input o altri
+consumatori abbiano già interrotto l'I/O.
+
+La sequenza richiesta è:
+
+1. libseat consegna Disable al proprietario della sessione.
+2. Il coordinatore invoca sincronicamente i partecipanti che possiedono
+   consumatori di dispositivi.
+3. Ogni partecipante interrompe nuovi I/O, invalida i riferimenti e rilascia
+   o mette in quiescenza i descrittori duplicati.
+4. I partecipanti confermano il completamento entro un limite definito.
+5. Solo allora viene chiamato `Seat::disable()`.
+6. La sessione pubblica lo stato di pausa completata.
+
+Il coordinamento deve essere limitato e non può attendere indefinitamente o
+aspettare una callback che potrebbe essere eseguita soltanto dal thread
+bloccato. Se un partecipante non riesce a sospendersi, serve una politica
+fail-safe esplicita: non si dichiara completata una pausa non sicura.
+
+La callback Enable richiede invece nuova acquisizione e verifica dei
+dispositivi: non si riutilizzano automaticamente descrittori o stati
+precedenti. Ogni servizio pubblica la propria disponibilità soltanto dopo
+la verifica.
+
+### Rapporto con AURORA Runtime
+
+La sessione e il suo event source restano risorse di piattaforma possedute
+dalla composizione. Il runtime generico mantiene il proprio contratto
+`Send + Sync`, `start()` e `stop()`; non aggiungiamo dipendenze libseat,
+metodi generici pause/resume o un bus globale.
+
+Il proprietario della composizione avvia la sessione, registra e avvia i
+servizi nel runtime, gestisce rollback e arresta i servizi in ordine inverso.
+La sessione viene chiusa per ultima, dopo il rilascio delle risorse da parte
+di tutti i consumatori.
+
+### Prossimo blocco
+
+Prima di collegare Device Lighting occorre definire il coordinatore della
+sessione sul thread proprietario, la conferma limitata della pausa, il
+dispatch del file descriptor libseat, la chiusura e il rapporto con
+l'avvio/rollback/arresto di AURORA Runtime.
+
+Non si crea una seconda sessione, non si sposta libseat nel runtime e non si
+migra tutto il desktop in un'unica modifica.
+
+La specifica completa è in
+[ AURORA Desktop Composition — Session Ownership
+](../architecture/AURORA/17-DESKTOP-COMPOSITION-SESSION-OWNERSHIP.md).
+
+Nessuna build, test, CI, ISO o prova hardware è stata eseguita o autorizzata.
