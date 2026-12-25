@@ -1,0 +1,195 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+
+# AureaOS Keyboard Event Contract
+
+**Date:** 25 December 2026  
+**Status:** architecture contract proposal grounded in current source; implementation not started.
+
+## 1. Purpose
+
+Define one public keyboard model that separates:
+
+1. the physical key that was actuated;
+2. the logical meaning produced by the active layout and keyboard state;
+3. the current modifier/lock state;
+4. the device and event lifecycle needed to process input safely.
+
+The contract must not expose evdev numbers, XKB keycodes, keysyms, libinput objects or Wayland protocol types as universal AureaOS identity.
+
+This document defines the target contract and migration rules. It does not claim that current source already implements it.
+
+## 2. Current source facts
+
+- Public `InputEvent::KeyboardKey` currently contains `key_code: u32`; its documentation says codes retain the Linux input-event namespace at the Linux adapter boundary.
+- The Linux normalizer copies `event.key()` directly into that field.
+- `KeyboardSeatState` tracks held keys per `InputDeviceId`, also using `u32` Linux key codes.
+- `aurea-input-linux::XkbKeyboardState` translates evdev code to XKB code with the Linux +8 offset, resolves keysym and UTF-8 text, and exposes effective modifier state.
+- `XkbModifierSnapshot` already models Shift, Control, Alt, Logo, Caps Lock, Num Lock, LevelThree and LevelFive. This is useful implementation state, not the public neutral contract.
+- `KeyboardLayoutService` owns available layouts, active selection, pending requests and application results. XKB compilation remains in the Linux adapter.
+- The current normalized keyboard event does not carry a modifier snapshot, lock state, repeat classification or a distinct logical symbol/text result.
+
+Therefore this work is a contract separation and integration task, not a rewrite of the existing XKB implementation.
+
+## 3. The four distinct layers
+
+### 3.1 Physical key identity
+
+A physical key identity describes the physical control/position, not the character it currently generates.
+
+Target public value:
+
+- `PhysicalKeyIdentity`
+  - standardized physical usage page;
+  - standardized physical usage identifier;
+  - identity scheme/version.
+
+Use a HID Usage identity when the backend can map the physical key reliably. This gives AureaOS a technology-neutral physical reference for common keyboard keys.
+
+Important restrictions:
+
+- An evdev code is not itself a universal physical identity.
+- An XKB keycode is not a physical identity.
+- A keysym or Unicode character is never a physical identity.
+- Do not fabricate a HID usage for an unmapped key.
+- Unknown/unmappable physical keys must remain explicitly unknown to the public contract; retain native codes only in backend-private diagnostics where needed.
+- Device identity and physical-key identity are separate: two keyboards can have the same physical key identity.
+
+The mapping table and its provenance belong to the Linux adapter. The public contract owns the meaning and versioning of the standardized identity scheme.
+
+### 3.2 Logical key meaning
+
+A physical key is interpreted using the active layout, variant, options and current modifier state.
+
+The neutral event should distinguish:
+- a semantic non-text key (Escape, Enter, arrows, function keys, navigation keys, media/system action where recognized);
+- an optional Unicode scalar produced for a simple character;
+- optional committed text produced by the text-input/compose path;
+- an optional dead-key/compose state indicator where the input method pipeline requires it.
+
+Do not expose an XKB keysym integer as the only logical meaning. Keep any XKB keysym and raw keymap data inside the Linux/XKB adapter. A Unicode scalar is not a substitute for named non-text keys, and a single key event does not always commit text.
+
+Text composition and IME/preedit remain a separate Text Input/Input Method concern. The keyboard event can reference or deliver committed text only where the contract explicitly defines that stage; it must not pretend every key press yields a character.
+
+### 3.3 Modifier and lock state
+
+Expose semantic state, not XKB bit masks or modifier indices.
+
+Minimum named state:
+- Shift;
+- Control;
+- Alt;
+- Logo/Super;
+- Level 3 (commonly AltGr);
+- Level 5;
+- Caps Lock;
+- Num Lock;
+- Scroll Lock.
+
+Represent depressed, latched and locked components separately where the backend can distinguish them. Also expose the effective state used to interpret the current key. Do not infer lock state solely from the last key pressed: query/reconcile the active keymap state.
+
+Unknown or layout-specific modifiers must not be silently mapped to a wrong standard modifier. Preserve extensibility through a versioned semantic extension mechanism, not public XKB names or bit positions.
+
+### 3.4 Event transition
+
+A keyboard transition must identify:
+- source device instance and event sequence (existing envelope lineage);
+- physical key identity, if known;
+- press or release;
+- repeat classification (initial press, repeat, release);
+- modifier snapshot after the transition;
+- optional logical meaning resolved against the active keymap;
+- monotonic event timestamp.
+
+Repeat is not a second physical key-down. It is a repeated logical action associated with a key already held. The contract must preserve this distinction so the seat does not acquire duplicate physical ownership.
+
+## 4. Device, seat and layout semantics
+
+- Each physical keyboard has independent device lifecycle and held-key ownership.
+- The logical seat aggregates keys across attached keyboards. A key remains logically held until its final physical holder releases it or is disconnected.
+- Device removal must synthesize releases only for keys still logically held after removing that device; the existing `KeyboardSeatState` behavior is the starting point.
+- Layout selection policy must explicitly support the product decision between one seat-wide layout and per-device overrides. The existing `KeyboardLayoutSelection.device_override` field suggests an override, but precedence, persistence and UI semantics are not yet established.
+- The active keymap is associated with a keyboard interpretation context. Do not accidentally apply one keyboard's per-device override to another keyboard.
+- A keymap change while keys are held needs a defined boundary: release/reconcile old logical state, install the new keymap, restore supported lock state, then resume interpretation. Never reinterpret an already-held physical key silently under a new layout.
+- Session suspend/resume and hot-unplug must clear stale pressed state and re-query/reconcile lock state where supported.
+
+## 5. Special and media keys
+
+Function keys, navigation keys, system keys and media controls must be represented as semantic key/action identifiers, not as localized text labels.
+
+- Function keys retain distinct identities (F1…Fn where reported).
+- Navigation keys retain distinct semantic identities (Home, End, PageUp, PageDown, arrows, Insert, Delete).
+- Media keys retain distinct actions (play/pause, stop, next/previous, volume, mute) when the hardware/backend reports them.
+- System keys retain distinct actions (power, sleep, wake and vendor/system usages) only when exposed and authorized by the platform.
+- Unknown vendor usages remain unknown/vendor-scoped. Do not guess their meaning from a translated label.
+- Key labels shown in Settings are localized by Human Interfaces; the underlying semantic identifiers are locale-independent.
+
+## 6. Ownership
+
+| Concern | Owner |
+|---|---|
+| Physical identity contract and semantic key identifiers | Shared AureaOS Input API |
+| evdev-to-physical-usage mapping and provider event decoding | `aurea-input-linux` |
+| XKB catalogue, keymap compilation and XKB state machine | Linux keyboard adapter |
+| User layout choice, pending request and apply result | `aurea-input::KeyboardLayoutService` |
+| Per-device held-key ownership and logical seat aggregation | `aurea-input` |
+| Modifier/lock semantic snapshot exposed to consumers | Input contract; populated by keyboard adapter |
+| Text composition, IME and committed/preedit text | Text Input / Input Method service |
+| Shortcut policy and action authorization | AureaOS shortcut/application policy services |
+| Keyboard identification prompt state | `aurea-input::KeyboardIdentificationAssistant` |
+| Popup, layout picker, labels and user interaction | Shell / Human Interfaces |
+| Wayland key delivery and protocol serial/state requirements | Wayland/Compositor service |
+
+The Shell must not link to libinput, evdev or XKB implementation types. The compositor must not become the authority for layout preferences or device configuration.
+
+## 7. Event pipeline
+
+Target flow:
+
+```text
+Linux kernel / HID
+  -> libinput provider event
+  -> Linux adapter captures native event and device lineage
+  -> Linux adapter maps native key to AureaOS physical identity
+  -> Input service updates per-device held-key state
+  -> selected layout/keymap resolves logical meaning and modifiers
+  -> Input emits ordered semantic keyboard transition
+  -> shortcut/text policy consumers receive the appropriate semantic event
+  -> Wayland service delivers the protocol-level key state to focused client
+```
+
+The exact order between logical seat aggregation and keymap state updates must be fixed in the implementation contract so duplicate presses from multiple keyboards do not advance modifier state twice. A physical transition is applied once to the relevant keyboard state; the logical seat emits only the corresponding aggregate transition.
+
+## 8. Migration plan
+
+1. Add neutral contract types alongside the current event type; do not immediately rename or reinterpret the existing `key_code`.
+2. Add a Linux-only mapping layer from evdev codes to standardized physical usages. Unknown mappings stay unknown.
+3. Move/encapsulate `KeyboardSeatState` from Linux-numbered `u32` keys to physical identities, preserving multi-keyboard ownership semantics.
+4. Adapt the existing XKB result into neutral logical meaning and semantic modifier snapshots. Keep raw XKB types private to the adapter.
+5. Define per-device/seat layout precedence and keymap-change reconciliation before connecting Shell settings.
+6. Replace legacy Shell-to-compositor keyboard/settings wiring with narrow Input service contracts under AURORA.
+7. Remove the legacy `InputEvent::KeyboardKey.key_code` only after all consumers have migrated. Do not keep two competing authoritative keyboard paths indefinitely.
+
+## 9. Acceptance criteria for a future implementation phase
+
+- No public AureaOS keyboard contract requires an evdev or XKB integer.
+- Physical key identity remains unchanged when the selected layout changes.
+- The same physical key can produce different logical symbols/text under different layouts without changing its physical identity.
+- Modifier and lock snapshots are semantic and correct for supported layouts, including AltGr/LevelThree.
+- Caps Lock and Num Lock survive keymap replacement when the new keymap supports the corresponding lock semantics.
+- Repeats do not create duplicate physical key ownership.
+- Two keyboards holding the same key do not produce premature logical release.
+- Hot-unplug/session loss cannot leave stuck modifiers or keys.
+- Function/media/system keys are distinct semantic actions where the provider exposes them; unknown usages are not guessed.
+- Shell displays localized names but sends locale-independent identifiers.
+- Build, tests and hardware verification are a separate later phase and remain disabled until explicitly authorized.
+
+## 10. Explicitly unresolved decisions
+
+- The exact public Rust representation and versioning of `PhysicalKeyIdentity`.
+- Whether a fallback physical-position namespace is required for keys without a HID usage mapping.
+- Per-seat versus per-device default layout policy and persistence behavior.
+- Whether modifier snapshots are emitted on every key transition or as a separate state-change event with a revision.
+- Which semantic media/system key set is included in the first contract version.
+- How text-input compose/IME state is correlated with the originating physical key event.
+
+No implementation or validation claim should be inferred from this proposal.
