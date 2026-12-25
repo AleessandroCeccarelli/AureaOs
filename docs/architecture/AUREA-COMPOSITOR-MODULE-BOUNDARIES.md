@@ -106,6 +106,30 @@ is still Smithay-owned, and presentation still goes through
 adapters with AureaOS-owned services without turning this coordinator into a
 general-purpose compositor framework.
 
+## DRM device ownership decomposition
+
+`Aurea-Platform/aurea-compositor/src/drm/device.rs` is the device-owner
+facade. It retains the single libseat registration, canonical AureaOS device
+identity and lifecycle state; focused implementation modules divide the
+operations without creating a second device manager.
+
+| Module | Responsibility |
+|---|---|
+| `drm/device.rs` | Stable `DrmDevice` facade and identity/path accessors. |
+| `drm/device/error.rs` | Device acquisition, lifecycle and closure error vocabulary. |
+| `drm/device/lifecycle.rs` | Primary-device acquisition, libseat open/close ordering and active-state query. |
+| `drm/device/native.rs` | Descriptor cloning, `LinuxDrmDevice` construction and Aurea KMS resource leases. |
+| `drm/device/legacy.rs` | The only device-owner module allowed to construct Smithay's DRM adapter, derive a transitional `DrmNode`, or create a legacy `DrmSurface`. |
+
+The device facade no longer names or exposes Smithay device types. The
+transitional adapter is isolated in `LegacyDrmAdapter`; native identity,
+session registration, descriptor access and resource lifecycle remain
+AureaOS-owned. This is an isolation step, not complete Smithay removal:
+`LegacyDrmAdapter` is still opened during device acquisition because the live
+output path still consumes Smithay `DrmSurface` objects. The next migration
+must connect the native output owner to real modeset, framebuffer and
+presentation lifetimes before that adapter can be deleted.
+
 ## DRM presenter lifecycle (transitional implementation)
 
 `Aurea-Platform/aurea-compositor/src/drm/output_registry/mod.rs` owns the one authoritative `SmithayOutputRegistry`, including presenter instances and the staged modeset transaction state. Its focused implementation modules are:
@@ -448,7 +472,7 @@ KMS inventory might suggest:
    rollback and output refresh through `SmithayOutputRegistry`. Runtime maps
    still use transitional `DrmNode` keys.
 
-The device wrapper's lifecycle phase and canonical device identity are AureaOS-owned. Its compatibility `DrmNode` is derived from the stored Linux device number, and no Smithay descriptor accessor is exposed to native consumers. However, the wrapper still embeds `SmithayDrmDevice` for legacy surface construction and presenter compatibility. The native KMS adapter and transitional presenter therefore coexist; this is not yet native device ownership.
+The device wrapper's lifecycle phase and canonical device identity are AureaOS-owned. Its compatibility `DrmNode` is derived from the stored Linux device number, and no Smithay descriptor accessor is exposed to native consumers. However, the wrapper still owns a `LegacyDrmAdapter` for legacy surface construction and presenter compatibility. The native KMS adapter and transitional presenter therefore coexist; this is not yet native device ownership.
 
 The runtime also contains an AureaOS `KmsOutputRouteRegistry` indexed by
 `DrmDeviceIdentity`, and the native `aurea-kms` crate provides atomic request,
