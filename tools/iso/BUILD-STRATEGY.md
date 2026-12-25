@@ -44,25 +44,25 @@ AureaOS must not ship:
 The native compositor and desktop session use Wayland protocols directly. Xcursor files are an asset format; build-time cursor generation does not justify shipping an X server or XWayland. Build-only utilities and their X11 client-library dependencies must be removed from the final Live root.
 
 Enforcement, in layers:
-1. The compositor is built without Smithay's `xwayland` feature, so no X client can ever connect.
+1. The compositor is built without legacy compositor backend's `xwayland` feature, so no X client can ever connect.
 2. The image ships `/var/lib/flatpak/overrides/global` with `sockets=!x11;!fallback-x11;`, so Flatpak never gives any application a `DISPLAY`. Applications that also offer Wayland keep working natively. `validate-live-image.sh` fails the build if the override is missing or the image contains `Xwayland`/`Xorg`.
 3. `aurea_security::evaluate_flatpak_display_access` reads a Flatpak application's `[Context] sockets=` and rejects applications that need X11 (`x11` or `fallback-x11` without `wayland`). Any installer or software center must call it before installing; it is not yet wired to one because no AureaOS software center exists yet. Packages installed through RPM are not covered by this check.
 
 The host desktop environment used by the developer does not determine the target image. KIWI builds the target root from its own package description; no GNOME, KDE or Xfce desktop is installed in AureaOS.
 
-## 4. Smithay and graphics API policy
+## 4. legacy compositor backend and graphics API policy
 
-**Decision: Smithay 0.7 with OpenGL ES 2 through EGL as the exclusive compositor rendering path.**
+**Decision: legacy compositor backend with OpenGL ES 2 through EGL as the exclusive compositor rendering path.**
 
 - Rust is the implementation language.
-- Smithay provides Wayland protocol handling and DRM/KMS, GBM, libinput, libseat and device integration.
-- The renderer is Smithay's GLES2/EGL renderer integrated with AureaOS-owned scene and presentation policy.
-- The accelerated graphics path is Smithay GLES2/EGL, using Fedora/Mesa drivers; no secondary accelerated graphics API is part of the target.
-- GLES2/EGL through Smithay is the sole compositor renderer and presentation path. No Pixman or other software-renderer fallback is planned; hardware without a working GLES2/EGL + DRM/KMS path is unsupported.
+- legacy compositor backend provides Wayland protocol handling and DRM/KMS, GBM, libinput, libseat and device integration.
+- The renderer is legacy compositor backend's GLES2/EGL renderer integrated with AureaOS-owned scene and presentation policy.
+- The accelerated graphics path is legacy compositor backend GLES2/EGL, using Fedora/Mesa drivers; no secondary accelerated graphics API is part of the target.
+- GLES2/EGL through legacy compositor backend is the sole compositor renderer and presentation path. No Pixman or other software-renderer fallback is planned; hardware without a working GLES2/EGL + DRM/KMS path is unsupported.
 - Runtime checks must report missing EGL/GLES/GBM/DRM capabilities clearly. Do not introduce a second renderer or custom GPU driver stack.
 - Installer preflight checks platform basics; the compositor validates EGL, OpenGL ES and physical DRM/KMS presentation at runtime.
 
-Smithay provides the maintained GLES/EGL renderer and platform integration. AureaOS owns scene policy and desktop behavior, using OpenGL ES through EGL for rendering.
+legacy compositor backend provides the maintained GLES/EGL renderer and platform integration. AureaOS owns scene policy and desktop behavior, using OpenGL ES through EGL for rendering.
 
 ## 5. Developer host and target separation
 
@@ -106,8 +106,8 @@ The next Fedora 45 KIWI run must prove package resolution, `system prepare`, nat
 - KIWI NG Live dracut boot process: https://osinside.github.io/kiwi/building_images/boot_process.html
 - KIWI NG prepare: https://osinside.github.io/kiwi/commands/system_prepare.html
 - KIWI NG create: https://osinside.github.io/kiwi/commands/system_create.html
-- Smithay 0.7 features: https://docs.rs/crate/smithay/0.7.0/features
-- Smithay 0.7 GLES renderer: https://smithay.github.io/smithay/smithay/backend/renderer/gles/index.html
+- legacy compositor backend features: 
+- legacy compositor backend GLES renderer: 
 - Fedora 45 KIWI CLI: https://packages.fedoraproject.org/pkgs/kiwi/kiwi-cli/fedora-45.html
 - Fedora 45 KIWI Live module: https://packages.fedoraproject.org/pkgs/kiwi/dracut-kiwi-live/fedora-45.html
 
