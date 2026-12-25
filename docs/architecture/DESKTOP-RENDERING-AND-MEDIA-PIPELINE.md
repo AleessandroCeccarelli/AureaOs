@@ -42,16 +42,16 @@ AureaOS owns output policy, topology, modeset transaction state, page-flip
 completion, scanout buffer retirement, rollback and device-removal sequencing.
 Fedora supplies the kernel DRM interface and Mesa/GBM/EGL implementations.
 These low-level interfaces are used directly; they are not delegated to
-Smithay or another compositor framework.
+legacy compositor backend or another compositor framework.
 
 The current implementation has not reached this target. The compositor still
-uses Smithay for udev discovery, DRM device/notifier lifecycle, KMS surfaces
+uses legacy compositor backend for udev discovery, DRM device/notifier lifecycle, KMS surfaces
 and presenters, and parts of GLES integration. Those components are scheduled
 to be replaced by AureaOS services, not retained as compatibility adapters.
 The new `aurea-drm` resource snapshot types are value contracts only and do
 not yet perform KMS operations.
 
-No claim is made here that Smithay has been removed or that native atomic KMS
+No claim is made here that legacy compositor backend has been removed or that native atomic KMS
 presentation is complete. Hardware validation remains open.
 
 ## 4. Current visible desktop composition
@@ -145,9 +145,9 @@ Only completed gates may be marked successful. A green Rust CI run is not an ISO
 
 This document's earlier pipeline and source descriptions are a snapshot of the
 existing implementation, not the approved long-term architecture. In
-particular, references to Smithay DRM devices, GLES renderers, presenters,
+particular, references to legacy compositor backend DRM devices, GLES renderers, presenters,
 swapchains or KMS lifecycle describe transitional code and must not be read as
-a commitment to retain Smithay or to recreate it as an AureaOS framework.
+a commitment to retain legacy compositor backend or to recreate it as an AureaOS framework.
 
 The target flow is:
 
@@ -163,13 +163,13 @@ GBM or EGL.
 - `aurea-session` owns the libseat session and device registrations.
 - The compositor's `DrmSession` wrapper uses that service for device access.
 - `aurea-drm` provides the canonical `DrmDeviceIdentity` foundation.
-- The opened-device manager uses AureaOS identity rather than Smithay
+- The opened-device manager uses AureaOS identity rather than legacy compositor backend
   `DrmNode`.
-- The live udev discovery path still uses Smithay's `UdevBackend` and
+- The live udev discovery path still uses legacy compositor backend's `UdevBackend` and
   `DrmNode`.
 - DRM device handles/notifiers, KMS surfaces and output presenters, and parts
-  of GBM/GLES integration still depend on Smithay.
-- The compositor still has Smithay protocol and render-element integration
+  of GBM/GLES integration still depend on legacy compositor backend.
+- The compositor still has legacy compositor backend protocol and render-element integration
   outside this specific DRM migration.
 
 Accordingly, this is a partial ownership migration, not a native AureaOS DRM
@@ -192,7 +192,7 @@ backend and not a hardware qualification claim.
   after the kernel no longer depends on them. If that cannot be established,
   retain ownership and report the failure.
 - Replace responsibilities with focused AureaOS contracts and services,
-  rather than building a generic Smithay-shaped compositor inside AureaOS.
+  rather than building a generic legacy compositor backend-shaped compositor inside AureaOS.
 
 The detailed migration sequence and service ownership are maintained in
 [AURORA Platform Adapters](AURORA/04-PLATFORM-ADAPTERS.md),
@@ -203,13 +203,13 @@ the [AURORA Implementation Roadmap](AURORA/07-IMPLEMENTATION-ROADMAP.md).
 
 The compositor now declares `gbm 0.18.0` as a direct platform dependency.
 Its GBM manager and GLES backend use the crate's `gbm::Device` type rather
-than Smithay's allocator re-export. GBM receives a duplicated descriptor from
+than legacy compositor backend's allocator re-export. GBM receives a duplicated descriptor from
 the Aurea Session-owned DRM registration; the session remains responsible for
 the original device registration and close operation.
 
-This removes Smithay from the GBM device type boundary, but does not complete
+This removes legacy compositor backend from the GBM device type boundary, but does not complete
 the graphics migration: EGL/GLES renderer construction and the KMS presenter
-still use Smithay APIs. The GBM registry is also still keyed by the transitional
+still use legacy compositor backend APIs. The GBM registry is also still keyed by the transitional
 DRM node and must move to `DrmDeviceIdentity` together with the remaining
 device/output registries. No build or hardware validation is implied by this
 source-level change.
@@ -217,10 +217,10 @@ source-level change.
 ### GBM registry identity update (24 December 2026)
 
 The GBM manager is now keyed by `aurea_drm::DrmDeviceIdentity`, not by
-Smithay's `DrmNode`. The transitional Wayland lifecycle still receives
+legacy compositor backend's `DrmNode`. The transitional Wayland lifecycle still receives
 `DrmNode` from the existing discovery/presenter path, but resolves it through
 the opened AureaOS DRM device before accessing GBM. The GBM manager itself no
-longer imports Smithay identity types.
+longer imports legacy compositor backend identity types.
 
 GBM receives its own duplicated descriptor via `AsFd::try_clone_to_owned`;
 this avoids sharing or pretending that an `OwnedFd` is cloneable. Aurea
@@ -239,7 +239,7 @@ kernel device number or path, primary-device selection and removal semantics
 are covered by unit tests in the service crate. The former compositor module path has been deleted. All consumers import the
 AureaOS service directly; no compatibility re-export or legacy module remains.
 
-This extraction does not yet replace the live Smithay Udev backend, `DrmNode`
-keys in `WaylandState`, Smithay DRM device handles or DRM event notifiers. It
+This extraction does not yet replace the live legacy compositor backend Udev backend, `DrmNode`
+keys in `WaylandState`, legacy compositor backend DRM device handles or DRM event notifiers. It
 is a source-level ownership change; no compilation, CI or hardware validation
 is claimed by this commit.
