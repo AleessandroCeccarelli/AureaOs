@@ -9,7 +9,7 @@ use super::*;
 
 impl AureaCompositor {
     pub fn workspace_osd_active(&self) -> bool {
-        self.workspace_osd_until
+        self.windowing.workspace_osd_until
             .is_some_and(|deadline| std::time::Instant::now() < deadline)
     }
 
@@ -19,7 +19,7 @@ impl AureaCompositor {
             .workspace_osd_until
             .is_some_and(|deadline| std::time::Instant::now() >= deadline)
         {
-            self.workspace_osd_until = None;
+            self.windowing.workspace_osd_until = None;
             self.request_all_output_frames();
             true
         } else {
@@ -30,7 +30,7 @@ impl AureaCompositor {
     /// Returns the eased progress and horizontal direction of the workspace transition.
     pub fn workspace_transition_progress(&self) -> Option<(f64, i8)> {
         const DURATION: std::time::Duration = std::time::Duration::from_millis(200);
-        let (started, direction) = self.workspace_transition?;
+        let (started, direction) = self.windowing.workspace_transition?;
         let elapsed = std::time::Instant::now().saturating_duration_since(started);
         let linear = (elapsed.as_secs_f64() / DURATION.as_secs_f64()).clamp(0.0, 1.0);
         let eased = linear * linear * (3.0 - 2.0 * linear);
@@ -40,10 +40,10 @@ impl AureaCompositor {
     /// Ends the workspace transition once its short presentation interval elapses.
     pub fn poll_workspace_transition(&mut self) -> bool {
         const DURATION: std::time::Duration = std::time::Duration::from_millis(200);
-        if self.workspace_transition.is_some_and(|(started, _)| {
+        if self.windowing.workspace_transition.is_some_and(|(started, _)| {
             std::time::Instant::now().saturating_duration_since(started) >= DURATION
         }) {
-            self.workspace_transition = None;
+            self.windowing.workspace_transition = None;
             self.request_all_output_frames();
             true
         } else {
