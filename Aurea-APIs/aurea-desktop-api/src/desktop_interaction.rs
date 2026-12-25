@@ -98,6 +98,7 @@ pub use interaction::DesktopInteraction;
 pub use locale::{ActiveLocaleController, LocalePreferenceController, LocalePreferenceStatus};
 pub use notification_center::{
     CENTER_MAX_ENTRIES, CenterRequest, CenterSnapshot, NotificationCenterController,
+    CENTER_SCROLL_PIXELS_PER_ROW,
 };
 pub use notification_settings::{
     NotificationSettingsController, NotificationSettingsRequest, NotificationSettingsSnapshot,

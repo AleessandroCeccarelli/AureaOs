@@ -50,6 +50,37 @@ pub fn visible_rows(panel: DockPresentationRect) -> usize {
     ((room + ROW_GAP) / (ROW_HEIGHT + ROW_GAP)).floor().max(0.0) as usize
 }
 
+/// The first entry shown, kept so the window never ends past the last
+/// entry: with `count` entries and room for `visible`, at most
+/// `count - visible` entries can be scrolled out of the top.
+pub fn clamp_first_visible(first: usize, count: usize, visible: usize) -> usize {
+    first.min(count.saturating_sub(visible))
+}
+
+/// The scroll indicator in the right margin of the panel; `None` when every
+/// entry fits and there is nothing to scroll.
+pub fn scroll_thumb(
+    panel: DockPresentationRect,
+    count: usize,
+    first_visible: usize,
+) -> Option<DockPresentationRect> {
+    let visible = visible_rows(panel);
+    if visible == 0 || count <= visible {
+        return None;
+    }
+    let track = visible as f32 * (ROW_HEIGHT + ROW_GAP) - ROW_GAP;
+    let height = (track * visible as f32 / count as f32).clamp(24.0, track);
+    let last_first = count - visible;
+    let first = clamp_first_visible(first_visible, count, visible);
+    let travel = track - height;
+    Some(DockPresentationRect {
+        x: panel.x + panel.width - 7.0,
+        y: panel.y + HEADER_HEIGHT + travel * first as f32 / last_first as f32,
+        width: 3.0,
+        height,
+    })
+}
+
 pub fn row_rect(panel: DockPresentationRect, index: usize) -> DockPresentationRect {
     DockPresentationRect {
         x: panel.x + 12.0,
@@ -76,11 +107,13 @@ pub enum CenterHit {
     Panel,
 }
 
-/// `None` means outside the panel, which closes the center.
+/// `None` means outside the panel, which closes the center. `Close` carries
+/// the index in the full entry list, not the position on screen.
 pub fn hit_test(
     panel: DockPresentationRect,
     point: (f32, f32),
     entry_count: usize,
+    first_visible: usize,
 ) -> Option<CenterHit> {
     if !panel.contains(point) {
         return None;
@@ -88,10 +121,12 @@ pub fn hit_test(
     if entry_count > 0 && clear_all_rect(panel).contains(point) {
         return Some(CenterHit::ClearAll);
     }
-    let rows = entry_count.min(visible_rows(panel));
-    for index in 0..rows {
-        if close_rect(row_rect(panel, index)).contains(point) {
-            return Some(CenterHit::Close(index));
+    let visible = visible_rows(panel);
+    let first = clamp_first_visible(first_visible, entry_count, visible);
+    let rows = (entry_count - first).min(visible);
+    for position in 0..rows {
+        if close_rect(row_rect(panel, position)).contains(point) {
+            return Some(CenterHit::Close(first + position));
         }
     }
     Some(CenterHit::Panel)

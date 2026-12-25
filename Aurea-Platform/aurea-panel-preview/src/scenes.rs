@@ -292,6 +292,7 @@ pub fn notification_center_scene(
     let center = CenterSnapshot {
         open: true,
         entries,
+        first_visible: 0,
     };
     frame.blend(
         &snapshot(aurea_panel_raster::notification_center_content(

@@ -9,7 +9,7 @@
 use aurea_desktop_api::appearance::{ColorScheme, SemanticColorRole};
 use aurea_desktop_api::desktop::DockPresentationRect;
 use aurea_desktop_api::desktop_interaction::notification_center_layout::{
-    HEADER_HEIGHT, clear_all_rect, row_rect, visible_rows,
+    HEADER_HEIGHT, clamp_first_visible, clear_all_rect, row_rect, scroll_thumb, visible_rows,
 };
 use aurea_desktop_api::desktop_interaction::{CenterSnapshot, ToastEntry};
 use aurea_desktop_api::notifications::NotificationUrgency;
@@ -124,7 +124,9 @@ pub fn notification_center_content(
             primary,
         )?;
     }
-    for (index, entry) in center.entries.iter().take(visible_rows(panel)).enumerate() {
+    let visible = visible_rows(panel);
+    let first = clamp_first_visible(center.first_visible, center.entries.len(), visible);
+    for (index, entry) in center.entries.iter().skip(first).take(visible).enumerate() {
         draw_row(
             &mut canvas,
             scheme,
@@ -132,6 +134,10 @@ pub fn notification_center_content(
             relative(row_rect(panel, index), panel),
             entry,
         )?;
+    }
+    if let Some(thumb) = scroll_thumb(panel, center.entries.len(), center.first_visible) {
+        let [r, g, b] = secondary;
+        canvas.blend_round(relative(thumb, panel), thumb.width / 2.0, [r, g, b, 110]);
     }
     canvas.finish()
 }
