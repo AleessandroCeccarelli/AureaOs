@@ -39,7 +39,7 @@ impl AureaCompositor {
         display: &DisplayHandle,
     ) -> Result<(), OutputPublicationError> {
         let had_published_outputs = !self.wayland_outputs.is_empty();
-        let outputs = publish_outputs(display, &self.output_manager)?;
+        let outputs = publish_outputs(display, &self.display.output_manager)?;
 
         let output_ids = self
             .output_manager
@@ -76,7 +76,7 @@ impl AureaCompositor {
             return Ok(());
         }
 
-        let Some(output) = self.output_manager.registry().get(output_id) else {
+        let Some(output) = self.display.output_manager.registry().get(output_id) else {
             return Ok(());
         };
 
@@ -105,7 +105,7 @@ impl AureaCompositor {
         output_id: OutputId,
     ) -> Result<(), OutputPublicationError> {
         let was_published = self.wayland_outputs.contains_key(&output_id);
-        let Some(output) = self.output_manager.registry().get(output_id) else {
+        let Some(output) = self.display.output_manager.registry().get(output_id) else {
             self.unpublish_wayland_output(output_id);
             return Ok(());
         };
