@@ -179,3 +179,26 @@ state migration only; the compositor still has other mixed ownership domains
 and Smithay protocol resources in its transitional state.
 
 No tests, builds or CI were run.
+
+
+## 25 December 2026 — native display runtime ownership
+
+The compositor's AureaOS-owned output registry and frame scheduler now live
+together in `compositor/display_runtime_state.rs`. The aggregate contains
+only the native `OutputManager` and `FrameScheduler`; it deliberately does
+not absorb Smithay `Output` resources, Wayland globals, surface membership,
+or protocol callbacks.
+
+Construction initializes the display runtime as one domain unit. Output
+publication/configuration/reconciliation, frame scheduling, pointer placement,
+tablet mapping, touchscreen mapping, workspace and window interactions,
+Dock visibility, notification placement, and Settings hit testing now access
+the output registry through this aggregate. Frame scheduling accesses its
+scheduler through the same owner.
+
+The output state remains transitional: the Wayland output map and surface
+tracking still sit separately in the compositor because they contain protocol
+resources. This extraction establishes a native display-policy boundary; it
+does not claim the whole display pipeline or compositor is complete.
+
+No tests, builds or CI were run.
