@@ -43,7 +43,7 @@ AureaOS must support ordinary desktop pointing devices and professional digitize
 
 ### Pen tablets and digitizers
 
-- Tablet-tool events use the dedicated Smithay tablet protocol path, not mouse acceleration.
+- Tablet-tool events use the dedicated legacy compositor backend tablet protocol path, not mouse acceleration.
 - Preserve absolute coordinates, pressure, distance, tilt, rotation, slider/wheel values and tool button transitions when the backend reports changes.
 - Keep pen tip and barrel-button state associated with the originating physical tablet; close proximity and synthesize releases on disconnect.
 - Keep per-tablet output assignment and calibration independent. A disconnected display must not silently redirect a tablet to another monitor.
@@ -73,7 +73,7 @@ AureaOS must support ordinary desktop pointing devices and professional digitize
 - Made the dispatch path explicitly apply pointer acceleration only to registered mouse and touchpad devices. Tablet and touchscreen classes cannot inherit this policy accidentally.
 - Made pointer and touchpad profile stores roll back their in-memory change when persistence fails, so the live profile cache cannot diverge from the on-disk profile.
 - Confirmed the existing scroll dispatch passes horizontal/vertical continuous values, horizontal/vertical v120 values, source and relative direction to the compositor's axis-frame implementation.
-- Confirmed the tablet path already forwards pressure, distance, tilt, rotation, slider and wheel changes through Smithay's tablet tool handle.
+- Confirmed the tablet path already forwards pressure, distance, tilt, rotation, slider and wheel changes through legacy compositor backend's tablet tool handle.
 - Expanded the provider-side pen sample contract to preserve independently reported pressure, distance, tilt, rotation, slider and wheel axes, and introduced distinct tablet-pad button, ring and strip samples.
 
 ## Remaining implementation work
@@ -81,7 +81,7 @@ AureaOS must support ordinary desktop pointing devices and professional digitize
 - Complete the full mouse path for additional buttons, horizontal/high-resolution wheels, per-device mappings and settings.
 - Complete touchpad gesture recognition, configurable gesture actions and a device-specific Settings page.
 - Complete touchscreen multi-contact lifecycle edge cases and expose the existing calibration/display-assignment services through the Shell settings API. Durable monitor reassignment and missing/ambiguous-target suspension are implemented in source.
-- Complete pen and Tablet Pad settings: the per-tablet pressure response curve and durable pen profile store are implemented. A Shell-owned `PenSettingsController` now sends per-device profile changes through the compositor startup contract and Calloop event loop; only registered Tablet devices are accepted, and accepted profiles are persisted by the compositor's device-scoped store. The Settings UI still needs to enumerate pen devices and expose these controls. The configured pen-tip action applies on the desktop canvas; the two standard Linux barrel buttons (`BTN_STYLUS`/`BTN_STYLUS2`) use their per-device configured desktop action at the last calibrated tool position. Physical tools identified by Smithay as `TabletToolType::Eraser` now use the separate `eraser_action` preference rather than `tip_action`. The default Eraser action deliberately leaves desktop behavior unchanged while native Wayland clients receive the tool's eraser type. Application-owned tip/barrel events remain native Wayland tablet events. Middle-click and Undo/Redo still need meaningful desktop/focused-application routing; the second barrel button therefore defaults to Disabled rather than the currently unsupported MiddleClick action. Tablet Pad buttons, rings and strips still require a verified native event path before controls can be offered.
+- Complete pen and Tablet Pad settings: the per-tablet pressure response curve and durable pen profile store are implemented. A Shell-owned `PenSettingsController` now sends per-device profile changes through the compositor startup contract and Calloop event loop; only registered Tablet devices are accepted, and accepted profiles are persisted by the compositor's device-scoped store. The Settings UI still needs to enumerate pen devices and expose these controls. The configured pen-tip action applies on the desktop canvas; the two standard Linux barrel buttons (`BTN_STYLUS`/`BTN_STYLUS2`) use their per-device configured desktop action at the last calibrated tool position. Physical tools identified by legacy compositor backend as `TabletToolType::Eraser` now use the separate `eraser_action` preference rather than `tip_action`. The default Eraser action deliberately leaves desktop behavior unchanged while native Wayland clients receive the tool's eraser type. Application-owned tip/barrel events remain native Wayland tablet events. Middle-click and Undo/Redo still need meaningful desktop/focused-application routing; the second barrel button therefore defaults to Disabled rather than the currently unsupported MiddleClick action. Tablet Pad buttons, rings and strips still require a verified native event path before controls can be offered.
 - Add Settings navigation and controls only when the corresponding service operations are connected; do not mark a page Ready merely because it is registered.
 - Persist tablet-to-monitor mapping only after stable physical monitor identity is available. Until then, keep it session-scoped and ask the user to select again when identity is ambiguous.
 - Perform the physical hardware acceptance pass after implementation is complete. Do not claim hardware validation from code inspection.
@@ -104,7 +104,7 @@ Do not claim a particular polling rate, DPI, button, gesture, pen axis or featur
 
 Mouse, touchpad, touchscreen, pen and Tablet Pad are all part of the intended AureaOS input scope. Wacom and other professional digitizers are not deferred by product policy. Implementation readiness must remain explicit: an unfinished Settings page or an unverified hardware capability must not be presented as complete.
 
-All device configuration remains native to the Wayland/libinput/Smithay stack. AureaOS must not introduce an X11/Xwayland input path or a parallel proprietary event transport.
+All device configuration remains native to the Wayland/libinput/legacy compositor backend stack. AureaOS must not introduce an X11/Xwayland input path or a parallel proprietary event transport.
 
 
 ### Pen profile presentation in System Settings — 19 December 2026
@@ -336,7 +336,7 @@ through the existing persisted TouchpadSettings profile and live compositor
 reconciliation path. Physical hardware validation remains pending.
 
 Disable-while-trackpointing remains intentionally unavailable: the pinned
-Smithay 0.7.0 / input 0.9.1 API does not expose the required setter. The UI
+legacy compositor backend / input 0.9.1 API does not expose the required setter. The UI
 must not advertise this option until the backend dependency/API path supports
 it without introducing a second incompatible input crate.
 
@@ -400,7 +400,7 @@ pointer profiles remain readable. System Settings exposes the controls only
 for mice whose real event history has confirmed a vertical, horizontal or
 high-resolution scroll axis. The compositor applies speed and direction to
 both continuous axis amounts and v120 increments before routing the event.
-When natural scrolling is enabled it also inverts Smithay's per-axis
+When natural scrolling is enabled it also inverts legacy compositor backend's per-axis
 `AxisRelativeDirection` metadata (Identical/Inverted), so Wayland clients
 receive direction metadata consistent with the transformed values. Touchpad
 axis events are deliberately left unchanged. The controls update the
