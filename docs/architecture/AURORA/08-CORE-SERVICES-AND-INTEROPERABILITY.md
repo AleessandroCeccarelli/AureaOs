@@ -161,7 +161,7 @@ validated together.
 2. Complete the Core contract foundations: service identity/versioning,
    principal and authorization context, typed errors, readiness, lifecycle,
    configuration and bounded event semantics.
-3. Finish the native Aurea platform path and remove Smithay completely:
+3. Finish the native Aurea platform path:
    device ownership, notifier/event delivery, KMS surfaces and atomic
    presentation, GBM/EGL integration, render elements and protocol dispatch.
    No Smithay type, dependency, wrapper, alias, compatibility adapter or
