@@ -3,49 +3,15 @@
 // AureaOS
 // Copyright (C) 2026 Alessandro Ceccarelli
 
-//! Small identity and retry collections used by the Udev lifecycle.
+//! Small generic event-loop helpers that do not own device inventory.
 
-use std::path::PathBuf;
+use std::hash::Hash;
 
-pub(in crate::server) fn take_notifier_token<K: Eq + std::hash::Hash, V>(
+pub(in crate::server) fn take_notifier_token<K: Eq + Hash, V>(
     map: &mut std::collections::HashMap<K, V>,
     key: &K,
 ) -> Option<V> {
     map.remove(key)
-}
-
-pub(in crate::server) fn track_device<N: Copy + Eq>(
-    devices: &mut Vec<(N, PathBuf)>,
-    node: N,
-    path: PathBuf,
-) -> bool {
-    if devices.iter().any(|(known, _)| *known == node) {
-        return false;
-    }
-
-    devices.push((node, path));
-
-    true
-}
-
-pub(in crate::server) fn forget_device<N: Copy + Eq>(
-    devices: &mut Vec<(N, PathBuf)>,
-    node: N,
-) -> Option<PathBuf> {
-    devices
-        .iter()
-        .position(|(known, _)| *known == node)
-        .map(|index| devices.remove(index).1)
-}
-
-pub(in crate::server) fn queue_changed_device<N: Copy + Eq>(changed: &mut Vec<N>, node: N) {
-    if !changed.contains(&node) {
-        changed.push(node);
-    }
-}
-
-pub(in crate::server) fn forget_changed_device<N: Copy + Eq>(changed: &mut Vec<N>, node: N) {
-    changed.retain(|known| *known != node);
 }
 
 pub(in crate::server) fn retry_pending_changes<N, E, F>(
@@ -54,7 +20,7 @@ pub(in crate::server) fn retry_pending_changes<N, E, F>(
     mut refresh: F,
 ) -> (Vec<N>, Vec<(N, E)>)
 where
-    N: Copy + Eq + std::hash::Hash,
+    N: Copy + Eq + Hash,
     F: FnMut(N) -> Result<(), E>,
 {
     let mut retained = Vec::new();
