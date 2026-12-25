@@ -24,7 +24,8 @@ src/
   workspace.rs           Stable workspace identity and ordering
   manager.rs             Shared state and service construction
   manager/
-    state.rs             Queries, snapshots and state projections
+    state.rs             Read-only queries, snapshots and state projections
+    layout.rs            Floating versus automatic-placement participation
     workspaces.rs        Workspace operations over window records
     geometry.rs          Geometry policy module coordinator
     geometry/
@@ -42,8 +43,10 @@ src/
 - Public state changes must go through lifecycle operations; callers cannot assign `WindowState` directly. This preserves the relationship between mapped visibility, maximize restore geometry, minimize/restore and focus.
 - `workspace.rs` owns workspace identity, ordering and validation.
 - `manager.rs` owns shared registries and counters and declares focused operation modules.
-- `manager/state.rs`, `manager/workspaces.rs` and
-  `manager/geometry/*` implement their respective service operations.
+- `manager/state.rs` is read-only; `manager/layout.rs`,
+  `manager/workspaces.rs` and `manager/geometry/*` implement focused mutations.
+- `commit_window_geometry` accepts geometry committed by the protocol adapter;
+  it does not overwrite the saved pre-maximize restore geometry.
 - The compositor's protocol identity registry is the only mapping between a
   native `WindowId` and a Wayland surface. Protocol resources never enter this crate.
 
