@@ -506,3 +506,11 @@ replacement. Vertical maximize, output migration, tiling/snap geometry,
 committed client geometry, configure acknowledgement and authoritative map/
 unmap ownership remain transitional. Smithay is still present. No tests,
 builds or CI were run.
+
+## 25 December 2026 — Native geometry synchronization at compositor entry points
+
+Added a narrow compositor lifecycle adapter that resolves a protocol surface to its reserved AureaOS WindowId, reads the transitional configure adapter's plain logical geometry, and updates the native window record. The adapter does not pass Wayland or Smithay objects into aurea-windowing.
+
+The compositor-level move entry point now synchronizes successful location changes into the native record, and the automatic tiling application path does the same after a successful configure request. Rendering already consumes native snapshots, so these transitions no longer leave the rendered native geometry stale while waiting for a later client buffer commit.
+
+This is an incremental synchronization step, not a completed ownership transfer: the legacy WindowManager still computes/holds configure geometry and several Snap, resize, maximize, and drag paths still call it directly. Those call sites must be migrated to a native-first geometry command before the legacy geometry model can be retired. No tests, builds, CI, or ISO builds were run during this architectural migration.
