@@ -601,3 +601,23 @@ geometry, workspace, and snapshot implementations. The module imports and
 visibility required by the existing lifecycle implementation were adjusted
 for the split. This is a source-level structural change only: no build, test,
 CI, or hardware validation was run, as required during this migration phase.
+
+
+## 25 December 2026 — window geometry policy decomposition
+
+The geometry operation module has been reduced to a small module coordinator.
+Its independent policies now live in `manager/geometry/`:
+
+- `placement.rs` owns validated geometry updates, restore-geometry lookup
+  and initial centering.
+- `relocation.rs` owns mapping a window's geometry between logical output
+  work areas, including the saved restore geometry of maximized windows.
+- `snap.rs` owns the native half-area snap transition.
+
+The parent `manager/geometry.rs` only declares these focused modules. This
+keeps the windowing service's geometry operations out of the central manager
+and separates placement, output relocation and snapping without introducing
+protocol or platform dependencies. The architecture boundary and source map
+are documented in `docs/architecture/AUREA-WINDOWING.md`.
+
+No build, tests, CI or hardware validation were run during this migration.
