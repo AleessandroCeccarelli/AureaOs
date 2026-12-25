@@ -38,6 +38,8 @@ use crate::{AureaCompositor, CompositorSessionServices};
 use super::{
     display_events::register_display_events, socket::register_wayland_socket, state::WaylandState,
 };
+#[cfg(feature = "drm")]
+use super::udev_events::device_inventory::DeviceInventoryManager;
 
 #[cfg(feature = "drm")]
 use super::session_events::register_session_events;
@@ -242,10 +244,7 @@ pub(super) fn build(
         drm_device_registry: aurea_drm::DrmDeviceRegistry::new(),
 
         #[cfg(feature = "drm")]
-        udev_device_ids: Vec::new(),
-
-        #[cfg(feature = "drm")]
-        udev_changed_devices: Vec::new(),
+        udev_inventory: DeviceInventoryManager::default(),
 
         #[cfg(feature = "gles")]
         gles_backends: std::collections::HashMap::new(),
@@ -298,14 +297,14 @@ pub(super) fn build(
                 }
             }
 
-            state.udev_device_ids.push((node, path));
+            state.udev_inventory.register(node, path);
         }
     }
 
     #[cfg(feature = "drm")]
     eprintln!(
         "AureaOS startup: udev inventory ready; discovered_drm_devices={}",
-        state.udev_device_ids.len()
+        state.udev_inventory.len()
     );
 
     // Apply the same primary-GPU policy during initial startup as during
@@ -321,7 +320,7 @@ pub(super) fn build(
     if state.session_active
         && let Some(session) = state.drm_session.as_mut()
     {
-        let discovered = state.udev_device_ids.clone();
+        let discovered = state.udev_inventory.snapshot();
 
         for (node, path) in discovered {
             if state.drm_devices.contains(node) {
