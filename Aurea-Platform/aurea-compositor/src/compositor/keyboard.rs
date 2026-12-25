@@ -106,7 +106,7 @@ impl AureaCompositor {
     fn apply_saved_num_lock_state(&mut self) {
         if let Some(keyboard) = self.seat.get_keyboard() {
             keyboard.set_modifier_state(ModifiersState {
-                num_lock: self.keyboard_num_lock_store.enabled(),
+                num_lock: self.keyboard.num_lock_store.enabled(),
                 ..ModifiersState::default()
             });
 
@@ -168,7 +168,7 @@ impl AureaCompositor {
         // dead-key sequence before processing ordinary application input.
         if self.desktop_interactions.active_panel()
             != Some(aurea_desktop_api::desktop_interaction::DesktopPanelKind::EmojiPicker)
-            && let Some(compose) = self.emoji_compose.as_mut()
+            && let Some(compose) = self.keyboard.emoji_compose.as_mut()
         {
             compose.reset();
         }
@@ -292,9 +292,9 @@ impl AureaCompositor {
                 // another key is pressed first, the pending tap is cancelled
                 // and Super remains available as a normal chord modifier.
                 if state == KeyState::Released
-                    && compositor.pending_launcher_key == Some(keycode)
+                    && compositor.keyboard.pending_launcher_key == Some(keycode)
                 {
-                    compositor.pending_launcher_key = None;
+                    compositor.keyboard.pending_launcher_key = None;
                     compositor.consumed_shortcut_keys.remove(&keycode);
                     let _ = compositor.handle_keyboard_shortcut(key.modified_sym(), *modifiers);
                     return FilterResult::Intercept(());
@@ -324,17 +324,17 @@ impl AureaCompositor {
                     && !modifiers.alt
                     && !modifiers.shift
                 {
-                    compositor.pending_launcher_key = Some(keycode);
+                    compositor.keyboard.pending_launcher_key = Some(keycode);
                     compositor.consumed_shortcut_keys.insert(keycode);
                     return FilterResult::Intercept(());
                 }
 
                 if state == KeyState::Pressed
-                    && compositor.pending_launcher_key.is_some()
-                    && compositor.pending_launcher_key != Some(keycode)
+                    && compositor.keyboard.pending_launcher_key.is_some()
+                    && compositor.keyboard.pending_launcher_key != Some(keycode)
                 {
                     // Any intervening key means this is a chord, not a tap.
-                    compositor.pending_launcher_key = None;
+                    compositor.keyboard.pending_launcher_key = None;
                 }
 
                 // Media keys are reported to the Shell and never reach a client.
@@ -371,11 +371,11 @@ impl AureaCompositor {
                             // the picker. Never close the panel while search text remains.
                             if !search.query().is_empty() {
                                 search.set_query("");
-                                if let Some(compose) = compositor.emoji_compose.as_mut() {
+                                if let Some(compose) = compositor.keyboard.emoji_compose.as_mut() {
                                     compose.reset();
                                 }
                             } else {
-                                if let Some(compose) = compositor.emoji_compose.as_mut() {
+                                if let Some(compose) = compositor.keyboard.emoji_compose.as_mut() {
                                     compose.reset();
                                 }
                                 let _ = compositor.desktop_interactions.send(
@@ -390,12 +390,12 @@ impl AureaCompositor {
                             // Ctrl+A clears the active query; the next printable
                             // character starts a fresh search composition.
                             search.set_query("");
-                            if let Some(compose) = compositor.emoji_compose.as_mut() {
+                            if let Some(compose) = compositor.keyboard.emoji_compose.as_mut() {
                                 compose.reset();
                             }
                         } else if raw == 0xff09 || raw == 0xfe20 {
                             search.cycle_category(modifiers.shift || raw == 0xfe20);
-                            if let Some(compose) = compositor.emoji_compose.as_mut() {
+                            if let Some(compose) = compositor.keyboard.emoji_compose.as_mut() {
                                 compose.reset();
                             }
                         } else if raw == 0xff55 || raw == 0xff56 {
@@ -415,7 +415,7 @@ impl AureaCompositor {
                                 };
                                 search.set_selected_index(target_page * 12, results.len());
                             }
-                            if let Some(compose) = compositor.emoji_compose.as_mut() {
+                            if let Some(compose) = compositor.keyboard.emoji_compose.as_mut() {
                                 compose.reset();
                             }
                         } else if matches!(raw, 0xff50 | 0xff57) {
@@ -732,7 +732,7 @@ impl AureaCompositor {
         // key event. Disk I/O stays outside the XKB filter closure.
         if num_lock_toggled {
             let enabled = keyboard.modifier_state().num_lock;
-            if let Err(error) = self.keyboard_num_lock_store.set(enabled) {
+            if let Err(error) = self.keyboard.num_lock_store.set(enabled) {
                 tracing::warn!(%error, "Unable to persist Num Lock preference");
             }
         }
