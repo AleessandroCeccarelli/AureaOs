@@ -291,7 +291,7 @@ fi
 
 # KIWI removes build-only development packages after config.sh. DNF5 can
 # consequently autoremove libinput, even though it is also a required runtime
-# dependency for Smithay input handling. Restore the runtime closure after
+# dependency for the native AureaOS input service. Restore the runtime closure after
 # KIWI prepare so it survives into the final Live root. veritysetup is needed
 # by the kiwi-live dracut module for dm-verity support.
 RUNTIME_PACKAGES=(veritysetup libinput pam)
