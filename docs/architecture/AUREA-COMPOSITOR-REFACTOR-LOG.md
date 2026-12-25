@@ -558,3 +558,12 @@ The compositor now asks aurea-windowing to commit maximize state and its restore
 If the transitional adapter rejects a maximize after the native service has accepted it, the compositor rolls back the native maximize record rather than leaving the two state stores knowingly divergent. Surfaces without a native window record continue through the transitional path while native registration is incomplete.
 
 This makes the maximize/restore decision native-first for registered windows, but the legacy manager still retains its own compatibility state and performs XDG configure translation. Vertical maximize/restore and multi-output geometry migration remain separate work. Smithay is still present. No build, tests, CI, ISO or hardware diagnostics were run.
+
+
+## 25 December 2026 — native-first vertical maximize and restore
+
+The native windowing lifecycle now exposes maximize-to-explicit-geometry, retaining the exact pre-transition geometry in its existing restore ledger. Full-area maximize delegates to the same operation, so full and partial-axis maximize share one native state transition.
+
+The compositor's vertical maximize path now submits its output-bounded target geometry to aurea-windowing before asking the transitional manager to emit the XDG configure. If the protocol adapter rejects the change, the native restore record is rolled back. Vertical restore similarly restores native geometry first, then asks the protocol adapter to configure the client; if that adapter rejects the restore, the native maximize state is reinstated using the previous target geometry.
+
+The legacy manager still retains compatibility state and performs configure translation. Output selection and the vertical target's horizontal placement are still calculated at the compositor/display boundary; only the window state and restore geometry are now native-first. Smithay remains present. No build, tests, CI, ISO or hardware diagnostics were run.
