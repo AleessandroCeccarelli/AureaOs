@@ -886,6 +886,14 @@ impl AureaCompositor {
             return false;
         };
         let ordered_ids = registry.ordered_ids();
+        if self
+            .windowing
+            .native
+            .restore_workspace_registry(&ordered_ids, active_id, next_id)
+            .is_err()
+        {
+            return false;
+        }
         if !self.windowing.window_manager.restore_workspace_registry(registry) {
             return false;
         }
@@ -1020,6 +1028,25 @@ impl AureaCompositor {
             return false;
         };
         self.windowing.desktop_selections[previous_state_index] = self.desktop_selection.selected_item();
+        let Some(native_workspace_id) = self
+            .windowing
+            .window_manager
+            .workspace_id_at(workspace)
+            .and_then(|id| aurea_windowing::WorkspaceId::new(id.get()))
+        else {
+            return false;
+        };
+        // Both registries are validated against the same persisted stable IDs.
+        // The native service changes its active workspace before rendering;
+        // the legacy manager is retained only for transitional protocol policy.
+        if self
+            .windowing
+            .native
+            .switch_workspace(native_workspace_id)
+            .is_err()
+        {
+            return false;
+        }
         if !self.windowing.window_manager.switch_workspace(workspace) {
             return false;
         }
