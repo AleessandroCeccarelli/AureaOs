@@ -477,3 +477,32 @@ workspace identity, active-workspace selection and native window membership
 into the AureaOS service, but does not yet remove the legacy manager or
 complete minimize/maximize migration. Smithay remains present. No tests,
 builds or CI were run.
+
+
+## 25 December 2026 — native window state transitions
+
+The native `aurea-windowing` service now owns a restore-geometry ledger keyed
+by `WindowId`. Its lifecycle API can minimize a mapped window without
+destroying its identity, restore it while preserving a pre-existing maximize
+state, maximize into a work area supplied by display policy, and restore the
+exact pre-maximize geometry. Removing a window also clears its retained
+restore geometry.
+
+The compositor adapter forwards minimize, Dock restore, maximize and explicit
+maximize-restore transitions through `window_protocols` when a native window
+record exists. This is intentionally guarded: protocol identity reservation
+and binding are present, but native committed-geometry registration and mapped
+state handoff are not yet complete for every toplevel. Until a native record
+exists, the established legacy path remains responsible for that window; a
+missing native record must not cause a user action to fail.
+
+The Win+Down maximize-restore path now uses the same adapter as the window
+caption's maximize/restore action. The service stores restore geometry
+separately from visibility, so minimizing a maximized window does not erase
+that geometry.
+
+This is a partial state-transition handoff, not a completed WindowManager
+replacement. Vertical maximize, output migration, tiling/snap geometry,
+committed client geometry, configure acknowledgement and authoritative map/
+unmap ownership remain transitional. Smithay is still present. No tests,
+builds or CI were run.
