@@ -302,7 +302,7 @@ impl AureaCompositor {
         &self,
         location: Point<f64, smithay::utils::Logical>,
     ) -> Option<(WlSurface, Point<f64, smithay::utils::Logical>)> {
-        let scene = crate::render::RenderScene::from_window_manager(&self.window_manager);
+        let scene = crate::render::RenderScene::from_window_manager(&self.windowing.window_manager);
         scene.surface_under(location).map(|(surface, origin, _)| {
             (
                 surface,
@@ -650,7 +650,7 @@ impl AureaCompositor {
                 let owner = location
                     .map(|location| {
                         let scene =
-                            crate::render::RenderScene::from_window_manager(&self.window_manager);
+                            crate::render::RenderScene::from_window_manager(&self.windowing.window_manager);
                         if scene.surface_under(Point::from(location)).is_some() {
                             crate::input::coordinator::InteractionOwner::Application
                         } else {
@@ -815,7 +815,7 @@ impl AureaCompositor {
                             .location(device_id, &tool_identity)
                             .map(|location| {
                                 let scene = crate::render::RenderScene::from_window_manager(
-                                    &self.window_manager,
+                                    &self.windowing.window_manager,
                                 );
                                 if scene.surface_under(Point::from(location)).is_some() {
                                     crate::input::coordinator::InteractionOwner::Application
