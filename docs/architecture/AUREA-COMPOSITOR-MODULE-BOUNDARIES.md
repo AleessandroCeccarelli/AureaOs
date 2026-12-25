@@ -546,3 +546,22 @@ and registers its scanout framebuffer, retains the mode blob and buffers
 through kernel completion, and performs disable/rollback before releasing
 those objects. Only then can framebuffer/surface leases be connected to the
 actual owner and the Smithay presenter path be retired safely.
+
+
+## Native windowing policy service
+
+`Aurea-Platform/aurea-windowing` is the protocol-independent owner of
+window identity, logical geometry, focus/stacking policy and workspace
+membership. Its service is split into `geometry.rs`, `model.rs`,
+`workspace.rs` and `manager.rs`; it must remain independent of Wayland
+resource types, display backends and renderers.
+
+The compositor currently constructs this service inside
+`WindowingRuntimeState.native`. The adjacent
+`WindowingRuntimeState.window_manager` is still the legacy protocol-bound
+manager and is not the native service. Do not route new policy into that
+legacy manager. The migration boundary is explicit: the Wayland adapter will
+own a mapping from native `WindowId` to live protocol resources and translate
+surface lifecycle/configure events into `aurea-windowing` operations. Until
+that mapping and lifecycle handoff are complete, the old manager remains a
+temporary runtime dependency and the migration is not complete.
