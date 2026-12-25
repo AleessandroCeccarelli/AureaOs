@@ -549,3 +549,12 @@ This advances initial placement policy ownership, but the transitional manager
 still handles protocol configure and remains in other placement, tiling,
 visibility and tab paths. Smithay removal is not complete. No build, tests,
 CI, ISO or hardware diagnostics were run.
+
+
+## 25 December 2026 — native-first maximize and restore
+
+The compositor now asks aurea-windowing to commit maximize state and its restore-geometry record before the transitional WindowManager receives the corresponding XDG configure request. A native rejection prevents the protocol-side transition from proceeding. On restore, the native service restores its saved geometry first; the legacy manager then translates the transition into the client configure protocol. The synchronization adapter reconciles the native record after the configure adapter accepts the change.
+
+If the transitional adapter rejects a maximize after the native service has accepted it, the compositor rolls back the native maximize record rather than leaving the two state stores knowingly divergent. Surfaces without a native window record continue through the transitional path while native registration is incomplete.
+
+This makes the maximize/restore decision native-first for registered windows, but the legacy manager still retains its own compatibility state and performs XDG configure translation. Vertical maximize/restore and multi-output geometry migration remain separate work. Smithay is still present. No build, tests, CI, ISO or hardware diagnostics were run.
