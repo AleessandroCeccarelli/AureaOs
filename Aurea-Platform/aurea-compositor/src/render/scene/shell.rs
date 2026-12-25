@@ -95,13 +95,13 @@ impl<'a> RenderScene<'a> {
 
     /// Replaces the desktop-entry collection captured for this render frame.
     pub fn with_desktop_items(mut self, items: DesktopItemsSnapshot) -> Self {
-        self.desktop_items = items;
+        self.windowing.desktop_items = items;
         self
     }
 
     /// Returns the owned desktop-entry snapshot captured for this frame.
     pub fn desktop_items(&self) -> &DesktopItemsSnapshot {
-        &self.desktop_items
+        &self.windowing.desktop_items
     }
 
     /// Adds the immutable Dock presentation captured for this render frame.
