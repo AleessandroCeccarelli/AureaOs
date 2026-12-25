@@ -119,6 +119,7 @@ impl AureaCompositor {
                 revision: 0,
                 capture: None,
             },
+            window_protocols: window_protocol_registry::WindowProtocolRegistry::default(),
             windowing: windowing_runtime_state::WindowingRuntimeState {
                 native: aurea_windowing::WindowingService::new(),
                 window_manager: WindowManager::new(),
