@@ -40,6 +40,7 @@ drm = [
 aurea-desktop-api = { path = "../../Aurea-APIs/aurea-desktop-api" }
 aurea-input = { path = "../aurea-input" }
 aurea-wayland = { path = "../aurea-wayland" }
+aurea-windowing = { path = "../aurea-windowing" }
 aurea-session = { path = "../aurea-session", optional = true }
 aurea-drm = { path = "../aurea-drm", optional = true }
 aurea-kms = { path = "../aurea-kms", optional = true }
