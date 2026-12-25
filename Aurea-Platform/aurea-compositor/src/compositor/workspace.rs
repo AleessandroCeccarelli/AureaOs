@@ -161,6 +161,12 @@ impl AureaCompositor {
         if !self.windowing.window_manager.minimize_toplevel(surface) {
             return false;
         }
+        if let Some(window_id) = self.window_protocols.id_for_surface(surface)
+            && self.windowing.native.window(window_id).is_some()
+            && let Err(error) = self.windowing.native.minimize_window(window_id)
+        {
+            tracing::warn!(?window_id, ?error, "Native window service rejected minimize transition");
+        }
         super::tiling::retile_active_workspace(self);
         self.reconcile_snap_assist_candidates();
         self.focus_surface(self.windowing.window_manager.active_workspace_surface());
@@ -674,6 +680,12 @@ impl AureaCompositor {
         if !self.windowing.window_manager.restore_minimized_toplevel(surface) {
             return false;
         }
+        if let Some(window_id) = self.window_protocols.id_for_surface(surface)
+            && self.windowing.native.window(window_id).is_some()
+            && let Err(error) = self.windowing.native.restore_window(window_id)
+        {
+            tracing::warn!(?window_id, ?error, "Native window service rejected restore transition");
+        }
         self.windowing.window_manager.raise_toplevel(surface);
         super::tiling::retile_active_workspace(self);
         self.reconcile_snap_assist_candidates();
@@ -718,6 +730,12 @@ impl AureaCompositor {
         if self.windowing.window_manager.is_toplevel_maximized(surface) {
             let restored = self.windowing.window_manager.restore_maximized_toplevel(surface);
             if restored {
+                if let Some(window_id) = self.window_protocols.id_for_surface(surface)
+                    && self.windowing.native.window(window_id).is_some()
+                    && let Err(error) = self.windowing.native.restore_maximized_window(window_id)
+                {
+                    tracing::warn!(?window_id, ?error, "Native window service rejected maximize restore");
+                }
                 super::tiling::retile_active_workspace(self);
                 self.reconcile_snap_assist_candidates();
                 self.request_all_output_frames();
@@ -771,6 +789,20 @@ impl AureaCompositor {
             return false;
         };
         let changed = self.windowing.window_manager.maximize_toplevel(surface, area);
+        if changed
+            && let Some(window_id) = self.window_protocols.id_for_surface(surface)
+            && self.windowing.native.window(window_id).is_some()
+        {
+            let native_area = aurea_windowing::WindowGeometry::new(
+                area.x,
+                area.y,
+                area.width as u32,
+                area.height as u32,
+            );
+            if let Err(error) = self.windowing.native.maximize_window(window_id, native_area) {
+                tracing::warn!(?window_id, ?error, "Native window service rejected maximize transition");
+            }
+        }
         if changed {
             self.request_all_output_frames();
             self.reconcile_snap_assist_candidates();
@@ -1492,13 +1524,15 @@ impl AureaCompositor {
         {
             return false;
         }
-        if self.windowing.native.move_to_workspace(window_id, target_workspace_id).is_err() {
-            tracing::error!(
+        if self.windowing.native.window(window_id).is_some()
+            && let Err(error) = self.windowing.native.move_to_workspace(window_id, target_workspace_id)
+        {
+            tracing::warn!(
                 window_id = window_id.get(),
                 workspace_id = target_workspace_id.get(),
+                ?error,
                 "Native windowing rejected a workspace move accepted by the protocol adapter"
             );
-            return false;
         }
 
         // Moving a proposed window away from the active workspace invalidates
