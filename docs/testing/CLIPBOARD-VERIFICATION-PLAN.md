@@ -11,13 +11,13 @@ A passing unit test is necessary but not sufficient. Protocol interoperability, 
 ## Data lifecycle and trust boundaries
 
 1. **Acquire:** an application or Wayland client advertises MIME representations and provides their bytes through a bounded stream.
-2. **Protocol mediation:** ordinary application copy/paste is mediated by Smithay's standard Wayland `wl_data_device` protocol. AureaOS-specific protected APIs, if enabled in a future separately scoped feature, require their own authenticated identity and PermissionBroker path.
+2. **Protocol mediation:** ordinary application copy/paste is mediated by legacy compositor backend's standard Wayland `wl_data_device` protocol. AureaOS-specific protected APIs, if enabled in a future separately scoped feature, require their own authenticated identity and PermissionBroker path.
 3. **Validate:** reject malformed MIME identifiers, unsupported representations, invalid source leases, oversized chunks, empty/invalid streams and stale offer identifiers. Never silently truncate.
 4. **Publish:** the live offer becomes the single authoritative selection. History capture is an independent best-effort operation and must not block or break copy/paste.
 5. **Classify:** only explicitly trusted `General` content may be considered for history. `Sensitive`, `Ephemeral`, unknown and unclassified native Wayland offers fail closed.
 6. **Capture and retain:** a bounded worker reads an immutable source snapshot, applies MIME and byte policies, and submits an atomic history record.
-7. **Read and paste:** the destination requests a specific MIME representation through Wayland. For an application-owned selection, Smithay forwards the request directly to the live source with `SelectionSource::send`; AureaOS must not relay or gate this standard transfer through its provider.
-8. **Replace, clear or exit:** Smithay replaces or clears the live Wayland selection; source and destination disconnects close their protocol transfers. Any optional history capture is independent and must never affect live copy/paste.
+7. **Read and paste:** the destination requests a specific MIME representation through Wayland. For an application-owned selection, legacy compositor backend forwards the request directly to the live source with `SelectionSource::send`; AureaOS must not relay or gate this standard transfer through its provider.
+8. **Replace, clear or exit:** legacy compositor backend replaces or clears the live Wayland selection; source and destination disconnects close their protocol transfers. Any optional history capture is independent and must never affect live copy/paste.
 
 ## Required test suites
 
@@ -142,9 +142,9 @@ These tests exercise API contracts and menu models. They do not prove that the r
 
 ## Current native Wayland selection path
 
-The compositor does not observe or mirror native Wayland selections into `ClipboardService`. Smithay alone owns their selection state and lifetime. In `receive_selection`, a live source is forwarded directly through Smithay's `SelectionSource::send`. The normal `wl_data_device` path does not depend on provider grants, a custom Unix socket, `ApplicationClipboard`, keyboard-focus inference or an AureaOS relay worker. Provider registration is reserved for a recipient reading a compositor-originated AureaOS offer.
+The compositor does not observe or mirror native Wayland selections into `ClipboardService`. legacy compositor backend alone owns their selection state and lifetime. In `receive_selection`, a live source is forwarded directly through legacy compositor backend's `SelectionSource::send`. The normal `wl_data_device` path does not depend on provider grants, a custom Unix socket, `ApplicationClipboard`, keyboard-focus inference or an AureaOS relay worker. Provider registration is reserved for a recipient reading a compositor-originated AureaOS offer.
 
-Provider-originated internal offers are a separate compositor-owned selection path. Their `ClipboardOfferId` is carried as Smithay selection user data; `send_selection` uses the exact requesting `ClientId` supplied by the pinned Smithay fork and performs a bounded provider read. This path must not be confused with ordinary application-owned selections.
+Provider-originated internal offers are a separate compositor-owned selection path. Their `ClipboardOfferId` is carried as legacy compositor backend selection user data; `send_selection` uses the exact requesting `ClientId` supplied by the pinned legacy compositor backend fork and performs a bounded provider read. This path must not be confused with ordinary application-owned selections.
 
 The provider's lazy Wayland-client registration is currently an internal capability mapping, not proof of installed application identity. It must not be described as production per-app authentication. The Linux RPM installed-application catalog and trusted process-to-package attribution are not complete; do not start an IPC listener or grant protected API access using UID alone, executable paths, or client-declared identities. The authenticated IPC/API path is explicitly outside the ordinary Wayland Clipboard release gate.
 
