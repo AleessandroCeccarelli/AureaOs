@@ -70,9 +70,7 @@ use crate::{
 };
 
 #[cfg(feature = "drm")]
-use crate::server::{
-    TabletWaylandManager,
-};
+use crate::server::TabletWaylandManager;
 
 mod seat_handlers;
 mod keyboard_settings;
@@ -149,14 +147,6 @@ pub use output_reconciliation::OutputReconciliationError;
 pub use rendering::CompositorRenderError;
 
 pub use state::AureaCompositor;
-
-
-
-
-impl AureaCompositor {
-
-
-}
 
 #[cfg(test)]
 #[path = "../tests/unit/shm_protocol.rs"]
