@@ -12,3 +12,7 @@ description = "AureaOS native compositor architecture root"
 license = "GPL-3.0-or-later"
 
 [dependencies]
+aurea-session = { path = "../aurea-session" }
+aurea-drm = { path = "../aurea-drm" }
+aurea-kms = { path = "../aurea-kms" }
+calloop = "=0.14.5"
