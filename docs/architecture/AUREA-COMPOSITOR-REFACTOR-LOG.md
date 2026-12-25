@@ -4,7 +4,7 @@
 
 The compositor's protocol trait implementations have been moved out of
 `Aurea-Platform/aurea-compositor/src/compositor.rs` into
-`Aurea-Platform/aurea-compositor/src/seat_handlers.rs`.
+`Aurea-Platform/aurea-compositor/src/compositor/seat_handlers.rs`.
 
 The new module is intentionally narrow: it contains only the transitional
 Smithay implementations of `TabletSeatHandler`, `InputMethodHandler` and
