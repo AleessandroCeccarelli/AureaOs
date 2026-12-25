@@ -565,3 +565,21 @@ own a mapping from native `WindowId` to live protocol resources and translate
 surface lifecycle/configure events into `aurea-windowing` operations. Until
 that mapping and lifecycle handoff are complete, the old manager remains a
 temporary runtime dependency and the migration is not complete.
+
+
+### Window identity protocol adapter
+
+The compositor's `window_protocol_registry.rs` is the protocol-side mapping
+between an opaque `aurea_windowing::WindowId` and a native
+`wayland_server::protocol::wl_surface::WlSurface`. The XDG toplevel creation
+callback reserves the AureaOS identity and binds the live Wayland surface
+there. This mapping is intentionally outside `aurea-windowing`; no
+Wayland resource is stored by the native policy crate.
+
+This is only the first lifecycle handoff. The legacy Smithay-backed
+`WindowManager` still sends initial configure and owns mapping, unmapping,
+geometry, focus and destruction behavior. The native identity is currently
+reserved but not yet populated with authoritative committed geometry or
+mapped state. The remaining cutover must route configure/commit/map/unmap/
+destroy and focus transitions through the native service, then remove the
+legacy manager and its Smithay-owned surface records.
