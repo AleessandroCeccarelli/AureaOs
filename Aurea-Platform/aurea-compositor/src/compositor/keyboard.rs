@@ -19,7 +19,7 @@ pub(super) fn keysym_to_unicode(keysym: u32) -> Option<char> {
 }
 
 use smithay::{
-    backend::input::{KeyState as WaylandAdapterKeyState, Keycode},
+    backend::input::{KeyState, Keycode},
     input::keyboard::{FilterResult, KeyboardTarget, ModifiersState, XkbConfig},
     reexports::wayland_server::protocol::wl_surface::WlSurface,
     utils::SERIAL_COUNTER,
@@ -36,7 +36,7 @@ pub enum AureaKeyState {
     Released,
 }
 
-impl From<AureaKeyState> for WaylandAdapterKeyState {
+impl From<AureaKeyState> for KeyState {
     fn from(state: AureaKeyState) -> Self {
         match state {
             AureaKeyState::Pressed => Self::Pressed,
