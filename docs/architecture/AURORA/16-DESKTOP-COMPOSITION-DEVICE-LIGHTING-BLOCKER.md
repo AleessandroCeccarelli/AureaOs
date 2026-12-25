@@ -137,3 +137,20 @@ composition contract first, then migrate one service at a time.
 - [AURORA contracts and events](03-CONTRACTS-AND-EVENTS.md)
 
 No build, test, CI, ISO or hardware campaign is authorized by this document.
+
+
+## Correction after compositor-removal source review
+
+The desktop entry point still contains references to the former compositor API,
+but the current `Aurea-Platform/aurea-compositor` crate contains only its
+reconstruction boundary and has no compositor implementation or dependencies.
+Accordingly, the entry point described above is retained composition source,
+not evidence of a currently buildable or operational production desktop.
+
+The current Shell also owns a separate `ShellRuntime` and
+`DesktopSession`; these are Shell lifecycle/presentation constructs and
+must not be confused with AURORA service composition or the authoritative
+libseat `AureaSession`.
+
+The authoritative composition and session ownership decision is now recorded
+in [AURORA Desktop Composition — Session Ownership](17-DESKTOP-COMPOSITION-SESSION-OWNERSHIP.md).
