@@ -16,10 +16,7 @@ use crate::{drm::device::DrmDevice, gpu::discover_gpu_selection_metadata};
 use super::{
     super::state::WaylandState,
     outputs::{refresh_device_outputs, remove_device_outputs, restore_before_publish},
-    tracking::{
-        forget_changed_device, forget_device, queue_changed_device, take_notifier_token,
-        track_device,
-    },
+    tracking::take_notifier_token,
 };
 
 /// Retries invalidated KMS recovery whenever a DRM notifier provides a safe point.
@@ -50,24 +47,21 @@ fn retry_queued_device_changes(state: &mut WaylandState) {
         return;
     }
 
-    let pending = std::mem::take(&mut state.udev_changed_devices);
+    let pending = state.udev_inventory.take_changes();
     for node in pending {
         if !state.drm_devices.contains(node) {
             // A newly discovered GPU has no GLES renderer yet. Integrate it
             // first so open_and_integrate can establish GBM and EGL/GLES;
             // checking renderer readiness before this branch would keep every
             // deferred new device in the queue forever.
-            if !state
-                .udev_device_ids
-                .iter()
-                .any(|(known, _)| *known == node)
+            if !state.udev_inventory.contains(node)
             {
                 continue;
             }
             match open_and_integrate(state, node) {
                 Ok(()) if state.drm_devices.contains(node) => continue,
                 Ok(()) => {
-                    queue_changed_device(&mut state.udev_changed_devices, node);
+                    state.udev_inventory.queue_change(node);
                     continue;
                 }
                 Err(error) => {
@@ -226,11 +220,7 @@ fn handle_native_kms_error(state: &mut WaylandState, node: DrmNode, error: Strin
 }
 
 pub(super) fn add_device(state: &mut WaylandState, node: DrmNode, path: PathBuf) -> io::Result<()> {
-    if !state
-        .udev_device_ids
-        .iter()
-        .any(|(known, _)| *known == node)
-    {
+    if !state.udev_inventory.contains(node) {
         let identity = DrmDeviceIdentity::from_device_number(node.dev_id())
             .ok_or_else(|| io::Error::other("Invalid zero DRM device number"))?;
         let new_registry_entry = state.drm_device_registry.get(identity).is_none();
@@ -269,7 +259,7 @@ pub(super) fn add_device(state: &mut WaylandState, node: DrmNode, path: PathBuf)
             }
         }
 
-        track_device(&mut state.udev_device_ids, node, path);
+        state.udev_inventory.register(node, path);
         let _ = state.gpu_manager.select_primary_by_policy();
     }
 
@@ -289,7 +279,7 @@ pub(super) fn add_device(state: &mut WaylandState, node: DrmNode, path: PathBuf)
         queue_changed_device(&mut state.udev_changed_devices, node);
         open_and_integrate(state, node)?;
         if state.drm_devices.contains(node) {
-            forget_changed_device(&mut state.udev_changed_devices, node);
+            state.udev_inventory.forget_change(node);
         }
     }
 
@@ -299,11 +289,7 @@ pub(super) fn add_device(state: &mut WaylandState, node: DrmNode, path: PathBuf)
 /// Opens one discovered device, initializes its graphics resources,
 /// installs its notifier and registers output globals.
 pub(super) fn open_and_integrate(state: &mut WaylandState, node: DrmNode) -> io::Result<()> {
-    let Some((_, path)) = state
-        .udev_device_ids
-        .iter()
-        .find(|(known, _)| *known == node)
-    else {
+    let Some(path) = state.udev_inventory.path(node) else {
         return Ok(());
     };
 
@@ -727,11 +713,11 @@ pub(super) fn remove_device(state: &mut WaylandState, node: DrmNode) -> io::Resu
 
     forget_changed_device(&mut state.udev_changed_devices, node);
 
-    if let Some(path) = forget_device(&mut state.udev_device_ids, node)
+    if let Some(path) = state.udev_inventory.remove(node)
         && !state
-            .udev_device_ids
-            .iter()
-            .any(|(_, remaining)| remaining == &path)
+            .udev_inventory
+            .entries()
+            .any(|(_, remaining)| remaining == path.as_path())
     {
         state.gpu_manager.remove_device(&path);
         state.gpu_manager.select_primary_by_policy();
