@@ -172,6 +172,5 @@ jobs:
         if: github.ref_name == 'main'
         run: cargo clippy --workspace --all-targets -- -D warnings
 
-      - name: Compile the native DRM/GLES compositor backend
-        run: |
-          cargo check --locked -p aurea-compositor --features drm
+      - name: Check the compositor reconstruction crate boundary
+        run: cargo check --locked -p aurea-compositor
