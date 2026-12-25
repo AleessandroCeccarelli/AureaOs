@@ -54,7 +54,7 @@ The script checks that the destination does not exist and later performs privile
 
 **Severity:** Informational dependency risk; no patched upstream release is available.
 
-`Cargo.lock` resolves `cgmath 0.18.0` as a transitive dependency of `smithay 0.7.0`. The historical `cargo audit` run reported both [RUSTSEC-2026-0196](https://rustsec.org/advisories/RUSTSEC-2026-0196.html) (unmaintained crate) and [RUSTSEC-2026-0197](https://rustsec.org/advisories/RUSTSEC-2026-0197.html) (safe `Matrix2/3/4::swap_columns` calls with identical indices can cause undefined behavior). RustSec lists no patched `cgmath` release. The `cargo audit` job completed successfully, but these informational advisories were emitted and must not be mistaken for a clean dependency report.
+`Cargo.lock` resolves `cgmath 0.18.0` as a transitive dependency of `legacy compositor backend`. The historical `cargo audit` run reported both [RUSTSEC-2026-0196](https://rustsec.org/advisories/RUSTSEC-2026-0196.html) (unmaintained crate) and [RUSTSEC-2026-0197](https://rustsec.org/advisories/RUSTSEC-2026-0197.html) (safe `Matrix2/3/4::swap_columns` calls with identical indices can cause undefined behavior). RustSec lists no patched `cgmath` release. The `cargo audit` job completed successfully, but these informational advisories were emitted and must not be mistaken for a clean dependency report.
 
 
 
@@ -104,7 +104,7 @@ These are source-level observations, not proof against all runtime or kernel-lev
 
 - The dependency-audit job in that historical run completed successfully but emitted `cgmath 0.18.0` advisories `RUSTSEC-2026-0196` and `RUSTSEC-2026-0197`; see AUR-SEC-005. No fixed upstream version was available.
 - OpenGL ES shader compilation and `spirv-val --target-env OpenGL ES1.3` were reported passing in an earlier Fedora validation.
-- Initial KMS cleanup-retention and retry unit coverage is hardware-independent and does not exercise the Smithay/kernel KMS operation. Partial initialization now also returns and retains the partially populated manager.
+- Initial KMS cleanup-retention and retry unit coverage is hardware-independent and does not exercise the legacy compositor backend/kernel KMS operation. Partial initialization now also returns and retains the partially populated manager.
 - Rootfs capability scanning treats `getcap` execution errors as audit failures; world-writable and SUID/SGID traversals fail closed when `find` exits unsuccessfully.
 - The rootfs permission fixture passed in the historical GitHub Actions run `43485619945`. The new staging-parent and atomic-publication Python fixtures are wired into the manual-only workflow but have not been run in this cycle.
 - Source review includes the baseline and remediation commits recorded in this report; the current `main` source revision at this update is `380ce1a1dbd0e6af5fa0b2fd9878dc2350814c1d`.
@@ -116,7 +116,7 @@ These are source-level observations, not proof against all runtime or kernel-lev
 2. Validate the protected staging and atomic `renameat2(RENAME_NOREPLACE)` publication flow with a disposable end-to-end Fedora KIWI bootstrap on Fedora, including id-mapped private-user behavior, then add concurrent race testing.
 4. Complete KMS quarantine semantics for terminal destruction/device removal and add multi-output fault injection; hotplug rollback retention is only an intermediate mitigation.
 5. Make render readiness and degraded-output behavior explicit across startup and Udev hotplug.
-8. Resolve or explicitly accept the transitive `cgmath 0.18.0` advisories by reviewing a maintained Smithay replacement; do not silence RustSec findings without a code-level rationale.
+8. Resolve or explicitly accept the transitive `cgmath 0.18.0` advisories by reviewing a maintained legacy compositor backend replacement; do not silence RustSec findings without a code-level rationale.
 
 **Conclusion:** AureaOS has a promising defensive foundation, but the bootstrap and physical graphics lifecycle still have material hardening work outstanding. No claim of complete security should be made at this stage.
 
@@ -124,13 +124,13 @@ These are source-level observations, not proof against all runtime or kernel-lev
 ## Follow-up verification — 2026-11-17
 
 
-`cargo audit` also exited successfully, but reported the two already tracked allowed warnings for transitive `cgmath 0.18.0`: RUSTSEC-2026-0196 (unmaintained) and RUSTSEC-2026-0197 (unsound `swap_columns` behavior for identical indices). No patched upstream release is available. This result is **not** a clean dependency audit and does not close AUR-SEC-005; continue evaluating a maintained Smithay release or a reviewed revision that removes `cgmath`. No suppression or unreviewed lockfile override was introduced.
+`cargo audit` also exited successfully, but reported the two already tracked allowed warnings for transitive `cgmath 0.18.0`: RUSTSEC-2026-0196 (unmaintained) and RUSTSEC-2026-0197 (unsound `swap_columns` behavior for identical indices). No patched upstream release is available. This result is **not** a clean dependency audit and does not close AUR-SEC-005; continue evaluating a maintained legacy compositor backend release or a reviewed revision that removes `cgmath`. No suppression or unreviewed lockfile override was introduced.
 
 
-## 2026-11-17 — Smithay dependency investigation
+## 2026-11-17 — legacy compositor backend dependency investigation
 
-- The locked crates.io release Smithay 0.7.0 still brings in `cgmath 0.18.0`, which triggers the tracked RustSec advisories AUR-SEC-005.
-- Upstream Smithay master has removed `cgmath` in favor of `glam` (upstream commit `812bd33259ff58810dadef6086d8385eeac1ca55`).
+- The locked crates.io release legacy compositor backend still brings in `cgmath 0.18.0`, which triggers the tracked RustSec advisories AUR-SEC-005.
+- Upstream legacy compositor backend master has removed `cgmath` in favor of `glam` (upstream commit `812bd33259ff58810dadef6086d8385eeac1ca55`).
 - The current upstream master head (`33323a917af13676875c27fb7748ffdaea5f4c2f`) is substantially ahead of the released 0.7.0 API. A trial pin caused compositor API incompatibilities (Wayland dispatch/delegate changes, input time, output properties and DMA-BUF plane API), so the trial pin was not retained.
-- AureaOS remains on the released Smithay 0.7.0 for build stability. Do not suppress the advisories or force a lockfile-only override. Re-evaluate when Smithay publishes a compatible release containing the upstream `cgmath` removal; alternatively assess a narrowly scoped maintained patch only if the risk warrants the maintenance cost.
-- This is a dependency warning, not evidence that Smithay itself is unmaintained. Upstream repository activity was confirmed in November 2026.
+- AureaOS remains on the released legacy compositor backend for build stability. Do not suppress the advisories or force a lockfile-only override. Re-evaluate when legacy compositor backend publishes a compatible release containing the upstream `cgmath` removal; alternatively assess a narrowly scoped maintained patch only if the risk warrants the maintenance cost.
+- This is a dependency warning, not evidence that legacy compositor backend itself is unmaintained. Upstream repository activity was confirmed in November 2026.
