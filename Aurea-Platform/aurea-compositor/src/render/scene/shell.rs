@@ -217,13 +217,13 @@ impl<'a> RenderScene<'a> {
 
     /// Selects the active subpage in the Pointing Settings workspace.
     pub fn with_pointing_settings_tab(mut self, tab: PointingSettingsTab) -> Self {
-        self.pointing_settings_tab = tab;
+        self.pointing.pointing_settings_tab = tab;
         self
     }
 
     /// Returns the active Pointing Settings subpage captured for this frame.
     pub fn pointing_settings_tab(&self) -> PointingSettingsTab {
-        self.pointing_settings_tab
+        self.pointing.pointing_settings_tab
     }
 
     /// Selects the active subpage in System Settings > Keyboard.
@@ -399,7 +399,7 @@ impl<'a> RenderScene<'a> {
             aurea_desktop_api::input::PointerSettings,
         )>,
     ) -> Self {
-        self.pointer_settings = settings;
+        self.pointing.pointer_settings = settings;
         self
     }
 
@@ -432,7 +432,7 @@ impl<'a> RenderScene<'a> {
         aurea_desktop_api::input::InputDeviceId,
         aurea_desktop_api::input::PointerSettings,
     )] {
-        &self.pointer_settings
+        &self.pointing.pointer_settings
     }
 
     /// Returns effective touchpad profiles captured for this frame.
@@ -496,13 +496,13 @@ impl<'a> RenderScene<'a> {
 
     /// Attaches the current and total pages of touchscreen display choices.
     pub fn with_touchscreen_output_page(mut self, current: usize, total: usize) -> Self {
-        self.touchscreen_output_page = (current, total.max(1));
+        self.pointing.touchscreen_output_page = (current, total.max(1));
         self
     }
 
     /// Returns the current and total pages of touchscreen display choices.
     pub fn touchscreen_output_page(&self) -> (usize, usize) {
-        self.touchscreen_output_page
+        self.pointing.touchscreen_output_page
     }
 
     /// Attaches the bounded Bluetooth Settings state for this frame.
