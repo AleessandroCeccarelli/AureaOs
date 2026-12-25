@@ -352,13 +352,13 @@ impl AureaCompositor {
                     Some(slot)
                 });
             if let Some(tab) = selected_tab {
-                self.pointing_settings_tab = match tab {
+                self.pointing.pointing_settings_tab = match tab {
                     0 => crate::render::PointingSettingsTab::Mouse,
                     1 => crate::render::PointingSettingsTab::Touchpad,
                     2 => crate::render::PointingSettingsTab::Touchscreen,
                     _ => crate::render::PointingSettingsTab::TabletPen,
                 };
-                self.touchpad_speed_drag = None;
+                self.pointing.touchpad_speed_drag = None;
                 self.request_all_output_frames();
                 return true;
             }
@@ -390,7 +390,7 @@ impl AureaCompositor {
                     let sy = panel_height / 600.0;
                     let x = ((location.x - origin.x as f64) as f32 - left) / sx;
                     let y = ((location.y - origin.y as f64) as f32 - top) / sy;
-                    if self.pointing_settings_tab != crate::render::PointingSettingsTab::TabletPen {
+                    if self.pointing.pointing_settings_tab != crate::render::PointingSettingsTab::TabletPen {
                         return None;
                     }
                     const CONTROL_LEFTS: [f32; 4] = [470.0, 580.0, 690.0, 800.0];
@@ -442,7 +442,7 @@ impl AureaCompositor {
                     let sy = panel_height / 600.0;
                     let x = ((location.x - origin.x as f64) as f32 - left) / sx;
                     let y = ((location.y - origin.y as f64) as f32 - top) / sy;
-                    if self.pointing_settings_tab != crate::render::PointingSettingsTab::Touchscreen
+                    if self.pointing.pointing_settings_tab != crate::render::PointingSettingsTab::Touchscreen
                     {
                         return None;
                     }
@@ -461,7 +461,7 @@ impl AureaCompositor {
                         .pointing_devices()
                         .devices()
                         .into_iter()
-                        .filter(|entry| match self.pointing_settings_tab {
+                        .filter(|entry| match self.pointing.pointing_settings_tab {
                             crate::render::PointingSettingsTab::Mouse => {
                                 entry.kind == aurea_desktop_api::input::InputDeviceKind::Mouse
                             }
@@ -509,7 +509,7 @@ impl AureaCompositor {
                     let sy = panel_height / 600.0;
                     let x = ((location.x - origin.x as f64) as f32 - left) / sx;
                     let y = ((location.y - origin.y as f64) as f32 - top) / sy;
-                    if self.pointing_settings_tab != crate::render::PointingSettingsTab::Touchscreen
+                    if self.pointing.pointing_settings_tab != crate::render::PointingSettingsTab::Touchscreen
                     {
                         return None;
                     }
@@ -521,7 +521,7 @@ impl AureaCompositor {
                         .map(|candidate| (candidate.id(), candidate.name().to_owned()))
                         .collect::<Vec<_>>();
                     choices.sort_by_key(|(output_id, _)| *output_id);
-                    let page_start = self.touchscreen_output_page * 4;
+                    let page_start = self.pointing.touchscreen_output_page * 4;
                     let choices = choices
                         .into_iter()
                         .skip(page_start)
@@ -536,7 +536,7 @@ impl AureaCompositor {
                         .pointing_devices()
                         .devices()
                         .into_iter()
-                        .filter(|entry| match self.pointing_settings_tab {
+                        .filter(|entry| match self.pointing.pointing_settings_tab {
                             crate::render::PointingSettingsTab::Mouse => {
                                 entry.kind == aurea_desktop_api::input::InputDeviceKind::Mouse
                             }
@@ -589,7 +589,7 @@ impl AureaCompositor {
                     let sy = panel_height / 600.0;
                     let x = ((location.x - origin.x as f64) as f32 - left) / sx;
                     let y = ((location.y - origin.y as f64) as f32 - top) / sy;
-                    if self.pointing_settings_tab != crate::render::PointingSettingsTab::Touchscreen
+                    if self.pointing.pointing_settings_tab != crate::render::PointingSettingsTab::Touchscreen
                     {
                         return None;
                     }
@@ -634,7 +634,7 @@ impl AureaCompositor {
                     let sy = panel_height / 600.0;
                     let x = ((location.x - origin.x as f64) as f32 - left) / sx;
                     let y = ((location.y - origin.y as f64) as f32 - top) / sy;
-                    if self.pointing_settings_tab != crate::render::PointingSettingsTab::Touchscreen
+                    if self.pointing.pointing_settings_tab != crate::render::PointingSettingsTab::Touchscreen
                     {
                         return None;
                     }
@@ -644,7 +644,7 @@ impl AureaCompositor {
                     self.pointing_devices()
                         .devices()
                         .into_iter()
-                        .filter(|entry| match self.pointing_settings_tab {
+                        .filter(|entry| match self.pointing.pointing_settings_tab {
                             crate::render::PointingSettingsTab::Mouse => {
                                 entry.kind == aurea_desktop_api::input::InputDeviceKind::Mouse
                             }
@@ -685,9 +685,9 @@ impl AureaCompositor {
                     let sy = panel_height / 600.0;
                     let x = ((location.x - origin.x as f64) as f32 - left) / sx;
                     let y = ((location.y - origin.y as f64) as f32 - top) / sy;
-                    if self.pointing_settings_tab != crate::render::PointingSettingsTab::Mouse { return None; }
+                    if self.pointing.pointing_settings_tab != crate::render::PointingSettingsTab::Mouse { return None; }
                     self.pointing_devices().devices().into_iter()
-                        .filter(|entry| match self.pointing_settings_tab {
+                        .filter(|entry| match self.pointing.pointing_settings_tab {
                             crate::render::PointingSettingsTab::Mouse =>
                                 entry.kind == aurea_desktop_api::input::InputDeviceKind::Mouse,
                             crate::render::PointingSettingsTab::Touchpad =>
@@ -759,7 +759,7 @@ impl AureaCompositor {
                     let sy = panel_height / 600.0;
                     let x = ((location.x - origin.x as f64) as f32 - left) / sx;
                     let y = ((location.y - origin.y as f64) as f32 - top) / sy;
-                    if self.pointing_settings_tab != crate::render::PointingSettingsTab::Mouse {
+                    if self.pointing.pointing_settings_tab != crate::render::PointingSettingsTab::Mouse {
                         return None;
                     }
                     if !(426.0..914.0).contains(&x) {
@@ -815,7 +815,7 @@ impl AureaCompositor {
                     );
                     self.request_all_output_frames();
                 }
-                self.desktop_panel_consumed_buttons.insert((device, button));
+                self.pointing.desktop_panel_consumed_buttons.insert((device, button));
                 return true;
             }
             if let Some(direction) = touchscreen_output_page_target {
@@ -828,13 +828,13 @@ impl AureaCompositor {
                     .collect::<Vec<_>>();
                 outputs.sort();
                 let page_count = outputs.len().div_ceil(4).max(1);
-                self.touchscreen_output_page = if direction < 0 {
-                    self.touchscreen_output_page.saturating_sub(1)
+                self.pointing.touchscreen_output_page = if direction < 0 {
+                    self.pointing.touchscreen_output_page.saturating_sub(1)
                 } else {
-                    (self.touchscreen_output_page + 1).min(page_count - 1)
+                    (self.pointing.touchscreen_output_page + 1).min(page_count - 1)
                 };
                 self.request_all_output_frames();
-                self.desktop_panel_consumed_buttons.insert((device, button));
+                self.pointing.desktop_panel_consumed_buttons.insert((device, button));
                 return true;
             }
             if let Some((device_id, output_id)) = touchscreen_output_target {
@@ -852,7 +852,7 @@ impl AureaCompositor {
                         "Touchscreen display assignment was rejected"
                     );
                 }
-                self.desktop_panel_consumed_buttons.insert((device, button));
+                self.pointing.desktop_panel_consumed_buttons.insert((device, button));
                 return true;
             }
             if let Some(device_id) = touchscreen_guided_target {
@@ -883,7 +883,7 @@ impl AureaCompositor {
                         "Guided touchscreen calibration action was rejected"
                     );
                 }
-                self.desktop_panel_consumed_buttons.insert((device, button));
+                self.pointing.desktop_panel_consumed_buttons.insert((device, button));
                 return true;
             }
             if let Some(device_id) = touchscreen_reset_target {
@@ -899,14 +899,14 @@ impl AureaCompositor {
                         "Touchscreen calibration reset was rejected"
                     );
                 }
-                self.desktop_panel_consumed_buttons.insert((device, button));
+                self.pointing.desktop_panel_consumed_buttons.insert((device, button));
                 return true;
             }
             if let Some((device_id, control)) = mouse_target {
                 use aurea_desktop_api::input::{
                     PointerAccelerationProfile as Accel, PointerSettings,
                 };
-                let current = self.pointer_settings_for(device_id);
+                let current = self.pointing.pointer_settings_for(device_id);
                 let profile = match control {
                     0 => Accel::Adaptive,
                     1 => Accel::Flat,
@@ -968,7 +968,7 @@ impl AureaCompositor {
                     let sy = panel_height / 600.0;
                     let x = ((location.x - origin.x as f64) as f32 - left) / sx;
                     let y = ((location.y - origin.y as f64) as f32 - top) / sy;
-                    if self.pointing_settings_tab != crate::render::PointingSettingsTab::Touchpad {
+                    if self.pointing.pointing_settings_tab != crate::render::PointingSettingsTab::Touchpad {
                         return None;
                     }
                     self.pointing_devices()
@@ -1121,7 +1121,7 @@ impl AureaCompositor {
                 });
             if let Some((device_id, control)) = touchpad_target {
                 if control == 8 {
-                    self.touchpad_speed_drag = Some(device_id);
+                    self.pointing.touchpad_speed_drag = Some(device_id);
                 }
                 let current = self.touchpad_settings_for(device_id);
                 let updated = match control {
@@ -1282,7 +1282,7 @@ impl AureaCompositor {
                     }
                 }
             }
-            self.desktop_panel_consumed_buttons.insert((device, button));
+            self.pointing.desktop_panel_consumed_buttons.insert((device, button));
             return true;
         }
 
@@ -1351,7 +1351,7 @@ impl AureaCompositor {
                     self.request_all_output_frames();
                 }
             }
-            self.desktop_panel_consumed_buttons.insert((device, button));
+            self.pointing.desktop_panel_consumed_buttons.insert((device, button));
             return true;
         }
         false
