@@ -84,7 +84,7 @@ impl AureaCompositor {
             let _ = self
                 .desktop_interactions
                 .send(DesktopInteraction::DismissActivePanel);
-            self.desktop_panel_consumed_buttons.insert((device, button));
+            self.pointing.desktop_panel_consumed_buttons.insert((device, button));
             self.request_all_output_frames();
             return true;
         }
