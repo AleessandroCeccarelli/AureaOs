@@ -126,7 +126,7 @@ An integration is not complete merely because it compiles. It must demonstrate:
 - Correct lifecycle handling, including disconnect, restart and removal.
 - Tests for its public contract.
 - Clear user-facing behavior and documentation.
-- No hidden dependency on X11, XWayland, legacy desktop OpenGL or another desktop environment. The compositor's approved Smithay GLES2/EGL renderer is an explicit platform dependency.
+- No hidden dependency on X11, XWayland, legacy desktop OpenGL or another desktop environment. The compositor's approved legacy compositor backend GLES2/EGL renderer is an explicit platform dependency.
 
 ## References
 
@@ -164,7 +164,7 @@ The following families are the intended common platform surface. This list defin
 
 ### Clipboard contract
 
-Basic Copy/Paste is the standard Wayland data-device capability, not a private AureaOS application service. Smithay in the Compositor owns the live selection and routes MIME-typed transfers between Wayland clients. There is no separate `ClipboardService`, custom `ApplicationClipboard` API, Clipboard IPC socket, mirrored selection registry or Clipboard-specific permission broker in the active design.
+Basic Copy/Paste is the standard Wayland data-device capability, not a private AureaOS application service. legacy compositor backend in the Compositor owns the live selection and routes MIME-typed transfers between Wayland clients. There is no separate `ClipboardService`, custom `ApplicationClipboard` API, Clipboard IPC socket, mirrored selection registry or Clipboard-specific permission broker in the active design.
 
 #### Universal application availability
 
@@ -175,13 +175,13 @@ Basic Copy/Paste is the standard Wayland data-device capability, not a private A
 - **Aurea Terminal** is an ordinary Wayland client. Its host binds `wl_data_device_manager`, attaches the device to the Wayland seat, publishes selected text as a `wl_data_source` and receives external selections through `wl_data_offer`. Reads and writes use bounded worker transfers rather than blocking the event loop. The retired desktop Clipboard API is not a dependency.
 - **X11/XWayland-only applications** are outside the current Wayland-only compatibility target. Do not promise XWayland support through a private Clipboard workaround.
 
-The application path is therefore: source application → standard Wayland data-device selection → Smithay compositor → destination application's standard Wayland data-device. The Compositor never edits either application's document.
+The application path is therefore: source application → standard Wayland data-device selection → legacy compositor backend compositor → destination application's standard Wayland data-device. The Compositor never edits either application's document.
 
 #### Scope boundary
 
 Clipboard History, persistent capture, private IPC, custom application capabilities, parallel offer registries and dedicated permission prompts for ordinary Copy/Paste are not part of the current Clipboard block. They must not be reintroduced as prerequisites for live selection exchange. A future history feature, if approved, must be specified separately without becoming a second owner of the current selection.
 
-The custom `aurea-desktop-api::clipboard` module and `ApplicationContext` Clipboard capability have been removed. The `aurea-clipboard` crate and source directory are absent from the current `main` workspace. Shell no longer creates a Clipboard provider or starts a Clipboard IPC listener. The Compositor's native selection receive path delegates directly to Smithay's `SelectionSource::send`. The Terminal no longer depends on the retired desktop Clipboard API.
+The custom `aurea-desktop-api::clipboard` module and `ApplicationContext` Clipboard capability have been removed. The `aurea-clipboard` crate and source directory are absent from the current `main` workspace. Shell no longer creates a Clipboard provider or starts a Clipboard IPC listener. The Compositor's native selection receive path delegates directly to legacy compositor backend's `SelectionSource::send`. The Terminal no longer depends on the retired desktop Clipboard API.
 
 #### Completion criteria
 
@@ -233,7 +233,7 @@ The implementation order is to finish the shared text/emoji path first, then est
 
 ### Focus-safe insertion implementation decision
 
-The current private Shell input-method-v2 connection is useful for tracking text-input activation, but it is not by itself a safe insertion authority. In Smithay 0.7, handling `zwp_input_method_v2.commit_string` immediately forwards the string to the currently active text input. The subsequent `commit(serial)` validates the input-method serial and sends the text-input `done` state; it cannot undo a string that was already forwarded to a different active target. Therefore, checking a cached Shell-side `Active` state or relying on the protocol serial after `commit_string` is insufficient to guarantee destination identity.
+The current private Shell input-method-v2 connection is useful for tracking text-input activation, but it is not by itself a safe insertion authority. In legacy compositor backend, handling `zwp_input_method_v2.commit_string` immediately forwards the string to the currently active text input. The subsequent `commit(serial)` validates the input-method serial and sends the text-input `done` state; it cannot undo a string that was already forwarded to a different active target. Therefore, checking a cached Shell-side `Active` state or relying on the protocol serial after `commit_string` is insufficient to guarantee destination identity.
 
 The implementation must move the final authorization and delivery decision into the compositor event-loop thread, where the authoritative seat and text-input focus are available:
 
@@ -254,14 +254,14 @@ The first implementation is an in-process service core with explicit platform ad
 |---|---|
 | `Aurea-APIs/aurea-desktop-api/src/text_services.rs` | Stable, technology-independent requests, focus-generation tokens, bounded insertion channel and typed outcomes. |
 | `Aurea-APIs/aurea-desktop-api/src/emoji.rs` | Public emoji value types and selection contracts only; no provider state or UI behavior. |
-| `Aurea-APIs/aurea-text-services/Cargo.toml` | New workspace crate; depends on `aurea-desktop-api`, never on Smithay, Shell, Human Interfaces or a renderer. |
+| `Aurea-APIs/aurea-text-services/Cargo.toml` | New workspace crate; depends on `aurea-desktop-api`, never on legacy compositor backend, Shell, Human Interfaces or a renderer. |
 | `Aurea-APIs/aurea-text-services/src/lib.rs` | Service facade and capability composition. |
 | `Aurea-APIs/aurea-text-services/src/text/` | Bounded insertion orchestration, request lifecycle and provider-independent text behavior. |
 | `Aurea-APIs/aurea-text-services/src/emoji/` | Canonical catalog data, localized search/ranking, categories, variants and shared recents provider/store. |
 | `Aurea-APIs/aurea-text-services/src/stickers/` | Future sticker catalog, metadata, licensing and selection contracts; implemented only when the catalog is ready. |
 | `Aurea-APIs/aurea-text-services/src/animation/` | Future animation metadata and playback policy; decoding remains in `aurea-media`. |
 | `Aurea-Platform/aurea-compositor/src/server/text_insertion.rs` | Calloop request source, bounded admission, focus-generation validation, active text-input lookup and Wayland delivery. |
-| `Aurea-Platform/aurea-compositor/src/compositor/text_focus.rs` | Compositor-owned focus generation and focus snapshot; updated by Smithay's `SeatHandler::focus_changed`. |
+| `Aurea-Platform/aurea-compositor/src/compositor/text_focus.rs` | Compositor-owned focus generation and focus snapshot; updated by legacy compositor backend's `SeatHandler::focus_changed`. |
 | `Aurea-Shell/aurea-shell/src/runtime.rs` | Picker presentation and service-client orchestration; it does not own the canonical catalog or final insertion authority. |
 | `Aurea-Shell/aurea-shell/src/emoji_recents_store.rs` | Retired after recents persistence has moved to the shared text-services provider. |
 
@@ -269,7 +269,7 @@ The service crate owns reusable search, selection and recent-use provider behavi
 
 The first-party runtime will construct one shared service instance and pass narrow, cloneable capability handles to the Shell and other native clients. Shared recents and catalog state have one owner; compositor rendering receives read-only snapshots through API controllers. The initial service runs in-process, while the future third-party IPC server will wrap the same service facade rather than reimplementing its behavior.
 
-The compositor adapter uses Smithay 0.7's public seat/text-input APIs and a bounded in-process request channel. The Calloop thread drains the inbox after each dispatch; the current idle dispatch cap is 100 ms, so the channel is promptly serviced without blocking the compositor thread. If the event-loop cadence is changed, the channel must gain an explicit wake source rather than relying on a longer polling interval. The channel's admission policy caps outstanding requests independently of the underlying MPSC implementation. Requests carry a compositor-issued target-generation token captured when the user selects an item. It covers both keyboard-surface focus and the active text-input-v3 object, so switching fields inside one surface invalidates an older request. The compositor event-loop thread performs the final active-target check and sends the text-input-v3 `commit_string` and `done` events as one serialized operation. No synchronous wait is permitted on the compositor thread.
+The compositor adapter uses legacy compositor backend's public seat/text-input APIs and a bounded in-process request channel. The Calloop thread drains the inbox after each dispatch; the current idle dispatch cap is 100 ms, so the channel is promptly serviced without blocking the compositor thread. If the event-loop cadence is changed, the channel must gain an explicit wake source rather than relying on a longer polling interval. The channel's admission policy caps outstanding requests independently of the underlying MPSC implementation. Requests carry a compositor-issued target-generation token captured when the user selects an item. It covers both keyboard-surface focus and the active text-input-v3 object, so switching fields inside one surface invalidates an older request. The compositor event-loop thread performs the final active-target check and sends the text-input-v3 `commit_string` and `done` events as one serialized operation. No synchronous wait is permitted on the compositor thread.
 
 The current implementation checkpoint is partial: the compositor now tracks keyboard-focus and active text-input resource generations, keyboard and pointer emoji selection attach that token, and a bounded Shell-to-Compositor inbox carries a validated request plus a one-shot cancellable reply. The compositor checks the token against the live active text-input handle, queues `commit_string` and `done` in the same event-loop turn, flushes Wayland clients, and only then reports `Accepted`. Shell recents are updated only for that outcome. Shell polls replies without blocking its event loop and cancels requests that remain pending beyond two seconds. The picker has moved to this route; the private input-method-v2 client and its legacy Shell method remain present for the migration period. Build, focused tests, CI, ISO and hardware validation are still required before this block can be marked complete or the old path removed.
 
@@ -277,7 +277,7 @@ The private input-method-v2 connection remains for availability/lifecycle compat
 
 The existing animated-media decoder and bounded worker in `aurea-media` remain the single decoding implementation. Text Services may describe and authorize animated assets, but must not add a second GIF/APNG/WebP decoder or renderer. The compositor's existing animated-media renderer remains the presentation adapter.
 
-The third-party IPC/SDK is deliberately a later transport layer. The in-process service facade and public API contracts must be transport-neutral so the IPC server can reuse them without exposing Rust internals or Smithay objects.
+The third-party IPC/SDK is deliberately a later transport layer. The in-process service facade and public API contracts must be transport-neutral so the IPC server can reuse them without exposing Rust internals or legacy compositor backend objects.
 
 
 
