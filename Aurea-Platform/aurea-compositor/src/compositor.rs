@@ -88,7 +88,7 @@ mod frame_scheduling;
 mod hardware_keys_input;
 pub(crate) mod input_coordination;
 mod interaction;
-mod keyboard;
+pub(crate) mod keyboard;
 mod keyboard_compose;
 mod keyboard_geometry_store;
 mod keyboard_num_lock_store;
