@@ -52,7 +52,7 @@ impl AureaCompositor {
         self.pointer_position.set(location.x, location.y);
 
         let focus = {
-            let scene = crate::render::RenderScene::from_window_manager(&self.window_manager);
+            let scene = crate::render::RenderScene::from_window_manager(&self.windowing.window_manager);
             scene.surface_under(location).map(|(surface, origin, _)| {
                 (
                     surface,
@@ -149,7 +149,7 @@ impl AureaCompositor {
         self.pointer_position.set(location.0, location.1);
 
         let focus = {
-            let scene = crate::render::RenderScene::from_window_manager(&self.window_manager);
+            let scene = crate::render::RenderScene::from_window_manager(&self.windowing.window_manager);
             scene
                 .surface_under(Point::from(location))
                 .map(|(surface, origin, _)| {
