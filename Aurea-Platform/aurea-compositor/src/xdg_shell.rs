@@ -20,7 +20,7 @@ impl XdgShellHandler for AureaCompositor {
     }
 
     fn new_toplevel(&mut self, surface: ToplevelSurface) {
-        self.window_manager().add_toplevel(surface);
+        self.windowing.window_manager().add_toplevel(surface);
     }
 
     fn maximize_request(&mut self, surface: ToplevelSurface) {
@@ -32,7 +32,7 @@ impl XdgShellHandler for AureaCompositor {
             .window_manager()
             .is_toplevel_maximized(surface.wl_surface())
         {
-            self.window_manager()
+            self.windowing.window_manager()
                 .restore_maximized_toplevel(surface.wl_surface());
             crate::compositor::tiling::retile_active_workspace(self);
             self.request_all_output_frames();
