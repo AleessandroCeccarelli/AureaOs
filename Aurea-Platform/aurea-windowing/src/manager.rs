@@ -87,6 +87,44 @@ impl WindowingService {
 
     pub fn active_workspace(&self) -> WorkspaceId { self.workspaces.active() }
 
+    /// Reserves a stable identity before the Wayland adapter receives the
+    /// first committed geometry. Reservation does not create a visible window.
+    pub fn reserve_window_id(&mut self) -> Result<WindowId, WindowingServiceError> {
+        let id = WindowId::new(self.next_window_id)
+            .ok_or(WindowingServiceError::IdentityExhausted)?;
+        self.next_window_id = self.next_window_id.checked_add(1)
+            .ok_or(WindowingServiceError::IdentityExhausted)?;
+        Ok(id)
+    }
+
+    /// Registers the first authoritative geometry for a previously reserved identity.
+    pub fn register_reserved_window(
+        &mut self,
+        id: WindowId,
+        geometry: WindowGeometry,
+    ) -> Result<(), WindowingServiceError> {
+        if !geometry.is_valid() {
+            return Err(WindowingServiceError::InvalidGeometry);
+        }
+        if self.windows.contains_key(&id) {
+            return Err(WindowingServiceError::IdentityExhausted);
+        }
+        let stacking_order = self.next_stacking_order;
+        self.next_stacking_order = self.next_stacking_order.checked_add(1)
+            .ok_or(WindowingServiceError::IdentityExhausted)?;
+        self.windows.insert(id, WindowRecord {
+            id,
+            workspace: self.workspaces.active(),
+            geometry,
+            state: WindowState::Normal,
+            floating: false,
+            mapped: false,
+            stacking_order,
+        });
+        self.stacking.push(id);
+        Ok(())
+    }
+
     pub fn register_window(&mut self, geometry: WindowGeometry) -> Result<WindowId, WindowingServiceError> {
         if !geometry.is_valid() { return Err(WindowingServiceError::InvalidGeometry); }
         let id = WindowId::new(self.next_window_id).ok_or(WindowingServiceError::IdentityExhausted)?;
