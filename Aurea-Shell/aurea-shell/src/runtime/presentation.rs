@@ -315,7 +315,7 @@ impl ShellRuntime {
 
     /// Requests a live profile update for one connected mouse.
     pub fn set_pointer_settings(&self, device: InputDeviceId, settings: PointerSettings) -> bool {
-        self.pointer_settings.set(device, settings).is_ok()
+        self.pointing.pointer_settings.set(device, settings).is_ok()
     }
 
     /// Requests a live update to global desktop pointer behavior preferences.
