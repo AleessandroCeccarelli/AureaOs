@@ -267,7 +267,7 @@ impl AureaCompositor {
                 .update(key, InputSource::Touchscreen)
             {
                 if let Some(update) =
-                    self.touch_contact_manager
+                    self.pointing.touch_contact_manager
                         .update(TouchContactId { device, sequence }, (location.x, location.y), time)
                 {
                     tracing::trace!(
@@ -328,8 +328,8 @@ impl AureaCompositor {
         };
         if let Some(sequence) = sequence {
             let key = InteractionKey { device, sequence };
-            let origin = self.touch_contact_manager.origin(TouchContactId { device, sequence });
-            let disposition = self.touch_contact_manager.finish(TouchContactId { device, sequence }, time);
+            let origin = self.pointing.touch_contact_manager.origin(TouchContactId { device, sequence });
+            let disposition = self.pointing.touch_contact_manager.finish(TouchContactId { device, sequence }, time);
             let owner = self
                 .interaction_coordinator
                 .finish(key, InputSource::Touchscreen)
@@ -395,8 +395,8 @@ impl AureaCompositor {
             return;
         }
 
-        self.interaction_coordinator.cancel_device(device);
-        self.touch_contact_manager.cancel_device(device);
+        self.pointing.interaction_coordinator.cancel_device(device);
+        self.pointing.touch_contact_manager.cancel_device(device);
 
         if let Some(touch) = self.touch.clone() {
             for slot in cancelled_device_slots {
@@ -416,14 +416,14 @@ impl AureaCompositor {
     /// Polls stationary contacts so long-press recognition does not depend on
     /// receiving another motion event from the hardware.
     pub fn poll_touchscreen_long_presses(&mut self, now: std::time::Instant) {
-        let expired = self.touch_contact_manager.poll_long_presses(now);
+        let expired = self.pointing.touch_contact_manager.poll_long_presses(now);
         for contact in expired {
             let key = InteractionKey { device: contact.device, sequence: contact.sequence };
             let owner = self
                 .interaction_coordinator
                 .update(key, InputSource::Touchscreen)
                 .ok();
-            let origin = self.touch_contact_manager.origin(contact);
+            let origin = self.pointing.touch_contact_manager.origin(contact);
             if owner == Some(InteractionOwner::Desktop)
                 && self.touchscreen_desktop_canvas_available()
                 && let Some((x, y)) = origin
