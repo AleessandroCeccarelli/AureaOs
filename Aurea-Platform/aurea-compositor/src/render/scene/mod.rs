@@ -213,6 +213,16 @@ pub struct RenderScene<'a> {
     pub(super) cursor_trail: Vec<CursorTrailSample>,
 }
 
+/// Protocol resource paired with an authoritative native window snapshot.
+/// The native service chooses membership, stacking and geometry; this borrowed
+/// toplevel is retained only as the Wayland rendering resource.
+pub(crate) struct NativeWindowRenderTarget<'a> {
+    pub(crate) surface: &'a ToplevelSurface,
+    pub(crate) window_id: u64,
+    pub(crate) geometry: aurea_windowing::WindowGeometry,
+    pub(crate) maximized: bool,
+}
+
 pub(super) struct RenderToplevel<'a> {
     pub(super) surface: &'a ToplevelSurface,
     pub(super) location: Point<i32, Logical>,
