@@ -33,7 +33,7 @@ La ISO Live utilizza KIWI NG per generare il layout GRUB2 UEFI. Il modulo Live K
 - **Aurea File Intelligence:** catalogo file locale, metadati, indicizzazione e query rispettose dei permessi.
 - **Aurea Media:** analisi limitata dei media, decodifica e miniature.
 - **Aurea Passkey:** autenticazione di sistema e integrazione credenziali.
-- **Aurea Compositor:** superfici Wayland, politica finestre/input, composizione della scena e integrazione di rendering OpenGL ES 2 tramite EGL/Smithay. Rilevamento hardware, driver, firmware, input backend e infrastruttura DRM/KMS sono integrati tramite le interfacce mantenute da Fedora/Linux.
+- **Aurea Compositor:** superfici Wayland, politica finestre/input, composizione della scena e integrazione nativa di rendering OpenGL ES 2 tramite EGL. Rilevamento hardware, driver, firmware, input backend e infrastruttura DRM/KMS sono integrati tramite le interfacce mantenute da Fedora/Linux.
 
 Le API devono essere piccole ed esplicite. Inizialmente il composition root desktop può ospitare servizi legati alla sessione. Un demone permanente o un servizio privilegiato richiede una motivazione concreta di ciclo di vita, isolamento o accesso multi-client.
 
