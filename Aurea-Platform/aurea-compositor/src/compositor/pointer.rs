@@ -61,8 +61,8 @@ impl AureaCompositor {
             return;
         }
 
-        if self.pointer_settings_for(device).shake_to_locate() {
-            if self.pointer_shake.update(
+        if self.pointing.pointer_settings_for(device).shake_to_locate() {
+            if self.pointing.pointer_shake.update(
                 device,
                 aurea_input::MouseMotionDelta {
                     x: unaccelerated_delta.0,
@@ -70,10 +70,10 @@ impl AureaCompositor {
                 },
                 time,
             ) {
-                self.cursor_locate_animation.trigger();
+                self.pointing.cursor_locate_animation.trigger();
             }
         } else {
-            self.pointer_shake.remove(device);
+            self.pointing.pointer_shake.remove(device);
         }
 
         let Some(pointer) = self.seat.get_pointer() else {
@@ -115,11 +115,11 @@ impl AureaCompositor {
             return;
         };
 
-        self.pointer_position.set(location.0, location.1);
+        self.pointing.pointer_position.set(location.0, location.1);
         self.commit_pointer_location(Point::from(location), time);
         let trail_sample_time = std::time::Instant::now();
-        if self.cursor_locate_animation.is_active(trail_sample_time) {
-            self.cursor_trail.record(Point::from(location), trail_sample_time);
+        if self.pointing.cursor_locate_animation.is_active(trail_sample_time) {
+            self.pointing.cursor_trail.record(Point::from(location), trail_sample_time);
         }
     }
 
@@ -186,7 +186,7 @@ impl AureaCompositor {
             return false;
         };
 
-        self.pointer_position.set(location.0, location.1);
+        self.pointing.pointer_position.set(location.0, location.1);
         self.commit_pointer_location(Point::from(location), time)
     }
 
@@ -208,12 +208,12 @@ impl AureaCompositor {
         // A pressed speed-slider thumb owns pointer motion until primary-button
         // release. Convert the current panel-local position to the same bounded
         // percentage used by libinput's per-device acceleration setting.
-        if let Some(device_id) = self.touchpad_speed_drag {
+        if let Some(device_id) = self.pointing.touchpad_speed_drag {
             if self.desktop_interactions.active_panel()
                 == Some(aurea_desktop_api::desktop_interaction::DesktopPanelKind::SystemSettings)
                 && self.desktop_interactions.settings_section()
                     == aurea_desktop_api::desktop_interaction::SettingsSection::Pointing
-                && self.pointing_settings_tab == crate::render::PointingSettingsTab::Touchpad
+                && self.pointing.pointing_settings_tab == crate::render::PointingSettingsTab::Touchpad
             {
                 let settings_hit = {
                     self.display.output_manager
@@ -274,7 +274,7 @@ impl AureaCompositor {
                     }
                 }
             } else {
-                self.touchpad_speed_drag = None;
+                self.pointing.touchpad_speed_drag = None;
             }
         }
 
