@@ -100,6 +100,11 @@ impl WindowingService {
         self.focused
     }
 
+    /// Returns the geometry retained for restoring a maximized window.
+    pub fn restore_geometry(&self, id: WindowId) -> Option<WindowGeometry> {
+        self.restore_geometries.get(&id).copied()
+    }
+
     pub fn set_floating(&mut self, id: WindowId, floating: bool) -> Result<(), WindowingServiceError> {
         self.windows.get_mut(&id)
             .ok_or(WindowingServiceError::UnknownWindow)?
