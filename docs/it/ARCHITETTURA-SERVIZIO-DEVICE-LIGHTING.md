@@ -442,3 +442,88 @@ La specifica completa è in
 ](../architecture/AURORA/15-DEVICE-LIGHTING-RUNTIME-COMPOSITION.md).
 
 Questa fase non autorizza build, test, CI, ISO o prove hardware.
+
+
+## Blocco di integrazione: composizione del desktop AURORA
+
+L'analisi dei sorgenti di `main` ha individuato un impedimento concreto:
+il desktop di produzione non compone ancora i servizi attraverso
+`AuroraRuntime` e non stabilisce un proprietario autorevole dell'istanza
+`AureaSession`.
+
+### Composizione desktop attuale
+
+`components/aurea-desktop/src/main.rs` carica configurazioni e preferenze,
+crea il servizio di layout tastiera tramite `aurea-input-linux`, costruisce
+`DesktopCompositorFactory` e avvia
+`aurea_shell::app::run_with_keyboard_layout_manager`.
+
+La Shell costruisce il proprio `ShellRuntime`, controller, canali e servizi
+di piattaforma, avvia il worker del compositor e coordina il proprio arresto.
+Questo è il percorso di composizione attuale, non ancora la composizione
+servizi AURORA.
+
+### Lacune verificate
+
+- Il manifest di `aurea-desktop` non dipende da `aurea-runtime`.
+- Il manifest di `aurea-shell` non dipende da `aurea-runtime`.
+- La ricerca dei sorgenti non individua un uso di produzione di
+  `AuroraRuntime` o `ServiceRegistration`.
+- `aurea-session` è usato da `aurea-input-linux` per adattare un'istanza
+  di sessione già creata, ma il desktop esaminato non crea tale istanza.
+- Non è stata individuata una chiamata di produzione a
+  `AureaSession::open()`.
+- L'EventBus della Shell è un meccanismo locale e non deve diventare un bus
+  globale per gli eventi hardware o di sessione.
+
+Quindi i fondamenti di AURORA Runtime e Aurea Session esistono, ma la loro
+composizione effettiva nel desktop non è ancora stabilita.
+
+### Conseguenza
+
+Non possiamo integrare in sicurezza Device Lighting nel desktop di
+produzione. Prima dobbiamo sapere chi possiede:
+
+- l'unica istanza autorevole di Aurea Session;
+- il dispatch degli eventi di sessione e l'ordine pausa/ripresa;
+- la chiusura e la riacquisizione delle risorse dei provider;
+- la costruzione e registrazione dei servizi AURORA;
+- la prontezza dei servizi e l'arresto in ordine inverso.
+
+Creare ora una seconda sessione, un callback privato o un percorso parallelo
+alla composizione AURORA produrrebbe debito architetturale.
+
+### Decisione
+
+Il prossimo blocco è la definizione del confine di composizione desktop
+AURORA. Occorre individuare un unico proprietario della creazione e del
+dispatch della sessione, della registrazione dei servizi, dell'iniezione
+delle dipendenze e dell'arresto.
+
+Non aggiungere dipendenze `aurea-runtime` o `aurea-session` al contratto
+pubblico Device Lighting. Non creare una seconda `AureaSession` nel
+servizio. Non aggiungere un event bus globale o API generiche di pausa/ripresa
+per aggirare il problema.
+
+### Sequenza obbligatoria
+
+1. Mappare il ciclo di vita della Shell, del worker compositor e del relativo
+   arresto.
+2. Definire il proprietario della composizione AURORA senza trasformare la
+   Shell nel proprietario dei domini.
+3. Decidere se Aurea Session è un servizio registrato nel runtime o una
+   risorsa posseduta dalla composizione, mantenendo una sola istanza.
+4. Definire la consegna ordinata delle transizioni di sessione e la conferma
+   della pausa, senza bus globale.
+5. Definire costruzione e registrazione dei servizi in `AuroraRuntime`.
+6. Definire avvio, rollback e arresto dei servizi desktop effettivi.
+7. Tornare a Device Lighting solo dopo l'approvazione di queste fondamenta.
+
+Non riconnettere tutti i servizi in un'unica modifica: completare prima il
+contratto di composizione, poi migrare un servizio alla volta.
+
+La revisione tecnica completa è in
+[ AURORA Desktop Composition — Device Lighting Integration Blocker
+](../architecture/AURORA/16-DESKTOP-COMPOSITION-DEVICE-LIGHTING-BLOCKER.md).
+
+Nessuna build, test, CI, ISO o prova hardware è stata eseguita o autorizzata.
