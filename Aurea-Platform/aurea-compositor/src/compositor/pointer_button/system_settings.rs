@@ -78,7 +78,7 @@ impl AureaCompositor {
                             4_000_001_usize
                         });
                     }
-                    if self.keyboard_settings_tab == crate::render::KeyboardSettingsTab::Shortcuts {
+                    if self.keyboard_settings.settings_tab == crate::render::KeyboardSettingsTab::Shortcuts {
                         if (146.0..=552.0).contains(&y) {
                             let row = ((y - 146.0) / 14.0).floor() as usize;
                             if x >= 922.0 {
@@ -91,12 +91,12 @@ impl AureaCompositor {
                         }
                         return (130.0..=590.0).contains(&y).then_some(4_000_002_usize);
                     }
-                    let keyboards = &self.keyboard_layout_settings.physical_keyboards;
+                    let keyboards = &self.keyboard_settings.layout_settings.physical_keyboards;
                     let selected_index = keyboards
                         .iter()
                         .position(|keyboard| {
                             Some(keyboard.device)
-                                == self.keyboard_layout_settings.selected_physical_keyboard
+                                == self.keyboard_settings.layout_settings.selected_physical_keyboard
                         })
                         .unwrap_or(0);
                     let inventory_page = selected_index / 3;
@@ -128,14 +128,14 @@ impl AureaCompositor {
                     if (562.0..=590.0).contains(&y) && (864.0..=938.0).contains(&x) {
                         return Some(if x < 900.0 { 1_usize } else { 2_usize });
                     }
-                    if self.keyboard_layout_settings.search_query.is_empty()
-                        && !self.keyboard_layout_settings.suggestions.is_empty()
+                    if self.keyboard_settings.layout_settings.search_query.is_empty()
+                        && !self.keyboard_settings.layout_settings.suggestions.is_empty()
                         && (296.0..=332.0).contains(&y)
                     {
                         return Some(usize::MAX);
                     }
-                    let has_suggestion = !self.keyboard_layout_settings.suggestions.is_empty()
-                        && self.keyboard_layout_settings.search_query.is_empty();
+                    let has_suggestion = !self.keyboard_settings.layout_settings.suggestions.is_empty()
+                        && self.keyboard_settings.layout_settings.search_query.is_empty();
                     let list_top = if has_suggestion { 356.0 } else { 314.0 };
                     if !(list_top..=548.0).contains(&y) {
                         return None;
@@ -145,7 +145,7 @@ impl AureaCompositor {
                 });
             if let Some(target) = hit {
                 if target == 4_000_000 || target == 4_000_001 {
-                    self.keyboard_settings_tab = if target == 4_000_000 {
+                    self.keyboard_settings.settings_tab = if target == 4_000_000 {
                         self.keyboard_shortcuts.capture = None;
                         crate::render::KeyboardSettingsTab::Layout
                     } else {
@@ -187,7 +187,7 @@ impl AureaCompositor {
                 } else if target == 4_000_002 {
                     // Consume clicks in the shortcut workspace without activating layout controls.
                 } else if target >= 1_000_000
-                    && target < 1_000_000 + self.keyboard_layout_settings.physical_keyboards.len()
+                    && target < 1_000_000 + self.keyboard_settings.layout_settings.physical_keyboards.len()
                 {
                     let device = self
                         .keyboard_layout_settings
@@ -198,7 +198,7 @@ impl AureaCompositor {
                         self.select_physical_keyboard(device);
                     }
                 } else if target >= 2_000_000
-                    && target < 2_000_000 + self.keyboard_layout_settings.physical_keyboards.len()
+                    && target < 2_000_000 + self.keyboard_settings.layout_settings.physical_keyboards.len()
                 {
                     let selected = self
                         .keyboard_layout_settings
@@ -217,14 +217,14 @@ impl AureaCompositor {
                         let _ = self.set_physical_keyboard_geometry(device, next);
                     }
                 } else if target == 3_000_000 || target == 3_000_001 {
-                    let count = self.keyboard_layout_settings.physical_keyboards.len();
+                    let count = self.keyboard_settings.layout_settings.physical_keyboards.len();
                     let selected_index = self
                         .keyboard_layout_settings
                         .physical_keyboards
                         .iter()
                         .position(|keyboard| {
                             Some(keyboard.device)
-                                == self.keyboard_layout_settings.selected_physical_keyboard
+                                == self.keyboard_settings.layout_settings.selected_physical_keyboard
                         })
                         .unwrap_or(0);
                     let page_count = count.div_ceil(3).max(1);
@@ -246,15 +246,15 @@ impl AureaCompositor {
                         .settings_text_field_controller()
                         .begin(
                         aurea_desktop_api::desktop_interaction::SettingsField::KeyboardLayoutSearch,
-                        &self.keyboard_layout_settings.search_query,
+                        &self.keyboard_settings.layout_settings.search_query,
                     );
                 } else if target == 1 || target == 2 {
                     let layouts = self
                         .keyboard_layout_settings
-                        .search(&self.keyboard_layout_settings.search_query)
+                        .search(&self.keyboard_settings.layout_settings.search_query)
                         .into_iter()
                         .filter(|entry| {
-                            !self.keyboard_layout_settings.search_query.is_empty()
+                            !self.keyboard_settings.layout_settings.search_query.is_empty()
                                 || !self
                                     .keyboard_layout_settings
                                     .suggestions
@@ -264,33 +264,33 @@ impl AureaCompositor {
                         .count();
                     let page_count = layouts.div_ceil(5).max(1);
                     if target == 1 {
-                        self.keyboard_layout_settings.page =
-                            self.keyboard_layout_settings.page.saturating_sub(1);
+                        self.keyboard_settings.layout_settings.page =
+                            self.keyboard_settings.layout_settings.page.saturating_sub(1);
                     } else {
-                        self.keyboard_layout_settings.page =
-                            (self.keyboard_layout_settings.page + 1).min(page_count - 1);
+                        self.keyboard_settings.layout_settings.page =
+                            (self.keyboard_settings.layout_settings.page + 1).min(page_count - 1);
                     }
                     self.request_all_output_frames();
                 } else {
                     let layout = if target == usize::MAX {
-                        self.keyboard_layout_settings
+                        self.keyboard_settings.layout_settings
                             .suggestions
                             .first()
                             .map(|item| item.layout.clone())
                     } else {
                         let row = target - 10;
-                        self.keyboard_layout_settings
-                            .search(&self.keyboard_layout_settings.search_query)
+                        self.keyboard_settings.layout_settings
+                            .search(&self.keyboard_settings.layout_settings.search_query)
                             .into_iter()
                             .filter(|entry| {
-                                !self.keyboard_layout_settings.search_query.is_empty()
+                                !self.keyboard_settings.layout_settings.search_query.is_empty()
                                     || !self
                                         .keyboard_layout_settings
                                         .suggestions
                                         .iter()
                                         .any(|item| item.layout == entry.id)
                             })
-                            .nth(self.keyboard_layout_settings.page * 5 + row)
+                            .nth(self.keyboard_settings.layout_settings.page * 5 + row)
                             .map(|entry| entry.id)
                     };
                     if let Some(layout) = layout {
