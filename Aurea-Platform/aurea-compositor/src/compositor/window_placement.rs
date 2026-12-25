@@ -84,42 +84,32 @@ pub(crate) fn center_first_mapped_window(compositor: &mut AureaCompositor, surfa
 
     let origin = bounds.origin();
     let size = bounds.size();
-    let Some(location) = centered_window_origin(
-        (origin.x as f64, origin.y as f64),
-        (f64::from(size.width), f64::from(size.height)),
-        window_size,
-    ) else {
+    let Some(window_id) = compositor.window_protocols.id_for_surface(surface) else {
+        return;
+    };
+    let work_area = aurea_windowing::WindowGeometry::new(
+        origin.x,
+        origin.y,
+        size.width,
+        size.height,
+    );
+
+    // Placement policy and the authoritative result belong to aurea-windowing.
+    // The transitional manager only translates the chosen origin into XDG configure.
+    let Ok(geometry) = compositor
+        .windowing
+        .native
+        .center_window_in_work_area(window_id, work_area)
+    else {
         return;
     };
 
-    // No popup tree can exist before the first toplevel is mapped. Keep this
-    // initial placement on the manager path; interactive moves use the
-    // compositor-level API so reactive popup trees are reconstrained.
     if compositor
         .window_manager
-        .set_toplevel_location(surface, location)
+        .set_toplevel_location(surface, (geometry.x, geometry.y))
     {
         compositor.synchronize_native_window_geometry(surface);
     }
-}
-
-fn centered_window_origin(
-    output_origin: (f64, f64),
-    output_size: (f64, f64),
-    window_size: (f64, f64),
-) -> Option<(i32, i32)> {
-    let x = output_origin.0 + ((output_size.0 - window_size.0) / 2.0).max(0.0);
-    let y = output_origin.1 + ((output_size.1 - window_size.1) / 2.0).max(0.0);
-
-    Some((finite_logical_coordinate(x)?, finite_logical_coordinate(y)?))
-}
-
-fn finite_logical_coordinate(value: f64) -> Option<i32> {
-    if !value.is_finite() || value < f64::from(i32::MIN) || value > f64::from(i32::MAX) {
-        return None;
-    }
-
-    Some(value.round() as i32)
 }
 
 #[cfg(test)]
