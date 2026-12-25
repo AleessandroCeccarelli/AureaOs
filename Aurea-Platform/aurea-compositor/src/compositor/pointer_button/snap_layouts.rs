@@ -71,11 +71,13 @@ impl AureaCompositor {
                         // Explicit Snap placement opts this window out of
                         // automatic tiling without changing the workspace policy.
                         self.windowing.window_manager.set_toplevel_floating(&surface, true);
-                        self.windowing.window_manager.set_toplevel_geometry(
+                        if self.windowing.window_manager.set_toplevel_geometry(
                             &surface,
                             (zone.x, zone.y),
                             (zone.width, zone.height),
-                        );
+                        ) {
+                            self.synchronize_native_window_geometry(&surface);
+                        }
                         self.windowing.window_manager.raise_toplevel(&surface);
                         self.focus_surface(Some(surface));
                     }
