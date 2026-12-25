@@ -10,12 +10,12 @@ Repository: `AleessandroCeccarelli/AureaOs`
 
 The Fedora 45 KIWI image now explicitly installs `kernel-modules` and the split Fedora GPU firmware packages `amd-gpu-firmware`, `intel-gpu-firmware` and `nvidia-gpu-firmware`, in addition to `linux-firmware`. `tools/iso/fedora/config.sh` fails image preparation if these packages are missing. This is a universal package policy, not a driver selection for the development laptop: kernel/udev must bind the matching in-tree driver at runtime. Fedora's AMD firmware package covers both `amdgpu` and legacy `radeon`; the recovery diagnostic now reports both. The package-set change is source-reviewed only and remains unverified until KIWI build, ISO inspection and boot on more than one GPU family.
 
-The red AMD driver `FAILED` message observed on the Lenovo is not enough to identify a root cause. The exact kernel log line and GPU PCI ID are still required. A non-fatal failure from one GPU subcomponent must not be conflated with failure to create a DRM card, initialize GBM/EGL/GLES, or present a Smithay output.
+The red AMD driver `FAILED` message observed on the Lenovo is not enough to identify a root cause. The exact kernel log line and GPU PCI ID are still required. A non-fatal failure from one GPU subcomponent must not be conflated with failure to create a DRM card, initialize GBM/EGL/GLES, or present a legacy compositor backend output.
 
 ## 6 December 2026 — boot-chain and ISO publication hardening
 
 - aurea-desktop.service now orders after systemd-udev-trigger.service.
-- aurea-live-session waits for `udevadm settle --timeout=15` after the DRM card node appears, and records the relevant udev properties for each card before launching the desktop. This reduces the race between device-node creation and Smithay's `udev::primary_gpu("seat0")` discovery. It does not replace a real boot diagnostic.
+- aurea-live-session waits for `udevadm settle --timeout=15` after the DRM card node appears, and records the relevant udev properties for each card before launching the desktop. This reduces the race between device-node creation and legacy compositor backend's `udev::primary_gpu("seat0")` discovery. It does not replace a real boot diagnostic.
 - The structural image validator was restored as `tools/iso/validate-live-image.sh`, outside a test directory. `tools/iso/build-live-iso.sh` now runs it against KIWI's generated ISO before copying or publishing any candidate. The JSON manifest records `structural_validation: passed` only after that command succeeds.
 - `.github/workflows/iso-build.yml` is manual-only and read-only. It is reserved for remote diagnostics; the production ISO must be built natively on Fedora 45 and saved to `~/Documenti`. The workflow no longer regenerates and pushes `Cargo.lock` automatically.
 - No test suite, KIWI build, validator execution, QEMU boot, or physical boot was run as part of these source edits.
@@ -33,33 +33,33 @@ The current image build path is `tools/iso/fedora/config.xml` → `tools/build/b
 
 **Known critical uncertainty:** there is no verified current KIWI ISO, no current structural validation report, and no physical Lenovo boot. A previous direct-written USB stalled after kernel startup; a separate Ventoy attempt failed during dracut Live-root discovery. Do not assume either historical failure is fixed by later GRUB/console edits. Build a fresh ISO from the exact clean `main` HEAD, retain workspace/logs, then diagnose the first failing stage from captured output rather than guessing.
 
-**Acceptance scope:** the features actually implemented now — AureaOS wallpaper, Smithay desktop presentation, native pointer, Dock/Launcher artwork, context menu, and power confirmation — only if the physical boot reaches them. Quaero, Fides, app search/grid and unimplemented application services are explicitly deferred.
+**Acceptance scope:** the features actually implemented now — AureaOS wallpaper, legacy compositor backend desktop presentation, native pointer, Dock/Launcher artwork, context menu, and power confirmation — only if the physical boot reaches them. Quaero, Fides, app search/grid and unimplemented application services are explicitly deferred.
 
 **No false success claims:** CI green is not an ISO; KIWI create success is not a boot; structural validation is not physical hardware validation. Report each gate separately.
 
 ## Product and platform contract
 
 - AureaOS Roma 1.0 target: Fedora Linux 45, x86_64.
-- First-party desktop: Rust, Wayland-only, Smithay 0.7.
-- Approved graphics direction: Smithay GLES2 renderer through EGL, using GBM-backed DRM/KMS presentation, is the sole rendering path for Roma 1.0.
-- No Pixman, CPU, Vulkan or other renderer fallback is planned. Do not confuse the removed unregistered custom renderer with the active Smithay GLES2/EGL path; keep Smithay GLES2/EGL as the sole renderer.
+- First-party desktop: Rust, Wayland-only, legacy compositor backend.
+- Approved graphics direction: legacy compositor backend GLES2 renderer through EGL, using GBM-backed DRM/KMS presentation, is the sole rendering path for Roma 1.0.
+- No Pixman, CPU, Vulkan or other renderer fallback is planned. Do not confuse the removed unregistered custom renderer with the active legacy compositor backend GLES2/EGL path; keep legacy compositor backend GLES2/EGL as the sole renderer.
 - No X11 server, XWayland, GNOME, KDE or Xfce desktop dependencies.
 - Native session is launched by `aurea-desktop.service` on tty1 and registered with systemd-logind through PAM. An independent `getty@tty2.service` is enabled with automatic local login as `aurea-recovery`; the account is in `wheel` and has passwordless sudo for this isolated, offline Live recovery console. `Ctrl+Alt+F2` is the intended VT switch, pending physical boot verification.
 - GRUB2 is the selected UEFI bootloader for the Live ISO.
 - KIWI NG builds the root tree and Live ISO; dracut with `dracut-kiwi-live` provides the Live root discovery/mount path.
 - KIWI Live mode is `flags="overlay"` with a SquashFS root.
 - Secure Boot is outside the first Roma 1.0 validation target.
-- Do not relax the graphics/input architecture to make the ISO build easier. The compositor must use Smithay GLES2/EGL through GBM/DRM/KMS. Hardware without this working path is unsupported; report the missing capability.
+- Do not relax the graphics/input architecture to make the ISO build easier. The compositor must use legacy compositor backend GLES2/EGL through GBM/DRM/KMS. Hardware without this working path is unsupported; report the missing capability.
 
 ## Current rendering-block status — 2026-12-04
 
 **Status: implementation is connected at source level, but the first real desktop frame is not yet demonstrated. Do not mark the rendering/video block complete.**
 
-The active path is Smithay GLES2/EGL on the same DRM node as GBM allocation and KMS presentation. `server/rendering.rs` dispatches frames to per-output `SmithayDrmOutput`; each output composes the wallpaper, mapped Wayland surface trees, native desktop artwork/overlays and compositor-owned cursor through Smithay's `DrmCompositor`. `SmithayOutputRegistry::on_vblank` routes completion by DRM node and CRTC. Mode changes use staged KMS transitions with VBlank acknowledgement and rollback. VT pause disables KMS planes before dropping presenters, GLES contexts and GBM devices; activation recreates GBM, EGL/GLES, native surfaces and presenters before publishing the refreshed display inventory.
+The active path is legacy compositor backend GLES2/EGL on the same DRM node as GBM allocation and KMS presentation. `server/rendering.rs` dispatches frames to per-output `legacy compositor backendDrmOutput`; each output composes the wallpaper, mapped Wayland surface trees, native desktop artwork/overlays and compositor-owned cursor through legacy compositor backend's `DrmCompositor`. `legacy compositor backendOutputRegistry::on_vblank` routes completion by DRM node and CRTC. Mode changes use staged KMS transitions with VBlank acknowledgement and rollback. VT pause disables KMS planes before dropping presenters, GLES contexts and GBM devices; activation recreates GBM, EGL/GLES, native surfaces and presenters before publishing the refreshed display inventory.
 
-**Recovery work just completed:** the deferred Udev/device-change retry path previously requeued a managed DRM device when its GLES renderer was missing, but never attempted to recreate GBM or retry EGL/GLES. That could leave a transient renderer initialization failure stuck indefinitely until a full session reactivation. Commit `cc2176d` now retries missing GBM registration first, then reconstructs the Smithay GLES2/EGL backend, refreshes linux-dmabuf feedback, and only then rebuilds KMS surfaces and presenters. Failed recovery remains queued and does not tear down the existing DRM device owner.
+**Recovery work just completed:** the deferred Udev/device-change retry path previously requeued a managed DRM device when its GLES renderer was missing, but never attempted to recreate GBM or retry EGL/GLES. That could leave a transient renderer initialization failure stuck indefinitely until a full session reactivation. Commit `cc2176d` now retries missing GBM registration first, then reconstructs the legacy compositor backend GLES2/EGL backend, refreshes linux-dmabuf feedback, and only then rebuilds KMS surfaces and presenters. Failed recovery remains queued and does not tear down the existing DRM device owner.
 
-Wallpaper JPEG decoding and Xcursor parsing run in bounded workers; their decoded pixels are imported into renderer-local Smithay textures on the render thread with `TextureBuffer::from_memory`. This is not a separate asynchronous GPU-fence upload queue. The cursor has a built-in arrow fallback while its Xcursor asset is decoded.
+Wallpaper JPEG decoding and Xcursor parsing run in bounded workers; their decoded pixels are imported into renderer-local legacy compositor backend textures on the render thread with `TextureBuffer::from_memory`. This is not a separate asynchronous GPU-fence upload queue. The cursor has a built-in arrow fallback while its Xcursor asset is decoded.
 
 **Immediate release target:** by 5 December 2026, produce a current Fedora 45 Live ISO that boots on the Lenovo and visibly demonstrates the AureaOS desktop: built-in wallpaper, physically moving pointer, Dock and Launcher. The Launcher search, Quaero, Fides and application grid are intentionally deferred; do not fabricate them or treat them as blockers. The existing Launcher power controls and context menu should be checked if the session reaches the desktop.
 
@@ -106,7 +106,7 @@ Historical sections below retain dated migration notes and may describe earlier 
 4. Keep the image definition declarative and modular. Do not recreate a custom EFI/UKI/boot-catalog generator.
 5. Preserve failed workspaces, logs and candidate images. Never clean them without explicit permission.
 6. Do not claim a build, test, validation or physical boot succeeded unless its output was actually observed.
-7. Preserve the approved product contract: Wayland only; Smithay GLES2/EGL is the sole renderer; no software-renderer fallback; no GNOME/KDE/Xfce/X11/XWayland dependencies. GLES2/EGL validation is required for release.
+7. Preserve the approved product contract: Wayland only; legacy compositor backend GLES2/EGL is the sole renderer; no software-renderer fallback; no GNOME/KDE/Xfce/X11/XWayland dependencies. GLES2/EGL validation is required for release.
 8. Update this handoff and both language-specific ISO procedures whenever the pipeline changes.
 
 ## Build command
@@ -144,7 +144,7 @@ Default workspace: `/var/tmp/aureaos-kiwi-build-<commit>`.
 - Structural ISO validation: UEFI El Torito, Live SquashFS, AureaOS executable, session unit and cursor themes.
 - QEMU/OVMF UEFI boot.
 - Direct UEFI USB boot of the exact checksum-verified ISO on the target Lenovo; Ventoy is an additional compatibility test, not the primary acceptance path.
-- Hardware validation: visible Smithay GLES2/EGL desktop presentation, wallpaper, pointer/input, DRM/KMS and session lifecycle. This is a release requirement.
+- Hardware validation: visible legacy compositor backend GLES2/EGL desktop presentation, wallpaper, pointer/input, DRM/KMS and session lifecycle. This is a release requirement.
 
 A successful ISO build and structural validator are not proof of a successful hardware boot. The first Fedora/KIWI end-to-end build and all boot tests remain pending until actual logs are supplied. The image hook now writes the AureaOS product identity (`ID=aureaos`, `ID_LIKE=fedora`) to `/usr/lib/os-release`, matching the structural validator; the GitHub ISO artifact upload paths now include the actual run-specific workspace suffix.
 
@@ -170,12 +170,12 @@ A Fedora 45 KIWI run successfully passed package resolution and target-root inst
 
 The authoritative graphics decision is `docs/architecture/AUREAOS-DESKTOP-PLATFORM-ARCHITECTURE.md` and its Italian companion. This handoff previously contained a stale OpenGL ES-only contract and contradicted the approved platform architecture. The corrected direction is:
 
-- Smithay 0.7 GLES2 renderer through EGL, backed by Fedora/Mesa, as the primary compositor renderer.
+- legacy compositor backend GLES2 renderer through EGL, backed by Fedora/Mesa, as the primary compositor renderer.
 - No Pixman or other software-renderer fallback is planned for Roma 1.0.
-- OpenGL ES code is transitional. Do not add features or require OpenGL ES loader/API support. Replace the complete OpenGL ES rendering path with the approved Smithay renderer integration, then remove OpenGL ES-only modules, dependencies, feature flags, shaders, build scripts, installer checks, diagnostics and stale documentation.
+- OpenGL ES code is transitional. Do not add features or require OpenGL ES loader/API support. Replace the complete OpenGL ES rendering path with the approved legacy compositor backend renderer integration, then remove OpenGL ES-only modules, dependencies, feature flags, shaders, build scripts, installer checks, diagnostics and stale documentation.
 - Preserve Wayland, DRM/KMS output lifecycle, surface/window policy, wallpaper/media ownership, desktop item contracts, color policy and frame scheduling. Reimplement their rendering adapters against the new renderer; do not carry OpenGL ES resource abstractions forward merely by renaming them.
-- Prefer Smithay-maintained EGL/GBM/DRM/session abstractions. Any adapter retained in AureaOS must cover a concrete gap in the pinned Smithay 0.7 API and remain narrowly scoped.
-- Migration order: map the current frame path and ownership; establish one GLES/EGL renderer per supported rendering device/output path; present a clear frame; render Wayland SHM surfaces; restore wallpaper and native desktop assets; restore color processing and optional optimizations; complete grouped validation of the Smithay GLES2/EGL path and remove stale migration notes.
+- Prefer legacy compositor backend-maintained EGL/GBM/DRM/session abstractions. Any adapter retained in AureaOS must cover a concrete gap in the pinned legacy compositor backend API and remain narrowly scoped.
+- Migration order: map the current frame path and ownership; establish one GLES/EGL renderer per supported rendering device/output path; present a clear frame; render Wayland SHM surfaces; restore wallpaper and native desktop assets; restore color processing and optional optimizations; complete grouped validation of the legacy compositor backend GLES2/EGL path and remove stale migration notes.
 - Do not claim migration complete until CI compilation/tests pass and the desktop is visibly presented on physical hardware. Do not run local builds/tests on the user's Fedora workstation until the agreed grouped verification.
 
 
@@ -183,25 +183,25 @@ The authoritative graphics decision is `docs/architecture/AUREAOS-DESKTOP-PLATFO
 
 The GLES migration has begun on `main`, but is not complete:
 
-- Smithay GLES2/EGL features are enabled in the compositor's DRM feature set; no Pixman renderer feature is enabled.
-- `components/aurea-compositor/src/gles.rs` owns a Smithay GBM-backed EGL display, EGL context and GLES renderer.
+- legacy compositor backend GLES2/EGL features are enabled in the compositor's DRM feature set; no Pixman renderer feature is enabled.
+- `components/aurea-compositor/src/gles.rs` owns a legacy compositor backend GBM-backed EGL display, EGL context and GLES renderer.
 - `server/gles_lifecycle.rs` initializes renderers per DRM node; startup and Udev hotplug/removal paths retain and release them.
 - `WaylandState` now stores the GLES renderers.
 
-**The active frame dispatcher now uses GLES.** `server/rendering.rs` renders pending outputs through `SmithayDrmOutput` and the per-device `GlesBackend`; Smithay owns the per-output swapchain and KMS submission. The legacy `ManagedDrmSurface` pools and VBlank retirement methods remain compiled for untransferred/recovered surfaces and teardown, so OpenGL ES is not yet removable.
+**The active frame dispatcher now uses GLES.** `server/rendering.rs` renders pending outputs through `legacy compositor backendDrmOutput` and the per-device `GlesBackend`; legacy compositor backend owns the per-output swapchain and KMS submission. The legacy `ManagedDrmSurface` pools and VBlank retirement methods remain compiled for untransferred/recovered surfaces and teardown, so OpenGL ES is not yet removable.
 
-The source-level video/rendering migration is now connected: the live dispatcher uses Smithay GLES presenters, wallpaper and native cursor elements are in the scene, and matching VBlank events complete KMS submissions. The remaining work is grouped Fedora build/test/CI verification and physical ISO validation; do not reopen the retired renderer path or add Pixman. Keep the immediate release scope on wallpaper, pointer, output lifecycle and physical scanout.
+The source-level video/rendering migration is now connected: the live dispatcher uses legacy compositor backend GLES presenters, wallpaper and native cursor elements are in the scene, and matching VBlank events complete KMS submissions. The remaining work is grouped Fedora build/test/CI verification and physical ISO validation; do not reopen the retired renderer path or add Pixman. Keep the immediate release scope on wallpaper, pointer, output lifecycle and physical scanout.
 
 No local build, formatting, tests, ISO build or physical validation was run for the initial GLES foundation. Follow the agreed grouped verification workflow.
 
 
 ## Compositor migration progress — 2026-11-30
 
-Added `components/aurea-compositor/src/drm/smithay_output.rs` and registered it from `drm.rs`. The new adapter is built around Smithay 0.7 `DrmCompositor<GbmAllocator, GbmFramebufferExporter, (), DrmDeviceFd>`. It uses EGL renderable DMA-BUF formats, same-node GBM allocation/export, Smithay plane/damage composition, explicit render-fence wait when requested, KMS queueing and VBlank completion.
+Added `components/aurea-compositor/src/drm/legacy compositor backend_output.rs` and registered it from `drm.rs`. The new adapter is built around legacy compositor backend `DrmCompositor<GbmAllocator, GbmFramebufferExporter, (), DrmDeviceFd>`. It uses EGL renderable DMA-BUF formats, same-node GBM allocation/export, legacy compositor backend plane/damage composition, explicit render-fence wait when requested, KMS queueing and VBlank completion.
 
 **Still not active or complete:** the adapter only converts mapped Wayland toplevel/popup surfaces. Wallpaper, desktop items, panels, context menus, native shell artwork and the rest of the AureaOS scene are still rendered by the legacy OpenGL ES scene compositor. The live dispatcher still uses OpenGL ES direct scanout and OpenGL ES CPU-readback compatibility. The custom KMS presentation/framebuffer lifecycle and OpenGL ES DMA-BUF feedback/import path also remain active. Do not switch the live output path until the full scene adapter, output initialization, hotplug, mode transactions, session pause/resume and VBlank routing are migrated together.
 
-Next: port all AureaOS-owned scene layers to Smithay GLES render elements (including wallpaper, desktop icons, panels, context menu and SHM/DMA-BUF surface handling); then make Smithay's output compositor the sole per-output KMS owner and route mode changes/hotplug/VBlank through it. After CI and physical output validation, remove the custom presentation managers, CPU upload/readback pools, OpenGL ES modules/dependencies/assets and stale OpenGL ES-only policy.
+Next: port all AureaOS-owned scene layers to legacy compositor backend GLES render elements (including wallpaper, desktop icons, panels, context menu and SHM/DMA-BUF surface handling); then make legacy compositor backend's output compositor the sole per-output KMS owner and route mode changes/hotplug/VBlank through it. After CI and physical output validation, remove the custom presentation managers, CPU upload/readback pools, OpenGL ES modules/dependencies/assets and stale OpenGL ES-only policy.
 
 No build, formatting, tests, ISO build or hardware validation was run for this adapter.
 
@@ -210,24 +210,24 @@ No build, formatting, tests, ISO build or hardware validation was run for this a
 
 Committed on `main`:
 
-- `components/aurea-compositor/src/drm/smithay_output.rs`: `render_wayland_surfaces` now reads the desktop fallback color from the immutable `RenderScene` snapshot (`scene.desktop().surface().background_color()`) rather than receiving a separate clear-color argument. The desktop snapshot is now the source of truth for the base color of this GLES frame. The conditional Smithay render-fence wait remains guarded by `needs_sync()` and explicitly consumes the wait result.
+- `components/aurea-compositor/src/drm/legacy compositor backend_output.rs`: `render_wayland_surfaces` now reads the desktop fallback color from the immutable `RenderScene` snapshot (`scene.desktop().surface().background_color()`) rather than receiving a separate clear-color argument. The desktop snapshot is now the source of truth for the base color of this GLES frame. The conditional legacy compositor backend render-fence wait remains guarded by `needs_sync()` and explicitly consumes the wait result.
 - `components/aurea-compositor/src/server/output_lifecycle.rs`: the no-output diagnostic now names GLES2/EGL rather than OpenGL ES as the required graphics direction.
 - `docs/architecture/DESKTOP-RENDERING-AND-MEDIA-PIPELINE.md` now explicitly marks its OpenGL ES sections as historical/legacy and records the actual GLES migration boundary.
 
-**Important limits:** `SmithayDrmOutput` still renders only mapped Wayland toplevel/popup surface trees over the desktop fallback color. Wallpaper pixels/cache, desktop icons, native panels, context-menu artwork, and the rest of the AureaOS-owned scene are not yet represented as Smithay render elements. `server/rendering.rs` still dispatches to the legacy OpenGL ES scanout and CPU-readback backends; `ManagedDrmSurface` still owns the old OpenGL ES/CPU pools. OpenGL ES has not been removed and GLES is not yet presenting the live desktop.
+**Important limits:** `legacy compositor backendDrmOutput` still renders only mapped Wayland toplevel/popup surface trees over the desktop fallback color. Wallpaper pixels/cache, desktop icons, native panels, context-menu artwork, and the rest of the AureaOS-owned scene are not yet represented as legacy compositor backend render elements. `server/rendering.rs` still dispatches to the legacy OpenGL ES scanout and CPU-readback backends; `ManagedDrmSurface` still owns the old OpenGL ES/CPU pools. OpenGL ES has not been removed and GLES is not yet presenting the live desktop.
 
-**Next code task:** implement a first-party, ordered GLES scene-element adapter for desktop background/wallpaper and native desktop/shell visuals, preserving the existing immutable `RenderScene` contracts and per-output geometry. Then integrate Wayland surface elements in the same ordered scene, move per-output GBM/KMS ownership to Smithay, and only after the full lifecycle is wired replace the active OpenGL ES dispatcher. Keep this task exclusively on the video/rendering block.
+**Next code task:** implement a first-party, ordered GLES scene-element adapter for desktop background/wallpaper and native desktop/shell visuals, preserving the existing immutable `RenderScene` contracts and per-output geometry. Then integrate Wayland surface elements in the same ordered scene, move per-output GBM/KMS ownership to legacy compositor backend, and only after the full lifecycle is wired replace the active OpenGL ES dispatcher. Keep this task exclusively on the video/rendering block.
 
 No build, formatting, tests, CI, ISO build or hardware validation was run for this continuation.
 
 
 ## Documentation alignment and next rendering task — 2026-11-30
 
-The README, roadmaps, ISO build strategy, technical reference boundaries, platform architecture, maintenance/audit ledger and desktop rendering pipeline have been aligned to the sole Smithay GLES2/EGL renderer; no Pixman fallback is planned. Historical OpenGL ES implementation notes are retained as inventory and must not be interpreted as the target architecture.
+The README, roadmaps, ISO build strategy, technical reference boundaries, platform architecture, maintenance/audit ledger and desktop rendering pipeline have been aligned to the sole legacy compositor backend GLES2/EGL renderer; no Pixman fallback is planned. Historical OpenGL ES implementation notes are retained as inventory and must not be interpreted as the target architecture.
 
-Smithay 0.7 publicly provides `TextureBuffer` / `TextureRenderElement` for static accelerated textures and `MemoryRenderBuffer` for software-originated content; `GlesRenderer` implements memory import. Use these Smithay abstractions for wallpaper and native assets. Do not create a parallel AureaOS shader/texture/presentation stack. The wallpaper selection snapshot currently owns the compressed `WallpaperAsset`; decoded `WallpaperPixels` are owned by `WallpaperDecodeService` when ready, and the frame snapshot does not yet carry the decoded pixels. The next implementation must connect the decode result to a bounded per-renderer GLES texture cache without decoding or file I/O on the render thread, preserve Fill/Fit/Stretch/Center geometry and output scale/transform/clipping, and invalidate stale revisions safely. Then adapt desktop icons, panels and context menu to Smithay render elements, and only then replace the active OpenGL ES dispatcher and migrate DRM/KMS lifecycle.
+legacy compositor backend publicly provides `TextureBuffer` / `TextureRenderElement` for static accelerated textures and `MemoryRenderBuffer` for software-originated content; `GlesRenderer` implements memory import. Use these legacy compositor backend abstractions for wallpaper and native assets. Do not create a parallel AureaOS shader/texture/presentation stack. The wallpaper selection snapshot currently owns the compressed `WallpaperAsset`; decoded `WallpaperPixels` are owned by `WallpaperDecodeService` when ready, and the frame snapshot does not yet carry the decoded pixels. The next implementation must connect the decode result to a bounded per-renderer GLES texture cache without decoding or file I/O on the render thread, preserve Fill/Fit/Stretch/Center geometry and output scale/transform/clipping, and invalidate stale revisions safely. Then adapt desktop icons, panels and context menu to legacy compositor backend render elements, and only then replace the active OpenGL ES dispatcher and migrate DRM/KMS lifecycle.
 
-Do not claim wallpaper or shell visuals are GLES-rendered until their render elements are actually consumed by `SmithayDrmOutput` and verified. No build/tests/CI/hardware validation were run for the documentation alignment.
+Do not claim wallpaper or shell visuals are GLES-rendered until their render elements are actually consumed by `legacy compositor backendDrmOutput` and verified. No build/tests/CI/hardware validation were run for the documentation alignment.
 
 
 ## Native desktop startup correction — 2026-11-30
@@ -245,7 +245,7 @@ Committed on `main`:
 - Added the runtime to `AureaCompositor`; each immutable render snapshot now carries the ready decoded pixel buffer through `DesktopSnapshot` → `WallpaperSnapshot`. The compressed asset remains available as before.
 - The runtime does not know about EGL/GLES/OpenGL ES/Pixman/DRM. This is the CPU-side ownership boundary required before creating one GPU texture per GLES renderer.
 
-**Not yet complete:** the Smithay GLES output adapter does not consume these pixels yet; there is no GLES texture cache or wallpaper render element. The render loop also still needs an explicit worker-completion redraw signal so a decode finishing after the current frame is guaranteed to be displayed without waiting for unrelated input. Do not claim wallpaper presentation is active. Next implement the GLES texture import/cache and ordered wallpaper element, then wire completion-driven redraw scheduling.
+**Not yet complete:** the legacy compositor backend GLES output adapter does not consume these pixels yet; there is no GLES texture cache or wallpaper render element. The render loop also still needs an explicit worker-completion redraw signal so a decode finishing after the current frame is guaranteed to be displayed without waiting for unrelated input. Do not claim wallpaper presentation is active. Next implement the GLES texture import/cache and ordered wallpaper element, then wire completion-driven redraw scheduling.
 
 No build, formatting, tests, CI, ISO build or hardware validation was run for these commits.
 
@@ -255,25 +255,25 @@ No build, formatting, tests, CI, ISO build or hardware validation was run for th
 Committed on `main`:
 
 - Added `components/aurea-compositor/src/gles/wallpaper.rs`, registered under the feature-gated GLES module.
-- The adapter imports the decoder's RGBA8 bytes through Smithay `TextureBuffer::from_memory` using `Fourcc::Abgr8888`. Smithay 0.7 maps this format to GL RGBA/UNSIGNED_BYTE; do not swap channels.
+- The adapter imports the decoder's RGBA8 bytes through legacy compositor backend `TextureBuffer::from_memory` using `Fourcc::Abgr8888`. legacy compositor backend maps this format to GL RGBA/UNSIGNED_BYTE; do not swap channels.
 - Added a renderer-local `GlesWallpaperTextureCache` keyed by SHA-256 of dimensions and pixel bytes. Each cache owns its own `TextureBuffer<GlesTexture>`; never share the texture across independent EGL contexts.
-- Added construction of a Smithay `TextureRenderElement` using the existing `WallpaperLayout` and `WallpaperDrawGeometry`, preserving Fill/Fit/Stretch/Center crop and output scale.
+- Added construction of a legacy compositor backend `TextureRenderElement` using the existing `WallpaperLayout` and `WallpaperDrawGeometry`, preserving Fill/Fit/Stretch/Center crop and output scale.
 
-**Still not connected to the live output:** `SmithayDrmOutput::render_wayland_surfaces` still submits only Wayland surface elements and clears to the desktop color. The new cache must be owned by the active Smithay output/renderer lifecycle, and its wallpaper element must be combined with Wayland elements in the correct bottom-to-top order. The live dispatcher remains OpenGL ES. Also check output transform and physical/logical sizing when wiring the element. No build, rustfmt, tests, CI, ISO or hardware validation was run.
+**Still not connected to the live output:** `legacy compositor backendDrmOutput::render_wayland_surfaces` still submits only Wayland surface elements and clears to the desktop color. The new cache must be owned by the active legacy compositor backend output/renderer lifecycle, and its wallpaper element must be combined with Wayland elements in the correct bottom-to-top order. The live dispatcher remains OpenGL ES. Also check output transform and physical/logical sizing when wiring the element. No build, rustfmt, tests, CI, ISO or hardware validation was run.
 
-Smithay 0.7 references checked for this adapter: `TextureBuffer::from_memory`, `TextureRenderElement::from_texture_buffer`, GLES memory import and `Fourcc::Abgr8888` mapping to GL RGBA. See https://docs.rs/smithay/0.7.0/smithay/backend/renderer/element/texture/index.html and https://docs.rs/smithay/0.7.0/src/smithay/backend/renderer/gles/format.rs.html.
-### Smithay GLES wallpaper enters the output scene — 2026-11-30
+legacy compositor backend references checked for this adapter: `TextureBuffer::from_memory`, `TextureRenderElement::from_texture_buffer`, GLES memory import and `Fourcc::Abgr8888` mapping to GL RGBA. See  and 
+### legacy compositor backend GLES wallpaper enters the output scene — 2026-11-30
 
 Committed on `main` (46ab907):
 
-- `SmithayDrmOutput` now owns a renderer-local `GlesWallpaperTextureCache`.
-- Each frame imports/reuses decoded `WallpaperSnapshot` pixels and creates a Smithay `TextureRenderElement` sized from the active DRM mode.
+- `legacy compositor backendDrmOutput` now owns a renderer-local `GlesWallpaperTextureCache`.
+- Each frame imports/reuses decoded `WallpaperSnapshot` pixels and creates a legacy compositor backend `TextureRenderElement` sized from the active DRM mode.
 - The wallpaper element is inserted before mapped Wayland surface-tree elements, preserving the required bottom-to-top order. The current initial fit policy is Fill.
 - The clear color remains the desktop fallback when no wallpaper pixels are ready.
 
-**Historical note:** this early wallpaper adapter milestone was superseded by the current source path. `server/rendering.rs` now dispatches through `SmithayDrmOutput`; wallpaper is imported and submitted as a GLES render element. Compilation, CI, ISO boot and physical presentation remain unverified.
+**Historical note:** this early wallpaper adapter milestone was superseded by the current source path. `server/rendering.rs` now dispatches through `legacy compositor backendDrmOutput`; wallpaper is imported and submitted as a GLES render element. Compilation, CI, ISO boot and physical presentation remain unverified.
 
-**Historical next-step note superseded:** native cursor and context-menu elements, Smithay output lifecycle and live dispatcher are now connected in source. Remaining work is grouped verification and the real Lenovo ISO boot; keep the immediate acceptance target to wallpaper plus moving pointer.
+**Historical next-step note superseded:** native cursor and context-menu elements, legacy compositor backend output lifecycle and live dispatcher are now connected in source. Remaining work is grouped verification and the real Lenovo ISO boot; keep the immediate acceptance target to wallpaper plus moving pointer.
 
 
 ## Scope correction — video block only — 2026-11-30
@@ -281,10 +281,10 @@ Committed on `main` (46ab907):
 The user explicitly confirmed that mouse, touchpad and cursor/input work already exists. Do not redo or expand input work. Do not work on context-menu artwork or other desktop features while the video block remains open.
 
 The immediate work is exclusively the video pipeline:
-1. Transfer each native DRM surface into Smithay `DrmCompositor` ownership without retaining competing custom KMS/framebuffer owners.
-2. Store and drive one `SmithayDrmOutput` per physical output using the matching DRM/GBM/GLES renderer.
-3. Route the matching DRM VBlank event to `SmithayDrmOutput::frame_submitted` and handle reset, mode changes, hotplug, session pause/resume and safe teardown.
-4. Replace `server/rendering.rs` OpenGL ES dispatch with GLES scene rendering, including the existing wallpaper element and correct Smithay front-to-back element order.
+1. Transfer each native DRM surface into legacy compositor backend `DrmCompositor` ownership without retaining competing custom KMS/framebuffer owners.
+2. Store and drive one `legacy compositor backendDrmOutput` per physical output using the matching DRM/GBM/GLES renderer.
+3. Route the matching DRM VBlank event to `legacy compositor backendDrmOutput::frame_submitted` and handle reset, mode changes, hotplug, session pause/resume and safe teardown.
+4. Replace `server/rendering.rs` OpenGL ES dispatch with GLES scene rendering, including the existing wallpaper element and correct legacy compositor backend front-to-back element order.
 5. Add completion-driven redraw for asynchronous wallpaper decode, then build/check/test the full GLES path and validate on physical hardware.
 
 Do not claim the video block complete until the GLES presenter is active, the wallpaper is visible in the actual output frame, KMS lifecycle is connected, and build/test/hardware evidence is available. Cursor, mouse, touchpad, context menu, panels and other features are explicitly out of scope until the video block is completed and verified.
@@ -294,16 +294,16 @@ A focused source audit of the active main branch confirms the next migration bou
 
 - DrmSurfaceManager::initialize in drm/surfaces/initialize.rs creates each DrmSurface and inserts it into ManagedDrmSurface.
 - ManagedDrmSurface currently owns that surface together with DrmPresentationBackend, OpenGL ESDrmFramePool, GbmCpuFramebufferPool and CpuPresentationBackend. Its mode staging/rollback, VBlank completion, frame retirement and clear() teardown all directly depend on those legacy owners.
-- SmithayDrmOutput::new requires ownership of the same non-cloneable DrmSurface, plus the matching logical Smithay Output, DRM node, GBM device, cursor size and GLES backend. It creates the DrmCompositor which must become the sole per-output swapchain/KMS presentation owner.
-- server/output_lifecycle.rs currently initializes the surface manager before publishing/associating logical outputs. The migration must establish a deterministic output-ID → Smithay Output association before constructing each native presenter; it must not create a second surface for the same connector/CRTC.
-- server/rendering.rs still routes pending frames through OpenGL ES direct scanout or OpenGL ES CPU-readback/GBM upload. It has no access to the GLES backend or a Smithay output presenter.
-- The current event loop receives DRM device notifications, but the legacy surface manager consumes VBlank and retires old frame pools. The GLES path must route each matching CRTC VBlank to SmithayDrmOutput::frame_submitted(); without this, Smithay's swapchain buffers are not returned for reuse.
+- legacy compositor backendDrmOutput::new requires ownership of the same non-cloneable DrmSurface, plus the matching logical legacy compositor backend Output, DRM node, GBM device, cursor size and GLES backend. It creates the DrmCompositor which must become the sole per-output swapchain/KMS presentation owner.
+- server/output_lifecycle.rs currently initializes the surface manager before publishing/associating logical outputs. The migration must establish a deterministic output-ID → legacy compositor backend Output association before constructing each native presenter; it must not create a second surface for the same connector/CRTC.
+- server/rendering.rs still routes pending frames through OpenGL ES direct scanout or OpenGL ES CPU-readback/GBM upload. It has no access to the GLES backend or a legacy compositor backend output presenter.
+- The current event loop receives DRM device notifications, but the legacy surface manager consumes VBlank and retires old frame pools. The GLES path must route each matching CRTC VBlank to legacy compositor backendDrmOutput::frame_submitted(); without this, legacy compositor backend's swapchain buffers are not returned for reuse.
 - Session pause/shutdown currently clears surfaces first and then drops GBM and OpenGL ES resources. Udev removal follows the same dependency ordering. The new presenter must be explicitly cleared/dropped before its GBM device and GLES renderer are released, while preserving failed teardown ownership.
-- Mode changes must call the Smithay compositor's use_mode and keep the logical output registry transaction consistent. Do not retain the old DrmSurface::use_mode rollback as a second KMS owner.
+- Mode changes must call the legacy compositor backend compositor's use_mode and keep the logical output registry transaction consistent. Do not retain the old DrmSurface::use_mode rollback as a second KMS owner.
 
 **Safe implementation sequence (video block only):**
 
-1. Add a dedicated per-device Smithay presenter manager keyed by OutputId, with explicit CRTC ownership and a single owner of each DrmSurface. Construct it only after logical output association and GLES/GBM initialization are available.
+1. Add a dedicated per-device legacy compositor backend presenter manager keyed by OutputId, with explicit CRTC ownership and a single owner of each DrmSurface. Construct it only after logical output association and GLES/GBM initialization are available.
 2. Migrate mode staging/rollback and output teardown to the presenter manager; preserve partial initialization and failed-clear retention.
 3. Route DRM VBlank events to the matching presenter's frame_submitted(), and handle empty frames, render-fence synchronization and pending-frame backpressure.
 4. Switch the pending-frame dispatcher to the GLES presenter and render the existing immutable scene snapshot (Wayland surfaces + wallpaper). Ensure wallpaper decode completion requests another frame.
@@ -319,19 +319,19 @@ This audit is source inspection only. No code build, rustfmt, tests, CI, ISO bui
 
 A follow-up source audit confirms the migration boundary is still not connected to the live event loop:
 
-- `server/output_lifecycle.rs` initializes and retains `DrmSurfaceManager`, then validates enabled logical outputs against surfaces still owned by that manager. It does not construct `SmithayDrmOutput`.
-- `DrmSurfaceManager::take_all_for_smithay()` and `take_for_smithay()` implement an idle-surface transfer, but no production call site invokes either method.
-- `WaylandState` stores per-device `GlesBackend` instances and a per-output `SmithayOutputRegistry`; the active renderer is Smithay GLES/EGL.
-- `server/rendering.rs` dispatches pending output frames through `SmithayDrmOutput`; Smithay owns swapchain allocation, KMS queueing and frame completion.
-- `server/udev_events/device.rs` routes VBlank to Smithay first and uses the legacy surface-manager path only when the CRTC has not been handed to a Smithay presenter.
+- `server/output_lifecycle.rs` initializes and retains `DrmSurfaceManager`, then validates enabled logical outputs against surfaces still owned by that manager. It does not construct `legacy compositor backendDrmOutput`.
+- `DrmSurfaceManager::take_all_for_legacy compositor backend()` and `take_for_legacy compositor backend()` implement an idle-surface transfer, but no production call site invokes either method.
+- `WaylandState` stores per-device `GlesBackend` instances and a per-output `legacy compositor backendOutputRegistry`; the active renderer is legacy compositor backend GLES/EGL.
+- `server/rendering.rs` dispatches pending output frames through `legacy compositor backendDrmOutput`; legacy compositor backend owns swapchain allocation, KMS queueing and frame completion.
+- `server/udev_events/device.rs` routes VBlank to legacy compositor backend first and uses the legacy surface-manager path only when the CRTC has not been handed to a legacy compositor backend presenter.
 - `ManagedDrmSurface` and its initialization, rollback, VBlank and teardown methods still retain the legacy OpenGL ES/CPU presentation owners. Those must be removed only after the remaining fallback/recovery and cleanup paths are migrated.
-- `ManagedDrmSurface` still owns the non-Smithay presentation backend, OpenGL ES frame pool, CPU/GBM pool and CPU presenter. Its mode transaction and teardown logic also depends on those owners.
+- `ManagedDrmSurface` still owns the non-legacy compositor backend presentation backend, OpenGL ES frame pool, CPU/GBM pool and CPU presenter. Its mode transaction and teardown logic also depends on those owners.
 
-**Implementation constraint:** do not call `take_all_for_smithay()` as an isolated change. The transfer removes surfaces from the legacy manager; until a presenter registry, matching logical-output association, VBlank routing, modeset/rollback and failure-safe teardown all exist, doing so would orphan active outputs. Implement the new presenter registry and lifecycle as one coordinated migration, then switch the renderer dispatcher. Keep the old owner intact until the new path is fully wired.
+**Implementation constraint:** do not call `take_all_for_legacy compositor backend()` as an isolated change. The transfer removes surfaces from the legacy manager; until a presenter registry, matching logical-output association, VBlank routing, modeset/rollback and failure-safe teardown all exist, doing so would orphan active outputs. Implement the new presenter registry and lifecycle as one coordinated migration, then switch the renderer dispatcher. Keep the old owner intact until the new path is fully wired.
 
 This audit is source inspection only. No source code, build, formatting, tests, CI, ISO or hardware validation was performed for this audit.
 
-## Smithay VBlank and surface-transfer follow-up — 2026-11-30
+## legacy compositor backend VBlank and surface-transfer follow-up — 2026-11-30
 
 The next source pass located the exact legacy event path and confirmed why a
 surface-only handoff is not yet safe:
@@ -340,12 +340,12 @@ surface-only handoff is not yet safe:
   through `DrmSurfaceManager::on_cpu_vblank`, then
   `DrmSurfaceManager::on_vblank`, and retires the released CPU/OpenGL ES
   framebuffer. There is currently no lookup or dispatch to a
-  `SmithayDrmOutput` by CRTC.
+  `legacy compositor backendDrmOutput` by CRTC.
 - Both initial startup (`server/builder.rs`) and hotplug
   (`server/udev_events/device.rs::register_device_notifier`) use this same
-  Calloop DRM notifier handler. The Smithay presenter must be integrated in
+  Calloop DRM notifier handler. The legacy compositor backend presenter must be integrated in
   this shared path, not only the initial-startup path.
-- `DrmSurfaceManager::take_all_for_smithay` preflights all outputs before
+- `DrmSurfaceManager::take_all_for_legacy compositor backend` preflights all outputs before
   transfer, but then removes their entries and CRTC ownership. The caller
   must retain the returned `DrmSurfaceTransfer` objects while constructing
   per-output presenters; an error during presenter construction needs a
@@ -354,7 +354,7 @@ surface-only handoff is not yet safe:
   pool and CPU/GBM presentation objects for each output. These owners and
   their VBlank retirement code must be retired as part of the same migration.
 - Session pause currently disables legacy surfaces, then clears GBM and
-  OpenGL ES. A Smithay registry must instead reset/disable its presenters while
+  OpenGL ES. A legacy compositor backend registry must instead reset/disable its presenters while
   DRM access is valid, retain/release EGL and GBM in the correct order, and
   reconstruct or restore presenters after activation.
 - Hot-unplug currently releases legacy surface references before removing GLES,
@@ -362,7 +362,7 @@ surface-only handoff is not yet safe:
   those owners are removed.
 
 Implementation order:
-1. Add a per-output Smithay presenter registry with explicit DRM-node, logical
+1. Add a per-output legacy compositor backend presenter registry with explicit DRM-node, logical
    output ID and CRTC association.
 2. Make construction transactional: retain transfers until every presenter
    and logical output association succeeds; restore or safely clear KMS on
@@ -380,9 +380,9 @@ validation are complete.
 
 ## GLES scene-composition correction — 2026-11-30
 
-A direct inspection of `drm/smithay_output.rs` refines the wallpaper status:
+A direct inspection of `drm/legacy compositor backend_output.rs` refines the wallpaper status:
 
-- `SmithayDrmOutput::render_wayland_surfaces` already reads the immutable `RenderScene`, prepares the decoded desktop wallpaper through `GlesWallpaperTextureCache`, creates a `TextureRenderElement`, and submits it together with the Wayland surface elements to Smithay's `DrmCompositor::render_frame`.
+- `legacy compositor backendDrmOutput::render_wayland_surfaces` already reads the immutable `RenderScene`, prepares the decoded desktop wallpaper through `GlesWallpaperTextureCache`, creates a `TextureRenderElement`, and submits it together with the Wayland surface elements to legacy compositor backend's `DrmCompositor::render_frame`.
 - Therefore, the GLES output adapter's scene composition is not limited to a flat background color: the wallpaper element is implemented at the adapter boundary.
 - This does **not** mean wallpaper is visible on a real display yet. The adapter still has no production constructor/caller, no per-output registry, and no VBlank event routing. The live dispatcher remains the legacy OpenGL ES path.
 - The comment above `render_wayland_surfaces` should be read as describing the adapter's scene snapshot and future native scene additions; wallpaper preparation itself is already present. Do not duplicate or rewrite the wallpaper cache when wiring the presenter into the live path.
@@ -390,22 +390,22 @@ A direct inspection of `drm/smithay_output.rs` refines the wallpaper status:
 
 The next implementation unit remains the transactional per-output presenter registry and shared CRTC/VBlank lifecycle. Keep the existing wallpaper adapter and connect it to that lifecycle; do not report wallpaper-on-screen until a real KMS frame is observed.
 
-## Logical Smithay Output association — 2026-11-30
+## Logical legacy compositor backend Output association — 2026-11-30
 
 The exact logical-output lookup has now been located; the earlier audit's wording that association still needed to be discovered is superseded by this finding:
 
-- `AureaCompositor::wayland_output(output_id)` in `compositor/output_publication.rs` returns a retained clone of the exact Smithay `Output` published for that physical `OutputId`. Its documentation explicitly requires DRM presenters to use this same object so Wayland surface membership, mode and identity remain aligned.
-- Startup/hotplug currently calls `initialize_drm_surfaces` before `refresh_device_outputs` in `server/udev_events/device.rs::open_and_integrate`. Thus the native KMS surface exists first; the logical Smithay `Output` becomes available only after successful output reconciliation/publication.
-- `DrmSurfaceManager::initialize` and `refresh_device_outputs` independently rediscover connectors, but both derive IDs from the same DRM connector identity. A future presenter-construction phase must validate that every transferred surface ID has a published Smithay Output and that the output is enabled before consuming the surface.
+- `AureaCompositor::wayland_output(output_id)` in `compositor/output_publication.rs` returns a retained clone of the exact legacy compositor backend `Output` published for that physical `OutputId`. Its documentation explicitly requires DRM presenters to use this same object so Wayland surface membership, mode and identity remain aligned.
+- Startup/hotplug currently calls `initialize_drm_surfaces` before `refresh_device_outputs` in `server/udev_events/device.rs::open_and_integrate`. Thus the native KMS surface exists first; the logical legacy compositor backend `Output` becomes available only after successful output reconciliation/publication.
+- `DrmSurfaceManager::initialize` and `refresh_device_outputs` independently rediscover connectors, but both derive IDs from the same DRM connector identity. A future presenter-construction phase must validate that every transferred surface ID has a published legacy compositor backend Output and that the output is enabled before consuming the surface.
 - This gives a concrete integration point: after successful `refresh_device_outputs`, perform a transactional per-device presenter construction using `wayland_output(id)`, the device's GBM allocation device, and its GLES renderer. Do not attempt construction inside `initialize_outputs` before Wayland output publication.
 - Hotplug reconciliation can add, update or remove IDs without replacing the whole DRM device. Presenter reconciliation must therefore compare the manager's owned IDs against the new logical output set, preserve presenters for retained IDs where safe, and remove presenters for disconnected/disabled outputs only after KMS teardown succeeds.
 
-No presenter was constructed or transferred in this inspection. The legacy manager remains the sole live KMS owner and the active rendering dispatcher remains OpenGL ES. The missing safety primitive is still failure-safe transfer/recovery for the non-cloneable `DrmSurface`: the current bulk transfer removes ownership from `DrmSurfaceManager`, while `SmithayDrmOutput::new` can fail. Implement an explicit recovery/disable transaction before wiring this into startup or hotplug.
+No presenter was constructed or transferred in this inspection. The legacy manager remains the sole live KMS owner and the active rendering dispatcher remains OpenGL ES. The missing safety primitive is still failure-safe transfer/recovery for the non-cloneable `DrmSurface`: the current bulk transfer removes ownership from `DrmSurfaceManager`, while `legacy compositor backendDrmOutput::new` can fail. Implement an explicit recovery/disable transaction before wiring this into startup or hotplug.
 
 
-## Smithay constructor ownership contract — 2026-11-30
+## legacy compositor backend constructor ownership contract — 2026-11-30
 
-The Smithay 0.7.0 source for `DrmCompositor::new` resolves an important
+The legacy compositor backend source for `DrmCompositor::new` resolves an important
 handoff detail:
 
 - Its signature consumes `DrmSurface` and returns `FrameResult<Self, A, F>`.
@@ -417,7 +417,7 @@ handoff detail:
   returned error.
 - Therefore the existing `DrmSurfaceRecovery` metadata is not enough to
   restore ownership by putting the same Rust value back. Recovery must recreate
-  a fresh Smithay `DrmSurface` from the owning `DrmDevice` using the retained
+  a fresh legacy compositor backend `DrmSurface` from the owning `DrmDevice` using the retained
   CRTC, connector and mode, then rebuild the legacy owner (or, preferably,
   complete a safe KMS disable and keep the device resources retained if that
   recreation fails).
@@ -426,28 +426,28 @@ handoff detail:
   transfer transaction must explicitly model the consumed-surface failure
   branch and preserve the GBM/GLES/DRM dependencies until recovery or disable
   has been confirmed.
-- The Smithay 0.7 API also confirms that `frame_submitted()` must only be
+- The legacy compositor backend API also confirms that `frame_submitted()` must only be
   called after the VBlank corresponding to a successful `queue_frame()`; it
   advances the internal swapchain and can submit a queued successor. CRTC
   matching and the pending-frame guard are therefore correctness requirements,
   not optional optimizations.
 
-This is an API-contract finding based on Smithay 0.7.0 source documentation,
+This is an API-contract finding based on legacy compositor backend source documentation,
 not a runtime test. It supersedes the earlier assumption that the original
 surface could be retained from a `DrmCompositor::new` error value.
 
 ## 2026-11-30 — Atomic batch transfer hardening
 
-- Updated `DrmSurfaceManager::take_all_for_smithay()` so every output is preflighted before ownership changes.
+- Updated `DrmSurfaceManager::take_all_for_legacy compositor backend()` so every output is preflighted before ownership changes.
 - After successful preflight, the manager now drains the complete surface map with one `mem::take`, clears the matching CRTC-owner map, and constructs transfer records without further fallible lookups.
-- This closes the partial-batch-removal window caused by calling the individually fallible `take_for_smithay()` repeatedly after the initial preflight.
-- The change does not yet construct `SmithayDrmOutput` instances, recover a consumed surface after `DrmCompositor::new` fails, or route VBlank events to Smithay. Those remain mandatory before switching the live dispatcher away from the legacy owner.
+- This closes the partial-batch-removal window caused by calling the individually fallible `take_for_legacy compositor backend()` repeatedly after the initial preflight.
+- The change does not yet construct `legacy compositor backendDrmOutput` instances, recover a consumed surface after `DrmCompositor::new` fails, or route VBlank events to legacy compositor backend. Those remain mandatory before switching the live dispatcher away from the legacy owner.
 - Commit: `a8e6a9f12195a5cd0c24cc3841cf93f0263a1ad1`.
 - Validation: GitHub returned no status checks or workflow runs for this commit at inspection time. No local Cargo build/test was available in this session; do not treat the change as verified.
 
-## 2026-11-30 — Failed Smithay constructor recovery primitive
+## 2026-11-30 — Failed legacy compositor backend constructor recovery primitive
 
-- Added `DrmSurfaceManager::restore_after_failed_smithay_handoff()`.
+- Added `DrmSurfaceManager::restore_after_failed_legacy compositor backend_handoff()`.
 - It checks output/CRTC ownership conflicts, asks the still-active owning `DrmDevice` to recreate the consumed KMS surface from the retained CRTC/connector/mode, then rebuilds empty legacy presentation bookkeeping and restores manager ownership.
 - This addresses the constructor ownership contract: `DrmCompositor::new` consumes `DrmSurface` and does not return it on failure.
 - The primitive is not yet called by production presenter construction because the production per-output presenter registry and transactional constructor loop are not wired yet.
@@ -455,51 +455,51 @@ surface could be retained from a `DrmCompositor::new` error value.
 - Commit: `86fc35736ab17f76545e893b39e31e1ef429a1a9`.
 - Validation: not compiled or hardware-tested in this session; check GitHub Actions before considering it verified.
 
-## 2026-11-30 — Per-output Smithay presenter registry and VBlank routing
+## 2026-11-30 — Per-output legacy compositor backend presenter registry and VBlank routing
 
-- Added `drm/output_registry.rs` with exclusive `OutputId -> SmithayDrmOutput` ownership.
+- Added `drm/output_registry.rs` with exclusive `OutputId -> legacy compositor backendDrmOutput` ownership.
 - Registration rejects duplicate output IDs and duplicate CRTC ownership.
 - VBlank completion is routed by the event's CRTC and advances only the matching presenter; unrelated VBlank events do not advance a swapchain.
 - Added the registry to `WaylandState` and initialized it in the server builder.
-- The DRM notifier now checks the Smithay registry before falling through to legacy CPU/OpenGL ES frame retirement. This preserves the legacy path for outputs not yet handed off.
-- This is the runtime ownership/routing foundation only. No production presenter construction or insertion exists yet; the registry is therefore empty until the transactional startup/hotplug handoff is implemented. Session pause, hot-unplug, modeset and shutdown still require coordinated Smithay teardown before legacy owners can be removed.
+- The DRM notifier now checks the legacy compositor backend registry before falling through to legacy CPU/OpenGL ES frame retirement. This preserves the legacy path for outputs not yet handed off.
+- This is the runtime ownership/routing foundation only. No production presenter construction or insertion exists yet; the registry is therefore empty until the transactional startup/hotplug handoff is implemented. Session pause, hot-unplug, modeset and shutdown still require coordinated legacy compositor backend teardown before legacy owners can be removed.
 - Commits: `41fa25ea05557dba90577a9399389814273a26b2`, `d562c5f71f27e80d4088c4eb7238eb32cdd17d17`, `a2fc211737225253f5f22478eeb00ea400310738`, `1349dacda3c5ebe24369cb774d285472223db3f2`.
 - Validation: GitHub Actions/status checks have not yet been confirmed for these commits; no local build or hardware test was run in this session.
 
-## 2026-11-30 — Smithay GLES presenter construction and frame dispatch
+## 2026-11-30 — legacy compositor backend GLES presenter construction and frame dispatch
 
-- Added `server/smithay_output_lifecycle.rs`: after logical Wayland output publication, each DRM output transfers its idle `DrmSurface` to a Smithay `DrmCompositor` using the matching published Wayland `Output`, same-node GBM device, and initialized GLES2/EGL backend.
-- Construction is per-output. If `DrmCompositor::new` fails after consuming the non-cloneable surface, the caller recreates the original CRTC/connector/mode surface through `restore_after_failed_smithay_handoff`.
+- Added `server/legacy compositor backend_output_lifecycle.rs`: after logical Wayland output publication, each DRM output transfers its idle `DrmSurface` to a legacy compositor backend `DrmCompositor` using the matching published Wayland `Output`, same-node GBM device, and initialized GLES2/EGL backend.
+- Construction is per-output. If `DrmCompositor::new` fails after consuming the non-cloneable surface, the caller recreates the original CRTC/connector/mode surface through `restore_after_failed_legacy compositor backend_handoff`.
 - Startup and hotplug now invoke presenter construction after their logical outputs are published.
-- `server/rendering.rs` now dispatches pending frames for registered Smithay outputs through AureaOS `RenderTarget` and `RenderScene`, using the retained GLES renderer. Smithay owns rendering-to-swapchain, framebuffer export, KMS queueing and VBlank completion.
+- `server/rendering.rs` now dispatches pending frames for registered legacy compositor backend outputs through AureaOS `RenderTarget` and `RenderScene`, using the retained GLES renderer. legacy compositor backend owns rendering-to-swapchain, framebuffer export, KMS queueing and VBlank completion.
 - VBlank events are routed to the matching presenter by CRTC. Presenter registry entries are removed on output/device removal, reset on connector reinitialization, and cleared on session pause. Session activation rebuilds KMS outputs and the hotplug publication path reconstructs their presenters.
-- The legacy OpenGL ES renderer remains in the file for outputs that have not completed the Smithay handoff. This is an intermediate migration state, not the final GLES-only architecture.
-- Remaining work before claiming the video block complete: validate Smithay surface teardown semantics under VT pause/hot-unplug; migrate output mode changes to Smithay's `use_mode` transaction with retained native timings; ensure wallpaper fit mode and full desktop-owned render elements are preserved; remove legacy OpenGL ES/CPU scanout code and dependencies; run CI and hardware tests.
+- The legacy OpenGL ES renderer remains in the file for outputs that have not completed the legacy compositor backend handoff. This is an intermediate migration state, not the final GLES-only architecture.
+- Remaining work before claiming the video block complete: validate legacy compositor backend surface teardown semantics under VT pause/hot-unplug; migrate output mode changes to legacy compositor backend's `use_mode` transaction with retained native timings; ensure wallpaper fit mode and full desktop-owned render elements are preserved; remove legacy OpenGL ES/CPU scanout code and dependencies; run CI and hardware tests.
 - Commits in this phase: `76d961f58b4de4a8f0c887257666285ac1dd30c3`, `618a9c3897cca8eb94c7e221938865b4bda1e3c7`, `20e2adcbde01526b5de831fd062d435daec98c3c`, `43e03d16923f4adcf3bef852f1410ff4f5026f5d`, `23d8e458f62830124825519cf97dbc29d3999c1c`, `091e37d6e66865f78aa4b46aaedb2b18ec68cc27`, `585c17a0a9780aa238bc26db61364f0385cae68c`, `5861468b6581519a3c87114b7ef76d69cb865847`, `e85d29e24fe5953558acb7f9d8ab966972d07d7c`.
 - Validation: no GitHub Actions workflow run or commit status was returned for the latest commit at inspection time. No local compilation or physical DRM hardware test was available in this session. Do not mark this phase green yet.
 
 
-## Live Smithay presenter integration — verified source state, 2026-11-30
+## Live legacy compositor backend presenter integration — verified source state, 2026-11-30
 
 This section supersedes earlier statements in this handoff that the presenter
 registry or production presenter construction had not yet been wired.
 
 A fresh inspection of `main` confirms:
 
-- `server/smithay_output_lifecycle.rs::initialize_device_outputs` is a
+- `server/legacy compositor backend_output_lifecycle.rs::initialize_device_outputs` is a
   production call path. It resolves the exact published Wayland `Output`,
   obtains the same-node GLES backend, transfers the existing non-cloneable
-  `DrmSurface`, constructs `SmithayDrmOutput`, and registers it in
-  `SmithayOutputRegistry`.
+  `DrmSurface`, constructs `legacy compositor backendDrmOutput`, and registers it in
+  `legacy compositor backendOutputRegistry`.
 - Startup in `server/builder.rs` invokes this lifecycle after Wayland output
   publication. Hotplug/output refresh also invokes it through the shared
   device/output lifecycle.
-- `server/rendering.rs` dispatches frames to registered Smithay presenters.
+- `server/rendering.rs` dispatches frames to registered legacy compositor backend presenters.
   The presenter owns its swapchain, GBM framebuffer allocation/export, plane
   selection, KMS queueing and frame completion.
 - `server/udev_events/device.rs::handle_drm_event` routes VBlank to the
-  Smithay registry first. The separate `owns_crtc` guard prevents an idle
-  Smithay-owned CRTC from falling through to legacy CPU/OpenGL ES retirement.
+  legacy compositor backend registry first. The separate `owns_crtc` guard prevents an idle
+  legacy compositor backend-owned CRTC from falling through to legacy CPU/OpenGL ES retirement.
 - Failed presenter construction recreates the consumed KMS surface through
   the still-active `DrmDevice` and restores legacy bookkeeping.
 
@@ -524,16 +524,16 @@ The migration is nevertheless incomplete:
 
 ### Next implementation sequence
 
-1. Trace and migrate output mode changes to Smithay presenter's native timing
+1. Trace and migrate output mode changes to legacy compositor backend presenter's native timing
    and modeset transaction. Keep logical output state and native KMS state
    consistent, including rollback and multi-output changes.
-2. Make session pause and shutdown disable Smithay presenters while DRM
+2. Make session pause and shutdown disable legacy compositor backend presenters while DRM
    access is valid, and retain their resources if disabling fails.
 3. Make resume and connector refresh reconstruct/reconcile presenters without
    reinitializing OpenGL ES as a prerequisite for GLES.
 4. Make hot-unplug drain presenter ownership before releasing GLES, GBM and
    DRM resources; preserve safe failure behavior.
-5. Once every output lifecycle is Smithay-owned, remove legacy CPU/OpenGL ES
+5. Once every output lifecycle is legacy compositor backend-owned, remove legacy CPU/OpenGL ES
    presentation pools and dispatch, then remove OpenGL ES state, initialization,
    dependencies, features, shaders, CI checks and stale documentation.
 6. Keep grouped validation in GitHub Actions. Physical DRM/KMS output and
@@ -552,31 +552,31 @@ run validates the current transitional codebase; it does not prove OpenGL ES
 removal or physical display operation.
 
 
-## Current Smithay GLES presenter ownership — 2026-11-30
+## Current legacy compositor backend GLES presenter ownership — 2026-11-30
 
 The runtime event path has since been migrated beyond the earlier surface-only
 handoff assessment. The current `server/udev_events/device.rs::handle_drm_event`
-first dispatches VBlank to `SmithayOutputRegistry::on_vblank`. If that registry
+first dispatches VBlank to `legacy compositor backendOutputRegistry::on_vblank`. If that registry
 owns the CRTC, the event is consumed there (including the case where no frame
 completion is reported). The legacy `DrmSurfaceManager` VBlank path is reached
-only for a CRTC not owned by a Smithay presenter.
+only for a CRTC not owned by a legacy compositor backend presenter.
 
 The legacy manager is nevertheless still compiled and reachable. It retains
 `OpenGL ESDrmFramePool`, the legacy GPU presentation coordinator, and a separate
 CPU/GBM presentation path. It is also used to preserve KMS surface ownership
 when presenter construction fails, during staged mode rollback, and during
 device teardown. Its presence is not evidence that OpenGL ES is an active renderer:
-the active presenter is Smithay GLES/EGL. However, the remaining legacy pool
+the active presenter is legacy compositor backend GLES/EGL. However, the remaining legacy pool
 and coordinator still contain OpenGL ES-specific types and ownership semantics,
 so they cannot simply be renamed or deleted without replacing their KMS
 disable, pending-pageflip, rollback, and failure-retention behavior.
 
 Next migration work must remove the legacy fallback as a coordinated unit:
-- Make Smithay presenter creation and rollback the sole runtime output
+- Make legacy compositor backend presenter creation and rollback the sole runtime output
   presentation lifecycle, with explicit recovery for a consumed
   `DrmSurface` when construction fails.
 - Keep DRM surface recovery metadata separate from renderer-owned frame pools.
-- Replace legacy staged-mode and VBlank fallback with the Smithay presenter's
+- Replace legacy staged-mode and VBlank fallback with the legacy compositor backend presenter's
   actual modeset/pageflip lifecycle before removing the old manager methods.
 - Preserve the existing rule that failed KMS disable retains the presenter,
   GBM, GLES and DRM owners; never drop scanout buffers merely to simplify
@@ -608,21 +608,21 @@ Verified current implementation:
 This closes the earlier claim that the linux-dmabuf global is still backed by
 OpenGL ES devices. It does not by itself prove every advertised modifier can be
 imported and rendered on every driver. The next verification must trace
-`GlesBackend::dmabuf_formats()` to EGL import capabilities and Smithay's actual
+`GlesBackend::dmabuf_formats()` to EGL import capabilities and legacy compositor backend's actual
 GLES DMA-BUF import path, and confirm the feedback set excludes unsupported
-modifier combinations. Do not invent EGL APIs or duplicate Smithay's importer.
+modifier combinations. Do not invent EGL APIs or duplicate legacy compositor backend's importer.
 
 The old `OpenGL ESBackend::has_pending_render_resource_work` note is also stale:
-the current runtime uses GLES backends and Smithay presenters. Verify where
+the current runtime uses GLES backends and legacy compositor backend presenters. Verify where
 wallpaper decode and native cursor upload pending work is polled before
 removing any remaining OpenGL ES module; preserve asynchronous first-frame
 warmup behavior.
 
 
-## Smithay connector-refresh teardown hardening — 2026-11-30
+## legacy compositor backend connector-refresh teardown hardening — 2026-11-30
 
 A source audit of the live connector-refresh path found an ownership hazard:
-`initialize_drm_surfaces` removed a device's Smithay presenters directly
+`initialize_drm_surfaces` removed a device's legacy compositor backend presenters directly
 before rebuilding native KMS surfaces. Unlike confirmed physical hot-unplug,
 a connector/mode refresh occurs while the DRM device is still active; dropping
 a presenter without first disabling its KMS plane could release GBM buffers
@@ -632,7 +632,7 @@ failed disable.
 
 Changes committed to `main`:
 
-- Added `SmithayOutputRegistry::disable_device(device_id)`. It attempts to
+- Added `legacy compositor backendOutputRegistry::disable_device(device_id)`. It attempts to
   disable every presenter owned by that DRM device and reports aggregated
   failures while retaining all registry entries.
 - `initialize_drm_surfaces` now requires successful per-device presenter
@@ -645,13 +645,13 @@ Changes committed to `main`:
   `945bca67e66ae2baa9d02752ea3ebbb9b3202159`.
 
 Validation policy for this work pass: do not trigger GitHub Actions for each
-small source edit. Accumulate the related Smithay output-lifecycle changes,
+small source edit. Accumulate the related legacy compositor backend output-lifecycle changes,
 then run the workspace formatting/build/tests and inspect the complete CI
 matrix together. These two commits have not yet been compiled or tested.
 Physical connector refresh, VT switching and KMS buffer lifetime still require
 hardware validation.
 
-Next: continue the Smithay output lifecycle audit, especially the interaction
+Next: continue the legacy compositor backend output lifecycle audit, especially the interaction
 between session resume, output mode changes and the per-output presenter
 registry. Preserve presenter/GBM/GLES/DRM ownership whenever a KMS disable or
 rollback operation fails.
@@ -660,7 +660,7 @@ rollback operation fails.
 ## Per-device rollback and session-restore ownership hardening — 2026-11-30
 
 The first connector-refresh fix exposed two adjacent paths that could also
-withdraw outputs after a partial Smithay handoff:
+withdraw outputs after a partial legacy compositor backend handoff:
 
 - `open_and_integrate` may successfully register presenters for earlier
   outputs and then fail while constructing a later output. Its rollback now
@@ -670,7 +670,7 @@ withdraw outputs after a partial Smithay handoff:
 - Session activation and deferred connector-refresh failure previously called
   `remove_device_outputs` directly. They now use
   `withdraw_outputs_after_disable`, which removes logical outputs only after
-  all Smithay presenters on that device have successfully disabled. A failed
+  all legacy compositor backend presenters on that device have successfully disabled. A failed
   disable keeps the presenter registry and logs the retained ownership.
 
 Commits:
@@ -685,21 +685,21 @@ connector refresh and physical KMS teardown still require hardware validation.
 
 ## GLES/EGL renderer lifetime across VT pause and resume — 2026-11-30
 
-A further session-lifecycle trace found that the Smithay presenters were
+A further session-lifecycle trace found that the legacy compositor backend presenters were
 disabled and cleared on VT pause, but the per-device `GlesBackend` objects
 were not. Each backend retains a GBM device clone and EGL/GLES renderer state.
 The resume path also rebuilt GBM and OpenGL ES but did not explicitly recreate
-GLES before attempting to construct Smithay presenters. This could leave a
+GLES before attempting to construct legacy compositor backend presenters. This could leave a
 stale EGL context after VT activation or prevent presenter reconstruction.
 
 Changes committed to `main`:
 
-- After all Smithay presenters and legacy KMS surfaces are successfully
+- After all legacy compositor backend presenters and legacy KMS surfaces are successfully
   disabled, the pause path now drops `gles_backends` before clearing the
   shared GBM device manager. It then refreshes GLES DMA-BUF feedback.
 - Session activation now initializes a fresh GLES backend for each retained
   DRM node after GBM restoration and before recreating KMS surfaces and
-  Smithay presenters. GLES DMA-BUF feedback is refreshed after the renderer
+  legacy compositor backend presenters. GLES DMA-BUF feedback is refreshed after the renderer
   initialization pass.
 - Normal event-loop shutdown now drops GLES renderers after KMS teardown and
   before releasing GBM devices.
@@ -727,8 +727,8 @@ Committed on `main`:
 - `WallpaperSnapshot` captures the fit policy alongside the asset and decoded
   pixel reference. A render frame therefore observes one immutable selection,
   fit policy and pixel set.
-- `SmithayDrmOutput` now passes the snapshot's fit policy to the existing
-  Smithay texture element geometry rather than forcing Fill.
+- `legacy compositor backendDrmOutput` now passes the snapshot's fit policy to the existing
+  legacy compositor backend texture element geometry rather than forcing Fill.
 - Added unit coverage for the default policy and for policy changes being
   captured by snapshots without mutating already-created snapshots.
 - Commits: `0f2006807e853c5e1108a637aed4638818dff60c`,
@@ -774,7 +774,7 @@ could lose its pointer during the GLES migration.
 Committed on `main`:
 
 - Added `gles/native_cursor.rs`, which uploads the existing AureaOS high-
-  contrast RGBA arrow into a renderer-local Smithay `TextureBuffer`.
+  contrast RGBA arrow into a renderer-local legacy compositor backend `TextureBuffer`.
 - The GLES output presenter inserts a `Kind::Cursor` texture element at the
   top of the front-to-back render stack for named cursor states.
 - Cursor hotspot, native pointer position, user enlargement and per-output
@@ -790,7 +790,7 @@ Committed on `main`:
 not the complete Light/Dark Xcursor theme and animation implementation. Until
 the Xcursor decode/cache is moved to a renderer-independent CPU asset service
 and GLES-local texture cache, every named cursor currently uses the fallback
-arrow. Client-provided cursor surfaces continue through Smithay's Wayland
+arrow. Client-provided cursor surfaces continue through legacy compositor backend's Wayland
 surface render elements. Do not remove the legacy OpenGL ES cursor cache until
 the full theme path has been migrated.
 
@@ -805,7 +805,7 @@ the format parser is no longer owned by a graphics backend. This is the
 foundation for bringing the existing Light/Dark Xcursor themes, per-frame
 hotspots and animation metadata to GLES without duplicating file-format code.
 
-The native desktop context menu was also connected to the Smithay GLES output
+The native desktop context menu was also connected to the legacy compositor backend GLES output
 adapter:
 
 - Resolve the existing Light/Dark pre-rasterized context-menu asset through
@@ -859,7 +859,7 @@ Commits:
 - `9ff7fc5664382fe30015f7db2b505dda70517471` — rendering pipeline documentation
 
 No build, rustfmt, test or GitHub Actions run was triggered. The outline and
-menu are integrated into the Smithay GLES render-element list at source level;
+menu are integrated into the legacy compositor backend GLES render-element list at source level;
 their appearance, alpha blending, z-order and clipping still require grouped
 runtime validation. Selection interaction remains a semantic state update;
 double-click activation and file/application operations are not implemented.
@@ -870,7 +870,7 @@ double-click activation and file/application operations are not implemented.
 - `drm/frame_coordinator.rs` and `drm/presentation_backend.rs` now refer to the extracted identifiers.
 - External ownership terminology replaced OpenGL ES foreign-queue terminology in the extracted lifecycle and coordinator. This is a naming/namespace extraction only: the legacy lifecycle still needs a correctness review before it can be considered the GLES synchronization implementation.
 - Confirmed `render::dmabuf_layout` is publicly declared by `src/render.rs`; the renderer-neutral DMA-BUF layout import in `surface_tree.rs` therefore has a valid module path.
-- The active GLES path is `SmithayDrmOutput` with Smithay `DrmCompositor`, GBM allocator/exporter and EGL/GLES renderer. The separate `drm/scanout_renderer.rs` remains OpenGL ES-specific legacy code and has no discovered runtime construction call in the current search; verify all references before deleting it.
+- The active GLES path is `legacy compositor backendDrmOutput` with legacy compositor backend `DrmCompositor`, GBM allocator/exporter and EGL/GLES renderer. The separate `drm/scanout_renderer.rs` remains OpenGL ES-specific legacy code and has no discovered runtime construction call in the current search; verify all references before deleting it.
 - `ManagedDrmSurface` still owns `OpenGL ESDrmFramePool`, the legacy presentation backend and CPU pool. These owners and their mode/VBlank/teardown paths remain to be removed or migrated before deleting `src/OpenGL ES/`.
 - No compilation, tests, rustfmt or CI were run during this extraction block. Do not treat the migration as complete or green.
 
@@ -880,16 +880,16 @@ double-click activation and file/application operations are not implemented.
 The product owner's current decision supersedes older migration wording in historical progress notes: **OpenGL ES through EGL is the only hardware renderer. OpenGL ES is not to remain as a fallback, compatibility mode, or future option.** Preserve historical notes as a record of what existed, not as current implementation status.
 
 Verified on `main`:
-- `RenderScene::render_elements` uses Smithay's `render_elements_from_surface_tree`; the active Smithay renderer implements `ImportAll`, so normal Wayland surface-tree import is delegated to Smithay GLES.
+- `RenderScene::render_elements` uses legacy compositor backend's `render_elements_from_surface_tree`; the active legacy compositor backend renderer implements `ImportAll`, so normal Wayland surface-tree import is delegated to legacy compositor backend GLES.
 - `server/gles_lifecycle.rs` computes linux-dmabuf feedback by intersecting `GlesBackend::dmabuf_formats()` from all active EGL renderers before publishing it.
 - `components/aurea-compositor/src/render/dmabuf_layout.rs` is renderer-neutral metadata and is no longer a OpenGL ES-owned type.
 - DMA-BUF layout tests now live at `tests/unit/dmabuf_layout.rs` and are registered under the DRM feature.
 - OpenGL ES-only unit-test registrations have been removed from `tests/unit.rs`.
 
 Important boundary:
-- The renderer-neutral DMA-BUF snapshot/retention code in `render/surface_tree.rs` is not proof of a completed explicit GLES import/synchronization pipeline. The regular Smithay surface-tree render path is the current supported import path. Do not invent a parallel EGL importer unless a concrete Smithay 0.7 limitation is demonstrated.
-- The legacy frame coordinator still models foreign queue ownership and must not be reused as-is for GLES. Determine the real EGL native-fence / DMA-BUF sync-file / KMS completion contract from Smithay 0.7 APIs before replacing it.
-- No Pixman renderer feature or fallback is part of the current Cargo feature set or Roma 1.0 product contract. The per-device `GlesBackend` initializes the sole supported Smithay GLES2/EGL renderer.
+- The renderer-neutral DMA-BUF snapshot/retention code in `render/surface_tree.rs` is not proof of a completed explicit GLES import/synchronization pipeline. The regular legacy compositor backend surface-tree render path is the current supported import path. Do not invent a parallel EGL importer unless a concrete legacy compositor backend limitation is demonstrated.
+- The legacy frame coordinator still models foreign queue ownership and must not be reused as-is for GLES. Determine the real EGL native-fence / DMA-BUF sync-file / KMS completion contract from legacy compositor backend APIs before replacing it.
+- No Pixman renderer feature or fallback is part of the current Cargo feature set or Roma 1.0 product contract. The per-device `GlesBackend` initializes the sole supported legacy compositor backend GLES2/EGL renderer.
 - No build, test, formatting, CI, ISO build or hardware validation was run for this block.
 
 
@@ -897,13 +897,13 @@ Important boundary:
 
 The current `main` source has been rechecked. Treat these as the present facts, superseding older handoff statements that say the live dispatcher is OpenGL ES or that the GLES output adapter is inactive:
 
-- `components/aurea-compositor/Cargo.toml` enables Smithay `backend_egl` and `renderer_gl` through the GLES/DRM features. It does not enable `renderer_pixman`.
-- `server/rendering.rs` dispatches pending output frames through `SmithayDrmOutput` and the per-device Smithay GLES renderer.
-- `server/udev_events/device.rs` routes VBlank events exclusively to the Smithay presenter registry. The retired CPU/GBM fallback no longer receives VBlank events.
+- `components/aurea-compositor/Cargo.toml` enables legacy compositor backend `backend_egl` and `renderer_gl` through the GLES/DRM features. It does not enable `renderer_pixman`.
+- `server/rendering.rs` dispatches pending output frames through `legacy compositor backendDrmOutput` and the per-device legacy compositor backend GLES renderer.
+- `server/udev_events/device.rs` routes VBlank events exclusively to the legacy compositor backend presenter registry. The retired CPU/GBM fallback no longer receives VBlank events.
 - The GLES output adapter currently includes decoded wallpaper, mapped Wayland surfaces, context menu, selection outline and native cursor elements. Desktop icon artwork and display-color processing remain to be checked/completed.
 - `src/OpenGL ES/` still exists as a large, unregistered implementation tree. It is not the active output dispatcher, but must be removed in a controlled cleanup after checking all tests, docs and any generic helpers that were extracted from it. Do not restore or extend it.
 - `DrmOutputFrameCoordinator` and `GpuFrameResourceRegistry` are still referenced by `drm/presentation_backend.rs`, which is part of the legacy CPU/GBM presentation machinery. They cannot be deleted independently without first removing or redesigning that path.
-- `ManagedDrmSurface` still stages/restores KMS modes and owns CPU/GBM lifecycle resources before handoff. Preserve these responsibilities until Smithay ownership covers initialization failure, modeset rollback, refresh/hotplug, VT pause/resume, teardown and unplug.
+- `ManagedDrmSurface` still stages/restores KMS modes and owns CPU/GBM lifecycle resources before handoff. Preserve these responsibilities until legacy compositor backend ownership covers initialization failure, modeset rollback, refresh/hotplug, VT pause/resume, teardown and unplug.
 - `HARDWARE-REQUIREMENTS.md` specifies GLES2/EGL, GBM and DRM/KMS as the sole renderer path. No Pixman fallback is planned. Installer preflight does not certify physical graphics support.
 
 Recent documentation commits:
@@ -918,19 +918,19 @@ No build, formatting, test, CI, ISO or physical-display validation has been run 
 
 A fresh inspection of the current `main` source supersedes the older audit notes above wherever they describe the presenter registry, live dispatcher or wallpaper redraw as missing:
 
-- `server/smithay_output_lifecycle.rs::initialize_device_outputs` is called after logical output publication from both initial startup (`server/builder.rs`) and hotplug reconciliation (`server/udev_events/outputs.rs`). It transfers each existing `DrmSurface` from the legacy manager, constructs one `SmithayDrmOutput` with the exact published Wayland `Output` and same-node GLES backend, and registers it in `SmithayOutputRegistry`.
+- `server/legacy compositor backend_output_lifecycle.rs::initialize_device_outputs` is called after logical output publication from both initial startup (`server/builder.rs`) and hotplug reconciliation (`server/udev_events/outputs.rs`). It transfers each existing `DrmSurface` from the legacy manager, constructs one `legacy compositor backendDrmOutput` with the exact published Wayland `Output` and same-node GLES backend, and registers it in `legacy compositor backendOutputRegistry`.
 - Constructor failure is handled by recreating the consumed KMS surface from retained CRTC/connector/mode recovery metadata and restoring the legacy manager entry. Registration failure follows the same recovery route.
-- `server/rendering.rs` is the active GLES dispatcher. It selects pending registered presenters, prevents another frame while a KMS page flip is outstanding, and renders the immutable scene through `SmithayGlesOutputBackend`.
-- `SmithayOutputRegistry` enforces one presenter per output and one presenter per device-local CRTC. VBlank is matched by both DRM device identity and CRTC; `frame_submitted` advances the Smithay swapchain only when a frame is pending.
-- Session pause and normal shutdown disable every Smithay presenter before dropping its swapchain, GLES context and shared GBM device. Activation reconstructs GBM, GLES, KMS surfaces, published outputs and presenters. Device refresh disables and removes the previous presenter set before rebuilding it.
-- `SmithayDrmOutput` already submits the decoded wallpaper texture element together with Wayland surfaces and native shell elements. The immutable wallpaper snapshot carries its fit mode; the renderer consumes that mode. `poll_wallpaper_decode` requests output frames when asynchronous decode first becomes ready.
+- `server/rendering.rs` is the active GLES dispatcher. It selects pending registered presenters, prevents another frame while a KMS page flip is outstanding, and renders the immutable scene through `legacy compositor backendGlesOutputBackend`.
+- `legacy compositor backendOutputRegistry` enforces one presenter per output and one presenter per device-local CRTC. VBlank is matched by both DRM device identity and CRTC; `frame_submitted` advances the legacy compositor backend swapchain only when a frame is pending.
+- Session pause and normal shutdown disable every legacy compositor backend presenter before dropping its swapchain, GLES context and shared GBM device. Activation reconstructs GBM, GLES, KMS surfaces, published outputs and presenters. Device refresh disables and removes the previous presenter set before rebuilding it.
+- `legacy compositor backendDrmOutput` already submits the decoded wallpaper texture element together with Wayland surfaces and native shell elements. The immutable wallpaper snapshot carries its fit mode; the renderer consumes that mode. `poll_wallpaper_decode` requests output frames when asynchronous decode first becomes ready.
 
-The video pipeline is therefore beyond the initial adapter stage: the GLES dispatcher and per-output Smithay lifecycle are wired in source. This is not yet proof of successful physical presentation.
+The video pipeline is therefore beyond the initial adapter stage: the GLES dispatcher and per-output legacy compositor backend lifecycle are wired in source. This is not yet proof of successful physical presentation.
 
 ### Remaining video-pipeline work
 
 1. Remove the now-unreferenced legacy `DrmPresentationBackend` / `DrmOutputFrameCoordinator` lifecycle from `DrmSurfaceManager`. Its KMS surface discovery, exclusive CRTC ownership, handoff recovery metadata and explicit `clear()` teardown remain required and must be preserved.
-2. Complete mode-change transaction coverage across the logical output manager and Smithay presenter, including rollback after render failure and confirmation only after the matching CRTC VBlank.
+2. Complete mode-change transaction coverage across the logical output manager and legacy compositor backend presenter, including rollback after render failure and confirmation only after the matching CRTC VBlank.
 3. Add focused tests for presenter registry identity, pending-frame/VBlank behavior, lifecycle rollback and wallpaper completion redraw where test seams permit.
 4. Remove obsolete legacy presentation modules and their dependencies only after the audit proves they have no required recovery or cleanup responsibility.
 5. Run one grouped GitHub Actions verification after the implementation block, then continue with ISO and physical display validation. A green CI run does not establish hardware presentation.
@@ -943,9 +943,9 @@ This status is based on current source inspection on `main`; no new build, test,
 - Commit `be2c435` removed the standalone CPU presentation backend and GBM framebuffer pool, and removed the CPU VBlank fallback from the live DRM event handler.
 - Commit `217842f` restored the required DRM node acquisition for KMS surface initialization and fixed the grouped Rust formatting/build issues.
 - GitHub Actions run `46504811015` completed successfully: dependency security audit, Rust formatting, Fedora workspace build/tests, and native media/desktop compatibility all passed.
-- A fresh call-site audit confirms the live VBlank path is owned by `SmithayOutputRegistry`; no legacy CPU VBlank fallback remains.
-- Remaining orphaned legacy state is still attached to `ManagedDrmSurface`: `DrmPresentationBackend`, its frame coordinator/resource registry, the legacy presentation lifecycle and the old staged-mode/rollback methods. Smithay's active `SmithayDrmOutput` independently owns frame-pending state and mode staging/rollback. Remove the duplicate lifecycle only after replacing the pre-handoff manager checks with explicit surface-transfer invariants.
-- The failed Smithay-constructor recovery primitive, retained connector/native-mode metadata, CRTC ownership map, and checked KMS `clear()`/device-removal cleanup are active safety responsibilities. They are not orphaned and must remain.
+- A fresh call-site audit confirms the live VBlank path is owned by `legacy compositor backendOutputRegistry`; no legacy CPU VBlank fallback remains.
+- Remaining orphaned legacy state is still attached to `ManagedDrmSurface`: `DrmPresentationBackend`, its frame coordinator/resource registry, the legacy presentation lifecycle and the old staged-mode/rollback methods. legacy compositor backend's active `legacy compositor backendDrmOutput` independently owns frame-pending state and mode staging/rollback. Remove the duplicate lifecycle only after replacing the pre-handoff manager checks with explicit surface-transfer invariants.
+- The failed legacy compositor backend-constructor recovery primitive, retained connector/native-mode metadata, CRTC ownership map, and checked KMS `clear()`/device-removal cleanup are active safety responsibilities. They are not orphaned and must remain.
 - The unregistered `src/OpenGL ES/` implementation tree remains a separate cleanup task. It is not compiled by the compositor's `lib.rs` and is not part of the active GLES renderer; inspect any generic helpers and historical documentation before deleting it.
 - This is a source and CI audit only. No physical display or ISO boot validation is implied.
 
@@ -956,13 +956,13 @@ This status is based on current source inspection on `main`; no new build, test,
 The next task from the legacy CPU/KMS audit has been implemented on `main`:
 
 - `ManagedDrmSurface` no longer owns `DrmPresentationBackend` or duplicate staged-mode/pending-frame state.
-- `DrmSurfaceManager` no longer exposes legacy mode staging, batch rollback, VBlank completion or presentation-backend accessors. The physical presentation and mode transaction owner is `SmithayDrmOutput` only.
+- `DrmSurfaceManager` no longer exposes legacy mode staging, batch rollback, VBlank completion or presentation-backend accessors. The physical presentation and mode transaction owner is `legacy compositor backendDrmOutput` only.
 - Surface initialization no longer creates a parallel presentation backend.
-- `take_for_smithay` now transfers the idle native `DrmSurface` together with connector, native timing and CRTC recovery metadata. No legacy presenter state needs to be drained because the manager never submits frames.
-- If Smithay's constructor consumes the surface and fails, `restore_after_failed_smithay_handoff` recreates it from the retained CRTC/connector/mode tuple. The recovery path remains intact.
+- `take_for_legacy compositor backend` now transfers the idle native `DrmSurface` together with connector, native timing and CRTC recovery metadata. No legacy presenter state needs to be drained because the manager never submits frames.
+- If legacy compositor backend's constructor consumes the surface and fails, `restore_after_failed_legacy compositor backend_handoff` recreates it from the retained CRTC/connector/mode tuple. The recovery path remains intact.
 - The manager still tracks CRTC ownership for surfaces not yet transferred, and retains checked `clear()` / confirmed physical-removal cleanup. These paths must not be deleted with the legacy presentation code.
 
-The manager is now a DRM surface discovery/ownership/recovery component, not a presentation component. Smithay GLES remains the sole active presentation owner. Logical output publication still needs a coordinated acknowledgement boundary around physical modeset completion.
+The manager is now a DRM surface discovery/ownership/recovery component, not a presentation component. legacy compositor backend GLES remains the sole active presentation owner. Logical output publication still needs a coordinated acknowledgement boundary around physical modeset completion.
 
 Commits:
 - `a0291b3` — remove legacy presentation lifecycle from surface manager
@@ -979,8 +979,8 @@ A second source/call-site audit removed the now-unreachable custom KMS frame lif
 
 - Unregistered and deleted `drm/presentation.rs`, `drm/presentation_backend.rs`, `drm/frame_coordinator.rs`, `drm/gpu_frame_resource.rs` and `drm/gpu_frame_resource_registry.rs`.
 - Removed the obsolete `drm_presentation` test registration and its test source; deleted the unregistered frame-coordinator test source too.
-- The active presentation owner is exclusively `SmithayDrmOutput` / `SmithayOutputRegistry`. The removed modules had no live runtime call sites; remaining code references were confined to their old adapter, tests and the unregistered OpenGL ES source tree.
-- Kept the native DRM surface discovery and pre-handoff CRTC ownership manager, the Smithay handoff/recovery metadata, checked KMS cleanup and confirmed-device-removal release.
+- The active presentation owner is exclusively `legacy compositor backendDrmOutput` / `legacy compositor backendOutputRegistry`. The removed modules had no live runtime call sites; remaining code references were confined to their old adapter, tests and the unregistered OpenGL ES source tree.
+- Kept the native DRM surface discovery and pre-handoff CRTC ownership manager, the legacy compositor backend handoff/recovery metadata, checked KMS cleanup and confirmed-device-removal release.
 
 Next audit: inventory and remove the unregistered `components/aurea-compositor/src/OpenGL ES/` tree and all stale references, while retaining any generic source that has a real active GLES consumer. Also close the logical-output publication versus physical KMS modeset acknowledgement gap. Run and inspect grouped CI after this implementation block. No physical display or ISO validation is implied.
 
@@ -990,7 +990,7 @@ Next audit: inventory and remove the unregistered `components/aurea-compositor/s
 
 - Deleted all 69 source files under `components/aurea-compositor/src/OpenGL ES/`, all 11 unregistered OpenGL ES unit-test files and all 9 old OpenGL ES GLSL shader files in one tree commit `85818590`. The current Git tree contains zero files in those paths.
 - The five orphaned custom DRM presentation/lifecycle modules and their associated tests were also removed in the preceding commits. `drm.rs` no longer registers the custom presentation state machine, backend, frame coordinator or external-ownership resource registry.
-- The remaining compositor rendering owner is Smithay GLES2/EGL through `SmithayDrmOutput` and `SmithayOutputRegistry`. `DrmSurfaceManager` is limited to pre-handoff native KMS surface ownership and safe recovery/cleanup.
+- The remaining compositor rendering owner is legacy compositor backend GLES2/EGL through `legacy compositor backendDrmOutput` and `legacy compositor backendOutputRegistry`. `DrmSurfaceManager` is limited to pre-handoff native KMS surface ownership and safe recovery/cleanup.
 - Renamed stale manager errors so a missing managed surface is no longer reported as an unsupported logical mode, and an already-retained surface is reported as an ownership conflict.
 - CI first identified one rustfmt-only line-wrap issue in the new error display; it was corrected in commit `00c787e`. Formatting is now green. The Fedora workspace build/tests, native media compatibility and dependency audit are still running in workflow `46509846338` at the time of this note.
 
@@ -1002,8 +1002,8 @@ Do not claim the block green until all four jobs complete successfully. The logi
 
 - Removed the unreachable CPU-to-GBM upload chain: `gbm_buffer_allocator.rs`, `gbm_buffer_writer.rs`, `gbm_framebuffer.rs` and `gbm_upload_layout.rs`.
 - Removed the single-purpose RGBA packing test and the `modeset_transaction.rs` compatibility re-export, which had no call sites.
-- Removed the corresponding declarations from `drm.rs`. Kept `drm/gbm.rs`: the shared GBM device manager remains required by Smithay's active `GbmAllocator` / `GbmFramebufferExporter` pipeline.
-- Updated the DRM module header to state the active ownership boundary: Smithay GLES `DrmCompositor` owns output presentation; no custom AureaOS CPU-upload/page-flip backend is registered.
+- Removed the corresponding declarations from `drm.rs`. Kept `drm/gbm.rs`: the shared GBM device manager remains required by legacy compositor backend's active `GbmAllocator` / `GbmFramebufferExporter` pipeline.
+- Updated the DRM module header to state the active ownership boundary: legacy compositor backend GLES `DrmCompositor` owns output presentation; no custom AureaOS CPU-upload/page-flip backend is registered.
 
 A fresh grouped CI run is required for this cleanup. The preceding run had already passed formatting, workspace/compositor checks, workspace/compositor tests and native media compatibility; its dependency-audit steps completed successfully, but the workflow had not reached a terminal state before the next push.
 
@@ -1021,7 +1021,7 @@ A fresh grouped CI run is required for this cleanup. The preceding run had alrea
 
 GitHub Actions run `46511207941` for commit `50347be9f6d452618f57a3f168a2068f954407fd` completed successfully. All four jobs passed: Rust formatting, locked dependency security audit, Fedora 45 workspace build/tests (including compositor DRM+GLES check and tests), and Fedora 45 native media/desktop compatibility.
 
-The verified source cleanup removes the unregistered OpenGL ES tree/shaders/tests, OpenGL ES presentation selector, custom KMS presentation backend/frame coordinator/resource registry, and unused CPU-to-GBM upload helpers. Active presentation remains Smithay GLES2/EGL through `SmithayDrmOutput` and Smithay `DrmCompositor`.
+The verified source cleanup removes the unregistered OpenGL ES tree/shaders/tests, OpenGL ES presentation selector, custom KMS presentation backend/frame coordinator/resource registry, and unused CPU-to-GBM upload helpers. Active presentation remains legacy compositor backend GLES2/EGL through `legacy compositor backendDrmOutput` and legacy compositor backend `DrmCompositor`.
 
 This green CI result is not physical-display validation. ISO build/boot, actual scanout on representative hardware, and the logical OutputManager versus physical KMS mode-change acknowledgement transaction remain open.
 
@@ -1030,8 +1030,8 @@ This green CI result is not physical-display validation. ISO build/boot, actual 
 
 - `DrmSurfaceManager` is now a passive pre-handoff ownership registry. Its old `clear()` method and KMS-side-effecting `Drop` implementation were removed.
 - Explicit disable/cleanup moved to `server/drm_surface_lifecycle.rs`. It attempts every untransferred surface, removes only successfully disabled entries and retains failed surfaces plus CRTC ownership for retry.
-- Smithay presenters are disabled only through `SmithayOutputRegistry` and Smithay's `DrmCompositor`. Session pause, connector refresh and integration rollback disable transferred presenters first, then clear any surfaces still awaiting handoff.
-- Failed `SmithayDrmOutput::new` construction still reconstructs the consumed native surface from the retained CRTC/connector/mode tuple through `DrmDevice::recreate_surface`. The helper is named `restore_unhanded_surface`; no legacy presenter is reintroduced.
+- legacy compositor backend presenters are disabled only through `legacy compositor backendOutputRegistry` and legacy compositor backend's `DrmCompositor`. Session pause, connector refresh and integration rollback disable transferred presenters first, then clear any surfaces still awaiting handoff.
+- Failed `legacy compositor backendDrmOutput::new` construction still reconstructs the consumed native surface from the retained CRTC/connector/mode tuple through `DrmDevice::recreate_surface`. The helper is named `restore_unhanded_surface`; no legacy presenter is reintroduced.
 - The first CI attempt exposed formatting-only differences, which were fixed in follow-up commits. Treat full validation as pending until the workflow for the current HEAD completes.
 
 
@@ -1093,7 +1093,7 @@ The current aurea-live-session wrapper waits up to 60 seconds for a DRM card, ru
 - `WallpaperPreferencesStore::load_workspaces` now loads four independent wallpaper selections and fit modes. The legacy `path=` / `mode=` file remains compatible and seeds all four workspaces identically. New workspace records use `workspace.N.path` and `workspace.N.mode`; `save_workspaces` writes them atomically with mode 0600. Startup passes each workspace's wallpaper through `DesktopCompositorFactory` and `WaylandCompositorFactory` to the matching compositor manager. A user-facing wallpaper selector and Settings controls are still pending.
 - Each workspace now owns an independent `DesktopItemsManager` and selected-item slot. Hit testing and frame snapshots use the active workspace; switching restores its selection and republishes it to the shell.
 - The system Trash remains present in each workspace and its visual state is broadcast to all four models, keeping it synchronized.
-- Every successful workspace switch starts a 2.5-second upper-left OSD. A large white seven-segment workspace number is rendered on a dark translucent plate through the existing Smithay GLES artwork cache, above panels and below the native cursor. The event loop schedules frames until the OSD expires.
+- Every successful workspace switch starts a 2.5-second upper-left OSD. A large white seven-segment workspace number is rendered on a dark translucent plate through the existing legacy compositor backend GLES artwork cache, above panels and below the native cursor. The event loop schedules frames until the OSD expires.
 - Workspace switching now translates the incoming scene over 200 ms with smoothstep easing: mapped toplevels and popups, active wallpaper, and desktop icon/selection artwork move horizontally together from the incoming edge. The native pointer and number OSD stay anchored; the existing low-alpha premultiplied neutral-blue sweep remains as a subtle interactive-accent cue below them. This is a single incoming-scene translation only: the outgoing workspace is not captured/rendered alongside it, so the exposed edge uses the desktop clear color rather than the previous desktop frame. Do not describe this as a full dual-scene cross-slide. Primary/secondary pointer presses are consumed during the 200 ms movement because hit testing remains in stable logical coordinates; the matching release is consumed too.
 - Workspace item collections, positions and selections remain runtime-only. Wallpaper persistence is implemented at the store/startup layer, but the Settings UI that lets users change and save each workspace independently is not yet implemented.
 - Grouped formatting/build/tests/CI and physical workspace-switch/OSD/transition validation remain pending. Do not claim hardware visibility or animation smoothness until observed A live compositor/server setter now updates one workspace wallpaper and requests output frames without changing the other workspaces..
@@ -1108,7 +1108,7 @@ The current release task is the Fedora 45 Live ISO boot and visible AureaOS desk
 - Shared presentation contract: `Aurea-APIs/aurea-desktop-api/src/desktop/dock/mod.rs` contains the Dock presentation geometry/style/controller used across Shell and compositor.
 - Launcher state: `Aurea-Shell/aurea-shell/src/desktop/launcher/mod.rs`; Shell publishes open/closed state through `DockPresentationController` in `Aurea-Shell/aurea-shell/src/runtime.rs`.
 - Frame scene: `components/aurea-compositor/src/render.rs` carries Launcher open state.
-- Artwork: `components/aurea-compositor/src/drm/smithay_output/artwork.rs` draws the Dock plate, Aurea mark, Launcher dimmer/panel and shadow; `smithay_output.rs` composes them in the Smithay GLES output path.
+- Artwork: `components/aurea-compositor/src/drm/legacy compositor backend_output/artwork.rs` draws the Dock plate, Aurea mark, Launcher dimmer/panel and shadow; `legacy compositor backend_output.rs` composes them in the legacy compositor backend GLES output path.
 - Dock geometry: one continuous horizontal bar spans the full output width. Its configured bottom inset lifts it from the display edge, so it floats above the desktop rather than sitting on the physical screen border. The Aurea mark is at the left side of this bar.
 - Launcher geometry: the panel is 50% of logical output width (capped at 1280 px) and 65% of logical output height (capped at 720 px). It starts at the left-side Aurea mark and extends only to the right. Its left edge remains fixed during the 220 ms opening/closing scale animation; it is never centered on the display and never expands from its center. The panel floats above and is visually anchored to the Dock's Aurea mark; the mark is composited above the panel.
 - Current shared material: neutral Light `#F3F3F3`, neutral Dark `#202020`, 78% base opacity and a subtle theme-aware edge. Dock and Launcher corner radius is 12 logical pixels. Shadow is offset, not expanded.
@@ -1143,4 +1143,4 @@ The latest geometry and project-memory commits are:
 - `8bbe97a` records the floating Dock and left-anchored Launcher visual contract in Human Interfaces.
 - `3b436da` records the same non-negotiable layout and code-faithful visual rules in `AUREAOS_HUMAN_AI_PARTNERSHIP.md`.
 
-No grouped rustfmt, Cargo build/tests or new CI run has been performed for this latest artwork series. No new ISO build, QEMU run or physical display validation is claimed. Next step: refine the Launcher panel's actual visual composition (search surface and application-content layout) before connecting Quaero results, focus/navigation and application activation. Keep all search and filesystem work outside the compositor; the compositor only renders supplied presentation snapshots. Preserve Fedora 45, Wayland, Smithay GLES2/EGL, modular file responsibilities and direct repository implementation.
+No grouped rustfmt, Cargo build/tests or new CI run has been performed for this latest artwork series. No new ISO build, QEMU run or physical display validation is claimed. Next step: refine the Launcher panel's actual visual composition (search surface and application-content layout) before connecting Quaero results, focus/navigation and application activation. Keep all search and filesystem work outside the compositor; the compositor only renders supplied presentation snapshots. Preserve Fedora 45, Wayland, legacy compositor backend GLES2/EGL, modular file responsibilities and direct repository implementation.
