@@ -55,7 +55,7 @@ A manifest declaration does not grant access. Runtime authorization must bind th
 
 Sensitive permissions must be granted through AureaOS-owned UI and remain inspectable and revocable in system settings.
 
-Clipboard is the system-wide Wayland selection managed by the AureaOS compositor's native `wl_data_device` implementation. Every application is a source or destination; no application owns a private system-wide Clipboard provider.
+The target system-wide Wayland selection is owned by the AureaOS compositor's native `wl_data_device` implementation. The compositor crate is currently a reconstruction boundary and does not yet provide the complete runtime. Every application will be a source or destination; no application owns a private system-wide Clipboard provider.
 
 For ordinary Copy/Paste, native Wayland and Flatpak Wayland applications use the standard `wl_data_device` protocol directly. The source publishes MIME types it can actually provide; the destination requests a compatible representation. The AureaOS compositor owns the current selection and routes the transfer. Applications do not link an AureaOS Clipboard library, connect to a private Clipboard socket, request a Clipboard portal, or use an AureaOS-specific permission broker for basic Copy/Paste.
 
