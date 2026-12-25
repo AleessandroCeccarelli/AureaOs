@@ -11,6 +11,7 @@ use std::{
     time::Instant,
 };
 
+use aurea_desktop_api::clipboard::ClipboardSelectionEvent;
 use aurea_input::TouchContactManager;
 use aurea_desktop_api::{
     desktop::{
@@ -77,6 +78,7 @@ mod seat_handlers;
 mod keyboard_settings;
 mod construction;
 mod session_services;
+pub(crate) use session_services::CompositorSessionServices;
 mod clipboard_flyout_input;
 mod clipboard_selection;
 mod clipboard_flyout_keys;
