@@ -69,7 +69,7 @@ impl AureaCompositor {
 
         for id in changes.added.iter().chain(&changes.updated) {
             if let Err(source) = self.refresh_wayland_output(display, *id) {
-                self.output_manager = previous.clone();
+                self.display.output_manager = previous.clone();
 
                 let mut rollback_error = None;
 
@@ -100,7 +100,7 @@ impl AureaCompositor {
 
         // Remove frame scheduling state only after reconciliation succeeds.
         for output_id in &changes.removed {
-            self.frame_scheduler.remove_output(*output_id);
+            self.display.frame_scheduler.remove_output(*output_id);
         }
 
         // A successful hot-plug, unplug, or mode change alters the visible
