@@ -102,7 +102,7 @@ mod output_reconciliation;
 mod pointer;
 mod pointer_axis;
 mod pointer_bounds;
-mod pointer_button;
+pub(crate) mod pointer_button;
 #[cfg(feature = "drm")]
 mod pointer_gestures;
 mod pointer_placement;
