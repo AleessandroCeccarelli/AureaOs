@@ -32,10 +32,13 @@
 //! the `org.unifiedpush.Distributor1` interface and to notifications.
 
 mod backoff;
+#[cfg(feature = "ntfy")]
 mod base64;
 mod manager;
 mod model;
+#[cfg(feature = "ntfy")]
 mod ntfy;
+#[cfg(feature = "ntfy")]
 mod ntfy_http;
 mod registration_file;
 mod registration_store;
@@ -48,7 +51,9 @@ mod transport;
 pub use backoff::Backoff;
 pub use manager::{PushError, PushManager, RegisterOutcome};
 pub use model::{AppId, ConnectorToken, Endpoint, PushMessage, Registration};
+#[cfg(feature = "ntfy")]
 pub use ntfy::{NtfyEvent, parse_event};
+#[cfg(feature = "ntfy")]
 pub use ntfy_http::NtfyHttpTransport;
 pub use registration_file::{parse_registrations, render_registrations};
 pub use registration_store::RegistrationStore;

@@ -160,7 +160,7 @@ inspection of their manifests shows the following direct dependency edges:
 | `aurea-notification-client` | `aurea-desktop-api`, `zbus` | Freedesktop notification client/transport binding. |
 | `aurea-notifications` | `aurea-desktop-api` | Notification domain implementation depends on the transitional contract container. |
 | `aurea-power-manager` | `aurea-desktop-api`, `zbus` | Power implementation and D-Bus adapter are currently in one package boundary; inspect whether separation is justified by lifecycle/security rather than split mechanically. |
-| `aurea-push` | `serde_json`, `ureq` | Push distribution core currently owns its serialization/network dependencies; distinguish domain policy from network provider implementation. |
+| `aurea-push` | `serde_json`, `ureq` (optional, feature `ntfy`, on by default) | Registrations, endpoints, manager and the `PushTransport` contract need neither dependency; the ntfy event parser and HTTP stream transport sit behind the `ntfy` feature, so the policy core builds without any network or JSON dependency. Moving the provider into its own crate remains open. |
 | `aurea-storage` | none | Backend-neutral storage contracts are dependency-light. |
 | `aurea-text-services` | `aurea-desktop-api` | Text service depends on the transitional contract container. |
 | `aurea-wayland-clipboard` | `aurea-desktop-api`, `wayland-client`, `libc` | Wayland protocol adapter; protocol/client details must remain outside the neutral Clipboard domain contract. |
