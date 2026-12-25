@@ -88,12 +88,7 @@ pub(super) fn initialize_gles_backend(state: &mut WaylandState, node: DrmNode) -
 
 /// Keeps GPU policy metadata synchronized with the live Smithay GLES backend.
 fn set_hardware_rendering_capability(state: &mut WaylandState, node: DrmNode, available: bool) {
-    let Some(path) = state
-        .udev_device_ids
-        .iter()
-        .find(|(known, _)| *known == node)
-        .map(|(_, path)| path.clone())
-    else {
+    let Some(path) = state.udev_inventory.path(node).map(std::path::Path::to_path_buf) else {
         return;
     };
 
@@ -122,9 +117,9 @@ pub(super) fn refresh_gles_dmabuf_feedback(state: &mut WaylandState) {
         .primary_device()
         .and_then(|primary| {
             state
-                .udev_device_ids
-                .iter()
-                .find(|(_, path)| path == primary.path())
+                .udev_inventory
+                .entries()
+                .find(|(_, path)| *path == primary.path())
                 .map(|(node, _)| node.dev_id())
         })
         .or_else(|| state.compositor.dmabuf_main_device());
