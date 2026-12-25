@@ -169,15 +169,34 @@ The exact order between logical seat aggregation and keymap state updates must b
 6. Replace legacy Shell-to-compositor keyboard/settings wiring with narrow Input service contracts under AURORA.
 7. Remove the legacy `InputEvent::KeyboardKey.key_code` only after all consumers have migrated. Do not keep two competing authoritative keyboard paths indefinitely.
 
-## 9. Implemented public API slice
+## 9. Keyboard hardware coverage
+
+The shared keyboard contract is intended to cover the full range of physical devices without vendor-specific assumptions:
+
+- Integrated laptop keyboards, including compact layouts and Fn-layer keys.
+- Basic wired USB keyboards and standard Bluetooth keyboards.
+- Compact, tenkeyless, full-size, ergonomic and split keyboards, plus standalone numeric keypads.
+- Function rows and F1–F24, navigation/editing keys, keypad keys, language/input-source keys and international layouts.
+- Standard HID Consumer Control actions such as media playback, volume, browser navigation, calculator, brightness and keyboard illumination when actually exposed by the device/provider.
+- Dedicated, programmable, macro and vendor-defined controls when their usage is reported and mapped; unknown usages remain identifiable as vendor-scoped values rather than being guessed.
+- Wireless keyboards with battery reporting, backlight, ambient/proximity sensors, multi-host switching and Fn-lock only when each feature is confirmed by a descriptor or authorized provider.
+
+The API now also exposes `KeyboardDeviceProfile`, `KeyboardFormFactor`, `KeyboardConnection` and `KeyboardFeature`. The profile separates physical shape, observed connection and verified optional features. A missing feature means unconfirmed, not automatically unsupported. Vendor/product IDs are identification hints only.
+
+For Logitech MX Keys-class devices, the baseline path is ordinary HID keyboard input plus standard Consumer Control usages. Media/function-row actions are mapped when the device exposes them. Fn-layer behavior and host switching may be handled internally by the keyboard and may not appear as separate host events. Logitech-specific controls must use an optional, permission-scoped vendor extension; the standard keyboard must remain fully usable without it. No model-specific capability is asserted until it is observed from the connected device.
+
+## 10. Implemented public API slice
 
 The shared API now defines `PhysicalKeyIdentity`, `KeyboardKeyMeaning`, `KeyboardMediaKey`, `KeyboardModifiers`, `KeyboardModifierState` and `KeyboardEvent`. These types are re-exported from `aurea_desktop_api::input::keyboard`. Physical identity is explicitly the HID Usage page/usage pair; construction rejects zero page or usage. Unknown identity and logical meaning remain optional rather than guessed. The modifier snapshot separates depressed, latched, locked and effective semantic states.
 
 This is a contract-only slice: the legacy `InputEvent::KeyboardKey { key_code }` and Linux normalizer are intentionally unchanged until the backend can map physical usages reliably and all event consumers are migrated. The current XKB adapter still provides effective modifier state and keysyms/text, but does not yet populate this neutral event. No second runtime event stream has been introduced.
 
-## 10. Acceptance criteria for a future implementation phase
+## 11. Acceptance criteria for a future implementation phase
 
 - No public AureaOS keyboard contract requires an evdev or XKB integer.
+- Laptop, USB, Bluetooth, receiver-based, compact, full-size, ergonomic and numeric-keypad devices use the same event pipeline.
+- Optional controls are exposed only when reported; vendor/model names never imply capabilities.
+- Standard Consumer Control keys work without a vendor extension.
 - Physical key identity remains unchanged when the selected layout changes.
 - The same physical key can produce different logical symbols/text under different layouts without changing its physical identity.
 - Modifier and lock snapshots are semantic and correct for supported layouts, including AltGr/LevelThree.
@@ -189,7 +208,7 @@ This is a contract-only slice: the legacy `InputEvent::KeyboardKey { key_code }`
 - Shell displays localized names but sends locale-independent identifiers.
 - Build, tests and hardware verification are a separate later phase and remain disabled until explicitly authorized.
 
-## 11. Explicitly unresolved decisions
+## 12. Explicitly unresolved decisions
 
 - Whether the HID Usage Tables namespace needs an explicit version field in the public value.
 - Whether a fallback physical-position namespace is required for keys without a HID usage mapping.
