@@ -164,7 +164,7 @@ validated together.
 3. Finish the native Aurea platform path:
    device ownership, notifier/event delivery, KMS surfaces and atomic
    presentation, GBM/EGL integration, render elements and protocol dispatch.
-   No Smithay type, dependency, wrapper, alias, compatibility adapter or
+   No third-party compositor-framework type, dependency, wrapper, alias, compatibility adapter or
    active documentation may remain.
 4. Integrate desktop services and sharing through their standard protocols.
 5. Complete Fides authorization, credential handling, package provenance and
