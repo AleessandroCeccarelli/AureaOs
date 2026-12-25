@@ -15,7 +15,11 @@ impl WindowingService {
     pub fn map_window(&mut self, id: WindowId) -> Result<(), WindowingServiceError> {
         let window = self.windows.get_mut(&id).ok_or(WindowingServiceError::UnknownWindow)?;
         window.mapped = true;
-        self.focus(id)
+        let belongs_to_active_workspace = window.workspace == self.workspaces.active();
+        if belongs_to_active_workspace {
+            self.focus(id)?;
+        }
+        Ok(())
     }
 
     /// Hides a window without destroying its identity or workspace placement.
