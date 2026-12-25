@@ -140,30 +140,6 @@ impl WindowingService {
         Ok(id)
     }
 
-    pub fn map_window(&mut self, id: WindowId) -> Result<(), WindowingServiceError> {
-        let window = self.windows.get_mut(&id).ok_or(WindowingServiceError::UnknownWindow)?;
-        window.mapped = true;
-        self.focus(id)
-    }
-
-    pub fn remove_window(&mut self, id: WindowId) -> Result<(), WindowingServiceError> {
-        self.windows.remove(&id).ok_or(WindowingServiceError::UnknownWindow)?;
-        self.stacking.retain(|candidate| *candidate != id);
-        if self.focused == Some(id) { self.focused = self.topmost_mapped_in_active_workspace(); }
-        Ok(())
-    }
-
-    pub fn focus(&mut self, id: WindowId) -> Result<(), WindowingServiceError> {
-        let window = self.windows.get(&id).ok_or(WindowingServiceError::UnknownWindow)?;
-        if !window.mapped || window.workspace != self.workspaces.active() {
-            return Err(WindowingServiceError::UnknownWindow);
-        }
-        self.focused = Some(id);
-        self.stacking.retain(|candidate| *candidate != id);
-        self.stacking.push(id);
-        Ok(())
-    }
-
     pub fn set_geometry(&mut self, id: WindowId, geometry: WindowGeometry) -> Result<(), WindowingServiceError> {
         if !geometry.is_valid() { return Err(WindowingServiceError::InvalidGeometry); }
         self.windows.get_mut(&id).ok_or(WindowingServiceError::UnknownWindow)?.geometry = geometry;
