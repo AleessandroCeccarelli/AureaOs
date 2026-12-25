@@ -41,14 +41,14 @@ framework may own AureaOS display services.
 6. **Aurea Compositor:** submit AureaOS render scenes and frame requests to the
    presentation service; it must not own KMS object lifecycle or duplicate
    display policy.
-7. Remove legacy compositor backend imports, dependencies, lockfile entries and obsolete
+7. Inventory and remove obsolete compositor API references, dependency wiring, generated
    implementation modules. Do not retain aliases, wrappers or compatibility
-   paths. Do not recreate legacy compositor backend's generic framework under AureaOS names.
+   metadata and documentation. Do not recreate a generic external compositor framework under AureaOS names.
 
 Current state: session and device identity/inventory foundations exist. `aurea-kms` now\ncontains backend-neutral transaction and per-output frame lifecycle state.\nThe Linux DRM resource scanner and session-descriptor adapter now use\ndirect drm-rs interfaces. Atomic commit, page-flip event delivery, buffer\nallocation and compositor integration are not yet implemented. In addition,
 `aurea-drm` now has backend-neutral resource observation contracts. The live
-compositor path still uses legacy compositor backend for discovery, DRM device/notifier handling,
-KMS surfaces/presentation and parts of GLES integration. legacy compositor backend removal is
+The former compositor implementation has been removed. The current compositor crate is empty;
+service inventory and native reconstruction are the next steps.
 therefore **not complete**. No build, test, CI or hardware qualification is
 claimed by this roadmap update.
 
