@@ -400,7 +400,7 @@ impl AureaCompositor {
             })
             .with_touchscreen_output_page(
                 self.touchscreen_output_page.min(
-                    self.output_manager
+                    self.display.output_manager
                         .registry()
                         .iter()
                         .filter(|output| output.is_enabled())
@@ -409,7 +409,7 @@ impl AureaCompositor {
                         .max(1)
                         - 1,
                 ),
-                self.output_manager
+                self.display.output_manager
                     .registry()
                     .iter()
                     .filter(|output| output.is_enabled())
@@ -464,13 +464,13 @@ impl AureaCompositor {
                     .filter(|device| self.touchscreen_calibration_progress(device.id).is_ok())
                     .filter_map(|device| {
                         let output = self.touchscreen_output(device.id)?;
-                        let bounds = self.output_manager.logical_bounds(output).ok()??;
+                        let bounds = self.display.output_manager.logical_bounds(output).ok()??;
                         let origin = bounds.origin();
                         Some((
                             device.id,
                             i32::try_from(origin.x).ok()?,
                             i32::try_from(origin.y).ok()?,
-                            self.output_manager.registry().get(output)?.transform(),
+                            self.display.output_manager.registry().get(output)?.transform(),
                         ))
                     })
                     .collect(),
@@ -715,7 +715,7 @@ impl AureaCompositor {
                         .pointer_position
                         .current()
                         .map(|position| position.coordinates())
-                        .zip(self.output_manager.logical_bounds(output_id).ok().flatten())
+                        .zip(self.display.output_manager.logical_bounds(output_id).ok().flatten())
                         .is_some_and(|((pointer_x, pointer_y), bounds)| {
                             let origin = bounds.origin();
                             let size = bounds.size();
