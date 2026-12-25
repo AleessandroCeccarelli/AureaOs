@@ -52,7 +52,7 @@ impl AureaCompositor {
         let panel = self
             .desktop_interactions
             .clipboard_history_panel_controller();
-        self.output_manager
+        self.display.output_manager
             .registry()
             .iter()
             .filter(|output| output.is_enabled())
