@@ -64,6 +64,12 @@ Input must not create another Seat or use a descriptor opened by Display or Devi
 
 The current adapter has a failure-sensitive close path: if it cannot mutably borrow AureaSession while handling libinput close, it logs the condition. The registration remains retained by AureaSession until later session cleanup, rather than proving immediate per-device closure. This is a lifecycle risk to resolve when the coordinator and teardown path are implemented; it must not be hidden by claiming the close succeeded.
 
+#### Input access-flag mismatch
+
+The current `LinuxInputSession::open_device()` contract receives the access flags requested by libinput, but `AureaSessionInputAccess::open_device()` names the argument `_flags` and does not use it. It calls `AureaSession::open_device(path)`, whose current interface also has no access-flags parameter.
+
+This is a confirmed contract mismatch. The source reviewed here does not establish whether the selected libseat backend already guarantees the access mode libinput expects, or how a requested mode should be enforced without bypassing session ownership. Do not silently assume equivalence. Before implementing the Input path, verify libseat 0.2.4/backend semantics and define how libinput's requested access mode is honored or rejected. No alternate direct-open path is authorized by this observation.
+
 ### 4.2 Display and DRM/KMS
 
 The future Display/DRM-KMS owner is responsible for DRM resources, modesetting, page-flip handling, rendering/device state and its own teardown. When it opens a session-managed DRM node, it must do so through the same AureaSession authority.
