@@ -62,7 +62,7 @@ impl AureaCompositor {
         output_id: OutputId,
         configuration: OutputConfiguration,
     ) -> Result<crate::output::manager::OutputManager, CompositorOutputConfigurationError> {
-        self.output_manager
+        self.display.output_manager
             .staged_configuration(output_id, configuration)
             .map_err(CompositorOutputConfigurationError::Manager)
     }
@@ -77,7 +77,7 @@ impl AureaCompositor {
         &self,
         configurations: &[(OutputId, OutputConfiguration)],
     ) -> Result<crate::output::manager::OutputManager, CompositorOutputConfigurationError> {
-        self.output_manager
+        self.display.output_manager
             .staged_configurations(configurations)
             .map_err(CompositorOutputConfigurationError::Manager)
     }
@@ -91,7 +91,7 @@ impl AureaCompositor {
         changed_outputs: &[OutputId],
         staged: crate::output::manager::OutputManager,
     ) -> Result<(), CompositorOutputConfigurationError> {
-        let previous = std::mem::replace(&mut self.output_manager, staged);
+        let previous = std::mem::replace(&mut self.display.output_manager, staged);
         let changes = OutputReconciliation {
             updated: changed_outputs.to_vec(),
             ..OutputReconciliation::default()
@@ -99,7 +99,7 @@ impl AureaCompositor {
 
         if let Err(error) = self.publish_output_reconciliation(display, previous.clone(), &changes)
         {
-            self.output_manager = previous;
+            self.display.output_manager = previous;
             return Err(CompositorOutputConfigurationError::Publication(error));
         }
 
@@ -116,7 +116,7 @@ impl AureaCompositor {
         output_id: OutputId,
         staged: crate::output::manager::OutputManager,
     ) -> Result<(), CompositorOutputConfigurationError> {
-        let previous = std::mem::replace(&mut self.output_manager, staged);
+        let previous = std::mem::replace(&mut self.display.output_manager, staged);
         let changes = OutputReconciliation {
             updated: vec![output_id],
             ..OutputReconciliation::default()
@@ -124,7 +124,7 @@ impl AureaCompositor {
 
         if let Err(error) = self.publish_output_reconciliation(display, previous.clone(), &changes)
         {
-            self.output_manager = previous;
+            self.display.output_manager = previous;
             return Err(CompositorOutputConfigurationError::Publication(error));
         }
 
