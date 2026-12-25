@@ -12,10 +12,12 @@ pub struct WindowSize {
 }
 
 impl WindowSize {
-    pub const MIN_WIDTH: u32 = 320;
-    pub const MIN_HEIGHT: u32 = 240;
-    pub const MAX_WIDTH: u32 = 3840;
-    pub const MAX_HEIGHT: u32 = 2160;
+    /// Geometry records accept every positive client size. Interactive resize
+    /// constraints belong to the window-placement policy, not this data type.
+    pub const MIN_WIDTH: u32 = 1;
+    pub const MIN_HEIGHT: u32 = 1;
+    pub const MAX_WIDTH: u32 = 16384;
+    pub const MAX_HEIGHT: u32 = 16384;
 
     pub fn validated(width: u32, height: u32) -> Option<Self> {
         (width >= Self::MIN_WIDTH
