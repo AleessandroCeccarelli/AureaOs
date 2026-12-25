@@ -26,12 +26,12 @@ These are design targets, not certification claims. A configuration is supported
 
 | Class | Platform capability | AureaOS behavior | Support statement |
 |---|---|---|---|
-| GLES accelerated | Maintained driver provides EGL, GLES 2.0+, required texture/import operations and a working DRM/KMS presentation route | Native Smithay GLES renderer; optional effects depend on measured capabilities | Primary target; certify per tested hardware/driver |
+| GLES accelerated | Maintained driver provides EGL, GLES 2.0+, required texture/import operations and a working DRM/KMS presentation route | Native legacy compositor backend GLES renderer; optional effects depend on measured capabilities | Primary target; certify per tested hardware/driver |
 | GLES constrained | GLES works but optional formats, modifiers, extensions or performance are limited | Use conservative formats and disable optional effects; avoid assuming direct scanout or explicit sync | Compatibility target; not certified by GPU family name |
 | Unsupported graphics | No usable GLES2/EGL path or no compatible DRM/KMS presentation route | Report the specific missing capability; do not silently switch to another graphics backend or X11 | Not supported |
 | Unsupported | No usable EGL/GLES path and no validated software renderer/presentation path, or resources are insufficient for a usable session | Report the specific missing capability; do not silently switch to another graphics backend or X11 | Not supported |
 
-Pixman availability in Smithay or the dependency graph does not make it an AureaOS renderer. It is not part of the Roma 1.0 graphics contract and must not be added as a fallback without a new explicit product decision.
+Pixman availability in legacy compositor backend or the dependency graph does not make it an AureaOS renderer. It is not part of the Roma 1.0 graphics contract and must not be added as a fallback without a new explicit product decision.
 
 ## Fifteen-year hardware objective
 
@@ -89,7 +89,7 @@ The live compositor must perform the authoritative runtime checks:
 2. Initialize GBM and the EGL display on the intended device.
 3. Create a GLES 2.0 context and verify the operations required by the baseline renderer.
 4. Query renderable formats and supported DMA-BUF import paths where used.
-5. Create the Smithay DRM presenter and validate actual KMS submission/completion.
+5. Create the legacy compositor backend DRM presenter and validate actual KMS submission/completion.
 6. Report optional synchronization, modifiers, direct-scanout and higher GLES capabilities separately.
 7. Reject unsupported graphics configurations clearly; do not select a second renderer.
 
