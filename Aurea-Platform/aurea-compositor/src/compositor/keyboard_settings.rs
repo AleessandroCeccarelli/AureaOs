@@ -18,7 +18,7 @@ impl AureaCompositor {
         &mut self,
         manager: Arc<dyn aurea_desktop_api::input::keyboard::KeyboardLayoutManager>,
     ) {
-        self.keyboard_layout_manager = Some(manager);
+        self.keyboard_settings.layout_manager = Some(manager);
     }
 
     /// Requests a user-selected layout through the AureaOS-owned service.
@@ -26,7 +26,7 @@ impl AureaCompositor {
         &self,
         layout: aurea_desktop_api::input::keyboard::KeyboardLayoutId,
     ) -> bool {
-        self.keyboard_layout_manager
+        self.keyboard_settings.layout_manager
             .as_ref()
             .is_some_and(|manager| manager.select_layout(layout).is_ok())
     }
@@ -37,13 +37,13 @@ impl AureaCompositor {
         snapshot: aurea_desktop_api::input::keyboard::KeyboardLayoutSettingsSnapshot,
     ) {
         let mut snapshot = snapshot;
-        snapshot.page = self.keyboard_layout_settings.page;
-        snapshot.search_query = self.keyboard_layout_settings.search_query.clone();
-        snapshot.physical_geometry = self.keyboard_layout_settings.physical_geometry;
-        snapshot.physical_keyboards = self.keyboard_layout_settings.physical_keyboards.clone();
+        snapshot.page = self.keyboard_settings.layout_settings.page;
+        snapshot.search_query = self.keyboard_settings.layout_settings.search_query.clone();
+        snapshot.physical_geometry = self.keyboard_settings.layout_settings.physical_geometry;
+        snapshot.physical_keyboards = self.keyboard_settings.layout_settings.physical_keyboards.clone();
         snapshot.selected_physical_keyboard =
-            self.keyboard_layout_settings.selected_physical_keyboard;
-        self.keyboard_layout_settings = snapshot;
+            self.keyboard_settings.layout_settings.selected_physical_keyboard;
+        self.keyboard_settings.layout_settings = snapshot;
         self.request_all_output_frames();
     }
 
@@ -58,7 +58,7 @@ impl AureaCompositor {
         if let Some(identity) = identity {
             self.keyboard.device_identities.insert(device, identity);
         }
-        let keyboards = &mut self.keyboard_layout_settings.physical_keyboards;
+        let keyboards = &mut self.keyboard_settings.layout_settings.physical_keyboards;
         keyboards.retain(|keyboard| keyboard.device != device);
         keyboards.push(aurea_desktop_api::input::keyboard::PhysicalKeyboardInfo {
             device,
@@ -70,7 +70,7 @@ impl AureaCompositor {
             .selected_physical_keyboard
             .is_none()
         {
-            self.keyboard_layout_settings.selected_physical_keyboard = Some(device);
+            self.keyboard_settings.layout_settings.selected_physical_keyboard = Some(device);
         }
         self.request_all_output_frames();
     }
@@ -86,7 +86,7 @@ impl AureaCompositor {
             .iter()
             .any(|keyboard| keyboard.device == device)
         {
-            self.keyboard_layout_settings.selected_physical_keyboard = Some(device);
+            self.keyboard_settings.layout_settings.selected_physical_keyboard = Some(device);
             self.request_all_output_frames();
         }
     }
@@ -108,7 +108,7 @@ impl AureaCompositor {
         {
             keyboard.geometry = Some(geometry);
         }
-        self.keyboard_layout_settings.physical_geometry = Some(geometry);
+        self.keyboard_settings.layout_settings.physical_geometry = Some(geometry);
         self.request_all_output_frames();
     }
 
@@ -152,12 +152,12 @@ impl AureaCompositor {
         &mut self,
         device: aurea_desktop_api::input::InputDeviceId,
     ) {
-        self.keyboard_layout_settings
+        self.keyboard_settings.layout_settings
             .physical_keyboards
             .retain(|keyboard| keyboard.device != device);
         self.keyboard.device_identities.remove(&device);
-        if self.keyboard_layout_settings.selected_physical_keyboard == Some(device) {
-            self.keyboard_layout_settings.selected_physical_keyboard = self
+        if self.keyboard_settings.layout_settings.selected_physical_keyboard == Some(device) {
+            self.keyboard_settings.layout_settings.selected_physical_keyboard = self
                 .keyboard_layout_settings
                 .physical_keyboards
                 .first()
@@ -170,7 +170,7 @@ impl AureaCompositor {
     pub(crate) fn keyboard_identification_device(
         &self,
     ) -> Option<aurea_desktop_api::input::InputDeviceId> {
-        self.keyboard_identification
+        self.keyboard_settings.identification
             .as_ref()
             .map(|presentation| presentation.prompt.device)
     }
@@ -182,8 +182,8 @@ impl AureaCompositor {
             aurea_desktop_api::input::keyboard::KeyboardIdentificationPresentation,
         >,
     ) {
-        if self.keyboard_identification != presentation {
-            self.keyboard_identification = presentation;
+        if self.keyboard_settings.identification != presentation {
+            self.keyboard_settings.identification = presentation;
             self.request_all_output_frames();
         }
     }
@@ -220,7 +220,7 @@ impl AureaCompositor {
     /// Dismisses the active keyboard-identification prompt without changing
     /// the current software layout or guessing the keyboard's locale.
     pub(crate) fn dismiss_keyboard_identification(&mut self) -> bool {
-        if self.keyboard_identification.take().is_some() {
+        if self.keyboard_settings.identification.take().is_some() {
             self.request_all_output_frames();
             true
         } else {
@@ -249,7 +249,7 @@ impl AureaCompositor {
     pub(crate) fn keyboard_layout_settings_snapshot(
         &self,
     ) -> &aurea_desktop_api::input::keyboard::KeyboardLayoutSettingsSnapshot {
-        &self.keyboard_layout_settings
+        &self.keyboard_settings.layout_settings
     }
 
 }
