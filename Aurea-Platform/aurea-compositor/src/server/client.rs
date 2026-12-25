@@ -92,18 +92,28 @@ impl CompositorHandler for AureaCompositor {
         // native AureaOS geometry and lifecycle state. Only the identity registry
         // crosses this boundary; the native service receives no protocol objects.
         if let Some(window_id) = self.window_protocols.id_for_surface(surface) {
-            if self.windowing.native.window(window_id).is_none()
-                && let Some(geometry) = self
-                    .windowing
-                    .window_manager()
-                    .native_geometry_for_surface(surface)
+            if let Some(geometry) = self
+                .windowing
+                .window_manager()
+                .native_geometry_for_surface(surface)
             {
-                if let Err(error) = self
+                let geometry_update = if self.windowing.native.window(window_id).is_none() {
+                    self.windowing
+                        .native
+                        .register_reserved_window(window_id, geometry)
+                } else if self
                     .windowing
                     .native
-                    .register_reserved_window(window_id, geometry)
+                    .window(window_id)
+                    .is_some_and(|window| window.geometry != geometry)
                 {
-                    tracing::warn!(?window_id, ?error, "Unable to register native AureaOS window");
+                    self.windowing.native.set_geometry(window_id, geometry)
+                } else {
+                    Ok(())
+                };
+
+                if let Err(error) = geometry_update {
+                    tracing::warn!(?window_id, ?error, "Unable to synchronize native AureaOS window geometry");
                 }
             }
 
