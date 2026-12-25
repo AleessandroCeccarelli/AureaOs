@@ -48,6 +48,12 @@ impl DrmSurfaceManager {
         // This is the remaining legacy boundary: topology selection above is
         // now independent, while surface allocation is still Smithay-backed.
         for assignment in assignments {
+            if assignment.atomic_properties.is_none() {
+                tracing::debug!(
+                    output_id = %assignment.output_id,
+                    "AureaOS: connector/CRTC atomic property set is incomplete; retaining legacy surface path"
+                );
+            }
             let surface = match device.create_kms_surface(
                 assignment.crtc,
                 assignment.mode,
