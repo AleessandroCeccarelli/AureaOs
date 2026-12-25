@@ -12,7 +12,7 @@ use smithay::backend::drm::DrmNode;
 
 use crate::{drm::device::DrmDevice, gpu::discover_gpu_selection_metadata};
 
-use super::super::state::WaylandState;
+use super::super::super::state::WaylandState;
 use super::notifier::{register_device_notifier, remove_device_notifier};
 use super::surfaces::initialize_drm_surfaces;
 use super::super::outputs::{refresh_device_outputs, remove_device_outputs};
@@ -125,14 +125,14 @@ pub(super) fn open_and_integrate(state: &mut WaylandState, node: DrmNode) -> io:
     // the libseat registration has been closed successfully.
     state.kms_output_routes.entry(device_identity).or_default();
 
-    if let Err(error) = super::super::gbm_lifecycle::register_gbm_device(state, node) {
+    if let Err(error) = super::super::super::gbm_lifecycle::register_gbm_device(state, node) {
         eprintln!("AureaOS: GBM unavailable for newly opened DRM device {node}: {error}");
     }
 
     #[cfg(feature = "gles")]
     {
-        super::super::gles_lifecycle::initialize_gles_backend(state, node);
-        super::super::gles_lifecycle::refresh_gles_dmabuf_feedback(state);
+        super::super::super::gles_lifecycle::initialize_gles_backend(state, node);
+        super::super::super::gles_lifecycle::refresh_gles_dmabuf_feedback(state);
     }
 
     let result = (|| {
@@ -167,7 +167,7 @@ pub(super) fn open_and_integrate(state: &mut WaylandState, node: DrmNode) -> io:
         // owned by this surface manager. Do not drop the manager or any of
         // its GBM/GLES/DRM dependencies on this rollback path.
         if let Some(surfaces) = state.drm_surfaces.get_mut(&node)
-            && let Err(clear_error) = super::super::drm_surface_lifecycle::clear_manager(surfaces)
+            && let Err(clear_error) = super::super::super::drm_surface_lifecycle::clear_manager(surfaces)
         {
             return Err(io::Error::other(format!(
                 "{error}; rollback could not disable KMS surfaces for {node}: {clear_error}; graphics dependencies remain retained"
@@ -177,13 +177,13 @@ pub(super) fn open_and_integrate(state: &mut WaylandState, node: DrmNode) -> io:
         state.drm_surfaces.remove(&node);
         remove_device_notifier(state, node);
         #[cfg(feature = "gles")]
-        super::super::gles_lifecycle::remove_gles_backend(state, node);
-        super::super::gbm_lifecycle::remove_gbm_device(state, node);
+        super::super::super::gles_lifecycle::remove_gles_backend(state, node);
+        super::super::super::gbm_lifecycle::remove_gbm_device(state, node);
         close_managed_drm_device(state, node).map_err(io::Error::other)?;
         // Refresh after all resources for the failed integration have been
         // removed, so the active renderer set cannot include this device.
         #[cfg(feature = "gles")]
-        super::super::gles_lifecycle::refresh_gles_dmabuf_feedback(state);
+        super::super::super::gles_lifecycle::refresh_gles_dmabuf_feedback(state);
 
         return Err(error);
     }
