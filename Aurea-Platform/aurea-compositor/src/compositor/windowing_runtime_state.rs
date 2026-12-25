@@ -3,11 +3,13 @@
 // AureaOS
 // Copyright (C) 2026 Alessandro Ceccarelli
 
-//! AureaOS-owned window and tiling policy state.
+//! Transitional compositor windowing state.
 //!
-//! This aggregate contains window/workspace policy and transient Snap/Tiling
-//! interactions. Wayland surfaces and protocol objects are deliberately not
-//! stored here.
+//! IMPORTANT: `window_manager` below is still the legacy compositor model and
+//! transitively owns Smithay `ToplevelSurface`/`WlSurface` resources. This
+//! aggregate is not the native AureaOS windowing service. New protocol-neutral
+//! policy belongs in `aurea-windowing`; the legacy field must be migrated and
+//! removed before this aggregate can be called independent.
 
 pub(super) struct WindowingRuntimeState {
     pub(super) window_manager: crate::window_manager::WindowManager,
