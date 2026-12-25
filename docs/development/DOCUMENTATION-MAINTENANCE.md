@@ -42,7 +42,7 @@ For each important feature, state the level reached. Avoid ambiguous phrases suc
 ## Current project facts to keep aligned
 
 - **Product:** AureaOS Roma 1.0, Fedora Linux 45, x86_64.
-- **Graphics:** Wayland-only; Smithay GLES2 through EGL with Fedora/Mesa, GBM and DRM/KMS. Do not reintroduce Vulkan, Pixman/software fallback, X11 or XWayland as current choices.
+- **Graphics:** Wayland-only; AureaOS-owned compositor and rendering services are being reconstructed around Fedora/Mesa, EGL/GLES, GBM and DRM/KMS. Do not reintroduce Vulkan, Pixman/software fallback, X11 or XWayland as current choices.
 - **System boundary:** Fedora provides kernel, firmware, drivers, Mesa and established system services. AureaOS owns its desktop experience, Shell, compositor policy, Human Interfaces, shared APIs and first-party applications.
 - **Desktop milestone:** the desktop was observed running on the Lenovo during the 7–8 December 2026 session without reported flicker. The Launcher opened from keyboard entry points and the Super key worked. Context-menu entries were visible but not operational; touchpad single-tap behavior, Launcher visual/interaction work, Dock completion and real-window tiling validation remain open. This observation does not certify every image revision, hardware configuration or release gate.
 - **Aurea Terminal:** development continues directly on `main` under the single-branch project policy. Backend (PTY/session, screen, scrollback, selection/export, search, completion, tabs, preferences, semantic commands/shortcuts) and a native Wayland application (themed chrome, tabs, menus, command palette, find, preferences panel, HiDPI, links, prompt navigation, cursor styles, long-command notification hook) are implemented and unit-tested in a development sandbox. The Terminal is only a client of the system Clipboard (standard Wayland path). Not complete and not to be described as such: menu publication to the Shell, localization of labels, persistent preferences, appearance and notification providers connected by the host, and any verification on a real AureaOS session or hardware.
@@ -98,7 +98,7 @@ When a user-facing workflow is not implemented yet, do not invent usage instruct
 Before publishing a documentation change, verify:
 
 - [ ] The stated branch, commit, version, date and platform are correct.
-- [ ] Fedora 45 / Wayland / Smithay GLES2-EGL decisions are consistent.
+- [ ] Fedora 45 / Wayland / native EGL-GLES decisions and reconstruction status are consistent.
 - [ ] No superseded Debian, Ubuntu, Vulkan, X11 or XWayland direction is presented as current.
 - [ ] Implemented, integrated, verified and planned capabilities are distinguished.
 - [ ] Hardware observations identify the device and what was actually observed.
@@ -156,7 +156,7 @@ The next review segment covered the remaining architecture families, the Human I
 Corrections committed during this segment:
 - Distinguished the exploratory Appearance/Lumen and Aurea Intelligence target architectures from the current implementation; removed stale wording that described the entire project as embryonic or implied an AI host/runtime already exists.
 - Updated the screen-capture documentation from “not implemented” to the actual partial source state: bounded capture/session contracts, worker and inbox, broker-backed authorization, GLES2/EGL offscreen target pool, synchronous RGBA8 readback and an initial authorization-checked screenshot adapter. The active output loop, capture-session delivery, portal/UI, PNG export, recording and PipeWire audio remain incomplete.
-- Resolved contradictory milestone statements in the Smithay GLES capture design and Text Input Lifecycle record.
+- Resolved contradictory milestone statements in the compositor GLES capture design and Text Input Lifecycle record.
 - Updated the root README and Technology Principles to describe the compositor and capture implementation at their actual maturity.
 - Historical workflow correction recorded on 10 December: Terminal work was then isolated on `feature/aurea-terminal-development`. This exception was explicitly superseded on 11 December by the user's single-branch instruction; all current work is now performed directly on `main`.
 - Corrected the Noto Color Emoji asset plan: the font and license are now tracked in the repository and consumed from the source snapshot by the Fedora image hook. The upstream revision/checksum still needs to be recorded; the font is not a substitute for static/animated artwork or the compositor's missing full-color glyph rendering path.
