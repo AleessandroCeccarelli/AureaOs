@@ -65,8 +65,4 @@ impl DeviceInventoryManager {
     pub(super) fn replace_changes(&mut self, pending: Vec<DrmNode>) {
         self.changes.replace(pending);
     }
-
-    pub(super) fn has_pending_changes(&self) -> bool {
-        !self.changes.is_empty()
-    }
 }
