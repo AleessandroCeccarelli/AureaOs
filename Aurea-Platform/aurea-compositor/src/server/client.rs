@@ -88,7 +88,7 @@ impl CompositorHandler for AureaCompositor {
             }
         }
 
-        if let Some(mapped) = self.window_manager().update_surface_buffer(surface, mapped) {
+        if let Some(mapped) = self.windowing.window_manager().update_surface_buffer(surface, mapped) {
             if mapped {
                 crate::compositor::tiling::retile_active_workspace(self);
                 self.focus_surface_if_unset(surface.clone());
@@ -102,13 +102,13 @@ impl CompositorHandler for AureaCompositor {
         // A client can unmap or destroy a toplevel without disconnecting.
         // Prune stale tab handles before selecting the next keyboard focus:
         // otherwise the old active-tab reference can hide every sibling.
-        let tab_groups_changed = self.window_manager().remove_dead_toplevels();
+        let tab_groups_changed = self.windowing.window_manager().remove_dead_toplevels();
         self.reconcile_snap_assist_candidates();
         if tab_groups_changed && mapped.is_none() {
             crate::compositor::tiling::retile_active_workspace(self);
         }
         if mapped == Some(false) || (tab_groups_changed && mapped.is_none()) {
-            let next_focus = self.window_manager().active_workspace_surface();
+            let next_focus = self.windowing.window_manager().active_workspace_surface();
             self.focus_surface(next_focus);
             self.refresh_pointer_focus_at_current_location();
         }
