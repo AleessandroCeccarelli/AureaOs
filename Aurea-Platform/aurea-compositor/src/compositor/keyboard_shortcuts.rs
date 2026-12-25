@@ -245,11 +245,13 @@ impl AureaCompositor {
             let gap = self.windowing.tiling_configs[workspace].gap;
             if let Some(zone) = preset.primary_zone(area, gap) {
                 self.windowing.window_manager.set_toplevel_floating(&surface, true);
-                self.windowing.window_manager.set_toplevel_geometry(
+                if self.windowing.window_manager.set_toplevel_geometry(
                     &surface,
                     (zone.x, zone.y),
                     (zone.width, zone.height),
-                );
+                ) {
+                    self.synchronize_native_window_geometry(&surface);
+                }
                 self.windowing.window_manager.raise_toplevel(&surface);
                 self.focus_surface(Some(surface));
             }
