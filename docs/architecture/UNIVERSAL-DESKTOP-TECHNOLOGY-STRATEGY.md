@@ -78,7 +78,7 @@ A selected foundation is the current implementation baseline, not a permanent ma
 
 Apply the following rules to every foundational dependency:
 
-- **Own the contract, reuse the implementation.** AureaOS defines stable internal interfaces for product behavior and places third-party APIs behind adapters. Do not leak Smithay, EGL, OpenGL, libseat, Fedora package types or distribution-specific paths into unrelated product/domain crates.
+- **Own the contract, reuse the implementation.** AureaOS defines stable internal interfaces for product behavior and places third-party APIs behind adapters. Do not leak compositor, EGL, OpenGL, libseat, Fedora package types or distribution-specific paths into unrelated product/domain crates.
 - **Keep policy above mechanism.** Window behavior, focus policy, workspace rules, themes, accessibility semantics and user preferences belong to AureaOS. A backend translates those decisions into the active platform's mechanisms.
 - **Separate domain state from platform resources.** Product state must not require a live DRM object, EGL context, Wayland resource, systemd unit or RPM metadata to be represented, tested or persisted.
 - **Use capability-based interfaces.** Discover and report supported features at runtime. Do not assume every renderer, display backend, device, kernel or distribution offers identical capabilities.
@@ -90,7 +90,7 @@ Apply the following rules to every foundational dependency:
 
 | Current baseline | AureaOS-owned seam | What must remain independent |
 |---|---|---|
-| Smithay + Wayland server integration | Compositor policy, window/surface lifecycle contracts, input/focus policy, output inventory | Desktop policy and app/service APIs must not depend on Smithay types |
+| Native Wayland server integration | Compositor policy, window/surface lifecycle contracts, input/focus policy, output inventory | Desktop policy and app/service APIs depend only on AureaOS-owned contracts |
 | EGL + OpenGL GLES renderer | Scene graph, render commands, textures/surfaces, output capabilities and presentation contract | Window management, shell state, settings, animations and app contracts |
 | DRM/KMS + libseat + udev | Display-device/session backend and output lifecycle contract | Product display preferences, output identity policy and recovery state |
 | Fedora 45 + RPM/KIWI | OS integration profile: package manifest, service integration, initramfs/boot and image builder | Product configuration, application APIs, user data formats and desktop UX |
@@ -152,8 +152,8 @@ This is a direction and evaluation map, not a claim that the components are inte
 |---|---|---|---|
 | Base OS | Fedora Linux 45 stable, kernel and packaged drivers; official Fedora 45 and updates repositories only in the current Live image | Product integration, package policy and supported hardware matrix | Foundation; no RPM Fusion, COPR or other third-party repositories are enabled in the current image |
 | Session and services | systemd, D-Bus, logind/session mechanisms already selected | Aurea session lifecycle, service policy and user-facing controls | Foundation |
-| Wayland compositor | Smithay, Wayland protocols, Calloop, libseat; Fedora DRM/KMS, udev and libinput interfaces | Aurea compositor, shell, scene composition, input policy and window behavior | Current Linux baseline; isolate behind compositor/session adapters and AureaOS-owned policy contracts |
-| Rendering | Smithay GLES2 through EGL only | Aurea scene composition, output policy and presentation integration | Current GLES/EGL implementation; isolate renderer contract so another backend can be evaluated without rewriting compositor policy |
+| Wayland compositor | Wayland protocols, Calloop, libseat; Fedora DRM/KMS, udev and libinput interfaces | Aurea compositor, shell, scene composition, input policy and window behavior | Native AureaOS compositor reconstruction; implementation and integration remain incomplete |
+| Rendering | OpenGL ES through EGL with GBM/DRM/KMS | Aurea scene composition, output policy and presentation integration | Target rendering path; native renderer and presentation integration remain to be completed |
 | Input | libinput, xkbcommon, kernel input interfaces | Unified settings, interaction policy, gestures and accessible behavior | Foundation |
 | Audio/video routing | PipeWire + WirePlumber | Aurea controls, device UX, privacy indicators and routing UI | Foundation/product integration |
 | Media pipelines | GStreamer 1.x | Aurea Media API, supported-format policy, capture/playback workflows | Product integration; Fedora Linux 45 packages GStreamer 1.26.x |
@@ -193,7 +193,7 @@ A Wayland-only product with a native GLES2/EGL compositor has real compatibility
 - Develop an AureaOS portal backend for the interfaces the compositor and shell can genuinely provide. Do not depend on GNOME/KDE desktop backends or import their desktop session.
 - Keep the portal frontend's security model: validate requests, enforce least privilege, require consent for sensitive resources and isolate applications.
 - Publish a compatibility matrix with tested application, architecture, runtime, Wayland protocol and graphics requirements.
-- If an application requires X11/XWayland, mark it incompatible with the initial Wayland-only target unless a separately approved solution exists. Evaluate OpenGL and other application graphics requirements independently against Fedora/Mesa runtime support; the compositor's own renderer remains Smithay GLES2/EGL. Do not change the compositor architecture to accommodate an application implicitly.
+- If an application requires X11/XWayland, mark it incompatible with the initial Wayland-only target unless a separately approved solution exists. Evaluate OpenGL and other application graphics requirements independently against Fedora/Mesa runtime support; the compositor's own renderer follows the AureaOS-owned GLES/EGL architecture. Do not change the compositor architecture to accommodate an application implicitly.
 
 ## 6.1 Cross-device continuity and sharing
 
@@ -271,7 +271,7 @@ The quality bar applies to the default experience, not only to an optional acces
 
 ## 10. Immediate priorities
 
-1. Continue the current desktop foundations and complete real hardware validation of the Smithay GLES2/EGL, DRM/KMS, display and input path.
+1. Complete the native compositor reconstruction before real hardware validation of the GLES/EGL, DRM/KMS, display and input path.
 2. Keep the JPEG task narrowly scoped: validate the existing TurboJPEG probe on Fedora and Fedora before implementing aurea-media.
 3. Preserve and advance aurea-capture through explicit PipeWire/GStreamer adapters and portal contracts, without moving encoding into the compositor.
 4. Design the AureaOS portal backend requirements before relying on Flatpak applications for core workflows.
