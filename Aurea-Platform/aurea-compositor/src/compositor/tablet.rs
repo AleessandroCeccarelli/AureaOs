@@ -225,7 +225,7 @@ impl AureaCompositor {
         let mut found = false;
 
         for output in outputs {
-            let bounds = self.output_manager.logical_bounds(output.id()).ok()??;
+            let bounds = self.display.output_manager.logical_bounds(output.id()).ok()??;
             let origin = bounds.origin();
             let size = bounds.size();
             let right = origin.x.checked_add(i64::from(size.width))?;
