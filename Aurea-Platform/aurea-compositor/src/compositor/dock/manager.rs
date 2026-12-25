@@ -25,7 +25,7 @@ impl AureaCompositor {
         let visible = match style.mode {
             DockPresentationMode::AlwaysVisible => true,
             DockPresentationMode::Intelligent => {
-                if !self.window_manager.active_window_is_fullscreen() {
+                if !self.windowing.window_manager.active_window_is_fullscreen() {
                     true
                 } else {
                     self.display.output_manager
