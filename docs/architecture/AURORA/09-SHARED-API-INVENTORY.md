@@ -190,3 +190,129 @@ leak into public contracts or create a reverse dependency on an implementation.
 The next remaining work in this block is type-level consumer tracing for the
 foundation candidates and the compositor/runtime contracts, followed by a
 reviewed domain ownership matrix. No package extraction is authorized yet.
+
+
+## Type-level consumer trace — composition and capture (25 December 2026)
+
+This section records a source-level trace of the public types and direct
+consumers. It is an architectural inventory only; no source code was moved
+or changed.
+
+### 1. Legacy compositor composition contracts
+
+The following declarations are defined at the root of
+`aurea-desktop-api/src/lib.rs`:
+
+| Type | Current responsibility | Direct source consumers found | Disposition |
+|---|---|---|---|
+| `CompositorFactory` | Creates a compositor service from a large dependency bundle | `Aurea-Shell/aurea-shell/src/app.rs`, `app/compositor_worker.rs`, `components/aurea-desktop/src/compositor_factory.rs` | Retire after Shell startup is migrated to AURORA service composition; not a domain API |
+| `CompositorCreateInfo` | Transfers Shell-owned controllers and receivers into compositor construction | Same three paths; constructed in `app.rs`, consumed by worker/factory | Remove as a unit after each dependency is assigned to its owning service |
+| `CompositorService` | Runs compositor loop and transfers a trusted input-method connection | `components/aurea-desktop/src/compositor_factory.rs`; worker invokes its methods | Replace with explicit Wayland/compositor service lifecycle and a separately authorized input-method capability handoff |
+| `ShutdownSignal` | Shared atomic boolean used by the compositor worker | `Aurea-Shell/aurea-shell/src/app.rs` and `app/compositor_worker.rs` | Do not preserve merely because it sits beside compositor traits; define shutdown/cancellation semantics in AURORA runtime only if shared by multiple services |
+
+**Important coupling detail:** `CompositorCreateInfo` is not a neutral
+service-registration object. It bundles Dock, application menu, display
+color, desktop interaction, input settings receivers, tiling, text insertion
+and Clipboard provider values. Those values have distinct owners and
+lifecycles. Replacing the struct with a differently named mega-struct would
+preserve the same architectural defect.
+
+**Migration order:** first identify the owner and lifecycle of every field;
+then wire each owning service through AURORA composition; migrate Shell
+startup and readiness; migrate the trusted input-method capability transfer;
+only then remove the four legacy root declarations and their imports.
+No deletion is authorized by this inventory alone.
+
+### 2. Capture dependency: exact reason and boundary
+
+The dependency in `aurea-desktop-api/Cargo.toml` is currently used directly
+by `aurea-desktop-api/src/application/mod.rs`, which publicly re-exports
+capture-domain types from `aurea_capture`. It is also used by two local
+application adapters:
+
+- `application/capture_guard.rs` imports capture request, coordinator,
+  permission grant, session and source-controller types to implement an
+  authorized capture provider.
+- `application/capture_worker_authorizer.rs` imports capture request,
+  session and worker authorization types to adapt the application permission
+  broker to the capture worker authorization contract.
+
+The dependency is therefore not an accidental unused manifest entry. It
+exists because the application API currently exposes and adapts capture
+domain contracts.
+
+**Ownership decision:** capture session, frame, source and worker contracts
+belong to the Capture domain. Application permission policy belongs to the
+Application/Security domain. The current direct dependency is explainable
+for the two adapter modules, but the broad public re-export from
+`application/mod.rs` makes the Application API appear to own Capture types
+and spreads the dependency to its consumers.
+
+**Target boundary:** keep `aurea-capture` as the owner of capture-domain
+types. Keep the permission-broker adapter at a deliberate integration
+boundary (a focused application-capture integration crate or an explicitly
+named adapter module, chosen after tracing its consumers). Avoid re-exporting
+all capture types as if they were native Application API types. Do not remove
+the dependency until these adapters and their downstream consumers have been
+migrated.
+
+The public Capture exports observed in `application/mod.rs` are:
+`AudioCaptureMode`, `CaptureFrame`, `CaptureFrameInbox`,
+`CaptureFrameSubmitError`, `CaptureInboxError`, `CaptureKind`,
+`CapturePixelFormat`, `CaptureRequest`, `CaptureSessionId`,
+`CaptureSourceController`, `CaptureSourceError`, `CaptureTarget`,
+`CaptureTimestamp` and `DisplayId`. This list describes the current
+re-export surface, not a recommendation to move all of these types into
+Application API.
+
+### 3. AURORA runtime foundation: what is present and what remains unproven
+
+The runtime crate root currently exports `AuroraRuntime`, `RuntimeError`,
+`ServiceId`, `ServiceLifecycle`, `ServiceRegistration` and
+`ServiceState`. Its manifest has no external dependencies.
+
+The inspected `RuntimeError` variants cover invalid/duplicate service IDs,
+empty registration, missing required dependencies, dependency cycles,
+startup failure with rollback failures, shutdown failures and invalid
+lifecycle transitions. This is a useful runtime-owned lifecycle error
+surface; it is not evidence of a complete universal error metadata model.
+
+The current public runtime exports do not, by themselves, establish:
+- a versioned identity for each service contract;
+- runtime-generation identity for stale-handle rejection;
+- cross-service request correlation and cancellation;
+- common event sequence/source metadata;
+- capability descriptors and authorization semantics;
+- a readiness contract that distinguishes registered, initialized,
+  operational and degraded states.
+
+These remain design gaps to inspect against the actual runtime implementation
+and service consumers before adding foundation types. Do not add generic
+wrappers for these concepts until their cross-service semantics and ownership
+are demonstrated.
+
+### 4. Ownership matrix and next extraction sequence
+
+| Concern | Authoritative owner | Integration boundary | Do not place in |
+|---|---|---|---|
+| Service registration, dependency ordering, lifecycle and rollback | AURORA Runtime | Service registration/composition root | Desktop domain API |
+| Wayland server lifecycle and compositor execution | Wayland/Compositor service | Runtime-managed service interface | Generic desktop API root |
+| Dock, display color, tiling, text insertion and input settings | Their respective domain services | Explicit service contracts/events | One compositor creation bundle |
+| Trusted input-method connection | Input Method service/security boundary | One-shot capability handoff | General-purpose compositor factory API |
+| Capture session, frames, source and worker contracts | Capture domain | Capture source adapter | Application API re-export surface |
+| Capture authorization and user consent | Application/Security domain | Capture authorization adapter | Capture core |
+| Common cancellation/readiness/correlation primitives | AURORA foundation, only if semantics are genuinely shared | Runtime and service contracts | Any single domain by default |
+
+Recommended next sequence:
+1. Trace every `CompositorCreateInfo` field to its producer, consumer and
+   owning service; produce a field-by-field migration map.
+2. Trace the public Capture re-exports to all consumers, then isolate the
+   Application permission adapter without moving Capture ownership.
+3. Inspect the complete AURORA runtime implementation and its registrations
+   before specifying service identity, readiness, generation and cancellation.
+4. Only after those maps are reviewed, propose the smallest API extraction
+   sequence. Keep all changes on `main`.
+
+**Validation policy:** this work was performed by reading source and searching
+repository references. No build, test, CI, ISO or hardware validation was
+run, in accordance with the active migration restriction.
