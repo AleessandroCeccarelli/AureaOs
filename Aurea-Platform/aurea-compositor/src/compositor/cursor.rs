@@ -14,7 +14,7 @@ impl AureaCompositor {
 
     /// Returns the current cursor locate animation scale for a frame timestamp.
     pub fn cursor_locate_scale(&self) -> f64 {
-        self.cursor_locate_animation
+        self.pointing.cursor_locate_animation
             .scale_at(std::time::Instant::now())
     }
 
@@ -25,7 +25,7 @@ impl AureaCompositor {
     /// Keeping frames scheduled here lets the asynchronous Xcursor worker and
     /// OpenGL ES upload finish even when the pointer is never moved after boot.
     pub(crate) fn begin_cursor_asset_warmup(&mut self) {
-        self.cursor_asset_warmup_until =
+        self.pointing.cursor_asset_warmup_until =
             Some(std::time::Instant::now() + std::time::Duration::from_secs(3));
         self.request_all_output_frames();
     }
@@ -33,7 +33,7 @@ impl AureaCompositor {
     /// Reports whether the locate effect still needs scheduled frames.
     pub fn cursor_animation_active(&self) -> bool {
         let now = std::time::Instant::now();
-        let locate_active = self.cursor_locate_animation.is_active(now);
+        let locate_active = self.pointing.cursor_locate_animation.is_active(now);
         let cursor_warmup = self
             .cursor_asset_warmup_until
             .is_some_and(|deadline| now < deadline);
@@ -45,7 +45,7 @@ impl AureaCompositor {
                     "busy"
                 )
         );
-        let trail_active = self.cursor_trail.is_active(now);
+        let trail_active = self.pointing.cursor_trail.is_active(now);
         locate_active || trail_active || cursor_warmup || named_cursor_animated
     }
 }
