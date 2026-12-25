@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
-# AureaOS — Aurea Compositor
+# AureaOS — Native compositor reconstruction
 # Copyright (C) 2026 Alessandro Ceccarelli
 
 [package]
@@ -8,66 +8,7 @@ name = "aurea-compositor"
 version = "0.1.0"
 edition = "2024"
 rust-version.workspace = true
-description = "Native Wayland compositor for AureaOS"
+description = "AureaOS native compositor architecture root"
 license = "GPL-3.0-or-later"
 
-[features]
-default = []
-# Native AureaOS graphics and display services.
-# These feature gates are being migrated to direct Linux/Wayland interfaces.
-gles = []
-heif = ["aurea-media/heif"]
-
-# Native Linux desktop backend.
-# DRM/KMS, GBM, EGL, libinput, udev and libseat are platform capabilities;
-# AureaOS services own their lifecycle and policy.
-drm = [
-    "dep:aurea-input-linux",
-    "dep:aurea-session",
-    "dep:aurea-drm",
-    "dep:aurea-kms",
-    "dep:input",
-    "dep:rustix",
-    "dep:udev",
-    "dep:libloading",
-    "dep:libseat",
-    "dep:drm",
-    "dep:gbm",
-    "gles",
-]
-
 [dependencies]
-aurea-desktop-api = { path = "../../Aurea-APIs/aurea-desktop-api" }
-aurea-input = { path = "../aurea-input" }
-aurea-wayland = { path = "../aurea-wayland" }
-aurea-windowing = { path = "../aurea-windowing" }
-aurea-session = { path = "../aurea-session", optional = true }
-aurea-drm = { path = "../aurea-drm", optional = true }
-aurea-kms = { path = "../aurea-kms", optional = true }
-# Direct Wayland protocol and event-loop dependencies.
-calloop = "=0.14.5"
-wayland-server = "=0.31.14"
-wayland-protocols = { version = "=0.32.13", features = ["server", "unstable"] }
-aurea-input-linux = { path = "../aurea-input-linux", optional = true }
-input = { version = "=0.9.1", optional = true }
-rustix = { version = "1.1", features = ["fs"], optional = true }
-aurea-text-services = { path = "../../Aurea-APIs/aurea-text-services" }
-aurea-human-interfaces = { path = "../../components/aurea-human-interfaces" }
-aurea-panel-raster = { path = "../../components/aurea-panel-raster" }
-aurea-media = { path = "../../components/aurea-media" }
-freetype-rs = "=0.38.0"
-fontdue = { version = "=0.9.5", default-features = false, features = ["std", "simd"] }
-rustybuzz = { version = "=0.14.1", default-features = false, features = ["std"] }
-unicode-segmentation = "=1.14.0"
-unicode-bidi = "=0.3.18"
-tracing = "0.1"
-sha2 = "0.11"
-toml = "1.2"
-serde = { version = "1", features = ["derive"] }
-udev = { version = "0.9", optional = true }
-libloading = { version = "0.8", optional = true }
-drm = { version = "=0.14.1", optional = true }
-gbm = { version = "=0.18.0", optional = true }
-libseat = { version = "=0.2.4", optional = true }
-libc = "0.2"
-
