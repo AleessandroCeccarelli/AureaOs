@@ -55,6 +55,7 @@ When sources disagree, inspect the current source and follow the newest approved
 | [Desktop Composition — Device Lighting Integration Blocker](AURORA/16-DESKTOP-COMPOSITION-DEVICE-LIGHTING-BLOCKER.md) | Source-backed gaps: production desktop does not yet compose AuroraRuntime or create the authoritative AureaSession instance. |
 | [Desktop Composition — Session Ownership](AURORA/17-DESKTOP-COMPOSITION-SESSION-OWNERSHIP.md) | Composition root ownership, libseat thread constraints, disable acknowledgement ordering and startup/shutdown sequencing. |
 | [Session Disable — Quiescence and Acknowledgement](AURORA/18-SESSION-DISABLE-QUIESCENCE-ACKNOWLEDGEMENT.md) | Bounded participant quiescence, RefCell borrow ordering, libseat Disable acknowledgement and fail-safe requirements. |
+| [Session Pause — Participant Inventory](AURORA/19-SESSION-PAUSE-PARTICIPANT-INVENTORY.md) | Source-backed distinction between current composition, required DRM/Input participants and conditional Device Lighting participation. |
 | [AURORA Keyboard Event Contract](AURORA/11-KEYBOARD-EVENT-CONTRACT.md) | Separates physical key identity, layout-resolved meaning, modifier/lock state and keyboard event lifecycle. |
 | [Input Event Coverage](INPUT-EVENT-COVERAGE.md) | Source/API coverage; not hardware proof. |
 | [Touchpad Compatibility](TOUCHPAD-COMPATIBILITY.md) | Touchpad transport and feature compatibility. |
