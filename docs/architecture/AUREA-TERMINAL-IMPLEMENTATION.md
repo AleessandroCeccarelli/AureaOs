@@ -7,7 +7,7 @@
 - Language: Rust.
 - Status (18 December 2026): backend crates (core, vt, screen, completion, runtime, app) and the native Wayland adapter `aurea-terminal-wayland` are implemented and unit-tested in a development sandbox. The adapter runs a shell in a native window with themed chrome, tabs, menus, command palette, find, a preferences panel, HiDPI, links, prompt navigation, cursor styles and a long-command notification hook (see the checkpoint at the end of this document). Not done: publishing the menu to the Shell, localization of labels, persistent preferences, host-connected appearance and notification providers, and verification on a real AureaOS session or hardware. The 10 December status that used to be here is superseded; the dated checkpoints below are historical.
 
-> **Update (25 December 2026):** the Smithay Client Toolkit is no longer used. Terminal's host speaks `wayland-client` and `wayland-protocols` directly (xdg-shell window with the server-side decoration request, SHM buffers recycled on `wl_buffer.release`, xkbcommon keyboard with client-side key repeat, pointer events grouped per `frame`, integer buffer scale from `preferred_buffer_scale` or the entered outputs, `wp_cursor_shape_v1`), and the Clipboard adapter uses the standard data-device objects. Every mention of SCTK below is historical and describes an integration that has been replaced.
+> **Update (25 December 2026):** the legacy compositor backend Client Toolkit is no longer used. Terminal's host speaks `wayland-client` and `wayland-protocols` directly (xdg-shell window with the server-side decoration request, SHM buffers recycled on `wl_buffer.release`, xkbcommon keyboard with client-side key repeat, pointer events grouped per `frame`, integer buffer scale from `preferred_buffer_scale` or the entered outputs, `wp_cursor_shape_v1`), and the Clipboard adapter uses the standard data-device objects. Every mention of SCTK below is historical and describes an integration that has been replaced.
 
 ## Product commitment
 
@@ -35,7 +35,7 @@ The following crates are approved as implementation candidates, subject to Fedor
 
 - **portable-pty 0.9.0 (MIT):** candidate for the PTY abstraction and process spawn/lifecycle. It is an upstream component of WezTerm. It provides PTY allocation, child spawning, master reader/writer handles and terminal sizing. Keep it behind a private Aurea Terminal adapter so the application does not expose third-party types.
 - **vte 0.15.0 (Apache-2.0 OR MIT):** candidate for parsing the VT byte stream. It implements a parser state machine and delegates semantics to an Aurea-owned performer. It is not a terminal emulator, screen model, renderer or complete feature implementation.
-- **Smithay Client Toolkit 0.21.x (MIT):** candidate Wayland client plumbing on top of wayland-client, including globals, xdg toplevel windows, keyboard keymap integration and DPI-aware surfaces. It is not a complete widget toolkit and does not provide AureaOS visual components. Its maturity and compatibility must be assessed before adoption.
+- **legacy compositor backend Client Toolkit 0.21.x (MIT):** candidate Wayland client plumbing on top of wayland-client, including globals, xdg toplevel windows, keyboard keymap integration and DPI-aware surfaces. It is not a complete widget toolkit and does not provide AureaOS visual components. Its maturity and compatibility must be assessed before adoption.
 
 These candidates are deliberately separated: PTY/process lifecycle, VT parsing and Wayland presentation are independent concerns. The terminal runtime is intentionally renderer-independent. The native application shell and rendering integration remain a separate workstream. Do not introduce GTK, Qt, GNOME/KDE/Xfce UI frameworks, X11/XWayland, Vulkan or a second desktop stack.
 
@@ -186,7 +186,7 @@ The current implementation work is being completed before the integrated test an
 
 ## Native Wayland presentation decision — 10 December 2026
 
-The native application window will be implemented as a separate `aurea-terminal-wayland` presentation crate. The selected integration toolkit is **Smithay Client Toolkit (SCTK) 0.21.1**, built on `wayland-client` 0.31.14. This is a client-side toolkit: it is not the Smithay compositor library and it does not replace or modify AureaOS's compositor.
+The native application window will be implemented as a separate `aurea-terminal-wayland` presentation crate. The selected integration toolkit is **legacy compositor backend Client Toolkit (SCTK) 0.21.1**, built on `wayland-client` 0.31.14. This is a client-side toolkit: it is not the legacy compositor backend compositor library and it does not replace or modify AureaOS's compositor.
 
 ### Responsibility boundaries
 
@@ -198,7 +198,7 @@ The native application window will be implemented as a separate `aurea-terminal-
 
 ### Compatibility and dependency policy
 
-The repository currently pins `wayland-client = 0.31.14` in Shell. SCTK 0.21.1 declares `wayland-client ^0.31.14` and `calloop ^0.14.0`, matching the Wayland client generation and Calloop 0.14 line already used by the current Smithay 0.7 stack. Keep the SCTK dependency exact-pinned at `=0.21.1` for reproducible integration; do not independently upgrade Wayland protocol crates in the Terminal. The SCTK default feature set includes Calloop integration and XKB support. The initial client should use the existing native Wayland session and must not add an X11 fallback.
+The repository currently pins `wayland-client = 0.31.14` in Shell. SCTK 0.21.1 declares `wayland-client ^0.31.14` and `calloop ^0.14.0`, matching the Wayland client generation and Calloop 0.14 line already used by the current legacy compositor backend stack. Keep the SCTK dependency exact-pinned at `=0.21.1` for reproducible integration; do not independently upgrade Wayland protocol crates in the Terminal. The SCTK default feature set includes Calloop integration and XKB support. The initial client should use the existing native Wayland session and must not add an X11 fallback.
 
 SCTK is a practical integration choice, not a claim that it has no limitations. Its scope is protocol/client lifecycle convenience; it does not provide AureaOS visual styling, a complete application widget library, a terminal renderer, shell integration, clipboard policy, or compositor functionality. These remain explicit AureaOS responsibilities. Keep SCTK behind the presentation crate so a future toolkit change cannot contaminate the terminal controller or runtime.
 
@@ -212,7 +212,7 @@ The first implementation should prioritize a robust native xdg-toplevel, clean c
 
 - No GTK, Qt, Electron or embedded web runtime.
 - No second clipboard implementation or private clipboard protocol; continue using AureaOS's shared Clipboard API and the standard Wayland data-device path.
-- No direct dependency on Smithay server-side compositor APIs from the Terminal client.
+- No direct dependency on legacy compositor backend server-side compositor APIs from the Terminal client.
 - No assumption that SCTK renders widgets or terminal glyphs.
 - No claim of production readiness until the native client, renderer, menus and settings are integrated and verified on the Live ISO and physical hardware.
 
@@ -230,7 +230,7 @@ The first implementation should prioritize a robust native xdg-toplevel, clean c
 
 > **Historical** — superseded by the 18 December 2026 checkpoint at the end of this document.
 
-The `aurea-terminal-wayland` workspace crate has now been created and registered. Its manifest pins `smithay-client-toolkit =0.21.1` and depends on `aurea-terminal-app`; the crate root establishes the presentation boundary and stable application/window defaults. This is intentionally a scaffold only: no Wayland connection, xdg-toplevel, input dispatch, SHM buffer, renderer or executable entry point is claimed implemented yet. The next coding block is the native window lifecycle based on the SCTK 0.21.1 APIs, followed by the AureaOS renderer adapter. `Cargo.lock` has not been hand-edited; Cargo must refresh it during the agreed verification pass.
+The `aurea-terminal-wayland` workspace crate has now been created and registered. Its manifest pins `legacy compositor backend-client-toolkit =0.21.1` and depends on `aurea-terminal-app`; the crate root establishes the presentation boundary and stable application/window defaults. This is intentionally a scaffold only: no Wayland connection, xdg-toplevel, input dispatch, SHM buffer, renderer or executable entry point is claimed implemented yet. The next coding block is the native window lifecycle based on the SCTK 0.21.1 APIs, followed by the AureaOS renderer adapter. `Cargo.lock` has not been hand-edited; Cargo must refresh it during the agreed verification pass.
 
 
 ### Visual foundation and geometry checkpoint
