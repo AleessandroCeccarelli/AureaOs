@@ -142,3 +142,51 @@ In particular:
 No service implementation is changed by this inventory. No build, test, CI,
 ISO creation or hardware campaign is authorized during this architecture
 phase.
+
+
+## API crate manifest dependency review
+
+The current `Aurea-APIs` directory contains 13 Cargo packages. Static
+inspection of their manifests shows the following direct dependency edges:
+
+| Package | Relevant direct dependencies | Boundary observation |
+|---|---|---|
+| `aurea-appearance-client` | `aurea-desktop-api`, `zbus` | Client/transport adapter; confirm the public appearance contract is domain-owned and portal-specific details stay in this adapter. |
+| `aurea-capture` | none | Capture core is currently dependency-light. |
+| `aurea-clipboard` | `aurea-desktop-api`, `aurea-storage`, `nix` | Service implementation depends on the broad contract crate and storage abstractions; inspect whether OS socket details are correctly confined to its transport adapter. |
+| `aurea-color` | `aurea-desktop-api`, `lcms2`, `sha2` | Domain implementation includes color-management mechanism dependencies; public ICC/profile value contracts need clear ownership. |
+| `aurea-desktop-api` | `unicode-segmentation`, `aurea-capture`, `serde`, `zeroize` | The dependency on the capture crate is the clearest potential contract-direction inversion and requires type-level tracing. |
+| `aurea-font-services` | none | Renderer-independent service package is currently dependency-light. |
+| `aurea-notification-client` | `aurea-desktop-api`, `zbus` | Freedesktop notification client/transport binding. |
+| `aurea-notifications` | `aurea-desktop-api` | Notification domain implementation depends on the transitional contract container. |
+| `aurea-power-manager` | `aurea-desktop-api`, `zbus` | Power implementation and D-Bus adapter are currently in one package boundary; inspect whether separation is justified by lifecycle/security rather than split mechanically. |
+| `aurea-push` | `serde_json`, `ureq` | Push distribution core currently owns its serialization/network dependencies; distinguish domain policy from network provider implementation. |
+| `aurea-storage` | none | Backend-neutral storage contracts are dependency-light. |
+| `aurea-text-services` | `aurea-desktop-api` | Text service depends on the transitional contract container. |
+| `aurea-wayland-clipboard` | `aurea-desktop-api`, `wayland-client`, `libc` | Wayland protocol adapter; protocol/client details must remain outside the neutral Clipboard domain contract. |
+
+This table is a direct-manifest snapshot, not a complete transitive dependency
+graph and not a judgement that every dependency is wrong. In particular,
+external transport or system-library dependencies can be legitimate inside
+an adapter or service implementation. The review question is whether they
+leak into public contracts or create a reverse dependency on an implementation.
+
+### Immediate conclusions
+
+- The transitional `aurea-desktop-api` is a dependency hub for several
+  service and adapter crates. Domain extraction must therefore update
+  consumers as a coordinated migration, not merely move source files.
+- `aurea-capture` is dependency-free but is referenced by the shared contract
+  crate. Trace the exact types before deciding whether capture contracts
+  should move into a dedicated capture API package or whether the existing
+  crate already is that public contract.
+- Clipboard, Notifications, Power and Text already have identifiable
+  implementation packages. Their contracts should be separated from their
+  providers/transports only where the current source proves a real boundary.
+- No package should be split solely because its manifest has an external
+  dependency. A provider adapter may legitimately depend on D-Bus, Wayland,
+  libinput or a platform library while its public domain API remains neutral.
+
+The next remaining work in this block is type-level consumer tracing for the
+foundation candidates and the compositor/runtime contracts, followed by a
+reviewed domain ownership matrix. No package extraction is authorized yet.
