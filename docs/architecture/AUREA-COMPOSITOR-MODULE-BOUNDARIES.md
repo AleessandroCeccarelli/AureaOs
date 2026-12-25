@@ -161,6 +161,25 @@ The CPU snapshot map remains owned by each `SmithayDrmOutput`; the GLES cache re
 
 Preloading owns filesystem access; desktop item/panel/launcher modules own only presentation orchestration; snapshot helpers own CPU rasterization. All operations continue to use the one output-owned snapshot map and renderer-local GLES cache. The split does not create another presenter, renderer or asset manager.
 
+## Udev DRM device lifecycle modules
+
+The Udev device integration entry point is now a directory module,
+`server/udev_events/device/`, rather than one large source file. Each file
+owns one operation group:
+
+- `lifecycle.rs`: discovery registration, opening and session-owned close.
+- `surfaces.rs`: DRM surface replacement and teardown ordering.
+- `notifier.rs`: Calloop DRM event-source registration and release.
+- `events.rs`: kernel event dispatch and VBlank/page-flip safe points.
+- `reconcile.rs`: retries deferred while KMS/display transitions are active.
+- `hotplug.rs`: changed-device reconciliation and physical removal.
+- `mod.rs`: narrow internal exports for the Udev coordinator.
+
+The split preserves the existing runtime flow; it does not claim that the
+underlying presenter is native yet. Event completion and surface presentation
+still cross the transitional Smithay output boundary. The separate inventory
+manager remains the owner of discovered paths and queued Udev changes.
+
 ## Udev device inventory manager
 
 The compositor's Udev discovery inventory is owned by the dedicated
