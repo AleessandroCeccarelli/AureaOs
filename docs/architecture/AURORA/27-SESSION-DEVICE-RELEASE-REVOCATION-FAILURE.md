@@ -135,6 +135,14 @@ The current `SessionDevice::into_fd(self)` consumes the token and returns only i
 
 Until the API is reviewed, consumers must not use this method for session-managed devices. Any future replacement must preserve a return path for the registration identity and make descriptor ownership explicit. This is an API review item, not an instruction to add a new wrapper or token type now.
 
+### Session-affinity hazard
+
+The current `SessionDeviceId` contains only a numeric ID allocated locally by each `AureaSession`; every new session starts its counter at the same initial value. `SessionDevice` carries no identity for the session instance that created it. `AureaSession::close_device()` accepts the token, drops it, and removes the local registration with the same numeric ID.
+
+Consequently, passing a token from session A to session B can drop A's consumer descriptor and, if B has a registration with the same numeric ID, close B's unrelated libseat registration. A's original registration remains open. This is a source-confirmed cross-session ownership hazard, even though the intended composition uses one authoritative session.
+
+A future API review must make a registration token verifiably bound to its creating session before allowing it to be returned for closure. Do not select a session nonce, generational ID, wrapper or other concrete representation in this contract. The one-session composition rule is not a substitute for validating token provenance at the ownership boundary.
+
 ## 8. Input close callback and reentrancy
 
 Input's libinput close callback currently needs a mutable borrow of the same AureaSession used by the coordinator. A failed borrow currently causes a log entry and leaves the registration for later session cleanup.
