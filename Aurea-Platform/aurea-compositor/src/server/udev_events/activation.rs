@@ -133,7 +133,7 @@ pub(in crate::server) fn activate_discovered_devices(state: &mut WaylandState) {
 
     state.udev_inventory.replace_changes(pending);
     for node in retry_after_activation {
-        queue_changed_device(&mut state.udev_changed_devices, node);
+        state.udev_inventory.queue_change(node);
     }
 
     for (node, error) in failures {
