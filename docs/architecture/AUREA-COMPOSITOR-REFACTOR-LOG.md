@@ -514,3 +514,9 @@ Added a narrow compositor lifecycle adapter that resolves a protocol surface to 
 The compositor-level move entry point now synchronizes successful location changes into the native record, and the automatic tiling application path does the same after a successful configure request. Rendering already consumes native snapshots, so these transitions no longer leave the rendered native geometry stale while waiting for a later client buffer commit.
 
 This is an incremental synchronization step, not a completed ownership transfer: the legacy WindowManager still computes/holds configure geometry and several Snap, resize, maximize, and drag paths still call it directly. Those call sites must be migrated to a native-first geometry command before the legacy geometry model can be retired. No tests, builds, CI, or ISO builds were run during this architectural migration.
+
+## 25 December 2026 — Snap, resize and drag geometry handoff
+
+Extended the native geometry synchronization adapter to the compositor entry points used by side snapping, vertical maximize/restore, interactive resize, Snap Assist, pointer Snap Layouts, keyboard Snap Layouts, drag-to-snap, split placement, and live move updates. Each path updates the native AureaOS window record after its transitional protocol configure succeeds. The native window service remains free of Wayland and Smithay types.
+
+This does not yet make geometry native-first: the legacy WindowManager still calculates requested placement and sends XDG configure events. Some specialized paths, including every group-level arrangement and any remaining direct geometry mutation, still need auditing and migration. The next architectural step is to move placement/restore geometry decisions into a protocol-independent AureaOS policy API and leave only configure translation at the Wayland boundary. No tests, builds, CI, or ISO builds were run.
