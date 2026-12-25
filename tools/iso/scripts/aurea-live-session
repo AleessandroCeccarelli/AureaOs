@@ -35,7 +35,7 @@ else
 fi
 
 # Device-node creation can precede completion of udev property assignment.
-# Smithay's primary_gpu(seat0) discovery depends on the completed udev view.
+# legacy compositor backend's primary_gpu(seat0) discovery depends on the completed udev view.
 # The service already orders after systemd-udev-trigger; this short settle is
 # only a final queue barrier, not a second long hardware startup wait.
 if [ -z "$message" ]; then
