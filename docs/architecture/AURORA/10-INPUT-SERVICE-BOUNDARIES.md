@@ -88,7 +88,7 @@ The current XKB catalogue/bootstrap/keymap compiler lives in `aurea-input-linux`
 
 A later platform adapter may compile the selected AureaOS layout through the installed Linux XKB data. It must report application success/failure back to `KeyboardLayoutService`; a requested layout must not be presented as active merely because the UI selected it. The service already models pending requests and completion results.
 
-## 3. Shell boundary
+The detailed target keyboard event model is specified in [AURORA Keyboard Event Contract](11-KEYBOARD-EVENT-CONTRACT.md). That document is a proposal, not a claim of implemented behavior.\n\n## 3. Shell boundary
 
 The current Shell manifest does not declare dependencies on either `aurea-input` or `aurea-input-linux`.
 
