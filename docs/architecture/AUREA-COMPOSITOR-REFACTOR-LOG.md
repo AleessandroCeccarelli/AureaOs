@@ -40,3 +40,20 @@ coordinator methods and state by actual ownership boundaries rather than
 creating larger catch-all modules.
 
 No tests, builds or CI were run.
+
+
+## 25 December 2026 — construction boundary
+
+The `AureaCompositor::new` constructor has been moved into
+`compositor/construction.rs`. This file has one responsibility: assemble the
+initial compositor state from the supplied display handle and
+`CompositorSessionServices`. It does not discover devices, process events or
+own platform lifecycle.
+
+The constructor remains behaviorally unchanged and still performs the initial
+tiling-settings synchronization after assembly. The root module no longer
+contains the long field-by-field construction block. This is a separation of
+construction from runtime coordination, not yet a decomposition of the
+compositor's state ownership.
+
+No tests, builds or CI were run.
