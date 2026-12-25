@@ -157,3 +157,179 @@ La specifica completa del confine Linux è in
 
 Questa fase è architetturale: non autorizza build, test, CI, ISO o prove
 hardware.
+
+
+## Identità degli endpoint e ciclo di vita
+
+Device Lighting è l'unico proprietario del ciclo di vita e dello stato degli
+endpoint di illuminazione. Il provider Linux comunica osservazioni ed esegue
+operazioni hardware verificate, ma non possiede il registro pubblico degli
+endpoint. Il runtime AURORA coordina avvio, registrazione dei provider e
+arresto, senza duplicare lo stato del servizio.
+
+### Identità distinte
+
+Occorre distinguere:
+
+1. **Osservazione fisica:** riferimento temporaneo e privato del provider al
+   dispositivo o all'interfaccia del kernel.
+2. **Istanza del servizio:** una specifica esecuzione di Device Lighting.
+3. **Identità endpoint:** un endpoint di illuminazione pubblicato dal servizio.
+4. **Generazione endpoint:** l'incarnazione valida delle capacità e
+   dell'accesso a quell'endpoint.
+5. **Identità persistente delle preferenze:** eventuale identificatore
+   separato, con una politica esplicita di stabilità e privacy.
+
+L'attuale `DeviceLightingId(u64)` non è un'identità hardware né una chiave
+persistente. Gli ID sono assegnati dal servizio, non vengono riutilizzati
+durante la stessa istanza e non devono essere salvati. Il riavvio del servizio
+invalida tutti i riferimenti precedenti. Ogni comando e interrogazione deve
+presentare un riferimento valido per istanza e generazione correnti.
+
+La rimozione e il successivo ricollegamento creano una nuova identità
+endpoint. La ripresa dopo una pausa della sessione richiede nuova
+autorizzazione, nuova verifica e una nuova generazione. Non si presume che un
+dispositivo ricomparso sia fisicamente lo stesso senza una politica separata
+e approvata.
+
+Prima di implementare il gestore, l'API deve scegliere una sola forma
+canonica: riferimento opaco che contiene istanza, endpoint e generazione,
+oppure identità opaca accompagnata da un token di generazione obbligatorio.
+Non vanno introdotte entrambe le rappresentazioni.
+
+### Stati e transizioni
+
+| Stato | Significato | Comandi |
+|---|---|---|
+| Rilevato | Osservazione iniziale non ancora verificata | Non esposti |
+| Disponibile | Interfaccia, capacità e accesso verificati | Consentiti nei limiti dichiarati |
+| Non disponibile | Accesso o stato temporaneamente non verificabile | Rifiutati |
+| Rimosso | Ciclo di vita terminato | Rifiutati definitivamente |
+
+Un candidato non diventa un endpoint disponibile soltanto perché udev lo
+rileva o perché esiste un nodo di input. Il provider deve verificare
+l'interfaccia reale, le capacità e i permessi.
+
+Transizioni ammesse:
+
+- Rilevato → Disponibile dopo verifica e autorizzazione.
+- Rilevato → scartato se non esiste un'interfaccia supportata.
+- Disponibile → Non disponibile per pausa, perdita dei permessi o errore che
+  rende incerto lo stato.
+- Non disponibile → Disponibile solo dopo nuova verifica e nuova generazione.
+- Disponibile/Non disponibile → Rimosso dopo conferma della rimozione.
+- Rimosso è terminale: una ricomparsa crea un nuovo endpoint.
+
+Una modifica del profilo viene pubblicata come modifica verificata. Se rende
+non validi i riferimenti precedenti, deve cambiare la generazione.
+
+### Rilevamento e pubblicazione
+
+Il percorso è diviso in due fasi:
+
+1. **Osservazione:** l'adapter Linux riceve un evento di aggiunta, modifica o
+   rimozione e conserva il riferimento privato del provider.
+2. **Verifica:** il provider controlla descrittori, attributi, report,
+   capacità e permessi effettivi.
+
+Solo dopo la verifica Device Lighting assegna l'identità pubblica e rende
+disponibile l'endpoint. Una periferica fisica può esporre più interfacce e
+un'interfaccia più zone: non bisogna accorparle arbitrariamente.
+
+Gli eventi hotplug sono notifiche di cambiamento, non l'unica fonte di verità.
+Uno snapshot completo deve consentire la riconciliazione dopo riavvii,
+perdita di eventi o recupero del provider.
+
+### Comandi e concorrenza
+
+Prima di inviare un comando il servizio verifica:
+
+1. endpoint esistente e disponibile;
+2. istanza e generazione correnti;
+3. validità del comando;
+4. capacità e zona presenti nel profilo;
+5. autorizzazione ancora valida;
+6. handle e interfaccia del provider ancora validi.
+
+I comandi sullo stesso endpoint sono serializzati; endpoint indipendenti
+possono procedere separatamente. Se rimozione o invalidazione avvengono
+durante un'operazione, nessun comando successivo può usare il vecchio
+riferimento.
+
+Se una scrittura viene interrotta dopo che il dispositivo potrebbe averla
+applicata, il risultato è indeterminato: non si dichiara falsamente che lo
+stato hardware sia rimasto invariato. L'endpoint torna Non disponibile e
+richiede riconciliazione e nuovo snapshot.
+
+Una scrittura riuscita non equivale automaticamente a una lettura di ritorno
+verificata. Il servizio comunica soltanto lo stato effettivamente confermato.
+
+Il contratto provider attuale è sincrono: non si introducono ora code
+asincrone, bus universali o meccanismi generici di retry. L'I/O bloccante
+dovrà comunque avere limiti e non fermare il ciclo eventi del desktop.
+
+### Eventi e snapshot
+
+Device Lighting è l'unico produttore degli eventi pubblici:
+
+- EndpointAvailable;
+- EndpointProfileChanged;
+- EndpointUnavailable;
+- EndpointRemoved;
+- EndpointRevalidated.
+
+Sono nomi semantici, non un obbligo di creare un file o un trasporto per
+ciascuno. Ogni evento deve avere istanza, generazione e sequenza ordinata.
+L'evento di rimozione identifica la generazione ritirata e non autorizza
+comandi successivi.
+
+Il servizio deve offrire uno snapshot completo. I client lo richiedono
+all'avvio, dopo riconnessione o riavvio, dopo overflow o perdita di sequenza,
+dopo un risultato indeterminato e dopo il recupero del provider.
+
+Le notifiche devono avere limiti. Se la coda trabocca, il client deve sapere
+che serve una riconciliazione: non è ammesso perdere silenziosamente una
+rimozione e conservare uno stato obsoleto.
+
+### Pausa, ripresa e arresto
+
+**Pausa della sessione**
+
+1. Bloccare nuovi comandi che richiedono accesso alla sessione.
+2. Invalidare subito le generazioni dipendenti dall'accesso.
+3. Marcare gli endpoint interessati come Non disponibili.
+4. Interrompere o drenare le operazioni pendenti secondo i limiti I/O.
+5. Rilasciare descrittori, watch e registrazioni nell'ordine corretto.
+6. Pubblicare lo stato risultante.
+
+**Ripresa**
+
+1. Riottenere l'accesso tramite l'autorità corretta.
+2. Eseguire un nuovo rilevamento e una riconciliazione.
+3. Rileggere capacità, zone e stato hardware.
+4. Assegnare nuovi riferimenti/generazioni.
+5. Pubblicare soltanto endpoint verificati.
+
+I comandi precedenti alla pausa non vengono riprodotti automaticamente:
+l'intenzione dell'utente deve essere inviata nuovamente sul riferimento nuovo.
+
+**Arresto**
+
+Il servizio smette di accettare comandi, invalida gli endpoint, arresta i
+watch, drena le operazioni limitate, rilascia le risorse e si deregistra dal
+runtime. L'arresto termina solo dopo il rilascio delle risorse possedute.
+
+### Lacune del contratto corrente
+
+Il tipo `DeviceLightingId(u64)` e `LightingError` non distinguono ancora
+istanza, generazione obsoleta, indisponibilità temporanea, rimozione e
+risultato indeterminato. Queste lacune devono essere risolte nella revisione
+dell'API prima dell'implementazione.
+
+Il prossimo passaggio architetturale è scegliere la rappresentazione
+canonica del riferimento endpoint, la tassonomia degli errori, il confine
+degli eventi del provider e il punto di composizione nel runtime AURORA.
+Solo dopo si potrà modificare il contratto Rust e implementare un blocco
+alla volta.
+
+Questa specifica non autorizza build, test, CI, ISO o prove hardware.
