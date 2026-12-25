@@ -20,6 +20,20 @@ impl XdgShellHandler for AureaCompositor {
     }
 
     fn new_toplevel(&mut self, surface: ToplevelSurface) {
+        // Allocate AureaOS identity at the protocol boundary. The native
+        // service owns the identity; this registry alone retains WlSurface.
+        match self.windowing.native.reserve_window_id() {
+            Ok(window_id) => {
+                if !self.window_protocols.bind(window_id, surface.wl_surface().clone()) {
+                    tracing::error!(?window_id, "Duplicate AureaOS window protocol binding");
+                }
+            }
+            Err(error) => {
+                tracing::error!(?error, "Unable to allocate AureaOS window identity");
+            }
+        }
+        // Transitional lifecycle path: the legacy manager still sends the
+        // initial configure and owns the current mapped-surface bookkeeping.
         self.window_manager().add_toplevel(surface);
     }
 
