@@ -202,3 +202,32 @@ resources. This extraction establishes a native display-policy boundary; it
 does not claim the whole display pipeline or compositor is complete.
 
 No tests, builds or CI were run.
+
+
+## 25 December 2026 — windowing and workspace policy ownership
+
+The compositor's native window/workspace policy state has been grouped in
+`compositor/windowing_runtime_state.rs`. The aggregate now owns the
+AureaOS `WindowManager`, per-workspace tiling configuration, the shared
+tiling-settings controller and its revision bookkeeping, durable window
+management preferences, drag/Snap preview state, and workspace identity,
+desktop-item, selection, OSD and transition state.
+
+The compositor constructor initializes this domain state as a unit.
+Window lifecycle, workspace transitions, tiling/Snap interactions, desktop
+selection/services, pointer placement and gesture paths, Dock visibility,
+render-scene preparation, and the Shell presentation path now access these
+values through the same windowing owner.
+
+The aggregate deliberately contains no Smithay or Wayland-server resource.
+Protocol surfaces and XDG resources remain outside it; this is native policy
+ownership, not an attempt to wrap protocol objects. Application-menu state
+and generic desktop interaction controllers also remain separate because
+they have distinct service ownership.
+
+This completes the bounded migration of the listed window/workspace policy
+fields, not the compositor decomposition as a whole. Pointer interaction,
+surface lifecycle, Wayland protocol resources and the remaining coordinator
+responsibilities still require their own ownership boundaries.
+
+No tests, builds or CI were run.
