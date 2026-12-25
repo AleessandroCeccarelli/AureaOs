@@ -87,7 +87,7 @@ impl AureaCompositor {
                 .get_pointer()
                 .map(|pointer| pointer.current_location())
                 .unwrap_or_else(|| Point::from((0.0, 0.0)));
-            let scene = crate::render::RenderScene::from_window_manager(&self.window_manager);
+            let scene = crate::render::RenderScene::from_window_manager(&self.windowing.window_manager);
             let owner = if scene.surface_under(location).is_some() {
                 InteractionOwner::Application
             } else {
