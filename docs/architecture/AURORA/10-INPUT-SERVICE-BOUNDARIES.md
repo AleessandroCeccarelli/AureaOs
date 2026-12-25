@@ -53,6 +53,8 @@ The crate owns direct libinput context creation, session-mediated device access,
 
 The Linux backend currently emits `InputEventEnvelope<LinuxInputMessage>`. The ingress assigns backend/device lineage and event sequence before forwarding normalized messages. Device add/remove lifecycle is ordered around the active generation; stale events without a current generation are rejected.
 
+The Linux discovery adapter now classifies devices exposing libinput's `Keyboard` capability as `InputDeviceKind::Keyboard`, and combined keyboard-plus-pointer/touch/tablet devices as `Composite`. It adds the verified `StandardInputCapability::Keyboard` marker. This is a discovery correction only: consumer-control events, keyboard profile attachment and the new semantic `KeyboardEvent` delivery are not yet wired.
+
 **Boundary defect to resolve later:** `LinuxInputBackend` is a Calloop `EventSource`, and its documentation says the consumer normalizes events before compositor policy. This is a legitimate Linux event-loop adapter, but the next architecture must specify which AURORA-owned service owns the event loop registration and how the neutral Input service receives events. Do not let the deleted compositor become an implicit owner again.
 
 ## 2. Keyboard ownership and current gap
