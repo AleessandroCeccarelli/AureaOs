@@ -47,9 +47,11 @@ When sources disagree, inspect the current source and follow the newest approved
 |---|---|
 | [Wayland Surface Lifecycle](WAYLAND-SURFACE-LIFECYCLE.md) | Surface lifecycle and SHM limitations. |
 | [Aurea Input Architecture](AUREA-INPUT-ARCHITECTURE.md) | Input ownership, event flow and device policy. |
-| [AURORA Input Service Boundaries](AURORA/10-INPUT-SERVICE-BOUNDARIES.md) | Current source-backed split between neutral Input core, Linux backend, keyboard contracts and Shell integration gaps. |\n| [AURORA Device Lighting Service](AURORA/12-DEVICE-LIGHTING-SERVICE.md) | Peripheral lighting ownership, public Rust contract, provider rules and implementation status. |
+| [AURORA Input Service Boundaries](AURORA/10-INPUT-SERVICE-BOUNDARIES.md) | Current source-backed split between neutral Input core, Linux backend, keyboard contracts and Shell integration gaps. |
+| [AURORA Device Lighting Service](AURORA/12-DEVICE-LIGHTING-SERVICE.md) | Peripheral lighting ownership, public Rust contract, provider rules and implementation status. |
 | [AURORA Device Lighting Linux Provider Boundary](AURORA/13-DEVICE-LIGHTING-LINUX-PROVIDER-BOUNDARY.md) | Linux provider ownership, LED/backlight/HIDRAW boundaries, permissions, hotplug and lifecycle decisions. |
-| [AURORA Device Lighting Endpoint Lifecycle](AURORA/14-DEVICE-LIGHTING-ENDPOINT-LIFECYCLE.md) | Endpoint identity, generations, state transitions, commands, events, session pause/resume and shutdown semantics. |\n| [AURORA Keyboard Event Contract](AURORA/11-KEYBOARD-EVENT-CONTRACT.md) | Separates physical key identity, layout-resolved meaning, modifier/lock state and keyboard event lifecycle. |
+| [AURORA Device Lighting Endpoint Lifecycle](AURORA/14-DEVICE-LIGHTING-ENDPOINT-LIFECYCLE.md) | Endpoint identity, generations, state transitions, commands, events, session pause/resume and shutdown semantics. |
+| [AURORA Keyboard Event Contract](AURORA/11-KEYBOARD-EVENT-CONTRACT.md) | Separates physical key identity, layout-resolved meaning, modifier/lock state and keyboard event lifecycle. |
 | [Input Event Coverage](INPUT-EVENT-COVERAGE.md) | Source/API coverage; not hardware proof. |
 | [Touchpad Compatibility](TOUCHPAD-COMPATIBILITY.md) | Touchpad transport and feature compatibility. |
 | [Display Intelligence](DISPLAY-INTELLIGENCE.md) | Display capability discovery and mode selection. |
