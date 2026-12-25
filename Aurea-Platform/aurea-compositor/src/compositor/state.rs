@@ -73,12 +73,7 @@ pub struct AureaCompositor {
         Option<Arc<dyn aurea_desktop_api::desktop::WallpaperPreferencesSink>>,
     /// Lazily created animated-media decoder/cache; no worker exists until UI requests media.
     pub(super) animated_media: Option<crate::render::text::AnimatedMediaRenderer>,
-    /// Stable identity parallel to each per-workspace desktop-state slot.
-    pub(super) workspace_state_ids: Vec<u64>,
-    pub(super) desktop_items: Vec<DesktopItemsManager>,
-    pub(super) desktop_selections: Vec<Option<String>>,
-    pub(super) workspace_osd_until: Option<std::time::Instant>,
-    pub(super) workspace_transition: Option<(std::time::Instant, i8)>,
+
     /// AureaOS-owned output registry and frame request scheduler.
     pub(super) display: display_runtime_state::DisplayRuntimeState,
     pub(super) wayland_outputs: BTreeMap<OutputId, Output>,
