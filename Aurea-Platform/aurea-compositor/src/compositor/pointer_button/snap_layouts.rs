@@ -63,20 +63,20 @@ impl AureaCompositor {
                     });
 
                 if let Some((preset, area)) = selection
-                    && let Some(surface) = self.window_manager.active_workspace_surface()
+                    && let Some(surface) = self.windowing.window_manager.active_workspace_surface()
                 {
                     // The hit-tested card already carries its exact displayed preset.
-                    let gap = self.tiling_configs[self.window_manager.active_workspace()].gap;
+                    let gap = self.windowing.tiling_configs[self.windowing.window_manager.active_workspace()].gap;
                     if let Some(zone) = preset.primary_zone(area, gap) {
                         // Explicit Snap placement opts this window out of
                         // automatic tiling without changing the workspace policy.
-                        self.window_manager.set_toplevel_floating(&surface, true);
-                        self.window_manager.set_toplevel_geometry(
+                        self.windowing.window_manager.set_toplevel_floating(&surface, true);
+                        self.windowing.window_manager.set_toplevel_geometry(
                             &surface,
                             (zone.x, zone.y),
                             (zone.width, zone.height),
                         );
-                        self.window_manager.raise_toplevel(&surface);
+                        self.windowing.window_manager.raise_toplevel(&surface);
                         self.focus_surface(Some(surface));
                     }
                 }
