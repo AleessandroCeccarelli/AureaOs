@@ -211,7 +211,7 @@ impl AureaCompositor {
         // is visible. A zone click changes destination; a window click commits.
         if state == AureaPointerButtonState::Pressed
             && is_desktop_context_button(button)
-            && self.snap_assist.is_some()
+            && self.windowing.snap_assist.is_some()
         {
             let location = pointer.current_location();
             if button == BTN_LEFT {
@@ -322,7 +322,7 @@ impl AureaCompositor {
             let location = pointer.current_location();
             let preview_surface = self.window_preview_surface_at(location);
             let snap_group_id = preview_surface.as_ref().and_then(|surface| {
-                self.window_manager
+                self.windowing.window_manager
                     .active_snap_groups()
                     .find(|group| group.members().iter().any(|(member, _)| member == surface))
                     .map(|group| group.id)
@@ -337,7 +337,7 @@ impl AureaCompositor {
                 if let Some(group_id) = snap_group_id {
                     self.restore_snap_group(group_id);
                 }
-                self.window_manager.raise_toplevel(&surface);
+                self.windowing.window_manager.raise_toplevel(&surface);
                 self.focus_surface(Some(surface));
             }
             let _ = self
@@ -350,7 +350,7 @@ impl AureaCompositor {
 
         if state == AureaPointerButtonState::Pressed && button == BTN_LEFT {
             let location = pointer.current_location();
-            if let Some((surface, action)) = self.window_manager.caption_action_at(location) {
+            if let Some((surface, action)) = self.windowing.window_manager.caption_action_at(location) {
                 match action {
                     crate::window_manager::CaptionAction::Minimize => {
                         self.minimize_window(&surface);
@@ -369,7 +369,7 @@ impl AureaCompositor {
 
         if state == AureaPointerButtonState::Pressed && button == BTN_LEFT {
             let location = pointer.current_location();
-            if let Some((group_id, surface)) = self.window_manager.tab_at_location(location) {
+            if let Some((group_id, surface)) = self.windowing.window_manager.tab_at_location(location) {
                 self.activate_tiling_tab(group_id, &surface);
                 self.desktop_panel_consumed_buttons.insert((device, button));
                 return;
@@ -902,7 +902,7 @@ impl AureaCompositor {
         if state == AureaPointerButtonState::Pressed && matches!(button, BTN_LEFT | BTN_RIGHT) {
             let location = pointer.current_location();
             let focused_toplevel = {
-                let scene = crate::render::RenderScene::from_window_manager(&self.window_manager);
+                let scene = crate::render::RenderScene::from_window_manager(&self.windowing.window_manager);
                 scene
                     .surface_under(location)
                     .map(|(_, _, toplevel)| toplevel.wl_surface().clone())
@@ -911,7 +911,7 @@ impl AureaCompositor {
             match (button, focused_toplevel) {
                 (BTN_LEFT, Some(surface)) => {
                     self.desktop_click_tracker.reset();
-                    self.window_manager.raise_toplevel(&surface);
+                    self.windowing.window_manager.raise_toplevel(&surface);
                     self.focus_surface(Some(surface));
                     self.request_all_output_frames();
                 }
@@ -957,7 +957,7 @@ impl AureaCompositor {
         // Caption controls have already been intercepted above.
         if state == AureaPointerButtonState::Pressed && button == BTN_LEFT && !pointer.is_grabbed() {
             let location = pointer.current_location();
-            if let Some(surface) = self.window_manager.caption_drag_surface_at(location) {
+            if let Some(surface) = self.windowing.window_manager.caption_drag_surface_at(location) {
                 let start_data = GrabStartData {
                     focus: pointer
                         .current_focus()
