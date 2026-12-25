@@ -71,7 +71,7 @@ impl AureaCompositor {
             {
                 tracing::debug!("Shell power confirmation receiver is no longer available");
             }
-            self.desktop_panel_consumed_buttons.insert((device, button));
+            self.pointing.desktop_panel_consumed_buttons.insert((device, button));
             self.request_all_output_frames();
             return true;
         }
