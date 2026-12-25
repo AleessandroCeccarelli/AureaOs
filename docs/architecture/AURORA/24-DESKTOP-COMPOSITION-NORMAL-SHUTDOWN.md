@@ -75,6 +75,10 @@ The current session type does not expose a separate explicit `close()` method in
 
 ## 5. Required future composition shutdown sequence
 
+The distinction between consumer descriptor release, successful libseat close, uncertain close outcomes and final Drop fallback is governed by [Session Device Release, Revocation and Partial-Failure Contract](27-SESSION-DEVICE-RELEASE-REVOCATION-FAILURE.md). Drop remains best-effort and cannot be reported as verified clean shutdown.
+
+
+
 The future composition root must coordinate the following responsibilities while preserving each resource's owner:
 
 1. **Stop admission.** Prevent new desktop operations, service requests and new session-device opens from entering the shutdown graph.
