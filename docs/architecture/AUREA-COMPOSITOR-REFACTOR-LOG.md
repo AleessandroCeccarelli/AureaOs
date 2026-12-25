@@ -129,3 +129,13 @@ as a coherent unit. Wayland seat/protocol resources remain outside this
 keyboard runtime state.
 
 No tests, builds or CI were run.
+
+### Dependency boundary correction
+
+The keyboard runtime aggregate is deliberately backend/protocol-neutral.
+Its pending Super-key identity is stored as an opaque string token; conversion
+from the current adapter's key identity happens at the adapter edge. The
+runtime state module does not import Smithay or any Smithay type. New state
+aggregates must follow this rule: depend on AureaOS service contracts and
+neutral data types only. Existing Smithay protocol adapters are transitional
+and must not leak into newly extracted domain modules.
