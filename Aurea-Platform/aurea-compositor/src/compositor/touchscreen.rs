@@ -27,7 +27,7 @@ impl AureaCompositor {
     /// already excluded by the native touch focus hit test.
     fn touchscreen_desktop_canvas_available(&self) -> bool {
         self.desktop_interactions.active_panel().is_none()
-            && self.snap_assist.is_none()
+            && self.windowing.snap_assist.is_none()
             && !self.desktop_interactions.context_menu_is_open()
     }
 
@@ -91,7 +91,7 @@ impl AureaCompositor {
         wayland_server::protocol::wl_surface::WlSurface,
         Point<f64, smithay::utils::Logical>,
     )> {
-        let scene = crate::render::RenderScene::from_window_manager(&self.window_manager);
+        let scene = crate::render::RenderScene::from_window_manager(&self.windowing.window_manager);
         scene.surface_under(location).map(|(surface, origin, _)| {
             (
                 surface,
