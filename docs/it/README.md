@@ -30,6 +30,7 @@ Le versioni italiane sono pensate per facilitare la collaborazione e la revision
 - [Mappa delle responsabilità della composizione desktop](AURORA-COMPOSIZIONE-DESKTOP-MAPPA-RESPONSABILITA.md) — confini verificati tra entry point desktop, Shell, worker compositor, AURORA Runtime e Aurea Session.
 - [Sequenza di avvio della composizione desktop](AURORA-COMPOSIZIONE-DESKTOP-SEQUENZA-AVVIO.md) — ordine attuale della Shell, handshake di readiness e requisiti per la futura composizione AURORA.
 - [Errori di avvio e rollback della composizione desktop](AURORA-COMPOSIZIONE-DESKTOP-ROLLBACK-AVVIO.md) — inventario dei rollback Shell e AURORA Runtime attuali e requisiti di proprietà per la futura composizione.
+- [Arresto normale della composizione desktop](AURORA-COMPOSIZIONE-DESKTOP-ARRESTO-NORMALE.md) — arresto Shell attuale, ordine futuro di rilascio, chiusura sessione e gestione degli errori.
 - [Architettura delle API applicative AureaOS](../architecture/AUREAOS-APPLICATION-API-ARCHITECTURE.md)
 - [Guida per sviluppatori di applicazioni](../development/APP-DEVELOPER-GUIDE.md)
 - [Interfacce D-Bus dei servizi desktop AureaOS](../architecture/AUREAOS-DBUS-SERVICE-INTERFACES.md)
