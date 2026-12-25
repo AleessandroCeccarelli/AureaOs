@@ -135,6 +135,14 @@ L'attuale `SessionDevice::into_fd(self)` consuma il token e restituisce soltanto
 
 Fino alla revisione dell'API, i consumatori non devono usare questo metodo per dispositivi gestiti dalla sessione. Qualsiasi sostituzione futura dovrà preservare il percorso di restituzione dell'identità della registrazione e rendere esplicita la proprietà del descrittore. È un punto da revisionare nell'API, non un'autorizzazione ad aggiungere ora wrapper o nuovi tipi di token.
 
+### Rischio di associazione del token alla sessione
+
+L'attuale `SessionDeviceId` contiene soltanto un ID numerico allocato localmente da ogni `AureaSession`; ogni nuova sessione inizializza il contatore allo stesso valore. `SessionDevice` non porta un'identità dell'istanza di sessione che lo ha creato. `AureaSession::close_device()` accetta il token, lo rilascia e rimuove dalla propria mappa la registrazione con lo stesso ID numerico.
+
+Di conseguenza, passare un token della sessione A alla sessione B può rilasciare il descrittore del consumatore di A e, se B possiede una registrazione con lo stesso ID numerico, chiudere la registrazione libseat non correlata di B. La registrazione originale di A resta aperta. È un rischio di proprietà tra sessioni confermato dal sorgente, anche se la composizione prevista utilizza una sola sessione autorevole.
+
+Una futura revisione API deve rendere verificabile l'appartenenza del token alla sessione che lo ha creato prima di consentirne la restituzione per la chiusura. Questo contratto non sceglie nonce di sessione, ID generazionali, wrapper o altre rappresentazioni concrete. La regola di composizione a sessione unica non sostituisce la verifica della provenienza del token al confine di proprietà.
+
 ## 8. Callback di chiusura Input e reentrancy
 
 La callback di chiusura libinput di Input richiede attualmente un borrow mutabile della stessa AureaSession usata dal coordinatore. Un borrow fallito produce un log e lascia la registrazione per la successiva pulizia della sessione.
