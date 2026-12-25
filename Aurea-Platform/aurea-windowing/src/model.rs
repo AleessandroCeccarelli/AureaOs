@@ -46,3 +46,13 @@ pub struct WindowSnapshot {
     pub floating: bool,
     pub focused: bool,
 }
+
+/// Validated, side-effect-free plan for moving a window between output work areas.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct WindowRelocation {
+    pub window_id: WindowId,
+    pub expected_geometry: WindowGeometry,
+    pub expected_restore_geometry: Option<WindowGeometry>,
+    pub geometry: WindowGeometry,
+    pub restore_geometry: Option<WindowGeometry>,
+}
