@@ -83,6 +83,15 @@ impl WindowManager {
             .collect()
     }
 
+    /// Resolves the legacy Dock presentation identity for a protocol surface.
+    /// This ID remains presentation metadata until Dock ownership is migrated.
+    pub(crate) fn dock_window_id_for_surface(&self, surface: &WlSurface) -> Option<u64> {
+        self.toplevels
+            .iter()
+            .find(|window| window.surface.alive() && window.surface.wl_surface() == surface)
+            .map(|window| window.dock_window_id)
+    }
+
     /// Resolves a compositor-assigned Dock identity to its live Wayland surface.
     ///
     /// The workspace and minimized state are returned with the surface so the
