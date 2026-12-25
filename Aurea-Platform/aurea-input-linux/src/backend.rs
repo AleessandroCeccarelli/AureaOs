@@ -23,9 +23,9 @@ static NEXT_BACKEND_INSTANCE: AtomicU64 = AtomicU64::new(1);
 
 /// AureaOS-owned Calloop source for native libinput events.
 ///
-/// Events are emitted as native `input` crate values. No Smithay backend
-/// traits or event wrappers cross this boundary. The consumer must normalize
-/// each event into AureaOS contracts before passing it to compositor policy.
+/// Events are emitted as native `input` crate values. The consumer must
+/// normalize each event into AureaOS contracts before passing it to compositor
+/// policy.
 pub struct LinuxInputBackend {
     context: Libinput,
     ingress: LinuxInputIngress,
