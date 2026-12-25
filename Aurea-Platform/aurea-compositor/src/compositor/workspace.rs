@@ -806,6 +806,16 @@ impl AureaCompositor {
         // The remaining append operations are bounded Vec pushes with reserved
         // capacity managed by the standard allocator.
         let index = self.windowing.window_manager.create_workspace()?;
+        let native_workspace = self.windowing.native.create_workspace().ok()?;
+        let stable_id = self.windowing.window_manager.workspace_id_at(index)?.get();
+        if native_workspace.get() != stable_id {
+            tracing::error!(
+                native_workspace_id = native_workspace.get(),
+                legacy_workspace_id = stable_id,
+                "Native and transitional workspace identity allocators diverged"
+            );
+            return None;
+        }
         if !self.windowing.tiling_settings.append_workspace() {
             tracing::error!("Shared tiling settings rejected workspace creation");
             return None;
@@ -818,7 +828,6 @@ impl AureaCompositor {
             .push(crate::tiling::TilingConfig::default());
         self.windowing.desktop_items.push(super::DesktopItemsManager::default());
         self.windowing.desktop_selections.push(None);
-        let stable_id = self.windowing.window_manager.workspace_id_at(index)?.get();
         self.windowing.workspace_state_ids.push(stable_id);
         Some(index)
     }
@@ -963,7 +972,19 @@ impl AureaCompositor {
         let active_before = self.workspace_index_by_id(active_id)?;
         let selection = self.desktop_selection.selected_item();
         self.windowing.desktop_selections[active_before] = selection;
+        let removed_workspace_id = self.windowing.window_manager.workspace_id_at(workspace)?.get();
+        let native_removed_id = aurea_windowing::WorkspaceId::new(removed_workspace_id)?;
+        let native_replacement = self.windowing.native.remove_workspace(native_removed_id).ok()?;
         let active_after = self.windowing.window_manager.remove_workspace(workspace)?;
+        let replacement_id = self.windowing.window_manager.active_workspace_id().get();
+        if native_replacement.get() != replacement_id {
+            tracing::error!(
+                native_replacement_id = native_replacement.get(),
+                legacy_replacement_id = replacement_id,
+                "Native and transitional workspace removal selected different replacements"
+            );
+            return None;
+        }
         if !self.windowing.tiling_settings.remove_workspace(workspace) {
             tracing::error!(
                 workspace,
@@ -1451,10 +1472,32 @@ impl AureaCompositor {
     /// Returns `false` when the surface is unmanaged or the workspace index
     /// is invalid. Focus is refreshed after a successful move.
     pub fn move_toplevel_to_workspace(&mut self, surface: &WlSurface, workspace: usize) -> bool {
+        let Some(target_workspace_id) = self
+            .windowing
+            .window_manager
+            .workspace_id_at(workspace)
+            .and_then(|id| aurea_windowing::WorkspaceId::new(id.get()))
+        else {
+            return false;
+        };
+        let Some(window_id) = self.window_protocols.id_for_surface(surface) else {
+            return false;
+        };
+        if self.windowing.native.workspaces().index_of(target_workspace_id).is_none() {
+            return false;
+        }
         if !self
             .window_manager
             .move_toplevel_to_workspace(surface, workspace)
         {
+            return false;
+        }
+        if self.windowing.native.move_to_workspace(window_id, target_workspace_id).is_err() {
+            tracing::error!(
+                window_id = window_id.get(),
+                workspace_id = target_workspace_id.get(),
+                "Native windowing rejected a workspace move accepted by the protocol adapter"
+            );
             return false;
         }
 
