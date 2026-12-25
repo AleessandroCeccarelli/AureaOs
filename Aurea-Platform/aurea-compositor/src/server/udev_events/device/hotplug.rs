@@ -10,7 +10,7 @@ use std::io;
 use aurea_drm::DrmDeviceIdentity;
 use smithay::backend::drm::DrmNode;
 
-use super::super::state::WaylandState;
+use super::super::super::state::WaylandState;
 use super::lifecycle::close_managed_drm_device;
 use super::notifier::remove_device_notifier;
 use super::surfaces::initialize_drm_surfaces;
@@ -89,7 +89,7 @@ pub(super) fn remove_device(state: &mut WaylandState, node: DrmNode) -> io::Resu
             ))
         });
 
-    super::super::display_configuration::discard_invalidated_if_rolled_back(state);
+    super::super::super::display_configuration::discard_invalidated_if_rolled_back(state);
 
     // Udev has already confirmed physical removal. A failed rollback on a
     // surviving GPU must be reported, but must never prevent cleanup of the
@@ -108,8 +108,8 @@ pub(super) fn remove_device(state: &mut WaylandState, node: DrmNode) -> io::Resu
 
     // Release GBM resources before removing the DRM device they depend on.
     #[cfg(feature = "gles")]
-    super::super::gles_lifecycle::remove_gles_backend(state, node);
-    super::super::gbm_lifecycle::remove_gbm_device(state, node);
+    super::super::super::gles_lifecycle::remove_gles_backend(state, node);
+    super::super::super::gbm_lifecycle::remove_gbm_device(state, node);
 
     let close_error = close_managed_drm_device(state, node).err();
     if let Some(identity) = DrmDeviceIdentity::from_device_number(node.dev_id()) {
@@ -132,7 +132,7 @@ pub(super) fn remove_device(state: &mut WaylandState, node: DrmNode) -> io::Resu
     // primary device. Refreshing before this point can still resolve the
     // unplugged GPU as primary and leave the old feedback published.
     #[cfg(feature = "gles")]
-    super::super::gles_lifecycle::refresh_gles_dmabuf_feedback(state);
+    super::super::super::gles_lifecycle::refresh_gles_dmabuf_feedback(state);
 
     if recovery_error.is_some() || close_error.is_some() {
         let errors = [recovery_error.map(|error| error.to_string()), close_error]
