@@ -1,0 +1,22 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// AureaOS
+// Copyright (C) 2026 Alessandro Ceccarelli
+
+//! Protocol-independent window and workspace policy services.
+//!
+//! This crate owns stable window identities, geometry, workspace membership,
+//! stacking and focus policy. It must not depend on Wayland, Smithay, a display
+//! server, a renderer or a Linux input backend. Protocol adapters translate
+//! client lifecycle events into these service operations and retain their own
+//! protocol-resource mappings.
+
+mod geometry;
+mod manager;
+mod model;
+mod workspace;
+
+pub use geometry::{WindowGeometry, WindowSize};
+pub use manager::{WindowingService, WindowingServiceError};
+pub use model::{WindowId, WindowRecord, WindowSnapshot, WindowState};
+pub use workspace::{WorkspaceId, WorkspaceRegistry};
