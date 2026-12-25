@@ -257,3 +257,33 @@ interaction state.
 This is another bounded state-ownership migration; it does not complete the
 compositor decomposition or remove Smithay from the repository. No tests,
 builds or CI were run.
+
+
+## 25 December 2026 — native windowing service foundation and legacy coupling correction
+
+A repository inspection found that the compositor's
+`WindowingRuntimeState` was not fully protocol-independent: its
+`crate::window_manager::WindowManager` field transitively stores Smithay
+`ToplevelSurface`, `WlSurface`, and Smithay geometry. The absence of a
+direct `smithay::` import in the aggregate did not make that dependency go
+away. The aggregate's module documentation now identifies this field as
+transitional legacy state; it must not be described as a completed native
+windowing service.
+
+Added the new workspace crate `Aurea-Platform/aurea-windowing`. Its initial
+protocol-independent service model is split into focused files:
+`geometry.rs` owns logical geometry, `workspace.rs` owns stable workspace
+identity and ordering, `model.rs` owns opaque window identity and snapshots,
+and `manager.rs` owns registration, mapping, focus, geometry, state and
+workspace-membership policy. The public surface is exposed by `lib.rs`.
+The crate manifest has no Wayland, Smithay, renderer or Linux backend
+dependencies and is registered in the root Cargo workspace.
+
+This is a new native service foundation, not a completed migration. The old
+compositor `WindowManager` still owns protocol surfaces and remains in the
+runtime path. The next step is to move policy and state transitions into
+`aurea-windowing`, while a narrow Wayland protocol boundary maps opaque
+`WindowId` values to live protocol resources. Do not copy the old
+Smithay-dependent model into the new crate.
+
+No tests, builds or CI were run.
