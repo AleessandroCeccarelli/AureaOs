@@ -142,7 +142,11 @@ Do not add speculative APIs, a generic pause/resume surface to
 - [Desktop Composition — Session Ownership](17-DESKTOP-COMPOSITION-SESSION-OWNERSHIP.md)
 - [Device Lighting Linux Provider Boundary](13-DEVICE-LIGHTING-LINUX-PROVIDER-BOUNDARY.md)
 
-## 8. Validation boundary
+## 8. Related device access contract
+
+The ownership of the libseat registration, consumer descriptor duplicate and domain-specific teardown is specified in [Aurea Session — Domain Device Access and Resource Ownership](26-SESSION-DOMAIN-DEVICE-ACCESS-OWNERSHIP.md). This inventory identifies which consumers participate; document 26 defines how each consumer owns and releases its device resources.
+
+## 9. Validation boundary
 
 This document records source inspection only. No code was changed, no
 participant was registered, and no build, test, CI, ISO or hardware
