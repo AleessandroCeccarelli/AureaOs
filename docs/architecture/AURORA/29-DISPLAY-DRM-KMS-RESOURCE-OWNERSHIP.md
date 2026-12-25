@@ -1,0 +1,396 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+
+# Display — DRM/KMS Resource Ownership and Teardown
+
+**Status:** source-backed architecture contract for the native Display resource
+graph. It records current source ownership and target teardown constraints. It
+does not define new Rust APIs or authorize implementation. No build, test, CI,
+ISO or hardware validation was performed or authorized.
+
+## 1. Purpose
+
+Define which owner is responsible for each resource between Aurea Session,
+Aurea DRM, Display, KMS, GBM, the future graphics renderer and the native
+compositor.
+
+The governing rule is:
+
+**Display owns display behavior and the lifetime of the DRM/KMS resources it
+creates. Aurea Session owns the libseat registration. AURORA Runtime owns
+generic service lifecycle. The desktop composition root coordinates them
+without taking over domain resource policy.**
+
+There is no global DRM manager, shared hardware registry or compositor-owned
+device lifecycle.
+
+## 2. Current repository source facts
+
+### 2.1 Aurea Session
+
+Aurea Session owns:
+- the single libseat Seat instance;
+- original libseat Device registrations;
+- the registration identity associated with each opened device.
+
+A session device gives a consumer an owned descriptor duplicate while the
+original libseat registration remains with Aurea Session. The consumer must
+drop its descriptor and return the matching registration token before the
+session owner closes that registration.
+
+The current Disable callback acknowledges before consumers quiesce. This
+remains a blocker governed by documents 18, 20, 25 and 27. The current source
+must not be treated as a completed pause coordinator.
+
+### 2.2 Aurea DRM
+
+The current aurea-drm crate owns data-only DRM identity and inventory:
+- canonical kernel device identity derived from the Linux device number;
+- discovered device metadata and primary-device selection;
+- typed connector, CRTC, plane and framebuffer identifiers;
+- connector status and mode observations;
+- immutable resource snapshots;
+- backend-neutral mode-transition state.
+
+The registry stores discovery metadata only. It does not own descriptors,
+open devices, event sources, GBM allocations, framebuffers or display policy.
+
+A resource snapshot is an observation of one scan. It is not a persistent
+kernel-handle cache and must be refreshed after device reactivation or
+hardware topology changes.
+
+### 2.3 Aurea KMS
+
+The current aurea-kms crate contains several distinct responsibilities:
+
+| Source module | Current responsibility |
+|---|---|
+| `device_lifecycle.rs` | Tracks dependent resource counts and open/pause/remove phases; owns no handles |
+| `linux_device.rs` | Wraps a descriptor supplied by Aurea Session; never opens a device node |
+| `linux_resources.rs` | Reads DRM objects, properties, plane formats and IN_FORMATS capabilities |
+| `linux_atomic.rs` | Builds, validates and commits native atomic requests |
+| `linux_events.rs` | Creates a readiness source from a duplicated DRM descriptor and decodes kernel events |
+| `gbm.rs` | Owns GBM devices and their duplicated DRM descriptors |
+| `linux_framebuffer.rs` | Owns DRM framebuffer registration and its backing allocation |
+| `output.rs` | Tracks current, pending and retired framebuffer identities per output |
+| `page_flip.rs` | Routes kernel page-flip completion to the matching output submission |
+| `presentation.rs` | Coordinates atomic submission, event routing and per-output frame lifecycle |
+| `transaction.rs` | Tracks mode-change confirmation and rollback progression |
+| `routing.rs` | Selects compatible CRTC/plane/format combinations |
+
+These modules are not proof of an integrated Display service. The compositor
+crate is currently an empty reconstruction boundary; there is no active
+compositor presentation path.
+
+### 2.4 GBM and framebuffer ownership facts
+
+The current GBM manager:
+- creates a GBM device from a descriptor duplicated from the session-owned
+  DRM descriptor;
+- owns that duplicate through the GBM device;
+- does not independently open or acquire the DRM device;
+- exposes explicit remove/clear operations.
+
+The current framebuffer guards:
+- borrow the DRM device, so the DRM device must outlive the guard;
+- own the registered framebuffer handle and its backing buffer;
+- require scanout detachment and completion before backing allocation reuse;
+- destroy the kernel framebuffer registration before returning the backing
+  allocation;
+- deliberately retain/leak the backing allocation if Drop cannot destroy the
+  framebuffer, preferring a memory leak over unsafe reuse while scanout may
+  still reference it.
+
+The presentation coordinator stores framebuffer identities and sequencing,
+not the backing allocation itself. Its caller remains responsible for keeping
+each backing allocation alive until detach, completion and framebuffer
+destruction are complete.
+
+### 2.5 Missing integration
+
+The current repository does not yet contain a complete Display domain
+service or an active native compositor integration. In particular, the
+following are not claimed as complete:
+- Display-owned monitor identity, topology, layout and policy integration;
+- session-coordinator participant registration for Display;
+- full DRM/KMS device acquisition and release through one approved
+  composition-owned session authority;
+- integrated event-loop registration and page-flip dispatch;
+- a complete GBM/EGL renderer and its resource graph;
+- end-to-end output creation, hotplug, modeset, recovery and shutdown.
+
+## 3. Target ownership graph
+
+The ownership direction is:
+
+```text
+Desktop composition root
+  |
+  +-- one Aurea Session + session coordinator
+  |       |
+  |       +-- grants/returns session registration tokens
+  |
+  +-- AURORA Runtime
+  |       +-- starts/stops Display as a domain service
+  |
+  +-- Display domain service
+          |
+          +-- Display manager (Display policy only)
+          |
+          +-- DRM inventory and identity observations
+          |
+          +-- KMS runtime and Linux DRM UAPI adapter
+          |       +-- event readiness duplicate
+          |       +-- KMS framebuffer registrations
+          |       +-- GBM device and its descriptor duplicate
+          |
+          +-- Graphics renderer (future EGL/GLES owner)
+          |
+          +-- compositor scene/presentation consumer
+```
+
+The graph describes responsibility, not a prescribed process or thread
+layout. The final owner-thread event loop remains subject to the compositor
+reconstruction decision.
+
+### 3.1 Composition root
+
+The composition root:
+- constructs the single Aurea Session and session coordinator;
+- supplies the approved session-access capability to Display;
+- registers Display with AURORA Runtime when its lifecycle contract is ready;
+- registers Display as a live pause participant only after its complete
+  teardown path exists;
+- coordinates startup, rollback, Disable, Enable recovery and shutdown.
+
+It must not open DRM nodes itself, own GBM/EGL objects, destroy framebuffers
+or maintain a second Display device registry.
+
+### 3.2 Display domain owner
+
+Display owns:
+- logical monitor identity and generations;
+- connector-to-monitor association and output topology;
+- display layout, transforms, scaling and selection policy;
+- its DRM device consumer and descriptor duplicate;
+- its KMS, GBM and graphics resources;
+- output hotplug and modeset lifecycle;
+- quiescence, teardown and resource-release reporting.
+
+Display may have a domain-local manager coordinating these modules. That
+manager must not become a generic device manager and must not absorb the
+implementation details of every provider.
+
+### 3.3 Aurea DRM
+
+Aurea DRM remains responsible for canonical identity and data-only inventory.
+It does not own the active Display session descriptor or the output policy.
+It must not become a shared registry for Input or unrelated hardware domains.
+
+### 3.4 KMS and Linux adapter
+
+KMS owns frame sequencing, atomic transaction progression, page-flip matching
+and scanout retirement. The Linux adapter performs DRM UAPI operations using
+the descriptor supplied by Display through Aurea Session.
+
+The KMS layer must not open the DRM node independently, create a second
+libseat registration or make the compositor the owner of KMS resources.
+
+### 3.5 GBM and Graphics
+
+GBM owns its device object and descriptor duplicate. The future Graphics
+service owns EGL display/context/surface and renderer state according to a
+separate explicit resource contract.
+
+The renderer must not outlive the GBM allocations or KMS resources it may
+reference. The exact EGL/GBM destruction order must be documented from the
+selected Mesa/GBM/EGL API usage before implementation; this document does not
+invent a renderer lifecycle that is not present in source.
+
+## 4. Resource dependency graph
+
+The current source establishes these lifetime dependencies:
+
+1. Aurea Session registration outlives every session-derived descriptor
+   duplicate and is closed only after the Display consumer returns its
+   registration token.
+2. The primary Display DRM descriptor outlives KMS operations that borrow it.
+3. The DRM descriptor outlives the DRM event-source duplicate, GBM descriptor
+   duplicate and all other consumer duplicates.
+4. The DRM device object outlives every framebuffer guard that borrows it.
+5. A framebuffer guard owns both the kernel framebuffer registration and its
+   backing allocation; neither may be reused while the kernel may scan it out.
+6. A pending/current scanout framebuffer remains alive until a matching
+   completion or confirmed scanout disable establishes safe retirement.
+7. GBM device destruction occurs only after GBM allocations owned by that
+   device have been released or their failure outcome is explicitly retained.
+8. The future renderer must release all references to GBM buffers, surfaces
+   and device state before those resources are destroyed.
+
+The resource ledger in aurea-kms is accounting state only. It is not proof
+that a resource was actually destroyed. A count may be released only after
+the concrete owner has completed its destruction operation and knows the
+outcome.
+
+## 5. Normal output and device teardown
+
+The target semantic sequence for one Display device is:
+
+1. **Stop admission.** Display stops creating outputs and accepting new frame
+   submissions for the device.
+2. **Quiesce rendering.** Stop new scene rendering and resolve or stop
+   in-flight renderer work according to the renderer's bounded contract.
+3. **Stop KMS submission.** Reject new atomic commits and stop creating new
+   page-flip reservations.
+4. **Disable scanout.** The Linux KMS adapter performs the required
+   transaction to detach active planes and disable scanout. A framebuffer
+   must not be retired merely because an output was removed from a Rust map.
+5. **Resolve presentation state.** Process confirmed completion events or
+   use the successful scanout-disable result to establish which current and
+   pending framebuffer IDs are no longer scanned out.
+6. **Destroy framebuffer registrations.** Destroy each DRM framebuffer while
+   the DRM device is still valid. Return its backing allocation only after
+   successful framebuffer destruction.
+7. **Release backing allocations.** Destroy GBM buffer objects and any
+   associated allocations after no framebuffer or renderer can reference
+   them. If framebuffer destruction fails, preserve the allocation according
+   to the existing safety behavior and report unresolved cleanup.
+8. **Destroy renderer resources.** Release EGL/GLES resources in the order
+   established by the future Graphics contract; no active KMS framebuffer
+   may depend on an already-destroyed allocation.
+9. **Destroy GBM device.** Release GBM after its allocations and renderer
+   references are gone. This also releases GBM's descriptor duplicate.
+10. **Remove DRM event source.** Stop dispatching and drop the event-source
+    duplicate on its event-loop owner before closing the primary device.
+11. **Release the primary DRM descriptor.** Display drops its descriptor
+    duplicate and all device wrappers.
+12. **Return the session registration.** Display returns its SessionDevice
+    token to the authoritative Aurea Session owner and records the explicit
+    libseat close outcome.
+
+The exact relative order of renderer teardown, GBM surface teardown and KMS
+surface teardown must be refined when the actual Graphics implementation is
+selected. The invariant is that no owner releases a resource while another
+live resource may still reference it.
+
+## 6. Disable, resume and hot-unplug
+
+### Session Disable
+
+Display is a session pause participant only while it owns a live
+session-managed DRM device.
+
+Its pause operation must:
+- reject new Display operations and frame submissions immediately;
+- stop renderer and KMS use of session-derived descriptors;
+- disable scanout and resolve current/pending frame ownership;
+- release GBM, framebuffer, event-source and primary descriptor resources;
+- return the matching session registration;
+- report Quiesced only when the consumer and registration release outcomes
+  satisfy documents 18, 20 and 27.
+
+The session coordinator, not Display, acknowledges libseat Disable. Display
+must not call Seat::disable().
+
+If any resource destruction or session close is uncertain, Display reports
+Failed/uncertain and remains unavailable. It must not report graceful
+quiescence because a Rust owner object was dropped.
+
+### Enable
+
+Display reacquires a fresh session registration through the same session
+authority, verifies the DRM device identity and capabilities, rescans the
+current connector/CRTC/plane inventory, creates fresh GBM/renderer resources
+and publishes output availability only after its own checks succeed.
+
+Old file descriptors, kernel object handles, framebuffer IDs, page-flip
+sequences and renderer objects are not reused as though they survived the
+session transition.
+
+### Hot-unplug
+
+Hot-unplug is a Display device/output transition, not automatically a
+session-wide Disable. Display stops work for the affected device/output,
+invalidates its domain generation, disables or confirms scanout as required,
+and releases only resources owned by that device/output.
+
+A removed path is not a persistent device identity. Reappearance must be
+rediscovered and validated. If hot-unplug races with Disable or shutdown, the
+composition owner serializes the session transition while Display retains
+ownership of its own resource teardown.
+
+## 7. Modular source responsibility map
+
+When the Display implementation boundary is approved, keep its source
+responsibilities separate. Candidate module responsibilities are:
+
+| Module responsibility | Owns |
+|---|---|
+| Display identity | Stable logical monitor/output identity and generations |
+| Display inventory | Mapping of current observations to logical outputs |
+| Display topology | Multi-monitor relationships and layout |
+| Display policy | Selection, scaling, transforms and user configuration |
+| DRM session adapter | Display's session-derived DRM descriptor and registration token |
+| DRM inventory adapter | Refreshes data-only connector/CRTC/plane observations |
+| KMS device adapter | Atomic requests, properties and kernel event decoding |
+| KMS output lifecycle | Current/pending/retired scanout state |
+| KMS mode transaction | Mode staging, confirmation and rollback |
+| GBM resource owner | GBM device and allocation lifetime |
+| Framebuffer owner | DRM framebuffer registration and backing-buffer lifetime |
+| Graphics renderer | EGL/GLES device, context, surface and render-resource lifetime |
+| Display manager | Coordinates the Display-owned modules and publishes Display-domain state |
+
+These are responsibility boundaries, not instructions to create one file per
+row immediately. Split a module into smaller files when it contains more than
+one independently owned behavior. Do not put these modules under the
+composition root or move unrelated domains into Display.
+
+## 8. Failure and partial cleanup
+
+The owner must distinguish:
+- scanout disable succeeded or failed;
+- page-flip completion received or unresolved;
+- framebuffer destroy succeeded or failed;
+- backing allocation released or deliberately retained;
+- GBM teardown succeeded or failed;
+- renderer teardown succeeded or failed;
+- event-source removal completed or remains active;
+- primary descriptor released;
+- Aurea Session registration close succeeded, failed or is uncertain.
+
+A dropped manager, empty map, zero resource count or Drop fallback is not
+proof that every kernel and userspace resource was released.
+
+If one output fails teardown, attempt independent safe cleanup for other
+outputs, retain per-resource outcomes and do not claim the entire Display
+device is Quiesced while any required session-bound resource remains in use
+or uncertain. The detailed registration-close semantics remain governed by
+document 27.
+
+## 9. Decisions still open
+
+Before implementation, resolve:
+1. the concrete Display API/service owner and its relationship to the
+   transitional display contracts in aurea-desktop-api;
+2. the session-access capability supplied by composition without exposing
+   raw Seat ownership or creating a second session;
+3. the complete EGL/GBM/KMS surface ownership graph for the selected renderer;
+4. the exact event-loop owner and DRM event-source removal boundary;
+5. the per-output partial-failure report and how it contributes to the
+   Display participant's Quiesced/Failed result;
+6. how the existing generic KMS resource ledger relates to concrete Display
+   resource owners without treating counters as proof of destruction.
+
+Do not create a global DRM manager, a shared hardware registry or a generic
+resource supervisor to avoid deciding these domain boundaries.
+
+## 10. Related contracts
+
+- [Desktop Composition — Module Boundaries and Manager Ownership](28-DESKTOP-COMPOSITION-MODULE-BOUNDARIES.md)
+- [Aurea Session — Domain Device Access and Resource Ownership](26-SESSION-DOMAIN-DEVICE-ACCESS-OWNERSHIP.md)
+- [Aurea Session — Device Release, Revocation and Partial-Failure Contract](27-SESSION-DEVICE-RELEASE-REVOCATION-FAILURE.md)
+- [Session Coordinator — Dispatch and Failure Policy](20-SESSION-COORDINATOR-DISPATCH-AND-FAILURE-POLICY.md)
+- [Session Coordinator — Desktop Integration Boundary](25-SESSION-COORDINATOR-DESKTOP-INTEGRATION.md)
+- [Implementation Roadmap](07-IMPLEMENTATION-ROADMAP.md)
+
+No implementation API, source-code change, build, test, CI, ISO or hardware
+validation is authorized by this contract.
