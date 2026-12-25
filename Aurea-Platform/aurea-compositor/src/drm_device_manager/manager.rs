@@ -27,19 +27,25 @@ use super::{
 /// SessionManager. This manager coordinates the two and tracks KMS-dependent
 /// resource leases before a device registration can be closed.
 pub struct DrmDeviceManager {
-    session: SessionManager,
-    registry: DrmDeviceRegistry,
+    // Open descriptor owners are dropped before the session owner.
     open_devices: HashMap<DrmDeviceIdentity, ManagedDrmDevice>,
+    registry: DrmDeviceRegistry,
+    session: SessionManager,
 }
 
 impl DrmDeviceManager {
     /// Creates a DRM manager around an already-open session manager.
     pub fn new(session: SessionManager) -> Self {
         Self {
-            session,
-            registry: DrmDeviceRegistry::new(),
             open_devices: HashMap::new(),
+            registry: DrmDeviceRegistry::new(),
+            session,
         }
+    }
+
+    /// Opens the seat session and creates an empty DRM inventory.
+    pub fn open() -> Result<Self, DrmDeviceManagerError> {
+        Ok(Self::new(SessionManager::open()?))
     }
 
     /// Returns whether the underlying seat session currently permits access.
@@ -124,7 +130,8 @@ impl DrmDeviceManager {
             });
         }
 
-        self.open_devices.insert(identity, ManagedDrmDevice::open(session_device, identity));
+        let managed = ManagedDrmDevice::open(session_device, identity)?;
+        self.open_devices.insert(identity, managed);
         Ok(())
     }
 
