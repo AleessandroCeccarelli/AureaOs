@@ -117,13 +117,13 @@ The backend is an implementation boundary, not the policy owner.
 
 AureaOS decides what it wants; DRM/KMS and the driver determine whether the requested configuration can be applied.
 
-The compositor owns DRM devices, GBM/EGL/GLES resources, Smithay presenters, and the Calloop event loop. The display service submits requests through this existing ownership model and must never open a competing DRM device-management path.
+The compositor owns DRM devices, GBM/EGL/GLES resources, legacy compositor backend presenters, and the Calloop event loop. The display service submits requests through this existing ownership model and must never open a competing DRM device-management path.
 
 ### Compositor Integration
 
 The Wayland compositor supplies trusted presentation and output lifecycle information and applies display state changes requested by the display subsystem.
 
-The current compositor provides output lifecycle management, publishes registered outputs as Wayland output globals, and routes first post-modeset frames through Smithay presenters before committing the logical configuration.
+The current compositor provides output lifecycle management, publishes registered outputs as Wayland output globals, and routes first post-modeset frames through legacy compositor backend presenters before committing the logical configuration.
 
 
 The compositor should not contain the entire adaptive policy engine.
@@ -176,10 +176,10 @@ The work is delivered incrementally. Current implementation status and remaining
 
 1. **Display identity and output foundations — initial implementation available.** The compositor already provides stable output identities, connector discovery, output registration, removal, and logical layout management.
 2. **DRM device and output lifecycle — initial implementation available.** Device discovery, lifecycle integration, output reconciliation, and Wayland output publication are present in the compositor.
-3. **Physical display pipeline — source integration present; hardware validation incomplete.** Smithay GLES2/EGL renders the scene through the GBM-backed DRM compositor. The Calloop owner stages native modes, renders the first frame at the detached candidate dimensions, waits for each participating CRTC VBlank, publishes the logical/Wayland candidate, and only then finalizes the KMS rollback targets. Failure and hotplug invalidation abort the complete batch.
+3. **Physical display pipeline — source integration present; hardware validation incomplete.** legacy compositor backend GLES2/EGL renders the scene through the GBM-backed DRM compositor. The Calloop owner stages native modes, renders the first frame at the detached candidate dimensions, waits for each participating CRTC VBlank, publishes the logical/Wayland candidate, and only then finalizes the KMS rollback targets. Failure and hotplug invalidation abort the complete batch.
 4. **Display-manager service — initial provider connected.** `CompositorDisplayManager` implements the shared `DisplayManager` contract and translates opaque `DisplayId` requests into the Calloop-owned KMS configuration queue. The service publishes snapshots and display lifecycle events. It rejects enable/disable transitions until a failure-safe native CRTC lifecycle transaction is implemented; callers must invoke the synchronous contract from a worker thread, never the Wayland event-loop thread.
 5. **Capability reporting — API contract defined; provider incomplete.** Discovered modes and connector identity are exposed. Verified VRR, HDR, physical dimensions, and full per-display capability profiles remain unavailable unless the active driver and complete pipeline can prove them.
-6. **Fixed-refresh configuration — initial KMS application path connected.** Automatic/manual mode selection uses reported modes and submits the selected fixed mode through the transactional Smithay KMS path. Adaptive policy, live cadence integration, and verified VRR control remain planned.
+6. **Fixed-refresh configuration — initial KMS application path connected.** Automatic/manual mode selection uses reported modes and submits the selected fixed mode through the transactional legacy compositor backend KMS path. Adaptive policy, live cadence integration, and verified VRR control remain planned.
 7. **VRR capability detection — planned.** Detect effective support across the complete display pipeline.
 8. **Controlled VRR enablement — planned.** Add VRR only where the complete pipeline supports it and safe transitions can be guaranteed.
 9. **Display policy — planned.** Implement context-aware policy, safeguards, and per-display settings.
@@ -195,9 +195,9 @@ The compositor now contains an initial, independently testable mathematical foun
 - `output/scale.rs` represents scale factors as an exact numerator over 120, matching the Wayland fractional-scale convention. It provides checked logical/physical coordinate conversions and extent conversion.
 - `output/coordinates.rs` separates global logical coordinates from output-local physical pixels. It defines half-open logical output bounds so adjacent monitor edges have deterministic ownership.
 
-The rational scale is now also carried as an optional per-output setting in `DisplayOutput`. The output manager can configure it, automatic output placement uses the resulting logical width, pointer bounds use the effective scale, render targets retain the rational value, and Smithay receives a `Scale::Custom` value with a legacy integer advertisement.
+The rational scale is now also carried as an optional per-output setting in `DisplayOutput`. The output manager can configure it, automatic output placement uses the resulting logical width, pointer bounds use the effective scale, render targets retain the rational value, and legacy compositor backend receives a `Scale::Custom` value with a legacy integer advertisement.
 
-Smithay's `wp_fractional_scale_manager_v1` global is now registered, and newly created fractional-scale objects receive a conservative 1.0 initial preference. Output-aware preferred-scale updates are not yet connected. This is **still not end-to-end fractional scaling**: surface-buffer viewport handling, cursor hotspots, clipping, hit-testing, and the actual OpenGL ES renderer must be migrated and tested together. The compositor must not advertise fractional scaling as a completed user-facing feature until those pieces are integrated.
+legacy compositor backend's `wp_fractional_scale_manager_v1` global is now registered, and newly created fractional-scale objects receive a conservative 1.0 initial preference. Output-aware preferred-scale updates are not yet connected. This is **still not end-to-end fractional scaling**: surface-buffer viewport handling, cursor hotspots, clipping, hit-testing, and the actual OpenGL ES renderer must be migrated and tested together. The compositor must not advertise fractional scaling as a completed user-facing feature until those pieces are integrated.
 
 The migration must preserve one invariant: global desktop positions and pointer locations are logical coordinates; each output converts them to its own physical pixel space exactly once. Surface buffers, cursor hotspots, clipping, hit-testing, and rendering must use the same transform and rounding policy.
 
@@ -257,25 +257,25 @@ They are retained as migration history only. `DrmSurfaceManager` no longer
 exposes `stage_mode()` or `restore_mode()`, and no longer owns either the
 KMS presentation backend or VBlank rollback state. Physical timing selection,
 GBM swapchain resizing, pending-frame gating and rollback now belong to the
-single active `SmithayDrmOutput` presenter. Do not reintroduce the old
+single active `legacy compositor backendDrmOutput` presenter. Do not reintroduce the old
 OpenGL ES/CPU dual-presenter behavior described in these historical notes.
 
 The current logical/physical transaction gap remains separate: the display
-configuration path must defer logical output publication until the Smithay
+configuration path must defer logical output publication until the legacy compositor backend
 modeset has completed successfully at the matching VBlank.
 
-## Smithay-owned KMS mode rollback (2026-11-30)
+## legacy compositor backend-owned KMS mode rollback (2026-11-30)
 
-The per-output `SmithayDrmOutput` is the sole owner of physical mode staging,
+The per-output `legacy compositor backendDrmOutput` is the sole owner of physical mode staging,
 GBM swapchain resizing, pending-frame state and rollback. It retains the
 previous native timing until the owning display transaction is finalized.
 A matching VBlank completes the submitted frame and clears that output from
 the batch's wait set; it does **not** discard the rollback target. Rendering
 or submission failures before a frame is pending still trigger rollback.
-A pending frame blocks another modeset or rollback until Smithay confirms
+A pending frame blocks another modeset or rollback until legacy compositor backend confirms
 completion.
 
-`SmithayOutputRegistry` owns the multi-output transaction boundary. It tracks
+`legacy compositor backendOutputRegistry` owns the multi-output transaction boundary. It tracks
 the staged participants, their outstanding VBlanks, and invalidation caused
 by hotplug. `staged_mode_batch_ready()` reports readiness only when every
 participant has completed its first post-modeset frame and the batch has not
@@ -285,7 +285,7 @@ presenter's rollback target. VBlank handling deliberately never calls it.
 
 `DrmSurfaceManager` does not stage modes, track pending frames, handle VBlank
 or own a presentation backend. It discovers and retains native DRM surfaces
-until handoff, records CRTC ownership, preserves recovery metadata if Smithay
+until handoff, records CRTC ownership, preserves recovery metadata if legacy compositor backend
 construction fails, and performs checked KMS cleanup.
 
 **Integration still outstanding:** no Calloop-owned configuration coordinator
@@ -316,7 +316,7 @@ physical mode changes must not be advertised as fully transactional.
 
 ## Overlapping KMS mode requests (2026-11-30)
 
-The active guard now lives entirely in `SmithayDrmOutput::ensure_mode`.
+The active guard now lives entirely in `legacy compositor backendDrmOutput::ensure_mode`.
 A different mode cannot replace the retained rollback target while a frame is
 pending or another mode transition is staged. Repeating the active native
 timing is a no-op; ambiguous logical-to-native timing matches are rejected.
@@ -360,9 +360,9 @@ transport and a concrete implementation of the shared `DisplayManager`
 contract are also still absent.
 
 The server retains `PendingDisplayConfiguration` in `WaylandState`.
-The DRM event path forwards the exact `OutputId` whose Smithay frame completed,
+The DRM event path forwards the exact `OutputId` whose legacy compositor backend frame completed,
 and the transaction commits its detached logical candidate only when both its
-participant set and `SmithayOutputRegistry` report complete VBlank readiness.
+participant set and `legacy compositor backendOutputRegistry` report complete VBlank readiness.
 Publication failure aborts the complete KMS batch; successful publication is
 followed by explicit KMS finalization and public inventory reconciliation.
 Output removal invalidates the candidate before teardown, and device removal
@@ -370,12 +370,12 @@ invalidates the whole candidate so a surviving subset cannot be committed.
 
 The server-side staging entry point now validates a complete batch against one
 detached `OutputManager`, stages changed native modes through
-`SmithayOutputRegistry::stage_modes`, and retains all changed logical outputs
+`legacy compositor backendOutputRegistry::stage_modes`, and retains all changed logical outputs
 separately from the subset that actually needs a KMS VBlank. The first
 post-modeset frame is rendered using a `RenderTarget` derived from the detached
 candidate, rather than the still-published mode and layout. The entry point
 currently supports physical mode changes only on outputs that are already
-enabled and have a live Smithay presenter; enable/disable remains on the
+enabled and have a live legacy compositor backend presenter; enable/disable remains on the
 hotplug/output lifecycle path.
 
 **Still outstanding:** no external request channel currently invokes this
