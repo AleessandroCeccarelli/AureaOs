@@ -3,14 +3,9 @@
 // AureaOS
 // Copyright (C) 2026 Alessandro Ceccarelli
 
-//! Native compositor service composition boundary.
+//! Native compositor reconstruction boundary.
 //!
-//! The compositor coordinates AureaOS-owned services through focused managers.
-//! Device ownership, display policy, Wayland protocol resources, input delivery,
-//! window lifecycle and rendering remain separate responsibilities.
-
-mod drm_device_manager;
-mod session_manager;
-
-pub use drm_device_manager::{DrmDeviceManager, DrmDeviceManagerError};
-pub use session_manager::{SessionManager, SessionManagerError};
+//! The former compositor implementation has been removed. Rebuild this crate
+//! from AureaOS-owned Wayland, windowing, input, display, KMS and rendering
+//! services. Keep protocol resources at the Wayland adapter boundary and keep
+//! policy in the corresponding platform-neutral AureaOS services.
