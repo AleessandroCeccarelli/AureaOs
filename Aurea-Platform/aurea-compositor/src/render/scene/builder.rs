@@ -160,10 +160,9 @@ impl<'a> RenderScene<'a> {
 
     /// Builds the actual output scene from AureaOS-owned window policy.
     ///
-    /// The native snapshot is authoritative for visible membership, stacking
-    /// order, geometry and maximize state. The legacy manager is consulted
-    /// only for transitional animation metadata and tab-strip presentation;
-    /// it does not select or position the windows rendered by this path.
+    /// Native snapshots supply stacking order and committed geometry. The
+    /// transitional manager still selects workspace/tab visibility and supplies
+    /// animation metadata; it does not position the windows in this output scene.
     pub(crate) fn from_native_windowing(
         window_manager: &'a WindowManager,
         targets: &[NativeWindowRenderTarget<'a>],
@@ -176,7 +175,7 @@ impl<'a> RenderScene<'a> {
             .map(|target| RenderToplevel {
                 surface: target.surface,
                 location: Point::from((target.geometry.x, target.geometry.y)),
-                dock_window_id: target.window_id,
+                dock_window_id: target.dock_window_id,
                 transition: window_manager.window_transition_frame(
                     target.surface.wl_surface(),
                     transition_now,
