@@ -404,3 +404,10 @@ toplevel focus with the existing protocol adapter. The old manager still owns
 configure negotiation, maximize/minimize state, tab/Snap behavior, workspace
 placement and several rendering/input-facing queries. Smithay is still a
 live compositor dependency. No tests, builds or CI were run.
+
+
+A follow-up focus-policy correction keeps mapping and focus as distinct events:
+mapping a newly visible window establishes native focus only when no window
+currently owns it. If an application is already active, a newly mapped window
+does not steal focus. The compositor seat-focus adapter remains authoritative
+for explicit focus changes.
