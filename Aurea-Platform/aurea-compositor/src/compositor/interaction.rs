@@ -9,7 +9,7 @@ use super::*;
 
 impl AureaCompositor {
     pub fn interaction_engine(&self) -> &InteractionEngine {
-        &self.interaction_engine
+        &self.pointing.interaction_engine
     }
 
     /// Replaces the default desktop gesture bindings after validation.
@@ -20,7 +20,7 @@ impl AureaCompositor {
         &mut self,
         profile: GestureProfile,
     ) -> Result<(), crate::input::interaction::GestureProfileError> {
-        self.interaction_engine.set_profile(profile)
+        self.pointing.interaction_engine.set_profile(profile)
     }
 
     /// Returns the effective gesture profile for one connected touchpad.
@@ -46,7 +46,7 @@ impl AureaCompositor {
         {
             return false;
         }
-        self.interaction_engine
+        self.pointing.interaction_engine
             .set_device_profile(device, profile)
             .is_ok()
     }
