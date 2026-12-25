@@ -383,3 +383,24 @@ interactive focus changes, maximize/minimize state, tab/Snap behavior and
 render-facing toplevel handles. Smithay remains in the compositor and must
 still be removed through native Wayland protocol services and rendering/input
 ownership work. No tests, builds or CI were run.
+
+
+## 25 December 2026 — native window focus synchronization
+
+The compositor's single seat-focus entry point now mirrors toplevel focus into
+`aurea-windowing` by resolving the focused Wayland surface through the
+protocol identity registry. Native focus and stacking therefore follow the
+same focus decisions used by pointer selection, keyboard navigation and
+workspace transitions. Clearing seat focus clears native focus; moving focus
+to a popup or another non-toplevel protocol surface preserves the parent
+toplevel's native focus instead of incorrectly clearing it.
+
+Native map/unmap transitions are idempotent. Replacing a buffer on an already
+mapped window no longer raises it or steals focus; only the actual transition
+from unmapped to mapped can establish initial focus.
+
+This synchronizes native identity, geometry, map/unmap, destruction and
+toplevel focus with the existing protocol adapter. The old manager still owns
+configure negotiation, maximize/minimize state, tab/Snap behavior, workspace
+placement and several rendering/input-facing queries. Smithay is still a
+live compositor dependency. No tests, builds or CI were run.
