@@ -147,13 +147,6 @@ impl AureaCompositor {
             wallpaper_runtime: std::sync::Mutex::new(WallpaperRuntime::new()),
             wallpaper_preferences_sink,
             animated_media: None,
-            workspace_state_ids: (1..=WindowManager::WORKSPACE_COUNT as u64).collect(),
-            desktop_items: (0..WindowManager::WORKSPACE_COUNT)
-                .map(|_| DesktopItemsManager::default())
-                .collect(),
-            desktop_selections: vec![None; WindowManager::WORKSPACE_COUNT],
-            workspace_osd_until: None,
-            workspace_transition: None,
             display: display_runtime_state::DisplayRuntimeState::default(),
             wayland_outputs: BTreeMap::new(),
             surface_output_tracker: SurfaceOutputTracker::new(),
