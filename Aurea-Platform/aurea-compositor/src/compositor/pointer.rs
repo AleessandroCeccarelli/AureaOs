@@ -91,7 +91,7 @@ impl AureaCompositor {
         let requested = (current.0 + delta.0, current.1 + delta.1);
         let Some(location) = super::pointer_bounds::constrain_to_outputs(
             (requested.0, requested.1),
-            self.output_manager
+            self.display.output_manager
                 .registry()
                 .iter()
                 .filter(|output| output.is_enabled())
@@ -149,7 +149,7 @@ impl AureaCompositor {
             );
             return false;
         };
-        let bounds = self.output_manager.logical_bounds(output_id).ok().flatten();
+        let bounds = self.display.output_manager.logical_bounds(output_id).ok().flatten();
         let Some(bounds) = bounds else {
             return false;
         };
@@ -216,7 +216,7 @@ impl AureaCompositor {
                 && self.pointing_settings_tab == crate::render::PointingSettingsTab::Touchpad
             {
                 let settings_hit = {
-                    self.output_manager
+                    self.display.output_manager
                         .registry()
                         .iter()
                         .filter(|output| output.is_enabled())
