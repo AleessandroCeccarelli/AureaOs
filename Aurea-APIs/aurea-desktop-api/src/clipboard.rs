@@ -6,7 +6,7 @@
 //! Shared, technology-independent clipboard contracts.
 //!
 //! The session Clipboard provider owns provider-managed offers, grants and
-//! transfer lifecycle. Smithay owns server-side Wayland protocol routing;
+//! transfer lifecycle. legacy compositor backend owns server-side Wayland protocol routing;
 //! each application host owns the lifetime of its client-side data sources.
 //! Applications exchange MIME-typed data through bounded streams; large
 //! transfers must run off the UI event loop and must never be silently truncated.
