@@ -235,6 +235,10 @@ abstraction that duplicates udev, libinput, HID or kernel facilities.
 - Starting build, test, CI, ISO or hardware qualification during architecture
   reconstruction.
 
+## Related Aurea Session ownership contract
+
+Session-managed device-node access and the distinction between consumer descriptors and libseat registrations are specified in [Aurea Session — Domain Device Access and Resource Ownership](26-SESSION-DOMAIN-DEVICE-ACCESS-OWNERSHIP.md). Sysfs authorization remains separate.
+
 ## References
 
 - [Linux LED class](https://docs.kernel.org/leds/leds-class.html)
