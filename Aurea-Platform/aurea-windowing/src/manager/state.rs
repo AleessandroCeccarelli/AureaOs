@@ -23,13 +23,6 @@ impl WindowingService {
         Ok(())
     }
 
-    pub fn set_state(&mut self, id: WindowId, state: WindowState) -> Result<(), WindowingServiceError> {
-        self.windows.get_mut(&id)
-            .ok_or(WindowingServiceError::UnknownWindow)?
-            .state = state;
-        Ok(())
-    }
-
     pub fn snapshot(&self) -> Vec<WindowSnapshot> {
         self.stacking.iter().filter_map(|id| self.windows.get(id))
             .filter(|window| window.mapped && window.workspace == self.workspaces.active())
