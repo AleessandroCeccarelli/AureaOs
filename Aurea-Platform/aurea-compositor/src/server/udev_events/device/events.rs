@@ -10,7 +10,7 @@ use std::io;
 use smithay::backend::drm::DrmNode;
 use aurea_kms::KmsKernelEvent;
 
-use super::super::state::WaylandState;
+use super::super::super::state::WaylandState;
 use super::reconcile::{retry_invalidated_kms_batch, retry_queued_device_changes};
 
 pub(super) fn handle_native_vblank(
@@ -32,7 +32,7 @@ pub(super) fn handle_native_vblank(
                     transaction.on_vblank(output_id);
                 }
                 retry_invalidated_kms_batch(state);
-                super::super::display_configuration::complete_if_ready(state);
+                super::super::super::display_configuration::complete_if_ready(state);
                 // Completing the last participant VBlank can release a
                 // deferred Udev refresh even when no invalidated KMS batch
                 // needed recovery. The retry helper itself verifies that
