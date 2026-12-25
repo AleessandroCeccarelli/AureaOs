@@ -25,6 +25,8 @@ impl XdgShellHandler for AureaCompositor {
         match self.windowing.native.reserve_window_id() {
             Ok(window_id) => {
                 if !self.window_protocols.bind(window_id, surface.wl_surface().clone()) {
+                    // A failed protocol binding must not leak a reserved identity.
+                    let _ = self.windowing.native.cancel_window_reservation(window_id);
                     tracing::error!(?window_id, "Duplicate AureaOS window protocol binding");
                 }
             }
