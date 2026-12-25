@@ -56,7 +56,7 @@ constraints:
 - Match by bus/vendor/product identity, not display name alone.
 - Treat a missing database entry as "model metadata unavailable", not as an
   unsupported tablet.
-- Keep live libinput/Smithay capabilities authoritative for event delivery.
+- Keep live libinput/legacy compositor backend capabilities authoritative for event delivery.
 - Never enable a button, ring, strip, axis or tool solely because a database
   entry says the model family may support it.
 - Expose database-derived physical dimensions/layout as descriptive metadata
@@ -94,7 +94,7 @@ The provenance and safe-import rules are maintained in
 - ExpressKeys, Touch/Rocker rings, strips and Radial Menu are not to be
   advertised as configurable until a verified input/control event path exists.
 - Linux/libinput supports a distinct Tablet Pad capability and button,
-  ring and strip event families. The Smithay 0.7 revision pinned by AureaOS
+  ring and strip event families. The legacy compositor backend revision pinned by AureaOS
   does not expose those events through its normalized input event enum or
   tablet-seat abstraction. This is an AureaOS backend-integration gap, not a
   claim that Linux or libinput lacks pad support.
@@ -155,13 +155,13 @@ metadata unavailable if the library or database is absent, rather than
 failing compositor startup.
 
 The ABI is confirmed at the Fedora package level, but the Rust FFI boundary,
-exact event-node access from the pinned Smithay/libinput version, ownership
+exact event-node access from the pinned legacy compositor backend/libinput version, ownership
 and error cleanup still require implementation review. No adapter or runtime
 dependency is claimed to be integrated yet.
 
-## Device-node resolution in the pinned Smithay version
+## Device-node resolution in the pinned legacy compositor backend version
 
-The Smithay revision pinned by AureaOS (`de538167e1b59220bb46b7c934cc7dec4148d82a`)
+The legacy compositor backend revision pinned by AureaOS (`de538167e1b59220bb46b7c934cc7dec4148d82a`)
 exposes the libinput device sysname through its generic device ID and exposes a
 sysfs path through `Device::syspath()`. It does not expose a `/dev/input`
 node path through the generic device trait. The udev-backed implementation
