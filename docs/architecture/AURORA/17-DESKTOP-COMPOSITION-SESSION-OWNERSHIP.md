@@ -247,6 +247,8 @@ Before writing composition code:
 No service migration, new runtime API, global event bus, generic supervisor,
 or implementation change is authorized by this document.
 
+The normal-shutdown contract is documented separately in [Desktop Composition — Normal Shutdown](24-DESKTOP-COMPOSITION-NORMAL-SHUTDOWN.md); startup rollback remains covered by the preceding lifecycle section.
+
 ## 9. Explicit non-goals
 
 - Treating Shell UI lock/unlock as libseat activation/deactivation.
