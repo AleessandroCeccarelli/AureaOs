@@ -122,7 +122,7 @@ impl AureaCompositor {
                     .iter()
                     .map(|window| window.window_id)
                     .collect::<Vec<_>>();
-                let scene = crate::render::RenderScene::from_window_manager(&self.window_manager);
+                let scene = crate::render::RenderScene::from_window_manager(&self.windowing.window_manager);
                 let visible_ids = scene.dock_preview_window_ids(&ids);
                 let anchor_x = running_app_ids
                     .iter()
@@ -181,7 +181,7 @@ impl AureaCompositor {
         let frame_time = std::time::Instant::now();
         let preview_presentation = self.dock_previews.presentation(frame_time)?;
         let preview = &preview_presentation.snapshot;
-        let scene = crate::render::RenderScene::from_window_manager(&self.window_manager);
+        let scene = crate::render::RenderScene::from_window_manager(&self.windowing.window_manager);
         let window_ids = preview
             .windows
             .iter()
