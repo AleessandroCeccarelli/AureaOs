@@ -16,7 +16,7 @@ use crate::drm::DrmSession;
 impl DrmDevice {
     /// Discovers and opens the primary GPU for the specified seat.
     pub fn open_primary(session: &mut DrmSession, seat: &str) -> Result<Self, DrmDeviceError> {
-        let path = super::primary_gpu::discover_primary_gpu(seat)
+        let path = crate::drm::primary_gpu::discover_primary_gpu(seat)
             .map_err(|error| DrmDeviceError::DiscoveryFailed(error.to_string()))?
             .ok_or(DrmDeviceError::NoDevice)?;
         Self::open(session, &path)
