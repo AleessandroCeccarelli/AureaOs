@@ -243,10 +243,13 @@ The surface model still contains Smithay `DrmSurface` and the handoff
 adapter still calls the transitional `DrmDevice::recreate_surface`. Connector,
 encoder and CRTC selection now live in `surfaces/topology.rs`, which uses the
 AureaOS KMS selection policy and returns plain physical assignments without
-creating surfaces or presenters. `surfaces/initialize.rs` only coordinates
-those assignments with the remaining legacy surface-construction boundary.
-This separates physical topology from presentation, but native surface
-lifetime and scanout have not yet replaced Smithay.
+creating surfaces or presenters. Its `topology/properties.rs` helper observes
+connector `CRTC_ID` and CRTC `MODE_ID`/`ACTIVE` atomic properties by their
+kernel-defined names. Property IDs are retained only as a per-open-device
+capability snapshot; incomplete atomic support is reported and does not
+authorize a native commit. `surfaces/initialize.rs` coordinates those
+observations with the remaining legacy surface-construction boundary. Native
+surface lifetime and scanout have not yet replaced Smithay.
 
 ## Udev device service decomposition
 
