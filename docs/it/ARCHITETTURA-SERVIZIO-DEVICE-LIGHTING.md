@@ -78,3 +78,82 @@ proprietari Logitech.
    hardware.
 
 Questo documento non autorizza build, test, CI, ISO o campagne hardware.
+
+
+## Confine del provider Linux
+
+Il contratto pubblico `aurea-device-lighting` resta indipendente da Linux e
+senza dipendenze hardware. Rilevamento, accesso ai dispositivi e traduzione
+dei protocolli appartengono a un adapter Linux separato.
+
+Device Lighting non dipende da Input e non usa il suo registro dei dispositivi.
+I due servizi possono osservare la stessa periferica, ma mantengono identità
+runtime, capacità, stato e ciclo di vita indipendenti. La rimozione della
+periferica deve essere gestita da ciascun servizio attraverso il proprio
+percorso.
+
+### Confini delle interfacce
+
+- **LED Class (`/sys/class/leds`):** può esporre luminosità, accensione e
+  trigger per singoli LED. Non garantisce RGB, illuminazione per tasto o zone.
+- **Backlight Class (`/sys/class/backlight`):** riguarda la luminosità del
+  display. Rimane di competenza Display e non costituisce un'API universale
+  per la retroilluminazione delle tastiere.
+- **HIDRAW (`/dev/hidraw*`):** fornisce report HID grezzi, non un protocollo
+  universale RGB. Ogni provider deve conoscere e verificare il protocollo
+  esatto, i modelli/revisioni supportati e i limiti dei report.
+- **udev/sysfs:** consentono rilevamento e osservazione del ciclo di vita;
+  non sono protocolli di comando per l'illuminazione.
+
+Gli ID vendor/product possono selezionare un'implementazione di protocollo
+già documentata, ma non dimostrano da soli che una funzione sia disponibile.
+
+### Permessi e sessione
+
+Aurea Session gestisce l'accesso ai nodi dispositivo attraverso libseat.
+Questo percorso può essere utilizzato per HIDRAW quando il nodo è soggetto
+alla politica della sessione.
+
+Gli attributi sysfs non sono nodi dispositivo a caratteri: non devono essere
+aperti tramite `AureaSession::open_device`. La loro autorizzazione richiede
+un meccanismo distinto, esplicito e circoscritto. Non sono ammessi processi
+desktop eseguiti come root, permessi di scrittura generalizzati su `/sys` o
+accessi indiscriminati a `/dev/hidraw*`.
+
+### Decisione architetturale
+
+La direzione dipendenze è:
+
+```text
+Settings / Shell
+       |
+       v
+Contratto pubblico Device Lighting
+       |
+       v
+Servizio Device Lighting
+       |
+       v
+Interfaccia provider circoscritta
+       |
+       v
+Adapter Linux
+       +-- provider LED Class
+       +-- provider backlight di piattaforma verificato
+       +-- provider HID specifici e isolati
+
+Input e relativo adapter Linux: dominio indipendente
+```
+
+Non creare ora crate vuoti per provider ipotetici, un registro hardware
+universale o dipendenze Linux nel contratto pubblico. Prima vanno definiti
+generazioni degli endpoint, hotplug, riconciliazione degli snapshot,
+sospensione/ripresa della sessione e comportamento dei comandi in caso di
+rimozione della periferica.
+
+La specifica completa del confine Linux è in
+[ AURORA Device Lighting — Linux Provider Boundary
+](../architecture/AURORA/13-DEVICE-LIGHTING-LINUX-PROVIDER-BOUNDARY.md).
+
+Questa fase è architetturale: non autorizza build, test, CI, ISO o prove
+hardware.
