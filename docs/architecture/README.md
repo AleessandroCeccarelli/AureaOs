@@ -23,6 +23,7 @@ When sources disagree, inspect the current source and follow the newest approved
 | [AURORA](AURORA.md) | Operating model, service ownership, public APIs, adapters, lifecycle and roadmap. |
 | [AURORA Service Catalog](AURORA/02-SERVICE-CATALOG.md) | Service domains and API ownership. |
 | [AURORA Core Services and Interoperability](AURORA/08-CORE-SERVICES-AND-INTEROPERABILITY.md) | Shared IPC, event, identity, authorization and interoperability boundaries. |
+| [AURORA Shared API Inventory](AURORA/09-SHARED-API-INVENTORY.md) | Source-backed inventory of current shared API domains, consumers, ownership candidates and migration risks. |
 | [Platform Independence and Adapters](PLATFORM-INDEPENDENCE-AND-ADAPTERS.md) | Domain ownership and platform dependency boundaries. |
 | [Technical Reference Boundaries](TECHNICAL-REFERENCE-BOUNDARIES.md) | External standards and projects used as technical references. |
 | [Initial Architecture](INITIAL-ARCHITECTURE.md) | Historical early-development snapshot; not a current inventory. |
