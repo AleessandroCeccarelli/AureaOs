@@ -15,7 +15,7 @@
 ## 1. Regole operative non negoziabili
 
 1. **Fedora Linux 45 amd64 è la base del prodotto e la piattaforma di destinazione.** Fedora è anche l'ambiente di sviluppo e build di riferimento.
-2. **Wayland nativo, Smithay GLES2/EGL, GBM e DRM/KMS.** È l'unico percorso grafico e di presentazione previsto per Roma 1.0. Nessun fallback Pixman/software, Vulkan, X11 o XWayland.
+2. **Wayland nativo, legacy compositor backend GLES2/EGL, GBM e DRM/KMS.** È l'unico percorso grafico e di presentazione previsto per Roma 1.0. Nessun fallback Pixman/software, Vulkan, X11 o XWayland.
 3. Non introdurre dipendenze senza controllare disponibilità, versione, licenza, ABI, pacchetti Fedora Linux 45 e comportamento in runtime.
 4. Un modulo presente non equivale a una funzione completa. Tracciare sempre il percorso: configurazione → avvio → API → servizio → evento → UI → persistenza → test.
 5. **Modularità:** un file deve avere una responsabilità chiara. Evitare file monolitici; obiettivo ordinario sotto 400 righe. I file più grandi richiedono motivazione e piano di suddivisione.
@@ -39,7 +39,7 @@
 Non trasferire lavoro tra branch: il progetto ha una sola linea di sviluppo, `main`.
 ## Stato corrente del blocco rendering — 4 dicembre 2026
 
-Il dispatcher attivo usa `SmithayDrmOutput` e il renderer GLES2/EGL per-device; il presenter Smithay possiede swapchain e submission KMS. Il completamento del frame è associato al VBlank del CRTC corretto. La scena GLES comprende wallpaper decodificato, superfici Wayland e puntatore nativo; la decodifica CPU di wallpaper e Xcursor è fuori dal render thread, mentre l'import delle texture Smithay avviene sul thread renderer.
+Il dispatcher attivo usa `legacy compositor backendDrmOutput` e il renderer GLES2/EGL per-device; il presenter legacy compositor backend possiede swapchain e submission KMS. Il completamento del frame è associato al VBlank del CRTC corretto. La scena GLES comprende wallpaper decodificato, superfici Wayland e puntatore nativo; la decodifica CPU di wallpaper e Xcursor è fuori dal render thread, mentre l'import delle texture legacy compositor backend avviene sul thread renderer.
 
 La connessione sorgente non equivale a verifica operativa. La CI sorgente del commit desktop `a5c54d68c0e82b8638fbceae7dadb4297a9f6742` è verde (run `47314904682`, quattro job). Non è ancora registrato un build KIWI corrente accettato, un boot QEMU o un avvio fisico riuscito sul Lenovo. Il blocco si chiude solo dopo l'avvio della ISO effettiva sul Lenovo e la conferma visiva di wallpaper, puntatore e interazioni di base. Nessuna certificazione hardware è attualmente dichiarata.
 
@@ -58,7 +58,7 @@ AureaOS Roma 1.0 è una distribuzione Fedora con un livello desktop progettato e
 - GPL-3.0-or-later per il lavoro originale AureaOS; branding e proprietà del prodotto non significano software closed-source.
 
 ### 2.2 Stack desktop
-- Rust, Smithay, Wayland, Calloop, libseat, DRM/KMS, Udev, GBM, GLES2/EGL come unico renderer e percorso di presentazione; nessun fallback software pianificato.
+- Rust, legacy compositor backend, Wayland, Calloop, libseat, DRM/KMS, Udev, GBM, GLES2/EGL come unico renderer e percorso di presentazione; nessun fallback software pianificato.
 - PipeWire per multimedia, NetworkManager per rete, systemd per servizi.
 - Flatpak è incluso come infrastruttura Fedora; nessun remote Flathub o altro catalogo di terze parti è configurato nell'immagine Live corrente. Un'integrazione futura di Aurea Store resta roadmap.
 - La compatibilità con applicazioni X11/OpenGL non è garantita dal solo supporto Flatpak: valutazione applicazione per applicazione.
@@ -89,7 +89,7 @@ Questa sintesi non sostituisce lo stato effettivo del codice: verificare sempre 
 
 1. **Fondazioni e identità:** scelta Fedora come base, nome AureaOS, licenza GPL-3.0-or-later, architettura modulare e identità visiva.
 2. **Bootstrap e packaging:** script Fedora, manifest dei pacchetti, locale inglese e tastiera italiana. La presenza dei manifest non equivale a rootfs validato o sistema installabile.
-3. **Compositor nativo:** Smithay/Wayland, socket Wayland, seat, superfici SHM, keyboard/pointer, DRM device discovery e primi percorsi OpenGL ES.
+3. **Compositor nativo:** legacy compositor backend/Wayland, socket Wayland, seat, superfici SHM, keyboard/pointer, DRM device discovery e primi percorsi OpenGL ES.
 4. **GPU e output:** inventario GPU, gestione DRM, registrazione/rimozione output, pubblicazione Wayland, geometria multi-output e scanout. La validazione fisica resta distinta dalla CI.
 5. **Desktop e input:** finestre/workspace, selezione desktop, mouse, touchpad, touchscreen, tablet tool e gesti. Il supporto varia per famiglia di eventi e hardware.
 6. **Shell e servizi:** modelli Dock/Launcher/pannelli, Night Light, tema, Cestino, gestione colore e API condivise. Gran parte della UI grafica finale e dell'integrazione end-to-end resta da completare.
@@ -224,7 +224,7 @@ Questa lista è una prima raccolta, non un elenco esaustivo. Le priorità potran
 - Touchpad: tap, drag, gesture, natural scroll, DWT, persistenza e hotplug.
 - Touchscreen: slot, multi-touch, trasformazioni e calibrazione.
 - Pen tablet: proximity, tip, button, pressure/tilt, mapping e calibrazione.
-- Tablet pad: inventario sì; Smithay 0.7 non espone il relativo evento nell'InputEvent documentato.
+- Tablet pad: inventario sì; legacy compositor backend non espone il relativo evento nell'InputEvent documentato.
 - Switch/lid/tablet mode: solo diagnostica, policy energia/sessione da progettare.
 - Accessibilità: tasti permanenti, tasti lenti, pointer keys, riduzione movimento e target grandi.
 
@@ -334,7 +334,7 @@ I seguenti punti rendono il requisito OpenGL ES 1.3 un vincolo reale, non solo u
 - Shader e pass principali sono compilati/documentati per OpenGL ES 1.3.
 - `HARDWARE-REQUIREMENTS.md` esclude esplicitamente GPU senza OpenGL ES 1.3 e tali feature.
 
-**Decisione superata:** questa sezione descriveva una precedente architettura OpenGL ES. La decisione attuale di AureaOS è GLES2/EGL tramite Smithay; nessun requisito OpenGL ES 1.3 deve essere applicato al prodotto attuale. Il desiderio espresso in una fase precedente di coprire OpenGL ES 1.0–1.4 non è compatibile con questa decisione attuale. Non abbassare il requisito senza un progetto di backend alternativo: servirebbero feature negotiation, fallback render pass tradizionale o altro backend, shader target differenziati e una matrice hardware/driver dedicata. Il requisito 1.3 riduce il parco macchine supportato ma semplifica il renderer iniziale.
+**Decisione superata:** questa sezione descriveva una precedente architettura OpenGL ES. La decisione attuale di AureaOS è GLES2/EGL tramite legacy compositor backend; nessun requisito OpenGL ES 1.3 deve essere applicato al prodotto attuale. Il desiderio espresso in una fase precedente di coprire OpenGL ES 1.0–1.4 non è compatibile con questa decisione attuale. Non abbassare il requisito senza un progetto di backend alternativo: servirebbero feature negotiation, fallback render pass tradizionale o altro backend, shader target differenziati e una matrice hardware/driver dedicata. Il requisito 1.3 riduce il parco macchine supportato ma semplifica il renderer iniziale.
 
 **Rischio di prodotto:** il portatile Fedora AMD A9/Stoney menzionato nei log precedenti deve essere trattato come hardware da verificare, non come prova di supporto. L'utente ha già osservato OpenGL ES loader 1.4, ma ciò non dimostra che la GPU esponga OpenGL ES 1.3 o le due feature richieste. La CI lavapipe verde non sostituisce la prova su quella GPU.
 
@@ -407,7 +407,7 @@ Il codice separa correttamente, almeno a livello di modello:
 
 
 
-> Nota di stato (30 novembre 2026): la sezione seguente è conservata come traccia storica. Non descrive l'architettura attuale, che usa Smithay GLES2/EGL per il rendering e il percorso DRM/KMS attivo. I residui OpenGL ES nel codice sono debito di migrazione da rimuovere, non un backend supportato.
+> Nota di stato (30 novembre 2026): la sezione seguente è conservata come traccia storica. Non descrive l'architettura attuale, che usa legacy compositor backend GLES2/EGL per il rendering e il percorso DRM/KMS attivo. I residui OpenGL ES nel codice sono debito di migrazione da rimuovere, non un backend supportato.
 
 ## 13. Audit approfondito — output, monitor e geometrie multi-display (25 novembre 2026)
 
@@ -432,9 +432,9 @@ Il codice separa correttamente, almeno a livello di modello:
 ### 13.3 Stato aggiornato: configurazione logica e modeset KMS
 La precedente valutazione che descriveva l'assenza di un percorso di modeset runtime è superata dall'implementazione attuale. Le richieste passano da `DisplayConfigurationHandle` a `stage_output_configurations`: viene preparato un candidato logico, verificato rispetto all'inventario, controllato lo stato enabled e risolta la modalità nativa corrispondente per ogni output modificato.
 
-`SmithayOutputRegistry::stage_modes` valida l'intero gruppo prima di applicare i cambiamenti, conserva i target di rollback e attende il primo frame presentato da ciascun CRTC. La pubblicazione della configurazione logica/Wayland avviene solo dopo il completamento dei VBlank di tutti i partecipanti; il batch KMS viene finalizzato dopo la pubblicazione. Gli errori di rendering, timeout, hot-unplug e fallimento della pubblicazione attivano il percorso di rollback e recupero differito quando un frame è ancora in uso.
+`legacy compositor backendOutputRegistry::stage_modes` valida l'intero gruppo prima di applicare i cambiamenti, conserva i target di rollback e attende il primo frame presentato da ciascun CRTC. La pubblicazione della configurazione logica/Wayland avviene solo dopo il completamento dei VBlank di tutti i partecipanti; il batch KMS viene finalizzato dopo la pubblicazione. Gli errori di rendering, timeout, hot-unplug e fallimento della pubblicazione attivano il percorso di rollback e recupero differito quando un frame è ancora in uso.
 
-I cambiamenti dello stato enabled (attivazione/disattivazione del CRTC) restano esplicitamente non supportati dalla transazione di configurazione: vengono rifiutati, anziché pubblicati senza una corrispondente operazione KMS. Il mapping logico→timing nativo rifiuta inoltre modalità assenti o ambigue. Non si deve documentare questo percorso come dotato di una fase `TEST_ONLY` dedicata finché non sarà verificata nell'implementazione Smithay effettivamente usata.
+I cambiamenti dello stato enabled (attivazione/disattivazione del CRTC) restano esplicitamente non supportati dalla transazione di configurazione: vengono rifiutati, anziché pubblicati senza una corrispondente operazione KMS. Il mapping logico→timing nativo rifiuta inoltre modalità assenti o ambigue. Non si deve documentare questo percorso come dotato di una fase `TEST_ONLY` dedicata finché non sarà verificata nell'implementazione legacy compositor backend effettivamente usata.
 
 **Classificazione aggiornata:** il cambio runtime di modalità per output già attivi è implementato con staging, conferma tramite VBlank e rollback; enable/disable runtime e validazione atomica TEST_ONLY restano limiti dichiarati. Rimangono necessarie prove hardware multi-monitor e hotplug, da eseguire nella fase di test.
 
@@ -516,7 +516,7 @@ Il modello supporta `Transform` e la geometria logica considera le trasformazion
 ### Problema corretto
 Il precedente `handle_touch_cancel` rimuoveva gli slot del dispositivo e inviava un `TouchHandle::up` per ogni contatto. Un rilascio ordinario non equivale a `wl_touch.cancel`: i client potevano interpretare una cancellazione hardware come se l'utente avesse sollevato normalmente ogni dito.
 
-### Vincolo Smithay 0.7
+### Vincolo legacy compositor backend
 L'API pubblica `TouchHandle::cancel` cancella la sessione touch aggregata del seat e non accetta un filtro per dispositivo o slot. Non è quindi corretto chiamarla per un dispositivo e lasciare attivi nel registro gli slot degli altri touchscreen.
 
 ### Politica implementata
@@ -526,10 +526,10 @@ L'API pubblica `TouchHandle::cancel` cancella la sessione touch aggregata del se
 - I successivi eventi motion/up relativi ai vecchi contatti non trovano più uno slot e vengono ignorati. Un nuovo contatto deve iniziare con un nuovo down.
 - La rimozione fisica di un dispositivo riutilizza lo stesso percorso, evitando slot orfani.
 
-Questa scelta interrompe intenzionalmente anche i contatti simultanei degli altri touchscreen. È il compromesso coerente con l'API Smithay 0.7 e con il singolo seat Wayland condiviso; non fingiamo di offrire una cancellazione isolata che l'API non consente.
+Questa scelta interrompe intenzionalmente anche i contatti simultanei degli altri touchscreen. È il compromesso coerente con l'API legacy compositor backend e con il singolo seat Wayland condiviso; non fingiamo di offrire una cancellazione isolata che l'API non consente.
 
 ### File e modifiche
-- `components/aurea-compositor/src/compositor/touchscreen.rs`: invia il vero evento di cancellazione Smithay.
+- `components/aurea-compositor/src/compositor/touchscreen.rs`: invia il vero evento di cancellazione legacy compositor backend.
 - `components/aurea-compositor/src/input/pointing/touchscreen_slots.rs`: aggiunge `clear_all` e il test di reset globale.
 - `docs/architecture/INPUT-EVENT-COVERAGE.md`: aggiorna semantica e stato della copertura input.
 
@@ -621,14 +621,14 @@ L'input non è più soltanto un puntatore dimostrativo: nel compositor esistono 
 - Gli slot fisici libinput vengono tradotti in slot univoci per il seat Wayland, evitando collisioni quando due touchscreen usano lo stesso numero di slot.
 - Mapping automatico limitato a un solo output; su più monitor è necessaria un'assegnazione esplicita del dispositivo.
 - Sono presenti trasformazione per rotazione output, calibrazione, down/motion/up e gestione di TouchCancel.
-- Smithay 0.7 espone cancellazione touch a livello di seat, non per dispositivo. Se il dispositivo che cancella possiede contatti attivi, AureaOS cancella l'intero seat e azzera tutte le mappature; è una scelta esplicita, non una cancellazione isolata.
+- legacy compositor backend espone cancellazione touch a livello di seat, non per dispositivo. Se il dispositivo che cancella possiede contatti attivi, AureaOS cancella l'intero seat e azzera tutte le mappature; è una scelta esplicita, non una cancellazione isolata.
 - I test sorgente coprono allocazione slot, collisioni tra dispositivi, rilascio e reset globale; non sono ancora stati eseguiti.
 
 ### 21.5 Pen tablet e tablet pad
 
 - Il percorso tablet-tool gestisce proximity in/out, movimento, tip down/up, pulsanti, pressione, distanza, inclinazione, rotazione, slider e wheel quando gli eventi libinput li espongono.
 - Mapping a output, calibrazione e contenimento della penna nei rettangoli reali degli output sono presenti a livello sorgente.
-- I dispositivi tablet-pad sono rilevati nell'inventario, ma Smithay 0.7 non espone nel percorso InputEvent esaminato gli eventi dei pad. La presenza del dispositivo non equivale al supporto di ring, strip o tasti pad.
+- I dispositivi tablet-pad sono rilevati nell'inventario, ma legacy compositor backend non espone nel percorso InputEvent esaminato gli eventi dei pad. La presenza del dispositivo non equivale al supporto di ring, strip o tasti pad.
 - **Lifecycle TabletTool corretto nel dispatch:** Proximity, Axis, Tip e Button verificano ora la presenza del dispositivo nell'inventario prima di raggiungere il compositor. Gli eventi rimasti in coda dopo `DeviceRemoved` vengono ignorati, evitando la ricreazione di stato tablet/tool per un dispositivo scollegato. La rimozione usa il descriptor registrato in `PointingDeviceService`, non le capability potenzialmente già ritirate dal metadata libinput dell'evento di rimozione. Resta da verificare su hardware il comportamento dei diversi driver durante hot-unplug.
 - La rimozione tablet attualmente è avviata in base alle capability ancora visibili su DeviceRemoved; verificare il comportamento quando libinput ha già ritirato metadata e il descriptor tablet non è più ricostruibile.
 
@@ -643,7 +643,7 @@ L'input non è più soltanto un puntatore dimostrativo: nel compositor esistono 
 
 ### 21.7 Punti da verificare prima di dichiarare input completo
 
-1. La semantica di `TouchHandle::motion` è stata verificata sulla documentazione Smithay 0.7.0: il focus viene impostato soltanto da `down`; il focus passato a `motion` non cambia il destinatario del contatto e può essere usato per il drag-and-drop. Il calcolo `touchscreen_focus(location)` durante motion è quindi intenzionale e non richiede una correzione per preservare il focus.
+1. La semantica di `TouchHandle::motion` è stata verificata sulla documentazione legacy compositor backend: il focus viene impostato soltanto da `down`; il focus passato a `motion` non cambia il destinatario del contatto e può essere usato per il drag-and-drop. Il calcolo `touchscreen_focus(location)` durante motion è quindi intenzionale e non richiede una correzione per preservare il focus.
 2. Il dispatch corrente filtra Proximity, Axis, Tip e Button degli eventi TabletTool tramite l'inventario live prima di invocarne gli handler. Rimane da verificare su hardware la sequenza di rimozione con tip/barrel button/proximity attivi.
 3. La rimozione tablet usa la classificazione del descriptor registrato prima di consultare le capability ritirate dal payload DeviceRemoved; resta da verificare la sequenza reale di hot-unplug.
 4. Verificare il routing absolute-pointer su singolo output e l'assegnazione esplicita multi-output; oggi non va assunto che una tavoletta/touchscreen si mappi automaticamente a più monitor.
@@ -656,9 +656,9 @@ L'input non è più soltanto un puntatore dimostrativo: nel compositor esistono 
 | ID | Priorità | Elemento | Classificazione | Azione |
 |---|---|---|---|---|
 | AUD-026 | Alta | Eventi TabletTool tardivi dopo DeviceRemoved | Filtro sorgente presente; test hardware pendente | Verificare unplug durante proximity/tip/barrel press e assenza di stato residuo |
-| AUD-027 | Media | Focus touchscreen durante motion | Risolto a livello API: Smithay 0.7 fissa il focus al down | Nessuna modifica richiesta; conservare il focus iniziale e usare il focus motion solo per DnD |
+| AUD-027 | Media | Focus touchscreen durante motion | Risolto a livello API: legacy compositor backend fissa il focus al down | Nessuna modifica richiesta; conservare il focus iniziale e usare il focus motion solo per DnD |
 | AUD-028 | Media | Preferenze per-device e gesture non hanno ancora persistenza hardware durevole dimostrata | Integrazione mancante | Definire identità persistente, storage e riapplicazione senza sysname |
-| AUD-029 | Alta | Tablet-pad inventariato ma senza eventi pad nel percorso Smithay 0.7 esaminato | Limite API | Non dichiarare ring/strip/pad buttons; valutare API futura o adapter separato |
+| AUD-029 | Alta | Tablet-pad inventariato ma senza eventi pad nel percorso legacy compositor backend esaminato | Limite API | Non dichiarare ring/strip/pad buttons; valutare API futura o adapter separato |
 | AUD-030 | Alta | Touchscreen/absolute pointer su multi-monitor richiede assegnazione esplicita | Funzionalità parziale | Contratto UI/API di assegnazione per-device e test 1–4 output |
 | AUD-031 | Alta | Super/Launcher, Alt+Tab e scorciatoie desktop comuni sono ancora pianificate | Funzionalità mancante | Implementare quando Shell/window activation consumer sono pronti |
 | AUD-032 | Alta | Overview/App Exposé aggiornano stato Shell ma non hanno superfici grafiche finali dimostrate | Integrazione UI mancante | Collegare stato pannello a superfici e test end-to-end |
@@ -681,7 +681,7 @@ L'input non è più soltanto un puntatore dimostrativo: nel compositor esistono 
 - `docs/architecture/INPUT-EVENT-COVERAGE.md`
 - `docs/product/KEYBOARD-SHORTCUT-POLICY.md`
 
-**Esito fase input (checkpoint storico, non stato corrente):** mouse, touchpad, gesture, touchscreen e pen-tablet hanno percorsi sorgente reali. Le lacune hot-unplug tablet-tool e focus touchscreen durante motion riportate qui sono state riesaminate il 19 dicembre 2026: il dispatch corrente filtra Proximity, Axis, Tip e Button verificando l'inventario live prima di chiamare Smithay; la questione TouchHandle.motion resta da verificare sulla semantica esatta di Smithay 0.7 prima di qualsiasi modifica. Tablet-pad, persistenza durevole dei profili per-device, assegnazione absolute multi-output, shortcut desktop principali e superfici Overview/App Exposé restano incompleti. Non sono stati eseguiti build o test.
+**Esito fase input (checkpoint storico, non stato corrente):** mouse, touchpad, gesture, touchscreen e pen-tablet hanno percorsi sorgente reali. Le lacune hot-unplug tablet-tool e focus touchscreen durante motion riportate qui sono state riesaminate il 19 dicembre 2026: il dispatch corrente filtra Proximity, Axis, Tip e Button verificando l'inventario live prima di chiamare legacy compositor backend; la questione TouchHandle.motion resta da verificare sulla semantica esatta di legacy compositor backend prima di qualsiasi modifica. Tablet-pad, persistenza durevole dei profili per-device, assegnazione absolute multi-output, shortcut desktop principali e superfici Overview/App Exposé restano incompleti. Non sono stati eseguiti build o test.
 
 ## 22. Audit approfondito — Shell, finestre e desktop nativo (25 novembre 2026)
 
@@ -775,13 +775,13 @@ L'input non è più soltanto un puntatore dimostrativo: nel compositor esistono 
 ### 23.2 Limiti mantenuti espliciti
 
 - `PositionerState::get_geometry()` non applica il constraint adjustment. Serve ancora calcolare il target rectangle relativo al parent e usare `get_unconstrained_geometry()` con l'area utile dell'output.
-- `grab` resta intenzionalmente non implementato: non va simulato con un pointer grab isolato. Occorre integrare `smithay::desktop::PopupManager`, la gestione dei grab annidati e il ripristino del focus di tastiera/puntatore.
+- `grab` resta intenzionalmente non implementato: non va simulato con un pointer grab isolato. Occorre integrare `legacy compositor backend::desktop::PopupManager`, la gestione dei grab annidati e il ripristino del focus di tastiera/puntatore.
 - La scena `RenderScene`, il rendering SHM/OpenGL ES e l'hit testing continuano a includere soltanto i toplevel; i popup non sono ancora visibili né interattivi nel frame.
 - Nessuna build, `cargo check`, rustfmt, test o prova hardware è stata eseguita, in accordo con la regola di accumulare le modifiche prima della verifica su Fedora.
 
 ### 23.3 Prossima sequenza tecnica
 
-1. Aggiungere un piccolo modulo popup owner nel compositor che usa `PopupManager` di Smithay 0.7 per registrazione, relazioni parent/child e grab.
+1. Aggiungere un piccolo modulo popup owner nel compositor che usa `PopupManager` di legacy compositor backend per registrazione, relazioni parent/child e grab.
 2. Calcolare il rettangolo di constraint nel sistema di coordinate del parent a partire dall'output che contiene il parent; gestire output mancanti senza inventare bounds.
 3. Includere popup e relativi surface tree nella scena, nell'ordine corretto sopra il parent, con coordinate globali logiche.
 4. Includere popup nell'hit testing e nel focus pointer, rispettando i grab e la chiusura protocol-level.
@@ -789,9 +789,9 @@ L'input non è più soltanto un puntatore dimostrativo: nel compositor esistono 
 
 ## 24. Avanzamento — registry dei popup XDG (25 novembre 2026)
 
-- Aggiunto `smithay::desktop::PopupManager` allo stato del compositor.
+- Aggiunto `legacy compositor backend::desktop::PopupManager` allo stato del compositor.
 - `new_popup` registra il popup come `PopupKind::Xdg`; il commit delle superfici aggiorna il tree parent/child e ripulisce le risorse non più vive.
-- La gestione usa l'API di Smithay 0.7 e non introduce dipendenze aggiuntive.
+- La gestione usa l'API di legacy compositor backend e non introduce dipendenze aggiuntive.
 - Questo passaggio non abilita ancora grab, rendering, hit testing o constraint rispetto all'output. La registrazione del tree è prerequisito, non completamento del menu.
 - Nessuna build, rustfmt, cargo check o test eseguiti.
 
@@ -799,7 +799,7 @@ L'input non è più soltanto un puntatore dimostrativo: nel compositor esistono 
 ## 25. Avanzamento — popup XDG nella scena OpenGL ES e nell'hit testing (25 novembre 2026)
 
 - `RenderScene` ora interroga `PopupManager::popups_for_surface` per ogni toplevel e raccoglie anche i surface tree dei popup.
-- I popup sono convertiti in coordinate globali logiche usando l'offset restituito da Smithay e la geometria del popup; il percorso di snapshot SHM li consegna quindi al compositore OpenGL ES, che li ritaglia per ciascun output come le altre superfici.
+- I popup sono convertiti in coordinate globali logiche usando l'offset restituito da legacy compositor backend e la geometria del popup; il percorso di snapshot SHM li consegna quindi al compositore OpenGL ES, che li ritaglia per ciascun output come le altre superfici.
 - Gli snapshot sono ordinati parent prima dei popup: il renderer OpenGL ES disegna in sequenza e il popup deve quindi rimanere sopra la finestra proprietaria. Anche la lista degli identificativi attivi include i popup, così la cache texture non li considera risorse estranee.
 - `surface_under` verifica prima i popup (dal più alto/deepest al più basso) e poi il toplevel. I percorsi pointer che usano `RenderScene` ereditano così il nuovo hit testing.
 - Restano da implementare e verificare i constraint rispetto all'area utile dell'output, i grab coordinati pointer/keyboard, il dismiss e i test visivi multi-monitor. Non si dichiara ancora completato il menu contestuale.
@@ -809,17 +809,17 @@ L'input non è più soltanto un puntatore dimostrativo: nel compositor esistono 
 
 - Il compositor risolve il `WlSeat` ricevuto dal protocollo con `Seat::from_resource`: il grab non viene applicato implicitamente al seat sbagliato.
 - Prima di accettare la richiesta verifica che il seat disponga sia di puntatore sia di tastiera; quindi risolve la superficie toplevel radice con `find_popup_root_surface` e delega la validazione del serial e della gerarchia a `PopupManager::grab_popup`.
-- Applica `PopupPointerGrab` e `PopupKeyboardGrab` allo stesso serial. I gestori Smithay mantengono l'interazione nel popup tree, chiudono i popup quando il puntatore esce dal grab e ripristinano il focus radice.
-- I popup annidati restano soggetti alla validazione della gerarchia e al serial precedente gestiti da Smithay.
-- Questo è collegamento sorgente verificato rispetto alle API Smithay 0.7. Non è ancora una validazione compilata o runtime. Restano da completare il posizionamento vincolato all'output, la verifica del focus iniziale, i casi di dismiss da tastiera e i test su più monitor.
+- Applica `PopupPointerGrab` e `PopupKeyboardGrab` allo stesso serial. I gestori legacy compositor backend mantengono l'interazione nel popup tree, chiudono i popup quando il puntatore esce dal grab e ripristinano il focus radice.
+- I popup annidati restano soggetti alla validazione della gerarchia e al serial precedente gestiti da legacy compositor backend.
+- Questo è collegamento sorgente verificato rispetto alle API legacy compositor backend. Non è ancora una validazione compilata o runtime. Restano da completare il posizionamento vincolato all'output, la verifica del focus iniziale, i casi di dismiss da tastiera e i test su più monitor.
 - Nessuna build, `cargo fmt`, check o test è stata eseguita: le verifiche restano raggruppate su Fedora.
 
 ### Output-aware XDG popup placement — 25 novembre 2026
 
 - Aggiunto un modulo dedicato `compositor/popup_placement.rs` per non concentrare la logica geometrica nel gestore di protocollo.
-- Il compositor risolve il toplevel radice del popup e la sua posizione globale, quindi identifica il parent effettivo: finestra radice oppure popup genitore. Per i popup annidati usa gli offset della gerarchia mantenuta da Smithay.
+- Il compositor risolve il toplevel radice del popup e la sua posizione globale, quindi identifica il parent effettivo: finestra radice oppure popup genitore. Per i popup annidati usa gli offset della gerarchia mantenuta da legacy compositor backend.
 - Il punto di ancoraggio XDG viene convertito in coordinate logiche globali. Il vincolo viene applicato all'output attivo che contiene l'ancoraggio; se l'ancoraggio cade in un gap tra monitor, viene usato l'output che contiene il centro della finestra genitrice. Non viene scelto arbitrariamente il primo monitor.
-- I bounds globali dell'output vengono convertiti nello spazio locale della window geometry del parent, come richiesto da `PositionerState::get_unconstrained_geometry`. Smithay applica quindi gli aggiustamenti XDG flip, slide e resize abilitati dal client.
+- I bounds globali dell'output vengono convertiti nello spazio locale della window geometry del parent, come richiesto da `PositionerState::get_unconstrained_geometry`. legacy compositor backend applica quindi gli aggiustamenti XDG flip, slide e resize abilitati dal client.
 - La stessa pipeline è usata per il configure iniziale e per `xdg_popup.reposition`; il token di reposition viene confermato dopo aver aggiornato la geometria pendente.
 - Se il parent non è più mappato, la gerarchia non è risolvibile, nessun output attivo contiene né l'ancoraggio né il centro del parent, oppure una conversione supera i limiti rappresentabili, si conserva la geometria XDG non vincolata: nessun overflow o monitor inventato.
 - Aggiunti test sorgente per conversione global-to-parent e rifiuto dell'overflow. Non eseguiti.
@@ -829,7 +829,7 @@ L'input non è più soltanto un puntatore dimostrativo: nel compositor esistono 
 
 - Aggiunto `PopupPlacementRegistry` per conservare, per ogni popup XDG vivo, l'ultimo `PositionerState` del client. La registry viene aggiornata anche nelle richieste `reposition` e pulita alla distruzione del popup o quando la risorsa non è più viva.
 - Il punto usato per scegliere il monitor ora deriva da `PositionerState::get_anchor_point()`, quindi rispetta gli anchor edges effettivi del protocollo invece di approssimare sempre il centro dell'anchor rectangle.
-- `reconstrain_reactive_popups` ricalcola i popup per cui il client ha impostato `reactive`. Aggiorna la geometria pendente e usa `send_pending_configure`: Smithay invia un nuovo configure solo se lo stato è cambiato e applica i vincoli di versione/reactivity del protocollo.
+- `reconstrain_reactive_popups` ricalcola i popup per cui il client ha impostato `reactive`. Aggiorna la geometria pendente e usa `send_pending_configure`: legacy compositor backend invia un nuovo configure solo se lo stato è cambiato e applica i vincoli di versione/reactivity del protocollo.
 - La riconfigurazione è collegata a: commit di superfici (copre cambi di geometria del parent e dei popup genitori), riconciliazione/riconfigurazione degli output e al nuovo entry point `AureaCompositor::set_toplevel_location` per spostamenti di finestre. Quest'ultimo aggiorna anche membership output e focus del puntatore.
 - I popup non reattivi non vengono riconfigurati arbitrariamente: si rispetta il contratto XDG. I popup annidati sono mantenuti in ordine di registrazione, parent prima dei figli; dopo l'ACK/commit del parent la successiva riconciliazione ricalcola anche i figli con la nuova geometria.
 - L'API di movimento del compositor è ora il percorso richiesto per futuri move/drag; non esiste ancora un gestore interattivo completo di trascinamento finestre, quindi non va dichiarato completato.
@@ -887,7 +887,7 @@ L'input non è più soltanto un puntatore dimostrativo: nel compositor esistono 
 
 ### Aurea Adaptive Graphics runtime selection — 27 November 2026
 
-- AureaAdaptiveGraphics is now connected to the live OpenGL ESContext physical-device inventory. Candidate capabilities come from Smithay/Ash device enumeration, graphics-queue inspection, OpenGL ES API/feature probing and the device type reported by OpenGL ES.
+- AureaAdaptiveGraphics is now connected to the live OpenGL ESContext physical-device inventory. Candidate capabilities come from legacy compositor backend/Ash device enumeration, graphics-queue inspection, OpenGL ES API/feature probing and the device type reported by OpenGL ES.
 - Both generic GPU selection and DRM-node-matched selection pass through the same AAG policy. The existing power-saving/performance preference is retained as an ordering hint; software OpenGL ES is ranked after hardware.
 - Lavapipe/CPU fallback now uses the AAG policy as well. The selected plan carries the physical-device inventory index so backend initialization can open the exact device chosen by policy.
 
@@ -960,28 +960,28 @@ L'input non è più soltanto un puntatore dimostrativo: nel compositor esistono 
  
 ### Fedora-first desktop boundary and GLES migration — 29 November 2026
 
-The approved product boundary is recorded in [AureaOS Desktop Platform Architecture](AUREAOS-DESKTOP-PLATFORM-ARCHITECTURE.md). Fedora/Linux owns kernel drivers, firmware, hardware discovery, Mesa/EGL/GLES, input/session infrastructure and system services. Smithay is the Wayland/Linux compositor integration layer. AureaOS owns the Rust desktop, shell, controls, user-facing functions, window/input policy and scene composition.
+The approved product boundary is recorded in [AureaOS Desktop Platform Architecture](AUREAOS-DESKTOP-PLATFORM-ARCHITECTURE.md). Fedora/Linux owns kernel drivers, firmware, hardware discovery, Mesa/EGL/GLES, input/session infrastructure and system services. legacy compositor backend is the Wayland/Linux compositor integration layer. AureaOS owns the Rust desktop, shell, controls, user-facing functions, window/input policy and scene composition.
 
-Le note sulle vecchie implementazioni di rendering in questo audit sono storiche. Il renderer attivo e approvato è Smithay GLES2 tramite EGL con presentazione GBM/DRM/KMS. Non è previsto un fallback Pixman o software. È stato rimosso il vecchio percorso renderer personalizzato non registrato; questo non significa che GLES2/EGL sia stato ritirato: Smithay GLES2/EGL è il percorso grafico attivo.
+Le note sulle vecchie implementazioni di rendering in questo audit sono storiche. Il renderer attivo e approvato è legacy compositor backend GLES2 tramite EGL con presentazione GBM/DRM/KMS. Non è previsto un fallback Pixman o software. È stato rimosso il vecchio percorso renderer personalizzato non registrato; questo non significa che GLES2/EGL sia stato ritirato: legacy compositor backend GLES2/EGL è il percorso grafico attivo.
 
 #### GLES migration source work committed to main
 
-- Added Smithay `backend_egl` and `renderer_gl` Cargo features to the compositor's native DRM feature set.
-- Added `components/aurea-compositor/src/gles.rs`, a small ownership boundary for GBM-backed Smithay `EGLDisplay`, `EGLContext` and `GlesRenderer`.
+- Added legacy compositor backend `backend_egl` and `renderer_gl` Cargo features to the compositor's native DRM feature set.
+- Added `components/aurea-compositor/src/gles.rs`, a small ownership boundary for GBM-backed legacy compositor backend `EGLDisplay`, `EGLContext` and `GlesRenderer`.
 - Added `server/gles_lifecycle.rs` and wired per-DRM-device initialization, hotplug, rollback and removal.
 - Added the renderer map to `WaylandState`.
 
 #### Important incomplete work
 
-The active frame dispatcher now renders pending outputs through `SmithayDrmOutput` and the per-device Smithay GLES/EGL renderer; Smithay's `DrmCompositor` owns the output swapchain and KMS submission. The old `OpenGL ESOutputScanoutBackend` and `OpenGL ESCpuOutputBackend` source files were unreachable (not registered by `drm.rs`) and have been removed. The migration is still incomplete: `ManagedDrmSurface` and its manager retain legacy presentation/frame-pool bookkeeping for surfaces before handoff, rollback and teardown, and the old OpenGL ES namespace/import/synchronization modules and Cargo dependencies remain. Do not treat those retained legacy resources as an active renderer or as the approved CPU fallback.
+The active frame dispatcher now renders pending outputs through `legacy compositor backendDrmOutput` and the per-device legacy compositor backend GLES/EGL renderer; legacy compositor backend's `DrmCompositor` owns the output swapchain and KMS submission. The old `OpenGL ESOutputScanoutBackend` and `OpenGL ESCpuOutputBackend` source files were unreachable (not registered by `drm.rs`) and have been removed. The migration is still incomplete: `ManagedDrmSurface` and its manager retain legacy presentation/frame-pool bookkeeping for surfaces before handoff, rollback and teardown, and the old OpenGL ES namespace/import/synchronization modules and Cargo dependencies remain. Do not treat those retained legacy resources as an active renderer or as the approved CPU fallback.
 
-#### Historical migration proposal — superseded by the active Smithay GLES2/EGL path
+#### Historical migration proposal — superseded by the active legacy compositor backend GLES2/EGL path
 
-The following numbered items record the proposal as written during the 29 November migration investigation. They are not current instructions to remove GLES2/EGL. The active renderer is Smithay GLES2/EGL with GBM/DRM/KMS; retain it and consult the architecture documents for current work.
+The following numbered items record the proposal as written during the 29 November migration investigation. They are not current instructions to remove GLES2/EGL. The active renderer is legacy compositor backend GLES2/EGL with GBM/DRM/KMS; retain it and consult the architecture documents for current work.
 
-1. Replace per-output legacy OpenGL ES and CPU-upload pools with Smithay GBM buffered-surface/swapchain ownership and a single KMS page-flip lifecycle.
-2. Render the ordered AureaOS scene through Smithay `GlesRenderer` into the GBM DMA-BUF target and present it through Smithay DRM abstractions.
-3. Replace the OpenGL ES-specific dispatcher and DMA-BUF feedback lifecycle with renderer-neutral Smithay GLES capability and feedback handling.
+1. Replace per-output legacy OpenGL ES and CPU-upload pools with legacy compositor backend GBM buffered-surface/swapchain ownership and a single KMS page-flip lifecycle.
+2. Render the ordered AureaOS scene through legacy compositor backend `GlesRenderer` into the GBM DMA-BUF target and present it through legacy compositor backend DRM abstractions.
+3. Replace the OpenGL ES-specific dispatcher and DMA-BUF feedback lifecycle with renderer-neutral legacy compositor backend GLES capability and feedback handling.
 4. Keep unsupported devices on an explicit error path; do not introduce a second renderer without a new product decision.
 5. Remove OpenGL ES code, dependencies, shaders, build features, GPU selection logic, diagnostics, tests and stale docs only after all runtime paths have migrated.
 6. Align installer preflight and Fedora packages with EGL/GLES capabilities rather than OpenGL ES requirements.
@@ -991,9 +991,9 @@ No build, cargo check, rustfmt, tests, ISO generation or physical hardware valid
 
 ## Correzione architetturale grafica — 30 novembre 2026
 
-Questa sezione corregge le descrizioni storiche non più valide. La fonte autorevole è `docs/architecture/AUREAOS-DESKTOP-PLATFORM-ARCHITECTURE.md`: Smithay GLES2 tramite EGL, GBM e DRM/KMS è il percorso grafico attivo e unico. Non è previsto un fallback software Pixman. È stato rimosso soltanto il vecchio backend renderer personalizzato non registrato, non il percorso Smithay GLES2/EGL.
+Questa sezione corregge le descrizioni storiche non più valide. La fonte autorevole è `docs/architecture/AUREAOS-DESKTOP-PLATFORM-ARCHITECTURE.md`: legacy compositor backend GLES2 tramite EGL, GBM e DRM/KMS è il percorso grafico attivo e unico. Non è previsto un fallback software Pixman. È stato rimosso soltanto il vecchio backend renderer personalizzato non registrato, non il percorso legacy compositor backend GLES2/EGL.
 
-Stato effettivo del codice su `main`: il dispatcher attivo invia le scene a `SmithayDrmOutput`; il presenter Smithay possiede `DrmCompositor`, allocator GBM ed esportatore framebuffer, con completamento del frame associato al VBlank del CRTC corrispondente. La scena GLES include superfici Wayland, wallpaper, puntatore nativo, menu contestuale, selezione desktop e artwork del Dock/Launcher. La CI Fedora 45 e DRM/GLES è verde sul commit desktop indicato, ma la presentazione fisica e il boot ISO restano da verificare.
+Stato effettivo del codice su `main`: il dispatcher attivo invia le scene a `legacy compositor backendDrmOutput`; il presenter legacy compositor backend possiede `DrmCompositor`, allocator GBM ed esportatore framebuffer, con completamento del frame associato al VBlank del CRTC corrispondente. La scena GLES include superfici Wayland, wallpaper, puntatore nativo, menu contestuale, selezione desktop e artwork del Dock/Launcher. La CI Fedora 45 e DRM/GLES è verde sul commit desktop indicato, ma la presentazione fisica e il boot ISO restano da verificare.
 
 Le sezioni precedenti che descrivono OpenGL ES, CPU readback o direct scanout vanno lette come inventario storico del codice esistente, non come decisioni di architettura approvate. Non cancellare dettagli d'inventario finché il percorso sostitutivo non è stato integrato e verificato.
 
@@ -1001,14 +1001,14 @@ Le sezioni precedenti che descrivono OpenGL ES, CPU readback o direct scanout va
 
 ## Rimozione del lifecycle KMS custom non raggiungibile — 30 novembre 2026
 
-Dopo il trasferimento della proprietà KMS a `SmithayDrmOutput`, è stato completato un secondo audit dei riferimenti:
+Dopo il trasferimento della proprietà KMS a `legacy compositor backendDrmOutput`, è stato completato un secondo audit dei riferimenti:
 
 - Rimossi da `drm.rs` i moduli `presentation`, `presentation_backend`, `frame_coordinator`, `gpu_frame_resource` e `gpu_frame_resource_registry`.
 - Eliminati i relativi file sorgente e i test che esercitavano il vecchio modello custom TEST_ONLY/commit/page-flip e la sua proprietà esterna delle immagini.
 - Rimosso il modulo di test legacy dalla suite unitaria e cancellati anche i test del frame coordinator non più registrati.
-- Il percorso di presentazione runtime rimane `SmithayDrmOutput` / `SmithayOutputRegistry`; i moduli rimossi non avevano più call site nel percorso runtime attivo. I loro ultimi riferimenti erano il vecchio adapter, i test dedicati e il vecchio albero OpenGL ES non registrato.
+- Il percorso di presentazione runtime rimane `legacy compositor backendDrmOutput` / `legacy compositor backendOutputRegistry`; i moduli rimossi non avevano più call site nel percorso runtime attivo. I loro ultimi riferimenti erano il vecchio adapter, i test dedicati e il vecchio albero OpenGL ES non registrato.
 
-Non sono stati rimossi i componenti ancora necessari: `DrmSurfaceManager` conserva discovery, CRTC allocation prima del handoff, trasferimento della superficie, recovery in caso di costruttore Smithay fallito, cleanup KMS controllato e release dopo rimozione fisica confermata.
+Non sono stati rimossi i componenti ancora necessari: `DrmSurfaceManager` conserva discovery, CRTC allocation prima del handoff, trasferimento della superficie, recovery in caso di costruttore legacy compositor backend fallito, cleanup KMS controllato e release dopo rimozione fisica confermata.
 
 **Limiti:** questa eliminazione non certifica ancora la rimozione dell'intero albero `src/OpenGL ES/`, né la chiusura della transazione logica/fisica dei cambi modalità. La CI va osservata sui commit di questa pulizia; nessuna validazione su monitor fisico o ISO è implicata.
 
@@ -1018,9 +1018,9 @@ Non sono stati rimossi i componenti ancora necessari: `DrmSurfaceManager` conser
 
 La precedente sezione di migrazione che descriveva l'adattatore GLES come non attivo e il manager DRM come proprietario di pool/presentazione è superata. La verifica del sorgente corrente su `main` conferma:
 
-- `server/rendering.rs` usa il dispatcher Smithay GLES e `SmithayDrmOutput` per gli output registrati.
-- Smithay `DrmCompositor` possiede swapchain GBM, export framebuffer, composizione e submission KMS; `SmithayOutputRegistry` instrada il VBlank al presenter che possiede il CRTC.
-- `DrmSurfaceManager` conserva soltanto superfici native prima del handoff, allocazione CRTC, metadati di recovery, ricreazione dopo fallimento del costruttore Smithay, cleanup KMS controllato e release dopo rimozione fisica confermata.
+- `server/rendering.rs` usa il dispatcher legacy compositor backend GLES e `legacy compositor backendDrmOutput` per gli output registrati.
+- legacy compositor backend `DrmCompositor` possiede swapchain GBM, export framebuffer, composizione e submission KMS; `legacy compositor backendOutputRegistry` instrada il VBlank al presenter che possiede il CRTC.
+- `DrmSurfaceManager` conserva soltanto superfici native prima del handoff, allocazione CRTC, metadati di recovery, ricreazione dopo fallimento del costruttore legacy compositor backend, cleanup KMS controllato e release dopo rimozione fisica confermata.
 - Sono stati eliminati i moduli custom KMS non raggiungibili e l'intero albero `components/aurea-compositor/src/OpenGL ES/`, insieme ai test OpenGL ES non registrati e agli shader GLSL OpenGL ES. Il tree Git corrente non contiene più tali percorsi.
 - Il workflow `Rust CI` ha già corretto la prima formattazione fallita; la run associata al commit `00c787e` deve completare build/test, audit dipendenze e compatibilità media prima di dichiarare verde l'intero blocco.
 
@@ -1032,14 +1032,14 @@ Restano aperti: transazione atomica tra candidato logico OutputManager e modeset
 
 La run `46511207941` sul commit `50347be9f6d452618f57a3f168a2068f954407fd` è conclusa con successo per tutti i job. Sono passati formattazione, audit sicurezza dipendenze, build/test workspace Fedora 45 con feature DRM/GLES e compatibilità media/desktop nativa Fedora 45.
 
-Il tree sorgente del compositor non contiene più `src/OpenGL ES/`, gli shader OpenGL ES, il selettore di presentazione OpenGL ES, il lifecycle KMS custom o gli helper CPU-upload GBM ritirati. La presentazione attiva è di proprietà Smithay GLES2/EGL.
+Il tree sorgente del compositor non contiene più `src/OpenGL ES/`, gli shader OpenGL ES, il selettore di presentazione OpenGL ES, il lifecycle KMS custom o gli helper CPU-upload GBM ritirati. La presentazione attiva è di proprietà legacy compositor backend GLES2/EGL.
 
 La CI verde non certifica un'immagine ISO avviabile né la presentazione visibile su monitor fisico. Rimangono da completare il confine transazionale tra configurazione logica degli output e conferma del modeset fisico a VBlank, oltre alla validazione hardware di hotplug, VT pause/resume e scanout.
 
 
 ### 30 novembre 2026 — KMS cleanup ownership
 
-The pre-handoff `DrmSurfaceManager` no longer performs KMS disable operations and has no KMS-effecting destructor. It stores native surface ownership, CRTC reservations and the recovery metadata needed to reconstruct a surface if Smithay consumes it and its presenter constructor fails. Explicit cleanup now lives in the server lifecycle module `drm_surface_lifecycle.rs`, which retains entries whose KMS disable fails. Once a surface is handed to Smithay, only `SmithayOutputRegistry` and the Smithay GLES `DrmCompositor` own its presentation teardown. This removes competing KMS lifecycle behavior without losing the constructor-failure recovery path.
+The pre-handoff `DrmSurfaceManager` no longer performs KMS disable operations and has no KMS-effecting destructor. It stores native surface ownership, CRTC reservations and the recovery metadata needed to reconstruct a surface if legacy compositor backend consumes it and its presenter constructor fails. Explicit cleanup now lives in the server lifecycle module `drm_surface_lifecycle.rs`, which retains entries whose KMS disable fails. Once a surface is handed to legacy compositor backend, only `legacy compositor backendOutputRegistry` and the legacy compositor backend GLES `DrmCompositor` own its presentation teardown. This removes competing KMS lifecycle behavior without losing the constructor-failure recovery path.
 
 
 **CI verification (2026-11-30):** workflow `46513898787` on commit `9c8f93659d1efffe6ee678190873be4e73f111ae` passed all four jobs, including formatting, Fedora 45 workspace checks/tests, compositor DRM+GLES checks/tests, native media/desktop compatibility and the dependency security audit. Hardware scanout and ISO boot remain outside this CI result.
@@ -1053,7 +1053,7 @@ The pre-handoff `DrmSurfaceManager` no longer performs KMS disable operations an
 - `Aurea-APIs/aurea-desktop-api/src/desktop/dock/mod.rs`: contratto di presentazione Dock e controller condiviso Shell/compositor.
 - `Aurea-Shell/aurea-shell/src/desktop/launcher/mod.rs` e `runtime.rs`: stato open/close e aggiornamento del flag condiviso dopo le interazioni.
 - `components/aurea-compositor/src/render.rs`: snapshot scena con stato Launcher.
-- `components/aurea-compositor/src/drm/smithay_output/artwork.rs` e `smithay_output.rs`: artwork GLES per Dock, mark Aurea e pannello Launcher; il pannello è ancorato al mark e si estende verso destra.
+- `components/aurea-compositor/src/drm/legacy compositor backend_output/artwork.rs` e `legacy compositor backend_output.rs`: artwork GLES per Dock, mark Aurea e pannello Launcher; il pannello è ancorato al mark e si estende verso destra.
 
 ### Specifica visiva attuale
 
@@ -1081,7 +1081,7 @@ Commit artwork di riferimento: `01a2388`, `bcdc24c`, `14a8cb9`, `f1f1cef`, `4838
 - `components/aurea-compositor/src/tiling/drag.rs`: snapshot immutabile della geometria di anteprima e transizione di opacità d'ingresso.
 - `components/aurea-compositor/src/gles/drag_preview.rs`: texture GLES riutilizzabile per riempimento traslucido blu Fluent e bordo delle zone di aggancio.
 - `components/aurea-compositor/src/render.rs`, `compositor/rendering.rs` e `server/event_loop.rs`: trasporto del preview nello snapshot di scena e richiesta di frame per la breve animazione d'ingresso.
-- `components/aurea-compositor/src/drm/smithay_output.rs`: composizione dell'overlay sopra le superfici e sotto il cursore nativo.
+- `components/aurea-compositor/src/drm/legacy compositor backend_output.rs`: composizione dell'overlay sopra le superfici e sotto il cursore nativo.
 
 ### Comportamento implementato nel sorgente
 
@@ -1181,7 +1181,7 @@ Il blocco aggiunge il primo livello visivo e interattivo dei gruppi tabbed:
 - WindowManager espone geometria del gruppo, numero membri e indice della scheda attiva come snapshot immutabile.
 - RenderScene cattura questi dati per il frame corrente, senza trasferire responsabilità di layout al renderer.
 - Un modulo autonomo gles/tab_strip.rs prepara materiali GLES2 locali al renderer e compone una barra compatta con indicatore della scheda attiva.
-- smithay_output.rs inserisce le barre sopra le superfici applicative e le anteprime di trascinamento, mantenendo il cursore nativo al livello superiore.
+- legacy compositor backend_output.rs inserisce le barre sopra le superfici applicative e le anteprime di trascinamento, mantenendo il cursore nativo al livello superiore.
 - Il hit testing del puntatore divide la barra in segmenti uguali e individua la scheda corrispondente; il click primario attiva il membro e trasferisce il focus tramite l'API compositor.
 
 Limiti rimasti: la barra attuale visualizza fondo e indicatore, ma non ancora titolo e icona; il drag per staccare o riordinare le schede, le animazioni, la gestione di titoli lunghi e l'accessibilità da tastiera devono ancora essere aggiunti. L'area della barra è sovrapposta alla parte superiore della finestra: una successiva rifinitura dovrà riservare spazio al contenuto invece di coprirlo.
@@ -1214,7 +1214,7 @@ I glifi raster correnti sono segnaposto geometrici e **non sono ancora i file Fl
 
 ## Finestra — titolo XDG e sorgenti Fluent — 7 dicembre 2026
 
-La scena di rendering acquisisce ora il titolo XDG dalla struttura dati pubblica di Smithay `XdgToplevelSurfaceData`. Il modulo GLES rasterizza il titolo tramite l'helper tipografico Noto Sans già presente e conserva le texture per renderer. È stato aggiunto lo script host Fedora `tools/assets/render-window-chrome-symbols.sh`, che esporta i quattro simboli Fluent ufficiali Subtract, Maximize, Window (ripristino) e Dismiss in RGBA8 premoltiplicato per temi chiaro e scuro.
+La scena di rendering acquisisce ora il titolo XDG dalla struttura dati pubblica di legacy compositor backend `XdgToplevelSurfaceData`. Il modulo GLES rasterizza il titolo tramite l'helper tipografico Noto Sans già presente e conserva le texture per renderer. È stato aggiunto lo script host Fedora `tools/assets/render-window-chrome-symbols.sh`, che esporta i quattro simboli Fluent ufficiali Subtract, Maximize, Window (ripristino) e Dismiss in RGBA8 premoltiplicato per temi chiaro e scuro.
 
 Lo script e la documentazione sono su GitHub; gli asset RGBA non sono ancora stati generati né collegati alla cache runtime. I glifi mostrati restano quindi provvisori. Restano da completare limite rigido della cache dei titoli, stati hover/pressed, trascinamento dalla barra e negoziazione/inset delle decorazioni. Nessun test, rustfmt, build, cargo check, CI, ISO o verifica runtime è stato eseguito.
 
