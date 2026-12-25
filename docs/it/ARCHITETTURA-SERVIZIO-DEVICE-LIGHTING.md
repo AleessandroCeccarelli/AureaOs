@@ -625,3 +625,98 @@ La specifica completa è in
 ](../architecture/AURORA/17-DESKTOP-COMPOSITION-SESSION-OWNERSHIP.md).
 
 Nessuna build, test, CI, ISO o prova hardware è stata eseguita o autorizzata.
+
+
+## Contratto di sospensione e conferma Disable di libseat
+
+L'evento Disable richiede una conferma rapida, ma il client deve prima
+smettere di utilizzare i dispositivi della sessione. Il codice attuale
+chiama `seat.disable()` nella callback e solo successivamente pubblica
+`SessionEvent::Pause`: l'ordine non dimostra che i consumatori abbiano già
+interrotto l'I/O.
+
+Esiste anche un problema di borrow: l'adapter Input usa
+`Rc<RefCell<AureaSession>>`. Se il coordinatore distrugge libinput mentre
+mantiene il borrow mutabile usato per il dispatch, la callback di chiusura
+dei dispositivi tenta un secondo borrow mutabile e può fallire nel chiudere
+la registrazione libseat.
+
+### Sequenza richiesta
+
+1. Il dispatch libseat riceve Disable e registra subito lo stato
+   `PausePending`.
+2. Nuove aperture di dispositivi vengono rifiutate.
+3. Il dispatch termina e il borrow mutabile della sessione viene rilasciato.
+4. Il coordinatore invoca i partecipanti che possiedono dispositivi legati
+   al seat.
+5. Ogni partecipante interrompe nuovi I/O, invalida i riferimenti, rilascia
+   i descrittori duplicati e chiude le registrazioni della sessione.
+6. I partecipanti confermano la quiescenza entro un limite definito.
+7. Il proprietario della sessione riacquisisce il borrow e chiama
+   `Seat::disable()`.
+8. La sessione pubblica la disattivazione confermata.
+
+La conferma deve avvenire rapidamente, senza attendere indefinitamente,
+senza bloccare su un canale il cui destinatario dipende dallo stesso thread
+e senza invocare la chiusura dei consumatori durante il borrow del dispatch.
+
+### Stati
+
+| Stato | Nuove aperture | Chiusura dispositivi |
+|---|---|---|
+| Inactive | Rifiutate | Consentita per pulizia |
+| Active | Consentite | Consentita |
+| PausePending | Rifiutate subito | Consentita |
+| DisableAcknowledged | Rifiutate | Solo pulizia |
+| Failed | Rifiutate | Pulizia best-effort |
+
+La ripresa non riutilizza ciecamente i vecchi descrittori. Ogni partecipante
+riacquisisce e verifica le proprie risorse; ogni servizio pubblica la
+disponibilità solo dopo la verifica.
+
+### Proprietà dei partecipanti
+
+Il coordinatore della composizione/sessione possiede l'elenco dei
+partecipanti. Non è un registro nel runtime e non è un event bus globale.
+Partecipano soltanto i componenti che possiedono dispositivi aperti tramite
+libseat, come il proprietario DRM/KMS e il contesto libinput. Un provider
+lighting basato solo su sysfs non diventa automaticamente un partecipante
+libseat.
+
+I partecipanti non chiamano `Seat::disable()`: non possiedono il seat né
+la conferma. Se un partecipante non riesce a sospendersi, serve una politica
+fail-safe esplicita che consideri la revoca forzata da parte di libseat.
+Non si dichiara completata una pausa non sicura.
+
+### Rapporto con AURORA Runtime
+
+AURORA Runtime mantiene il contratto generico `ServiceLifecycle: Send +
+Sync`, con `start()` e `stop()`. Non possiede libseat e non riceve
+metodi generici pause/resume.
+
+La sessione resta una risorsa di piattaforma posseduta dal coordinatore
+sul thread proprietario. Se un servizio lavora su un altro thread, riceve
+soltanto una capacità ristretta che inoltra le richieste al proprietario:
+mai `Seat`, `RefCell<AureaSession>` o descrittori grezzi. L'avvio deve
+evitare richieste sincrone che aspettano un event loop non ancora avviato.
+
+### Decisioni ancora necessarie
+
+1. Elencare i partecipanti obbligatori nella prima ricostruzione di
+   compositor, Input e Display.
+2. Definire limiti temporali e politica fail-safe.
+3. Definire dispatch e stato `PausePending`.
+4. Definire il rilascio delle registrazioni dopo il dispatch.
+5. Definire conferma Disable e gestione degli errori.
+6. Definire la riacquisizione dopo Enable.
+7. Verificare la concorrenza dei servizi rispetto al vincolo
+   `Send + Sync` del runtime.
+
+Non modificare ancora `aurea-session`, Input o AURORA Runtime: prima va
+approvato un contratto coerente.
+
+La specifica tecnica è in
+[ AURORA Session Disable — Quiescence and Acknowledgement Contract
+](../architecture/AURORA/18-SESSION-DISABLE-QUIESCENCE-ACKNOWLEDGEMENT.md).
+
+Nessuna build, test, CI, ISO o prova hardware è stata eseguita o autorizzata.
