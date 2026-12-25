@@ -13,4 +13,4 @@ mod drm_device_manager;
 mod session_manager;
 
 pub use drm_device_manager::{DrmDeviceManager, DrmDeviceManagerError};
-pub use session_manager::SessionManager;
+pub use session_manager::{SessionManager, SessionManagerError};
