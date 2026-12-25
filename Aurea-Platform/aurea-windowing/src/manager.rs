@@ -5,7 +5,7 @@
 
 //! Window lifecycle and desktop policy coordinator.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use crate::{WindowGeometry, WindowId, WindowRecord, WindowSnapshot, WindowState, WorkspaceId, WorkspaceRegistry};
 
@@ -15,12 +15,14 @@ pub enum WindowingServiceError {
     UnknownWorkspace,
     InvalidGeometry,
     IdentityExhausted,
+    UnknownReservation,
 }
 
 #[derive(Debug)]
 pub struct WindowingService {
     workspaces: WorkspaceRegistry,
     windows: BTreeMap<WindowId, WindowRecord>,
+    reserved: BTreeSet<WindowId>,
     stacking: Vec<WindowId>,
     focused: Option<WindowId>,
     next_window_id: u64,
@@ -32,6 +34,7 @@ impl Default for WindowingService {
         Self {
             workspaces: WorkspaceRegistry::default(),
             windows: BTreeMap::new(),
+            reserved: BTreeSet::new(),
             stacking: Vec::new(),
             focused: None,
             next_window_id: 1,
@@ -94,7 +97,19 @@ impl WindowingService {
             .ok_or(WindowingServiceError::IdentityExhausted)?;
         self.next_window_id = self.next_window_id.checked_add(1)
             .ok_or(WindowingServiceError::IdentityExhausted)?;
+        self.reserved.insert(id);
         Ok(id)
+    }
+
+    /// Releases an identity when its protocol resource is abandoned before registration.
+    pub fn cancel_window_reservation(
+        &mut self,
+        id: WindowId,
+    ) -> Result<(), WindowingServiceError> {
+        self.reserved
+            .remove(&id)
+            .then_some(())
+            .ok_or(WindowingServiceError::UnknownReservation)
     }
 
     /// Registers the first authoritative geometry for a previously reserved identity.
@@ -108,6 +123,9 @@ impl WindowingService {
         }
         if self.windows.contains_key(&id) {
             return Err(WindowingServiceError::IdentityExhausted);
+        }
+        if !self.reserved.remove(&id) {
+            return Err(WindowingServiceError::UnknownReservation);
         }
         let stacking_order = self.next_stacking_order;
         self.next_stacking_order = self.next_stacking_order.checked_add(1)
