@@ -6,15 +6,16 @@
 //! Maps window and restore geometry between logical output work areas.
 
 use super::super::*;
+use crate::WindowRelocation;
 
 impl WindowingService {
-    /// Relocates a window while preserving its relative center and maximize restore geometry.
-    pub fn relocate_window_between_work_areas(
-        &mut self,
+    /// Calculates an output relocation without mutating the windowing service.
+    pub fn plan_window_relocation(
+        &self,
         id: WindowId,
         source: WindowGeometry,
         destination: WindowGeometry,
-    ) -> Result<WindowGeometry, WindowingServiceError> {
+    ) -> Result<WindowRelocation, WindowingServiceError> {
         if !source.is_valid() || !destination.is_valid() {
             return Err(WindowingServiceError::InvalidGeometry);
         }
@@ -22,13 +23,8 @@ impl WindowingService {
         if !window.mapped || window.state == WindowState::Minimized {
             return Err(WindowingServiceError::UnknownWindow);
         }
-
-        let was_maximized = self.restore_geometries.contains_key(&id);
-        let placement = if was_maximized {
-            *self.restore_geometries.get(&id).ok_or(WindowingServiceError::UnknownWindow)?
-        } else {
-            window.geometry
-        };
+        let previous_restore = self.restore_geometries.get(&id).copied();
+        let placement = previous_restore.unwrap_or(window.geometry);
         if !placement.is_valid() {
             return Err(WindowingServiceError::InvalidGeometry);
         }
@@ -53,19 +49,51 @@ impl WindowingService {
             i64::from(destination.y),
             i64::from(destination.y) + i64::from(destination.size.height) - i64::from(height),
         );
-        let geometry = WindowGeometry::new(
+        let restore_geometry = WindowGeometry::new(
             i32::try_from(x).map_err(|_| WindowingServiceError::InvalidGeometry)?,
             i32::try_from(y).map_err(|_| WindowingServiceError::InvalidGeometry)?,
             width,
             height,
         );
+        Ok(WindowRelocation {
+            window_id: id,
+            expected_geometry: window.geometry,
+            expected_restore_geometry: previous_restore,
+            geometry: if previous_restore.is_some() { destination } else { restore_geometry },
+            restore_geometry: previous_restore.map(|_| restore_geometry),
+        })
+    }
 
-        if was_maximized {
-            self.restore_geometries.insert(id, geometry);
-            self.windows.get_mut(&id).ok_or(WindowingServiceError::UnknownWindow)?.geometry = destination;
-        } else {
-            self.windows.get_mut(&id).ok_or(WindowingServiceError::UnknownWindow)?.geometry = geometry;
+    /// Commits a previously planned relocation only if the source state is unchanged.
+    pub fn commit_window_relocation(
+        &mut self,
+        plan: WindowRelocation,
+    ) -> Result<WindowGeometry, WindowingServiceError> {
+        let window = self.windows.get(&plan.window_id).ok_or(WindowingServiceError::UnknownWindow)?;
+        if !window.mapped
+            || window.state == WindowState::Minimized
+            || window.geometry != plan.expected_geometry
+            || self.restore_geometries.get(&plan.window_id).copied() != plan.expected_restore_geometry
+        {
+            return Err(WindowingServiceError::UnknownWindow);
         }
-        Ok(if was_maximized { destination } else { geometry })
+        if let Some(restore) = plan.restore_geometry {
+            self.restore_geometries.insert(plan.window_id, restore);
+        }
+        self.windows.get_mut(&plan.window_id)
+            .ok_or(WindowingServiceError::UnknownWindow)?
+            .geometry = plan.geometry;
+        Ok(plan.geometry)
+    }
+
+    /// Compatibility operation that plans and immediately commits a relocation.
+    pub fn relocate_window_between_work_areas(
+        &mut self,
+        id: WindowId,
+        source: WindowGeometry,
+        destination: WindowGeometry,
+    ) -> Result<WindowGeometry, WindowingServiceError> {
+        let plan = self.plan_window_relocation(id, source, destination)?;
+        self.commit_window_relocation(plan)
     }
 }
