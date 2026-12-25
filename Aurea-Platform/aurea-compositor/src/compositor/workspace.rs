@@ -752,7 +752,7 @@ impl AureaCompositor {
                     .flatten()
             })
             .or_else(|| {
-                self.output_manager
+                self.display.output_manager
                     .registry()
                     .iter()
                     .filter(|output| output.is_enabled())
