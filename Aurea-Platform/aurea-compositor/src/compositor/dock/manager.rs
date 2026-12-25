@@ -28,7 +28,7 @@ impl AureaCompositor {
                 if !self.window_manager.active_window_is_fullscreen() {
                     true
                 } else {
-                    self.output_manager
+                    self.display.output_manager
                         .registry()
                         .iter()
                         .filter(|output| output.is_enabled())
