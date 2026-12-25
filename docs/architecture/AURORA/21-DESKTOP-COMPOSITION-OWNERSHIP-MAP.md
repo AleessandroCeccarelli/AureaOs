@@ -43,7 +43,7 @@ The next lifecycle decisions must remain separate:
 1. **Composition ownership:** which component constructs and owns each top-level resource.
 2. **Startup sequence:** prerequisites and readiness boundaries, without embedding rollback details.
 3. **Startup failure and rollback:** cleanup of only successfully acquired resources, with explicit ownership.
-4. **Normal shutdown:** admission stop, service stop, participant quiescence and final resource release.
+4. **Normal shutdown:** admission stop, service stop, participant quiescence and final resource release. See [Desktop Composition — Normal Shutdown](24-DESKTOP-COMPOSITION-NORMAL-SHUTDOWN.md).
 5. **Session coordinator integration:** owner-thread dispatch and Disable/Enable transitions, consistent with documents 18 and 20.
 
 Each document must link to the others instead of copying their contracts. Do not create a universal lifecycle manager or speculative cross-service API.
