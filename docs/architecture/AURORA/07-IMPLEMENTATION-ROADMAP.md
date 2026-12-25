@@ -72,3 +72,15 @@ Perform hardware validation and record exact hardware, source commit,
 configuration and observed behavior. CI is not a substitute for physical
 verification. ISO creation and release qualification are later gates, not
 prerequisites for this architecture work.
+
+
+## Native desktop composition architecture references
+
+The next source-level architecture decisions are tracked in:
+- [Desktop Composition — Module Boundaries and Manager Ownership](28-DESKTOP-COMPOSITION-MODULE-BOUNDARIES.md)
+- [Display — DRM/KMS Resource Ownership and Teardown](29-DISPLAY-DRM-KMS-RESOURCE-OWNERSHIP.md)
+
+These contracts must be reviewed before implementing the composition root,
+session coordinator or Display integration. The current native compositor
+crate remains an empty boundary; no implementation or qualification is
+claimed.
