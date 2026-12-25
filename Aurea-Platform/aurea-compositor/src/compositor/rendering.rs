@@ -363,7 +363,7 @@ impl AureaCompositor {
             .with_reduced_transparency(self.dock_presentation.reduced_transparency())
             .with_active_panel(self.desktop_interactions.active_panel())
             .with_settings_section(self.desktop_interactions.settings_section())
-            .with_pointing_settings_tab(self.pointing_settings_tab)
+            .with_pointing_settings_tab(self.pointing.pointing_settings_tab)
             .with_keyboard_settings_tab(self.keyboard_settings.settings_tab)
             .with_keyboard_layout_settings(keyboard_layout_settings)
             .with_keyboard_shortcuts.settings(self.keyboard_shortcuts.settings.snapshot())
@@ -394,12 +394,12 @@ impl AureaCompositor {
                     .collect::<Vec<_>>();
                 choices.sort_by_key(|(output_id, _)| *output_id);
                 let page_count = choices.len().div_ceil(4).max(1);
-                let page = self.touchscreen_output_page.min(page_count - 1);
+                let page = self.pointing.touchscreen_output_page.min(page_count - 1);
                 let start = page * 4;
                 choices.into_iter().skip(start).take(4).collect()
             })
             .with_touchscreen_output_page(
-                self.touchscreen_output_page.min(
+                self.pointing.touchscreen_output_page.min(
                     self.display.output_manager
                         .registry()
                         .iter()
@@ -482,7 +482,7 @@ impl AureaCompositor {
                     .filter(|device| {
                         device.kind == aurea_desktop_api::input::InputDeviceKind::Mouse
                     })
-                    .map(|device| (device.id, self.pointer_settings_for(device.id)))
+                    .map(|device| (device.id, self.pointing.pointer_settings_for(device.id)))
                     .collect(),
             )
             .with_observed_pointer_buttons(
@@ -630,7 +630,7 @@ impl AureaCompositor {
                 pointer_location,
                 self.cursor_locate_scale(),
             )
-            .with_cursor_trail(self.cursor_trail.visible_at(std::time::Instant::now()))
+            .with_cursor_trail(self.pointing.cursor_trail.visible_at(std::time::Instant::now()))
     }
 
     /// Renders a previously requested frame on an enabled output.
