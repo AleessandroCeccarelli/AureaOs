@@ -52,6 +52,14 @@ impl KmsPageFlipRouter {
         Ok(())
     }
 
+    /// Returns the currently routed AureaOS sequence without consuming it.
+    ///
+    /// Coordinators use this to verify that their output lifecycle still owns
+    /// the same submission before an event is removed from the routing table.
+    pub fn pending_sequence(&self, crtc_id: u32) -> Option<u64> {
+        self.pending.get(&crtc_id).copied()
+    }
+
     /// Consumes a page-flip event and returns its matching AureaOS sequence.
     ///
     /// Vblank and unknown events are not consumed by this router.
