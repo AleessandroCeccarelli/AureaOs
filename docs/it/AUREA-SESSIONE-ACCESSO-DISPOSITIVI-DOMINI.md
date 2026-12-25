@@ -32,6 +32,12 @@ Il compositor attuale è soltanto un confine di ricostruzione: non esiste un pro
 ### Input
 Input possiede identità, capacità, eventi normalizzati e politiche. L'adapter Linux possiede libinput, udev e descrittori ricevuti. Non crea un altro Seat e non usa implicitamente descrittori aperti da altri domini.
 
+#### Disallineamento sui flag di accesso Input
+
+L'attuale contratto `LinuxInputSession::open_device()` riceve i flag di accesso richiesti da libinput, ma `AureaSessionInputAccess::open_device()` chiama il parametro `_flags` e non lo utilizza. Invoca `AureaSession::open_device(path)`, la cui interfaccia attuale non prevede a sua volta un parametro per i flag.
+
+È un disallineamento concreto tra contratti. Il sorgente esaminato non dimostra se il backend libseat selezionato garantisca già la modalità di accesso attesa da libinput, né come applicare la modalità richiesta senza aggirare la proprietà della sessione. Non bisogna presumere che i comportamenti siano equivalenti. Prima di implementare il percorso Input occorre verificare la semantica di libseat 0.2.4 e del backend, quindi definire come la modalità richiesta da libinput venga rispettata o rifiutata. Questa osservazione non autorizza un'apertura diretta alternativa.
+
 ### Display / DRM-KMS
 Il futuro proprietario Display gestirà le proprie risorse DRM e il proprio teardown. Quando usa un nodo gestito da libseat, apre tramite la stessa AureaSession. Ferma invii e I/O, rilascia risorse dipendenti e duplicato, quindi restituisce SessionDevice. Al momento non esiste un partecipante DRM operativo.
 
