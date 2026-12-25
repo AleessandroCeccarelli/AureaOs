@@ -26,6 +26,7 @@ members = [
     "Aurea-Platform/aurea-session",
     "Aurea-Platform/aurea-drm",
     "Aurea-Platform/aurea-kms",
+    "Aurea-Platform/aurea-windowing",
     "Aurea-Platform/aurea-panel-preview",
     "Aurea-Platform/aurea-input",
     "Aurea-Platform/aurea-input-linux",
