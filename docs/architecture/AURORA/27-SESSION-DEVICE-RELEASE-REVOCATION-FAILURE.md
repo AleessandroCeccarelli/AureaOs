@@ -129,6 +129,12 @@ Required ownership invariants:
 
 The current Input adapter keys its local registration map by the raw descriptor number returned to libinput. Its lifecycle must ensure the corresponding descriptor has been dropped and the registration close has completed before that tracking entry is forgotten. The current borrow-failure path does not provide that confirmation.
 
+### Public `into_fd()` ownership hazard
+
+The current `SessionDevice::into_fd(self)` consumes the token and returns only its `OwnedFd`. The caller consequently loses the `SessionDeviceId` required by `AureaSession::close_device()`. No call sites were found in the repository; only the method definition exists.
+
+Until the API is reviewed, consumers must not use this method for session-managed devices. Any future replacement must preserve a return path for the registration identity and make descriptor ownership explicit. This is an API review item, not an instruction to add a new wrapper or token type now.
+
 ## 8. Input close callback and reentrancy
 
 Input's libinput close callback currently needs a mutable borrow of the same AureaSession used by the coordinator. A failed borrow currently causes a log entry and leaves the registration for later session cleanup.
