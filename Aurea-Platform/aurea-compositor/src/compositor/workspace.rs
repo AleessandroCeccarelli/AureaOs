@@ -684,45 +684,99 @@ impl AureaCompositor {
             return false;
         };
 
+        let source_area = aurea_windowing::WindowGeometry::new(
+            match i32::try_from(sx) { Ok(value) => value, Err(_) => return false },
+            match i32::try_from(sy) { Ok(value) => value, Err(_) => return false },
+            match u32::try_from(sw) { Ok(value) => value, Err(_) => return false },
+            match u32::try_from(sh) { Ok(value) => value, Err(_) => return false },
+        );
+        let destination_area = aurea_windowing::WindowGeometry::new(
+            match i32::try_from(dx) { Ok(value) => value, Err(_) => return false },
+            match i32::try_from(dy) { Ok(value) => value, Err(_) => return false },
+            match u32::try_from(dw) { Ok(value) => value, Err(_) => return false },
+            match u32::try_from(dh) { Ok(value) => value, Err(_) => return false },
+        );
+        let native_window_id = self.window_protocols.id_for_surface(&surface)
+            .filter(|window_id| self.windowing.native.window(*window_id).is_some());
+        let native_geometry = if let Some(window_id) = native_window_id {
+            match self.windowing.native.relocate_window_between_work_areas(
+                window_id,
+                source_area,
+                destination_area,
+            ) {
+                Ok(geometry) => Some(geometry),
+                Err(error) => {
+                    tracing::warn!(?window_id, ?error, "Native window service rejected output relocation");
+                    return false;
+                }
+            }
+        } else {
+            None
+        };
+        let native_restore_geometry = native_window_id
+            .and_then(|window_id| self.windowing.native.restore_geometry(window_id));
+
         let was_maximized = self.windowing.window_manager.is_toplevel_maximized(&surface);
         if was_maximized && !self.windowing.window_manager.restore_maximized_toplevel(&surface) {
             return false;
         }
-        let Some(((restored_x, restored_y), (restored_width, restored_height))) =
-            self.windowing.window_manager.mapped_toplevel_drag_geometry(&surface)
-        else {
+        let target_geometry = if was_maximized {
+            native_restore_geometry.or_else(|| {
+                self.windowing.window_manager.mapped_toplevel_drag_geometry(&surface)
+                    .and_then(|((x, y), (width, height))| {
+                        Some(aurea_windowing::WindowGeometry::new(x, y, width as u32, height as u32))
+                    })
+            })
+        } else {
+            native_geometry.or_else(|| {
+                self.windowing.window_manager.mapped_toplevel_drag_geometry(&surface)
+                    .and_then(|((x, y), (width, height))| {
+                        Some(aurea_windowing::WindowGeometry::new(x, y, width as u32, height as u32))
+                    })
+            })
+        };
+        let Some(target_geometry) = target_geometry else {
             return false;
         };
-
-        let min_width = i64::from(crate::window_manager::WindowManager::MIN_WINDOW_WIDTH);
-        let min_height = i64::from(crate::window_manager::WindowManager::MIN_WINDOW_HEIGHT);
-        if dw < min_width || dh < min_height {
-            return false;
-        }
-        let width = i64::from(restored_width).min(dw);
-        let height = i64::from(restored_height).min(dh);
-        let relative_x = (i64::from(restored_x) + width / 2 - sx).clamp(0, sw);
-        let relative_y = (i64::from(restored_y) + height / 2 - sy).clamp(0, sh);
-        let target_x = dx + relative_x * dw / sw - width / 2;
-        let target_y = dy + relative_y * dh / sh - height / 2;
-        let target_x = target_x.clamp(dx, dx + dw - width);
-        let target_y = target_y.clamp(dy, dy + dh - height);
 
         if !self.windowing.window_manager.set_toplevel_floating(&surface, true)
             || !self.windowing.window_manager.set_toplevel_geometry(
                 &surface,
-                (target_x as i32, target_y as i32),
-                (width as i32, height as i32),
+                (target_geometry.x, target_geometry.y),
+                (
+                    target_geometry.size.width as i32,
+                    target_geometry.size.height as i32,
+                ),
             )
         {
             return false;
         }
         if was_maximized {
-            let target_area =
-                crate::tiling::TileRect::new(dx as i32, dy as i32, dw as i32, dh as i32);
-            if let Some(target_area) = target_area {
-                self.windowing.window_manager.maximize_toplevel(&surface, target_area);
+            let Some(target_area) = crate::tiling::TileRect::new(
+                destination_area.x,
+                destination_area.y,
+                destination_area.size.width as i32,
+                destination_area.size.height as i32,
+            ) else {
+                return false;
+            };
+            if !self.windowing.window_manager.maximize_toplevel(&surface, target_area) {
+                return false;
             }
+        }
+        if let Some(window_id) = native_window_id
+            && was_maximized
+            && let Err(error) = self.windowing.native.maximize_window(window_id, destination_area)
+        {
+            tracing::warn!(?window_id, ?error, "Native window service could not retain maximized state on destination output");
+            return false;
+        }
+        if let Some(window_id) = native_window_id
+            && !was_maximized
+            && let Err(error) = self.windowing.native.set_geometry(window_id, target_geometry)
+        {
+            tracing::warn!(?window_id, ?error, "Native window service rejected relocated geometry");
+            return false;
         }
         self.windowing.window_manager.raise_toplevel(&surface);
         self.focus_surface(Some(surface));
