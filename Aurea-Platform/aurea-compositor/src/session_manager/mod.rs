@@ -5,6 +5,8 @@
 
 //! Session lifecycle coordination for the native compositor.
 
+mod error;
 mod manager;
 
+pub use error::SessionManagerError;
 pub use manager::SessionManager;
