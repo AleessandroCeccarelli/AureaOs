@@ -146,7 +146,7 @@ impl AureaCompositor {
             if let Some(target) = hit {
                 if target == 4_000_000 || target == 4_000_001 {
                     self.keyboard_settings_tab = if target == 4_000_000 {
-                        self.keyboard_shortcut_capture = None;
+                        self.keyboard_shortcuts.capture = None;
                         crate::render::KeyboardSettingsTab::Layout
                     } else {
                         crate::render::KeyboardSettingsTab::Shortcuts
@@ -157,7 +157,7 @@ impl AureaCompositor {
                     let index = encoded / 2;
                     let reset = encoded % 2 == 1;
                     let id = self
-                        .keyboard_shortcut_settings
+                        .keyboard_shortcuts.settings
                         .snapshot()
                         .shortcuts
                         .get(index)
@@ -167,17 +167,17 @@ impl AureaCompositor {
                         .map(|shortcut| shortcut.id.clone());
                     if let Some(id) = id {
                         let _ = if reset {
-                            self.keyboard_shortcut_settings.reset(&id)
+                            self.keyboard_shortcuts.settings.reset(&id)
                         } else {
-                            self.keyboard_shortcut_settings.disable(&id)
+                            self.keyboard_shortcuts.settings.disable(&id)
                         };
-                        self.keyboard_shortcut_capture = None;
+                        self.keyboard_shortcuts.capture = None;
                         self.request_all_output_frames();
                     }
                 } else if target >= 4_000_100 {
                     let index = target - 4_000_100;
-                    self.keyboard_shortcut_capture = self
-                        .keyboard_shortcut_settings
+                    self.keyboard_shortcuts.capture = self
+                        .keyboard_shortcuts.settings
                         .snapshot()
                         .shortcuts
                         .get(index)
