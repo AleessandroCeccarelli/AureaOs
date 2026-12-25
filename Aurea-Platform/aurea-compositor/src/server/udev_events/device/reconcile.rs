@@ -11,6 +11,8 @@ use smithay::backend::drm::DrmNode;
 
 use super::super::state::WaylandState;
 use super::lifecycle::open_and_integrate;
+use super::surfaces::initialize_drm_surfaces;
+use super::super::outputs::{refresh_device_outputs, restore_before_publish};
 
 /// Retries invalidated KMS recovery whenever a DRM notifier provides a safe point.
 pub(super) fn retry_invalidated_kms_batch(state: &mut WaylandState) -> bool {
@@ -32,7 +34,7 @@ pub(super) fn retry_invalidated_kms_batch(state: &mut WaylandState) -> bool {
 /// Retries connector refreshes that previously failed while KMS ownership was
 /// transitioning. A refresh may replace presenters only after every staged
 /// mode transaction has either completed or been rolled back.
-fn retry_queued_device_changes(state: &mut WaylandState) {
+pub(super) fn retry_queued_device_changes(state: &mut WaylandState) {
     if !state.session_active
         || state.pending_display_configuration.is_some()
         || !state.smithay_outputs.staged_mode_outputs().is_empty()
