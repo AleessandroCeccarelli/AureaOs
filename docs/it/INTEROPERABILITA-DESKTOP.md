@@ -65,7 +65,7 @@ Il flusso video ScreenCast non concede automaticamente accesso all'audio di sist
 
 ### Contratto Clipboard
 
-Il Clipboard live è gestito esclusivamente dal data-device Wayland standard (wl_data_device) implementato da Smithay nel Compositor. Il Compositor mantiene la selezione corrente e instrada le rappresentazioni MIME tra client. Le applicazioni native Wayland e Flatpak Wayland usano lo stesso protocollo; non devono collegare SDK Clipboard AureaOS, socket privati o provider paralleli.
+Il Clipboard live è gestito esclusivamente dal data-device Wayland standard (wl_data_device) implementato da legacy compositor backend nel Compositor. Il Compositor mantiene la selezione corrente e instrada le rappresentazioni MIME tra client. Le applicazioni native Wayland e Flatpak Wayland usano lo stesso protocollo; non devono collegare SDK Clipboard AureaOS, socket privati o provider paralleli.
 
 Aurea Terminal è un normale client Wayland: pubblica la selezione e richiede il paste attraverso il medesimo data-device. I controlli Human Interfaces possono esporre comandi e menu coerenti, ma non possiedono un trasporto Clipboard autonomo.
 
@@ -119,7 +119,7 @@ Un’integrazione non è completa solo perché compila. Deve dimostrare:
 - Gestione corretta del ciclo di vita, inclusi disconnessione, riavvio e rimozione.
 - Test del contratto pubblico.
 - Comportamento chiaro per l’utente e documentazione.
-- Nessuna dipendenza nascosta da X11, XWayland, stack OpenGL desktop legacy o da un altro ambiente desktop. Il renderer Smithay GLES2/EGL del compositor è una dipendenza esplicita della piattaforma.
+- Nessuna dipendenza nascosta da X11, XWayland, stack OpenGL desktop legacy o da un altro ambiente desktop. Il renderer legacy compositor backend GLES2/EGL del compositor è una dipendenza esplicita della piattaforma.
 
 ## Riferimenti
 
