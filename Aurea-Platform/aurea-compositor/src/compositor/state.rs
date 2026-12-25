@@ -50,13 +50,8 @@ pub struct AureaCompositor {
     pub(super) consumed_shortcut_keys: HashSet<Keycode>,
     /// Keyboard-domain preferences and transient keyboard interaction state.
     pub(super) keyboard: keyboard_runtime::KeyboardRuntimeState,
-    /// User-editable global shortcut bindings, authoritative for desktop chord resolution.
-    pub(super) keyboard_shortcut_settings:
-        aurea_desktop_api::input::keyboard::KeyboardShortcutSettingsController,
-    /// Last shortcut-settings revision projected into output frames.
-    pub(super) keyboard_shortcut_settings_revision: u64,
-    /// Shortcut currently awaiting a replacement key chord from Settings.
-    pub(super) keyboard_shortcut_capture: Option<aurea_desktop_api::input::keyboard::KeyboardShortcutId>,
+    /// AureaOS-owned global shortcut configuration and capture state.
+    pub(super) keyboard_shortcuts: keyboard_shortcut_state::KeyboardShortcutState,
     /// Durable default Num Lock preference, independent from the active XKB layout.
     /// Durable physical ANSI/ISO/JIS geometry preferences keyed by stable device identity.
     /// Stable privacy-preserving identities for currently connected keyboards.
