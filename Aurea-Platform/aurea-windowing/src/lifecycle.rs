@@ -14,6 +14,9 @@ impl WindowingService {
     /// Makes a registered window visible and gives it keyboard focus.
     pub fn map_window(&mut self, id: WindowId) -> Result<(), WindowingServiceError> {
         let window = self.windows.get_mut(&id).ok_or(WindowingServiceError::UnknownWindow)?;
+        if window.mapped {
+            return Ok(());
+        }
         window.mapped = true;
         let belongs_to_active_workspace = window.workspace == self.workspaces.active();
         if belongs_to_active_workspace {
@@ -28,6 +31,9 @@ impl WindowingService {
     /// in the active workspace.
     pub fn unmap_window(&mut self, id: WindowId) -> Result<(), WindowingServiceError> {
         let window = self.windows.get_mut(&id).ok_or(WindowingServiceError::UnknownWindow)?;
+        if !window.mapped {
+            return Ok(());
+        }
         window.mapped = false;
         if self.focused == Some(id) {
             self.focused = self.topmost_mapped_in_active_workspace();
@@ -43,6 +49,11 @@ impl WindowingService {
             self.focused = self.topmost_mapped_in_active_workspace();
         }
         Ok(())
+    }
+
+    /// Clears keyboard focus when the compositor seat has no client target.
+    pub fn clear_focus(&mut self) {
+        self.focused = None;
     }
 
     /// Focuses a mapped window belonging to the active workspace.
