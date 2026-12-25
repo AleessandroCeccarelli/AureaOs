@@ -65,7 +65,7 @@ fn retry_queued_device_changes(state: &mut WaylandState) {
                     continue;
                 }
                 Err(error) => {
-                    queue_changed_device(&mut state.udev_changed_devices, node);
+                    state.udev_inventory.queue_change(node);
                     state.error = Some(io::Error::other(format!(
                         "deferred DRM device integration for {node} failed: {error}"
                     )));
@@ -85,12 +85,12 @@ fn retry_queued_device_changes(state: &mut WaylandState) {
                 && let Err(error) = super::super::gbm_lifecycle::register_gbm_device(state, node)
             {
                 tracing::warn!(%node, %error, "AureaOS: deferred GBM recovery is still unavailable");
-                queue_changed_device(&mut state.udev_changed_devices, node);
+                state.udev_inventory.queue_change(node);
                 continue;
             }
 
             if !super::super::gles_lifecycle::initialize_gles_backend(state, node) {
-                queue_changed_device(&mut state.udev_changed_devices, node);
+                state.udev_inventory.queue_change(node);
                 continue;
             }
             super::super::gles_lifecycle::refresh_gles_dmabuf_feedback(state);
@@ -102,7 +102,7 @@ fn retry_queued_device_changes(state: &mut WaylandState) {
             |state| refresh_device_outputs(state, node),
         );
         if let Err(error) = result {
-            queue_changed_device(&mut state.udev_changed_devices, node);
+            state.udev_inventory.queue_change(node);
             state.error = Some(io::Error::other(format!(
                 "deferred DRM output refresh for {node} failed: {error}"
             )));
@@ -270,13 +270,13 @@ pub(super) fn add_device(state: &mut WaylandState, node: DrmNode, path: PathBuf)
             // Do not publish a newly discovered GPU's outputs while a detached
             // display candidate is awaiting VBlank; its eventual commit could
             // otherwise overwrite the newly integrated output inventory.
-            queue_changed_device(&mut state.udev_changed_devices, node);
+            state.udev_inventory.queue_change(node);
             return Ok(());
         }
         // Retain the discovery until integration is confirmed. A transient
         // open failure must not silently lose a hotplugged GPU: a later safe
         // DRM event or session activation can retry it.
-        queue_changed_device(&mut state.udev_changed_devices, node);
+        state.udev_inventory.queue_change(node);
         open_and_integrate(state, node)?;
         if state.drm_devices.contains(node) {
             state.udev_inventory.forget_change(node);
@@ -608,15 +608,11 @@ pub(super) fn remove_device_notifier(state: &mut WaylandState, node: DrmNode) {
 }
 
 pub(super) fn changed_device(state: &mut WaylandState, node: DrmNode) -> io::Result<()> {
-    if !state
-        .udev_device_ids
-        .iter()
-        .any(|(known, _)| *known == node)
-    {
+    if !state.udev_inventory.contains(node) {
         return Ok(());
     }
 
-    queue_changed_device(&mut state.udev_changed_devices, node);
+    state.udev_inventory.queue_change(node);
 
     if state.session_active {
         // Defer both new-device integration and existing-device refresh until
@@ -648,12 +644,12 @@ pub(super) fn changed_device(state: &mut WaylandState, node: DrmNode) -> io::Res
             // remove_device_outputs().
             restore_result?;
 
-            forget_changed_device(&mut state.udev_changed_devices, node);
+            state.udev_inventory.forget_change(node);
         } else {
             open_and_integrate(state, node)?;
 
             if state.drm_devices.contains(node) {
-                forget_changed_device(&mut state.udev_changed_devices, node);
+                state.udev_inventory.forget_change(node);
             }
         }
     }
@@ -711,7 +707,7 @@ pub(super) fn remove_device(state: &mut WaylandState, node: DrmNode) -> io::Resu
         state.drm_device_registry.remove(identity);
     }
 
-    forget_changed_device(&mut state.udev_changed_devices, node);
+    state.udev_inventory.forget_change(node);
 
     if let Some(path) = state.udev_inventory.remove(node)
         && !state
