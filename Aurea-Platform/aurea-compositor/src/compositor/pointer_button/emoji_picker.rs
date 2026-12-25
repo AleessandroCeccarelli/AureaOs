@@ -149,7 +149,7 @@ impl AureaCompositor {
                                 Some(selection) => selection,
                                 None => {
                                     tracing::warn!("Emoji Picker rejected a selection outside the shared catalog");
-                                    self.desktop_panel_consumed_buttons.insert((device, button));
+                                    self.pointing.desktop_panel_consumed_buttons.insert((device, button));
                                     self.request_all_output_frames();
                                     return true;
                                 }
@@ -161,7 +161,7 @@ impl AureaCompositor {
                         tracing::debug!("Shell text insertion receiver is no longer available");
                     }
                 }
-                self.desktop_panel_consumed_buttons.insert((device, button));
+                self.pointing.desktop_panel_consumed_buttons.insert((device, button));
                 self.request_all_output_frames();
                 return true;
             }
