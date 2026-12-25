@@ -44,6 +44,47 @@ impl WindowingService {
     pub fn new() -> Self { Self::default() }
 
     pub fn workspaces(&self) -> &WorkspaceRegistry { &self.workspaces }
+    pub fn create_workspace(&mut self) -> Result<WorkspaceId, WindowingServiceError> {
+        self.workspaces.create().ok_or(WindowingServiceError::IdentityExhausted)
+    }
+
+    pub fn switch_workspace(&mut self, workspace: WorkspaceId) -> Result<(), WindowingServiceError> {
+        if !self.workspaces.switch_to(workspace) {
+            return Err(WindowingServiceError::UnknownWorkspace);
+        }
+        self.focused = self.topmost_mapped_in_active_workspace();
+        Ok(())
+    }
+
+    /// Removes a workspace and migrates its windows to the replacement workspace.
+    /// Window identities and stacking order remain stable across the migration.
+    pub fn remove_workspace(&mut self, workspace: WorkspaceId) -> Result<WorkspaceId, WindowingServiceError> {
+        let replacement = self.workspaces.remove(workspace)
+            .ok_or(WindowingServiceError::UnknownWorkspace)?;
+        for window in self.windows.values_mut() {
+            if window.workspace == workspace {
+                window.workspace = replacement;
+            }
+        }
+        self.focused = self.topmost_mapped_in_active_workspace();
+        Ok(replacement)
+    }
+
+    pub fn window(&self, id: WindowId) -> Option<&WindowRecord> {
+        self.windows.get(&id)
+    }
+
+    pub fn focused_window(&self) -> Option<WindowId> {
+        self.focused
+    }
+
+    pub fn set_floating(&mut self, id: WindowId, floating: bool) -> Result<(), WindowingServiceError> {
+        self.windows.get_mut(&id)
+            .ok_or(WindowingServiceError::UnknownWindow)?
+            .floating = floating;
+        Ok(())
+    }
+
     pub fn active_workspace(&self) -> WorkspaceId { self.workspaces.active() }
 
     pub fn register_window(&mut self, geometry: WindowGeometry) -> Result<WindowId, WindowingServiceError> {
