@@ -5,9 +5,11 @@
 
 //! Owns the active AureaOS seat session and its device registrations.
 
-use std::path::Path;
+use std::{os::fd::OwnedFd, path::Path};
 
 use aurea_session::{AureaSession, SessionDevice, SessionEvent, SessionResult};
+
+use super::SessionManagerError;
 
 /// Coordinates seat activation and device access for compositor services.
 ///
@@ -61,10 +63,12 @@ impl SessionManager {
         self.session.switch_session(vt)
     }
 
-    /// Creates an owned Calloop readiness source for seat events.
-    pub fn create_event_source(
-        &mut self,
-    ) -> SessionResult<calloop::generic::Generic<std::os::fd::OwnedFd>> {
-        self.session.create_event_source()
+    /// Returns an owned duplicate of the seat event descriptor.
+    ///
+    /// The caller registers this descriptor with its event loop and calls
+    /// dispatch when it becomes readable. The event-loop implementation stays
+    /// outside this manager's public contract.
+    pub fn duplicate_event_fd(&mut self) -> Result<OwnedFd, SessionManagerError> {
+        Ok(self.session.event_fd()?.try_clone_to_owned()?)
     }
 }
