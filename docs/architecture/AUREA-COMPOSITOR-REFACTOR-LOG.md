@@ -83,3 +83,23 @@ construction at the same time; no further unrelated feature work should be
 started before that boundary is addressed.
 
 No tests, builds or CI were run.
+
+
+## 25 December 2026 — runtime state ownership boundary
+
+The `AureaCompositor` runtime state declaration has been moved into
+`compositor/state.rs`. Its 108 fields are now visible only to the parent
+compositor module and its focused child modules; the public type is re-exported
+from `compositor`, preserving the existing external type path.
+
+The root `compositor.rs` is now a 160-line module boundary and coordinator
+declaration rather than a 900-line mixture of state, construction and service
+operations. The state extraction is structural: it does not yet split the
+108 fields into smaller domain-owned state aggregates. That is the next
+necessary step, with construction updated alongside each aggregate so the
+state does not simply become another monolithic file.
+
+The extracted state still includes transitional Smithay protocol resources.
+This refactor does not claim that Smithay has been removed.
+
+No tests, builds or CI were run.
