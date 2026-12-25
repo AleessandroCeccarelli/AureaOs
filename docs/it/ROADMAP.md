@@ -41,7 +41,7 @@ Nel repository restano crate di servizi indipendenti e componenti applicativi. L
 
 ### Fase 0 — Inventario del repository e dell'architettura
 
-**Prossima fase. Non ricostruire il compositor prima di averla completata.**
+**Primo inventario basato sul codice creato:** [Inventario del repository — 25 dicembre 2026](../architecture/AUREAOS-REPOSITORY-INVENTORY-2026-12-25.md). La fase 0 resta aperta finché mappa delle responsabilità e blocchi concreti non saranno esaminati e concordati. Non ricostruire il compositor prima della chiusura di questa fase.
 
 1. Inventariare ogni crate del workspace, modulo sorgente, manifest, feature, API pubblica e contratto documentale.
 2. Registrare responsabilità, stato autorevole, lifecycle, consumatori e dipendenze di piattaforma di ogni servizio.
