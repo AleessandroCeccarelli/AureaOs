@@ -465,13 +465,7 @@ impl AureaCompositor {
             return false;
         };
         if self.windowing.window_manager.is_toplevel_maximized(&surface) {
-            let restored = self.windowing.window_manager.restore_maximized_toplevel(&surface);
-            if restored {
-                super::tiling::retile_active_workspace(self);
-                self.reconcile_snap_assist_candidates();
-                self.request_all_output_frames();
-            }
-            return restored;
+            return self.toggle_window_maximized(&surface);
         }
         self.minimize_window(&surface)
     }
