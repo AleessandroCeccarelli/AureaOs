@@ -61,7 +61,7 @@ impl AureaCompositor {
 
     /// Returns the enabled output IDs available for tablet mapping.
     pub fn tablet_mapping_outputs(&self) -> Vec<OutputId> {
-        self.output_manager
+        self.display.output_manager
             .registry()
             .iter()
             .filter(|output| output.is_enabled())
