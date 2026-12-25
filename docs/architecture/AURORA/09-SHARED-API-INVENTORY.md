@@ -316,3 +316,112 @@ Recommended next sequence:
 **Validation policy:** this work was performed by reading source and searching
 repository references. No build, test, CI, ISO or hardware validation was
 run, in accordance with the active migration restriction.
+
+
+## Field-by-field trace — legacy CompositorCreateInfo (25 December 2026)
+
+### Evidence boundary
+
+The struct is declared in
+`Aurea-APIs/aurea-desktop-api/src/lib.rs` and instantiated in
+`Aurea-Shell/aurea-shell/src/app.rs`. The old compositor implementation
+was deliberately deleted earlier. Consequently, this trace can identify
+the Shell producer, concrete contract type and intended owning domain, but
+cannot claim to have re-identified the deleted compositor's internal field
+consumers. Any such consumer mapping must be recovered from surviving
+service contracts and rebuilt explicitly; it must not be guessed.
+
+### Field ownership matrix
+
+| Field | Shell-side producer / current type | Target owner | Migration note |
+|---|---|---|---|
+| `application_menus` | `interaction_sender.application_menu_controller()`; `ApplicationMenuBarController` | Application Menu service / menu domain | Shell creates the controller from the interaction channel. Menu requests and presentation must be routed through the menu contract, not injected into compositor construction. |
+| `display_color` | `DisplayColorController::new()`; `DisplayColorController` | Display / Color services, with explicit split of display policy and color management | Shell currently shares a clone with its runtime and transfers the value. Define service ownership and event direction before removing the shared controller. |
+| `dock_presentation` | `DockPresentationController::new()` | Dock service | Dock presentation state is not a compositor dependency. The compositor may later consume semantic surface/window requests, not own Dock policy. |
+| `dock_windows` | `DockWindowsController::default()` | Dock service / Window Management integration | Separate Dock's view of windows from authoritative window lifecycle and focus state. |
+| `dock_previews` | `DockPreviewController::default()` | Dock service / Window preview capability | Preview production may require compositor capture, but preview policy and Dock UI remain Dock-owned. Define a narrow authorized preview source contract. |
+| `dock_system_status` | `DockSystemStatusController::default()` | System Status service, consumed by Dock | Status collection must have one system-status owner; Dock receives snapshots/events. |
+| `dock_favorites` | `DockFavoritesController::default()` | Dock service / application catalog integration | Favorite ordering and persistence belong to Dock/application integration, not compositor lifecycle. |
+| `applications` | `DesktopApplicationsController::default()` | Application Catalog / Launcher and Dock integration | Application discovery and launch authority must remain in the application domain. |
+| `interactions` | `desktop_interaction_channel()`; `DesktopInteractionSender` | Split by semantic domain; presentation adapter owned by Shell/Human Interfaces | This sender is a broad mixed channel. Do not move it wholesale into another mega-service. Trace each request/event separately. |
+| `touchpad_settings` | `touchpad_settings_channel()`; receiver of `TouchpadSettingsCommand` | Input service — Touchpad | Settings commands belong to the AureaOS input service and its device-neutral policy. |
+| `touchpad_gesture_profiles` | `touchpad_gesture_profile_channel()`; receiver of `TouchpadGestureProfileCommand` | Input service — Gesture Profiles | Keep profile selection/policy with Input; backend adapters translate to hardware capabilities. |
+| `pointer_settings` | `pointer_settings_channel()`; receiver of `PointerSettingsCommand` | Input service — Pointer | Pointer preferences and normalization belong to Input, not compositor startup. |
+| `pen_settings` | `pen_settings_channel()`; receiver of `PenSettingsCommand` | Input service — Tablet/Pen | Pen identity, pressure and mapping remain Input-owned; display mapping is an explicit dependency. |
+| `touchscreen` | `touchscreen_channel()`; receiver of `TouchscreenCommand` | Input service — Touchscreen | Touch device policy and calibration belong to Input; output topology is consumed through Display contracts. |
+| `desktop_pointer_behavior` | `desktop_pointer_behavior_channel()`; receiver of `DesktopPointerBehaviorCommand` | Input service, with Shell/Desktop policy as a consumer | Separate user-facing behavior policy from low-level pointer event processing. |
+| `tiling_settings` | `TilingSettingsController::default()` | Window Management / Tiling service | Tiling policy belongs with window management. Compositor receives resulting layout/window operations, not the settings controller. |
+| `text_insertion` | `text_insertion_channel()`; `TextInsertionReceiver` | Text Input service / Input Method integration | Text insertion and input-method protocol lifecycle require an explicit service boundary and trusted client capability. |
+| `clipboard` | `clipboard_services::attach(...)`; `Arc<dyn ClipboardProvider>` | Clipboard service | Clipboard remains the sole owner of clipboard state. Wayland data-device is a protocol adapter; do not pass a generic Clipboard provider into compositor construction as a catch-all dependency. |
+
+### Structural findings
+
+1. **The bundle mixes control planes and data planes.** Settings commands,
+   state controllers, application catalog operations, display policy,
+   protocol capabilities and a Clipboard provider are transferred through
+   one constructor. These have different trust, lifetime and event semantics.
+2. **The Shell currently creates many domain controllers.** This does not
+   prove Shell should own their authoritative state. The composition root
+   may construct services, but ownership must move to the service that
+   enforces each domain's invariants.
+3. **Some fields are integration views, not independent services.** Dock
+   windows/previews/system status and application catalog values should be
+   narrowed to explicit read models or commands. Avoid creating a separate
+   daemon for every struct.
+4. **Input settings are fragmented by device category in the constructor.**
+   The target Input service may expose focused subcontracts, but must retain
+   one AureaOS-owned authority for device identity, layout and normalized
+   input semantics.
+5. **The Clipboard field is especially misplaced.** A compositor should
+   participate in Wayland data-device protocol handling, while the
+   Clipboard service owns selection state and policy. The protocol adapter
+   must not create a second clipboard authority.
+6. **Trusted input-method connection is outside this struct.** It is handed
+   off separately by `CompositorService` and the Shell worker. It needs a
+   dedicated, authenticated service capability path, not a field added to a
+   replacement mega-struct.
+
+### Target composition shape (conceptual, not a code proposal)
+
+The AURORA composition root should register and connect focused services
+through explicit contracts:
+
+- Input owns input devices, settings and normalized events.
+- Display owns outputs/topology; Color owns color profiles and transforms,
+  with a defined Display integration contract.
+- Window Management owns window/workspace/focus/tiling policy.
+- Wayland/Compositor owns protocol server lifecycle, surface integration and
+  compositor execution; it consumes only the contracts required to realize
+  those domain decisions.
+- Dock, Application Catalog, Clipboard and Text/Input Method retain their
+  domain ownership and communicate through semantic commands, snapshots,
+  events or narrow capabilities.
+- Shell/Human Interfaces presents state and collects user intent; it is not
+  the authoritative owner of every system service it constructs today.
+
+This is not a request to create all listed services as daemons. A service may
+be an in-process AURORA component if that is the correct lifecycle and
+security boundary.
+
+### Migration sequence derived from the trace
+
+1. Split `desktop_interaction` by semantic owner, preserving only a
+   presentation-facing adapter for Shell/Human Interfaces.
+2. Establish Input service ownership for the six input-related command
+   receivers and define how device backends subscribe to policy changes.
+3. Establish Display and Color contracts, then remove the shared
+   `DisplayColorController` from compositor construction.
+4. Move Dock, application catalog, system-status and tiling state behind
+   their domain contracts; expose only the minimum window/surface operations
+   needed by the Wayland service.
+5. Define Text/Input Method capability handoff and Clipboard protocol
+   integration as separate, explicit contracts.
+6. Replace Shell's compositor worker with AURORA service registration,
+   dependency ordering, readiness and reverse-order shutdown.
+7. Delete `CompositorCreateInfo`, `CompositorFactory`,
+   `CompositorService` and the obsolete worker only after no source consumer
+   remains.
+
+No source implementation was changed by this analysis. The matrix is a
+reviewable ownership proposal, not an instruction to instantiate 19 services
+or to mechanically move 19 fields.
