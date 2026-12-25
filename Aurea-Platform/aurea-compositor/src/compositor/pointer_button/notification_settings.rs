@@ -22,7 +22,7 @@ impl AureaCompositor {
         &self,
         location: crate::compositor::pointer_location::PointerLocation,
     ) -> Option<(f32, f32)> {
-        self.output_manager
+        self.display.output_manager
             .registry()
             .iter()
             .filter(|output| output.is_enabled())
