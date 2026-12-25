@@ -218,7 +218,7 @@ pub struct RenderScene<'a> {
 /// toplevel is retained only as the Wayland rendering resource.
 pub(crate) struct NativeWindowRenderTarget<'a> {
     pub(crate) surface: &'a ToplevelSurface,
-    pub(crate) window_id: u64,
+    pub(crate) dock_window_id: u64,
     pub(crate) geometry: aurea_windowing::WindowGeometry,
     pub(crate) maximized: bool,
 }
