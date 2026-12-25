@@ -17,7 +17,6 @@ use aurea_input_linux::{XkbKeymap, compile_xkb_keymap};
 
 use crate::compositor::input_coordination::TouchpadGesture;
 use crate::input::pointing;
-use smithay::backend::input::ButtonState;
 
 fn refresh_keyboard_identification_prompt(state: &mut WaylandState) {
     let mut pending = state
@@ -281,7 +280,7 @@ pub(crate) fn dispatch(envelope: InputEventEnvelope<LinuxInputMessage>, state: &
                 if state.native_xkb_seat.is_some() {
                     state.compositor.handle_native_keyboard_input(
                         keycode.into(),
-                        smithay::backend::input::KeyState::Released,
+                        crate::compositor::keyboard::AureaKeyState::Released,
                         0,
                         modifiers_after,
                     );
@@ -457,7 +456,7 @@ pub(crate) fn dispatch(envelope: InputEventEnvelope<LinuxInputMessage>, state: &
                         aurea_input::KeyboardTransition::Pressed => {
                             state.compositor.handle_native_keyboard_input(
                                 key_event.evdev_keycode.into(),
-                                smithay::backend::input::KeyState::Pressed,
+                                crate::compositor::keyboard::AureaKeyState::Pressed,
                                 wayland_time,
                                 modifiers,
                             );
