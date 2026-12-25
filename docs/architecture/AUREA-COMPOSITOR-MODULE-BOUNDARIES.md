@@ -180,6 +180,23 @@ underlying presenter is native yet. Event completion and surface presentation
 still cross the transitional Smithay output boundary. The separate inventory
 manager remains the owner of discovered paths and queued Udev changes.
 
+## DRM surface ownership decomposition
+
+The DRM surface module is now a directory with separate responsibilities:
+
+- `surfaces/error.rs`: typed discovery, assignment and surface errors.
+- `surfaces/model.rs`: retained output metadata and transitional handoff records.
+- `surfaces/manager.rs`: per-device output/CRTC ownership registry.
+- `surfaces/handoff.rs`: transfer to, and recovery from, the legacy presenter.
+- `surfaces/initialize.rs`: connector discovery and initial CRTC assignment.
+- `surfaces/mod.rs`: narrow public and crate-internal exports.
+
+This is a structural separation only. The model still contains Smithay
+`DrmSurface` and the handoff adapter still calls the transitional
+`DrmDevice::recreate_surface`. Native KMS topology discovery and assignment
+are already performed through AureaOS-owned identity and KMS APIs, but native
+surface lifetime and presentation have not yet replaced that adapter.
+
 ## Udev device service decomposition
 
 The device entry point is a directory module, not a monolithic
