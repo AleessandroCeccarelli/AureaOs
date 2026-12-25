@@ -56,13 +56,13 @@ impl<'a> RenderScene<'a> {
 
     /// Adds the eased progress and direction for a transient workspace transition.
     pub fn with_workspace_transition(mut self, transition: Option<(f64, i8)>) -> Self {
-        self.workspace_transition = transition;
+        self.windowing.workspace_transition = transition;
         self
     }
 
     /// Returns the eased progress and direction for the active transition.
     pub fn workspace_transition(&self) -> Option<(f64, i8)> {
-        self.workspace_transition
+        self.windowing.workspace_transition
     }
 
     /// Adds immutable window-drag preview geometry to this render snapshot.
@@ -120,7 +120,7 @@ impl<'a> RenderScene<'a> {
     ///
     /// The incoming scene starts just outside the output and settles at zero.
     pub fn workspace_transition_offset(&self, output_width: u32) -> i32 {
-        let Some((progress, direction)) = self.workspace_transition else {
+        let Some((progress, direction)) = self.windowing.workspace_transition else {
             return 0;
         };
         let remaining = (1.0 - progress.clamp(0.0, 1.0)) * f64::from(output_width);
