@@ -356,3 +356,30 @@ the first committed geometry in the native service, then route map, unmap,
 focus and destruction events through `WindowProtocolRegistry` and the native
 lifecycle service. The legacy manager and Smithay dependencies remain present.
 No tests, builds or CI were run.
+
+
+## 25 December 2026 — native XDG window lifecycle event bridge
+
+The first committed XDG window buffer now crosses the protocol adapter boundary
+as plain AureaOS data. The transitional compositor adapter projects logical
+geometry into `aurea_windowing::WindowGeometry`; the native service registers
+the previously reserved identity and receives subsequent committed geometry
+changes without retaining a Smithay or Wayland object.
+
+Buffer attach/removal transitions are forwarded to the native lifecycle
+service as map/unmap operations. Mapping a window on the active workspace
+updates native focus and stacking; mapping on an inactive workspace does not
+steal focus. Geometry validation accepts positive client dimensions and leaves
+interactive resize minimums to placement policy.
+
+Destroyed toplevel roles are now reconciled after every Wayland dispatch cycle.
+The compositor releases the protocol-resource mapping and removes the native
+window record, or cancels an unconsumed reservation, before the transitional
+window manager prunes its dead toplevel handle.
+
+This is a real dual-write migration stage, not completion of the cutover.
+The legacy manager still owns XDG configure policy, workspace/tiling placement,
+interactive focus changes, maximize/minimize state, tab/Snap behavior and
+render-facing toplevel handles. Smithay remains in the compositor and must
+still be removed through native Wayland protocol services and rendering/input
+ownership work. No tests, builds or CI were run.
