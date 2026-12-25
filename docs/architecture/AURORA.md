@@ -194,3 +194,4 @@ and the [Implementation Roadmap](AURORA/07-IMPLEMENTATION-ROADMAP.md).
 - [Implementation Roadmap](AURORA/07-IMPLEMENTATION-ROADMAP.md)
 - [Core Services and Interoperability](AURORA/08-CORE-SERVICES-AND-INTEROPERABILITY.md)
 - [Desktop Composition — Module Boundaries and Manager Ownership](AURORA/28-DESKTOP-COMPOSITION-MODULE-BOUNDARIES.md)
+- [Display — DRM/KMS Resource Ownership and Teardown](AURORA/29-DISPLAY-DRM-KMS-RESOURCE-OWNERSHIP.md)
