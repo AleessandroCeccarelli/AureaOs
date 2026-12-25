@@ -3,17 +3,17 @@
 # AureaOS — Input Event Coverage Audit
 
 **Status:** source/API audit, not runtime validation  
-**Backend baseline:** Smithay 0.7.0 / Smithay-reexported input 0.9.1 / libinput 1.21 API minimum  
+**Backend baseline:** legacy compositor backend / legacy compositor backend-reexported input 0.9.1 / libinput 1.21 API minimum  
 **Source/API audit last reviewed:** 4 December 2026  
 **Hardware observation added:** 10 December 2026
 
 ## Purpose
 
-Record which input event families are represented by Smithay 0.7 and how AureaOS currently routes them. Device capability detection must not be confused with event delivery or feature support.
+Record which input event families are represented by legacy compositor backend and how AureaOS currently routes them. Device capability detection must not be confused with event delivery or feature support.
 
-## Smithay 0.7 event surface
+## legacy compositor backend event surface
 
-Smithay 0.7 `backend::input::InputEvent` includes:
+legacy compositor backend `backend::input::InputEvent` includes:
 
 - Device lifecycle: `DeviceAdded`, `DeviceRemoved`
 - Keyboard: `Keyboard`
@@ -25,9 +25,9 @@ Smithay 0.7 `backend::input::InputEvent` includes:
 - Switch changes: `SwitchToggle`
 - Backend-specific `Special`
 
-**There is no TabletPad event variant or TabletPad event trait in the Smithay 0.7 input event enum pinned by AureaOS.** The device capability `DeviceCapability::TabletPad` exists, but that capability alone does not provide pad button/ring/strip event delivery through this enum.
+**There is no TabletPad event variant or TabletPad event trait in the legacy compositor backend input event enum pinned by AureaOS.** The device capability `DeviceCapability::TabletPad` exists, but that capability alone does not provide pad button/ring/strip event delivery through this enum.
 
-This is a Smithay integration limitation, not a Linux/libinput hardware limitation. libinput defines a separate `LIBINPUT_DEVICE_CAP_TABLET_PAD` capability and distinct pad button, ring and strip event families; these events are independent of pen proximity. AureaOS currently receives events through Smithay's normalized `InputEvent` path, which does not expose those pad events at the pinned revision. Do not add guessed variants or claim pad control support without a verified event source and lifecycle path.
+This is a legacy compositor backend integration limitation, not a Linux/libinput hardware limitation. libinput defines a separate `LIBINPUT_DEVICE_CAP_TABLET_PAD` capability and distinct pad button, ring and strip event families; these events are independent of pen proximity. AureaOS currently receives events through legacy compositor backend's normalized `InputEvent` path, which does not expose those pad events at the pinned revision. Do not add guessed variants or claim pad control support without a verified event source and lifecycle path.
 
 ## AureaOS routing status
 
@@ -43,14 +43,14 @@ This is a Smithay integration limitation, not a Linux/libinput hardware limitati
 | Tablet tool | Proximity, axes, tip and tool buttons | Routed |
 | Absolute pointer motion | Per-device output assignment; automatic fallback only with one enabled output; multi-output routing requires an explicit assignment | Routed with configuration requirement |
 | Switch toggle | State-change diagnostic only; no lid/tablet-mode policy | Not implemented |
-| Tablet pad controls | No corresponding Smithay 0.7 InputEvent path | Not available through this event API |
+| Tablet pad controls | No corresponding legacy compositor backend InputEvent path | Not available through this event API |
 | Special backend events | No AureaOS policy | Ignored |
 
 ## Native input dependency policy — 2026-11-25
 
-- Smithay is an ordinary crates.io Rust dependency, pinned to `=0.7.0`; Cargo fetches it and records the exact resolved crate graph in `Cargo.lock`. AureaOS does not copy Smithay source into its repository.
-- The compositor activates Smithay's `backend_libinput` only for the native DRM backend and uses Smithay's re-exported `input 0.9.1` types. A redundant direct `input 0.10.0` dependency previously created a second crate instance and did not unify features with Smithay; it has been removed from the workspace manifest and lockfile.
-- Fedora Linux 45's packaged libinput version is checked by the native compatibility CI job. The compositor must use only APIs exposed by the pinned Smithay 0.7.0 dependency; do not infer availability from newer standalone `input` crate versions.
+- legacy compositor backend is an ordinary crates.io Rust dependency, pinned to `=0.7.0`; Cargo fetches it and records the exact resolved crate graph in `Cargo.lock`. AureaOS does not copy legacy compositor backend source into its repository.
+- The compositor activates legacy compositor backend's `backend_libinput` only for the native DRM backend and uses legacy compositor backend's re-exported `input 0.9.1` types. A redundant direct `input 0.10.0` dependency previously created a second crate instance and did not unify features with legacy compositor backend; it has been removed from the workspace manifest and lockfile.
+- Fedora Linux 45's packaged libinput version is checked by the native compatibility CI job. The compositor must use only APIs exposed by the pinned legacy compositor backend dependency; do not infer availability from newer standalone `input` crate versions.
 
 ## Source changes in this audit
 
@@ -62,7 +62,7 @@ This is a Smithay integration limitation, not a Linux/libinput hardware limitati
 
 1. Expose the existing per-device absolute-pointer output assignment through trusted display/input settings and persist the user's selection; do not guess a monitor on multi-output desktops.
 2. Define ownership and policy for lid-close and tablet-mode switches in the session/power-management layer; the compositor should consume resulting state, not own power policy.
-3. Revisit tablet-pad support only if Smithay adds a supported event path or AureaOS adopts a separately verified libinput integration that does not fork/patch blindly.
+3. Revisit tablet-pad support only if legacy compositor backend adds a supported event path or AureaOS adopts a separately verified libinput integration that does not fork/patch blindly.
 4. Keep tool buttons distinct from tablet-pad buttons: current tablet-tool button routing does not imply pad support.
 
 ## Native ingress and keyboard seat boundary — 23 December 2026
@@ -73,19 +73,19 @@ rejects stale generations, out-of-order samples and events from devices that
 are no longer registered. Relative pointer motion, pointer buttons and axes,
 keyboard transitions, touch, recognized gestures and tablet-tool samples have
 native routing paths; tablet-pad samples are available only through the
-separate libinput integration and must not be confused with Smithay 0.7's
+separate libinput integration and must not be confused with legacy compositor backend's
 missing tablet-pad event variants.
 
 Keyboard ownership is split deliberately at the protocol boundary:
 AureaOS owns per-device XKB interpretation, shared logical-seat XKB state,
 multi-keyboard physical ownership and disconnect release synthesis. The
-existing Smithay keyboard object still owns the published Wayland keyboard
+existing legacy compositor backend keyboard object still owns the published Wayland keyboard
 resource, focus, serial generation, shortcut filtering, client delivery and
 repeat advertisement. Native logical transitions are adapted into that
 resource through `handle_native_keyboard_input`. This is an incremental
-ownership boundary, not a completed Smithay keyboard-seat replacement.
+ownership boundary, not a completed legacy compositor backend keyboard-seat replacement.
 
-Do not remove the Smithay keyboard adapter until AureaOS has an interoperable
+Do not remove the legacy compositor backend keyboard adapter until AureaOS has an interoperable
 Wayland resource/focus/serial/repeat implementation and end-to-end coverage
 for multiple keyboards, modifier changes, lock keys, client focus changes,
 shortcut consumption, key repeat and hot-unplug. No build, test, CI or
@@ -93,7 +93,7 @@ hardware validation is claimed by this audit entry.
 
 ## AureaOS-owned keyboard and pointer transition contracts — 25 December 2026
 
-The native input dispatcher no longer imports Smithay key-state or pointer
+The native input dispatcher no longer imports legacy compositor backend key-state or pointer
 button-state types. The compositor exposes two AureaOS-owned transition
 vocabularies:
 
@@ -104,11 +104,11 @@ vocabularies:
 The keyboard and pointer policy handlers consume these AureaOS types. The
 conversion to the legacy protocol adapter's state enum happens only at the
 final Wayland delivery boundary. The native dispatcher therefore does not
-depend on Smithay input enums.
+depend on legacy compositor backend input enums.
 
 This does **not** mean the seat has been migrated: pointer focus, grabs,
 serial allocation, keyboard resource publication, client delivery and repeat
-scheduling still use Smithay protocol adapters. Those responsibilities must
+scheduling still use legacy compositor backend protocol adapters. Those responsibilities must
 move into separate AureaOS services before the remaining adapter can be
 removed. No tests, builds, CI or hardware validation are claimed here.
 
@@ -118,7 +118,7 @@ removed. No tests, builds, CI or hardware validation are claimed here.
 
 ## Device inventory distinction — 2026-11-24
 
-AureaOS now distinguishes `InputDeviceKind::Tablet` (a pen/tablet-tool device with routed tool events) from `InputDeviceKind::TabletPad` (a pad-only device). Pad-only devices remain visible in the pointing-device inventory and retain their discovered pad capability counts, but they are not accepted by pen calibration or tablet-to-output assignment APIs. Devices exposing both `TabletTool` and `TabletPad` are classified as `Tablet`, with pad capabilities retained in the descriptor. This is inventory accuracy only; Smithay 0.7 still provides no pad-control event route.
+AureaOS now distinguishes `InputDeviceKind::Tablet` (a pen/tablet-tool device with routed tool events) from `InputDeviceKind::TabletPad` (a pad-only device). Pad-only devices remain visible in the pointing-device inventory and retain their discovered pad capability counts, but they are not accepted by pen calibration or tablet-to-output assignment APIs. Devices exposing both `TabletTool` and `TabletPad` are classified as `Tablet`, with pad capabilities retained in the descriptor. This is inventory accuracy only; legacy compositor backend still provides no pad-control event route.
 
 ## Tablet output disconnect policy — 2026-11-24
 
@@ -131,7 +131,7 @@ When a tablet is mapped to the full desktop, the rectangular calibration extent 
 
 ## Touch cancellation semantics — 2026-11-25
 
-- Smithay 0.7 provides `TouchHandle::cancel` as a seat-wide operation; it does not expose per-device cancellation.
+- legacy compositor backend provides `TouchHandle::cancel` as a seat-wide operation; it does not expose per-device cancellation.
 - AureaOS now applies an explicit **seat-wide cancellation policy**: a `TouchCancel` is acted on only when the originating device owns at least one active slot. The compositor then clears every active physical-to-seat slot mapping and emits exactly one `TouchHandle::cancel` for the seat.
 - This intentionally cancels concurrent contacts from other touchscreens too. That is required to keep the server's aggregated Wayland seat state consistent with the protocol event. Their physical contacts may still be down, but no stale slot remains; subsequent motion/up events are ignored until a fresh down allocates a new slot.
 - A cancel from a device with no active slot is ignored, so a spurious/late event cannot cancel another device's live sequence.
@@ -255,10 +255,10 @@ Pointer motion, buttons, axes, swipe/pinch/hold gestures, touchscreen contact ev
 
 ### Tablet-tool hot-unplug filtering — 2026-11-25
 
-- Tablet-tool proximity, axis, tip and button events are now checked against the live pointing-device inventory before they reach Smithay. Queued events arriving after removal are discarded, so they cannot recreate tablet/tool state.
+- Tablet-tool proximity, axis, tip and button events are now checked against the live pointing-device inventory before they reach legacy compositor backend. Queued events arriving after removal are discarded, so they cannot recreate tablet/tool state.
 - Tablet seat removal now uses the device kind captured in the registered descriptor at connection time. It no longer relies on tablet capabilities being present again in the `DeviceRemoved` payload, which may already have lost metadata.
 - Commits: `e77f86a` (stale tablet-tool event filtering), `48a55af` (registered identity for tablet removal).
-- Smithay 0.7 documentation confirms that touch focus is established on `TouchHandle::down`; the focus passed to `motion` is for drag-and-drop targeting and does not retarget the active contact. The existing touchscreen motion path therefore remains unchanged.
+- legacy compositor backend documentation confirms that touch focus is established on `TouchHandle::down`; the focus passed to `motion` is for drag-and-drop targeting and does not retarget the active contact. The existing touchscreen motion path therefore remains unchanged.
 
 ### Multi-tablet tool ownership — 2026-11-25
 
@@ -266,7 +266,7 @@ Pointer motion, buttons, axes, swipe/pinch/hold gestures, touchscreen contact ev
 - On device removal, a tool is removed only after its last associated tablet disconnects. This avoids leaving stale pen/eraser tools advertised after unplug, while preserving a uniquely identified pen that is still associated with another connected tablet.
 - Tool ownership is cleared when the tablet seat becomes empty.
 - Commits: `7272e04` (ownership state), `35cf3b5` (disconnect cleanup).
-- This covers tablet-tool lifecycle only. Smithay 0.7 explicitly does not implement tablet-pad support in its tablet abstraction; pad buttons, rings and strips remain unavailable through the current backend and must not be advertised as working.
+- This covers tablet-tool lifecycle only. legacy compositor backend explicitly does not implement tablet-pad support in its tablet abstraction; pad buttons, rings and strips remain unavailable through the current backend and must not be advertised as working.
 
 
 
@@ -301,7 +301,7 @@ assignment rather than guessing which monitor should receive its coordinates.
 ## Device-scoped touchscreen cancellation
 
 A libinput TouchCancel or touchscreen disconnect must not cancel contacts from
-every other touchscreen. Smithay 0.7 exposes Wayland touch cancellation at seat
+every other touchscreen. legacy compositor backend exposes Wayland touch cancellation at seat
 scope, while libinput reports cancellation per physical device. AureaOS now
 removes only the affected device's slot mappings and emits per-contact Wayland
 up events for those slots, then sends one touch frame. Contacts belonging to
@@ -341,7 +341,7 @@ the previous proximity session before activating the new source. Removing a
 tablet closes only the active pen sessions originating from that tablet and
 keeps a shared tool advertised while another tablet still owns it.
 
-Smithay 0.7's tablet abstraction does not implement tablet-pad input. The
+legacy compositor backend's tablet abstraction does not implement tablet-pad input. The
 tablet-tool path supports pen/eraser buttons, but pad buttons, rings and strips
 are not yet routed. They must remain reported as unsupported until a backend
 and protocol implementation is added.
@@ -412,7 +412,7 @@ The compositor now shares the menu's global logical anchor and reconstructs its 
 
 ## Pointer placement after output hot-unplug during a client grab — 2026-11-26
 
-Output topology changes must not forcibly terminate an active Wayland pointer grab. The compositor now records a deferred pointer recenter when an output-driven placement request is blocked by a grab. Output reconciliation also detects when the current pointer location becomes invalid under the new enabled-output union while a grab is active and marks placement for retry. After each Calloop dispatch, the DRM event loop checks the pending flag; once Smithay has released the grab, the pointer is centered on an enabled output and all output frames are requested. The retry is event-loop driven and does not add a timer or poll while no placement is pending. This is source-level lifecycle hardening only; physical hot-unplug and popup-grab validation remain pending.
+Output topology changes must not forcibly terminate an active Wayland pointer grab. The compositor now records a deferred pointer recenter when an output-driven placement request is blocked by a grab. Output reconciliation also detects when the current pointer location becomes invalid under the new enabled-output union while a grab is active and marks placement for retry. After each Calloop dispatch, the DRM event loop checks the pending flag; once legacy compositor backend has released the grab, the pointer is centered on an enabled output and all output frames are requested. The retry is event-loop driven and does not add a timer or poll while no placement is pending. This is source-level lifecycle hardening only; physical hot-unplug and popup-grab validation remain pending.
 
 
 ## Per-device pointer preference and shake isolation — 2026-11-26
@@ -490,7 +490,7 @@ Added a technology-independent DesktopWindowPreviewLayout to the Desktop API. It
 
 ## AureaOS 1.0 pointing-device scope decision — 2026-11-26
 
-For the first release acceptance scope, native mouse and touchpad handling are in scope. The existing touchscreen contact path remains supported as a separate absolute-input family. Wacom pen/tablet and Tablet Pad features are deferred and are not blockers for closing the 1.0 mouse/touchpad block. Smithay 0.7's missing Tablet Pad event path remains documented; no unsupported pad controls are advertised.
+For the first release acceptance scope, native mouse and touchpad handling are in scope. The existing touchscreen contact path remains supported as a separate absolute-input family. Wacom pen/tablet and Tablet Pad features are deferred and are not blockers for closing the 1.0 mouse/touchpad block. legacy compositor backend's missing Tablet Pad event path remains documented; no unsupported pad controls are advertised.
 
 The source-level audit confirms separate persistent physical-device profiles for mouse and touchpad, separate live Shell-to-compositor settings channels, global double-click interval persistence, capability-aware touchpad apply reports, and session-reactivation reapplication. The System Settings UI is a later presentation task; backend contracts are present but user-facing controls are not yet complete.
 
@@ -590,7 +590,7 @@ its native contact identity, absolute coordinates and multi-contact semantics.
 
 The current source path detects touchscreen devices, maps calibrated absolute
 coordinates to the assigned output, tracks physical contact slots and forwards
-native down/motion/up/cancel/frame events through Smithay. This is native
+native down/motion/up/cancel/frame events through legacy compositor backend. This is native
 Wayland touch delivery, not yet desktop-wide touch activation.
 
 The desktop pointer-button handler contains compositor-owned hit testing and
@@ -757,7 +757,7 @@ coordinator cancellation path.
 This is an incremental bridge, not completion of the touchpad provider:
 relative pointer motion, tap/click, scrolling, and arbitration between
 touchpad gestures and other active providers still need to be migrated. The
-existing Smithay pointer-gesture delivery remains intact and is not duplicated.
+existing legacy compositor backend pointer-gesture delivery remains intact and is not duplicated.
 No build or hardware validation has been run for this increment.
 
 
@@ -802,7 +802,7 @@ device's coordinator sequence is closed before the new source is activated.
 Device removal continues to cancel any remaining device-owned sequences.
 
 This bridge tracks proximity ownership only. Pressure, distance, tilt,
-rotation, slider and wheel continue to be delivered through Smithay's native
+rotation, slider and wheel continue to be delivered through legacy compositor backend's native
 tablet-tool protocol and are not converted into pointer or touchscreen events.
 Tip/barrel semantic desktop actions and per-tool sequence arbitration remain
 future work. No build or hardware validation has been run for this increment.
@@ -842,7 +842,7 @@ allocated proximity identity. Native Wayland tablet-tool tip events remain
 unchanged; no synthetic pointer events are generated. Barrel-button press/release now receives an independent coordinator sequence
 per physical tool/button. A button pressed while the tip is down inherits the
 frozen tip-contact owner; a button pressed while hovering remains system-owned.
-The original Smithay tablet-tool button event is still delivered unchanged.
+The original legacy compositor backend tablet-tool button event is still delivered unchanged.
 A completed desktop-owned tip contact now routes one primary activation
 through the shared desktop action layer, first checking the same visible
 Launcher target used by mouse and touchscreen, then falling back to desktop
@@ -863,14 +863,14 @@ the Linux input stack or create a parallel device/protocol ecosystem.
 - **Kernel and libinput remain authoritative** for physical device discovery,
   capabilities, event decoding, calibration facilities exposed by the stack,
   and device lifecycle.
-- **Smithay and Wayland remain authoritative** for native seat state, protocol
+- **legacy compositor backend and Wayland remain authoritative** for native seat state, protocol
   delivery, surface focus, pointer/touch/tablet semantics and client
   interoperability.
 - **AureaOS policy code** may arbitrate desktop gestures, choose system actions,
   coordinate ownership and route semantic intents to the Shell. It must not
   duplicate device drivers, reimplement protocol delivery, or emit synthetic
   pointer events to disguise touch or pen input.
-- Prefer an existing Linux/Wayland protocol or Smithay API whenever it
+- Prefer an existing Linux/Wayland protocol or legacy compositor backend API whenever it
   expresses the required behavior. If support is missing, first verify
   upstream capabilities and compatible extensions. Any AureaOS-specific code
   must be limited to desktop policy that has no suitable standard mechanism.
@@ -878,9 +878,9 @@ the Linux input stack or create a parallel device/protocol ecosystem.
   capabilities, device identity and native event semantics. The coordinator
   must not become a second event transport or a private application API.
 - Do not claim a capability is supported merely because a device advertises
-  it. Confirm that the pinned Smithay 0.7/libinput path actually delivers the
+  it. Confirm that the pinned legacy compositor backend/libinput path actually delivers the
   required event and that Wayland clients receive the correct native protocol.
-- Do not bypass Smithay's output transforms, focus rules, seat aggregation,
+- Do not bypass legacy compositor backend's output transforms, focus rules, seat aggregation,
   cancellation semantics or lifecycle handling to make a desktop interaction
   appear to work.
 
@@ -904,7 +904,7 @@ MouseSample and TouchpadSample variants. For motion, both accelerated and
 unaccelerated deltas remain available at the boundary; native pointer handling
 continues to receive the original libinput values unchanged. Scroll direction,
 source metadata, v120 values and native Wayland axis delivery remain owned by
-the existing Smithay/compositor path.
+the existing legacy compositor backend/compositor path.
 
 This is a real provider-decoding step, not yet gesture arbitration or a new
 scroll engine: the typed samples are currently diagnostic inputs to the
@@ -920,7 +920,7 @@ button press is a finger tap. Swipe and pinch updates are represented by
 update-specific sample variants containing only fields exposed by the native
 libinput update event; finger-count metadata remains associated with gesture
 begin events rather than being fabricated during updates. These samples are
-currently traced at the provider boundary while the existing Smithay handlers
+currently traced at the provider boundary while the existing legacy compositor backend handlers
 continue native delivery. They are not yet consumed by a desktop gesture
 policy engine, and runtime verification remains pending.
 
@@ -931,7 +931,7 @@ The provider boundary now records gesture begin metadata (finger count),
 update values (swipe deltas or pinch scale/rotation), and end metadata
 (including libinput's cancellation flag) for swipe, pinch and hold. Begin,
 update and end remain separate lifecycle stages, and each sequence retains
-its original coordinator owner until termination. The native Smithay gesture
+its original coordinator owner until termination. The native legacy compositor backend gesture
 handlers still receive the same libinput event values. This closes the typed
 sample lifecycle at the adapter boundary; it does not yet implement desktop
 action arbitration or alter which gestures clients receive.
@@ -952,19 +952,19 @@ gesture recognizer or protocol.
 ### Coordinator-first touchpad arbitration — 18 December 2026
 
 Touchpad gesture begin now reserves the shared coordinator sequence before
-asking the existing Smithay gesture owner to start native delivery. If Smithay
+asking the existing legacy compositor backend gesture owner to start native delivery. If legacy compositor backend
 rejects the begin, the reservation is rolled back immediately. Update events
 are forwarded to native gesture handling only after the coordinator confirms
 the original sequence is still active. End events continue to release the
 coordinator only after the native owner accepts the matching end. This makes
-the shared coordinator the first policy gate while retaining Smithay as the
+the shared coordinator the first policy gate while retaining legacy compositor backend as the
 native Wayland protocol authority. The implementation is still pending build
 and device verification; no claim of completed hardware arbitration is made.
 
 ### Pen tip protocol release under mapping failure — 18 December 2026
 
 The native tablet tip transition is no longer conditional on successful output
-mapping. Tip-down is always delivered to Smithay; when no calibrated logical
+mapping. Tip-down is always delivered to legacy compositor backend; when no calibrated logical
 position is available, the coordinator records a neutral System owner rather
 than guessing Application or Desktop. Tip-up is always delivered before
 optional semantic routing and always attempts to close the matching coordinator
@@ -1025,10 +1025,10 @@ application surfaces; do not synthesize pointer events to fake parity.
 
 No build, tests, CI, ISO or hardware validation was run for this increment.
 
-### Touchscreen focus semantics — Smithay 0.7.0 — 19 December 2026
+### Touchscreen focus semantics — legacy compositor backend — 19 December 2026
 
 The `TouchHandle::down` call establishes the focus target for a touch slot.
-Smithay 0.7.0 explicitly documents that `TouchHandle::motion` does not update
+legacy compositor backend explicitly documents that `TouchHandle::motion` does not update
 that focus: its focus argument is available for finding drag-and-drop targets.
 AureaOS may therefore recompute `touchscreen_focus(location)` for motion
 without transferring an active contact to the surface currently underneath
