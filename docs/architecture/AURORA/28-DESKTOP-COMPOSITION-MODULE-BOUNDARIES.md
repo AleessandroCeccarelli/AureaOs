@@ -248,6 +248,7 @@ reconstruction stage.
 - [Session Coordinator — Desktop Integration Boundary](25-SESSION-COORDINATOR-DESKTOP-INTEGRATION.md)
 - [Aurea Session — Domain Device Access and Resource Ownership](26-SESSION-DOMAIN-DEVICE-ACCESS-OWNERSHIP.md)
 - [Aurea Session — Device Release, Revocation and Partial-Failure Contract](27-SESSION-DEVICE-RELEASE-REVOCATION-FAILURE.md)
+- [Display — DRM/KMS Resource Ownership and Teardown](29-DISPLAY-DRM-KMS-RESOURCE-OWNERSHIP.md)
 
 No implementation API, source-code change, build, test, CI, ISO or hardware
 validation is authorized by this proposal.
