@@ -143,6 +143,7 @@ mod windows;
 mod workspace;
 mod windowing_runtime_state;
 mod window_protocol_registry;
+mod windowing_lifecycle;
 mod workspace_transitions;
 
 use desktop_click_tracker::DesktopClickTracker;
