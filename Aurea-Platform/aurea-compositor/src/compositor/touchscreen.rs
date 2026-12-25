@@ -46,10 +46,10 @@ impl AureaCompositor {
         }
 
         let output: OutputId = self.touchscreen_output(device)?;
-        let bounds = self.output_manager.logical_bounds(output).ok()??;
+        let bounds = self.display.output_manager.logical_bounds(output).ok()??;
         let origin = bounds.origin();
         let size = bounds.size();
-        let transform = self.output_manager.registry().get(output)?.transform();
+        let transform = self.display.output_manager.registry().get(output)?.transform();
 
         if size.width == 0 || size.height == 0 {
             return None;
@@ -106,9 +106,9 @@ impl AureaCompositor {
         device: aurea_desktop_api::input::InputDeviceId,
     ) -> Option<(i32, i32)> {
         let output = self.touchscreen_output(device)?;
-        let bounds = self.output_manager.logical_bounds(output).ok()??;
+        let bounds = self.display.output_manager.logical_bounds(output).ok()??;
         let size = bounds.size();
-        let transform = self.output_manager.registry().get(output)?.transform();
+        let transform = self.display.output_manager.registry().get(output)?.transform();
         let (source_width, source_height) =
             transform.source_dimensions(size.width, size.height);
         let width = i32::try_from(source_width).ok()?;
