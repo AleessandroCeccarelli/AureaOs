@@ -134,11 +134,28 @@ impl KmsPresentationCoordinator {
         &mut self,
         event: KmsKernelEvent,
     ) -> Result<Option<(KmsPageFlipCompletion, KmsPresentation)>, KmsPresentationError> {
+        // Validate both owners before consuming the routing entry. If output
+        // state was removed or diverged during teardown/recovery, preserve the
+        // event route so the mismatch remains observable and recoverable.
+        if let KmsKernelEvent::PageFlip { crtc_id, .. } = &event {
+            let output = self.outputs.get(crtc_id)
+                .ok_or(KmsPresentationError::UnknownOutput { crtc_id: *crtc_id })?;
+            let lifecycle_sequence = output.lifecycle.pending()
+                .ok_or(KmsPresentationError::Frame(KmsFrameError::NoFramePending))?
+                .sequence();
+            let routed_sequence = self.page_flips.pending_sequence(*crtc_id)
+                .ok_or(KmsPresentationError::PageFlip(
+                    KmsPageFlipRouteError::NoPendingSubmission { crtc_id: *crtc_id }
+                ))?;
+            if lifecycle_sequence != routed_sequence {
+                return Err(KmsPresentationError::Frame(KmsFrameError::UnexpectedSequence));
+            }
+        }
+
         let Some(completion) = self.page_flips.route(event)
             .map_err(KmsPresentationError::PageFlip)? else {
             return Ok(None);
         };
-
         let output = self.outputs.get_mut(&completion.crtc_id)
             .ok_or(KmsPresentationError::UnknownOutput { crtc_id: completion.crtc_id })?;
         let presentation = output.lifecycle.page_flip_completed(completion.submission_sequence)
