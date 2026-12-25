@@ -166,7 +166,11 @@ If a participant reports an indeterminate device operation during pause, its
 domain service remains unavailable until it has reacquired and revalidated
 the hardware.
 
-## 7. Relationship with AURORA Runtime
+## 7. Device release and uncertain cleanup
+
+The distinction between consumer descriptor release, libseat registration closure and forced backend revocation is specified in [Session Device Release, Revocation and Partial-Failure Contract](27-SESSION-DEVICE-RELEASE-REVOCATION-FAILURE.md). A participant must not report Quiesced while it retains an unresolved session-managed resource.
+
+## 8. Relationship with AURORA Runtime
 
 AURORA Runtime retains its technology-neutral `ServiceLifecycle: Send +
 Sync` contract with `start()` and `stop()`. It does not own libseat and
