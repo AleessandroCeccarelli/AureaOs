@@ -95,20 +95,20 @@ For USB and Bluetooth touchpads, the same capability-driven path is used as for 
 
 ## Current AureaOS implementation snapshot
 
-- libinput is integrated through Smithay.
+- libinput is integrated through legacy compositor backend.
 - Touchpad detection/configuration and per-device settings/reporting exist.
 - Touchpad detection uses libinput capabilities rather than vendor-name heuristics and recognizes scroll-only and clickpad-only devices even when tap, DWT and gesture capability are absent.
 - The shared Desktop API now exposes tap-to-click, tap-and-drag, drag lock, tap-button mapping, two-finger/edge scrolling, natural scrolling, disable-while-typing, clickpad method, left-handed mode, middle-button emulation, pointer acceleration profile/speed and send-events mode.
-- The compositor applies each option only when the installed Smithay/libinput device reports that capability. Every option returns an explicit Applied, Unsupported or Failed status.
+- The compositor applies each option only when the installed legacy compositor backend/libinput device reports that capability. Every option returns an explicit Applied, Unsupported or Failed status.
 - Device discovery publishes a detailed TouchpadCapabilities snapshot through the shared Desktop API: maximum tap-finger count, two-finger/edge scrolling, natural-scroll support, click methods, DWT and DWTP availability, gestures, left-handed mode, middle-button emulation and acceleration profiles. DWTP currently reports unavailable; the Settings UI must not expose it as an active control.
 - The existing five-argument TouchpadSettings constructor remains source-compatible; advanced options use builder-style methods.
-- Clickpad method, tap mapping, drag-lock, acceleration profile/speed and send-events configuration are implemented against the pinned Smithay 0.7.0 / input 0.9.1 API. The send-events API uses input 0.9.1 bitflags (not the later input 0.10 enum/vector signatures); this was checked and corrected against the exact crate source.
-- Disable-while-trackpointing (DWTP) is not currently wired. Smithay 0.7.0 re-exports `input 0.9.1`, whose device API does not expose the DWTP setter used by newer bindings. A redundant direct `input 0.10.0` dependency was removed because it created a separate crate instance and could not unify features with Smithay. The shared API reports DWTP as Unsupported rather than claiming a control that is not available.
+- Clickpad method, tap mapping, drag-lock, acceleration profile/speed and send-events configuration are implemented against the pinned legacy compositor backend / input 0.9.1 API. The send-events API uses input 0.9.1 bitflags (not the later input 0.10 enum/vector signatures); this was checked and corrected against the exact crate source.
+- Disable-while-trackpointing (DWTP) is not currently wired. legacy compositor backend re-exports `input 0.9.1`, whose device API does not expose the DWTP setter used by newer bindings. A redundant direct `input 0.10.0` dependency was removed because it created a separate crate instance and could not unify features with legacy compositor backend. The shared API reports DWTP as Unsupported rather than claiming a control that is not available.
 - The gesture lifecycle has now been source-audited: swipe, pinch and hold begin/update/end events are forwarded to Wayland pointer-gesture clients; cancelled sequences do not trigger AureaOS actions; per-device active sequences and queued actions are cleared on device removal. The Wayland seat stream is serialized to one owner at a time.
 - Persistent touchpad preferences are stored by a SHA-256 identity derived from vendor/product IDs and udev `ID_PATH`; when that property is unavailable, the normalized physical sysfs path is used. Kernel event-node numbers, display names and serial numbers are excluded. If neither path is available, persistence is skipped rather than falling back to a collision-prone identity.
 - Profiles are saved atomically to `$XDG_CONFIG_HOME/aureaos/input/touchpads.toml` or `~/.config/aureaos/input/touchpads.toml`, with private file permissions. Profiles are restored when the matching device reconnects. External USB devices moved to another physical port may receive a different identity because serial numbers are deliberately not collected.
-- Smithay is pinned to crates.io release `=0.7.0`; Cargo downloads it and its transitive crates normally. No Smithay source is copied into AureaOS and no fork is currently necessary. The workspace lockfile now contains Smithay's `input 0.9.1` dependency without a redundant direct `input 0.10.0` instance.
-- Fedora 45 is the target package source; the native compatibility CI job records the installed `libinput` and `libinput-devel` versions. The Fedora package reference is https://packages.fedoraproject.org/pkgs/libinput/libinput/fedora-45.html. DWTP remains unsupported until the pinned Smithay API exposes a verified setter or a separately justified adapter is selected.
+- legacy compositor backend is pinned to crates.io release `=0.7.0`; Cargo downloads it and its transitive crates normally. No legacy compositor backend source is copied into AureaOS and no fork is currently necessary. The workspace lockfile now contains legacy compositor backend's `input 0.9.1` dependency without a redundant direct `input 0.10.0` instance.
+- Fedora 45 is the target package source; the native compatibility CI job records the installed `libinput` and `libinput-devel` versions. The Fedora package reference is https://packages.fedoraproject.org/pkgs/libinput/libinput/fedora-45.html. DWTP remains unsupported until the pinned legacy compositor backend API exposes a verified setter or a separately justified adapter is selected.
 - The source state before this dependency cleanup passed CI run `47317532112`; the current CI run must validate the updated lockfile and feature graph. Physical touchpad behavior remains unverified.
 
 ## Next implementation sequence
@@ -203,7 +203,7 @@ Other source-audit findings:
 - Touchpad configuration is applied capability-by-capability and reports Applied, Unsupported or Failed. Saved profiles are restored on discovery and session activation; mouse acceleration is likewise reapplied on activation.
 - Device removal and device-class changes clear device-scoped settings, held buttons, gesture ownership and transient pointing state.
 
-The historical scope decision below is superseded by the current input implementation: Wacom/pen tablet-tool events are now routed through Smithay's Wayland tablet seat, with per-device pressure profiles, calibration/output mapping, tip and barrel handling. This does not imply Tablet Pad support: the pinned Smithay 0.7 input event path does not expose pad buttons, rings or strips, so those controls must remain unavailable until a supported native event path exists. Touchpad settings and gesture policy remain separate from tablet-tool handling.
+The historical scope decision below is superseded by the current input implementation: Wacom/pen tablet-tool events are now routed through legacy compositor backend's Wayland tablet seat, with per-device pressure profiles, calibration/output mapping, tip and barrel handling. This does not imply Tablet Pad support: the pinned legacy compositor backend input event path does not expose pad buttons, rings or strips, so those controls must remain unavailable until a supported native event path exists. Touchpad settings and gesture policy remain separate from tablet-tool handling.
 
 
 
@@ -284,7 +284,7 @@ In particular:
 - Kernel drivers and evdev remain responsible for hardware transport.
 - udev/libinput remain responsible for device quirks, classification, normalization
   and supported touchpad gesture recognition.
-- Smithay remains the Wayland compositor integration layer.
+- legacy compositor backend remains the Wayland compositor integration layer.
 - AureaOS maps supported gestures to workspace/overview actions and exposes only
   settings advertised by the connected device.
 - DisabledOnExternalMouse is delegated to libinput; AureaOS must not add a parallel
@@ -301,12 +301,12 @@ but do not duplicate libinput's device-processing logic.
 The mouse/touchpad backend is limited to this integration boundary. Settings UI
 and shell presentation are separate product work. Wacom pen/tablet-tool handling
 is implemented in the compositor as a separate native Wayland path; Tablet Pad
-buttons, rings and strips remain unsupported by the pinned Smithay 0.7 input
+buttons, rings and strips remain unsupported by the pinned legacy compositor backend input
 backend and must not be advertised as working.
 
 ## Focused code audit — 26 November 2026
 
-The current code audit found no justification for replacing the kernel/libinput/Smithay
+The current code audit found no justification for replacing the kernel/libinput/legacy compositor backend
 input path with another AureaOS service. The existing pointing-device manager and
 registry are retained because they own state that libinput does not own for AureaOS:
 Wayland seat button aggregation across physical devices, per-device preferences,
