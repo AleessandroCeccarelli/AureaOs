@@ -22,6 +22,7 @@ Le versioni italiane sono pensate per facilitare la collaborazione e la revision
 - [Architettura Clipboard e cronologia — italiano](../architecture/AUREAOS-CLIPBOARD-AND-HISTORY.it.md) — proprietà del servizio, flusso App → Clipboard → App, MIME, permessi, trasferimenti e cronologia.
 - [Piano di verifica Clipboard — italiano](../testing/CLIPBOARD-VERIFICATION-PLAN.it.md) — scenari di interoperabilità testo/immagini, sicurezza e criteri di rilascio.
 - [Servizio Device Lighting AureaOS](ARCHITETTURA-SERVIZIO-DEVICE-LIGHTING.md) — proprietà dell'illuminazione delle periferiche, contratto Rust e confine dei provider hardware.
+- [Ciclo di vita degli endpoint Device Lighting](../architecture/AURORA/14-DEVICE-LIGHTING-ENDPOINT-LIFECYCLE.md) — identità runtime, generazioni, transizioni, comandi, eventi e gestione della sessione.
 - [Architettura delle API applicative AureaOS](../architecture/AUREAOS-APPLICATION-API-ARCHITECTURE.md)
 - [Guida per sviluppatori di applicazioni](../development/APP-DEVELOPER-GUIDE.md)
 - [Interfacce D-Bus dei servizi desktop AureaOS](../architecture/AUREAOS-DBUS-SERVICE-INTERFACES.md)
