@@ -576,3 +576,28 @@ The native windowing service now owns the geometry mapping used when a window mo
 The compositor still discovers enabled outputs and chooses the adjacent destination from display topology. It now passes source and destination work areas to aurea-windowing and uses the returned native geometry for the XDG configure adapter. Maximized windows retain their maximized state on the destination, with their restore geometry relocated by the native service.
 
 The legacy WindowManager still performs protocol configure translation and retains compatibility state; output selection remains display/compositor policy. This is not yet a complete output-management ownership transfer. Smithay remains present. No build, tests, CI, ISO or hardware diagnostics were run.
+
+
+## 25 December 2026 — aurea-windowing manager decomposition
+
+The windowing service coordinator has been reduced to shared service state,
+construction, and module coordination. Its operational policies are now kept
+in focused child modules under `aurea-windowing/src/manager/`:
+
+- `geometry.rs`: restore geometry lookup, validated geometry updates,
+  initial centering, output relocation, and Snap placement.
+- `workspaces.rs`: persisted workspace restoration, creation, switching,
+  removal, and window membership changes.
+- `state.rs`: window queries, focus projection, floating/state updates,
+  snapshots, and topmost-window selection.
+
+The parent `manager.rs` declares these modules and owns the shared registries
+and counters used by the service. Existing identity and lifecycle operations
+remain in their dedicated crate-level modules; protocol-resource translation
+remains outside `aurea-windowing`.
+
+The coordinator is now approximately 60 lines rather than containing the
+geometry, workspace, and snapshot implementations. The module imports and
+visibility required by the existing lifecycle implementation were adjusted
+for the split. This is a source-level structural change only: no build, test,
+CI, or hardware validation was run, as required during this migration phase.
