@@ -161,6 +161,30 @@ The CPU snapshot map remains owned by each `SmithayDrmOutput`; the GLES cache re
 
 Preloading owns filesystem access; desktop item/panel/launcher modules own only presentation orchestration; snapshot helpers own CPU rasterization. All operations continue to use the one output-owned snapshot map and renderer-local GLES cache. The split does not create another presenter, renderer or asset manager.
 
+## Udev device inventory manager
+
+The compositor's Udev discovery inventory is owned by the dedicated
+`server/udev_events/device_inventory/` domain. Its files have narrow
+responsibilities:
+
+- `entry.rs` represents one discovered device and its device-node path; it
+  does not own an opened descriptor.
+- `change_queue.rs` deduplicates devices awaiting reconciliation.
+- `manager.rs` coordinates discovery registration, lookup, removal and the
+  deferred-change queue.
+- `mod.rs` exposes only the manager to the surrounding server.
+
+`WaylandState` holds one `DeviceInventoryManager`, not separate discovery
+and pending-change collections. Startup, hotplug, resume, renderer metadata
+and device removal use that owner rather than editing collections directly.
+
+This is an inventory/lifecycle boundary, not a replacement for the Udev
+provider or the DRM presentation backend. The current manager still uses
+Smithay's `DrmNode` as a transitional key because the presenter and output
+lifecycle remain Smithay-backed. The next identity-boundary step is to move
+that key to AureaOS `DrmDeviceIdentity` while keeping any legacy conversion
+strictly at the remaining presenter edge.
+
 ## GPU inventory and selection
 
 `Aurea-Platform/aurea-compositor/src/gpu.rs` owns the single `GpuManager` inventory and device lifecycle state. Discovery metadata is collected separately; policy selection is implemented in `gpu/selection.rs`.
