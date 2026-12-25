@@ -486,6 +486,21 @@ impl AureaCompositor {
         let Ok(target_x) = i32::try_from(target_x) else {
             return false;
         };
+        let target_geometry = aurea_windowing::WindowGeometry::new(
+            target_x,
+            output_y,
+            target_width as u32,
+            output_height as u32,
+        );
+        let native_window_id = self.window_protocols.id_for_surface(&surface)
+            .filter(|window_id| self.windowing.native.window(*window_id).is_some());
+        if let Some(window_id) = native_window_id
+            && let Err(error) = self.windowing.native.maximize_window_to_geometry(window_id, target_geometry)
+        {
+            tracing::warn!(?window_id, ?error, "Native window service rejected vertical maximize");
+            return false;
+        }
+
         let changed = self.windowing.window_manager.maximize_toplevel_vertically(
             &surface,
             (target_x, output_y),
@@ -498,6 +513,8 @@ impl AureaCompositor {
             self.focus_surface(Some(surface));
             self.refresh_pointer_focus_at_current_location();
             self.request_all_output_frames();
+        } else if let Some(window_id) = native_window_id {
+            let _ = self.windowing.native.restore_maximized_window(window_id);
         }
         changed
     }
@@ -511,13 +528,24 @@ impl AureaCompositor {
         else {
             return false;
         };
-        let restored = self
-            .window_manager
-            .restore_toplevel_vertical_geometry(&surface);
+        let native_window_id = self.window_protocols.id_for_surface(&surface)
+            .filter(|window_id| self.windowing.native.window(*window_id).is_some());
+        let previous_native_geometry = native_window_id
+            .and_then(|window_id| self.windowing.native.window(window_id).map(|window| window.geometry));
+        if let Some(window_id) = native_window_id
+            && let Err(error) = self.windowing.native.restore_maximized_window(window_id)
+        {
+            tracing::warn!(?window_id, ?error, "Native window service rejected vertical restore");
+            return false;
+        }
+
+        let restored = self.window_manager.restore_toplevel_vertical_geometry(&surface);
         if restored {
             self.synchronize_native_window_geometry(&surface);
             self.refresh_pointer_focus_at_current_location();
             self.request_all_output_frames();
+        } else if let (Some(window_id), Some(geometry)) = (native_window_id, previous_native_geometry) {
+            let _ = self.windowing.native.maximize_window_to_geometry(window_id, geometry);
         }
         restored
     }
