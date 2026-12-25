@@ -128,5 +128,6 @@ Those decisions require the concrete service and thread boundaries. Keep the imp
 - [Desktop Composition — Startup Failure and Rollback](23-DESKTOP-COMPOSITION-STARTUP-ROLLBACK.md)
 - [Desktop Composition Root and Session Ownership](17-DESKTOP-COMPOSITION-SESSION-OWNERSHIP.md)
 - [Session Coordinator — Dispatch and Failure Policy](20-SESSION-COORDINATOR-DISPATCH-AND-FAILURE-POLICY.md)
+- [Session Coordinator — Desktop Integration Boundary](25-SESSION-COORDINATOR-DESKTOP-INTEGRATION.md)
 
 No code, API, test, build, CI, ISO or hardware change is authorized by this document.
