@@ -305,3 +305,21 @@ lifecycle events into it. That adapter and identity mapping are the next
 required cutover; do not claim the old manager has been removed.
 
 No tests, builds or CI were run.
+
+
+## 25 December 2026 — first XDG window identity handoff
+
+Added `compositor/window_protocol_registry.rs`, a focused protocol adapter
+that maps native `aurea_windowing::WindowId` identities to direct
+`wayland_server` `WlSurface` resources. The registry is held separately
+from `WindowingRuntimeState`, so Wayland resources do not leak into the
+policy service. The XDG `new_toplevel` boundary now reserves an AureaOS
+identity and binds the surface before handing the toplevel to the still-live
+legacy manager.
+
+This is not yet a full lifecycle migration: the new identity is reserved but
+the native service does not yet receive committed geometry or mapped/focus
+transitions. The legacy manager still owns configure, mapping, geometry,
+focus and destruction. The next cutover must move those policy transitions
+to the native service and keep only resource translation in the Wayland
+adapter. No tests, builds or CI were run.
