@@ -139,3 +139,20 @@ runtime state module does not import Smithay or any Smithay type. New state
 aggregates must follow this rule: depend on AureaOS service contracts and
 neutral data types only. Existing Smithay protocol adapters are transitional
 and must not leak into newly extracted domain modules.
+
+
+## 25 December 2026 — AureaOS keyboard shortcut state
+
+Global shortcut configuration, its render revision and the active shortcut
+capture are now grouped in `compositor/keyboard_shortcut_state.rs`.
+The aggregate depends only on the AureaOS desktop API's shortcut controller
+and identifier types. It contains no Wayland protocol resource, backend type,
+Smithay import or wrapper around a legacy object.
+
+The compositor constructor assembles this domain state from the
+session-provided shortcut controller. Keyboard event handling, shortcut
+resolution, Settings pointer interaction and render invalidation now access
+the same aggregate. This is ownership organization for an AureaOS service
+contract; it is not an abstraction of the previous compositor backend.
+
+No tests, builds or CI were run.
