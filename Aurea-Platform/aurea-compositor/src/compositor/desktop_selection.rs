@@ -36,7 +36,7 @@ impl AureaCompositor {
         };
         let logical = location.to_i32_round::<i32>();
         let selected = DesktopHitTest::item_id_at(
-            self.desktop_items().items(),
+            self.windowing.desktop_items().items(),
             DesktopPoint::new(logical.x, logical.y),
             crate::desktop::DESKTOP_ICON_LOGICAL_SIZE,
             crate::desktop::DESKTOP_ICON_LOGICAL_SIZE,
@@ -45,7 +45,7 @@ impl AureaCompositor {
         match selected {
             Some(id) => {
                 let id = id.as_str().to_owned();
-                self.desktop_selections[state_index] = Some(id.clone());
+                self.windowing.desktop_selections[state_index] = Some(id.clone());
                 let activated = if track_activation {
                     self.desktop_click_tracker
                         .record(&id, location.x, location.y, Instant::now())
@@ -72,7 +72,7 @@ impl AureaCompositor {
                 }
             }
             None => {
-                self.desktop_selections[state_index] = None;
+                self.windowing.desktop_selections[state_index] = None;
                 self.desktop_click_tracker.reset();
                 if self
                     .desktop_interactions
