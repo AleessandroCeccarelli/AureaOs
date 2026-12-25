@@ -30,8 +30,4 @@ impl DeviceChangeQueue {
     pub(super) fn replace(&mut self, pending: Vec<DrmNode>) {
         self.pending = pending;
     }
-
-    pub(super) fn is_empty(&self) -> bool {
-        self.pending.is_empty()
-    }
 }
