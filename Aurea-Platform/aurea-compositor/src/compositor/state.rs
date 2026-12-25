@@ -57,24 +57,8 @@ pub struct AureaCompositor {
     /// Stable privacy-preserving identities for currently connected keyboards.
     /// XKB Compose state used only for Emoji Picker search text composition.
     /// Super opens the Launcher only when released without forming a key chord.
-    pub(super) window_manager: WindowManager,
-    /// Independent tiling preferences retained for each virtual workspace.
-    pub(super) tiling_configs: Vec<crate::tiling::TilingConfig>,
-    /// Shared Shell-owned tiling preferences sampled on the compositor thread.
-    pub(super) tiling_settings: aurea_desktop_api::tiling::TilingSettingsController,
-    pub(super) tiling_settings_revision: u64,
-    pub(super) window_management_revision: u64,
-    /// Forces the first shared-settings snapshot to be imported even when
-    /// the controller's initial revision counters already match.
-    pub(super) tiling_settings_initialized: bool,
-    /// Durable user preferences for global Snap and per-workspace automatic Tiling.
-    pub(super) window_management_store: WindowManagementPreferencesStore,
-    /// Immutable overlay geometry published by the active window-move grab.
-    pub(super) window_drag_preview: Option<crate::tiling::drag::DragPreview>,
-    /// Keyboard-focused card in the standalone six-layout Snap picker.
-    pub(super) snap_layout_selected_index: usize,
-    /// Explicit same-output window choices retained after a Snap Bar placement.
-    pub(super) snap_assist: Option<snap_assist::SnapAssistSession>,
+    /// AureaOS-owned window, workspace and tiling policy state.
+    pub(super) windowing: windowing_runtime_state::WindowingRuntimeState,
     /// Tracks nested XDG popup trees and protocol popup grabs.
     pub(super) popup_manager: smithay::desktop::PopupManager,
     /// Monotonic origin for 32-bit Wayland frame callback timestamps.
