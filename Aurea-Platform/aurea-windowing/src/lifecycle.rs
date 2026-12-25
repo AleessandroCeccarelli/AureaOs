@@ -19,7 +19,9 @@ impl WindowingService {
         }
         window.mapped = true;
         let belongs_to_active_workspace = window.workspace == self.workspaces.active();
-        if belongs_to_active_workspace {
+        // Mapping alone must not steal focus from an already active client.
+        // The compositor's seat-focus adapter remains the authority.
+        if belongs_to_active_workspace && self.focused.is_none() {
             self.focus(id)?;
         }
         Ok(())
