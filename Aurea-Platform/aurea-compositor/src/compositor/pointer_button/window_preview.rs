@@ -64,7 +64,7 @@ impl AureaCompositor {
             .iter()
             .filter(|candidate| candidate.is_enabled())
             .find(|candidate| {
-                self.output_manager
+                self.display.output_manager
                     .logical_bounds(candidate.id())
                     .ok()
                     .flatten()
