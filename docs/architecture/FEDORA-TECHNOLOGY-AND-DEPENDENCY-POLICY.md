@@ -46,7 +46,7 @@ Fedora owns and supplies the platform implementations wherever possible:
 
 AureaOS must not maintain parallel copies of these libraries, drivers, device databases, session managers or general-purpose backends. Use Fedora development packages to compile against the same ABI family that the image will ship. Build-only headers and tools must be removed from the final image when they are not runtime requirements.
 
-The compositor remains Wayland + Smithay + DRM/KMS + GBM + EGL/OpenGL ES. This policy does not reopen the decision to use Vulkan or Debian.
+The compositor implementation is currently absent. Wayland, DRM/KMS, GBM and EGL/OpenGL ES are platform technologies whose future use must be decided through the native service architecture.
 
 ## 4. Rust toolchain baseline
 
@@ -58,7 +58,7 @@ The workspace uses Rust Edition 2024 and Cargo resolver 3. Fedora 45 currently s
 - Re-evaluate the declared minimum when the Fedora release baseline changes or when a required dependency raises its actual minimum.
 - Rust is a build-time toolchain. It is not required in the installed runtime image unless a specific runtime component demonstrably needs it.
 
-The pinned AureaOS Smithay fork at `a0dac56eee7ff361dd707c64f987fd7feb24b210` declares Rust 1.80.1. It therefore does not justify retaining the former 1.85 workspace minimum; the Fedora 45 compiler baseline is newer and is the project's selected toolchain.
+The former compositor-specific source pin is no longer part of the current architecture. Rust toolchain policy is governed by the workspace `rust-version` and the Fedora 45 build environment.
 
 ## 5. Cargo dependencies and version constraints
 
@@ -113,7 +113,7 @@ The existing installed-system update policy remains unchanged by this document: 
 
 - Fedora 45 repositories are configured in `tools/iso/fedora/config.xml`.
 - The image build installs Fedora's native compiler and development packages, then removes build-only packages from the final image.
-- The compositor uses the pinned Smithay fork and Fedora's native graphics/session stack.
+- The compositor is being reconstructed around AureaOS-owned services and Fedora's maintained Linux graphics/session interfaces.
 - The Cargo graph still contains exact version constraints. This policy does not silently declare all of them unnecessary: they must be audited by crate and relaxed only with compatibility evidence.
 - The current CI workflow intentionally scopes its compile/test gate to selected crates while other blocks are deferred. The full-workspace MSRV job was removed as a separate Rust 1.85 test and replaced with the Fedora toolchain baseline; full-workspace validation remains a distinct requirement before integration/release.
 
