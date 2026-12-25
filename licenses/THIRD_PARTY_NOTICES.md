@@ -15,12 +15,12 @@ This file records third-party code, assets, fonts, icons, and other components i
 | Noto Sans Math | Google Fonts | https://github.com/notofonts/math | SIL Open Font License 1.1 | `Aurea-Design/fonts/source/google-fonts/noto-sans-math/` | Mathematical glyph coverage |
 | Source Code Pro | Adobe | https://github.com/adobe-fonts/source-code-pro | SIL Open Font License 1.1 | `Aurea-Design/fonts/source/adobe/source-code-pro/` | Temporary monospaced developer fallback |
 | Fedora Linux packages | Fedora Project | https://fedoraproject.org/ | Varies by package | Fedora RPM packages selected in `tools/iso/fedora/config.xml` | Runtime system foundation; review package licenses and redistribution terms per release |
-| Smithay 0.7.0 | Smithay project | https://github.com/Smithay/smithay | MIT | Cargo dependency (`aurea-compositor`) | Wayland compositor framework; fetched from crates.io and pinned in `Cargo.lock` |
-| input 0.9.1 | Smithay project | https://github.com/Smithay/input.rs | MIT | Transitive Cargo dependency of Smithay 0.7.0 (`aurea-compositor`) | Rust libinput bindings re-exported by Smithay for the native DRM backend |
+| legacy compositor backend | legacy compositor backend project |  | MIT | Cargo dependency (`aurea-compositor`) | Wayland compositor framework; fetched from crates.io and pinned in `Cargo.lock` |
+| input 0.9.1 | legacy compositor backend project |  | MIT | Transitive Cargo dependency of legacy compositor backend (`aurea-compositor`) | Rust libinput bindings re-exported by legacy compositor backend for the native DRM backend |
 | serde | Serde project | https://github.com/serde-rs/serde | MIT OR Apache-2.0 | Cargo dependency (`aurea-desktop-api`, `aurea-compositor`) | Serialization of persistent touchpad preferences |
 | TOML 0.8 | TOML project | https://github.com/toml-rs/toml | MIT | Cargo dependency (`aurea-compositor`) | Durable touchpad preference file format |
 | sha2 0.10 | RustCrypto | https://github.com/RustCrypto/hashes | MIT OR Apache-2.0 | Cargo dependency (`aurea-compositor`) | Privacy-preserving stable physical input identity hash |
-| udev 0.9 | Smithay project | https://github.com/Smithay/udev-rs | MIT | Cargo dependency (`aurea-compositor`, optional native DRM backend) | Read stable udev ID_PATH metadata for physical input identity |
+| udev 0.9 | legacy compositor backend project |  | MIT | Cargo dependency (`aurea-compositor`, optional native DRM backend) | Read stable udev ID_PATH metadata for physical input identity |
 
 ## License handling
 
