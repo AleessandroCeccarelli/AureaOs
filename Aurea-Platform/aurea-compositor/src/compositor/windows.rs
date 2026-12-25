@@ -9,7 +9,7 @@ use super::*;
 
 impl AureaCompositor {
     pub fn window_manager(&mut self) -> &mut WindowManager {
-        &mut self.window_manager
+        &mut self.windowing.window_manager
     }
 
     /// Returns mutable access to Smithay's nested popup registry.
