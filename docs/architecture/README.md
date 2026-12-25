@@ -51,6 +51,7 @@ When sources disagree, inspect the current source and follow the newest approved
 | [AURORA Device Lighting Service](AURORA/12-DEVICE-LIGHTING-SERVICE.md) | Peripheral lighting ownership, public Rust contract, provider rules and implementation status. |
 | [AURORA Device Lighting Linux Provider Boundary](AURORA/13-DEVICE-LIGHTING-LINUX-PROVIDER-BOUNDARY.md) | Linux provider ownership, LED/backlight/HIDRAW boundaries, permissions, hotplug and lifecycle decisions. |
 | [AURORA Device Lighting Endpoint Lifecycle](AURORA/14-DEVICE-LIGHTING-ENDPOINT-LIFECYCLE.md) | Endpoint identity, generations, state transitions, commands, events, session pause/resume and shutdown semantics. |
+| [AURORA Device Lighting Runtime Composition](AURORA/15-DEVICE-LIGHTING-RUNTIME-COMPOSITION.md) | Current runtime lifecycle capabilities, provider ownership, service dependencies and unresolved session pause/resume coordination. |
 | [AURORA Keyboard Event Contract](AURORA/11-KEYBOARD-EVENT-CONTRACT.md) | Separates physical key identity, layout-resolved meaning, modifier/lock state and keyboard event lifecycle. |
 | [Input Event Coverage](INPUT-EVENT-COVERAGE.md) | Source/API coverage; not hardware proof. |
 | [Touchpad Compatibility](TOUCHPAD-COMPATIBILITY.md) | Touchpad transport and feature compatibility. |
