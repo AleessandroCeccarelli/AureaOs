@@ -207,13 +207,9 @@ pub(super) struct WaylandState {
     #[cfg(feature = "drm")]
     pub(super) drm_device_registry: DrmDeviceRegistry,
 
-    /// Maps Udev DRM device identities to their device paths.
+    /// Owns discovered DRM inventory and deferred Udev reconciliation.
     #[cfg(feature = "drm")]
-    pub(super) udev_device_ids: Vec<(DrmNode, PathBuf)>,
-
-    /// Changed DRM devices waiting for output discovery.
-    #[cfg(feature = "drm")]
-    pub(super) udev_changed_devices: Vec<DrmNode>,
+    pub(super) udev_inventory: super::udev_events::device_inventory::DeviceInventoryManager,
 
     /// Smithay GLES2/EGL renderers keyed by the DRM device that owns their GBM display.
     #[cfg(feature = "gles")]
