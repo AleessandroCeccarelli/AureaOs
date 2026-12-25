@@ -1,0 +1,14 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# AureaOS — Windowing Service
+# Copyright (C) 2026 Alessandro Ceccarelli
+
+[package]
+name = "aurea-windowing"
+version = "0.1.0"
+edition = "2024"
+rust-version.workspace = true
+description = "Protocol-independent window and workspace policy services for AureaOS"
+license = "GPL-3.0-or-later"
+
+[dependencies]
