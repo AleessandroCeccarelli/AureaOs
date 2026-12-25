@@ -95,3 +95,20 @@ for callers that intentionally want plan-and-commit in one operation.
 This narrows one dual-write failure window; it does not remove the legacy
 WindowManager or complete output-management ownership transfer. No build,
 tests, CI, ISO or hardware validation were run.
+
+
+## Native-first minimize and restore transitions
+
+For registered windows, minimize and Dock restore now update the native
+windowing service before asking the transitional WindowManager to translate
+the operation into protocol-side state. If the transitional operation rejects
+the request, the compositor rolls back the native state: restore after a
+rejected minimize, or minimize after a rejected restore. A native rejection
+now stops the operation instead of allowing the compositor to report success
+with divergent state.
+
+The native service continues to preserve maximize restore geometry while a
+window is minimized. Workspace selection remains a compositor responsibility,
+and unregistered protocol surfaces retain the transitional fallback path.
+This is a bounded lifecycle ownership transfer, not removal of the legacy
+WindowManager. No build, tests, CI, ISO or hardware validation were run.
