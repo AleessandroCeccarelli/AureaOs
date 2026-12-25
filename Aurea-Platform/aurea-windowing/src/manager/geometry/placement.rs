@@ -12,11 +12,21 @@ impl WindowingService {
         self.restore_geometries.get(&id).copied()
     }
 
-    pub fn set_geometry(&mut self, id: WindowId, geometry: WindowGeometry) -> Result<(), WindowingServiceError> {
+    /// Commits geometry reported by the protocol adapter after a client configure.
+    ///
+    /// The operation updates only the current geometry. A saved pre-maximize
+    /// restore geometry remains owned by this service until an explicit restore
+    /// transition consumes it.
+    pub fn commit_window_geometry(
+        &mut self,
+        id: WindowId,
+        geometry: WindowGeometry,
+    ) -> Result<(), WindowingServiceError> {
         if !geometry.is_valid() {
             return Err(WindowingServiceError::InvalidGeometry);
         }
-        self.windows.get_mut(&id)
+        self.windows
+            .get_mut(&id)
             .ok_or(WindowingServiceError::UnknownWindow)?
             .geometry = geometry;
         Ok(())
