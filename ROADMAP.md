@@ -41,7 +41,7 @@ The repository still contains independent service crates and application compone
 
 ### Phase 0 — Repository and architecture inventory
 
-**Next phase. No implementation reconstruction before this is complete.**
+**Initial source-backed inventory created:** [Repository Inventory — 25 December 2026](docs/architecture/AUREAOS-REPOSITORY-INVENTORY-2026-12-25.md). Phase 0 remains open until the ownership map and concrete blockers are reviewed and agreed. No compositor reconstruction before this phase is closed.
 
 1. Inventory every workspace crate, source module, manifest, feature, public API and documentation contract.
 2. Record each service's responsibility, authoritative state, lifecycle, consumers and platform dependencies.
