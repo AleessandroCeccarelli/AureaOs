@@ -59,6 +59,8 @@ pub struct AureaCompositor {
     /// Super opens the Launcher only when released without forming a key chord.
     /// AureaOS-owned window, workspace and tiling policy state.
     pub(super) windowing: windowing_runtime_state::WindowingRuntimeState,
+    /// Wayland-only resource mapping; native policy never owns these objects.
+    pub(super) window_protocols: window_protocol_registry::WindowProtocolRegistry,
     /// Tracks nested XDG popup trees and protocol popup grabs.
     pub(super) popup_manager: smithay::desktop::PopupManager,
     /// Monotonic origin for 32-bit Wayland frame callback timestamps.
