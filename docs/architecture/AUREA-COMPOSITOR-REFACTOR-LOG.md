@@ -567,3 +567,12 @@ The native windowing lifecycle now exposes maximize-to-explicit-geometry, retain
 The compositor's vertical maximize path now submits its output-bounded target geometry to aurea-windowing before asking the transitional manager to emit the XDG configure. If the protocol adapter rejects the change, the native restore record is rolled back. Vertical restore similarly restores native geometry first, then asks the protocol adapter to configure the client; if that adapter rejects the restore, the native maximize state is reinstated using the previous target geometry.
 
 The legacy manager still retains compatibility state and performs configure translation. Output selection and the vertical target's horizontal placement are still calculated at the compositor/display boundary; only the window state and restore geometry are now native-first. Smithay remains present. No build, tests, CI, ISO or hardware diagnostics were run.
+
+
+## 25 December 2026 — native window relocation across outputs
+
+The native windowing service now owns the geometry mapping used when a window moves between logical output work areas. Its relocation policy preserves the window center's relative position, scales that position to the destination work area, constrains the window size to the destination, and clamps the result so the window remains inside the destination bounds. For maximized windows it relocates the saved restore geometry while keeping the native maximized geometry equal to the destination work area.
+
+The compositor still discovers enabled outputs and chooses the adjacent destination from display topology. It now passes source and destination work areas to aurea-windowing and uses the returned native geometry for the XDG configure adapter. Maximized windows retain their maximized state on the destination, with their restore geometry relocated by the native service.
+
+The legacy WindowManager still performs protocol configure translation and retains compatibility state; output selection remains display/compositor policy. This is not yet a complete output-management ownership transfer. Smithay remains present. No build, tests, CI, ISO or hardware diagnostics were run.
