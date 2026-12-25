@@ -9,7 +9,7 @@
 //! Ownership (see `docs/architecture/AUREAOS-FRAMEWORK-OWNERSHIP-MAP.md`):
 //! presentation of notifications, OSD and shell panels belongs to the Shell
 //! and Human Interfaces, not to the compositor. This crate therefore knows
-//! nothing about Wayland, Smithay, GPUs or renderers. It consumes the layout
+//! nothing about Wayland, legacy compositor backend, GPUs or renderers. It consumes the layout
 //! and state contracts of `aurea-desktop-api`, the design tokens of
 //! `aurea-human-interfaces`, and produces owned premultiplied RGBA8
 //! [`RasterSurface`]s that whichever presenter is active uploads and places.
