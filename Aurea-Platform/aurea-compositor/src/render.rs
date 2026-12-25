@@ -23,6 +23,7 @@ pub use scene::{
     KeyboardSettingsTab, PointingSettingsTab, RenderScene, SnapAssistPresentation,
     TabGroupPresentation, WindowChromePresentation, WindowFocusPresentation,
 };
+pub(crate) use scene::NativeWindowRenderTarget;
 
 #[cfg(feature = "drm")]
 pub use scene::OrderedSurfaceBufferSnapshot;
