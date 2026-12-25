@@ -19,7 +19,7 @@ pub(super) fn keysym_to_unicode(keysym: u32) -> Option<char> {
 }
 
 use smithay::{
-    backend::input::{KeyState, Keycode},
+    backend::input::{KeyState as WaylandAdapterKeyState, Keycode},
     input::keyboard::{FilterResult, KeyboardTarget, ModifiersState, XkbConfig},
     reexports::wayland_server::protocol::wl_surface::WlSurface,
     utils::SERIAL_COUNTER,
@@ -28,6 +28,23 @@ use smithay::{
 use aurea_desktop_api::keyboard::KeyboardLayoutId;
 
 use super::AureaCompositor;
+
+/// AureaOS-owned logical key transition, independent of the Linux/Wayland adapter.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum AureaKeyState {
+    Pressed,
+    Released,
+}
+
+impl From<AureaKeyState> for WaylandAdapterKeyState {
+    fn from(state: AureaKeyState) -> Self {
+        match state {
+            AureaKeyState::Pressed => Self::Pressed,
+            AureaKeyState::Released => Self::Released,
+        }
+    }
+}
+
 
 // Wayland repeat parameters: initial delay in milliseconds, then repeats per second.
 // Keep Smithay as the single repeat scheduler until AureaOS keyboard settings
@@ -119,7 +136,7 @@ impl AureaCompositor {
     pub fn handle_native_keyboard_input(
         &mut self,
         keycode: Keycode,
-        state: KeyState,
+        state: AureaKeyState,
         time_millis: u32,
         modifiers: aurea_input_linux::XkbModifierSnapshot,
     ) {
@@ -136,7 +153,7 @@ impl AureaCompositor {
                 ..ModifiersState::default()
             });
         }
-        self.handle_keyboard_input(keycode, state, time_millis);
+        self.handle_keyboard_input(keycode, state.into(), time_millis);
     }
 
     /// Feeds one backend key event through the compositor shortcut filter and
