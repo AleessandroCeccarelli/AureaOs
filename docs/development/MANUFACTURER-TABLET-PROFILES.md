@@ -143,8 +143,8 @@ from the subset that AureaOS can currently configure or route:
 | Pen tip and two standard barrel buttons | Per-device pen actions for desktop-owned interactions; application-owned events remain native Wayland events | Validate each action against the actual button/capability |
 | Physical eraser | Separate eraser action and native eraser tool type | Do not treat it as a generic barrel button |
 | Active area, rotation and aspect mapping | Per-device tablet calibration | Keep calibration separate from vendor application presets |
-| ExpressKeys, Touch/Rocker rings, Touch strips and Radial Menu | Not currently configurable through the verified Smithay tablet-tool event path | Do not import or expose actions until a real event/control path exists |
-| Tablet Pad buttons/rings/strips | Hardware may be detected, but usable capabilities are deliberately not advertised because Smithay 0.7 lacks the required pad event interface in the current integration | No fake controls or event synthesis |
+| ExpressKeys, Touch/Rocker rings, Touch strips and Radial Menu | Not currently configurable through the verified legacy compositor backend tablet-tool event path | Do not import or expose actions until a real event/control path exists |
+| Tablet Pad buttons/rings/strips | Hardware may be detected, but usable capabilities are deliberately not advertised because legacy compositor backend lacks the required pad event interface in the current integration | No fake controls or event synthesis |
 
 The device descriptor's vendor and product IDs and privacy-preserving physical
 identity are useful matching inputs, but they are not enough to prove that a
