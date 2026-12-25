@@ -55,7 +55,7 @@ impl AureaCompositor {
             return Err(CompositorFrameError::OutputDisabled(output_id));
         }
 
-        Ok(self.frame_scheduler.request_frame(output_id))
+        Ok(self.display.frame_scheduler.request_frame(output_id))
     }
 
     /// Drops pending and in-flight scheduling state for a disconnected output.
@@ -63,7 +63,7 @@ impl AureaCompositor {
     /// Output lifecycle coordinators call this after removing the output from
     /// the registry so a stale frame token cannot survive a hot-unplug.
     pub(crate) fn forget_output_frame_state(&mut self, output_id: OutputId) {
-        self.frame_scheduler.remove_output(output_id);
+        self.display.frame_scheduler.remove_output(output_id);
     }
 
     /// Requests a frame for every currently enabled output.
@@ -87,38 +87,38 @@ impl AureaCompositor {
     ///
     /// Returns `None` when no request is waiting.
     pub fn begin_output_frame(&mut self, output_id: OutputId) -> Option<FrameToken> {
-        let Some(output) = self.output_manager.registry().get(output_id) else {
-            self.frame_scheduler.remove_output(output_id);
+        let Some(output) = self.display.output_manager.registry().get(output_id) else {
+            self.display.frame_scheduler.remove_output(output_id);
             return None;
         };
 
         if !output.is_enabled() {
-            self.frame_scheduler.cancel_request(output_id);
+            self.display.frame_scheduler.cancel_request(output_id);
             return None;
         }
 
-        self.frame_scheduler.begin_frame(output_id)
+        self.display.frame_scheduler.begin_frame(output_id)
     }
 
     /// Completes an active frame.
     pub fn complete_output_frame(&mut self, token: FrameToken) -> Result<(), FrameLifecycleError> {
-        self.frame_scheduler.complete_frame(token)
+        self.display.frame_scheduler.complete_frame(token)
     }
 
     /// Cancels a pending frame request.
     ///
     /// An already active frame cannot be cancelled.
     pub fn cancel_output_frame(&mut self, output_id: OutputId) -> bool {
-        self.frame_scheduler.cancel_request(output_id)
+        self.display.frame_scheduler.cancel_request(output_id)
     }
 
     /// Returns whether an output has a pending frame.
     pub fn has_pending_output_frame(&self, output_id: OutputId) -> bool {
-        self.frame_scheduler.has_pending_frame(output_id)
+        self.display.frame_scheduler.has_pending_frame(output_id)
     }
 
     /// Returns whether an output has an active frame.
     pub fn has_active_output_frame(&self, output_id: OutputId) -> bool {
-        self.frame_scheduler.has_frame_in_flight(output_id)
+        self.display.frame_scheduler.has_frame_in_flight(output_id)
     }
 }
