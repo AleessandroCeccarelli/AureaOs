@@ -5,7 +5,7 @@
 AureaOS owns tablet device identity, tool lifecycle, pad state, focus policy and
 event delivery. The wire format is the upstream Wayland tablet-v2 protocol
 provided directly by `wayland-protocols = 0.32.13`; AureaOS does not define a
-private replacement protocol and does not delegate tablet policy to Smithay.
+private replacement protocol and does not delegate tablet policy to legacy compositor backend.
 
 The existing `server/tablet.rs` is the input-side state machine. Its
 `NativeTabletProtocol` queue is not yet a Wayland server implementation:
@@ -53,13 +53,13 @@ queued events must not be described as delivered to clients.
 5. Implement pad groups, modes, buttons, rings, strips and dials.
 6. Connect hotplug/removal and client teardown to the resource registry.
 7. Only after the AureaOS server is operational and verified, remove the
-   Smithay tablet-manager global/delegation and its state.
+   legacy compositor backend tablet-manager global/delegation and its state.
 
 ## Current repository boundary
 
 The native input path and AureaOS tablet event queue already exist, including
 tablet-pad key normalization. The queue currently has no Wayland resource
-consumer. Smithay's tablet-manager state/delegation is still present in the
+consumer. legacy compositor backend's tablet-manager state/delegation is still present in the
 compositor and remains the currently advertised protocol implementation.
 Therefore steps 1-7 above are pending; no claim of working native tablet-v2
 client delivery is made by this design record.
