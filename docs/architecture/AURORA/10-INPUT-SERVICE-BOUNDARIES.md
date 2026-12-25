@@ -47,7 +47,7 @@ Manifest dependencies include:
 - Rust `input = 0.9.1` bindings with udev/libinput features;
 - udev, Calloop, libc and supporting serialization/hash crates.
 
-This `input` dependency is the Rust libinput binding, not Smithay and not a compositor framework. It is the current Linux hardware provider and should not be removed merely because Smithay was removed.
+This `input` dependency is the Rust libinput binding and the current Linux hardware provider. It is not a compositor framework and remains required for native device ingestion.
 
 The crate owns direct libinput context creation, session-mediated device access, udev/device discovery, Calloop event-source integration, per-backend device generation tracking, event normalization, pointer acceleration/touchpad configuration, tablet-pad descriptors and XKB catalogue/keymap integration.
 
