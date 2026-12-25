@@ -11,7 +11,6 @@ use std::{
     time::Instant,
 };
 
-use aurea_desktop_api::clipboard::ClipboardSelectionEvent;
 use aurea_input::TouchContactManager;
 use aurea_desktop_api::{
     desktop::{
@@ -71,14 +70,15 @@ use crate::{
 
 #[cfg(feature = "drm")]
 use crate::server::{
-    NativeTabletEvent, NativeTabletPadLifecycleEvent, TabletPadPublication, TabletToolPublication,
     TabletWaylandManager,
 };
 
 mod seat_handlers;
 mod keyboard_settings;
 mod construction;
+mod session_services;
 mod clipboard_flyout_input;
+mod clipboard_selection;
 mod clipboard_flyout_keys;
 mod cursor;
 mod desktop_activation;
@@ -125,6 +125,8 @@ mod tablet;
 mod tablet_calibration;
 mod tablet_output_mapping;
 mod text_focus;
+#[cfg(feature = "drm")]
+mod tablet_publication;
 pub(crate) mod tiling;
 mod touchscreen;
 mod touchscreen_calibration;
@@ -316,139 +318,8 @@ pub struct AureaCompositor {
 
 
 
-/// Closely related session services consumed during compositor construction.
-/// Keeping them together prevents the constructor from accumulating one
-/// argument for every platform capability.
-pub(crate) struct CompositorSessionServices {
-    pub desktop_interactions: DesktopInteractionSender,
-    pub dock_presentation: DockPresentationController,
-    pub dock_windows: DockWindowsController,
-    pub dock_previews: aurea_desktop_api::desktop::DockPreviewController,
-    pub dock_system_status: aurea_desktop_api::desktop::DockSystemStatusController,
-    pub dock_favorites: aurea_desktop_api::desktop::DockFavoritesController,
-    pub applications: aurea_desktop_api::desktop::DesktopApplicationsController,
-    pub tiling_settings: aurea_desktop_api::tiling::TilingSettingsController,
-    pub clipboard_provider: Option<Arc<dyn aurea_desktop_api::clipboard::ClipboardProvider>>,
-    pub wallpaper_preferences_sink:
-        Option<Arc<dyn aurea_desktop_api::desktop::WallpaperPreferencesSink>>,
-}
 
 impl AureaCompositor {
-    /// Applies native tablet-pad lifecycle changes to the compositor-owned
-    /// tablet-v2 publication registry.
-    #[cfg(feature = "drm")]
-    pub(crate) fn synchronize_tablet_pad_lifecycle(
-        &mut self,
-        events: impl IntoIterator<Item = NativeTabletPadLifecycleEvent>,
-    ) -> Vec<TabletPadPublication<ClientId>> {
-        let mut publications = Vec::new();
-        for event in events {
-            let next = match event {
-                NativeTabletPadLifecycleEvent::Added { device, topology } => self
-                    .tablet_wayland_manager
-                    .register_pad_for_existing_clients(device, topology),
-                NativeTabletPadLifecycleEvent::Removed(device) => self
-                    .tablet_wayland_manager
-                    .remove_pad_for_existing_clients(device),
-            };
-            publications.extend(next);
-        }
-        publications
-    }
-
-    /// Applies native pen lifecycle changes to the compositor-owned
-    /// tablet-v2 publication registry.
-    #[cfg(feature = "drm")]
-    pub(crate) fn synchronize_tablet_tool_lifecycle(
-        &mut self,
-        events: impl IntoIterator<Item = NativeTabletEvent>,
-    ) -> Vec<TabletToolPublication<ClientId>> {
-        let mut publications = Vec::new();
-        for event in events {
-            let next = match event {
-                NativeTabletEvent::ToolRegistered { id, metadata } => self
-                    .tablet_wayland_manager
-                    .register_tool_for_existing_clients(id, metadata),
-                NativeTabletEvent::ToolRemoved { id } => self
-                    .tablet_wayland_manager
-                    .remove_tool_for_existing_clients(id),
-                _ => continue,
-            };
-            publications.extend(next);
-        }
-        publications
-    }
-
-    /// Retires every tablet-v2 publication record belonging to a disconnected client.
-    #[cfg(feature = "drm")]
-    pub(crate) fn remove_tablet_client(&mut self, client: &ClientId) -> usize {
-        self.tablet_wayland_manager.remove_client(client)
-    }
-
-    /// Publishes provider-owned application selections into Smithay's native
-    /// data-device. Native Wayland selections remain owned by Smithay and are
-    /// never mirrored back into the provider.
-    pub(crate) fn poll_clipboard_selection_events(&mut self) {
-        let Some(receiver) = self.clipboard_selection_events.take() else {
-            return;
-        };
-        let mut changed = false;
-        let mut disconnected = false;
-        loop {
-            match receiver.try_recv() {
-                Ok(_) => changed = true,
-                Err(std::sync::mpsc::TryRecvError::Empty) => break,
-                Err(std::sync::mpsc::TryRecvError::Disconnected) => {
-                    disconnected = true;
-                    break;
-                }
-            }
-        }
-        if !disconnected {
-            self.clipboard_selection_events = Some(receiver);
-        }
-        if !changed {
-            return;
-        }
-        let Some(provider) = self.clipboard_provider.as_ref() else {
-            return;
-        };
-        let snapshot = provider.snapshot();
-        // Native Wayland selections are never mirrored into ClipboardService.
-        // Therefore both provider-owned offers (owner == None) and offers
-        // published through the authenticated ApplicationClipboard facade
-        // (owner == Some) must be exposed as compositor-owned data-device
-        // selections. The owner ID remains provider-internal; Wayland reads
-        // are authorized against the exact receiving client in send_selection.
-        let Some(offer) = snapshot.offer else {
-            // A provider clear may follow a failed observation of a newer
-            // native Wayland selection. Never clear that native selection:
-            // only Smithay selections carrying compositor user data belong
-            // to ClipboardService and may be withdrawn here.
-            if smithay::wayland::selection::data_device::current_data_device_selection_userdata::<
-                Self,
-            >(&self.seat)
-            .is_some()
-            {
-                smithay::wayland::selection::data_device::clear_data_device_selection(
-                    &self.display_handle,
-                    &self.seat,
-                );
-            }
-            return;
-        };
-        let mime_types = offer
-            .mime_types()
-            .iter()
-            .map(|mime_type| mime_type.as_str().to_owned())
-            .collect();
-        smithay::wayland::selection::data_device::set_data_device_selection::<Self>(
-            &self.display_handle,
-            &self.seat,
-            mime_types,
-            offer.id(),
-        );
-    }
 
 
 }
