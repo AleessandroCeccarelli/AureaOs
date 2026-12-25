@@ -39,7 +39,7 @@ impl AureaCompositor {
                 .then_some(rect)
             })?;
 
-        let scene = crate::render::RenderScene::from_window_manager(&self.window_manager);
+        let scene = crate::render::RenderScene::from_window_manager(&self.windowing.window_manager);
         let snapshots = scene.window_preview_snapshots(256, 256);
         if snapshots.is_empty() {
             return None;
@@ -109,7 +109,7 @@ impl AureaCompositor {
         let point = DesktopPoint::new(location.x.round() as i32, location.y.round() as i32);
         let preview_id = DesktopWindowPreviewLayout::preview_at(&previews, point)?.id();
 
-        self.window_manager.mapped_toplevels().find_map(|toplevel| {
+        self.windowing.window_manager.mapped_toplevels().find_map(|toplevel| {
             let surface = toplevel.wl_surface();
             let mut identity = std::collections::hash_map::DefaultHasher::new();
             surface.id().hash(&mut identity);
