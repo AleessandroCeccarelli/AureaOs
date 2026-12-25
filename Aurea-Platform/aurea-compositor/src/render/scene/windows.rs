@@ -32,7 +32,7 @@ impl<'a> RenderScene<'a> {
             window.transition = None;
         }
         self.keyboard_focus = None;
-        self.workspace_transition = None;
+        self.windowing.workspace_transition = None;
         self.workspace_osd = None;
         self.drag_preview = None;
         let surface_id = stable_surface_id(self.toplevels[0].surface.wl_surface());
