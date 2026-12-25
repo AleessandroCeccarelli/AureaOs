@@ -10,6 +10,7 @@ mod handoff;
 mod manager;
 mod model;
 mod initialize;
+mod topology;
 
 pub use error::DrmSurfaceManagerError;
 pub use manager::DrmSurfaceManager;
