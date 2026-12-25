@@ -84,7 +84,18 @@ impl WindowingService {
         id: WindowId,
         work_area: crate::WindowGeometry,
     ) -> Result<(), WindowingServiceError> {
-        if !work_area.is_valid() {
+        self.maximize_window_to_geometry(id, work_area)
+    }
+
+    /// Maximizes a mapped window to an explicit logical geometry while
+    /// retaining its exact pre-transition geometry for restoration.
+    /// This also supports partial-axis maximize policies.
+    pub fn maximize_window_to_geometry(
+        &mut self,
+        id: WindowId,
+        target: crate::WindowGeometry,
+    ) -> Result<(), WindowingServiceError> {
+        if !target.is_valid() {
             return Err(WindowingServiceError::InvalidGeometry);
         }
         let window = self.windows.get_mut(&id).ok_or(WindowingServiceError::UnknownWindow)?;
@@ -95,7 +106,7 @@ impl WindowingService {
             return Ok(());
         }
         self.restore_geometries.insert(id, window.geometry);
-        window.geometry = work_area;
+        window.geometry = target;
         window.state = crate::WindowState::Maximized;
         Ok(())
     }
