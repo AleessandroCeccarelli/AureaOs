@@ -214,7 +214,7 @@ impl AureaCompositor {
                         != Some(aurea_desktop_api::desktop_interaction::DesktopPanelKind::SystemSettings)
                         || compositor.desktop_interactions.settings_section()
                             != aurea_desktop_api::desktop_interaction::SettingsSection::Keyboard
-                        || compositor.keyboard_settings_tab != crate::render::KeyboardSettingsTab::Shortcuts)
+                        || compositor.keyboard_settings.settings_tab != crate::render::KeyboardSettingsTab::Shortcuts)
                 {
                     compositor.keyboard_shortcuts.capture = None;
                 }
@@ -263,7 +263,7 @@ impl AureaCompositor {
 
                 // The identification surface is modal: Escape cancels it
                 // and is never forwarded to the focused application.
-                if compositor.keyboard_identification.is_some()
+                if compositor.keyboard_settings.identification.is_some()
                     && state == KeyState::Pressed
                     && key.modified_sym().raw() == 0xff1b
                 {
