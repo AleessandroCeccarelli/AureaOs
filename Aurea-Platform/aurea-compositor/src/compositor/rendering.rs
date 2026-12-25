@@ -254,22 +254,42 @@ impl AureaCompositor {
         // AureaOS window policy is the source of truth for the output
         // scene. Resolve protocol handles only after native filtering and
         // ordering, at this adapter boundary.
+        let legacy_visible_ids = self
+            .windowing
+            .window_manager()
+            .visible_toplevels_with_location()
+            .filter_map(|(toplevel, _)| {
+                self.window_protocols.id_for_surface(toplevel.wl_surface())
+            })
+            .collect::<std::collections::BTreeSet<_>>();
+
         let native_render_targets = self
             .windowing
             .native
             .snapshot()
             .into_iter()
+            // Workspace and tab visibility remain on the transitional policy
+            // path until their state is migrated. Native snapshots still own
+            // stacking order and committed geometry for the selected windows.
+            .filter(|window| legacy_visible_ids.contains(&window.id))
             .filter_map(|window| {
                 let surface = self.window_protocols.surface(window.id)?;
                 let toplevel = self
                     .windowing
                     .window_manager()
                     .toplevel_for_surface(surface)?;
+                let dock_window_id = self
+                    .windowing
+                    .window_manager()
+                    .dock_window_id_for_surface(surface)?;
                 Some(crate::render::NativeWindowRenderTarget {
                     surface: toplevel,
-                    window_id: window.id.get(),
+                    window_id: dock_window_id,
                     geometry: window.geometry,
-                    maximized: window.state == aurea_windowing::WindowState::Maximized,
+                    maximized: self
+                        .windowing
+                        .window_manager()
+                        .is_toplevel_maximized(surface),
                 })
             })
             .collect::<Vec<_>>();
