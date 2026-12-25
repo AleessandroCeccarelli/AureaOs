@@ -47,6 +47,23 @@ impl WindowingService {
     pub fn new() -> Self { Self::default() }
 
     pub fn workspaces(&self) -> &WorkspaceRegistry { &self.workspaces }
+
+    /// Installs the persisted workspace identities before client windows are
+    /// registered. Existing window records or reservations make this unsafe.
+    pub fn restore_workspace_registry(
+        &mut self,
+        ordered_ids: &[u64],
+        active_id: u64,
+        next_id: u64,
+    ) -> Result<(), WindowingServiceError> {
+        if !self.windows.is_empty() || !self.reserved.is_empty() {
+            return Err(WindowingServiceError::UnknownWorkspace);
+        }
+        self.workspaces = WorkspaceRegistry::from_persisted(ordered_ids, active_id, next_id)
+            .ok_or(WindowingServiceError::UnknownWorkspace)?;
+        self.focused = None;
+        Ok(())
+    }
     pub fn create_workspace(&mut self) -> Result<WorkspaceId, WindowingServiceError> {
         self.workspaces.create().ok_or(WindowingServiceError::IdentityExhausted)
     }
