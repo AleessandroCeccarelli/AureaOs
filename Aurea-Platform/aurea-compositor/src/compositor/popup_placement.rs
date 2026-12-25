@@ -220,7 +220,7 @@ impl AureaCompositor {
         surface: &wayland_server::protocol::wl_surface::WlSurface,
         location: (i32, i32),
     ) -> bool {
-        if !self.window_manager.set_toplevel_location(surface, location) {
+        if !self.windowing.window_manager.set_toplevel_location(surface, location) {
             return false;
         }
 
