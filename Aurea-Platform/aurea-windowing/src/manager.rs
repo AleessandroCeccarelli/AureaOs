@@ -17,7 +17,7 @@ pub enum WindowingServiceError {
     IdentityExhausted,
 }
 
-#[derive(Debug, Default)]
+#[derive(Debug)]
 pub struct WindowingService {
     workspaces: WorkspaceRegistry,
     windows: BTreeMap<WindowId, WindowRecord>,
@@ -27,10 +27,21 @@ pub struct WindowingService {
     next_stacking_order: u64,
 }
 
-impl WindowingService {
-    pub fn new() -> Self {
-        Self { workspaces: WorkspaceRegistry::default(), next_window_id: 1, ..Self::default() }
+impl Default for WindowingService {
+    fn default() -> Self {
+        Self {
+            workspaces: WorkspaceRegistry::default(),
+            windows: BTreeMap::new(),
+            stacking: Vec::new(),
+            focused: None,
+            next_window_id: 1,
+            next_stacking_order: 0,
+        }
     }
+}
+
+impl WindowingService {
+    pub fn new() -> Self { Self::default() }
 
     pub fn workspaces(&self) -> &WorkspaceRegistry { &self.workspaces }
     pub fn active_workspace(&self) -> WorkspaceId { self.workspaces.active() }
@@ -89,7 +100,9 @@ impl WindowingService {
         if self.workspaces.index_of(workspace).is_none() { return Err(WindowingServiceError::UnknownWorkspace); }
         let window = self.windows.get_mut(&id).ok_or(WindowingServiceError::UnknownWindow)?;
         window.workspace = workspace;
-        if self.focused == Some(id) && workspace != self.workspaces.active() {
+        let moved_focused_window = self.focused == Some(id) && workspace != self.workspaces.active();
+        if moved_focused_window {
+            self.focused = None;
             self.focused = self.topmost_mapped_in_active_workspace();
         }
         Ok(())
