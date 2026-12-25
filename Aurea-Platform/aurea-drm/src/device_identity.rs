@@ -1,12 +1,4 @@
-use std::{
-    fmt, fs,
-    num::NonZeroU64,
-    os::{
-        fd::AsFd,
-        unix::fs::MetadataExt,
-    },
-    path::Path,
-};
+use std::{fmt, fs, num::NonZeroU64, os::unix::fs::MetadataExt, path::Path};
 
 /// Stable identity for one kernel DRM device node during its device lifetime.
 ///
@@ -23,20 +15,10 @@ impl DrmDeviceIdentity {
 
     /// Resolves identity from the kernel device node metadata.
     ///
-    /// The path is used only to read `st_rdev`; its spelling is never part of identity.
+    /// The path is used only to read st_rdev; its spelling is never part of identity.
     pub fn from_device_path(path: impl AsRef<Path>) -> std::io::Result<Option<Self>> {
         let metadata = fs::metadata(path)?;
         Ok(Self::from_device_number(metadata.rdev()))
-    }
-
-    /// Resolves identity from an already-open device descriptor.
-    ///
-    /// The descriptor is borrowed and never transferred. This avoids trusting
-    /// a device-node path after the session has opened the actual device.
-    pub fn from_device_fd(fd: impl AsFd) -> std::io::Result<Option<Self>> {
-        let duplicate = fd.as_fd().try_clone_to_owned()?;
-        let file = fs::File::from(duplicate);
-        Ok(Self::from_device_number(file.metadata()?.rdev()))
     }
 
     /// Returns the underlying Linux device number.
