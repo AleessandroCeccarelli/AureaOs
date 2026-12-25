@@ -156,3 +156,26 @@ the same aggregate. This is ownership organization for an AureaOS service
 contract; it is not an abstraction of the previous compositor backend.
 
 No tests, builds or CI were run.
+
+
+## 25 December 2026 — keyboard Settings state ownership
+
+The Keyboard section's user-facing state has been moved out of the flat
+`AureaCompositor` field list into
+`compositor/keyboard_settings_state.rs`. The aggregate owns the active
+Keyboard Settings subpage, the authoritative layout/physical-keyboard
+snapshot, the shared AureaOS layout-manager capability, and the guided
+identification presentation.
+
+The constructor initializes this state as one domain unit. Keyboard Settings
+operations, keyboard event handling, pointer interaction, text-field editing
+and render-scene preparation now access the same aggregate. The separate
+pointing-device Settings tab remains outside it because it belongs to the
+pointing domain.
+
+The new state module uses AureaOS API types and contains no Smithay or
+Wayland-server resources. This completes this bounded keyboard Settings
+state migration only; the compositor still has other mixed ownership domains
+and Smithay protocol resources in its transitional state.
+
+No tests, builds or CI were run.
