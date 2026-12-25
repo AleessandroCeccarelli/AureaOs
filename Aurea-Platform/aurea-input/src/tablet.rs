@@ -281,7 +281,7 @@ pub struct TabletInputManager {
 }
 
 impl TabletInputManager {
-    /// Validates one native tool sample without depending on Smithay or libinput.
+    /// Validates one native tool sample without depending on Linux input backends.
     pub fn normalize_tool_sample(
         sample: TabletToolSample,
         settings: Option<PenSettings>,
