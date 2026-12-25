@@ -151,8 +151,6 @@ impl AureaCompositor {
             wayland_outputs: BTreeMap::new(),
             surface_output_tracker: SurfaceOutputTracker::new(),
             cursor_image: CursorImageStatus::default_named(),
-            pointer_settings: PointerSettings::default(),
-            pointer_position: pointer_position::PointerPositionState::default(),
             _pointer_gestures_state: pointer_gestures_state,
             _cursor_shape_state: cursor_shape_state,
             notification_seen: (0, 0),
@@ -173,9 +171,6 @@ impl AureaCompositor {
             touchscreen_calibration_store: TouchscreenCalibrationStore::default(),
             touchscreen_calibration_sessions: TouchscreenCalibrationSessions::default(),
             touchscreen_slots: TouchscreenSlotMap::new(),
-            touch_contact_manager: TouchContactManager::new(),
-            interaction_coordinator: InteractionCoordinator::new(),
-            interaction_engine: InteractionEngine::new(),
             #[cfg(feature = "drm")]
             pointer_gesture_owner: pointer_gestures::PointerGestureOwner::default(),
             desktop_selection: desktop_interactions.selection_controller(),
@@ -185,16 +180,7 @@ impl AureaCompositor {
             application_menu_state: aurea_human_interfaces::application_menu_interaction::ApplicationMenuBarState::default(),
             permission_consent_revision,
             desktop_click_tracker: DesktopClickTracker::default(),
-            desktop_panel_consumed_buttons: HashSet::new(),
-            touchpad_speed_drag: None,
-            pointer_shake: aurea_input::MouseShakeManager::default(),
-            cursor_locate_animation: CursorLocateAnimation::default(),
-            cursor_trail: CursorTrail::default(),
-            // The DRM builder starts this only after outputs are ready.
-            cursor_asset_warmup_until: None,
-            pointer_recenter_pending: false,
-            touchscreen_output_page: 0,
-            pointing_settings_tab: crate::render::PointingSettingsTab::default(),
+            pointing: pointing_runtime_state::PointingRuntimeState::default(),
             keyboard_settings: keyboard_settings_state::KeyboardSettingsState::default(),
         };
         // Import persisted workspace layouts before the first event-loop sync.
