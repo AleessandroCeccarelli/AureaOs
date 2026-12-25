@@ -1,0 +1,76 @@
+# AureaOS Windowing Service
+
+## Purpose
+
+`aurea-windowing` owns protocol-independent window and workspace policy.
+It stores stable identities, logical geometry, lifecycle state, workspace
+membership, focus and stacking. It does not own Wayland resources, client
+objects, output handles, rendering objects or input-device handles.
+
+The compositor is an adapter: it translates protocol events and display
+work-area information into AureaOS identifiers and plain logical values.
+The service returns policy decisions and state snapshots; protocol configure
+messages remain at the adapter boundary.
+
+## Source layout
+
+```text
+src/
+  lib.rs                 Public API and module exports
+  model.rs               Window identity, record, state and snapshot
+  geometry.rs            Logical geometry and snap-edge value types
+  identity.rs            ID reservation and initial registration
+  lifecycle.rs           Map, unmap, focus, minimize, maximize and removal
+  workspace.rs           Stable workspace identity and ordering
+  manager.rs             Shared state and service construction
+  manager/
+    state.rs             Queries, snapshots and state projections
+    workspaces.rs        Workspace operations over window records
+    geometry.rs          Geometry policy module coordinator
+    geometry/
+      placement.rs       Geometry updates and initial centering
+      relocation.rs      Mapping geometry between output work areas
+      snap.rs             Half-area snap transition
+```
+
+## Ownership boundaries
+
+- `model.rs` contains data only; it has no protocol or platform dependencies.
+- `geometry.rs` defines logical geometry values and deterministic snap regions.
+- `identity.rs` allocates stable window identities and registers initial records.
+- `lifecycle.rs` owns visibility, focus, minimize/maximize and destruction transitions.
+- `workspace.rs` owns workspace identity, ordering and validation.
+- `manager.rs` owns shared registries and counters and declares focused operation modules.
+- `manager/state.rs`, `manager/workspaces.rs` and
+  `manager/geometry/*` implement their respective service operations.
+- The compositor's protocol identity registry is the only mapping between a
+  native `WindowId` and a Wayland surface. Protocol resources never enter this crate.
+
+## Current migration boundary
+
+The native service has stable identity, registration, map/unmap, focus,
+destruction, workspace membership, logical geometry, snap, maximize/restore,
+and output relocation operations.
+
+The compositor still has transitional configure and presentation paths that
+must be migrated before the old window model can be retired. In particular,
+tiling/tab visibility and some configure decisions still depend on that
+adapter. This document does not claim that the compositor cutover is complete.
+
+## Dependency policy
+
+This crate must remain protocol-independent and platform-neutral. Its
+`Cargo.toml` currently declares no external dependencies. New operations
+must use AureaOS-owned value types and service contracts; do not add backend,
+protocol-server, rendering or input dependencies here.
+
+## Change discipline
+
+Keep each file limited to one domain responsibility. A manager coordinates
+existing modules and owns shared state; it must not become a catch-all
+implementation file. Split a responsibility into a child module when its
+policy has independent inputs, outputs or lifecycle. Do not create wrapper
+layers that merely rename or forward methods.
+
+During the architecture migration, do not run builds, tests or CI until the
+migration phase is declared ready for validation.
