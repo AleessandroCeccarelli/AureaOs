@@ -412,7 +412,7 @@ KMS inventory might suggest:
 2. The initializer calls the narrow `DrmDevice::create_kms_surface(...)`
    entry point. That method still delegates to the embedded
    `SmithayDrmDevice` and creates a Smithay `DrmSurface`.
-   `drm/surfaces.rs` stores it in `ManagedDrmSurface`, alongside recovery
+   `drm/surfaces/model.rs` stores it in `ManagedDrmSurface`, alongside recovery
    metadata.
 3. `DrmSurfaceManager` transfers the surface to the output initialization
    path. If presenter construction fails after consumption, recovery calls
@@ -421,7 +421,7 @@ KMS inventory might suggest:
    `smithay::backend::drm::compositor::DrmCompositor::new`. The resulting
    `SmithayDrmOutput` still owns frame rendering, GBM swapchain allocation,
    framebuffer export, plane selection and KMS frame submission.
-5. `server/udev_events/device.rs` routes page-flip/VBlank completion,
+5. `server/udev_events/device/events.rs` routes page-flip/VBlank completion,
    rollback and output refresh through `SmithayOutputRegistry`. Runtime maps
    still use transitional `DrmNode` keys.
 
