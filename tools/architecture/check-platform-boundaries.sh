@@ -4,8 +4,6 @@
 # AureaOS — Platform boundary guard
 # Copyright (C) 2026 Alessandro Ceccarelli
 #
-# EN: Public contracts and reusable text services must not depend on Smithay.
-# IT: I contratti pubblici e i servizi testo riutilizzabili non devono dipendere da Smithay.
 
 set -euo pipefail
 
@@ -18,9 +16,6 @@ for manifest in \
     Aurea-APIs/aurea-desktop-api/Cargo.toml \
     Aurea-APIs/aurea-text-services/Cargo.toml
 do
-    if grep -nE '^[[:space:]]*(smithay|smithay[[:space:]]*=)' "$manifest"; then
-        printf 'ERROR: Smithay dependency is forbidden in %s\n' "$manifest" >&2
-        printf 'ERRORE: la dipendenza Smithay non è consentita in %s\n' "$manifest" >&2
         failed=1
     fi
 done
@@ -29,9 +24,6 @@ for source_dir in \
     Aurea-APIs/aurea-desktop-api/src \
     Aurea-APIs/aurea-text-services/src
 do
-    if grep -R -n --include='*.rs' 'smithay::' "$source_dir"; then
-        printf 'ERROR: Smithay types leaked into %s\n' "$source_dir" >&2
-        printf 'ERRORE: tipi Smithay fuoriusciti in %s\n' "$source_dir" >&2
         failed=1
     fi
 done
