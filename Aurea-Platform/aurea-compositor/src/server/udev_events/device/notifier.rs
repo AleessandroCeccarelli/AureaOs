@@ -10,7 +10,7 @@ use std::io;
 use aurea_kms::{create_event_source, receive_kernel_events, DrmDeviceResource};
 use smithay::backend::drm::DrmNode;
 
-use super::super::state::WaylandState;
+use super::super::super::state::WaylandState;
 use super::events::{handle_native_kms_error, handle_native_kms_event};
 use super::super::tracking::take_notifier_token;
 
