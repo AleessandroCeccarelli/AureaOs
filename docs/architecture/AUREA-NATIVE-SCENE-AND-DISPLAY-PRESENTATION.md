@@ -1,91 +1,53 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 
-# Native scene composition and display presentation boundary
+# AureaOS Native Scene and Display Presentation
 
-**Status:** implementation contract for the legacy compositor backend removal. This document describes the target ownership and the verified migration blockers; it does not claim that the native renderer or presenter is implemented.
+**Status:** target design principles. This document is not evidence that a renderer, compositor or end-to-end presentation path currently exists.
 
-## Purpose
+## Current repository state
 
-Remove legacy compositor backend as an architectural dependency rather than replacing its compositor and presenter with a private AureaOS clone. AureaOS owns desktop policy, scene meaning, output policy, presentation sequencing and recovery. Linux/Fedora remains the provider of kernel DRM/KMS, GBM, EGL, Mesa, libinput, libseat and udev.
+The previous compositor implementation was removed on 25 December 2026. The current compositor crate is an empty architectural boundary. AureaOS retains separate service crates for Wayland, DRM, KMS, Input, Session and Windowing, but their complete production integration has not yet been inventoried or established.
 
-## Verified coupling in the current source
+## Ownership model
 
-The current source still couples scene meaning to legacy compositor backend renderer types:
+- **Wayland service:** owns display/client/protocol resources and committed surface lifecycle.
+- **Windowing service:** owns protocol-independent window, workspace and layout policy.
+- **Input service:** owns hardware-neutral input identity, capabilities and policy.
+- **Session service:** owns seat/device access, pause/resume and resource cleanup.
+- **DRM service:** owns device identity and inventory contracts.
+- **KMS service:** owns atomic output submission, page-flip correlation, buffer retirement, rollback and recovery.
+- **Renderer:** will own graphics contexts, imported textures, render targets and GPU synchronization.
+- **Compositor:** will coordinate these services without duplicating their state.
+- **Shell:** owns Dock, Launcher, panels, OSD and desktop presentation policy.
 
-- `render/surface_composition/elements.rs` returns `WaylandSurfaceRenderElement<R>` and calls legacy compositor backend's surface-tree renderer and popup manager.
-- `drm/legacy compositor backend_output/scene.rs` converts those elements into `AureaGlesRenderElement`, a legacy compositor backend render-element enum, and composes wallpaper, desktop artwork, panels, cursor, notifications and color overlays against `GlesRenderer`.
-- `drm/legacy compositor backend_output.rs` owns `DrmCompositor`, the GBM allocator/exporter integration and per-output presentation state.
-- `server/rendering.rs` dispatches frames through `legacy compositor backendGlesOutputBackend`.
-- `legacy compositor backendOutputRegistry` owns pending-frame and modeset lifecycle state; the current DRM event path calls it for VBlank completion.
-- `aurea-kms` already contains native atomic request submission, kernel event decoding, `KmsPageFlipRouter` and `KmsOutputLifecycle`, but these are not yet the active owner of compositor frame submission.
+These are intended service boundaries. The next inventory must verify each current API and identify missing links before implementation begins.
 
-These are source-level findings, not claims about successful runtime behavior.
+## Scene contract principles
 
-The obsolete compositor-local `drm/plane_formats.rs` inventory has been removed. Plane format and modifier discovery is owned by `aurea-kms` through its direct DRM UAPI scanner (`scan_plane_formats`, `scan_plane_modifiers` and `scan_plane_capabilities`). The compositor must consume those AureaOS-owned capability records rather than reintroducing a framework-specific plane inventory.
+The future scene description should express AureaOS meaning only: stable surface identity, layer order, geometry, output transform, scale, opacity, clipping and presentation roles. It must not expose renderer-specific element types, EGL contexts, GPU handles, DRM handles, framebuffer IDs or GBM objects through shared APIs.
 
-## Target ownership
+Committed Wayland buffer references and their lifetime must remain explicit. Surface traversal, subsurface ordering, popup relationships, damage and buffer-release behavior must follow the relevant Wayland protocol semantics.
 
-### 1. AureaOS scene description
+## Presentation lifecycle principles
 
-The compositor owns a renderer-neutral, immutable scene description for each output frame. It describes only AureaOS meaning:
+Aurea KMS must be the single owner of output submission and completion state. The implementation must define:
 
-- ordered layers and stable surface identities;
-- logical geometry, output transform and scale;
-- opacity, clipping and stacking order;
-- desktop, window, popup, cursor, panel, notification and overlay roles;
-- references to committed Wayland buffer state, without importing a renderer-specific element type.
+1. Submission sequence reservation and output/CRTC association.
+2. Strong ownership of framebuffers and referenced resources until safe retirement.
+3. Atomic request submission and matching completion registration.
+4. Page-flip correlation without completing unrelated or stale frames.
+5. Buffer retirement only after replacement scanout or confirmed disable/removal.
+6. Safe handling of modeset rollback, unplug, session pause/resume and failed initialization.
+7. Deterministic teardown before device descriptors are closed.
 
-The scene contract must not expose legacy compositor backend types, GLES texture handles, DRM handles, framebuffer IDs or GBM objects. It must not duplicate authoritative window, popup or Wayland surface state.
+## Implementation order
 
-### 2. Wayland buffer access and import
+1. Inventory current Wayland, Windowing, Session, DRM and KMS APIs.
+2. Agree on the scene and buffer-lifetime contracts.
+3. Implement native surface traversal and scene production.
+4. Implement the renderer as a consumer of the neutral scene.
+5. Connect renderer output to Aurea KMS.
+6. Integrate scheduling, callbacks, hotplug and recovery through explicit service contracts.
+7. Reconstruct the compositor coordinator and connect the Shell.
 
-AureaOS's Wayland server integration owns protocol lifecycle and committed buffer references. A renderer adapter imports supported SHM and DMA-BUF buffers into the selected graphics backend. Import failures are explicit per-buffer outcomes; they must not corrupt scene order or silently substitute stale content.
-
-Popup traversal, subsurface ordering, damage and buffer-release semantics must be implemented against the actual Wayland protocol state AureaOS owns. Do not retain legacy compositor backend's popup manager or surface-tree renderer behind renamed wrappers.
-
-### 3. Graphics backend
-
-The GLES/EGL backend owns context-bound resources, shader programs, texture imports, render targets and GPU synchronization. It consumes the renderer-neutral scene and emits a render target/framebuffer suitable for the selected output path.
-
-Desktop artwork caches remain bounded and tied to the context that created their resources. Cache policy must never evict a texture or buffer still referenced by an in-flight frame. EGL and GBM remain platform technologies; AureaOS owns when and why their resources are created, selected, retained and released.
-
-### 4. Display/KMS presentation
-
-The AureaOS display domain owns output identity, mode policy, scanout plane selection, framebuffer registration, atomic commit sequencing, page-flip correlation, buffer retirement, rollback and hotplug recovery.
-
-For each accepted nonblocking commit:
-
-1. Reserve one AureaOS submission sequence for the output/CRTC.
-2. Ensure the framebuffer and all referenced resources remain strongly owned.
-3. Submit the validated atomic request with page-flip notification.
-4. Register the accepted sequence with the per-CRTC completion router and output lifecycle as one coordinated operation. If bookkeeping cannot be completed, enter an explicit recovery path; never pretend the frame is pending or release its resources.
-5. On a matching kernel page-flip event, advance the output lifecycle, retire only the previous scanout buffer, and deliver frame callbacks for that output.
-6. On unknown, duplicate or stale events, preserve ownership and report a recoverable protocol/backend error. Do not complete unrelated callbacks.
-7. On disable, unplug or session pause, release pending/current buffers only after scanout disable or a confirmed device-removal path.
-
-The existing `KmsPageFlipRouter` and `KmsOutputLifecycle` are primitives, not yet proof that this end-to-end sequence is wired into the live compositor.
-
-## Migration order and acceptance gates
-
-1. **Scene contract:** introduce renderer-neutral scene-layer and committed-buffer references. Preserve the current stacking, popup, cursor, transition, opacity and output-coordinate behavior. No KMS changes in this step.
-2. **Native Wayland surface traversal:** remove legacy compositor backend popup/surface-tree helpers and implement traversal using AureaOS-owned Wayland protocol state. Preserve SHM/DMA-BUF release and damage semantics.
-3. **GLES scene consumer:** migrate wallpaper, artwork and shell overlays to a backend interface that consumes the scene contract. Keep context-bound resources in the GLES backend; do not make a new generic renderer framework.
-4. **Native output submission:** connect the produced framebuffer to Aurea KMS atomic commit, submission sequencing, page-flip router and output lifecycle.
-5. **Device/event ownership:** replace legacy compositor backend DRM device/notifier/surface ownership with Aurea Session descriptors, native Calloop event sources and Aurea KMS resource owners.
-6. **Teardown and recovery:** prove disable, rollback, VT pause/resume, hotplug and failed-initialization retention before removing the legacy presenter.
-7. **Dependency and repository audit:** remove legacy compositor backend server and client toolkit dependencies, source imports, feature wiring, tests, generated lockfile entries and active documentation references. Retain only historical records clearly labelled as such.
-
-## Non-negotiable invariants
-
-- No legacy compositor backend type, trait, adapter, wrapper, alias or compatibility layer in active AureaOS code.
-- No X11 or Xwayland path.
-- No duplicate authoritative scene, surface, output or frame state.
-- No frame callback before the matching presentation completion.
-- No buffer retirement before replacement scanout or confirmed disable/removal.
-- No device descriptor close before dependent KMS, GBM and EGL owners are gone and Aurea Session closes its registration.
-- No build, test, CI or hardware verification claim unless that exact check was run and its result recorded.
-- Do not copy legacy compositor backend's generic compositor/presenter abstractions into a proprietary AureaOS framework. Implement only the domain capabilities AureaOS needs.
-
-## Current next implementation boundary
-
-The first code migration is the renderer-neutral scene contract, beginning at `RenderScene::render_elements`. Moving `drm/legacy compositor backend_output/scene.rs` alone is not sufficient: its input and output types are both legacy compositor backend renderer types. Until scene-layer identity, ordering, geometry and buffer references are independent, changing the DRM notifier or presenter would leave the compositor's main render path coupled to legacy compositor backend.
+Do not begin with a generic renderer framework or a monolithic compositor. Do not run builds, tests, CI, ISO creation or hardware campaigns during architecture reconstruction. See the root roadmap.
