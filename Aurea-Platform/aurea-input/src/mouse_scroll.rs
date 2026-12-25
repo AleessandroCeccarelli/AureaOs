@@ -6,7 +6,7 @@
 //! Hardware-neutral mouse wheel policy.
 //!
 //! The manager transforms physical axis samples using the active AureaOS
-//! profile. It knows neither Smithay axis types nor Wayland protocol objects.
+//! profile. It knows neither backend event types nor Wayland protocol objects.
 
 use aurea_desktop_api::input::PointerSettings;
 
