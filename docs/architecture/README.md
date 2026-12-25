@@ -15,6 +15,8 @@ When sources disagree, inspect the current source and follow the newest approved
 
 ## Platform, desktop and repository architecture
 
+| [Repository Inventory — 25 December 2026](AUREAOS-REPOSITORY-INVENTORY-2026-12-25.md) | Source-backed inventory of the current main tree, service modules, manifest boundaries, stale composition references and reconstruction blockers. |
+
 | Document | Scope |
 |---|---|
 | [AureaOS Desktop Platform Architecture](AUREAOS-DESKTOP-PLATFORM-ARCHITECTURE.md) | Fedora/AureaOS boundary, desktop layers and platform ownership. |
