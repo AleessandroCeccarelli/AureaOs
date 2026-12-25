@@ -7,7 +7,7 @@
 //!
 //! The caller supplies an already-open descriptor implementing drm-rs
 //! interfaces. Descriptor acquisition and lifetime remain with Aurea Session.
-//! No Smithay backend types participate in discovery.
+//! Discovery remains independent from compositor protocol and rendering state.
 
 use drm::control::{self, Device as ControlDevice, Mode, ModeFlags};
 use aurea_drm::{
