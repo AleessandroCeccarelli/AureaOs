@@ -232,21 +232,60 @@ impl AureaCompositor {
         if half_width < crate::window_manager::WindowManager::MIN_WINDOW_WIDTH {
             return false;
         }
-        let target_x = if right {
-            area.x.saturating_add(half_width)
-        } else {
-            area.x
-        };
-        let target_width = if right {
-            area.width - half_width
-        } else {
-            half_width
-        };
+        let target_geometry = self
+            .window_protocols
+            .id_for_surface(&surface)
+            .filter(|window_id| self.windowing.native.window(*window_id).is_some())
+            .and_then(|window_id| {
+                let work_area = aurea_windowing::WindowGeometry::new(
+                    area.x,
+                    area.y,
+                    u32::try_from(area.width).ok()?,
+                    u32::try_from(area.height).ok()?,
+                );
+                let edge = if right {
+                    aurea_windowing::SnapEdge::Right
+                } else {
+                    aurea_windowing::SnapEdge::Left
+                };
+                match self.windowing.native.snap_window(window_id, work_area, edge) {
+                    Ok(geometry) => Some(geometry),
+                    Err(error) => {
+                        tracing::warn!(
+                            window_id = window_id.get(),
+                            ?error,
+                            "Native windowing rejected horizontal snap"
+                        );
+                        None
+                    }
+                }
+            })
+            .unwrap_or_else(|| {
+                let target_x = if right {
+                    area.x.saturating_add(half_width)
+                } else {
+                    area.x
+                };
+                let target_width = if right {
+                    area.width - half_width
+                } else {
+                    half_width
+                };
+                aurea_windowing::WindowGeometry::new(
+                    target_x,
+                    area.y,
+                    target_width as u32,
+                    area.height as u32,
+                )
+            });
         if !self.windowing.window_manager.set_toplevel_floating(&surface, true)
             || !self.windowing.window_manager.set_toplevel_geometry(
                 &surface,
-                (target_x, area.y),
-                (target_width, area.height),
+                (target_geometry.x, target_geometry.y),
+                (
+                    target_geometry.size.width as i32,
+                    target_geometry.size.height as i32,
+                ),
             )
         {
             return false;
