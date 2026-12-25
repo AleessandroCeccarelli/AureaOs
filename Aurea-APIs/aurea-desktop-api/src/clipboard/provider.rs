@@ -22,8 +22,8 @@ use std::sync::mpsc::{self, Receiver};
 ///
 /// These session-level Wayland grants are not installed-application identity
 /// and must not be presented as per-application PermissionBroker decisions.
-/// Ordinary application-owned `wl_data_device` transfers remain on Smithay's
-/// native source-to-destination path and do not pass through these grants.
+/// Ordinary application-owned `wl_data_device` transfers remain on the
+/// compositor's native Wayland source-to-destination path and do not pass through these grants.
 /// The separate AureaOS `ApplicationClipboard` IPC surface must authenticate
 /// its caller and apply the PermissionBroker independently before it is
 /// exposed to applications. Never expose this trusted provider directly to
