@@ -7,10 +7,9 @@
 
 use std::{os::fd::OwnedFd, path::Path};
 
-use smithay::{backend::drm::{DrmDevice as SmithayDrmDevice, DrmDeviceFd}, utils::DeviceFd};
 use aurea_kms::DrmDeviceLifecycle;
 
-use super::{DrmDevice, DrmDeviceError};
+use super::{DrmDevice, DrmDeviceError, legacy::LegacyDrmAdapter};
 use crate::drm::DrmSession;
 
 impl DrmDevice {
@@ -51,22 +50,21 @@ impl DrmDevice {
                 return Err(DrmDeviceError::OpenFailed(error.to_string()));
             }
         };
-        let device_fd = DrmDeviceFd::new(DeviceFd::from(fd));
-        let (device, _notifier) = match SmithayDrmDevice::new(device_fd, true) {
-            Ok(opened) => opened,
+        let legacy = match LegacyDrmAdapter::open(fd) {
+            Ok(adapter) => adapter,
             Err(error) => {
                 let _ = session.with_session(|s| s.close_device(registration));
-                return Err(DrmDeviceError::OpenFailed(error.to_string()));
+                return Err(DrmDeviceError::OpenFailed(error));
             }
         };
         let mut lifecycle = DrmDeviceLifecycle::new();
         if let Err(error) = lifecycle.open() {
-            drop(device);
+            drop(legacy);
             let _ = session.with_session(|s| s.close_device(registration));
             return Err(DrmDeviceError::OpenFailed(format!("cannot enter AureaOS DRM lifecycle: {error}")));
         }
         Ok(Self {
-            device,
+            legacy,
             device_path: path.to_path_buf(),
             identity,
             session_device: Some(registration),
@@ -77,9 +75,9 @@ impl DrmDevice {
     /// Closes the device only after all dependent resources have been released.
     pub(crate) fn close(self, session: &DrmSession) -> Result<(), DrmDeviceError> {
         self.lifecycle.begin_close().map_err(|e| DrmDeviceError::CloseFailed(format!("DRM lifecycle refused closure: {e}")))?;
-        let Self { device, session_device, lifecycle: mut lifecycle, .. } = self;
+        let Self { legacy, session_device, lifecycle: mut lifecycle, .. } = self;
         let registration = session_device.ok_or_else(|| DrmDeviceError::CloseFailed("session registration missing".into()))?;
-        drop(device);
+        drop(legacy);
         session.with_session(|s| s.close_device(registration))
             .map_err(|e| DrmDeviceError::CloseFailed(e.to_string()))?;
         lifecycle.closed().map_err(|e| DrmDeviceError::CloseFailed(format!("DRM lifecycle closure failed: {e}")))
