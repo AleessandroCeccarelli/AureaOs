@@ -9,7 +9,7 @@ use super::*;
 
 impl AureaCompositor {
     pub fn output_manager(&mut self) -> &mut OutputManager {
-        &mut self.output_manager
+        &mut self.display.output_manager
     }
 
     /// Updates a surface's Wayland output membership after its geometry changes.
