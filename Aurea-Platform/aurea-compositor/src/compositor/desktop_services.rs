@@ -29,12 +29,12 @@ impl AureaCompositor {
 
     /// Returns the desktop-entry model for the active virtual workspace.
     pub fn desktop_items(&self) -> &DesktopItemsManager {
-        &self.desktop_items[self.window_manager.active_workspace()]
+        &self.desktop_items[self.windowing.window_manager.active_workspace()]
     }
 
     /// Returns mutable access to the active workspace's desktop-entry model.
     pub fn desktop_items_mut(&mut self) -> &mut DesktopItemsManager {
-        let workspace = self.window_manager.active_workspace();
+        let workspace = self.windowing.window_manager.active_workspace();
         &mut self.desktop_items[workspace]
     }
 
