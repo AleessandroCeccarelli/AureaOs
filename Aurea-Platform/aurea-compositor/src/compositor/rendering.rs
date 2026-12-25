@@ -88,21 +88,21 @@ impl AureaCompositor {
     /// The Shell and compositor share one controller; this revision check keeps
     /// the compositor's cached panel artwork synchronized without polling the
     /// settings file or introducing a second shortcut catalogue.
-    pub fn poll_keyboard_shortcut_settings_updates(&mut self) -> bool {
+    pub fn poll_keyboard_shortcuts.settings_updates(&mut self) -> bool {
         let mut changed = false;
-        if self.keyboard_shortcut_capture.is_some()
+        if self.keyboard_shortcuts.capture.is_some()
             && (self.desktop_interactions.active_panel()
                 != Some(aurea_desktop_api::desktop_interaction::DesktopPanelKind::SystemSettings)
                 || self.desktop_interactions.settings_section()
                     != aurea_desktop_api::desktop_interaction::SettingsSection::Keyboard
                 || self.keyboard_settings_tab != crate::render::KeyboardSettingsTab::Shortcuts)
         {
-            self.keyboard_shortcut_capture = None;
+            self.keyboard_shortcuts.capture = None;
             changed = true;
         }
-        let revision = self.keyboard_shortcut_settings.snapshot().revision;
-        if revision != self.keyboard_shortcut_settings_revision {
-            self.keyboard_shortcut_settings_revision = revision;
+        let revision = self.keyboard_shortcuts.settings.snapshot().revision;
+        if revision != self.keyboard_shortcuts.revision {
+            self.keyboard_shortcuts.revision = revision;
             changed = true;
         }
         if changed {
@@ -366,9 +366,9 @@ impl AureaCompositor {
             .with_pointing_settings_tab(self.pointing_settings_tab)
             .with_keyboard_settings_tab(self.keyboard_settings_tab)
             .with_keyboard_layout_settings(keyboard_layout_settings)
-            .with_keyboard_shortcut_settings(self.keyboard_shortcut_settings.snapshot())
-            .with_keyboard_shortcut_capture_id(
-                self.keyboard_shortcut_capture
+            .with_keyboard_shortcuts.settings(self.keyboard_shortcuts.settings.snapshot())
+            .with_keyboard_shortcuts.capture_id(
+                self.keyboard_shortcuts.capture
                     .as_ref()
                     .map(|id| id.as_str().to_owned()),
             )
