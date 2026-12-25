@@ -59,13 +59,6 @@ fn remove_disconnected_clients(state: &mut WaylandState) {
         !disconnected_clients.contains(&client_id)
     });
 
-    let windows_changed = state.compositor.prune_dead_window_protocols();
-    if windows_changed {
-        crate::compositor::tiling::retile_active_workspace(&mut state.compositor);
-        let next_focus = state.compositor.window_manager().active_workspace_surface();
-        state.compositor.focus_surface(next_focus);
-        state.compositor.refresh_pointer_focus_at_current_location();
-    }
     state.compositor.reconcile_surface_outputs();
     state.compositor.request_all_output_frames();
 }
@@ -86,6 +79,17 @@ pub(super) fn register_display_events(
 
                 let display_handle = state.display.handle();
                 enforce_wayland_object_limits(&display_handle);
+
+                // Toplevel roles may be destroyed without disconnecting their client.
+                // Reconcile native identities after every dispatch cycle.
+                let windows_changed = state.compositor.prune_dead_window_protocols();
+                if windows_changed {
+                    crate::compositor::tiling::retile_active_workspace(&mut state.compositor);
+                    let next_focus = state.compositor.window_manager().active_workspace_surface();
+                    state.compositor.focus_surface(next_focus);
+                    state.compositor.refresh_pointer_focus_at_current_location();
+                }
+
                 remove_disconnected_clients(state);
 
                 if let Err(error) = state.display.flush_clients() {
