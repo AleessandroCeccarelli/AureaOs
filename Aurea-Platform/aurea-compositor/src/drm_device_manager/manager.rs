@@ -7,6 +7,7 @@
 
 use std::{
     collections::HashMap,
+    os::fd::AsFd,
     path::{Path, PathBuf},
 };
 
@@ -161,11 +162,11 @@ impl DrmDeviceManager {
             .ok_or(DrmDeviceManagerError::UnknownDevice(identity))?;
         device.begin_close()?;
 
-        let mut device = self.open_devices.remove(&identity)
+        let device = self.open_devices.remove(&identity)
             .expect("device was checked before removal");
-        let session_device = device.into_session_device();
+        let (session_device, mut lifecycle) = device.into_parts();
         self.session.close_device(session_device)?;
-        device.finish_close()?;
+        lifecycle.closed()?;
         Ok(())
     }
 
