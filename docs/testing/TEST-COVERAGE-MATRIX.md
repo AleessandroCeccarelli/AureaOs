@@ -73,7 +73,7 @@ coverage expansion.
 
 ## Remaining high-value coverage
 
-- Compositor integration across Smithay, DRM/KMS, GBM/EGL and output hotplug.
+- Compositor integration across native Wayland, DRM/KMS, GBM/EGL and output hotplug.
 - Wayland protocol behavior for configure/ack, focus, popup, drag, resize and teardown.
 - D-Bus authorization and power-service transport failure/reconnection.
 - Crash-safe persistence, concurrent writers and recovery for each user settings store.
