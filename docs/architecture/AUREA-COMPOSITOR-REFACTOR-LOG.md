@@ -231,3 +231,29 @@ surface lifecycle, Wayland protocol resources and the remaining coordinator
 responsibilities still require their own ownership boundaries.
 
 No tests, builds or CI were run.
+
+
+## 25 December 2026 — native pointing and interaction policy ownership
+
+Created `compositor/pointing_runtime_state.rs` as the owner of native
+pointing policy and physical-interaction state: pointer settings and logical
+position, touch-contact qualification, interaction ownership/co-ordination,
+interaction gesture state, consumed desktop-panel buttons, touchpad speed
+drag, pointer-shake detection, cursor-location animation and trail state,
+cursor warmup/recenter flags, and pointing Settings page selection.
+
+The compositor constructor now initializes this domain through its
+`Default` implementation. The corresponding pointer, cursor, touchscreen,
+input-coordination, rendering, Shell-presentation and pointer-button paths
+were updated to access the new owner.
+
+The aggregate intentionally excludes Smithay seat/pointer handles, cursor
+protocol resources, Wayland surfaces and tablet protocol publication. It is
+an AureaOS policy-state boundary, not a wrapper around protocol objects.
+Tablet calibration/device maps and touchscreen output assignments remain
+separate because they are hardware mapping services rather than pointer
+interaction state.
+
+This is another bounded state-ownership migration; it does not complete the
+compositor decomposition or remove Smithay from the repository. No tests,
+builds or CI were run.
