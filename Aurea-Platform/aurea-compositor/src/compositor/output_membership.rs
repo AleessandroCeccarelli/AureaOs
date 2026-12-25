@@ -87,7 +87,7 @@ impl AureaCompositor {
         // Button sequences are owned independently from the physical pressed
         // state. Cancel them even when a mapped/consumed button did not produce
         // a client-facing release during device teardown.
-        let cancelled_interactions = self.interaction_coordinator.cancel_device(device);
+        let cancelled_interactions = self.pointing.interaction_coordinator.cancel_device(device);
         if cancelled_interactions > 0 {
             tracing::debug!(
                 device_id = device.0,
@@ -95,10 +95,10 @@ impl AureaCompositor {
                 "Cancelled input interaction sequences for disconnected pointing device"
             );
         }
-        self.desktop_panel_consumed_buttons
+        self.pointing.desktop_panel_consumed_buttons
             .retain(|(owner, _)| *owner != device);
-        self.interaction_engine.remove_device(device);
-        self.pointer_shake.remove(device);
+        self.pointing.interaction_engine.remove_device(device);
+        self.pointing.pointer_shake.remove(device);
         self.touchscreen_outputs.remove_device(device);
         self.absolute_pointer_outputs.remove_device(device);
         self.tablet_outputs.remove_device(device);
