@@ -55,9 +55,9 @@ A manifest declaration does not grant access. Runtime authorization must bind th
 
 Sensitive permissions must be granted through AureaOS-owned UI and remain inspectable and revocable in system settings.
 
-Clipboard is the system-wide Wayland selection managed by Smithay in the AureaOS Compositor. Every application is a source or destination; no application owns a private system-wide Clipboard provider.
+Clipboard is the system-wide Wayland selection managed by the AureaOS compositor's native `wl_data_device` implementation. Every application is a source or destination; no application owns a private system-wide Clipboard provider.
 
-For ordinary Copy/Paste, native Wayland and Flatpak Wayland applications use the standard `wl_data_device` protocol directly. The source publishes MIME types it can actually provide; the destination requests a compatible representation. The Compositor/Smithay owns the current selection and routes the transfer. Applications do not link an AureaOS Clipboard library, connect to a private Clipboard socket, request a Clipboard portal, or use an AureaOS-specific permission broker for basic Copy/Paste.
+For ordinary Copy/Paste, native Wayland and Flatpak Wayland applications use the standard `wl_data_device` protocol directly. The source publishes MIME types it can actually provide; the destination requests a compatible representation. The AureaOS compositor owns the current selection and routes the transfer. Applications do not link an AureaOS Clipboard library, connect to a private Clipboard socket, request a Clipboard portal, or use an AureaOS-specific permission broker for basic Copy/Paste.
 
 The Terminal follows this same rule: its host delegates the standard data-device objects to the reusable `aurea-wayland-clipboard` adapter. It has no private Clipboard transport or IPC bootstrap. First-party applications must use the shared adapter from their Wayland host (or an equivalent standard Wayland implementation); shared Human Interfaces controls may provide consistent Edit commands and shortcuts but must not introduce another transport or selection owner.
 
