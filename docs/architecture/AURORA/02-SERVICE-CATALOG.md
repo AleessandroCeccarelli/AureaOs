@@ -7,6 +7,7 @@ implementation status against source, tests and hardware evidence.
 
 | Service | Owns | Public API home | Implementation direction |
 |---|---|---|---|
+| Device Lighting | Peripheral backlight, RGB zones, effects and verified hardware lighting capabilities | `aurea-device-lighting` | Hardware-neutral contracts created; platform providers and runtime integration pending |
 | Input | Device identity, capabilities, lifecycle, keyboard, pointer, touch, tablet, settings and input policy | `aurea_desktop_api::input` | `aurea-input` core, separate Linux provider and compositor event adapter |
 | Display | Output identity, topology, geometry, transforms, modes and display policy | `aurea_desktop_api::display` | Domain types and platform integration are being separated |
 | Clipboard | System selection ownership, MIME transfer and client access semantics | `aurea_desktop_api::clipboard` | Shared clipboard service and standard protocol integration |
