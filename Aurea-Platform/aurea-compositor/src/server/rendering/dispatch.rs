@@ -9,7 +9,10 @@ use std::io;
 
 use crate::server::state::WaylandState;
 
-use super::{failures::render_failure, smithay_gles_backend::SmithayGlesOutputBackend};
+use super::{
+    failures::{fail_pending_display_transaction, render_failure},
+    smithay_gles_backend::SmithayGlesOutputBackend,
+};
 
 /// Dispatches pending scene snapshots to their output presenters.
 pub(super) fn dispatch_pending_frames(state: &mut WaylandState) -> io::Result<()> {
