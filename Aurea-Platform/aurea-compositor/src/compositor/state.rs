@@ -162,13 +162,6 @@ pub struct AureaCompositor {
     pub(super) touchscreen_output_page: usize,
     /// Active subpage in System Settings > Mouse and Touchpad.
     pub(super) pointing_settings_tab: crate::render::PointingSettingsTab,
-    /// Active subpage in System Settings > Keyboard.
-    pub(super) keyboard_settings_tab: crate::render::KeyboardSettingsTab,
-    /// Immutable keyboard layout catalogue and application state shown in Settings.
-    pub(super) keyboard_layout_settings: aurea_desktop_api::input::keyboard::KeyboardLayoutSettingsSnapshot,
-    pub(super) keyboard_layout_manager:
-        Option<Arc<dyn aurea_desktop_api::input::keyboard::KeyboardLayoutManager>>,
-    /// Active guided keyboard-identification prompt, if one is awaiting user input.
-    pub(super) keyboard_identification:
-        Option<aurea_desktop_api::input::keyboard::KeyboardIdentificationPresentation>,
+    /// Keyboard Settings domain state; independent from Wayland protocol resources.
+    pub(super) keyboard_settings: keyboard_settings_state::KeyboardSettingsState,
 }
