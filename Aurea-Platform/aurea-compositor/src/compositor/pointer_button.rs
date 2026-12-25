@@ -32,8 +32,8 @@ pub enum AureaPointerButtonState {
 impl From<AureaPointerButtonState> for WaylandButtonState {
     fn from(state: AureaPointerButtonState) -> Self {
         match state {
-            AureaPointerAureaPointerButtonState::Pressed => Self::Pressed,
-            AureaPointerAureaPointerButtonState::Released => Self::Released,
+            AureaPointerButtonState::Pressed => Self::Pressed,
+            AureaPointerButtonState::Released => Self::Released,
         }
     }
 }
