@@ -5,7 +5,7 @@
 
 //! Linux-specific libinput integration owned by AureaOS.
 //!
-//! This crate deliberately does not depend on Smithay. It owns the direct
+//! This crate deliberately does not depend on legacy compositor backend. It owns the direct
 //! libinput context boundary, session-mediated device access and Calloop event
 //! source. Provider events are normalized into AureaOS contracts here.
 
