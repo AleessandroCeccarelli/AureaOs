@@ -91,6 +91,27 @@ for multiple keyboards, modifier changes, lock keys, client focus changes,
 shortcut consumption, key repeat and hot-unplug. No build, test, CI or
 hardware validation is claimed by this audit entry.
 
+## AureaOS-owned keyboard and pointer transition contracts — 25 December 2026
+
+The native input dispatcher no longer imports Smithay key-state or pointer
+button-state types. The compositor exposes two AureaOS-owned transition
+vocabularies:
+
+- `AureaKeyState` represents physical keyboard press/release transitions.
+- `AureaPointerButtonState` represents physical pointer-button
+  press/release transitions.
+
+The keyboard and pointer policy handlers consume these AureaOS types. The
+conversion to the legacy protocol adapter's state enum happens only at the
+final Wayland delivery boundary. The native dispatcher therefore does not
+depend on Smithay input enums.
+
+This does **not** mean the seat has been migrated: pointer focus, grabs,
+serial allocation, keyboard resource publication, client delivery and repeat
+scheduling still use Smithay protocol adapters. Those responsibilities must
+move into separate AureaOS services before the remaining adapter can be
+removed. No tests, builds, CI or hardware validation are claimed here.
+
 ## Verification
 
 
