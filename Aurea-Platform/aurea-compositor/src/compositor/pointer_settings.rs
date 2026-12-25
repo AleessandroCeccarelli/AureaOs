@@ -24,7 +24,7 @@ impl AureaCompositor {
 
     /// Returns the default pointer preferences for devices without an override.
     pub fn pointer_settings(&self) -> PointerSettings {
-        self.pointer_settings
+        self.pointing.pointer_settings
     }
 
     /// Returns preferences for one physical pointer.
@@ -33,12 +33,12 @@ impl AureaCompositor {
         device: aurea_desktop_api::input::InputDeviceId,
     ) -> PointerSettings {
         self.pointer_manager
-            .pointer_settings(device, self.pointer_settings)
+            .pointer_settings(device, self.pointing.pointer_settings)
     }
 
     /// Updates the default pointer preferences.
     pub fn set_pointer_settings(&mut self, settings: PointerSettings) {
-        self.pointer_settings = settings;
+        self.pointing.pointer_settings = settings;
     }
 
     /// Sets a per-device pointer profile for a connected mouse. Touchpads use TouchpadSettings.
