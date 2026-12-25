@@ -15,17 +15,15 @@ pub(super) struct ManagedDrmDevice {
 }
 
 impl ManagedDrmDevice {
-    pub(super) fn open(
+    pub(super) fn new(
         device: SessionDevice,
         identity: DrmDeviceIdentity,
-    ) -> Result<Self, aurea_kms::DrmDeviceLifecycleError> {
-        let mut lifecycle = DrmDeviceLifecycle::new();
-        // A newly acquired session descriptor starts a new device generation.
-        lifecycle.open()?;
-        Ok(Self {
+        lifecycle: DrmDeviceLifecycle,
+    ) -> Self {
+        Self {
             device: LinuxDrmDevice::from_session_descriptor(device, identity),
             lifecycle,
-        })
+        }
     }
 
     pub(super) fn acquire(&mut self, resource: DrmDeviceResource) -> Result<(), aurea_kms::DrmDeviceLifecycleError> {
