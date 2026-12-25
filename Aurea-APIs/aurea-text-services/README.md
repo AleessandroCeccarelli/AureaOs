@@ -2,7 +2,7 @@
 
 Shared, renderer-independent text capabilities for AureaOS.
 
-The crate is the in-process service core. Public contracts live in `aurea-desktop-api`; the compositor provides focus-safe Wayland delivery; the Shell and native applications consume shared capabilities; Human Interfaces owns presentation. The crate must not depend on Smithay, a UI toolkit, the Shell, the compositor or AI provider SDKs.
+The crate is the in-process service core. Public contracts live in `aurea-desktop-api`; the compositor provides focus-safe Wayland delivery; the Shell and native applications consume shared capabilities; Human Interfaces owns presentation. The crate must not depend on legacy compositor backend, a UI toolkit, the Shell, the compositor or AI provider SDKs.
 
 ## Architecture
 
