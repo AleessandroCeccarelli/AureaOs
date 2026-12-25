@@ -11,7 +11,7 @@
 use super::*;
 
 /// Core state owned by the AureaOS compositor.
-pub(super) struct AureaCompositor {
+pub struct AureaCompositor {
     pub(super) dock_presentation: DockPresentationController,
     pub(super) dock_windows: DockWindowsController,
     pub(super) dock_previews: aurea_desktop_api::desktop::DockPreviewController,
