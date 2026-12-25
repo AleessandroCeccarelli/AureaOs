@@ -520,3 +520,12 @@ This is an incremental synchronization step, not a completed ownership transfer:
 Extended the native geometry synchronization adapter to the compositor entry points used by side snapping, vertical maximize/restore, interactive resize, Snap Assist, pointer Snap Layouts, keyboard Snap Layouts, drag-to-snap, split placement, and live move updates. Each path updates the native AureaOS window record after its transitional protocol configure succeeds. The native window service remains free of Wayland and Smithay types.
 
 This does not yet make geometry native-first: the legacy WindowManager still calculates requested placement and sends XDG configure events. Some specialized paths, including every group-level arrangement and any remaining direct geometry mutation, still need auditing and migration. The next architectural step is to move placement/restore geometry decisions into a protocol-independent AureaOS policy API and leave only configure translation at the Wayland boundary. No tests, builds, CI, or ISO builds were run.
+
+
+## 25 December 2026 — native snap policy ownership
+
+`aurea-windowing` now exposes `SnapEdge` and computes the logical half-area geometry through `WindowGeometry::snap_region`. Its `snap_window` operation validates the supplied work area and mapped window, updates native geometry, clears a stale maximize restore record, and marks the window floating.
+
+The compositor's horizontal and vertical half-snap entry points now ask the native service for the target geometry when a native window identity is registered. The existing WindowManager remains a transitional XDG configure adapter; it receives the geometry returned by the native service. A fallback remains for protocol surfaces that have not completed native registration. This is a scoped ownership transfer, not completion of WindowManager removal.
+
+No build, tests, CI, ISO or hardware diagnostics were run during this migration.
