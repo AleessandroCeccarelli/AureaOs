@@ -41,12 +41,8 @@ impl ManagedDrmDevice {
         self.lifecycle.begin_close()
     }
 
-    pub(super) fn finish_close(&mut self) -> Result<(), aurea_kms::DrmDeviceLifecycleError> {
-        self.lifecycle.closed()
-    }
-
-    pub(super) fn into_session_device(self) -> SessionDevice {
-        self.device.into_descriptor()
+    pub(super) fn into_parts(self) -> (SessionDevice, DrmDeviceLifecycle) {
+        (self.device.into_descriptor(), self.lifecycle)
     }
 
     pub(super) fn linux_device(&self) -> &LinuxDrmDevice<SessionDevice> {
