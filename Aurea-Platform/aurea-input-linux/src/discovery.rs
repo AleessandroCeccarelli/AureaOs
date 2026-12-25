@@ -80,6 +80,7 @@ pub fn describe(
     device: &Device,
     tablet_model: impl FnOnce(&Path) -> Option<TabletModelMetadata>,
 ) -> Option<InputDeviceDescriptor> {
+    let keyboard = device.has_capability(DeviceCapability::Keyboard);
     let pointer = device.has_capability(DeviceCapability::Pointer);
     let touch = device.has_capability(DeviceCapability::Touch);
     let tablet_tool = device.has_capability(DeviceCapability::TabletTool);
@@ -99,7 +100,11 @@ pub fn describe(
             || dwt
             || !scroll_methods.is_empty()
             || !click_methods.is_empty());
-    let kind = if tablet_tool {
+    let kind = if keyboard && (pointer || touch || tablet_tool || tablet_pad) {
+        InputDeviceKind::Composite
+    } else if keyboard {
+        InputDeviceKind::Keyboard
+    } else if tablet_tool {
         InputDeviceKind::Tablet
     } else if tablet_pad {
         InputDeviceKind::TabletPad
@@ -114,6 +119,9 @@ pub fn describe(
     };
 
     let mut capabilities = Vec::new();
+    if keyboard {
+        capabilities.push(StandardInputCapability::Keyboard);
+    }
     if pointer {
         capabilities.push(StandardInputCapability::PointerMotion);
         capabilities.push(StandardInputCapability::PointerButtons);
