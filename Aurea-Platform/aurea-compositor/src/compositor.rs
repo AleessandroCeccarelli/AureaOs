@@ -140,6 +140,7 @@ mod window_move_grab;
 pub(crate) mod window_placement;
 mod windows;
 mod workspace;
+mod windowing_runtime_state;
 mod workspace_transitions;
 
 use desktop_click_tracker::DesktopClickTracker;
