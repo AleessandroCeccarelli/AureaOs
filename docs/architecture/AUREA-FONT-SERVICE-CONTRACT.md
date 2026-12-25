@@ -23,7 +23,7 @@ Create a dedicated `aurea-font-services` crate rather than extending `aurea-text
 - `aurea-terminal-wayland` owns terminal grid geometry, row/cell mapping, text itemization and its renderer adapter.
 - A future shared shaping adapter may be introduced only after the backend prototype is accepted. Font inventory must not become coupled to a particular shaper or rasterizer.
 
-The font service must not depend on Wayland, Smithay, SCTK, GPU APIs, a shell toolkit or renderer-specific pixel types.
+The font service must not depend on Wayland, Smithay, any client toolkit, GPU APIs, a shell toolkit or renderer-specific pixel types.
 
 ## Contract surface
 

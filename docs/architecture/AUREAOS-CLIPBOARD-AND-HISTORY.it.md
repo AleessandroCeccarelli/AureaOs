@@ -47,7 +47,7 @@ Il Compositor non modifica i documenti delle applicazioni e non simula input da 
 L'implementazione riutilizzabile lato client si trova in `Aurea-APIs/aurea-wayland-clipboard`. Non è un secondo provider Clipboard né un servizio di sessione:
 
 - `aurea-desktop-api` definisce il contratto asincrono e indipendente dalla tecnologia `TextClipboardBackend`.
-- Human Interfaces fornisce `TextEditor` e `TextClipboardActions`, che consumano il contratto senza dipendere da SCTK o dai proxy Wayland.
+- Human Interfaces fornisce `TextEditor` e `TextClipboardActions`, che consumano il contratto senza dipendere da un client toolkit o dai proxy Wayland.
 - Ogni host applicativo Wayland che usa questo adapter deve possedere una sola istanza `WaylandClipboardClient` nel proprio event loop e può passare il relativo handle `WaylandClipboardBackend` ai controlli testuali condivisi.
 - L'host deve collegare il data-device al seat, inoltrare le callback di selezione e sorgente, drenare le richieste e fornire un seriale ottenuto da un evento di input reale.
 - La pubblicazione è confermata dopo l'installazione della sorgente e il flush della richiesta Wayland; il protocollo non fornisce una conferma separata che un destinatario abbia letto i dati.
@@ -58,7 +58,7 @@ L'implementazione riutilizzabile lato client si trova in `Aurea-APIs/aurea-wayla
 | Componente | Stato |
 |---|---|
 | `aurea-wayland-clipboard` | Adapter Rust condiviso implementato; limiti di coda, payload e sorgenti conservate documentati. |
-| Host Wayland del Terminale | Primo host integrato: inoltra le callback SCTK e le richieste della vista all'adapter condiviso. |
+| Host Wayland del Terminale | Primo host integrato: delega gli oggetti del protocollo data-device e inoltra le richieste della vista all'adapter condiviso. |
 | Human Interfaces `TextEditor` | Contratto e dispatch asincrono implementati; non risulta ancora collegato a un'applicazione grafica reale. |
 | Altri host Wayland first-party | Nessun secondo host indipendente individuato nel repository durante questa ricognizione; non va creato un host fittizio né dichiarata un'integrazione inesistente. |
 

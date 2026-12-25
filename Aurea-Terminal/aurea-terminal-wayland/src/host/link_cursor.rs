@@ -6,44 +6,38 @@
 //! Hand cursor over a link, through the standard `wp_cursor_shape_v1`
 //! protocol. A compositor that does not offer it leaves the cursor alone.
 
-use smithay_client_toolkit::globals::GlobalData;
-use smithay_client_toolkit::reexports::client::globals::GlobalList;
-use smithay_client_toolkit::reexports::client::protocol::wl_pointer::WlPointer;
-use smithay_client_toolkit::reexports::client::{Dispatch, QueueHandle};
-use smithay_client_toolkit::reexports::protocols::wp::cursor_shape::v1::client::{
+use wayland_client::{
+    Connection, Dispatch, Proxy, QueueHandle, globals::GlobalList, protocol::wl_pointer::WlPointer,
+};
+use wayland_protocols::wp::cursor_shape::v1::client::{
     wp_cursor_shape_device_v1::{Shape, WpCursorShapeDeviceV1},
     wp_cursor_shape_manager_v1::WpCursorShapeManagerV1,
 };
-use smithay_client_toolkit::seat::pointer::cursor_shape::CursorShapeManager;
+
+use super::state::TerminalWindow;
 
 /// Tracks the shape the Terminal asked for, so each change is sent once.
 #[derive(Default)]
 pub struct LinkCursor {
-    manager: Option<CursorShapeManager>,
+    manager: Option<WpCursorShapeManagerV1>,
     device: Option<WpCursorShapeDeviceV1>,
     enter_serial: Option<u32>,
     showing_hand: bool,
 }
 
 impl LinkCursor {
-    pub fn bind<State>(globals: &GlobalList, qh: &QueueHandle<State>) -> Self
-    where
-        State: Dispatch<WpCursorShapeManagerV1, GlobalData> + 'static,
-    {
+    pub fn bind(globals: &GlobalList, qh: &QueueHandle<TerminalWindow>) -> Self {
         Self {
-            manager: CursorShapeManager::bind(globals, qh).ok(),
+            manager: globals.bind(qh, 1..=1, ()).ok(),
             ..Self::default()
         }
     }
 
-    pub fn attach<State>(&mut self, pointer: &WlPointer, qh: &QueueHandle<State>)
-    where
-        State: Dispatch<WpCursorShapeDeviceV1, GlobalData> + 'static,
-    {
+    pub fn attach(&mut self, pointer: &WlPointer, qh: &QueueHandle<TerminalWindow>) {
         self.device = self
             .manager
             .as_ref()
-            .map(|manager| manager.get_shape_device(pointer, qh));
+            .map(|manager| manager.get_pointer(pointer, qh, ()));
     }
 
     pub fn detach(&mut self) {
@@ -83,5 +77,29 @@ impl LinkCursor {
             },
         );
         self.showing_hand = over_link;
+    }
+}
+
+impl Dispatch<WpCursorShapeManagerV1, ()> for TerminalWindow {
+    fn event(
+        _: &mut Self,
+        _: &WpCursorShapeManagerV1,
+        _: <WpCursorShapeManagerV1 as Proxy>::Event,
+        _: &(),
+        _: &Connection,
+        _: &QueueHandle<Self>,
+    ) {
+    }
+}
+
+impl Dispatch<WpCursorShapeDeviceV1, ()> for TerminalWindow {
+    fn event(
+        _: &mut Self,
+        _: &WpCursorShapeDeviceV1,
+        _: <WpCursorShapeDeviceV1 as Proxy>::Event,
+        _: &(),
+        _: &Connection,
+        _: &QueueHandle<Self>,
+    ) {
     }
 }

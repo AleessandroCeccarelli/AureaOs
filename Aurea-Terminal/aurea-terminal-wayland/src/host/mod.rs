@@ -7,25 +7,30 @@
 //! Clipboard uses only the standard Wayland data-device protocol.
 
 mod clipboard;
+mod connection;
+mod globals;
+mod key_repeat;
 mod keyboard;
+mod keymap;
 mod link_cursor;
 mod output;
 mod pointer;
 mod preferences_store;
+mod scale;
+mod scroll;
 mod seat;
+mod shm;
 mod state;
+mod surface;
 mod window;
 
 use std::time::Duration;
 
-use smithay_client_toolkit::reexports::{
-    calloop::{
-        EventLoop,
-        timer::{TimeoutAction, Timer},
-    },
-    calloop_wayland_source::WaylandSource,
-    client::{Connection, globals::registry_queue_init},
+use calloop::{
+    EventLoop,
+    timer::{TimeoutAction, Timer},
 };
+use wayland_client::{Connection, globals::registry_queue_init};
 
 use crate::view::TerminalView;
 use crate::{DEFAULT_WINDOW_HEIGHT, DEFAULT_WINDOW_WIDTH};
@@ -38,11 +43,10 @@ const POLL_INTERVAL: Duration = Duration::from_millis(8);
 /// Start Terminal as a regular Wayland client.
 pub fn run() -> Result<(), Box<dyn std::error::Error>> {
     let connection = Connection::connect_to_env()?;
-    let (globals, event_queue) = registry_queue_init(&connection)?;
+    let (globals, event_queue) = registry_queue_init::<TerminalWindow>(&connection)?;
     let qh = event_queue.handle();
 
     let mut event_loop: EventLoop<TerminalWindow> = EventLoop::try_new()?;
-    WaylandSource::new(connection.clone(), event_queue).insert(event_loop.handle())?;
 
     // Preferences saved by the user come back on the next start; a missing or
     // damaged file means the canonical defaults.
@@ -61,6 +65,9 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
         aurea_notification_client::FreedesktopNotificationProvider::session("Aurea Terminal"),
     ));
     let mut app = TerminalWindow::new(&globals, &qh, event_loop.handle(), view)?;
+    let mut pump = connection::ConnectionPump::new(connection.clone(), event_queue);
+    pump.watch(&event_loop.handle())?;
+    pump.dispatch_pending(&mut app)?;
 
     let tick_connection = connection.clone();
     event_loop
@@ -79,6 +86,7 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
 
     while !app.exit {
         event_loop.dispatch(Duration::from_millis(50), &mut app)?;
+        pump.pump(&mut app)?;
     }
     Ok(())
 }

@@ -5,46 +5,40 @@
 
 //! The single mutable state shared by every protocol handler.
 
-use smithay_client_toolkit::reexports::{
-    calloop::LoopHandle,
-    client::{
-        Connection, QueueHandle,
-        globals::GlobalList,
-        protocol::{wl_keyboard, wl_pointer},
-    },
+use std::collections::HashMap;
+
+use calloop::LoopHandle;
+use wayland_client::{
+    Connection, QueueHandle,
+    globals::GlobalList,
+    protocol::{wl_compositor::WlCompositor, wl_output::WlOutput, wl_shm::WlShm},
 };
-use smithay_client_toolkit::{
-    compositor::CompositorState,
-    output::OutputState,
-    registry::RegistryState,
-    seat::SeatState,
-    shell::{
-        WaylandSurface,
-        xdg::{
-            XdgShell,
-            window::{Window, WindowDecorations},
-        },
-    },
-    shm::{Shm, slot::SlotPool},
+use wayland_protocols::xdg::{
+    decoration::zv1::client::zxdg_decoration_manager_v1::ZxdgDecorationManagerV1,
+    shell::client::xdg_wm_base::XdgWmBase,
 };
 
 use crate::view::{HostRequest, TerminalView};
-use crate::{
-    APPLICATION_ID, DEFAULT_WINDOW_HEIGHT, DEFAULT_WINDOW_TITLE, DEFAULT_WINDOW_WIDTH,
-    MIN_WINDOW_HEIGHT, MIN_WINDOW_WIDTH,
+use crate::{DEFAULT_WINDOW_HEIGHT, DEFAULT_WINDOW_WIDTH};
+
+use super::{
+    keyboard::KeyboardInput, pointer::PointerInput, scale::ScaleTracker, seat::SeatBinding,
+    shm::ShmBuffers, window::XdgWindow,
 };
 
+/// `wl_compositor` v6 states the preferred buffer scale itself.
+const COMPOSITOR_VERSIONS: std::ops::RangeInclusive<u32> = 4..=6;
+
 pub struct TerminalWindow {
-    pub registry_state: RegistryState,
-    pub seat_state: SeatState,
-    pub output_state: OutputState,
-    pub shm: Shm,
-    pub pool: SlotPool,
-    pub window: Window,
+    pub window: XdgWindow,
     pub qh: QueueHandle<TerminalWindow>,
     pub loop_handle: LoopHandle<'static, TerminalWindow>,
-    pub keyboard: Option<wl_keyboard::WlKeyboard>,
-    pub pointer: Option<wl_pointer::WlPointer>,
+    pub(super) shm: ShmBuffers,
+    pub(super) scale: ScaleTracker,
+    pub(super) seat: Option<SeatBinding>,
+    pub(super) outputs: HashMap<u32, WlOutput>,
+    pub(super) keyboard: Option<KeyboardInput>,
+    pub(super) pointer: Option<PointerInput>,
     pub view: TerminalView,
     pub width: u32,
     pub height: u32,
@@ -65,7 +59,7 @@ impl TerminalWindow {
         loop_handle: LoopHandle<'static, Self>,
         view: TerminalView,
     ) -> Result<Self, Box<dyn std::error::Error>> {
-        let compositor = CompositorState::bind(globals, qh)?;
+        let compositor: WlCompositor = globals.bind(qh, COMPOSITOR_VERSIONS, ())?;
         let (clipboard, clipboard_bind_error) =
             match super::clipboard::WaylandClipboard::bind(globals, qh) {
                 Ok(clipboard) => (Some(clipboard), None),
@@ -79,29 +73,19 @@ impl TerminalWindow {
                     )),
                 ),
             };
-        let xdg_shell = XdgShell::bind(globals, qh)?;
-        let shm = Shm::bind(globals, qh)?;
+        let wm_base: XdgWmBase = globals.bind(qh, 1..=6, ())?;
+        let shm: WlShm = globals.bind(qh, 1..=1, ())?;
+        let decorations: Option<ZxdgDecorationManagerV1> = globals.bind(qh, 1..=1, ()).ok();
+        let window = XdgWindow::create(&compositor, &wm_base, decorations.as_ref(), qh);
 
-        let surface = compositor.create_surface(qh);
-        let window = xdg_shell.create_window(surface, WindowDecorations::RequestServer, qh);
-        window.set_title(DEFAULT_WINDOW_TITLE);
-        window.set_app_id(APPLICATION_ID);
-        window.set_min_size(Some((MIN_WINDOW_WIDTH, MIN_WINDOW_HEIGHT)));
-        window.commit();
-
-        let pool = SlotPool::new(
-            (DEFAULT_WINDOW_WIDTH * DEFAULT_WINDOW_HEIGHT * 4) as usize,
-            &shm,
-        )?;
-        Ok(Self {
-            registry_state: RegistryState::new(globals),
-            seat_state: SeatState::new(globals, qh),
-            output_state: OutputState::new(globals, qh),
-            shm,
-            pool,
+        let mut app = Self {
             window,
             qh: qh.clone(),
             loop_handle,
+            shm: ShmBuffers::new(shm),
+            scale: ScaleTracker::default(),
+            seat: None,
+            outputs: HashMap::new(),
             keyboard: None,
             pointer: None,
             view,
@@ -115,7 +99,9 @@ impl TerminalWindow {
             clipboard_bind_error,
             last_input_serial: None,
             link_cursor: super::link_cursor::LinkCursor::bind(globals, qh),
-        })
+        };
+        app.bind_initial_globals(globals, qh);
+        Ok(app)
     }
 
     /// Periodic work: drain the PTY and draw if something changed.
@@ -171,12 +157,8 @@ impl TerminalWindow {
             HostRequest::None => {}
             HostRequest::Close => self.exit = true,
             HostRequest::ToggleFullscreen => {
-                if self.fullscreen {
-                    self.window.unset_fullscreen();
-                } else {
-                    self.window.set_fullscreen(None);
-                }
                 self.fullscreen = !self.fullscreen;
+                self.window.set_fullscreen(self.fullscreen);
             }
         }
     }

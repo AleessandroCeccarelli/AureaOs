@@ -81,7 +81,7 @@ Each AureaOS application is documented under `docs/apps/<app-name>/`, with Itali
 
 ## Native application
 
-The `aurea-terminal-wayland` crate is the native Wayland client (application id `org.aureaos.Terminal`, executable `aurea-terminal`). It is a normal unprivileged client built on Smithay Client Toolkit (`=0.20.0`) and does not own DRM/KMS or compositor internals. It drives `aurea-terminal-app` and renders through an Aurea-owned CPU pipeline into shared-memory buffers.
+The `aurea-terminal-wayland` crate is the native Wayland client (application id `org.aureaos.Terminal`, executable `aurea-terminal`). It is a normal unprivileged client built directly on `wayland-client` and `wayland-protocols` with xkbcommon (no client toolkit) and does not own DRM/KMS or compositor internals. It drives `aurea-terminal-app` and renders through an Aurea-owned CPU pipeline into shared-memory buffers.
 
 ### Window and visual design
 

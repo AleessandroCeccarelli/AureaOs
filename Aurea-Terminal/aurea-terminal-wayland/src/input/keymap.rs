@@ -6,7 +6,7 @@
 //! Keysym to terminal key translation.
 
 use aurea_terminal_core::{KeyCode, KeyModifiers};
-use smithay_client_toolkit::seat::keyboard::Keysym;
+use xkeysym::Keysym;
 
 /// What a key press means for the terminal.
 #[derive(Debug, Clone, PartialEq, Eq)]

@@ -1,5 +1,5 @@
 use aurea_terminal_core::{KeyCode, KeyModifiers};
-use smithay_client_toolkit::seat::keyboard::Keysym;
+use xkeysym::Keysym;
 
 use super::{KeyInput, translate_key};
 

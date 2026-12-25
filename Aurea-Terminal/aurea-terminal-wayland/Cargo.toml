@@ -21,7 +21,12 @@ aurea-appearance-client = { path = "../../Aurea-APIs/aurea-appearance-client" }
 aurea-notification-client = { path = "../../Aurea-APIs/aurea-notification-client" }
 aurea-wayland-clipboard = { path = "../../Aurea-APIs/aurea-wayland-clipboard" }
 aurea-human-interfaces = { path = "../../components/aurea-human-interfaces" }
-smithay-client-toolkit = "=0.20.0"
+wayland-client = "=0.31.15"
+wayland-protocols = { version = "=0.32.13", features = ["client", "staging", "unstable"] }
+calloop = "=0.14.5"
+xkbcommon = "=0.8.0"
+xkeysym = "=0.2.1"
+memmap2 = "=0.9.12"
 libc = "0.2"
 harfrust = "=0.16.2"
 skrifa = "=0.50.0"

@@ -7,6 +7,8 @@
 - Language: Rust.
 - Status (18 December 2026): backend crates (core, vt, screen, completion, runtime, app) and the native Wayland adapter `aurea-terminal-wayland` are implemented and unit-tested in a development sandbox. The adapter runs a shell in a native window with themed chrome, tabs, menus, command palette, find, a preferences panel, HiDPI, links, prompt navigation, cursor styles and a long-command notification hook (see the checkpoint at the end of this document). Not done: publishing the menu to the Shell, localization of labels, persistent preferences, host-connected appearance and notification providers, and verification on a real AureaOS session or hardware. The 10 December status that used to be here is superseded; the dated checkpoints below are historical.
 
+> **Update (25 December 2026):** the Smithay Client Toolkit is no longer used. Terminal's host speaks `wayland-client` and `wayland-protocols` directly (xdg-shell window with the server-side decoration request, SHM buffers recycled on `wl_buffer.release`, xkbcommon keyboard with client-side key repeat, pointer events grouped per `frame`, integer buffer scale from `preferred_buffer_scale` or the entered outputs, `wp_cursor_shape_v1`), and the Clipboard adapter uses the standard data-device objects. Every mention of SCTK below is historical and describes an integration that has been replaced.
+
 ## Product commitment
 
 Aurea Terminal is a release application, not a throwaway prototype. The Live ISO is its first real operating environment and test bench. It must start the shell available to the Live session without requiring an extra account-creation workflow. The terminal must not assume that network access, a remote service, ChatGPT, or a graphical diagnostics center exists.

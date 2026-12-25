@@ -6,7 +6,7 @@
 //! Keyboard events: shortcuts first, then the PTY.
 
 use aurea_terminal_core::{KeyCode, KeyModifiers};
-use smithay_client_toolkit::seat::keyboard::Keysym;
+use xkeysym::Keysym;
 
 use super::overlay_input::{is_palette_chord, is_preferences_chord, overlay_key};
 use super::prompt_jump::prompt_jump_chord;

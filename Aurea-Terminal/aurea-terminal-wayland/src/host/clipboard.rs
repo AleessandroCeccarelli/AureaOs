@@ -6,31 +6,25 @@
 //! Thin host integration for AureaOS' shared Wayland Clipboard adapter.
 //!
 //! This module contains no Clipboard transport implementation. It only
-//! forwards the host's SCTK callbacks and legacy view requests to the shared
+//! forwards the host's protocol objects and the view's requests to the shared
 //! aurea-wayland-clipboard client.
 
 use std::sync::{Arc, atomic::AtomicBool, mpsc::TryRecvError};
 
 use aurea_desktop_api::clipboard::{TextClipboardBackend, TextPasteReceiver, TextPublishReceiver};
-use aurea_wayland_clipboard::{WaylandClipboardBackend, WaylandClipboardClient};
-use smithay_client_toolkit::{
-    data_device_manager::{
-        DataDeviceManagerState, WritePipe,
-        data_device::DataDeviceHandler,
-        data_offer::{DataOfferHandler, DragOffer},
-        data_source::DataSourceHandler,
-    },
-    delegate_data_device,
-    reexports::client::{
-        Connection, QueueHandle,
-        protocol::{wl_data_device::WlDataDevice, wl_data_source::WlDataSource, wl_seat::WlSeat},
-    },
+use aurea_wayland_clipboard::{
+    ClipboardHost, WaylandClipboardBackend, WaylandClipboardClient, delegate_aurea_clipboard,
+};
+use wayland_client::{
+    Connection, QueueHandle,
+    globals::GlobalList,
+    protocol::{wl_data_device_manager::WlDataDeviceManager, wl_seat::WlSeat},
 };
 
 use super::state::TerminalWindow;
 
 pub(super) struct WaylandClipboard {
-    client: WaylandClipboardClient,
+    pub(super) client: WaylandClipboardClient,
     backend: WaylandClipboardBackend,
     pending_publish: Option<TextPublishReceiver>,
     pending_publish_cancel: Option<Arc<AtomicBool>>,
@@ -40,10 +34,10 @@ pub(super) struct WaylandClipboard {
 
 impl WaylandClipboard {
     pub fn bind(
-        globals: &smithay_client_toolkit::reexports::client::globals::GlobalList,
+        globals: &GlobalList,
         qh: &QueueHandle<TerminalWindow>,
     ) -> Result<Self, Box<dyn std::error::Error>> {
-        let manager = DataDeviceManagerState::bind(globals, qh)?;
+        let manager: WlDataDeviceManager = globals.bind(qh, 1..=3, ())?;
         let (client, backend) = WaylandClipboardClient::new(manager);
         Ok(Self {
             client,
@@ -69,10 +63,6 @@ impl WaylandClipboard {
         }
         self.pending_publish = None;
         self.pending_paste = None;
-    }
-
-    pub fn selection_changed(&mut self, device: &WlDataDevice) {
-        self.client.selection_changed(device);
     }
 
     /// Stops an in-flight paste when the focused terminal control loses focus.
@@ -177,82 +167,12 @@ impl WaylandClipboard {
     }
 }
 
-impl DataDeviceHandler for TerminalWindow {
-    fn enter(
-        &mut self,
-        _: &Connection,
-        _: &QueueHandle<Self>,
-        _: &WlDataDevice,
-        _: f64,
-        _: f64,
-        _: &smithay_client_toolkit::reexports::client::protocol::wl_surface::WlSurface,
-    ) {
-    }
-    fn leave(&mut self, _: &Connection, _: &QueueHandle<Self>, _: &WlDataDevice) {}
-    fn motion(&mut self, _: &Connection, _: &QueueHandle<Self>, _: &WlDataDevice, _: f64, _: f64) {}
-    fn selection(&mut self, _: &Connection, _: &QueueHandle<Self>, device: &WlDataDevice) {
-        if let Some(clipboard) = self.clipboard.as_mut() {
-            clipboard.selection_changed(device);
-        }
-    }
-    fn drop_performed(&mut self, _: &Connection, _: &QueueHandle<Self>, _: &WlDataDevice) {}
-}
-
-impl DataOfferHandler for TerminalWindow {
-    fn source_actions(
-        &mut self,
-        _: &Connection,
-        _: &QueueHandle<Self>,
-        _: &mut DragOffer,
-        _: smithay_client_toolkit::reexports::client::protocol::wl_data_device_manager::DndAction,
-    ) {
-    }
-    fn selected_action(
-        &mut self,
-        _: &Connection,
-        _: &QueueHandle<Self>,
-        _: &mut DragOffer,
-        _: smithay_client_toolkit::reexports::client::protocol::wl_data_device_manager::DndAction,
-    ) {
+impl ClipboardHost for TerminalWindow {
+    fn clipboard_client(&mut self) -> Option<&mut WaylandClipboardClient> {
+        self.clipboard
+            .as_mut()
+            .map(|clipboard| &mut clipboard.client)
     }
 }
 
-impl DataSourceHandler for TerminalWindow {
-    fn accept_mime(
-        &mut self,
-        _: &Connection,
-        _: &QueueHandle<Self>,
-        _: &WlDataSource,
-        _: Option<String>,
-    ) {
-    }
-    fn send_request(
-        &mut self,
-        _: &Connection,
-        _: &QueueHandle<Self>,
-        source: &WlDataSource,
-        mime_type: String,
-        pipe: WritePipe,
-    ) {
-        if let Some(clipboard) = self.clipboard.as_ref() {
-            clipboard.client.send_request(source, &mime_type, pipe);
-        }
-    }
-    fn cancelled(&mut self, _: &Connection, _: &QueueHandle<Self>, source: &WlDataSource) {
-        if let Some(clipboard) = self.clipboard.as_mut() {
-            clipboard.client.source_cancelled(source);
-        }
-    }
-    fn dnd_dropped(&mut self, _: &Connection, _: &QueueHandle<Self>, _: &WlDataSource) {}
-    fn dnd_finished(&mut self, _: &Connection, _: &QueueHandle<Self>, _: &WlDataSource) {}
-    fn action(
-        &mut self,
-        _: &Connection,
-        _: &QueueHandle<Self>,
-        _: &WlDataSource,
-        _: smithay_client_toolkit::reexports::client::protocol::wl_data_device_manager::DndAction,
-    ) {
-    }
-}
-
-delegate_data_device!(TerminalWindow);
+delegate_aurea_clipboard!(TerminalWindow);

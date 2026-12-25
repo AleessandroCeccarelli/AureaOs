@@ -5,13 +5,16 @@
 
 //! Native Wayland presentation boundary for Aurea Terminal.
 //!
-//! This crate is the only Terminal layer allowed to depend on
-//! Smithay Client Toolkit. The application controller and terminal runtime
-//! must remain independent from Wayland client implementation details.
+//! This crate is the only Terminal layer allowed to depend on a Wayland client
+//! library. It speaks the standard protocols directly through `wayland-client`
+//! and `wayland-protocols`; it uses no client toolkit. The application
+//! controller and terminal runtime must remain independent from Wayland client
+//! implementation details.
 //!
 //! The native window lifecycle, input adapters and renderer are deliberately
-//! split into modules as they are implemented. SCTK is used for client-side
-//! protocol/window integration; AureaOS owns the visual system and rendering.
+//! split into modules as they are implemented. The host owns the xdg-shell window, SHM buffers,
+//! keyboard (xkbcommon, key repeat), pointer and buffer scale; AureaOS owns the
+//! visual system and rendering.
 
 /// Stable desktop application identifier used by the native Wayland toplevel.
 pub const APPLICATION_ID: &str = "org.aureaos.Terminal";

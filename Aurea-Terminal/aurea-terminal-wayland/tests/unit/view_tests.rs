@@ -1,6 +1,6 @@
 use std::time::{Duration, Instant};
 
-use smithay_client_toolkit::seat::keyboard::Keysym;
+use xkeysym::Keysym;
 
 use super::{HostRequest, TerminalView, ViewError};
 
