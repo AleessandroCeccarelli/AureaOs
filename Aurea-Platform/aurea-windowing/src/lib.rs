@@ -12,6 +12,7 @@
 //! protocol-resource mappings.
 
 mod geometry;
+mod identity;
 mod lifecycle;
 mod manager;
 mod model;
