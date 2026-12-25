@@ -4,14 +4,14 @@
 
 - Stato: **decisione architetturale vincolante**
 - Ambito: tutti i crate, servizi, applicazioni e componenti AureaOS.
-- Obiettivo: **zero dipendenze Smithay in ogni componente AureaOS**.
-- Riferimento operativo: [Matrice di proprietà dei servizi](SMITHAY-SERVICE-OWNERSHIP-MATRIX.md).
+- Obiettivo: **zero dipendenze legacy compositor backend in ogni componente AureaOS**.
+- Riferimento operativo: [Matrice di proprietà dei servizi](legacy compositor backend-SERVICE-OWNERSHIP-MATRIX.md).
 
 ## 1. Decisione
 
 AURORA non sarà un clone di un framework esterno e non ne copierà la suddivisione interna. Non realizzerà una corrispondenza uno-a-uno tra ogni tipo, trait, manager o backend esterno e un nuovo tipo AureaOS.
 
-Smithay è una dipendenza transitoria da eliminare completamente da tutti i componenti del progetto. Non è un framework di riferimento, un'architettura da replicare o un'autorità sulle responsabilità di AureaOS.
+legacy compositor backend è una dipendenza transitoria da eliminare completamente da tutti i componenti del progetto. Non è un framework di riferimento, un'architettura da replicare o un'autorità sulle responsabilità di AureaOS.
 
 Il progetto parte dai propri domini e dai comportamenti richiesti dal prodotto. Per ogni dominio AureaOS definisce:
 - responsabilità e confini;
@@ -21,7 +21,7 @@ Il progetto parte dai propri domini e dai comportamenti richiesti dal prodotto. 
 - eventi e flussi di dati necessari;
 - integrazioni esterne strettamente necessarie.
 
-Solo dopo aver definito questi elementi si scelgono le API Linux o gli standard interoperabili da usare ai confini. Non si introduce un'astrazione per imitare una API Smithay e non si crea un manager generico senza consumatori e semantica reali.
+Solo dopo aver definito questi elementi si scelgono le API Linux o gli standard interoperabili da usare ai confini. Non si introduce un'astrazione per imitare una API legacy compositor backend e non si crea un manager generico senza consumatori e semantica reali.
 
 ## 2. Cosa possiede AureaOS
 
@@ -59,41 +59,41 @@ Wayland resta uno standard interoperabile, non un framework da clonare. AureaOS 
 1. **Dominio prima della libreria.** Il modello nasce dalle responsabilità AureaOS, non dai tipi di una dipendenza.
 2. **Un proprietario per ogni stato.** Non duplicare manager, registri, code o lifecycle tra servizio e compositor.
 3. **Contratti piccoli e semantici.** Esporre solo dati e operazioni realmente necessari ai consumatori.
-4. **Dipendenze orientate verso i contratti.** I servizi non importano tipi del compositor, Smithay o risorse Wayland.
+4. **Dipendenze orientate verso i contratti.** I servizi non importano tipi del compositor, legacy compositor backend o risorse Wayland.
 5. **Adattatori al bordo.** Le API esterne sono confinate nei moduli che le utilizzano; i tipi esterni non diventano il modello interno AureaOS.
 6. **Modularità motivata.** File piccoli e una responsabilità per file; manager coordinatori solo quando esiste un vero lifecycle da coordinare.
 7. **Niente framework universale prematuro.** Non creare un bus, plugin ABI, provider registry o astrazione generica senza più consumatori e requisiti verificati.
 8. **Niente duplicazione degli standard.** Riutilizzare protocolli e API pubbliche; possedere policy e semantica del prodotto.
-9. **Nessuna perdita di comportamento.** La rimozione di Smithay non autorizza a eliminare funzioni esistenti o a dichiarare completato un percorso non collegato.
-10. **Nessun vincolo ereditato.** Un'API o una struttura Smithay non giustifica una struttura equivalente in AureaOS.
+9. **Nessuna perdita di comportamento.** La rimozione di legacy compositor backend non autorizza a eliminare funzioni esistenti o a dichiarare completato un percorso non collegato.
+10. **Nessun vincolo ereditato.** Un'API o una struttura legacy compositor backend non giustifica una struttura equivalente in AureaOS.
 
 ## 5. Strategia di eliminazione
 
 La rimozione riguarda l'intero workspace, non solo `aurea-compositor`. L'inventario deve includere:
 - dipendenze dirette e transitive nei manifest Cargo e nel lockfile;
-- crate client e strumenti, compreso ogni eventuale toolkit derivato da Smithay;
+- crate client e strumenti, compreso ogni eventuale toolkit derivato da legacy compositor backend;
 - import, macro delegate, trait, tipi, feature e adapter;
 - backend input, sessione, DRM/KMS, rendering e Wayland;
 - codice generato, script, workflow CI, packaging e documentazione;
-- test che verificano comportamenti AureaOS e test che verificano soltanto dettagli interni Smithay.
+- test che verificano comportamenti AureaOS e test che verificano soltanto dettagli interni legacy compositor backend.
 
-La sequenza di lavoro è per domini e dipendenze reali, non per riprodurre l'albero di Smithay:
+La sequenza di lavoro è per domini e dipendenze reali, non per riprodurre l'albero di legacy compositor backend:
 
-1. Mappare ogni dipendenza Smithay con i suoi call site, i consumatori e il comportamento che oggi abilita.
+1. Mappare ogni dipendenza legacy compositor backend con i suoi call site, i consumatori e il comportamento che oggi abilita.
 2. Identificare i servizi AureaOS già esistenti e assegnare loro la proprietà dello stato e delle policy mancanti, senza duplicare ciò che è già implementato.
 3. Separare i contratti tra domini dalle API di integrazione Linux/Wayland.
 4. Spostare i percorsi di produzione verso i servizi AureaOS in blocchi coerenti, mantenendo un solo proprietario per ogni comportamento.
-5. Eliminare i percorsi Smithay divenuti inutilizzati; non mantenerli come fallback permanente.
-6. Rimuovere la dipendenza e le feature Smithay dal grafo Cargo solo quando nessun componente le richiede più.
-7. Verificare che nessun crate AureaOS dipenda direttamente o transitivamente da Smithay.
+5. Eliminare i percorsi legacy compositor backend divenuti inutilizzati; non mantenerli come fallback permanente.
+6. Rimuovere la dipendenza e le feature legacy compositor backend dal grafo Cargo solo quando nessun componente le richiede più.
+7. Verificare che nessun crate AureaOS dipenda direttamente o transitivamente da legacy compositor backend.
 
-Non è richiesto di conservare la struttura di Smithay, né di ricreare ogni sua API. Le funzioni che AureaOS non richiede non devono essere reimplementate.
+Non è richiesto di conservare la struttura di legacy compositor backend, né di ricreare ogni sua API. Le funzioni che AureaOS non richiede non devono essere reimplementate.
 
 ## 6. Criteri di completamento
 
 La migrazione è completa solo quando:
-- nessun manifest o dipendenza transitiva del workspace introduce Smithay o un suo toolkit client;
-- nessun componente AureaOS importa o espone tipi Smithay;
+- nessun manifest o dipendenza transitiva del workspace introduce legacy compositor backend o un suo toolkit client;
+- nessun componente AureaOS importa o espone tipi legacy compositor backend;
 - tutti i servizi possiedono il proprio stato, policy, lifecycle e cleanup;
 - i flussi di produzione usano i contratti AureaOS e le API standard/Linux appropriate;
 - non esistono duplicati temporanei rimasti attivi o fallback nascosti;
@@ -112,6 +112,6 @@ La migrazione è completa solo quando:
 
 ## 8. Decisioni precedenti superate
 
-Le precedenti indicazioni che descrivevano Smithay come framework compositor da mantenere, provider sostituibile, percorso approvato GLES tramite Smithay o base da estendere con patch non sono più valide come direzione architetturale. Restano riferimenti storici per capire il codice esistente, non vincoli per il nuovo design.
+Le precedenti indicazioni che descrivevano legacy compositor backend come framework compositor da mantenere, provider sostituibile, percorso approvato GLES tramite legacy compositor backend o base da estendere con patch non sono più valide come direzione architetturale. Restano riferimenti storici per capire il codice esistente, non vincoli per il nuovo design.
 
-La matrice [SMITHAY-SERVICE-OWNERSHIP-MATRIX.md](SMITHAY-SERVICE-OWNERSHIP-MATRIX.md) descrive i domini e le responsabilità. Questa decisione stabilisce il principio superiore: AureaOS progetta i propri servizi in base al prodotto e non ricostruisce Smithay sotto un altro nome.
+La matrice [legacy compositor backend-SERVICE-OWNERSHIP-MATRIX.md](legacy compositor backend-SERVICE-OWNERSHIP-MATRIX.md) descrive i domini e le responsabilità. Questa decisione stabilisce il principio superiore: AureaOS progetta i propri servizi in base al prodotto e non ricostruisce legacy compositor backend sotto un altro nome.
