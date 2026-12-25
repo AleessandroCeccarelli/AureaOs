@@ -183,7 +183,11 @@ AURORA Runtime retains its technology-neutral `ServiceLifecycle` contract.
 The composition root coordinates owner-thread resources around the runtime;
 it does not force `AureaSession` into `Send + Sync`.
 
-## 8. Decisions intentionally not made
+## 8. Device release and partial failure
+
+The coordinator must distinguish consumer quiescence from successful libseat registration closure. Per-device close errors, partial multi-device cleanup and forced revocation are governed by [Session Device Release, Revocation and Partial-Failure Contract](27-SESSION-DEVICE-RELEASE-REVOCATION-FAILURE.md). An unresolved registration is not Quiesced and must remain visible in aggregate failure reporting.
+
+## 9. Decisions intentionally not made
 
 This contract does not choose:
 
