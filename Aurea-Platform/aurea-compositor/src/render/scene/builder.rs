@@ -156,5 +156,67 @@ impl<'a> RenderScene<'a> {
             native_cursor_scale: 1.0,
             cursor_trail: Vec::new(),
         }
+
+    /// Builds the actual output scene from AureaOS-owned window policy.
+    ///
+    /// The native snapshot is authoritative for visible membership, stacking
+    /// order, geometry and maximize state. The legacy manager is consulted
+    /// only for transitional animation metadata and tab-strip presentation;
+    /// it does not select or position the windows rendered by this path.
+    pub(crate) fn from_native_windowing(
+        window_manager: &'a WindowManager,
+        targets: &[NativeWindowRenderTarget<'a>],
+    ) -> Self {
+        let mut scene = Self::from_window_manager(window_manager);
+        let transition_now = std::time::Instant::now();
+
+        scene.toplevels = targets
+            .iter()
+            .map(|target| RenderToplevel {
+                surface: target.surface,
+                location: Point::from((target.geometry.x, target.geometry.y)),
+                dock_window_id: target.window_id,
+                transition: window_manager.window_transition_frame(
+                    target.surface.wl_surface(),
+                    transition_now,
+                ),
+            })
+            .collect();
+
+        scene.window_chrome = targets
+            .iter()
+            .filter_map(|target| {
+                let width = i32::try_from(target.geometry.size.width).ok()?;
+                let height = i32::try_from(target.geometry.size.height).ok()?;
+                if width <= 0 || height <= 0 {
+                    return None;
+                }
+                let surface = target.surface.wl_surface();
+                let title = with_states(surface, |states| {
+                    states
+                        .data_map
+                        .get::<XdgToplevelSurfaceData>()
+                        .and_then(|data| {
+                            data.lock()
+                                .unwrap_or_else(std::sync::PoisonError::into_inner)
+                                .title
+                                .clone()
+                        })
+                })
+                .unwrap_or_default();
+
+                Some(WindowChromePresentation {
+                    surface_id: stable_surface_id(surface),
+                    location: Point::from((target.geometry.x, target.geometry.y)),
+                    size: smithay::utils::Size::from((width, height)),
+                    title,
+                    maximized: target.maximized,
+                    hovered_control: None,
+                })
+            })
+            .collect();
+
+        scene
+    }
     }
 }
