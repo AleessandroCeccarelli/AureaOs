@@ -130,6 +130,13 @@ impl AureaCompositor {
                 window_drag_preview: None,
                 snap_layout_selected_index: 0,
                 snap_assist: None,
+                workspace_state_ids: (1..=WindowManager::WORKSPACE_COUNT as u64).collect(),
+                desktop_items: (0..WindowManager::WORKSPACE_COUNT)
+                    .map(|_| DesktopItemsManager::default())
+                    .collect(),
+                desktop_selections: vec![None; WindowManager::WORKSPACE_COUNT],
+                workspace_osd_until: None,
+                workspace_transition: None,
                 tiling_settings,
             },
             popup_manager: smithay::desktop::PopupManager::default(),
