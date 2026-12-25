@@ -158,14 +158,21 @@ impl AureaCompositor {
 
     /// Minimizes a window into the Dock's running-app state without closing it.
     pub fn minimize_window(&mut self, surface: &WlSurface) -> bool {
-        if !self.windowing.window_manager.minimize_toplevel(surface) {
-            return false;
-        }
-        if let Some(window_id) = self.window_protocols.id_for_surface(surface)
-            && self.windowing.native.window(window_id).is_some()
+        let native_window_id = self.window_protocols.id_for_surface(surface)
+            .filter(|window_id| self.windowing.native.window(*window_id).is_some());
+        if let Some(window_id) = native_window_id
             && let Err(error) = self.windowing.native.minimize_window(window_id)
         {
             tracing::warn!(?window_id, ?error, "Native window service rejected minimize transition");
+            return false;
+        }
+        if !self.windowing.window_manager.minimize_toplevel(surface) {
+            if let Some(window_id) = native_window_id
+                && let Err(error) = self.windowing.native.restore_window(window_id)
+            {
+                tracing::error!(?window_id, ?error, "Could not roll back rejected minimize transition");
+            }
+            return false;
         }
         super::tiling::retile_active_workspace(self);
         self.reconcile_snap_assist_candidates();
@@ -626,14 +633,21 @@ impl AureaCompositor {
         {
             return false;
         }
-        if !self.windowing.window_manager.restore_minimized_toplevel(surface) {
-            return false;
-        }
-        if let Some(window_id) = self.window_protocols.id_for_surface(surface)
-            && self.windowing.native.window(window_id).is_some()
+        let native_window_id = self.window_protocols.id_for_surface(surface)
+            .filter(|window_id| self.windowing.native.window(*window_id).is_some());
+        if let Some(window_id) = native_window_id
             && let Err(error) = self.windowing.native.restore_window(window_id)
         {
             tracing::warn!(?window_id, ?error, "Native window service rejected restore transition");
+            return false;
+        }
+        if !self.windowing.window_manager.restore_minimized_toplevel(surface) {
+            if let Some(window_id) = native_window_id
+                && let Err(error) = self.windowing.native.minimize_window(window_id)
+            {
+                tracing::error!(?window_id, ?error, "Could not roll back rejected restore transition");
+            }
+            return false;
         }
         self.windowing.window_manager.raise_toplevel(surface);
         super::tiling::retile_active_workspace(self);
