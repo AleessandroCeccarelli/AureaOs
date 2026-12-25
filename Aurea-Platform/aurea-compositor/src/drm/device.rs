@@ -3,171 +3,31 @@
 // AureaOS
 // Copyright (C) 2026 Alessandro Ceccarelli
 
-//! DRM device discovery and KMS handle lifecycle with AureaOS session ownership.
+//! DRM device owner and narrowly scoped lifecycle/native/legacy adapters.
 
-use std::{error::Error, fmt, os::fd::OwnedFd, path::{Path, PathBuf}};
+mod error;
+mod lifecycle;
+mod native;
+mod legacy;
 
-use smithay::backend::drm::DrmNode;
-use smithay::{
-    backend::drm::{DrmDevice as SmithayDrmDevice, DrmDeviceFd},
-    utils::DeviceFd,
-};
+use std::path::{Path, PathBuf};
 
 use aurea_session::SessionDevice;
-use aurea_kms::{DrmDeviceLifecycle, DrmDevicePhase, DrmDeviceResource, LinuxDrmDevice};
+use aurea_kms::DrmDeviceLifecycle;
+use smithay::backend::drm::DrmDevice as SmithayDrmDevice;
 
 use crate::drm::DrmSession;
 
-/// Error returned while discovering or managing a DRM device.
-#[derive(Debug)]
-pub enum DrmDeviceError {
-    /// No primary DRM device could be discovered.
-    NoDevice,
+pub use error::DrmDeviceError;
 
-    /// The libseat session is not active.
-    SessionInactive,
-
-    /// The specified device path is invalid.
-    InvalidDevicePath(PathBuf),
-
-    /// DRM device discovery failed.
-    DiscoveryFailed(String),
-
-    /// The DRM device could not be opened or initialized.
-    OpenFailed(String),
-
-
-    /// The DRM device could not be closed through its owning session.
-    CloseFailed(String),
-
-}
-
-impl fmt::Display for DrmDeviceError {
-    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::NoDevice => formatter.write_str("No primary DRM device was found"),
-            Self::SessionInactive => {
-                formatter.write_str("Cannot open DRM device: session is inactive")
-            }
-            Self::InvalidDevicePath(path) => {
-                write!(formatter, "Invalid DRM device path: {}", path.display())
-            }
-            Self::DiscoveryFailed(message) => {
-                write!(formatter, "Failed to discover DRM device: {message}")
-            }
-            Self::OpenFailed(message) => {
-                write!(
-                    formatter,
-                    "Failed to open or initialize DRM device: {message}"
-                )
-            }
-            Self::CloseFailed(message) => {
-                write!(
-                    formatter,
-                    "Failed to close DRM device through libseat: {message}"
-                )
-            }
-        }
-    }
-}
-
-impl Error for DrmDeviceError {}
-
-/// Owns the transitional DRM adapter and AureaOS session registration.
+/// Owns the libseat registration and the transitional device adapter.
 pub struct DrmDevice {
-    device: SmithayDrmDevice,
-    device_path: PathBuf,
-    identity: aurea_drm::DrmDeviceIdentity,
-    session_device: Option<SessionDevice>,
-    /// AureaOS-owned admission state for this device registration.
-    lifecycle: DrmDeviceLifecycle,
+    pub(super) device: SmithayDrmDevice,
+    pub(super) device_path: PathBuf,
+    pub(super) identity: aurea_drm::DrmDeviceIdentity,
+    pub(super) session_device: Option<SessionDevice>,
+    pub(super) lifecycle: DrmDeviceLifecycle,
 }
-
-impl DrmDevice {
-    /// Discovers and opens the primary GPU for the specified seat.
-    pub fn open_primary(session: &mut DrmSession, seat: &str) -> Result<Self, DrmDeviceError> {
-        let device_path = super::primary_gpu::discover_primary_gpu(seat)
-            .map_err(|error| DrmDeviceError::DiscoveryFailed(error.to_string()))?
-            .ok_or(DrmDeviceError::NoDevice)?;
-
-        Self::open(session, &device_path)
-    }
-
-    /// Opens and initializes a DRM device through the active libseat session.
-    pub fn open(
-        session: &mut DrmSession,
-        device_path: impl AsRef<Path>,
-    ) -> Result<Self, DrmDeviceError> {
-        let device_path = device_path.as_ref();
-
-        if !device_path.is_absolute() {
-            return Err(DrmDeviceError::InvalidDevicePath(device_path.to_path_buf()));
-        }
-
-        if !session.is_active() {
-            return Err(DrmDeviceError::SessionInactive);
-        }
-
-        let session_device = session
-            .with_session(|session| session.open_device(device_path))
-            .map_err(|error| DrmDeviceError::OpenFailed(error.to_string()))?;
-
-        let identity = match aurea_drm::DrmDeviceIdentity::from_device_path(device_path) {
-            Ok(Some(identity)) => identity,
-            Ok(None) => {
-                let _ = session.with_session(|session| session.close_device(session_device));
-                return Err(DrmDeviceError::OpenFailed(format!(
-                    "kernel returned an invalid zero DRM device number for {}",
-                    device_path.display()
-                )));
-            }
-            Err(error) => {
-                let _ = session.with_session(|session| session.close_device(session_device));
-                return Err(DrmDeviceError::OpenFailed(format!(
-                    "unable to read kernel DRM identity for {}: {error}",
-                    device_path.display()
-                )));
-            }
-        };
-
-        let fd: OwnedFd = match session_device.try_clone_fd() {
-            Ok(fd) => fd,
-            Err(error) => {
-                let message = error.to_string();
-                let _ = session.with_session(|session| session.close_device(session_device));
-                return Err(DrmDeviceError::OpenFailed(message));
-            }
-        };
-
-        let device_fd = DrmDeviceFd::new(DeviceFd::from(fd));
-
-        let (device, _legacy_notifier) = match SmithayDrmDevice::new(device_fd, true) {
-            Ok(opened) => opened,
-            Err(error) => {
-                let _ = session.with_session(|session| session.close_device(session_device));
-                return Err(DrmDeviceError::OpenFailed(error.to_string()));
-            }
-        };
-
-        let mut lifecycle = DrmDeviceLifecycle::new();
-        if let Err(error) = lifecycle.open() {
-            // The adapter owns a cloned descriptor. Release it before closing
-            // the authoritative libseat registration, including this rollback.
-            drop(device);
-            let _ = session.with_session(|session| session.close_device(session_device));
-            return Err(DrmDeviceError::OpenFailed(format!(
-                "cannot enter AureaOS DRM device lifecycle: {error}"
-            )));
-        }
-
-        Ok(Self {
-            device,
-            device_path: device_path.to_path_buf(),
-            identity,
-            session_device: Some(session_device),
-            lifecycle,
-        })
-    }
 
     /// Returns the AureaOS-owned identity resolved from the kernel device number.
     ///
@@ -312,5 +172,15 @@ impl DrmDevice {
     /// Returns whether the DRM device is active.
     pub fn is_active(&self) -> bool {
         self.lifecycle.phase() == DrmDevicePhase::Open && self.session_device.is_some()
+    }
+impl DrmDevice {
+    /// Returns the canonical AureaOS DRM identity captured from the kernel.
+    pub fn identity(&self) -> Result<aurea_drm::DrmDeviceIdentity, DrmDeviceError> {
+        Ok(self.identity)
+    }
+
+    /// Returns the device path supplied by Udev at acquisition time.
+    pub fn device_path(&self) -> &Path {
+        &self.device_path
     }
 }
