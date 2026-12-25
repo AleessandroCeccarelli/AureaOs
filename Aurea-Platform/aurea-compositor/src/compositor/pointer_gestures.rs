@@ -112,9 +112,9 @@ impl AureaCompositor {
         time: u32,
     ) {
         match kind {
-            PointerGestureKind::Swipe => self.interaction_engine.end_swipe(device, true),
-            PointerGestureKind::Pinch => self.interaction_engine.end_pinch(device, true),
-            PointerGestureKind::Hold => self.interaction_engine.end_hold(device, true),
+            PointerGestureKind::Swipe => self.pointing.interaction_engine.end_swipe(device, true),
+            PointerGestureKind::Pinch => self.pointing.interaction_engine.end_pinch(device, true),
+            PointerGestureKind::Hold => self.pointing.interaction_engine.end_hold(device, true),
         }
 
         let Some(pointer) = self.seat.get_pointer() else {
@@ -151,7 +151,7 @@ impl AureaCompositor {
     }
 
     fn publish_completed_interactions(&mut self) {
-        while let Some(interaction) = self.interaction_engine.take_pending_interaction() {
+        while let Some(interaction) = self.pointing.interaction_engine.take_pending_interaction() {
             let desktop_interaction = match interaction {
                 crate::input::interaction::PointingInteraction::PreviousWorkspace => {
                     let current = self.active_workspace();
@@ -221,7 +221,7 @@ impl AureaCompositor {
         {
             return false;
         }
-        self.interaction_engine.begin_swipe(device, fingers);
+        self.pointing.interaction_engine.begin_swipe(device, fingers);
         let Some(pointer) = self.seat.get_pointer() else {
             return true;
         };
@@ -254,7 +254,7 @@ impl AureaCompositor {
         {
             return;
         }
-        self.interaction_engine
+        self.pointing.interaction_engine
             .update_swipe(device, delta_x, delta_y);
         let Some(pointer) = self.seat.get_pointer() else {
             return;
@@ -282,7 +282,7 @@ impl AureaCompositor {
         {
             return false;
         }
-        self.interaction_engine.end_swipe(device, cancelled);
+        self.pointing.interaction_engine.end_swipe(device, cancelled);
         self.publish_completed_interactions();
         let Some(pointer) = self.seat.get_pointer() else {
             return true;
@@ -315,7 +315,7 @@ impl AureaCompositor {
         {
             return false;
         }
-        self.interaction_engine.begin_pinch(device, fingers);
+        self.pointing.interaction_engine.begin_pinch(device, fingers);
         let Some(pointer) = self.seat.get_pointer() else {
             return true;
         };
@@ -355,7 +355,7 @@ impl AureaCompositor {
         {
             return;
         }
-        self.interaction_engine
+        self.pointing.interaction_engine
             .update_pinch(device, scale, rotation);
         let Some(pointer) = self.seat.get_pointer() else {
             return;
@@ -385,7 +385,7 @@ impl AureaCompositor {
         {
             return false;
         }
-        self.interaction_engine.end_pinch(device, cancelled);
+        self.pointing.interaction_engine.end_pinch(device, cancelled);
         self.publish_completed_interactions();
         let Some(pointer) = self.seat.get_pointer() else {
             return true;
@@ -418,7 +418,7 @@ impl AureaCompositor {
         {
             return false;
         }
-        self.interaction_engine.begin_hold(device, fingers);
+        self.pointing.interaction_engine.begin_hold(device, fingers);
         let Some(pointer) = self.seat.get_pointer() else {
             return true;
         };
@@ -447,7 +447,7 @@ impl AureaCompositor {
         {
             return false;
         }
-        self.interaction_engine.end_hold(device, cancelled);
+        self.pointing.interaction_engine.end_hold(device, cancelled);
         self.publish_completed_interactions();
         let Some(pointer) = self.seat.get_pointer() else {
             return true;
