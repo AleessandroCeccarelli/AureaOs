@@ -284,7 +284,7 @@ impl AureaCompositor {
                     .dock_window_id_for_surface(surface)?;
                 Some(crate::render::NativeWindowRenderTarget {
                     surface: toplevel,
-                    window_id: dock_window_id,
+                    dock_window_id,
                     geometry: window.geometry,
                     maximized: self
                         .windowing
