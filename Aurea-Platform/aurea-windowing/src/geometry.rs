@@ -44,3 +44,43 @@ impl WindowGeometry {
         WindowSize::validated(self.size.width, self.size.height).is_some()
     }
 }
+
+/// A logical edge used by the native window-placement policy.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SnapEdge {
+    Left,
+    Right,
+    Top,
+    Bottom,
+}
+
+/// Splits a work area into two deterministic snap regions.
+/// Odd pixels are assigned to the right/bottom region so no pixel is lost.
+impl WindowGeometry {
+    pub fn snap_region(self, edge: SnapEdge) -> Option<Self> {
+        if !self.is_valid() {
+            return None;
+        }
+        let half_width = self.size.width / 2;
+        let half_height = self.size.height / 2;
+        let right_width = self.size.width - half_width;
+        let bottom_height = self.size.height - half_height;
+        let geometry = match edge {
+            SnapEdge::Left => Self::new(self.x, self.y, half_width, self.size.height),
+            SnapEdge::Right => Self::new(
+                self.x.checked_add(i32::try_from(half_width).ok()?)?,
+                self.y,
+                right_width,
+                self.size.height,
+            ),
+            SnapEdge::Top => Self::new(self.x, self.y, self.size.width, half_height),
+            SnapEdge::Bottom => Self::new(
+                self.x,
+                self.y.checked_add(i32::try_from(half_height).ok()?)?,
+                self.size.width,
+                bottom_height,
+            ),
+        };
+        geometry.is_valid().then_some(geometry)
+    }
+}
