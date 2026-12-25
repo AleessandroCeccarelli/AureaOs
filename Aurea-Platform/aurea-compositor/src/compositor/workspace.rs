@@ -325,15 +325,55 @@ impl AureaCompositor {
         } else {
             half_height
         };
+        let target_geometry = self
+            .window_protocols
+            .id_for_surface(&surface)
+            .filter(|window_id| self.windowing.native.window(*window_id).is_some())
+            .and_then(|window_id| {
+                let work_area = aurea_windowing::WindowGeometry::new(
+                    output_x,
+                    output_y,
+                    u32::try_from(output_width).ok()?,
+                    u32::try_from(output_height).ok()?,
+                );
+                let edge = if bottom {
+                    aurea_windowing::SnapEdge::Bottom
+                } else {
+                    aurea_windowing::SnapEdge::Top
+                };
+                match self.windowing.native.snap_window(window_id, work_area, edge) {
+                    Ok(geometry) => Some(geometry),
+                    Err(error) => {
+                        tracing::warn!(
+                            window_id = window_id.get(),
+                            ?error,
+                            "Native windowing rejected vertical snap"
+                        );
+                        None
+                    }
+                }
+            })
+            .unwrap_or_else(|| {
+                aurea_windowing::WindowGeometry::new(
+                    output_x,
+                    target_y,
+                    output_width as u32,
+                    target_height as u32,
+                )
+            });
         if !self.windowing.window_manager.set_toplevel_floating(&surface, true)
             || !self.windowing.window_manager.set_toplevel_geometry(
                 &surface,
-                (output_x, target_y),
-                (output_width, target_height),
+                (target_geometry.x, target_geometry.y),
+                (
+                    target_geometry.size.width as i32,
+                    target_geometry.size.height as i32,
+                ),
             )
         {
             return false;
         }
+        self.synchronize_native_window_geometry(&surface);
         self.windowing.window_manager.raise_toplevel(&surface);
         self.focus_surface(Some(surface));
         self.refresh_pointer_focus_at_current_location();
