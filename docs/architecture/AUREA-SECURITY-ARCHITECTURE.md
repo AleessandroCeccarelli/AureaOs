@@ -53,7 +53,7 @@ The existing in-memory grant repository is a development adapter, not production
 | Shell / Settings | Consent, permission inspection, revocation and security status presentation | Authority to fabricate identity or grants |
 | Applications | Request narrow capabilities and handle typed outcomes | Direct access to privileged files, master keys or other apps' data |
 
-The public API stays independent of Smithay, GUI toolkits and concrete IPC implementations. Fedora-specific adapters remain behind narrow Rust interfaces.
+The public API stays independent of compositor implementation details, GUI toolkits and concrete IPC implementations. Fedora-specific adapters remain behind narrow Rust interfaces.
 
 ## 4. Modular source layout
 
