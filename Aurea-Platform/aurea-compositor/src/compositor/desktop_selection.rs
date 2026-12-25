@@ -26,7 +26,7 @@ impl AureaCompositor {
         location: Point<f64, Logical>,
         track_activation: bool,
     ) {
-        let active_workspace_id = self.window_manager.active_workspace_id().get();
+        let active_workspace_id = self.windowing.window_manager.active_workspace_id().get();
         let Some(state_index) = self.workspace_index_by_id(active_workspace_id) else {
             tracing::error!(
                 active_workspace_id,
