@@ -20,11 +20,11 @@ pub enum WindowingServiceError {
 
 #[derive(Debug)]
 pub struct WindowingService {
-    workspaces: WorkspaceRegistry,
-    windows: BTreeMap<WindowId, WindowRecord>,
-    reserved: BTreeSet<WindowId>,
-    stacking: Vec<WindowId>,
-    focused: Option<WindowId>,
+    pub(super) workspaces: WorkspaceRegistry,
+    pub(super) windows: BTreeMap<WindowId, WindowRecord>,
+    pub(super) reserved: BTreeSet<WindowId>,
+    pub(super) stacking: Vec<WindowId>,
+    pub(super) focused: Option<WindowId>,
     next_window_id: u64,
     next_stacking_order: u64,
 }
@@ -190,7 +190,7 @@ impl WindowingService {
             }).collect()
     }
 
-    fn topmost_mapped_in_active_workspace(&self) -> Option<WindowId> {
+    pub(super) fn topmost_mapped_in_active_workspace(&self) -> Option<WindowId> {
         self.stacking.iter().rev().find(|id| self.windows.get(id)
             .is_some_and(|window| window.mapped && window.workspace == self.workspaces.active())).copied()
     }
