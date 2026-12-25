@@ -16,7 +16,7 @@ aurea-desktop-api = { path = "../../Aurea-APIs/aurea-desktop-api" }
 aurea-input = { path = "../aurea-input" }
 aurea-session = { path = "../aurea-session" }
 calloop = "=0.14.5"
-input = { version = "=0.9.1", features = ["udev", "libinput_1_19"] }
+input = { version = "=0.10.0", features = ["udev", "libinput_1_19"] }
 libc = "0.2"
 quick-xml = { version = "=0.41.0", features = ["serialize"] }
 serde = { version = "=1.0.230", features = ["derive"] }
