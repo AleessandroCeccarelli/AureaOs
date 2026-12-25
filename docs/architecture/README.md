@@ -53,6 +53,7 @@ When sources disagree, inspect the current source and follow the newest approved
 | [AURORA Device Lighting Endpoint Lifecycle](AURORA/14-DEVICE-LIGHTING-ENDPOINT-LIFECYCLE.md) | Endpoint identity, generations, state transitions, commands, events, session pause/resume and shutdown semantics. |
 | [AURORA Device Lighting Runtime Composition](AURORA/15-DEVICE-LIGHTING-RUNTIME-COMPOSITION.md) | Current runtime lifecycle capabilities, provider ownership, service dependencies and unresolved session pause/resume coordination. |
 | [Desktop Composition — Device Lighting Integration Blocker](AURORA/16-DESKTOP-COMPOSITION-DEVICE-LIGHTING-BLOCKER.md) | Source-backed gaps: production desktop does not yet compose AuroraRuntime or create the authoritative AureaSession instance. |
+| [Desktop Composition — Session Ownership](AURORA/17-DESKTOP-COMPOSITION-SESSION-OWNERSHIP.md) | Composition root ownership, libseat thread constraints, disable acknowledgement ordering and startup/shutdown sequencing. |
 | [AURORA Keyboard Event Contract](AURORA/11-KEYBOARD-EVENT-CONTRACT.md) | Separates physical key identity, layout-resolved meaning, modifier/lock state and keyboard event lifecycle. |
 | [Input Event Coverage](INPUT-EVENT-COVERAGE.md) | Source/API coverage; not hardware proof. |
 | [Touchpad Compatibility](TOUCHPAD-COMPATIBILITY.md) | Touchpad transport and feature compatibility. |
