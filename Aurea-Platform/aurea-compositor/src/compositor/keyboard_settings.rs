@@ -66,7 +66,7 @@ impl AureaCompositor {
             geometry,
         });
         if self
-            .keyboard_layout_settings
+            .keyboard_settings.layout_settings
             .selected_physical_keyboard
             .is_none()
         {
@@ -81,7 +81,7 @@ impl AureaCompositor {
         device: aurea_desktop_api::input::InputDeviceId,
     ) {
         if self
-            .keyboard_layout_settings
+            .keyboard_settings.layout_settings
             .physical_keyboards
             .iter()
             .any(|keyboard| keyboard.device == device)
@@ -101,7 +101,7 @@ impl AureaCompositor {
             return;
         }
         if let Some(keyboard) = self
-            .keyboard_layout_settings
+            .keyboard_settings.layout_settings
             .physical_keyboards
             .iter_mut()
             .find(|keyboard| keyboard.device == device)
@@ -123,7 +123,7 @@ impl AureaCompositor {
             return false;
         }
         if !self
-            .keyboard_layout_settings
+            .keyboard_settings.layout_settings
             .physical_keyboards
             .iter()
             .any(|keyboard| keyboard.device == device)
@@ -158,7 +158,7 @@ impl AureaCompositor {
         self.keyboard.device_identities.remove(&device);
         if self.keyboard_settings.layout_settings.selected_physical_keyboard == Some(device) {
             self.keyboard_settings.layout_settings.selected_physical_keyboard = self
-                .keyboard_layout_settings
+                .keyboard_settings.layout_settings
                 .physical_keyboards
                 .first()
                 .map(|keyboard| keyboard.device);
@@ -195,7 +195,7 @@ impl AureaCompositor {
         device: aurea_desktop_api::input::InputDeviceId,
     ) -> bool {
         if self
-            .keyboard_identification
+            .keyboard_settings.identification
             .as_ref()
             .is_some_and(|presentation| presentation.prompt.device == device)
         {
