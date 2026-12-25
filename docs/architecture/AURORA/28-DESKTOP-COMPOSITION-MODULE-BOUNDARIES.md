@@ -1,0 +1,253 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+
+# Desktop Composition — Module Boundaries and Manager Ownership
+
+**Status:** proposed source-layout decision for review. This document narrows
+the module-boundary question left open by documents 17, 21 and 25. It does
+not define Rust traits, public APIs, callback signatures, event-loop topology
+or a concrete participant-storage representation. No implementation,
+build, test, CI, ISO or hardware validation is authorized by this proposal.
+
+## 1. Purpose
+
+The native desktop needs one explicit composition root without turning that
+root into a universal service or hardware manager.
+
+The implementation must remain modular:
+- one file has one clear responsibility;
+- related files live in a focused domain directory;
+- each domain owns its policy, state and resource lifecycle;
+- managers coordinate only the responsibilities belonging to their domain;
+- the composition root constructs and connects owners but does not absorb
+  their internal behavior;
+- AURORA Runtime remains the manager of generic service lifecycle and
+  dependency ordering.
+
+This document defines the source-ownership shape, not a promise that these
+modules already exist.
+
+## 2. Manager ownership rule
+
+There are three distinct levels of coordination.
+
+### 2.1 Desktop composition manager
+
+The composition root is the top-level assembly manager. Its responsibilities
+are limited to:
+- construct the one authoritative Aurea Session owner;
+- construct the owner-thread session coordinator and its event-source
+  integration;
+- construct domain services and their platform adapters;
+- register eligible domain services with AURORA Runtime;
+- connect only the dependencies required by the approved ownership graph;
+- coordinate startup, readiness, rollback and normal shutdown;
+- retain aggregate composition-level failure information.
+
+It does not:
+- implement Display, Input, Clipboard, Shell or other domain policy;
+- open DRM devices on behalf of Display;
+- own libinput or its device descriptors;
+- expose raw Seat or device descriptors to Shell;
+- replace AURORA Runtime's service registry;
+- create a global device registry, generic hardware manager or global event
+  bus.
+
+### 2.2 Session coordinator
+
+The session coordinator is a composition-owned platform mechanism, not an
+AURORA service and not a domain service. It coordinates the single
+AureaSession instance on its owner thread.
+
+Its responsibilities are limited to:
+- dispatch session readiness on the selected owner thread;
+- track only currently active participants that own session-managed
+  resources and have a complete teardown path;
+- process Disable outside the mutable session borrow used for dispatch;
+- collect explicit participant outcomes;
+- acknowledge Disable only after the approved quiescence conditions hold;
+- allow Enable recovery attempts without declaring every domain ready;
+- preserve failed or uncertain cleanup outcomes for composition reporting.
+
+The exact participant interface, registration representation and
+owner-thread dispatch implementation remain open until the concrete event-loop
+owner and first consumers are selected.
+
+### 2.3 Domain managers
+
+A domain manager is local to its owning service. Examples:
+- Display coordinates output identity, topology, modes, policy and its own
+  DRM/KMS/graphics resource lifecycle.
+- Input coordinates device-neutral input state and its own Linux input
+  provider lifecycle.
+- Device Lighting coordinates its own endpoint and provider lifecycle.
+- AURORA Runtime coordinates service registration, dependency order,
+  startup, rollback and stop.
+
+A domain manager never closes another domain's session registration, borrows
+another domain's descriptor, or becomes a global registry for unrelated
+hardware.
+
+## 3. Proposed composition source layout
+
+The following is a responsibility map for a future composition directory.
+Names are descriptive placeholders, not approved Rust API or type names.
+
+```text
+components/aurea-desktop/src/
+  main.rs
+  composition/
+    mod.rs
+    assembly/
+      mod.rs
+      construct_services.rs
+      inject_dependencies.rs
+    lifecycle/
+      mod.rs
+      startup.rs
+      readiness.rs
+      rollback.rs
+      shutdown.rs
+      errors.rs
+    session/
+      mod.rs
+      owner.rs
+      coordinator/
+        mod.rs
+        dispatch.rs
+        participant_inventory.rs
+        pause.rs
+        enable_recovery.rs
+        outcomes.rs
+```
+
+Responsibilities:
+
+| Module | Single responsibility |
+|---|---|
+| `composition/mod.rs` | Narrow composition exports; no service policy |
+| `assembly/construct_services.rs` | Construct concrete service instances and their adapters |
+| `assembly/inject_dependencies.rs` | Connect already-defined dependencies without owning their policy |
+| `lifecycle/startup.rs` | Enforce the approved startup order |
+| `lifecycle/readiness.rs` | Aggregate required/optional readiness without fabricating service readiness |
+| `lifecycle/rollback.rs` | Roll back only resources actually acquired and preserve the original failure |
+| `lifecycle/shutdown.rs` | Coordinate reverse-dependency shutdown and owner-reported cleanup outcomes |
+| `lifecycle/errors.rs` | Composition-level failure aggregation only |
+| `session/owner.rs` | Own the single AureaSession instance and its owner-thread lifetime |
+| `session/coordinator/dispatch.rs` | Dispatch session events and separate dispatch from participant callbacks |
+| `session/coordinator/participant_inventory.rs` | Represent currently live participants only; no static service catalogue |
+| `session/coordinator/pause.rs` | Coordinate Disable quiescence and explicit participant outcomes |
+| `session/coordinator/enable_recovery.rs` | Coordinate fresh resource reacquisition after Enable |
+| `session/coordinator/outcomes.rs` | Preserve aggregate participant and registration cleanup outcomes |
+
+The event-loop framework and its module layout are deliberately not selected
+here. The session owner and coordinator must integrate with the event-loop
+owner chosen after the native compositor's real threading model is established.
+
+## 4. Domain source ownership
+
+The composition directory must not become the home of domain managers.
+Domain services remain in their owning crates and use their own modular
+subdirectories. A Display implementation may have focused modules for
+identity, output inventory, topology, mode policy, DRM access, KMS
+presentation, graphics allocation and lifecycle, but their final boundaries
+must follow the approved Display resource graph rather than be created
+speculatively in the composition crate.
+
+Likewise, Input owns its device and event policy; its Linux adapter owns
+libinput and Linux event translation. Shell owns presentation and user
+interaction. None of these responsibilities move into the composition root.
+
+A domain may expose one manager to coordinate its own modules. That manager
+must remain domain-scoped and must not become a generic hardware manager.
+
+## 5. AURORA Runtime integration
+
+AURORA Runtime remains a separate, technology-neutral service lifecycle
+manager:
+- domain services implement the existing service lifecycle contract where
+  appropriate;
+- dependencies are declared between actual services, not inferred from
+  source folder names;
+- startup order, startup rollback and reverse-order stop remain Runtime-owned;
+- the composition root owns the Runtime instance and invokes its lifecycle;
+- AureaSession and its owner-thread coordinator are not registered as ordinary
+  Runtime services;
+- no generic Runtime pause/resume API is added for libseat transitions.
+
+Composition startup and shutdown must coordinate platform resources around
+Runtime without duplicating Runtime's service registry or dependency graph.
+
+## 6. Dependency direction
+
+The permitted direction is:
+
+```text
+Desktop process entry
+        |
+        v
+Desktop composition root
+   |             |
+   |             +---- AURORA Runtime
+   |
+   +---- Session owner / coordinator
+   |
+   +---- Domain service construction and dependency injection
+                 |
+       +---------+----------+
+       |         |          |
+     Display    Input    other domains
+       |         |
+   Linux DRM   libinput
+   / KMS       adapter
+```
+
+Rules:
+- Aurea Session does not depend on domain services or AURORA Runtime.
+- AURORA Runtime does not depend on libseat, Calloop, DRM, Shell or the
+  compositor.
+- The session coordinator does not own Display or Input policy.
+- Display and Input do not depend on each other for device access.
+- Shell receives domain-facing state and commands, never raw platform
+  descriptors or Seat ownership.
+- Platform adapters do not leak backend handles into neutral domain APIs.
+
+## 7. Required implementation order
+
+This module map does not authorize implementation yet. The following
+source-backed decisions must be completed first:
+
+1. Resolve the current Disable callback ordering in Aurea Session. The current
+   callback acknowledges before participant quiescence and therefore does
+   not satisfy documents 18 and 20.
+2. Resolve the owner-thread borrow and dispatch boundary, including the
+   libinput close reentrancy constraint.
+3. Approve participant outcome and partial-close reporting semantics using
+   documents 20 and 27; do not treat a dropped token or removed map entry as
+   proof of successful release.
+4. Complete the concrete Display/DRM resource graph and descriptor teardown
+   contract. Display, not the composition root, owns its DRM/KMS resources.
+5. Confirm the reconstructed compositor event-loop owner and threading
+   model before selecting the composition/session integration point.
+6. Approve this module/file responsibility map.
+7. Implement one boundary at a time, keeping each manager within its domain
+   and using AURORA Runtime only for generic service lifecycle.
+
+Do not run build, test, CI, ISO or hardware campaigns during this architecture
+reconstruction stage.
+
+## 8. Related contracts
+
+- [Desktop Composition Root and Session Ownership](17-DESKTOP-COMPOSITION-SESSION-OWNERSHIP.md)
+- [Session Disable — Quiescence and Acknowledgement](18-SESSION-DISABLE-QUIESCENCE-ACKNOWLEDGEMENT.md)
+- [Session Pause — Participant Inventory](19-SESSION-PAUSE-PARTICIPANT-INVENTORY.md)
+- [Session Coordinator — Dispatch and Failure Policy](20-SESSION-COORDINATOR-DISPATCH-AND-FAILURE-POLICY.md)
+- [Desktop Composition — Current Ownership Map](21-DESKTOP-COMPOSITION-OWNERSHIP-MAP.md)
+- [Desktop Composition — Startup Sequence](22-DESKTOP-COMPOSITION-STARTUP-SEQUENCE.md)
+- [Desktop Composition — Startup Failure and Rollback](23-DESKTOP-COMPOSITION-STARTUP-ROLLBACK.md)
+- [Desktop Composition — Normal Shutdown](24-DESKTOP-COMPOSITION-NORMAL-SHUTDOWN.md)
+- [Session Coordinator — Desktop Integration Boundary](25-SESSION-COORDINATOR-DESKTOP-INTEGRATION.md)
+- [Aurea Session — Domain Device Access and Resource Ownership](26-SESSION-DOMAIN-DEVICE-ACCESS-OWNERSHIP.md)
+- [Aurea Session — Device Release, Revocation and Partial-Failure Contract](27-SESSION-DEVICE-RELEASE-REVOCATION-FAILURE.md)
+
+No implementation API, source-code change, build, test, CI, ISO or hardware
+validation is authorized by this proposal.
