@@ -99,7 +99,7 @@ impl AureaCompositor {
         // scene is temporarily translated for presentation. Consume desktop
         // clicks during the 200 ms motion so a visible window cannot be clicked
         // at a different, pre-transition position.
-        if self.workspace_transition_progress().is_some() && is_desktop_context_button(button) {
+        if self.windowing.workspace_transition_progress().is_some() && is_desktop_context_button(button) {
             if state == AureaPointerButtonState::Pressed {
                 self.desktop_panel_consumed_buttons.insert((device, button));
             }
