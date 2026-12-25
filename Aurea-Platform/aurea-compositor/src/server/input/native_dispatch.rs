@@ -389,7 +389,7 @@ pub(crate) fn dispatch(envelope: InputEventEnvelope<LinuxInputMessage>, state: &
                     );
                     return;
                 }
-                let pressed = key_state == aurea_desktop_api::input::InputButtonState::Pressed;
+                let pressed = key_state == aurea_desktop_api::input::Inputcrate::compositor::pointer_button::AureaPointerButtonState::Pressed;
                 let is_repeat = pressed && state.native_keyboard_seat.owns_key(device_id, key_code);
                 let direction = if pressed {
                     aurea_input_linux::XkbKeyDirection::Pressed
@@ -544,7 +544,7 @@ pub(crate) fn dispatch(envelope: InputEventEnvelope<LinuxInputMessage>, state: &
                     if pressed {
                         ButtonState::Pressed
                     } else {
-                        ButtonState::Released
+                        crate::compositor::pointer_button::AureaPointerButtonState::Released
                     },
                     wayland_time,
                 );
