@@ -180,6 +180,23 @@ underlying presenter is native yet. Event completion and surface presentation
 still cross the transitional Smithay output boundary. The separate inventory
 manager remains the owner of discovered paths and queued Udev changes.
 
+## Udev device service decomposition
+
+The device entry point is a directory module, not a monolithic
+`device.rs`. Its focused services separate:
+
+- discovery registration, open and close ownership (`device/lifecycle.rs`);
+- surface replacement and teardown (`device/surfaces.rs`);
+- Calloop notifier ownership (`device/notifier.rs`);
+- kernel event dispatch (`device/events.rs`);
+- deferred recovery (`device/reconcile.rs`);
+- hotplug changes and physical removal (`device/hotplug.rs`).
+
+The directory's `mod.rs` exports only the operations needed by the Udev
+coordinator and server startup. These files retain the existing transitional
+presenter calls; the decomposition is a responsibility boundary, not a claim
+that Smithay has been removed.
+
 ## Udev device inventory manager
 
 The compositor's Udev discovery inventory is owned by the dedicated
