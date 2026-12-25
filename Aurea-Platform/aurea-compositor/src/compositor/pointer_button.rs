@@ -113,7 +113,7 @@ impl AureaCompositor {
         // Guided keyboard identification owns pointer input while visible.
         // Both the title-bar X and the explicit Cancel action dismiss it; clicks
         // elsewhere are contained by the modal instead of reaching applications.
-        if self.keyboard_identification.is_some()
+        if self.keyboard_settings.identification.is_some()
             && state == AureaPointerButtonState::Pressed
             && is_desktop_context_button(button)
         {
