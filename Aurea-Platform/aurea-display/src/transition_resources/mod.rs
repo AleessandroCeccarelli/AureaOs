@@ -6,9 +6,11 @@
 //! Owned replacement resources for one Display route transition.
 
 mod error;
+mod kms_framebuffer;
 mod resource;
 mod set;
 
 pub use error::DisplayPreparedResourcesError;
+pub use kms_framebuffer::DisplayPreparedKmsFramebuffer;
 pub use resource::DisplayPreparedOutputResource;
 pub use set::DisplayPreparedResources;
