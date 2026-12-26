@@ -262,10 +262,10 @@ The Linux-only `LinuxKeyboardKeyRegistry` owns this translation state:
 - For an unmapped key, the first press allocates a monotonically increasing per-device-generation token. A repeated press returns the existing token.
 - Release resolves the token assigned to the matching press and then removes the held-key entry. A release without a matching press returns no identity and must not allocate one.
 - The allocation counter is not reset when an individual key is released, so tokens are not recycled during that device generation.
-- Device removal clears both held-key entries and the allocator state for that exact generation. A reconnect therefore starts a new registry scope.
+- The registry retains the evdev-to-seat-key association for every held key, including keys with a known HID identity. Device removal returns those pairs in deterministic evdev order so the consumer can reconcile XKB and seat state before clearing the generation. The allocator state is then retired; a reconnect starts a new registry scope.
 - Counter exhaustion fails closed; the registry must not wrap and silently reuse a token.
 - The seat still scopes every unmapped token by `DeviceInstanceId`; the registry does not make unmapped keys equivalent across devices.
 
 This registry is a Linux adapter detail because only that layer knows evdev codes. It does not own XKB state, classify logical repeat policy, aggregate seat ownership, or publish evdev values. The caller must serialize transitions for each device and call removal on the matching lifecycle event.
 
-The registry is a mapping primitive only. It does not yet connect the legacy normalizer to the semantic event stream. That integration must wait until the ordered ingress consumer can apply device lifecycle, XKB transitions and seat ownership exactly once.
+The registry is a mapping primitive only. Its disconnect result supplies the native keycodes needed for ordered XKB release reconciliation, but it does not itself mutate XKB or seat state. It does not yet connect the legacy normalizer to the semantic event stream. That integration must wait until the ordered ingress consumer can apply device lifecycle, XKB transitions and seat ownership exactly once.
