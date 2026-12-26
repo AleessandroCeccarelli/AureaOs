@@ -28,32 +28,36 @@ impl WindowGeometryManager {
         self.pending = Some(geometry);
     }
 
-    /// Resolves geometry at the commit boundary using bounds from the same
-    /// committed surface-tree generation.
+    /// Promotes the latest explicit value at wl_surface.commit.
     ///
-    /// Explicit geometry is clamped only when a new value is committed.
-    /// Without an explicit client value, the full tree bounds remain dynamic.
-    pub(super) fn apply_pending(
+    /// The effective rectangle is invalidated and must be resolved against
+    /// bounds from the same committed surface-tree generation.
+    pub(super) fn apply_pending(&mut self) {
+        if let Some(geometry) = self.pending.take() {
+            self.current = Some(geometry);
+            self.effective_current = None;
+        }
+    }
+
+    /// Resolves effective geometry using bounds from the committed surface
+    /// tree. Explicit geometry is clamped only after a new explicit value is
+    /// committed; implicit full-tree geometry remains dynamic on every commit.
+    pub(super) fn resolve_effective(
         &mut self,
         surface_bounds: SurfaceTreeBounds,
     ) -> Result<EffectiveWindowGeometry, WindowGeometryError> {
-        if let Some(pending) = self.pending.take() {
+        if let Some(current) = self.current {
+            if let Some(effective) = self.effective_current {
+                return Ok(effective);
+            }
+
             let effective = surface_bounds
-                .intersection(pending)
+                .intersection(current)
                 .ok_or(WindowGeometryError::EmptyEffectiveGeometry)?;
-            self.current = Some(pending);
             self.effective_current = Some(effective);
             return Ok(effective);
         }
 
-        if self.current.is_some() {
-            if let Some(effective) = self.effective_current {
-                return Ok(effective);
-            }
-        }
-
-        // Without an explicit client geometry, protocol defaults follow the
-        // complete committed surface-tree bounds on every commit.
         let default_geometry = surface_bounds.as_geometry();
         self.effective_current = Some(default_geometry);
         Ok(default_geometry)
