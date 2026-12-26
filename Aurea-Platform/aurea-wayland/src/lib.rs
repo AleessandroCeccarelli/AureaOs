@@ -8,6 +8,7 @@
 //! This crate uses the native Wayland protocol implementation directly. It
 //! deliberately contains no compositor framework dependency.
 
+mod client_access;
 mod core;
 mod server;
 mod socket;
