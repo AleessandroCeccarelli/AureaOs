@@ -447,3 +447,18 @@ Il prossimo blocco è la migrazione minima del confine factory/worker: Desktop d
 - `28-DESKTOP-COMPOSITION-MODULE-BOUNDARIES.md`: distinta l'esistenza del runtime dall'accesso di composizione ancora mancante e aggiornata la sequenza d'implementazione.
 
 Nessuna build, test, CI, ISO o verifica hardware eseguita. La verifica è esclusivamente statica; non si dichiara che il nuovo servizio compili o sia già utilizzato dal Desktop.
+
+
+### Contratto di migrazione del worker compositor — 26 dicembre 2026
+
+Completata la ricostruzione statica del percorso Desktop → Shell → worker → compositor e del tracciamento campo per campo di `CompositorCreateInfo` in `09-SHARED-API-INVENTORY.md`. Il worker crea il compositor sul proprio thread, trasferisce una capability UnixStream separata per l'input method, attende il segnale di avvio Shell e poi esegue `CompositorService::run`. Il nuovo `WaylandCompositorService` possiede invece loop Calloop, server e sorgenti Wayland, ma non implementa i contratti legacy né espone ancora un punto controllato per registrare sorgenti di dominio.
+
+È stata creata `docs/architecture/AURORA/26-COMPOSITOR-WORKER-MIGRATION-CONTRACT.md`, che stabilisce:
+- il confine minimo di registrazione/rimozione delle sorgenti owner-thread sul singolo loop;
+- il mantenimento della creazione runtime sul worker esistente;
+- l'ownership esclusiva AureaSession/Display/Input nei rispettivi domini;
+- la capability Input Method separata e non inserita in un nuovo bundle;
+- la migrazione progressiva dei campi legacy secondo i proprietari effettivi;
+- la rimozione dei contratti legacy solo dopo la scomparsa di tutti i consumer.
+
+Aggiornata anche `28-DESKTOP-COMPOSITION-MODULE-BOUNDARIES.md` con il collegamento e il prossimo confine d'implementazione. Nessun codice runtime è stato cambiato in questo blocco: prima di implementare la registration API occorre verificare esattamente i vincoli generici di Calloop 0.14.5, inclusi callback, token, rimozione e gestione degli errori. Nessuna build, test, CI, ISO o verifica hardware eseguita.
