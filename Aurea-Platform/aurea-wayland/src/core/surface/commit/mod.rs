@@ -6,9 +6,11 @@
 //! Immutable surface commit values, separate from protocol request dispatch.
 
 mod attachment;
+mod manager;
 mod snapshot;
 mod transaction;
 
 pub(super) use attachment::BufferAttachmentDelta;
+pub(super) use manager::SurfaceCommitManager;
 pub(super) use snapshot::SurfaceCommitSnapshot;
 pub(super) use transaction::SurfaceCommitTransaction;
