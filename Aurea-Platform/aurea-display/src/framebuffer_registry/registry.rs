@@ -82,44 +82,49 @@ impl<G> DisplayFramebufferRegistry<G> {
         entries: Vec<(DisplayOutputId, u64, DrmFramebufferId, G)>,
     ) -> Result<(), (DisplayFramebufferRegistryError, Vec<G>)> {
         let mut keys = HashSet::with_capacity(entries.len());
+        let mut validation_error = None;
+
         for (output, generation, framebuffer, _) in &entries {
             let Some(active) = outputs.get(*output) else {
-                return Err((
-                    DisplayFramebufferRegistryError::UnknownOutput(*output),
-                    entries.into_iter().map(|(_, _, _, guard)| guard).collect(),
-                ));
+                validation_error = Some(DisplayFramebufferRegistryError::UnknownOutput(*output));
+                break;
             };
             if active.generation() != *generation {
-                return Err((
+                validation_error = Some(
                     DisplayFramebufferRegistryError::OutputGenerationMismatch {
                         expected: active.generation(),
                         actual: *generation,
                     },
-                    entries.into_iter().map(|(_, _, _, guard)| guard).collect(),
-                ));
+                );
+                break;
             }
             if active.device() != expected_device {
-                return Err((
+                validation_error = Some(
                     DisplayFramebufferRegistryError::OutputDeviceMismatch {
                         expected: expected_device,
                         actual: active.device(),
                     },
-                    entries.into_iter().map(|(_, _, _, guard)| guard).collect(),
-                ));
+                );
+                break;
             }
             let key = DisplayFramebufferKey {
                 device: expected_device,
                 framebuffer: *framebuffer,
             };
             if self.records.contains_key(&key) || !keys.insert(key) {
-                return Err((
+                validation_error = Some(
                     DisplayFramebufferRegistryError::DuplicateFramebuffer {
                         device: expected_device,
                         framebuffer: *framebuffer,
                     },
-                    entries.into_iter().map(|(_, _, _, guard)| guard).collect(),
-                ));
+                );
+                break;
             }
+        }
+
+        if let Some(error) = validation_error {
+            let guards = entries.into_iter().map(|(_, _, _, guard)| guard).collect();
+            return Err((error, guards));
         }
 
         for (output, generation, framebuffer, guard) in entries {
