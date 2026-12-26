@@ -22,6 +22,7 @@ use crate::{
 
 use super::{
     WmBaseChildLease,
+    configure::XdgConfigureManager,
     lifecycle::XdgSurfaceLifecycle,
     toplevel::{XdgToplevelCommitHook, XdgToplevelState},
 };
@@ -34,6 +35,7 @@ pub(super) struct XdgSurfaceObjectData {
     surface_id: crate::WaylandSurfaceId,
     _wm_base_lease: WmBaseChildLease,
     lifecycle: Arc<Mutex<XdgSurfaceLifecycle>>,
+    configure: Arc<Mutex<XdgConfigureManager>>,
 }
 
 impl XdgSurfaceObjectData {
@@ -49,6 +51,7 @@ impl XdgSurfaceObjectData {
             surface_id,
             _wm_base_lease: wm_base_lease,
             lifecycle: Arc::new(Mutex::new(XdgSurfaceLifecycle::default())),
+            configure: Arc::new(Mutex::new(XdgConfigureManager::default())),
         }
     }
 
@@ -62,6 +65,10 @@ impl XdgSurfaceObjectData {
 
     pub(super) fn lifecycle(&self) -> Arc<Mutex<XdgSurfaceLifecycle>> {
         Arc::clone(&self.lifecycle)
+    }
+
+    pub(super) fn configure(&self) -> Arc<Mutex<XdgConfigureManager>> {
+        Arc::clone(&self.configure)
     }
 }
 
@@ -129,9 +136,20 @@ impl Dispatch<XdgSurface, XdgSurfaceObjectData> for crate::core::WaylandCoreStat
                 }
                 drop(lifecycle);
                 let toplevel_state = Arc::new(Mutex::new(XdgToplevelState::default()));
+                let toplevel = data_init.init(
+                    id,
+                    super::toplevel::XdgToplevelObjectData::new(
+                        data.client_id.clone(),
+                        data.lifecycle(),
+                        Arc::clone(&toplevel_state),
+                    ),
+                );
                 let commit_hook = Arc::new(XdgToplevelCommitHook::new(
                     Arc::clone(&toplevel_state),
                     data.lifecycle(),
+                    data.configure(),
+                    resource.clone(),
+                    toplevel,
                 ));
                 if !data.surface.install_commit_hook(commit_hook) {
                     resource.post_error(
@@ -140,14 +158,6 @@ impl Dispatch<XdgSurface, XdgSurfaceObjectData> for crate::core::WaylandCoreStat
                     );
                     return;
                 }
-                data_init.init(
-                    id,
-                    super::toplevel::XdgToplevelObjectData::new(
-                        data.client_id.clone(),
-                        data.lifecycle(),
-                        toplevel_state,
-                    ),
-                );
             }
             xdg_surface::Request::GetPopup { id, .. } => {
                 data_init.post_error(
@@ -156,11 +166,31 @@ impl Dispatch<XdgSurface, XdgSurfaceObjectData> for crate::core::WaylandCoreStat
                     "xdg_popup role is not implemented yet",
                 );
             }
-            xdg_surface::Request::SetWindowGeometry { .. }
-            | xdg_surface::Request::AckConfigure { .. } => {
+            xdg_surface::Request::AckConfigure { serial } => {
+                let acknowledged = data.configure.lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner)
+                    .acknowledge(serial);
+                if acknowledged.is_err() {
+                    resource.post_error(
+                        xdg_surface::Error::InvalidSerial as u32,
+                        "ack_configure references an unknown, stale, or already acknowledged serial",
+                    );
+                    return;
+                }
+                if data.lifecycle.lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner)
+                    .acknowledge_initial_configure().is_err()
+                {
+                    resource.post_error(
+                        xdg_surface::Error::InvalidSerial as u32,
+                        "ack_configure is invalid in the current XDG lifecycle phase",
+                    );
+                }
+            }
+            xdg_surface::Request::SetWindowGeometry { .. } => {
                 resource.post_error(
                     xdg_surface::Error::NotConstructed as u32,
-                    "xdg_surface role has not been constructed",
+                    "xdg_surface window geometry handling is not available yet",
                 );
             }
             _ => {}
