@@ -61,11 +61,12 @@ The implementation follows Calloop 0.14.5's concrete API: `LoopHandle::insert_so
 ## 5. Migration sequence
 
 1. **Runtime registration seam — implemented:** add the smallest owner-thread source-registration facility to `WaylandCompositorService`, with explicit identity, removal and shutdown accounting. Keep Wayland's own listener/display tokens under the service's ownership.
-2. **Worker lifecycle handoff:** change the worker so the concrete runtime is created on that thread and the composition-owned setup runs before readiness is announced. Preserve the existing start barrier and guaranteed join/shutdown behavior until the replacement path is complete.
-3. **Session composition:** construct exactly one `AureaSession` on that same thread, reuse `AureaSession::create_event_source()`, and dispatch it through the runtime registration seam. Keep Session callback dispatch separate from participant callbacks and keep Disable acknowledgement explicit.
-4. **Domain participants:** add Input and Display only when each has a concrete source-removal, descriptor-release and partial-failure contract. Display remains owner of its KMS manager, generations and framebuffer guards.
-5. **Shell/domain migration:** remove each `CompositorCreateInfo` field from compositor construction only after its owning service contract and Shell-facing semantic path exist. Do not mechanically instantiate one service per field.
-6. **Legacy retirement:** delete the four transitional root declarations and obsolete worker/factory adapters only when repository source search confirms no remaining consumers.
+2. **Worker lifecycle core — implemented, legacy adapter retained:** Shell's worker runner now accepts a runtime-independent owner-thread entry closure. The closure receives only `CompositorWorkerContext`, which provides the readiness handoff, optional trusted input-method capability transfer, start barrier and shutdown observation. The runner catches panics around the complete entry point, publishes Shell shutdown on every return path and preserves join ownership in the caller. The current caller still adapts the legacy factory and `CompositorCreateInfo`; this adapter is deliberately not considered retired.
+3. **Desktop-owned worker entry — pending:** expose the lifecycle context through the Shell startup boundary and switch the Desktop composition root to construct the concrete runtime on the worker thread. This step is blocked on deciding the fate/ownership of the legacy bundle fields and the trusted input-method capability path; do not make a fake runtime accept ignored fields.
+4. **Session composition:** construct exactly one `AureaSession` on that same thread, reuse `AureaSession::create_event_source()`, and dispatch it through the runtime registration seam. Keep Session callback dispatch separate from participant callbacks and keep Disable acknowledgement explicit.
+5. **Domain participants:** add Input and Display only when each has a concrete source-removal, descriptor-release and partial-failure contract. Display remains owner of its KMS manager, generations and framebuffer guards.
+6. **Shell/domain migration:** remove each `CompositorCreateInfo` field from compositor construction only after its owning service contract and Shell-facing semantic path exist. Do not mechanically instantiate one service per field.
+7. **Legacy retirement:** delete the four transitional root declarations and obsolete worker/factory adapters only when repository source search confirms no remaining consumers.
 
 ## 6. Explicit exclusions
 
