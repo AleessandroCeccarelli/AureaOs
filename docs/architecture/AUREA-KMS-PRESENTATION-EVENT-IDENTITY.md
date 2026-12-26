@@ -2,7 +2,7 @@
 
 # KMS Presentation Event Identity
 
-**Status:** normative KMS architecture contract. Token-bearing atomic ioctl adapter and bounded raw event decoder implemented; token router and presentation integration remain outstanding.
+**Status:** normative KMS architecture contract. Token-bearing atomic ioctl adapter, bounded raw event decoder and standalone exact-token router implemented; coordinator integration and active generation validation remain outstanding.
 
 ## 1. Decision
 
@@ -129,6 +129,15 @@ Unknown, duplicate, stale, cross-output or mismatched events must not retire a f
 
 Tokens must not be reused while any pending record or event from the corresponding device event stream could still exist. A monotonically increasing 64-bit allocator must fail closed on exhaustion rather than wrap and alias an earlier token.
 
+
+## 8.1 Standalone exact-token router
+
+`KmsTokenPageFlipRouter` is implemented in `Aurea-Platform/aurea-kms/src/page_flip.rs`. It indexes pending submissions by `KmsSubmissionToken`; the CRTC index is only an admission guard and a consistency check. Each immutable `KmsPendingSubmission` carries device generation, logical output identity, output generation, CRTC ID and AureaOS submission sequence.
+
+The router accepts a flip completion only when the echoed nonzero 64-bit `user_data` resolves to an existing token and the event CRTC matches that record. Unknown tokens, zero tokens and CRTC mismatches leave the pending record untouched. Vblank and unknown events do not consume it. Duplicate tokens and a second pending submission for the same CRTC are rejected. Cancellation requires the exact token/CRTC pair and is documented for a confirmed teardown boundary only.
+
+This is a standalone state primitive, not yet the active coordinator path. It stores generation identity but does not independently know which device/output generations are currently active; Display/composition must supply and validate that authority before integration. The existing `KmsPresentationCoordinator` still uses the legacy CRTC-only router and drm-rs commit path. Production presentation therefore remains disabled.
+
 ## 9. Output removal and device reactivation
 
 Output removal is not proof that its pending page-flip event has disappeared. Removing an output route must not erase the pending submission record or release its framebuffer lease.
@@ -156,7 +165,7 @@ After a matching completion, KMS may identify a prior framebuffer as no longer s
 2. [Implemented] Retain a canonical AureaOS atomic property request through TEST_ONLY validation.
 3. [Implemented, not yet integrated] Implement the Rust atomic ioctl path that writes `user_data`, preserving the validated property-write representation.
 4. [Implemented, not yet integrated] Implement a bounded, validated raw DRM event decoder that preserves `user_data`.
-5. Replace CRTC-only event correlation with token-based lookup and cross-checks.
+5. [Implemented as a standalone primitive, not integrated] Replace CRTC-only event correlation with token-based lookup and cross-checks.
 6. Add Display output-generation ownership and generation checks.
 7. Integrate exact completion and retirement with concrete framebuffer guards.
 8. Connect KMS completion leases to Wayland buffer-use records.
