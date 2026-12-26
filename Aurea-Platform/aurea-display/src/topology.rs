@@ -203,7 +203,19 @@ impl DisplayTopologyPlan {
         }
 
         for output in registry.iter() {
-            if active_devices.contains(&output.device()) && !retained_ids.contains(&output.id()) {
+            let device_has_unresolved_connector = plan.unresolved.iter().any(|item| {
+                let (device, _) = match item {
+                    UnresolvedDisplayConnector::MissingIdentity { device, connector }
+                    | UnresolvedDisplayConnector::IdentityNeedsReview { device, connector }
+                    | UnresolvedDisplayConnector::IdentityAmbiguous { device, connector }
+                    | UnresolvedDisplayConnector::MissingCrtcAssignment { device, connector } => (device, connector),
+                };
+                *device == output.device()
+            });
+            if active_devices.contains(&output.device())
+                && !retained_ids.contains(&output.id())
+                && !device_has_unresolved_connector
+            {
                 plan.missing_outputs.push(MissingDisplayOutput { output: output.id() });
             }
         }
