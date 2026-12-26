@@ -5,7 +5,9 @@
 
 //! Native compositor reconstruction boundary.
 //!
-//! The former compositor implementation has been removed. Rebuild this crate
-//! from AureaOS-owned Wayland, windowing, input, display, KMS and rendering
-//! services. Keep protocol resources at the Wayland adapter boundary and keep
-//! policy in the corresponding platform-neutral AureaOS services.
+//! The compositor owns its event loop and registers platform readiness sources
+//! on the thread that creates and dispatches it. Wayland protocol resources,
+//! window policy, input policy and display policy remain in their respective
+//! AureaOS-owned services.
+
+pub mod event_loop;
