@@ -8,9 +8,11 @@
 use std::{error::Error, fmt};
 
 use aurea_drm::{DrmConnectorId, DrmDeviceIdentity};
+use crate::DisplayTransitionIdentity;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DisplayPreparedResourcesError {
+    TransitionIdentityMismatch { expected: DisplayTransitionIdentity, actual: DisplayTransitionIdentity },
     DuplicatePlannedRoute { device: DrmDeviceIdentity, connector: DrmConnectorId },
     DuplicateResourceRoute { device: DrmDeviceIdentity, connector: DrmConnectorId },
     MissingResource { device: DrmDeviceIdentity, connector: DrmConnectorId },
@@ -21,6 +23,7 @@ pub enum DisplayPreparedResourcesError {
 impl fmt::Display for DisplayPreparedResourcesError {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
+            Self::TransitionIdentityMismatch { expected, actual } => write!(formatter, "prepared resource identity mismatch: expected sequence {}, got {}", expected.sequence(), actual.sequence()),
             Self::DuplicatePlannedRoute { device, connector } =>
                 write!(formatter, "transition plan contains duplicate target route {device}/{connector:?}"),
             Self::DuplicateResourceRoute { device, connector } =>
