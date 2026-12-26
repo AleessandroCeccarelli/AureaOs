@@ -35,8 +35,7 @@ impl<G> DisplayFramebufferRecord<G> {
     pub const fn output_generation(&self) -> u64 { self.output_generation }
     pub fn guard(&self) -> &G { &self.guard }
     pub fn guard_mut(&mut self) -> &mut G { &mut self.guard }
-    pub fn into_guard(self) -> G { self.guard }
-    pub fn into_parts(self) -> (DrmDeviceIdentity, DrmFramebufferId, DisplayOutputId, u64, G) {
+    pub(crate) fn into_parts(self) -> (DrmDeviceIdentity, DrmFramebufferId, DisplayOutputId, u64, G) {
         (self.device, self.framebuffer, self.output, self.output_generation, self.guard)
     }
 }
