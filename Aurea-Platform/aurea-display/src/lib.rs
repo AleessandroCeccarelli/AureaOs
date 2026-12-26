@@ -18,7 +18,7 @@ mod discovery;
 mod output;
 mod topology;
 
-pub use device::{DisplayDeviceError, DisplayDeviceRuntime, DisplayDeviceState};
+pub use device::{DisplayDeviceError, DisplayDeviceRuntime, DisplayDeviceState, DisplayRetiredOutput};
 pub use discovery::{DisplayConnectorDiscovery, DisplayDeviceDiscoveryError, DisplayDeviceDiscoverySnapshot, discover_display_device};
 pub use output::{
     DisplayOutput, DisplayOutputError, DisplayOutputId, DisplayOutputIdAllocator,
