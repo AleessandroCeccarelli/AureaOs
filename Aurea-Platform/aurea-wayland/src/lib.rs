@@ -13,6 +13,7 @@ mod core;
 mod server;
 mod seat;
 mod socket;
+pub(crate) mod xdg_shell;
 
 pub use client_access::WaylandClientId;
 pub use core::{
