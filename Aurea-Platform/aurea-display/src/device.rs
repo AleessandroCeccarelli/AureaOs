@@ -56,6 +56,8 @@ pub enum DisplayDeviceError {
     Generation(KmsGenerationError),
     Output(DisplayOutputError),
     Kms(KmsPresentationError),
+    KmsBatchRollbackFailed(KmsPresentationError),
+    GenerationBatchRollbackFailed(KmsGenerationError),
     KmsOutputsStillActive(usize),
     FramebuffersStillOwned(usize),
     OutputAlreadyDetached(DisplayOutputId),
@@ -75,6 +77,8 @@ impl fmt::Display for DisplayDeviceError {
             Self::Generation(error) => write!(f, "KMS generation error: {error:?}"),
             Self::Output(error) => write!(f, "Display output error: {error}"),
             Self::Kms(error) => write!(f, "Display KMS service error: {error:?}"),
+            Self::KmsBatchRollbackFailed(error) => write!(f, "KMS batch rollback failed: {error:?}"),
+            Self::GenerationBatchRollbackFailed(error) => write!(f, "Generation batch rollback failed: {error:?}"),
             Self::KmsOutputsStillActive(count) => write!(f, "Display device still owns {count} KMS outputs"),
             Self::FramebuffersStillOwned(count) => write!(f, "Display device still owns {count} framebuffer guards"),
             Self::OutputAlreadyDetached(id) => write!(f, "Display output {} already has a scanout-detach record", id.raw()),
@@ -236,6 +240,63 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
             return Err(DisplayDeviceError::Kms(error));
         }
         Ok(output)
+    }
+
+    /// Coordinates new output publication across Display, generation
+    /// authority and KMS presentation on this serialized device owner.
+    ///
+    /// The batch is prepared without mutation, KMS identity slots are
+    /// preflighted, generations are committed, KMS records are registered,
+    /// and only then are logical Display outputs published. Every rollback
+    /// path is restricted to outputs that have not entered presentation.
+    pub fn register_outputs_batch(
+        &mut self,
+        registry: &mut DisplayOutputRegistry,
+        registrations: Vec<crate::DisplayOutputRegistration>,
+    ) -> Result<Vec<DisplayOutput>, DisplayDeviceError> {
+        if !matches!(self.state, DisplayDeviceState::Active { .. }) {
+            return Err(DisplayDeviceError::NotActive);
+        }
+
+        let prepared = registry.prepare_batch(self.identity, registrations)
+            .map_err(DisplayDeviceError::Output)?;
+        if !prepared.is_current(registry) {
+            return Err(DisplayDeviceError::Output(DisplayOutputError::PreparedBatchStale));
+        }
+        let generation_inputs = prepared.generation_inputs();
+        self.kms.validate_output_slots_batch(&generation_inputs, &self.generations)
+            .map_err(DisplayDeviceError::Kms)?;
+
+        let active = self.generations.register_outputs_batch(&generation_inputs)
+            .map_err(DisplayDeviceError::Generation)?;
+        let kms_inputs = active.iter()
+            .map(|entry| (entry.output_id, entry.generation, entry.crtc_id))
+            .collect::<Vec<_>>();
+
+        if let Err(error) = self.kms.register_outputs_batch(&kms_inputs, &self.generations) {
+            for entry in &active {
+                if let Err(rollback) = self.generations.retire_output(entry.output_id, entry.generation) {
+                    return Err(DisplayDeviceError::GenerationBatchRollbackFailed(rollback));
+                }
+            }
+            return Err(DisplayDeviceError::Kms(error));
+        }
+
+        match registry.publish_prepared_batch(prepared, active.clone()) {
+            Ok(outputs) => Ok(outputs),
+            Err(error) => {
+                let rollback_inputs = active.iter()
+                    .map(|entry| (entry.output_id, entry.generation))
+                    .collect::<Vec<_>>();
+                self.kms.rollback_unpresented_outputs_batch(&rollback_inputs)
+                    .map_err(DisplayDeviceError::KmsBatchRollbackFailed)?;
+                for entry in &active {
+                    self.generations.retire_output(entry.output_id, entry.generation)
+                        .map_err(DisplayDeviceError::GenerationBatchRollbackFailed)?;
+                }
+                Err(DisplayDeviceError::Output(error))
+            }
+        }
     }
 
     /// Disables scanout for one output and retains the exact KMS-returned
