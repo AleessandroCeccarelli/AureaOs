@@ -389,3 +389,55 @@ This establishes the concrete guard registry and safe destruction boundary;
 it does not allocate GBM buffers, register a framebuffer from a GBM allocation,
 or create renderer imports. Those adapters remain the next implementation
 boundary. No build, test, CI, ISO or hardware verification is claimed.
+
+
+## 15. GBM allocation and framebuffer registration boundary
+
+The pinned `gbm = 0.18.0` API provides the required native allocation
+primitives directly: `Device::create_buffer_object`,
+`create_buffer_object_with_modifiers` and
+`create_buffer_object_with_modifiers2`. Its default feature set includes
+`drm-support`; the GBM device therefore also implements the DRM control
+traits, but Display does not need to use that second control path.
+
+The existing `GbmDeviceManager` remains the sole owner of one
+`gbm::Device<OwnedFd>` per `DrmDeviceIdentity`. It is initialized from a
+duplicate of the Session-supplied descriptor and must not open another DRM
+node or be duplicated by Display. The allocator must consume the already
+validated format/usage/modifier intersection from KMS plane capabilities; it
+must not guess a format, invent a modifier fallback, or treat a successful
+GBM allocation as proof that the target plane accepts the buffer.
+
+The intended resource chain is:
+
+1. The platform device owner retains the session-backed
+   `LinuxDrmDevice` and the existing `GbmDeviceManager` for the full device
+   generation.
+2. KMS allocates a GBM `BufferObject` from the manager's device for that
+   exact `DrmDeviceIdentity`, dimensions, format, usage and selected
+   modifier policy.
+3. KMS registers the allocation through
+   `KmsFramebuffer::create` or `KmsPlanarFramebuffer::create`, borrowing
+   the platform owner's `LinuxDrmDevice`. This keeps framebuffer ioctl
+   ownership on the same session-backed DRM control boundary used by KMS.
+4. The resulting framebuffer guard, including its GBM backing allocation,
+   is transferred into Display's existing generation-scoped guard registry
+   or the prepared-resource package. The outer platform owner must outlive
+   every such guard; Rust's borrow lifetime enforces this relationship.
+5. The guard is destroyed only after confirmed scanout detach and completion
+   boundaries. Only then may its backing allocation be released and the
+   GBM manager/device generation be removed.
+
+The GBM crate's buffer objects retain a strong reference to their underlying
+GBM device, so the allocation itself does not depend on a borrowed reference
+to the manager. The framebuffer guard still borrows the DRM control device
+used to register and destroy the kernel framebuffer. This is why the
+`LinuxDrmDevice` and `GbmDeviceManager` belong to an outer platform owner,
+not as mutually borrowing fields inside `DisplayDeviceRuntime`.
+
+The next code change is limited to KMS allocation primitives on the existing
+manager, with explicit non-modifier and modifier-aware paths and errors for
+missing devices, unsupported format/usage and unavailable requested
+modifiers. It must not add an allocation API to Display or start presentation.
+Renderer imports and the concrete prepared-output aggregate remain later,
+separate steps.
