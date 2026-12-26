@@ -141,6 +141,7 @@ pub struct XkbModifierSnapshot {
     pub logo: bool,
     pub caps_lock: bool,
     pub num_lock: bool,
+    pub scroll_lock: bool,
     /// XKB LevelThree modifier (commonly AltGr / Mod5).
     pub iso_level3_shift: bool,
     /// XKB LevelFive modifier (commonly Mod3).
@@ -216,6 +217,7 @@ impl XkbKeyboardState {
         XkbModifierSnapshot {
             caps_lock: self.modifier_active_in_component("Lock", 1 << 2),
             num_lock: self.modifier_active_in_component("Mod2", 1 << 2),
+            scroll_lock: self.modifier_active_in_component("ScrollLock", 1 << 2),
             ..XkbModifierSnapshot::default()
         }
     }
@@ -231,6 +233,7 @@ impl XkbKeyboardState {
     pub fn restore_locked_modifiers(&mut self, snapshot: XkbModifierSnapshot) {
         let caps_name = CString::new("Lock").expect("static modifier name");
         let num_name = CString::new("Mod2").expect("static modifier name");
+        let scroll_name = CString::new("ScrollLock").expect("static modifier name");
         let mut locked = 0_u32;
         unsafe {
             if snapshot.caps_lock {
@@ -243,6 +246,12 @@ impl XkbKeyboardState {
             if snapshot.num_lock {
                 let index =
                     xkb_keymap_mod_get_index(self.keymap.keymap.as_ptr(), num_name.as_ptr());
+                if index < u32::BITS {
+                    locked |= 1_u32 << index;
+                }
+            }
+            if snapshot.scroll_lock {
+                let index = xkb_keymap_mod_get_index(self.keymap.keymap.as_ptr(), scroll_name.as_ptr());
                 if index < u32::BITS {
                     locked |= 1_u32 << index;
                 }
