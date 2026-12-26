@@ -119,5 +119,5 @@ impl<'device, F: AsFd> KmsScanoutFramebufferAllocator<'device, F> {
 ///
 /// This alias keeps the GBM implementation detail inside aurea-kms so
 /// downstream domains do not need a direct GBM dependency.
-pub type KmsGbmScanoutFramebuffer<'device, F> =
+pub type KmsGbmScanoutFramebuffer<'device, F: AsFd> =
     KmsPlanarFramebuffer<'device, LinuxDrmDevice<F>, BufferObject<()>>;
