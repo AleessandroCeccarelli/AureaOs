@@ -18,6 +18,7 @@ mod discovery;
 mod output;
 mod topology;
 mod transition;
+mod transition_resources;
 mod transition_slot;
 
 pub use device::{DisplayDeviceError, DisplayDeviceRuntime, DisplayDeviceState, DisplayRetiredOutput};
@@ -32,6 +33,11 @@ pub use topology::{
     DisplayKmsRouteObservation, DisplayTopologyError, DisplayTopologyInput, DisplayTopologyObservation,
     DisplayTopologyPlan, MissingDisplayOutput, NewDisplayOutput, RetainedDisplayOutput,
     UnresolvedDisplayConnector,
+};
+
+pub use transition_resources::{
+    DisplayPreparedOutputResource, DisplayPreparedResources,
+    DisplayPreparedResourcesError,
 };
 
 pub use transition::{
