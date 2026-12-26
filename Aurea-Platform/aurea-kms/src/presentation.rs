@@ -11,7 +11,7 @@ use std::os::fd::AsFd;
 use aurea_drm::DrmFramebufferId;
 
 use crate::{
-    KmsFrameError, KmsKernelEvent, KmsOutputLifecycle, KmsPageFlipCompletion,
+    KmsFrameError, KmsKernelEvent, KmsOutputLifecycle,
     KmsPresentation, KmsPendingSubmission, KmsTokenPageFlipCompletion,
     KmsTokenPageFlipRouter, KmsTokenRouteError, KmsGenerationAuthority,
     KmsGenerationError, KmsSubmissionToken, KmsSubmissionTokenAllocator,
