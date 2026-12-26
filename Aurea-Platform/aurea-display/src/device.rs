@@ -60,6 +60,7 @@ pub enum DisplayDeviceError {
     FramebuffersStillOwned(usize),
     OutputAlreadyDetached(DisplayOutputId),
     OutputNotDetached(DisplayOutputId),
+    OutputRetirementPending(usize),
     FramebufferRetirementIncomplete(DisplayOutputId),
     TransitionSlot(DisplayTransitionSlotError),
 }
@@ -78,6 +79,7 @@ impl fmt::Display for DisplayDeviceError {
             Self::FramebuffersStillOwned(count) => write!(f, "Display device still owns {count} framebuffer guards"),
             Self::OutputAlreadyDetached(id) => write!(f, "Display output {} already has a scanout-detach record", id.raw()),
             Self::OutputNotDetached(id) => write!(f, "Display output {} has no scanout-detach record", id.raw()),
+            Self::OutputRetirementPending(count) => write!(f, "Display device still has {count} detached outputs awaiting logical retirement"),
             Self::FramebufferRetirementIncomplete(id) => write!(f, "Display output {} still has framebuffer guards to destroy", id.raw()),
             Self::TransitionSlot(error) => write!(f, "Display transition slot error: {error}"),
         }
@@ -309,6 +311,9 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
         id: DisplayOutputId,
         generation: u64,
     ) -> Result<DisplayRetiredOutput, DisplayDeviceError> {
+        if !matches!(self.state, DisplayDeviceState::Active { .. }) {
+            return Err(DisplayDeviceError::NotActive);
+        }
         let Some(detached) = self.detached_outputs.get(&id) else {
             return Err(DisplayDeviceError::OutputNotDetached(id));
         };
@@ -349,6 +354,9 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
             DisplayDeviceState::Active { generation } => generation,
             _ => return Err(DisplayDeviceError::NotActive),
         };
+        if !self.detached_outputs.is_empty() {
+            return Err(DisplayDeviceError::OutputRetirementPending(self.detached_outputs.len()));
+        }
         if !self.framebuffers.is_empty() {
             return Err(DisplayDeviceError::FramebuffersStillOwned(self.framebuffers.len()));
         }
