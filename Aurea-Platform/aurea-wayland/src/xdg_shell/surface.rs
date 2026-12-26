@@ -196,6 +196,18 @@ impl Dispatch<XdgSurface, XdgSurfaceObjectData> for crate::core::WaylandCoreStat
                 }
             }
             xdg_surface::Request::SetWindowGeometry { x, y, width, height } => {
+                if data.lifecycle.lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner)
+                    .role()
+                    .is_none()
+                {
+                    resource.post_error(
+                        xdg_surface::Error::NotConstructed as u32,
+                        "window geometry requires an assigned XDG surface role",
+                    );
+                    return;
+                }
+
                 let geometry = match WindowGeometry::from_protocol(x, y, width, height) {
                     Ok(geometry) => geometry,
                     Err(super::window_geometry::WindowGeometryError::InvalidSize) => {
