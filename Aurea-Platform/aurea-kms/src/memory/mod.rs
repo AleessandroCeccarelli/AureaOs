@@ -9,6 +9,6 @@ mod framebuffer;
 mod gbm;
 mod mode_blob;
 
-pub use framebuffer::{KmsFramebuffer, KmsPlanarFramebuffer};
+pub use framebuffer::{KmsFramebuffer, KmsFramebufferDestroyError, KmsPlanarFramebuffer};
 pub use gbm::{GbmDeviceManager, GbmDeviceManagerError};
 pub use mode_blob::KmsModeBlob;
