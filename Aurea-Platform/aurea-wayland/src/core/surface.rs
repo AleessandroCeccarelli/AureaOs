@@ -245,7 +245,7 @@ impl Dispatch<WlSurface, SurfaceObjectData> for super::WaylandCoreState {
                     return;
                 };
                 let change = match change {
-                    commit::manager::SurfaceCommitBufferChange::Attached => SurfaceBufferCommit::Attached,
+                    commit::SurfaceCommitBufferChange::Attached => SurfaceBufferCommit::Attached,
                     commit::manager::SurfaceCommitBufferChange::Detached => SurfaceBufferCommit::Detached,
                     commit::manager::SurfaceCommitBufferChange::Unchanged => SurfaceBufferCommit::Unchanged,
                 };
