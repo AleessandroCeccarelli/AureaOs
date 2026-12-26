@@ -5,7 +5,7 @@
 
 //! wl_region operation capture.
 
-use std::{cell::RefCell, rc::Rc};
+use std::sync::{Arc, Mutex};
 
 use wayland_server::{
     Client, DataInit, Dispatch, DisplayHandle,
@@ -15,13 +15,16 @@ use wayland_server::{
 /// Data attached to each client-created wl_region.
 #[derive(Clone, Debug, Default)]
 pub struct RegionObjectData {
-    operations: Rc<RefCell<Vec<RegionOperation>>>,
+    operations: Arc<Mutex<Vec<RegionOperation>>>,
 }
 
 impl RegionObjectData {
     /// Returns the ordered region operations received from the client.
     pub fn operations(&self) -> Vec<RegionOperation> {
-        self.operations.borrow().clone()
+        self.operations
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .clone()
     }
 }
 
@@ -54,7 +57,10 @@ impl Dispatch<WlRegion, RegionObjectData> for super::WaylandCoreState {
         };
 
         if let Some(operation) = operation {
-            data.operations.borrow_mut().push(operation);
+            data.operations
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner)
+                .push(operation);
         }
     }
 }
