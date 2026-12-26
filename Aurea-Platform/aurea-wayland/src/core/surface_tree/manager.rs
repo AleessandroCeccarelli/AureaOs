@@ -203,17 +203,45 @@ impl SurfaceTreeManager {
         Ok(())
     }
 
+    /// Records a child commit and reports whether its content is held by
+    /// synchronized ancestry. The caller must not apply a held commit until
+    /// the first ancestor commit that releases that synchronization boundary.
     pub(super) fn record_subsurface_commit(
-        &mut self, child: &WaylandSurfaceId, parent_sync: bool,
+        &mut self,
+        child: &WaylandSurfaceId,
     ) -> Result<bool, SurfaceTreeError> {
-        let relation = if self.relations.contains_key(child) {
-            self.relations.get_mut(child)
-        } else {
-            self.pending_relations.get_mut(child)
-        }.ok_or(SurfaceTreeError::UnknownSurface)?;
-        let synchronized = relation.effectively_synchronized(parent_sync);
-        if synchronized { relation.has_cached_surface_commit = true; }
+        let synchronized = self.is_effectively_synchronized(child)?;
+        if synchronized {
+            let relation = if self.relations.contains_key(child) {
+                self.relations.get_mut(child)
+            } else {
+                self.pending_relations.get_mut(child)
+            }.ok_or(SurfaceTreeError::UnknownSurface)?;
+            relation.has_cached_surface_commit = true;
+        }
         Ok(synchronized)
+    }
+
+    /// Resolves inherited synchronization from the surface's complete
+    /// ancestry. A root surface is never synchronized by a parent.
+    pub(super) fn is_effectively_synchronized(
+        &self,
+        surface: &WaylandSurfaceId,
+    ) -> Result<bool, SurfaceTreeError> {
+        let mut current = surface.clone();
+        let mut inherited = false;
+        loop {
+            let relation = self.relations.get(&current)
+                .or_else(|| self.pending_relations.get(&current));
+            let Some(relation) = relation else {
+                if self.surfaces.contains_key(&current) {
+                    return Ok(inherited);
+                }
+                return Err(SurfaceTreeError::UnknownSurface);
+            };
+            inherited = inherited || relation.mode == SubsurfaceMode::Synchronized;
+            current = relation.parent.clone();
+        }
     }
 
     /// Returns true only while this exact child/parent relation is registered.
