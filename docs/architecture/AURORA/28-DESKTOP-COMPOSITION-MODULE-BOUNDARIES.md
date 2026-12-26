@@ -214,12 +214,17 @@ The following implementation sequence governs the remaining composition work:
    must collect participant outcomes before calling it. Verify the selected
    libseat backend's deadline and forced-revocation semantics before defining
    bounded timing.
-2. [Runtime source-registration seam implemented; worker migration pending]
-   Use the existing compositor worker and `WaylandCompositorService` as the
-   single owner-thread runtime. Reconcile the legacy Shell factory/worker
-   contract so the Desktop composition root can own this runtime and attach
-   domain readiness sources through its opaque registration API. Dispatch
-   Aurea Session under a brief mutable borrow, release that borrow, then run
+2. [Runtime source-registration seam implemented; worker lifecycle core refactored]
+   The Shell worker runner now accepts a runtime-independent owner-thread
+   entry closure and supplies only a lifecycle context: readiness publication,
+   optional trusted input-method capability handoff, the Shell start gate and
+   shutdown observation. The runner owns panic containment and publishes
+   Shell shutdown on every entry return path. The current call site still
+   adapts the legacy factory and constructor bundle, so Desktop-owned runtime
+   construction and legacy field retirement remain pending. Next, expose the
+   worker entry boundary to the Desktop composition root and migrate each
+   bundle field only after its owning service contract exists. Dispatch Aurea
+   Session under a brief mutable borrow, release that borrow, then run
    participant callbacks; this preserves the libinput close reentrancy
    constraint. The composition coordinator itself remains unimplemented.
 3. Approve participant outcome and partial-close reporting semantics using
