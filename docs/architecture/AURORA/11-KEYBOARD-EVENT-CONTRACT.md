@@ -3,7 +3,7 @@
 # AureaOS Keyboard Event Contract
 
 **Date:** 25 December 2026  
-**Status:** public semantic types, generation-scoped physical-key ownership, Linux key registry, seat router, ordered XKB event processor and event-driven keyboard-layout coordinator are implemented. The processor and layout coordinator are not yet wired into the live input event loop; keymap replacement has a quiescent-seat guard and preserves Caps Lock, Num Lock and Scroll Lock.
+**Status:** public semantic types, generation-scoped physical-key ownership, Linux key registry, seat router, ordered XKB event processor, event-driven keyboard-layout coordinator and processor-level suspend/resume boundary are implemented. Live input-loop wiring, platform session suspend/resume orchestration and device re-enumeration after resume remain outstanding. Keymap replacement preserves Caps Lock, Num Lock and Scroll Lock.
 
 ## 1. Purpose
 
@@ -355,3 +355,21 @@ The event-loop owner must call `poll` after processing each ordered input envelo
 Requests are processed FIFO. This preserves the service's ordered acknowledgement semantics when a user changes their selection several times while keys are held: each accepted request is applied and acknowledged in order, and the final acknowledged selection is the final active selection. A request failure does not silently become success and does not mutate the active selection.
 
 The runtime is an integration component, not yet a claim that Shell settings, persistence, the Linux ingress event loop or suspend/resume are wired to it. The caller must keep input consumption and runtime polling on the same serialized processor owner. No build, test or CI validation is claimed for this implementation slice.
+
+
+## 24. Keyboard processor suspend/resume boundary
+
+The ordered keyboard processor now exposes an explicit suspend/resume boundary:
+
+- `suspend` first closes the keyboard-sample gate. Subsequent keyboard samples are ignored until resume succeeds; device-added and device-removed lifecycle envelopes continue to be accounted for.
+- Every currently active device generation is removed from the seat router. The router returns only final-owner XKB releases, so duplicate physical ownership across keyboards is reconciled without releasing a key that another device still owns.
+- The returned XKB release actions are applied to the existing seat state before suspension completes. This clears depressed/latched key state while retaining the XKB locked modifier state for continuity.
+- Device generations remain in the processor's active-device set unless normal lifecycle removal arrives. The backend/session owner remains responsible for actually suspending descriptors, unregistering its event source, and later re-enumerating devices where required.
+- `resume` accepts a newly compiled XKB state only when its layout matches the last confirmed active layout. The existing guarded replacement restores supported Caps Lock, Num Lock and Scroll Lock state before reopening the keyboard-sample gate.
+- A failed keymap compilation or replacement leaves the processor suspended. It must not accept keyboard samples with an unrebuilt state.
+
+`LinuxKeyboardLayoutRuntime` now coordinates this boundary: it suspends the processor, compiles the currently confirmed layout on resume, and reopens processing only after successful replacement. It refuses to apply queued layout requests while the processor is suspended; those requests remain FIFO-queued and are considered after resume.
+
+This is deliberately not a claim that the native session or Calloop backend is suspended/resumed by these methods. The platform lifecycle owner must order operations as follows: stop/unregister native input dispatch; suspend the processor and reconcile held keys; perform the session/device transition; recreate or re-register the backend and process fresh device lifecycle generations; compile/restore the confirmed keymap; resume the processor; then resume ordered event delivery. The exact native session callback contract and device re-enumeration wiring remain a separate integration block.
+
+No build, tests or CI were run for this change.
