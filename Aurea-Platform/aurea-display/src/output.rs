@@ -5,7 +5,7 @@
 
 //! Stable logical monitor/output identity and current kernel assignment.
 
-use aurea_drm::{DrmConnectorId, DrmCrtcId, DrmDeviceIdentity};
+use aurea_drm::{DrmConnectorId, DrmCrtcId, DrmDeviceIdentity, DrmDisplayMode};
 use aurea_desktop_api::display::{DisplayId, DisplayIdentityEvidence, DisplayIdentityMatch, DisplayIdentityResolver};
 use aurea_kms::{KmsActiveOutputGeneration, KmsGenerationAuthority, KmsGenerationError};
 use std::{collections::HashMap, error::Error, fmt, num::NonZeroU128};
@@ -18,6 +18,15 @@ pub struct DisplayOutputId(NonZeroU128);
 impl DisplayOutputId {
     pub const fn from_raw(raw: u128) -> Option<Self> { match NonZeroU128::new(raw) { Some(value) => Some(Self(value)), None => None } }
     pub const fn raw(self) -> u128 { self.0.get() }
+}
+
+/// Complete active route metadata required to compare future topology
+/// observations without guessing whether a mode or encoder changed.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct DisplayOutputRoute {
+    pub encoder_id: u32,
+    pub mode: DrmDisplayMode,
+    pub clone_group: Option<u64>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -35,7 +44,7 @@ impl DisplayOutput {
     pub const fn connector(&self) -> DrmConnectorId { self.connector }
     pub const fn crtc(&self) -> DrmCrtcId { self.crtc }
     pub const fn generation(&self) -> u64 { self.generation }
-    pub fn identity_evidence(&self) -> &DisplayIdentityEvidence { &self.identity }
+    pub fn identity_evidence(&self) -> &DisplayIdentityEvidence { &self.identity }\n    pub const fn route(&self) -> Option<DisplayOutputRoute> { self.route }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -83,9 +92,24 @@ impl DisplayOutputRegistry {
     pub fn new() -> Self { Self::default() }
 
     pub(crate) fn register(&mut self, device: DrmDeviceIdentity, connector: DrmConnectorId, crtc: DrmCrtcId, identity: DisplayIdentityEvidence, generations: &mut KmsGenerationAuthority) -> Result<DisplayOutput, DisplayOutputError> {
+        self.register_with_route(device, connector, crtc, identity, None, generations)
+    }
+
+    pub(crate) fn register_with_route(
+        &mut self,
+        device: DrmDeviceIdentity,
+        connector: DrmConnectorId,
+        crtc: DrmCrtcId,
+        identity: DisplayIdentityEvidence,
+        route: Option<DisplayOutputRoute>,
+        generations: &mut KmsGenerationAuthority,
+    ) -> Result<DisplayOutput, DisplayOutputError> {
+        if route.is_some_and(|route| route.clone_group == Some(0)) {
+            return Err(DisplayOutputError::Generation(KmsGenerationError::OutputGenerationNotMonotonic { output_id: 0 }));
+        }
         let id = self.ids.allocate()?;
         let active: KmsActiveOutputGeneration = generations.register_output(id.raw(), crtc.raw()).map_err(DisplayOutputError::Generation)?;
-        let output = DisplayOutput { id, device, connector, crtc, generation: active.generation, identity };
+        let output = DisplayOutput { id, device, connector, crtc, generation: active.generation, identity, route };
         self.outputs.insert(id, output);
         Ok(output)
     }
