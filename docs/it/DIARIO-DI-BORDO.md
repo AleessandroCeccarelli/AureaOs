@@ -842,3 +842,21 @@ Commit documentazione:
 - af87d8a78d31778f3fefc2c5166a79f109d2bf29 — stato notifiche italiano.
 
 Nessun codice Rust modificato e nessuna build, test, CI, ISO o verifica hardware eseguita.
+
+### Chiusura del rischio API SessionDevice — 26 dicembre 2026
+
+Rimosso `SessionDevice::into_fd()`: consumava il token restituendo solo `OwnedFd` e rendeva impossibile al chiamante restituire la registrazione a `AureaSession::close_device()`. Non esistevano call site nel repository.
+
+Restano i percorsi espliciti:
+- `AsFd`/`as_fd()` per accesso borrowed;
+- `try_clone_fd()` per un duplicato posseduto senza consumare il token;
+- `LinuxDrmDevice::into_descriptor()` per recuperare il token originale durante il teardown coordinato.
+
+Aggiornati i contratti Session in italiano e inglese. Nessuna nuova astrazione o wrapper introdotto.
+
+Commit:
+- `a276d5cb046ee5f6f5c11f15533655c7b12c119b` — rimozione API pericolosa.
+- `3aaab578c9a03264bd6ac7af4c14c51c47d11ae8` — contratto italiano.
+- `cd8ec9b2c8f517e80980f7858f84f93ae4d00e7e` — contratto inglese.
+
+**Stato:** rischio di perdita del token eliminato dall'API pubblica. Il composition root Session/Display/Input resta il lavoro successivo. Nessuna build, test, CI, ISO o prova hardware eseguita.
