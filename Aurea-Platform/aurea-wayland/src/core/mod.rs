@@ -15,7 +15,7 @@ pub use manager::WaylandCoreState;
 pub use region::{RegionObjectData, RegionOperation};
 pub use surface::{
     SurfaceObjectData, SurfaceProtocolState, SurfaceRoleAssignmentError, SurfaceRoleKind,
-    WaylandSurfaceId, SurfaceCommitHook,
+    WaylandSurfaceId, SurfaceCommitHook, SurfaceBufferCommit,
 };
 
 pub const AUREA_WL_COMPOSITOR_VERSION: u32 = 4;
