@@ -334,5 +334,5 @@ fn publish(state: &mut RegistryState, event: InputDeviceEvent) {
 }
 
 #[cfg(test)]
-#[path = "../../aurea-compositor/tests/unit/input/pointing/registry_tests.rs"]
+#[path = "../tests/unit/registry_tests.rs"]
 mod tests;

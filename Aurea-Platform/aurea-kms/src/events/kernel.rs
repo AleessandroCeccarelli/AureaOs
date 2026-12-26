@@ -11,7 +11,7 @@ use std::{
     time::Duration,
 };
 
-use calloop::{generic::Generic, Interest, Mode};
+use calloop::{Interest, Mode, generic::Generic};
 use drm_sys::{DRM_EVENT_FLIP_COMPLETE, DRM_EVENT_VBLANK};
 use rustix::io::read;
 
@@ -42,10 +42,23 @@ pub enum KmsKernelEvent {
 /// Errors produced when a DRM event stream is malformed or truncated.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum KmsEventDecodeError {
-    TruncatedHeader { offset: usize, remaining: usize },
-    InvalidRecordLength { offset: usize, length: usize },
-    TruncatedRecord { offset: usize, length: usize, remaining: usize },
-    InvalidKnownRecordLength { event_type: u32, length: usize },
+    TruncatedHeader {
+        offset: usize,
+        remaining: usize,
+    },
+    InvalidRecordLength {
+        offset: usize,
+        length: usize,
+    },
+    TruncatedRecord {
+        offset: usize,
+        length: usize,
+        remaining: usize,
+    },
+    InvalidKnownRecordLength {
+        event_type: u32,
+        length: usize,
+    },
 }
 
 impl std::fmt::Display for KmsEventDecodeError {
@@ -57,11 +70,19 @@ impl std::fmt::Display for KmsEventDecodeError {
 impl std::error::Error for KmsEventDecodeError {}
 
 fn read_u32(bytes: &[u8], offset: usize) -> u32 {
-    u32::from_ne_bytes(bytes[offset..offset + 4].try_into().expect("validated DRM event field"))
+    u32::from_ne_bytes(
+        bytes[offset..offset + 4]
+            .try_into()
+            .expect("validated DRM event field"),
+    )
 }
 
 fn read_u64(bytes: &[u8], offset: usize) -> u64 {
-    u64::from_ne_bytes(bytes[offset..offset + 8].try_into().expect("validated DRM event field"))
+    u64::from_ne_bytes(
+        bytes[offset..offset + 8]
+            .try_into()
+            .expect("validated DRM event field"),
+    )
 }
 
 /// Decodes a complete buffer of concatenated Linux DRM event records.
@@ -71,9 +92,7 @@ fn read_u64(bytes: &[u8], offset: usize) -> u64 {
 /// are retained byte-for-byte. Any malformed/truncated record rejects the
 /// complete input buffer, so callers cannot apply a valid prefix while
 /// silently dropping a corrupt suffix.
-pub fn decode_kernel_events(
-    bytes: &[u8],
-) -> Result<Vec<KmsKernelEvent>, KmsEventDecodeError> {
+pub fn decode_kernel_events(bytes: &[u8]) -> Result<Vec<KmsKernelEvent>, KmsEventDecodeError> {
     let mut decoded = Vec::new();
     let mut offset = 0usize;
 
@@ -99,20 +118,14 @@ pub fn decode_kernel_events(
         let record = &bytes[offset..offset + length];
         if event_type == DRM_EVENT_FLIP_COMPLETE || event_type == DRM_EVENT_VBLANK {
             if length != DRM_EVENT_VBLANK_SIZE {
-                return Err(KmsEventDecodeError::InvalidKnownRecordLength {
-                    event_type,
-                    length,
-                });
+                return Err(KmsEventDecodeError::InvalidKnownRecordLength { event_type, length });
             }
 
             let user_data = read_u64(record, 8);
             let seconds = read_u32(record, 16) as u64;
             let microseconds = read_u32(record, 20);
             if microseconds >= 1_000_000 {
-                return Err(KmsEventDecodeError::InvalidKnownRecordLength {
-                    event_type,
-                    length,
-                });
+                return Err(KmsEventDecodeError::InvalidKnownRecordLength { event_type, length });
             }
             let timestamp = Duration::new(seconds, microseconds * 1_000);
             let frame_sequence = read_u32(record, 24);
@@ -152,9 +165,7 @@ pub fn decode_kernel_events(
 /// only inside the readable callback. The duplicate shares the underlying
 /// open-file description and does not replace Aurea Session's authoritative
 /// device registration or close operation.
-pub fn create_event_source<D: AsFd>(
-    device: &D,
-) -> io::Result<Generic<OwnedFd>> {
+pub fn create_event_source<D: AsFd>(device: &D) -> io::Result<Generic<OwnedFd>> {
     let descriptor = device.as_fd().try_clone_to_owned()?;
     Ok(Generic::new(descriptor, Interest::READ, Mode::Level))
 }
@@ -165,9 +176,7 @@ pub fn create_event_source<D: AsFd>(
 /// descriptor must be configured nonblocking, so a concurrent consumer cannot
 /// stall the compositor owner thread. A successful read is decoded as one
 /// indivisible batch; malformed data returns an error without applying events.
-pub fn receive_kernel_events<D: AsFd>(
-    device: &D,
-) -> Result<Vec<KmsKernelEvent>, String> {
+pub fn receive_kernel_events<D: AsFd>(device: &D) -> Result<Vec<KmsKernelEvent>, String> {
     let mut buffer = [0u8; DRM_EVENT_READ_CAPACITY];
     let length = read(device, &mut buffer[..]).map_err(|error| error.to_string())?;
     if length == 0 {
@@ -180,8 +189,14 @@ pub fn receive_kernel_events<D: AsFd>(
 mod tests {
     use super::*;
 
-    fn event(event_type: u32, user_data: u64, seconds: u32, microseconds: u32,
-        frame: u32, crtc: u32) -> Vec<u8> {
+    fn event(
+        event_type: u32,
+        user_data: u64,
+        seconds: u32,
+        microseconds: u32,
+        frame: u32,
+        crtc: u32,
+    ) -> Vec<u8> {
         let mut bytes = Vec::with_capacity(DRM_EVENT_VBLANK_SIZE);
         bytes.extend_from_slice(&event_type.to_ne_bytes());
         bytes.extend_from_slice(&(DRM_EVENT_VBLANK_SIZE as u32).to_ne_bytes());
@@ -227,8 +242,14 @@ mod tests {
         bytes.extend(event(DRM_EVENT_FLIP_COMPLETE, 2, 0, 0, 2, 2));
         let decoded = decode_kernel_events(&bytes).unwrap();
         assert_eq!(decoded.len(), 2);
-        assert!(matches!(decoded[0], KmsKernelEvent::Vblank { user_data: 1, .. }));
-        assert!(matches!(decoded[1], KmsKernelEvent::PageFlip { user_data: 2, .. }));
+        assert!(matches!(
+            decoded[0],
+            KmsKernelEvent::Vblank { user_data: 1, .. }
+        ));
+        assert!(matches!(
+            decoded[1],
+            KmsKernelEvent::PageFlip { user_data: 2, .. }
+        ));
     }
 
     #[test]
@@ -244,13 +265,21 @@ mod tests {
     fn truncated_header_rejects_the_whole_batch() {
         assert_eq!(
             decode_kernel_events(&[1, 2, 3]),
-            Err(KmsEventDecodeError::TruncatedHeader { offset: 0, remaining: 3 })
+            Err(KmsEventDecodeError::TruncatedHeader {
+                offset: 0,
+                remaining: 3
+            })
         );
     }
 
     #[test]
     fn truncated_record_rejects_the_whole_batch() {
-        let bytes = [DRM_EVENT_FLIP_COMPLETE.to_ne_bytes(), 32u32.to_ne_bytes(), [0; 8]].concat();
+        let bytes = [
+            DRM_EVENT_FLIP_COMPLETE.to_ne_bytes(),
+            32u32.to_ne_bytes(),
+            [0; 8],
+        ]
+        .concat();
         assert_eq!(
             decode_kernel_events(&bytes),
             Err(KmsEventDecodeError::TruncatedRecord {

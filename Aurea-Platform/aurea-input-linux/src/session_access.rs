@@ -7,7 +7,7 @@
 
 use std::{
     cell::RefCell,
-    collections::{hash_map::Entry, HashMap},
+    collections::{HashMap, hash_map::Entry},
     os::fd::{AsRawFd, OwnedFd},
     path::Path,
     rc::Rc,
@@ -71,7 +71,9 @@ impl LinuxInputSession for AureaSessionInputAccess {
         // still waiting for the session owner to process it.
         self.flush_pending_closes()?;
 
-        let registration = self.session.try_borrow_mut()
+        let registration = self
+            .session
+            .try_borrow_mut()
             .map_err(|_| libc::EBUSY)?
             .open_device(path)
             .map_err(|_| libc::EIO)?;
@@ -135,7 +137,10 @@ impl LinuxInputSession for AureaSessionInputAccess {
         drop(fd);
 
         let Some(registration) = self.registrations.remove(&key) else {
-            tracing::error!(fd = key, "libinput closed a descriptor without an AureaOS session registration");
+            tracing::error!(
+                fd = key,
+                "libinput closed a descriptor without an AureaOS session registration"
+            );
             return;
         };
 

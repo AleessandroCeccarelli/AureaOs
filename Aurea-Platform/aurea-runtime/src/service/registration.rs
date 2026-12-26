@@ -21,7 +21,12 @@ impl ServiceRegistration {
         optional: Vec<ServiceId>,
         service: Arc<dyn ServiceLifecycle>,
     ) -> Self {
-        Self { id, required, optional, service }
+        Self {
+            id,
+            required,
+            optional,
+            service,
+        }
     }
 
     /// Returns this registration's identity.

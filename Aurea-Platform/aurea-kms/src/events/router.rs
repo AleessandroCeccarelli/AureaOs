@@ -38,7 +38,9 @@ pub struct KmsPageFlipRouter {
 }
 
 impl KmsPageFlipRouter {
-    pub fn new() -> Self { Self::default() }
+    pub fn new() -> Self {
+        Self::default()
+    }
 
     /// Records a submission after the kernel accepted its nonblocking commit.
     pub fn register_submission(
@@ -69,8 +71,15 @@ impl KmsPageFlipRouter {
         event: KmsKernelEvent,
     ) -> Result<Option<KmsPageFlipCompletion>, KmsPageFlipRouteError> {
         match event {
-            KmsKernelEvent::PageFlip { crtc_id, frame_sequence, timestamp, .. } => {
-                let submission_sequence = self.pending.remove(&crtc_id)
+            KmsKernelEvent::PageFlip {
+                crtc_id,
+                frame_sequence,
+                timestamp,
+                ..
+            } => {
+                let submission_sequence = self
+                    .pending
+                    .remove(&crtc_id)
                     .ok_or(KmsPageFlipRouteError::NoPendingSubmission { crtc_id })?;
                 Ok(Some(KmsPageFlipCompletion {
                     crtc_id,
@@ -109,10 +118,10 @@ impl KmsPageFlipRouter {
         self.pending.remove(&crtc_id)
     }
 
-    pub fn pending_count(&self) -> usize { self.pending.len() }
+    pub fn pending_count(&self) -> usize {
+        self.pending.len()
+    }
 }
-
-
 
 /// Immutable ownership record for one token-correlated atomic submission.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -154,7 +163,9 @@ pub struct KmsTokenPageFlipRouter {
 }
 
 impl KmsTokenPageFlipRouter {
-    pub fn new() -> Self { Self::default() }
+    pub fn new() -> Self {
+        Self::default()
+    }
 
     /// Registers a provisional submission before ioctl on the serialized owner thread. The caller must cancel this exact token if ioctl rejects the request.
     pub fn register_submission(
@@ -188,11 +199,17 @@ impl KmsTokenPageFlipRouter {
     ) -> Result<Option<KmsTokenPageFlipCompletion>, KmsTokenRouteError> {
         match event {
             KmsKernelEvent::PageFlip {
-                user_data, crtc_id, frame_sequence, timestamp,
+                user_data,
+                crtc_id,
+                frame_sequence,
+                timestamp,
             } => {
                 let token = KmsSubmissionToken::from_kernel_user_data(user_data)
                     .ok_or(KmsTokenRouteError::ZeroToken)?;
-                let submission = self.pending.get(&token).copied()
+                let submission = self
+                    .pending
+                    .get(&token)
+                    .copied()
                     .ok_or(KmsTokenRouteError::UnknownToken)?;
                 if submission.crtc_id != crtc_id {
                     return Err(KmsTokenRouteError::CrtcMismatch {
@@ -224,9 +241,13 @@ impl KmsTokenPageFlipRouter {
         if let KmsKernelEvent::PageFlip { user_data, .. } = &event {
             let token = KmsSubmissionToken::from_kernel_user_data(*user_data)
                 .ok_or(KmsTokenRouteError::ZeroToken)?;
-            let submission = self.pending.get(&token).copied()
+            let submission = self
+                .pending
+                .get(&token)
+                .copied()
                 .ok_or(KmsTokenRouteError::UnknownToken)?;
-            generations.validate_submission(&submission)
+            generations
+                .validate_submission(&submission)
                 .map_err(KmsTokenRouteError::Generation)?;
         }
         self.route(event)
@@ -239,7 +260,10 @@ impl KmsTokenPageFlipRouter {
         token: KmsSubmissionToken,
         crtc_id: u32,
     ) -> Result<KmsPendingSubmission, KmsTokenRouteError> {
-        let submission = self.pending.get(&token).copied()
+        let submission = self
+            .pending
+            .get(&token)
+            .copied()
             .ok_or(KmsTokenRouteError::UnknownToken)?;
         if submission.crtc_id != crtc_id {
             return Err(KmsTokenRouteError::CrtcMismatch {
@@ -252,12 +276,13 @@ impl KmsTokenPageFlipRouter {
         Ok(submission)
     }
 
-    pub fn pending_count(&self) -> usize { self.pending.len() }
+    pub fn pending_count(&self) -> usize {
+        self.pending.len()
+    }
 }
-\n#[cfg(test)]
+#[cfg(test)]
 mod tests {
     use super::*;
-
 
     fn submission(token: u64, crtc_id: u32) -> KmsPendingSubmission {
         KmsPendingSubmission {
@@ -275,12 +300,15 @@ mod tests {
         let mut router = KmsTokenPageFlipRouter::new();
         let pending = submission(0xfeed_beef_1234_5678, 7);
         router.register_submission(pending).unwrap();
-        let completion = router.route(KmsKernelEvent::PageFlip {
-            user_data: pending.token.raw(),
-            crtc_id: 7,
-            frame_sequence: 900,
-            timestamp: Duration::from_millis(16),
-        }).unwrap().unwrap();
+        let completion = router
+            .route(KmsKernelEvent::PageFlip {
+                user_data: pending.token.raw(),
+                crtc_id: 7,
+                frame_sequence: 900,
+                timestamp: Duration::from_millis(16),
+            })
+            .unwrap()
+            .unwrap();
         assert_eq!(completion.submission, pending);
         assert_eq!(completion.kernel_frame_sequence, 900);
         assert_eq!(router.pending_count(), 0);
@@ -315,7 +343,10 @@ mod tests {
                 frame_sequence: 1,
                 timestamp: Duration::ZERO,
             }),
-            Err(KmsTokenRouteError::CrtcMismatch { expected: 7, actual: 8 })
+            Err(KmsTokenRouteError::CrtcMismatch {
+                expected: 7,
+                actual: 8
+            })
         );
         assert_eq!(router.pending(pending.token), Some(pending));
     }
@@ -325,7 +356,10 @@ mod tests {
         let mut router = KmsTokenPageFlipRouter::new();
         let pending = submission(10, 7);
         router.register_submission(pending).unwrap();
-        assert_eq!(router.register_submission(pending), Err(KmsTokenRouteError::DuplicateToken));
+        assert_eq!(
+            router.register_submission(pending),
+            Err(KmsTokenRouteError::DuplicateToken)
+        );
         assert_eq!(
             router.route(KmsKernelEvent::PageFlip {
                 user_data: 0,
@@ -355,12 +389,14 @@ mod tests {
         let pending = submission(10, 7);
         router.register_submission(pending).unwrap();
         assert_eq!(
-            router.route(KmsKernelEvent::Vblank {
-                user_data: 10,
-                crtc_id: 7,
-                frame_sequence: 1,
-                timestamp: Duration::ZERO,
-            }).unwrap(),
+            router
+                .route(KmsKernelEvent::Vblank {
+                    user_data: 10,
+                    crtc_id: 7,
+                    frame_sequence: 1,
+                    timestamp: Duration::ZERO,
+                })
+                .unwrap(),
             None
         );
         assert_eq!(router.pending(pending.token), Some(pending));
@@ -370,12 +406,15 @@ mod tests {
     fn page_flip_is_correlated_to_aurea_submission_not_kernel_counter() {
         let mut router = KmsPageFlipRouter::new();
         router.register_submission(7, 42).unwrap();
-        let completion = router.route(KmsKernelEvent::PageFlip {
-            user_data: 0,
-            crtc_id: 7,
-            frame_sequence: 9001,
-            timestamp: Duration::from_millis(12),
-        }).unwrap().unwrap();
+        let completion = router
+            .route(KmsKernelEvent::PageFlip {
+                user_data: 0,
+                crtc_id: 7,
+                frame_sequence: 9001,
+                timestamp: Duration::from_millis(12),
+            })
+            .unwrap()
+            .unwrap();
         assert_eq!(completion.submission_sequence, 42);
         assert_eq!(completion.kernel_frame_sequence, 9001);
         assert_eq!(router.pending_count(), 0);
@@ -425,12 +464,14 @@ mod tests {
         let mut router = KmsPageFlipRouter::new();
         router.register_submission(7, 1).unwrap();
         assert_eq!(
-            router.route(KmsKernelEvent::Vblank {
-                user_data: 0,
-                crtc_id: 7,
-                frame_sequence: 2,
-                timestamp: Duration::ZERO,
-            }).unwrap(),
+            router
+                .route(KmsKernelEvent::Vblank {
+                    user_data: 0,
+                    crtc_id: 7,
+                    frame_sequence: 2,
+                    timestamp: Duration::ZERO,
+                })
+                .unwrap(),
             None
         );
         assert_eq!(router.pending_count(), 1);

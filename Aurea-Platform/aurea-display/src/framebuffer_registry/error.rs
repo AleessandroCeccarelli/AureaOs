@@ -16,26 +16,84 @@ pub enum DisplayFramebufferRegistryError {
     DeviceNotActive,
     OutputNotDetached(DisplayOutputId),
     UnknownOutput(DisplayOutputId),
-    OutputGenerationMismatch { expected: u64, actual: u64 },
-    OutputDeviceMismatch { expected: DrmDeviceIdentity, actual: DrmDeviceIdentity },
-    DuplicateFramebuffer { device: DrmDeviceIdentity, framebuffer: DrmFramebufferId },
-    MissingFramebuffer { device: DrmDeviceIdentity, framebuffer: DrmFramebufferId },
-    DuplicateRetirementId { device: DrmDeviceIdentity, framebuffer: DrmFramebufferId },
-    FramebufferOwnerMismatch { framebuffer: DrmFramebufferId, output: DisplayOutputId, generation: u64 },
+    OutputGenerationMismatch {
+        expected: u64,
+        actual: u64,
+    },
+    OutputDeviceMismatch {
+        expected: DrmDeviceIdentity,
+        actual: DrmDeviceIdentity,
+    },
+    DuplicateFramebuffer {
+        device: DrmDeviceIdentity,
+        framebuffer: DrmFramebufferId,
+    },
+    MissingFramebuffer {
+        device: DrmDeviceIdentity,
+        framebuffer: DrmFramebufferId,
+    },
+    DuplicateRetirementId {
+        device: DrmDeviceIdentity,
+        framebuffer: DrmFramebufferId,
+    },
+    FramebufferOwnerMismatch {
+        framebuffer: DrmFramebufferId,
+        output: DisplayOutputId,
+        generation: u64,
+    },
 }
 
 impl fmt::Display for DisplayFramebufferRegistryError {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::DeviceNotActive => formatter.write_str("cannot register or retire framebuffers for an inactive Display device"),
-            Self::OutputNotDetached(output) => write!(formatter, "output {} has no confirmed scanout-detach record", output.raw()),
-            Self::UnknownOutput(output) => write!(formatter, "unknown Display output {}", output.raw()),
-            Self::OutputGenerationMismatch { expected, actual } => write!(formatter, "framebuffer output generation mismatch: expected {expected}, got {actual}"),
-            Self::OutputDeviceMismatch { expected, actual } => write!(formatter, "framebuffer device mismatch: expected {expected}, got {actual}"),
-            Self::DuplicateFramebuffer { device, framebuffer } => write!(formatter, "framebuffer {framebuffer:?} is already owned on device {device}"),
-            Self::MissingFramebuffer { device, framebuffer } => write!(formatter, "retired framebuffer {framebuffer:?} has no owned guard on device {device}"),
-            Self::DuplicateRetirementId { device, framebuffer } => write!(formatter, "retirement list contains framebuffer {framebuffer:?} more than once on device {device}"),
-            Self::FramebufferOwnerMismatch { framebuffer, output, generation } => write!(formatter, "framebuffer {framebuffer:?} is not owned by output {} generation {generation}", output.raw()),
+            Self::DeviceNotActive => formatter
+                .write_str("cannot register or retire framebuffers for an inactive Display device"),
+            Self::OutputNotDetached(output) => write!(
+                formatter,
+                "output {} has no confirmed scanout-detach record",
+                output.raw()
+            ),
+            Self::UnknownOutput(output) => {
+                write!(formatter, "unknown Display output {}", output.raw())
+            }
+            Self::OutputGenerationMismatch { expected, actual } => write!(
+                formatter,
+                "framebuffer output generation mismatch: expected {expected}, got {actual}"
+            ),
+            Self::OutputDeviceMismatch { expected, actual } => write!(
+                formatter,
+                "framebuffer device mismatch: expected {expected}, got {actual}"
+            ),
+            Self::DuplicateFramebuffer {
+                device,
+                framebuffer,
+            } => write!(
+                formatter,
+                "framebuffer {framebuffer:?} is already owned on device {device}"
+            ),
+            Self::MissingFramebuffer {
+                device,
+                framebuffer,
+            } => write!(
+                formatter,
+                "retired framebuffer {framebuffer:?} has no owned guard on device {device}"
+            ),
+            Self::DuplicateRetirementId {
+                device,
+                framebuffer,
+            } => write!(
+                formatter,
+                "retirement list contains framebuffer {framebuffer:?} more than once on device {device}"
+            ),
+            Self::FramebufferOwnerMismatch {
+                framebuffer,
+                output,
+                generation,
+            } => write!(
+                formatter,
+                "framebuffer {framebuffer:?} is not owned by output {} generation {generation}",
+                output.raw()
+            ),
         }
     }
 }
@@ -47,14 +105,22 @@ impl Error for DisplayFramebufferRegistryError {}
 #[derive(Debug)]
 pub enum DisplayFramebufferRetirementError<E> {
     Validation(DisplayFramebufferRegistryError),
-    Destruction { framebuffer: DrmFramebufferId, error: E },
+    Destruction {
+        framebuffer: DrmFramebufferId,
+        error: E,
+    },
 }
 
 impl<E: fmt::Display> fmt::Display for DisplayFramebufferRetirementError<E> {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::Validation(error) => write!(formatter, "framebuffer retirement rejected: {error}"),
-            Self::Destruction { framebuffer, error } => write!(formatter, "failed to destroy retired framebuffer {framebuffer:?}: {error}"),
+            Self::Validation(error) => {
+                write!(formatter, "framebuffer retirement rejected: {error}")
+            }
+            Self::Destruction { framebuffer, error } => write!(
+                formatter,
+                "failed to destroy retired framebuffer {framebuffer:?}: {error}"
+            ),
         }
     }
 }

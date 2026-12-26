@@ -58,19 +58,33 @@ pub fn build_modeset_writes(
     let crtc_id = u32::from(crtc_handle);
     let plane_id = u32::from(plane_handle);
     let framebuffer_id = u32::from(framebuffer_handle);
-    if connector_id == 0 { return Err(KmsModesetBuildError::ZeroConnector); }
-    if crtc_id == 0 { return Err(KmsModesetBuildError::ZeroCrtc); }
-    if plane_id == 0 { return Err(KmsModesetBuildError::ZeroPlane); }
-    if framebuffer_id == 0 { return Err(KmsModesetBuildError::ZeroFramebuffer); }
-    if mode_blob_id == 0 { return Err(KmsModesetBuildError::ZeroModeBlob); }
+    if connector_id == 0 {
+        return Err(KmsModesetBuildError::ZeroConnector);
+    }
+    if crtc_id == 0 {
+        return Err(KmsModesetBuildError::ZeroCrtc);
+    }
+    if plane_id == 0 {
+        return Err(KmsModesetBuildError::ZeroPlane);
+    }
+    if framebuffer_id == 0 {
+        return Err(KmsModesetBuildError::ZeroFramebuffer);
+    }
+    if mode_blob_id == 0 {
+        return Err(KmsModesetBuildError::ZeroModeBlob);
+    }
     // DRM plane source coordinates are unsigned 16.16 fixed-point values.
     // A shift alone does not detect high bits discarded by the operation, so
     // use checked multiplication to reject dimensions that cannot be encoded.
     const SOURCE_SCALE: u32 = 1 << 16;
-    let source_width = mode.width().checked_mul(SOURCE_SCALE)
+    let source_width = mode
+        .width()
+        .checked_mul(SOURCE_SCALE)
         .filter(|value| *value != 0)
         .ok_or(KmsModesetBuildError::SourceDimensionOverflow)?;
-    let source_height = mode.height().checked_mul(SOURCE_SCALE)
+    let source_height = mode
+        .height()
+        .checked_mul(SOURCE_SCALE)
         .filter(|value| *value != 0)
         .ok_or(KmsModesetBuildError::SourceDimensionOverflow)?;
 
@@ -82,12 +96,27 @@ pub fn build_modeset_writes(
         property_write(plane_handle, properties.plane_crtc_id, crtc_id),
         property_write(plane_handle, properties.plane_src_x, 0_u64),
         property_write(plane_handle, properties.plane_src_y, 0_u64),
-        property_write(plane_handle, properties.plane_src_w, u64::from(source_width)),
-        property_write(plane_handle, properties.plane_src_h, u64::from(source_height)),
+        property_write(
+            plane_handle,
+            properties.plane_src_w,
+            u64::from(source_width),
+        ),
+        property_write(
+            plane_handle,
+            properties.plane_src_h,
+            u64::from(source_height),
+        ),
         property_write(plane_handle, properties.plane_crtc_x, 0_u64),
         property_write(plane_handle, properties.plane_crtc_y, 0_u64),
-        property_write(plane_handle, properties.plane_crtc_w, u64::from(mode.width())),
-        property_write(plane_handle, properties.plane_crtc_h, u64::from(mode.height())),
+        property_write(
+            plane_handle,
+            properties.plane_crtc_w,
+            u64::from(mode.width()),
+        ),
+        property_write(
+            plane_handle,
+            properties.plane_crtc_h,
+            u64::from(mode.height()),
+        ),
     ])
 }
-

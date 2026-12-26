@@ -25,10 +25,20 @@ impl DisplayTransitionIdentity {
         device_generation: u64,
         sequence: u64,
     ) -> Self {
-        Self { device, device_generation, sequence }
+        Self {
+            device,
+            device_generation,
+            sequence,
+        }
     }
 
-    pub const fn device(self) -> DrmDeviceIdentity { self.device }
-    pub const fn device_generation(self) -> u64 { self.device_generation }
-    pub const fn sequence(self) -> u64 { self.sequence }
+    pub const fn device(self) -> DrmDeviceIdentity {
+        self.device
+    }
+    pub const fn device_generation(self) -> u64 {
+        self.device_generation
+    }
+    pub const fn sequence(self) -> u64 {
+        self.sequence
+    }
 }

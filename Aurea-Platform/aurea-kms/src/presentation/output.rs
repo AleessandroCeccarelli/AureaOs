@@ -15,8 +15,12 @@ pub struct KmsFrameSubmission {
 }
 
 impl KmsFrameSubmission {
-    pub const fn sequence(self) -> u64 { self.sequence }
-    pub const fn framebuffer(self) -> DrmFramebufferId { self.framebuffer }
+    pub const fn sequence(self) -> u64 {
+        self.sequence
+    }
+    pub const fn framebuffer(self) -> DrmFramebufferId {
+        self.framebuffer
+    }
 }
 
 /// Buffer retired only after the replacement frame reached scanout.
@@ -27,8 +31,12 @@ pub struct KmsRetiredBuffer {
 }
 
 impl KmsRetiredBuffer {
-    pub const fn framebuffer(self) -> DrmFramebufferId { self.framebuffer }
-    pub const fn completed_sequence(self) -> u64 { self.completed_sequence }
+    pub const fn framebuffer(self) -> DrmFramebufferId {
+        self.framebuffer
+    }
+    pub const fn completed_sequence(self) -> u64 {
+        self.completed_sequence
+    }
 }
 
 /// Result of a completed page flip.
@@ -63,18 +71,32 @@ pub struct KmsOutputLifecycle {
 
 impl Default for KmsOutputLifecycle {
     fn default() -> Self {
-        Self { current: None, pending: None, next_sequence: 1, disconnected: false }
+        Self {
+            current: None,
+            pending: None,
+            next_sequence: 1,
+            disconnected: false,
+        }
     }
 }
 
 impl KmsOutputLifecycle {
     pub fn new(initial_framebuffer: Option<DrmFramebufferId>) -> Self {
-        Self { current: initial_framebuffer, ..Self::default() }
+        Self {
+            current: initial_framebuffer,
+            ..Self::default()
+        }
     }
 
-    pub const fn current_framebuffer(&self) -> Option<DrmFramebufferId> { self.current }
-    pub const fn pending(&self) -> Option<KmsFrameSubmission> { self.pending }
-    pub const fn is_disconnected(&self) -> bool { self.disconnected }
+    pub const fn current_framebuffer(&self) -> Option<DrmFramebufferId> {
+        self.current
+    }
+    pub const fn pending(&self) -> Option<KmsFrameSubmission> {
+        self.pending
+    }
+    pub const fn is_disconnected(&self) -> bool {
+        self.disconnected
+    }
 
     /// Records a frame only after the platform has accepted its page-flip request.
     pub fn frame_accepted(
@@ -88,9 +110,14 @@ impl KmsOutputLifecycle {
             return Err(KmsFrameError::FrameAlreadyPending);
         }
         let sequence = self.next_sequence;
-        self.next_sequence = self.next_sequence.checked_add(1)
+        self.next_sequence = self
+            .next_sequence
+            .checked_add(1)
             .ok_or(KmsFrameError::SequenceExhausted)?;
-        let submission = KmsFrameSubmission { sequence, framebuffer };
+        let submission = KmsFrameSubmission {
+            sequence,
+            framebuffer,
+        };
         self.pending = Some(submission);
         Ok(submission)
     }
@@ -111,10 +138,7 @@ impl KmsOutputLifecycle {
     }
 
     /// Consumes only the completion matching the in-flight submission.
-    pub fn page_flip_completed(
-        &mut self,
-        sequence: u64,
-    ) -> Result<KmsPresentation, KmsFrameError> {
+    pub fn page_flip_completed(&mut self, sequence: u64) -> Result<KmsPresentation, KmsFrameError> {
         let pending = self.pending.ok_or(KmsFrameError::NoFramePending)?;
         if pending.sequence != sequence {
             return Err(KmsFrameError::UnexpectedSequence);
@@ -156,18 +180,30 @@ mod tests {
     fn only_matching_page_flip_retires_previous_scanout() {
         let mut output = KmsOutputLifecycle::new(Some(DrmFramebufferId::new(10)));
         let submitted = output.frame_accepted(DrmFramebufferId::new(11)).unwrap();
-        assert_eq!(output.page_flip_completed(submitted.sequence() + 1), Err(KmsFrameError::UnexpectedSequence));
-        assert_eq!(output.current_framebuffer(), Some(DrmFramebufferId::new(10)));
+        assert_eq!(
+            output.page_flip_completed(submitted.sequence() + 1),
+            Err(KmsFrameError::UnexpectedSequence)
+        );
+        assert_eq!(
+            output.current_framebuffer(),
+            Some(DrmFramebufferId::new(10))
+        );
         let done = output.page_flip_completed(submitted.sequence()).unwrap();
         assert_eq!(done.current_framebuffer, DrmFramebufferId::new(11));
-        assert_eq!(done.retired.unwrap().framebuffer(), DrmFramebufferId::new(10));
+        assert_eq!(
+            done.retired.unwrap().framebuffer(),
+            DrmFramebufferId::new(10)
+        );
     }
 
     #[test]
     fn one_frame_may_be_in_flight_per_output() {
         let mut output = KmsOutputLifecycle::default();
         output.frame_accepted(DrmFramebufferId::new(1)).unwrap();
-        assert_eq!(output.frame_accepted(DrmFramebufferId::new(2)), Err(KmsFrameError::FrameAlreadyPending));
+        assert_eq!(
+            output.frame_accepted(DrmFramebufferId::new(2)),
+            Err(KmsFrameError::FrameAlreadyPending)
+        );
     }
 
     #[test]
@@ -176,9 +212,15 @@ mod tests {
         output.frame_accepted(DrmFramebufferId::new(5)).unwrap();
         let mut released = output.disconnect_after_scanout_disabled();
         released.sort_by_key(|buffer| buffer.raw());
-        assert_eq!(released, vec![DrmFramebufferId::new(4), DrmFramebufferId::new(5)]);
+        assert_eq!(
+            released,
+            vec![DrmFramebufferId::new(4), DrmFramebufferId::new(5)]
+        );
         assert!(output.is_disconnected());
-        assert_eq!(output.frame_accepted(DrmFramebufferId::new(6)), Err(KmsFrameError::NoFramePending));
+        assert_eq!(
+            output.frame_accepted(DrmFramebufferId::new(6)),
+            Err(KmsFrameError::NoFramePending)
+        );
     }
 
     #[test]

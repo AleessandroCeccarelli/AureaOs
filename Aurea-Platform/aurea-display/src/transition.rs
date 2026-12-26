@@ -78,16 +78,40 @@ pub struct DisplayRouteTransitionPlan {
 pub enum DisplayRouteTransitionError {
     Topology(DisplayTopologyError),
     DuplicateTargetOutput(DisplayOutputId),
-    DuplicateTargetConnector { device: DrmDeviceIdentity, connector: DrmConnectorId },
-    CrtcOwnershipConflict { device: DrmDeviceIdentity, crtc: DrmCrtcId },
-    CloneGroupConflict { device: DrmDeviceIdentity, group: u64 },
-    InvalidCloneGroup { device: DrmDeviceIdentity, connector: DrmConnectorId },
+    DuplicateTargetConnector {
+        device: DrmDeviceIdentity,
+        connector: DrmConnectorId,
+    },
+    CrtcOwnershipConflict {
+        device: DrmDeviceIdentity,
+        crtc: DrmCrtcId,
+    },
+    CloneGroupConflict {
+        device: DrmDeviceIdentity,
+        group: u64,
+    },
+    InvalidCloneGroup {
+        device: DrmDeviceIdentity,
+        connector: DrmConnectorId,
+    },
     MissingRouteForRetainedOutput(DisplayOutputId),
-    DuplicateTargetPhysicalIdentity { device: DrmDeviceIdentity, connector: DrmConnectorId },
-    RouteForUnknownObservation { device: DrmDeviceIdentity, connector: DrmConnectorId },
-    RouteForUnassignedConnector { device: DrmDeviceIdentity, connector: DrmConnectorId },
+    DuplicateTargetPhysicalIdentity {
+        device: DrmDeviceIdentity,
+        connector: DrmConnectorId,
+    },
+    RouteForUnknownObservation {
+        device: DrmDeviceIdentity,
+        connector: DrmConnectorId,
+    },
+    RouteForUnassignedConnector {
+        device: DrmDeviceIdentity,
+        connector: DrmConnectorId,
+    },
     RouteForInactiveDevice(DrmDeviceIdentity),
-    PlanAlreadyScopedToDifferentDevice { current: DrmDeviceIdentity, requested: DrmDeviceIdentity },
+    PlanAlreadyScopedToDifferentDevice {
+        current: DrmDeviceIdentity,
+        requested: DrmDeviceIdentity,
+    },
 }
 
 impl DisplayRouteTransitionPlan {
@@ -107,31 +131,65 @@ impl DisplayRouteTransitionPlan {
     ) -> Result<Self, DisplayRouteTransitionError> {
         if let Some(current) = self.device_scope {
             if current != device {
-                return Err(DisplayRouteTransitionError::PlanAlreadyScopedToDifferentDevice {
-                    current,
-                    requested: device,
-                });
+                return Err(
+                    DisplayRouteTransitionError::PlanAlreadyScopedToDifferentDevice {
+                        current,
+                        requested: device,
+                    },
+                );
             }
         }
         let mut removals = Vec::new();
         for (output_id, generation) in &self.removals {
-            let output = registry.get(*output_id)
-                .ok_or(DisplayRouteTransitionError::MissingRouteForRetainedOutput(*output_id))?;
+            let output = registry.get(*output_id).ok_or(
+                DisplayRouteTransitionError::MissingRouteForRetainedOutput(*output_id),
+            )?;
             if output.device() == device {
                 removals.push((*output_id, *generation));
             }
         }
-        let unresolved = self.unresolved.iter().filter(|item| match item {
-            UnresolvedDisplayConnector::MissingIdentity { device: item_device, .. }
-            | UnresolvedDisplayConnector::IdentityNeedsReview { device: item_device, .. }
-            | UnresolvedDisplayConnector::IdentityAmbiguous { device: item_device, .. }
-            | UnresolvedDisplayConnector::MissingCrtcAssignment { device: item_device, .. } =>
-                *item_device == device,
-        }).cloned().collect();
+        let unresolved = self
+            .unresolved
+            .iter()
+            .filter(|item| match item {
+                UnresolvedDisplayConnector::MissingIdentity {
+                    device: item_device,
+                    ..
+                }
+                | UnresolvedDisplayConnector::IdentityNeedsReview {
+                    device: item_device,
+                    ..
+                }
+                | UnresolvedDisplayConnector::IdentityAmbiguous {
+                    device: item_device,
+                    ..
+                }
+                | UnresolvedDisplayConnector::MissingCrtcAssignment {
+                    device: item_device,
+                    ..
+                } => *item_device == device,
+            })
+            .cloned()
+            .collect();
         Ok(Self {
-            unchanged: self.unchanged.iter().filter(|item| item.route.device == device).copied().collect(),
-            additions: self.additions.iter().filter(|item| item.route.device == device).cloned().collect(),
-            reconfigurations: self.reconfigurations.iter().filter(|item| item.route.device == device).copied().collect(),
+            unchanged: self
+                .unchanged
+                .iter()
+                .filter(|item| item.route.device == device)
+                .copied()
+                .collect(),
+            additions: self
+                .additions
+                .iter()
+                .filter(|item| item.route.device == device)
+                .cloned()
+                .collect(),
+            reconfigurations: self
+                .reconfigurations
+                .iter()
+                .filter(|item| item.route.device == device)
+                .copied()
+                .collect(),
             removals,
             unresolved,
             device_scope: Some(device),
@@ -145,23 +203,25 @@ impl DisplayRouteTransitionPlan {
         input: &DisplayTopologyInput,
         active_devices: &[DrmDeviceIdentity],
     ) -> Result<Self, DisplayRouteTransitionError> {
-        let topology = DisplayTopologyPlan::reconcile(
-            registry,
-            &input.observation,
-            active_devices,
-        ).map_err(DisplayRouteTransitionError::Topology)?;
+        let topology = DisplayTopologyPlan::reconcile(registry, &input.observation, active_devices)
+            .map_err(DisplayRouteTransitionError::Topology)?;
 
         let mut routes_by_connector = HashMap::new();
         for route in &input.routes {
             if !active_devices.contains(&route.device) {
-                return Err(DisplayRouteTransitionError::RouteForInactiveDevice(route.device));
+                return Err(DisplayRouteTransitionError::RouteForInactiveDevice(
+                    route.device,
+                ));
             }
-            let observation = input.observation.connectors.iter().find(|item| {
-                item.device == route.device && item.connector == route.connector
-            }).ok_or(DisplayRouteTransitionError::RouteForUnknownObservation {
-                device: route.device,
-                connector: route.connector,
-            })?;
+            let observation = input
+                .observation
+                .connectors
+                .iter()
+                .find(|item| item.device == route.device && item.connector == route.connector)
+                .ok_or(DisplayRouteTransitionError::RouteForUnknownObservation {
+                    device: route.device,
+                    connector: route.connector,
+                })?;
             if observation.status != aurea_drm::DrmConnectorStatus::Connected
                 || observation.assigned_crtc != Some(route.crtc)
             {
@@ -170,7 +230,10 @@ impl DisplayRouteTransitionPlan {
                     connector: route.connector,
                 });
             }
-            if routes_by_connector.insert((route.device, route.connector), *route).is_some() {
+            if routes_by_connector
+                .insert((route.device, route.connector), *route)
+                .is_some()
+            {
                 return Err(DisplayRouteTransitionError::DuplicateTargetConnector {
                     device: route.device,
                     connector: route.connector,
@@ -179,9 +242,15 @@ impl DisplayRouteTransitionPlan {
         }
 
         let mut plan = Self {
-            removals: topology.missing_outputs.iter().filter_map(|missing| {
-                registry.get(missing.output).map(|output| (output.id(), output.generation()))
-            }).collect(),
+            removals: topology
+                .missing_outputs
+                .iter()
+                .filter_map(|missing| {
+                    registry
+                        .get(missing.output)
+                        .map(|output| (output.id(), output.generation()))
+                })
+                .collect(),
             unresolved: topology.unresolved.clone(),
             ..Self::default()
         };
@@ -189,28 +258,41 @@ impl DisplayRouteTransitionPlan {
         let mut target_routes = Vec::new();
         let mut target_unit_key_counts: HashMap<String, usize> = HashMap::new();
         for observation in &input.observation.connectors {
-            if observation.status != aurea_drm::DrmConnectorStatus::Connected { continue; }
-            if let Some(key) = observation.identity.as_ref().and_then(|identity| identity.persistent_unit_key()) {
+            if observation.status != aurea_drm::DrmConnectorStatus::Connected {
+                continue;
+            }
+            if let Some(key) = observation
+                .identity
+                .as_ref()
+                .and_then(|identity| identity.persistent_unit_key())
+            {
                 *target_unit_key_counts.entry(key).or_default() += 1;
             }
         }
 
-        for observation in input.observation.connectors.iter().filter(|item| {
-            item.status == aurea_drm::DrmConnectorStatus::Connected
-        }) {
-            let Some(route) = routes_by_connector.remove(&(observation.device, observation.connector)) else {
+        for observation in input
+            .observation
+            .connectors
+            .iter()
+            .filter(|item| item.status == aurea_drm::DrmConnectorStatus::Connected)
+        {
+            let Some(route) =
+                routes_by_connector.remove(&(observation.device, observation.connector))
+            else {
                 continue;
             };
             let Some(identity) = observation.identity.clone() else {
                 continue;
             };
-            if identity.persistent_unit_key().is_some_and(|key| {
-                target_unit_key_counts.get(&key).copied().unwrap_or(0) > 1
-            }) {
-                plan.unresolved.push(UnresolvedDisplayConnector::IdentityAmbiguous {
-                    device: observation.device,
-                    connector: observation.connector,
-                });
+            if identity
+                .persistent_unit_key()
+                .is_some_and(|key| target_unit_key_counts.get(&key).copied().unwrap_or(0) > 1)
+            {
+                plan.unresolved
+                    .push(UnresolvedDisplayConnector::IdentityAmbiguous {
+                        device: observation.device,
+                        connector: observation.connector,
+                    });
                 continue;
             }
 
@@ -218,17 +300,19 @@ impl DisplayRouteTransitionPlan {
                 DisplayIdentityMatch::Unique(id) => DisplayOutputId::from_raw(id.0),
                 DisplayIdentityMatch::NotFound => None,
                 DisplayIdentityMatch::Ambiguous => {
-                    plan.unresolved.push(UnresolvedDisplayConnector::IdentityAmbiguous {
-                        device: observation.device,
-                        connector: observation.connector,
-                    });
+                    plan.unresolved
+                        .push(UnresolvedDisplayConnector::IdentityAmbiguous {
+                            device: observation.device,
+                            connector: observation.connector,
+                        });
                     continue;
                 }
                 DisplayIdentityMatch::NeedsReview => {
-                    plan.unresolved.push(UnresolvedDisplayConnector::IdentityNeedsReview {
-                        device: observation.device,
-                        connector: observation.connector,
-                    });
+                    plan.unresolved
+                        .push(UnresolvedDisplayConnector::IdentityNeedsReview {
+                            device: observation.device,
+                            connector: observation.connector,
+                        });
                     continue;
                 }
             };
@@ -244,10 +328,14 @@ impl DisplayRouteTransitionPlan {
 
             if let Some(output_id) = existing_id {
                 let Some(existing) = registry.get(output_id) else {
-                    return Err(DisplayRouteTransitionError::MissingRouteForRetainedOutput(output_id));
+                    return Err(DisplayRouteTransitionError::MissingRouteForRetainedOutput(
+                        output_id,
+                    ));
                 };
                 if !target_output_ids.insert(output_id) {
-                    return Err(DisplayRouteTransitionError::DuplicateTargetOutput(output_id));
+                    return Err(DisplayRouteTransitionError::DuplicateTargetOutput(
+                        output_id,
+                    ));
                 }
                 let unchanged = existing.device() == target.device
                     && existing.connector() == target.connector
@@ -267,7 +355,10 @@ impl DisplayRouteTransitionPlan {
                     });
                 }
             } else {
-                plan.additions.push(AddDisplayRoute { identity, route: target });
+                plan.additions.push(AddDisplayRoute {
+                    identity,
+                    route: target,
+                });
             }
             target_routes.push(target);
         }
@@ -282,7 +373,9 @@ impl DisplayRouteTransitionPlan {
                 continue;
             }
             let Some(active_route) = output.route() else {
-                return Err(DisplayRouteTransitionError::MissingRouteForRetainedOutput(output.id()));
+                return Err(DisplayRouteTransitionError::MissingRouteForRetainedOutput(
+                    output.id(),
+                ));
             };
             target_routes.push(DisplayTargetRoute {
                 device: output.device(),
@@ -295,22 +388,29 @@ impl DisplayRouteTransitionPlan {
         }
         Self::validate_target_routes(&target_routes)?;
         plan.unchanged.sort_by_key(|item| item.output);
-        plan.additions.sort_by_key(|item| (item.route.device, item.route.connector));
+        plan.additions
+            .sort_by_key(|item| (item.route.device, item.route.connector));
         plan.reconfigurations.sort_by_key(|item| item.output);
         plan.removals.sort_by_key(|item| item.0);
         plan.unresolved.sort_by_key(|item| match item {
             UnresolvedDisplayConnector::MissingIdentity { device, connector }
             | UnresolvedDisplayConnector::IdentityNeedsReview { device, connector }
             | UnresolvedDisplayConnector::IdentityAmbiguous { device, connector }
-            | UnresolvedDisplayConnector::MissingCrtcAssignment { device, connector } => (*device, *connector),
+            | UnresolvedDisplayConnector::MissingCrtcAssignment { device, connector } => {
+                (*device, *connector)
+            }
         });
         Ok(plan)
     }
 
-    fn validate_target_routes(routes: &[DisplayTargetRoute]) -> Result<(), DisplayRouteTransitionError> {
+    fn validate_target_routes(
+        routes: &[DisplayTargetRoute],
+    ) -> Result<(), DisplayRouteTransitionError> {
         let mut connectors = HashSet::new();
-        let mut crtcs: HashMap<(DrmDeviceIdentity, DrmCrtcId), (Option<u64>, DrmDisplayMode)> = HashMap::new();
-        let mut groups: HashMap<(DrmDeviceIdentity, u64), (DrmCrtcId, DrmDisplayMode)> = HashMap::new();
+        let mut crtcs: HashMap<(DrmDeviceIdentity, DrmCrtcId), (Option<u64>, DrmDisplayMode)> =
+            HashMap::new();
+        let mut groups: HashMap<(DrmDeviceIdentity, u64), (DrmCrtcId, DrmDisplayMode)> =
+            HashMap::new();
 
         for route in routes {
             if !connectors.insert((route.device, route.connector)) {

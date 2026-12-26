@@ -11,52 +11,63 @@
 
 mod atomic;
 mod device;
-mod memory;
 mod generation;
-
-
+mod memory;
 
 mod events;
 
 mod resources;
 
-
-
-mod presentation;
 mod manager;
 mod output_routes;
+mod presentation;
 mod routing;
 
 mod transaction;
 
-
-pub use atomic::{KmsAtomicPropertyError, resolve_atomic_property};
-pub use device::{DrmDeviceLifecycle, DrmDeviceLifecycleError, DrmDevicePhase, DrmDeviceResource, DrmConnectorSysfsError, DrmConnectorSysfsPath, LinuxDrmDevice, scan_connector_sysfs_path};
 pub use atomic::{
-    AureaAtomicRequest, DrmAtomicBuildError, DrmAtomicPropertyWrite,
-    KmsModesetBuildError, KmsModesetProperties, ValidatedAtomicRequest,
-    build_atomic_request, build_modeset_writes, property_handle_from_id,
-    property_write, submit_atomic_request_with_token, test_atomic_request,
+    AureaAtomicRequest, DrmAtomicBuildError, DrmAtomicPropertyWrite, KmsModesetBuildError,
+    KmsModesetProperties, ValidatedAtomicRequest, build_atomic_request, build_modeset_writes,
+    property_handle_from_id, property_write, submit_atomic_request_with_token, test_atomic_request,
     validate_atomic_request,
 };
+pub use atomic::{KmsAtomicPropertyError, resolve_atomic_property};
+pub use device::{
+    DrmConnectorSysfsError, DrmConnectorSysfsPath, DrmDeviceLifecycle, DrmDeviceLifecycleError,
+    DrmDevicePhase, DrmDeviceResource, LinuxDrmDevice, scan_connector_sysfs_path,
+};
+pub use events::{
+    KmsEventDecodeError, KmsKernelEvent, KmsPendingSubmission, KmsSubmissionToken,
+    KmsSubmissionTokenAllocator, KmsSubmissionTokenExhausted, KmsTokenPageFlipCompletion,
+    KmsTokenPageFlipRouter, KmsTokenRouteError, create_event_source, decode_kernel_events,
+    receive_kernel_events,
+};
 pub use generation::{KmsActiveOutputGeneration, KmsGenerationAuthority, KmsGenerationError};
-pub use memory::{GbmDeviceManager, GbmDeviceManagerError, KmsFramebuffer, KmsFramebufferDestroyError, KmsGbmScanoutFramebuffer, KmsModeBlob, KmsPlanarFramebuffer, KmsScanoutFramebufferAllocator, KmsScanoutFramebufferError};
-pub use events::{KmsEventDecodeError, KmsKernelEvent, KmsPendingSubmission, KmsSubmissionToken, KmsSubmissionTokenAllocator, KmsSubmissionTokenExhausted, KmsTokenPageFlipCompletion, KmsTokenPageFlipRouter, KmsTokenRouteError, create_event_source, decode_kernel_events, receive_kernel_events};
+pub use memory::{
+    GbmDeviceManager, GbmDeviceManagerError, KmsFramebuffer, KmsFramebufferDestroyError,
+    KmsGbmScanoutFramebuffer, KmsModeBlob, KmsPlanarFramebuffer, KmsScanoutFramebufferAllocator,
+    KmsScanoutFramebufferError,
+};
 pub use resources::{
-    DrmConnectorEdidError, DrmResourceScan, DrmConnectorRoutingObservation,
-    DrmConnectorRoutingScanError, DrmEncoderRoutingObservation, DrmObjectKind,
-    DrmPlaneCapabilityScanError, DrmPlaneFormatModifier, DrmPlaneFormatScanError,
-    DrmPlaneFormatSupport, DrmPlaneModifierScanError, DrmPlaneModifierSupport,
-    DrmPropertyScanError, DrmResourceScanError, DrmPropertyDescriptor,
-    parse_in_formats_blob, scan_connector_edid_identity, scan_connector_routing,
-    scan_connector_routing_with_crtcs, scan_object_properties,
-    scan_plane_capabilities, scan_plane_formats, scan_plane_modifiers,
+    DrmConnectorEdidError, DrmConnectorRoutingObservation, DrmConnectorRoutingScanError,
+    DrmEncoderRoutingObservation, DrmObjectKind, DrmPlaneCapabilityScanError,
+    DrmPlaneFormatModifier, DrmPlaneFormatScanError, DrmPlaneFormatSupport,
+    DrmPlaneModifierScanError, DrmPlaneModifierSupport, DrmPropertyDescriptor,
+    DrmPropertyScanError, DrmResourceScan, DrmResourceScanError, parse_in_formats_blob,
+    scan_connector_edid_identity, scan_connector_routing, scan_connector_routing_with_crtcs,
+    scan_object_properties, scan_plane_capabilities, scan_plane_formats, scan_plane_modifiers,
     scan_resources, scan_resources_with_connector_handles,
 };
-pub use routing::{allocate_connector_routes, select_crtc, select_scanout_plane, KmsConnectorRouteAssignment, KmsConnectorRouteCandidate, KmsRouteAllocationError, PlaneScanoutCapabilities, ScanoutFormat};
+pub use routing::{
+    KmsConnectorRouteAssignment, KmsConnectorRouteCandidate, KmsRouteAllocationError,
+    PlaneScanoutCapabilities, ScanoutFormat, allocate_connector_routes, select_crtc,
+    select_scanout_plane,
+};
 
+pub use manager::KmsManager;
 pub use output_routes::{KmsOutputRoute, KmsOutputRouteError, KmsOutputRouteRegistry};
 pub use presentation::KmsPresentationError;
-pub use manager::KmsManager;
-pub use presentation::{KmsFrameError, KmsFrameSubmission, KmsOutputLifecycle, KmsPresentation, KmsRetiredBuffer};
+pub use presentation::{
+    KmsFrameError, KmsFrameSubmission, KmsOutputLifecycle, KmsPresentation, KmsRetiredBuffer,
+};
 pub use transaction::{KmsModePhase, KmsModeTransaction, KmsTransactionError};

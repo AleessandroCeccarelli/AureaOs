@@ -97,8 +97,8 @@ pub use input_method::{InputMethodAvailability, InputMethodAvailabilityControlle
 pub use interaction::DesktopInteraction;
 pub use locale::{ActiveLocaleController, LocalePreferenceController, LocalePreferenceStatus};
 pub use notification_center::{
-    CENTER_MAX_ENTRIES, CenterRequest, CenterSnapshot, NotificationCenterController,
-    CENTER_SCROLL_PIXELS_PER_ROW,
+    CENTER_MAX_ENTRIES, CENTER_SCROLL_PIXELS_PER_ROW, CenterRequest, CenterSnapshot,
+    NotificationCenterController,
 };
 pub use notification_settings::{
     NotificationSettingsController, NotificationSettingsRequest, NotificationSettingsSnapshot,

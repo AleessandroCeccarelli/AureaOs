@@ -5,19 +5,11 @@
 
 //! Owner-thread assembly of the Wayland transport and compositor event loop.
 
-use std::{
-    cell::RefCell,
-    io,
-    rc::Rc,
-    time::Duration,
-};
+use std::{cell::RefCell, io, rc::Rc, time::Duration};
 
 use aurea_wayland::{WaylandCoreState, WaylandServer};
 
-use crate::{
-    event_loop::CompositorEventLoop,
-    wayland::WaylandEventSources,
-};
+use crate::{event_loop::CompositorEventLoop, wayland::WaylandEventSources};
 
 /// Owns the initial Wayland server runtime on its compositor thread.
 ///
@@ -43,9 +35,11 @@ impl WaylandCompositorService {
             state.initialize(&server_ref.display_handle());
         }
 
-        let event_loop = CompositorEventLoop::new()
-            .map_err(|error| io::Error::other(format!("unable to create compositor event loop: {error}")))?;
-        let event_sources = WaylandEventSources::register(&event_loop.handle(), Rc::clone(&server))?;
+        let event_loop = CompositorEventLoop::new().map_err(|error| {
+            io::Error::other(format!("unable to create compositor event loop: {error}"))
+        })?;
+        let event_sources =
+            WaylandEventSources::register(&event_loop.handle(), Rc::clone(&server))?;
 
         Ok(Self {
             event_loop,
@@ -57,19 +51,17 @@ impl WaylandCompositorService {
 
     /// Returns the bound Wayland socket name, when available.
     pub fn socket_name(&self) -> Option<String> {
-        self.server
-            .try_borrow()
-            .ok()
-            .and_then(|server| server.socket_name().map(|name| name.to_string_lossy().into_owned()))
+        self.server.try_borrow().ok().and_then(|server| {
+            server
+                .socket_name()
+                .map(|name| name.to_string_lossy().into_owned())
+        })
     }
 
     /// Dispatches the single compositor loop until the supplied shutdown
     /// predicate becomes true. Registered sources are always removed before
     /// this method returns, including when dispatch reports an I/O error.
-    pub fn run_until(
-        &mut self,
-        mut shutdown_requested: impl FnMut() -> bool,
-    ) -> io::Result<()> {
+    pub fn run_until(&mut self, mut shutdown_requested: impl FnMut() -> bool) -> io::Result<()> {
         if self.event_sources.is_none() {
             return Err(io::Error::other(
                 "compositor service event sources have already been unregistered",
@@ -81,10 +73,10 @@ impl WaylandCompositorService {
                 break Ok(());
             }
 
-            if let Err(error) = self.event_loop.dispatch(
-                Duration::from_millis(50),
-                &mut self.state,
-            ) {
+            if let Err(error) = self
+                .event_loop
+                .dispatch(Duration::from_millis(50), &mut self.state)
+            {
                 break Err(io::Error::other(format!(
                     "compositor event-loop dispatch failed: {error}"
                 )));

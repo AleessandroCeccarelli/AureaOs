@@ -9,6 +9,11 @@ mod kernel;
 mod router;
 mod token;
 
-pub use kernel::{KmsEventDecodeError, KmsKernelEvent, create_event_source, decode_kernel_events, receive_kernel_events};
-pub use router::{KmsPendingSubmission, KmsTokenPageFlipCompletion, KmsTokenPageFlipRouter, KmsTokenRouteError};
+pub use kernel::{
+    KmsEventDecodeError, KmsKernelEvent, create_event_source, decode_kernel_events,
+    receive_kernel_events,
+};
+pub use router::{
+    KmsPendingSubmission, KmsTokenPageFlipCompletion, KmsTokenPageFlipRouter, KmsTokenRouteError,
+};
 pub use token::{KmsSubmissionToken, KmsSubmissionTokenAllocator, KmsSubmissionTokenExhausted};

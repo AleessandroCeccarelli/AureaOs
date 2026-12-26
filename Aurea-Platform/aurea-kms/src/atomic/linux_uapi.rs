@@ -54,7 +54,8 @@ pub fn submit_atomic_request_with_token<D: AsFd>(
         let count = property_counts
             .last_mut()
             .ok_or_else(|| "DRM atomic property grouping lost its object".to_string())?;
-        *count = count.checked_add(1)
+        *count = count
+            .checked_add(1)
             .ok_or_else(|| "DRM atomic property count exceeds the UAPI limit".to_string())?;
 
         properties.push(property_id);
@@ -67,7 +68,11 @@ pub fn submit_atomic_request_with_token<D: AsFd>(
         || property_counts.len() != objects.len()
         || properties.len() != values.len()
         || properties.len() != writes.len()
-        || property_counts.iter().map(|count| *count as usize).sum::<usize>() != properties.len()
+        || property_counts
+            .iter()
+            .map(|count| *count as usize)
+            .sum::<usize>()
+            != properties.len()
     {
         return Err("DRM atomic property arrays are internally inconsistent".into());
     }
@@ -105,10 +110,9 @@ pub fn submit_atomic_request_with_token<D: AsFd>(
     // pointed-to arrays remain alive and unmodified until ioctl returns; their
     // counts and grouping match the Linux DRM atomic UAPI contract.
     let updater = unsafe {
-        Updater::<
-            { opcode::read_write::<drm_mode_atomic>(DRM_IOCTL_BASE, 0xBC) },
-            _,
-        >::new(&mut request)
+        Updater::<{ opcode::read_write::<drm_mode_atomic>(DRM_IOCTL_BASE, 0xBC) }, _>::new(
+            &mut request,
+        )
     };
 
     // SAFETY: descriptor is a valid borrowed DRM fd supplied by Aurea Session;

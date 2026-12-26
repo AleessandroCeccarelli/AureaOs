@@ -13,8 +13,8 @@ mod server;
 mod socket;
 
 pub use core::{
-    AUREA_WL_COMPOSITOR_VERSION, CompositorObjectData, RegionObjectData,
-    RegionOperation, SurfaceObjectData, SurfaceProtocolState, WaylandCoreState,
+    AUREA_WL_COMPOSITOR_VERSION, CompositorObjectData, RegionObjectData, RegionOperation,
+    SurfaceObjectData, SurfaceProtocolState, WaylandCoreState,
 };
 pub use server::WaylandServer;
 pub use socket::{MAX_WAYLAND_CLIENTS, validate_socket_name};

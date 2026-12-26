@@ -49,7 +49,10 @@ impl fmt::Display for DrmDeviceLifecycleError {
             Self::NotOpen => formatter.write_str("DRM device is not open"),
             Self::NotPaused => formatter.write_str("DRM device is not paused"),
             Self::ResourcesStillOwned(resources) => {
-                write!(formatter, "DRM device still has dependent resources: {resources:?}")
+                write!(
+                    formatter,
+                    "DRM device still has dependent resources: {resources:?}"
+                )
             }
             Self::ResourceNotOwned(resource) => {
                 write!(formatter, "DRM device does not own resource {resource:?}")
@@ -104,30 +107,29 @@ impl DrmDeviceLifecycle {
         if self.phase != DrmDevicePhase::Closed {
             return Err(DrmDeviceLifecycleError::AlreadyOpen);
         }
-        self.generation = self.generation.checked_add(1)
+        self.generation = self
+            .generation
+            .checked_add(1)
             .ok_or(DrmDeviceLifecycleError::AlreadyOpen)?;
         self.phase = DrmDevicePhase::Open;
         Ok(self.generation)
     }
 
-    pub fn acquire(
-        &mut self,
-        resource: DrmDeviceResource,
-    ) -> Result<(), DrmDeviceLifecycleError> {
+    pub fn acquire(&mut self, resource: DrmDeviceResource) -> Result<(), DrmDeviceLifecycleError> {
         if self.phase != DrmDevicePhase::Open {
             return Err(DrmDeviceLifecycleError::NotOpen);
         }
         let count = self.resources.entry(resource).or_default();
-        *count = count.checked_add(1)
+        *count = count
+            .checked_add(1)
             .ok_or(DrmDeviceLifecycleError::ResourceCountExhausted(resource))?;
         Ok(())
     }
 
-    pub fn release(
-        &mut self,
-        resource: DrmDeviceResource,
-    ) -> Result<(), DrmDeviceLifecycleError> {
-        let count = self.resources.get_mut(&resource)
+    pub fn release(&mut self, resource: DrmDeviceResource) -> Result<(), DrmDeviceLifecycleError> {
+        let count = self
+            .resources
+            .get_mut(&resource)
             .ok_or(DrmDeviceLifecycleError::ResourceNotOwned(resource))?;
         if *count == 0 {
             return Err(DrmDeviceLifecycleError::ResourceNotOwned(resource));
@@ -162,7 +164,9 @@ impl DrmDeviceLifecycle {
         if self.phase == DrmDevicePhase::Closed {
             return Err(DrmDeviceLifecycleError::NotOpen);
         }
-        let outstanding = self.resources.iter()
+        let outstanding = self
+            .resources
+            .iter()
             .filter(|(_, count)| **count > 0)
             .map(|(resource, count)| (*resource, *count))
             .collect::<Vec<_>>();

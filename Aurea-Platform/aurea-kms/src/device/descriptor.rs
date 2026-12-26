@@ -22,7 +22,10 @@ pub struct LinuxDrmDevice<F> {
 impl<F: AsFd> LinuxDrmDevice<F> {
     /// Wraps a descriptor already opened by Aurea Session.
     pub fn from_session_descriptor(descriptor: F, identity: DrmDeviceIdentity) -> Self {
-        Self { descriptor, identity }
+        Self {
+            descriptor,
+            identity,
+        }
     }
 
     /// Returns AureaOS's stable kernel-device identity.

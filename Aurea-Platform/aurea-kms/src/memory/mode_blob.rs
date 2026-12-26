@@ -5,7 +5,7 @@
 
 //! Native DRM mode-blob ownership for atomic KMS modesets.
 
-use drm::control::{property::Value, Device as ControlDevice, Mode};
+use drm::control::{Device as ControlDevice, Mode, property::Value};
 
 /// Owns one kernel property blob containing a DRM mode description.
 ///
@@ -21,10 +21,14 @@ pub struct KmsModeBlob<'device, D: ControlDevice> {
 impl<'device, D: ControlDevice> KmsModeBlob<'device, D> {
     /// Creates a kernel property blob from the exact DRM mode structure.
     pub fn create(device: &'device D, mode: &Mode) -> Result<Self, String> {
-        let value = device.create_property_blob(mode)
+        let value = device
+            .create_property_blob(mode)
             .map_err(|error| error.to_string())?;
         match value {
-            Value::Blob(id) if id != 0 => Ok(Self { device, id: Some(id) }),
+            Value::Blob(id) if id != 0 => Ok(Self {
+                device,
+                id: Some(id),
+            }),
             Value::Blob(_) => Err("kernel returned a zero DRM mode-blob ID".into()),
             _ => Err("kernel returned a non-blob value for a DRM mode blob".into()),
         }
@@ -32,7 +36,8 @@ impl<'device, D: ControlDevice> KmsModeBlob<'device, D> {
 
     /// Returns the kernel blob identifier for the atomic MODE_ID property.
     pub fn id(&self) -> u64 {
-        self.id.expect("live KMS mode blob must own its kernel identifier")
+        self.id
+            .expect("live KMS mode blob must own its kernel identifier")
     }
 
     /// Returns the raw value expected by an atomic blob property.
@@ -46,7 +51,10 @@ impl<'device, D: ControlDevice> KmsModeBlob<'device, D> {
     /// one best-effort retry. The caller must first ensure no active CRTC
     /// still references this ID.
     pub fn destroy(mut self) -> Result<(), String> {
-        let id = self.id.take().expect("live KMS mode blob must own its kernel identifier");
+        let id = self
+            .id
+            .take()
+            .expect("live KMS mode blob must own its kernel identifier");
         match self.device.destroy_property_blob(id) {
             Ok(()) => Ok(()),
             Err(error) => {

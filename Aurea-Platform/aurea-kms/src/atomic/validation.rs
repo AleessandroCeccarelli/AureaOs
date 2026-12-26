@@ -5,7 +5,7 @@
 
 //! TEST_ONLY validation and immutable validated-request ownership.
 
-use drm::control::{atomic::AtomicModeReq, AtomicCommitFlags, Device as ControlDevice};
+use drm::control::{AtomicCommitFlags, Device as ControlDevice, atomic::AtomicModeReq};
 
 use super::request::AureaAtomicRequest;
 
@@ -23,9 +23,10 @@ pub fn test_atomic_request<D: ControlDevice>(
     } else {
         AtomicCommitFlags::TEST_ONLY
     };
-    device.atomic_commit(flags, request).map_err(|error| error.to_string())
+    device
+        .atomic_commit(flags, request)
+        .map_err(|error| error.to_string())
 }
-
 
 /// An atomic request that passed a kernel TEST_ONLY validation.
 ///
@@ -39,7 +40,9 @@ pub struct ValidatedAtomicRequest {
 }
 
 impl ValidatedAtomicRequest {
-    pub const fn allows_modeset(&self) -> bool { self.allow_modeset }
+    pub const fn allows_modeset(&self) -> bool {
+        self.allow_modeset
+    }
 
     /// Returns the exact canonical property writes that passed TEST_ONLY.
     pub fn canonical_request(&self) -> &AureaAtomicRequest {
@@ -58,8 +61,11 @@ pub fn validate_atomic_request<D: ControlDevice>(
     } else {
         AtomicCommitFlags::TEST_ONLY
     };
-    device.atomic_commit(flags, request.to_drm_request())
+    device
+        .atomic_commit(flags, request.to_drm_request())
         .map_err(|error| error.to_string())?;
-    Ok(ValidatedAtomicRequest { canonical: request.clone(), allow_modeset })
+    Ok(ValidatedAtomicRequest {
+        canonical: request.clone(),
+        allow_modeset,
+    })
 }
-

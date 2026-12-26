@@ -19,14 +19,19 @@ pub enum KmsAtomicPropertyError {
 impl std::fmt::Display for KmsAtomicPropertyError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            Self::Missing { object_id, name } =>
-                write!(f, "DRM object {object_id} has no {name} property"),
-            Self::Duplicate { object_id, name } =>
-                write!(f, "DRM object {object_id} exposes duplicate {name} properties"),
-            Self::NotAtomic { object_id, name } =>
-                write!(f, "DRM object {object_id} property {name} is not atomic"),
-            Self::Immutable { object_id, name } =>
-                write!(f, "DRM object {object_id} property {name} is immutable"),
+            Self::Missing { object_id, name } => {
+                write!(f, "DRM object {object_id} has no {name} property")
+            }
+            Self::Duplicate { object_id, name } => write!(
+                f,
+                "DRM object {object_id} exposes duplicate {name} properties"
+            ),
+            Self::NotAtomic { object_id, name } => {
+                write!(f, "DRM object {object_id} property {name} is not atomic")
+            }
+            Self::Immutable { object_id, name } => {
+                write!(f, "DRM object {object_id} property {name} is immutable")
+            }
         }
     }
 }
@@ -43,11 +48,15 @@ pub fn resolve_atomic_property(
     properties: &[DrmPropertyDescriptor],
     required_name: &str,
 ) -> Result<u32, KmsAtomicPropertyError> {
-    let mut matches = properties.iter().filter(|property| property.name == required_name);
-    let property = matches.next().ok_or_else(|| KmsAtomicPropertyError::Missing {
-        object_id,
-        name: required_name.to_owned(),
-    })?;
+    let mut matches = properties
+        .iter()
+        .filter(|property| property.name == required_name);
+    let property = matches
+        .next()
+        .ok_or_else(|| KmsAtomicPropertyError::Missing {
+            object_id,
+            name: required_name.to_owned(),
+        })?;
     if matches.next().is_some() {
         return Err(KmsAtomicPropertyError::Duplicate {
             object_id,
@@ -74,7 +83,13 @@ mod tests {
     use super::*;
 
     fn property(id: u32, name: &str, mutable: bool, atomic: bool) -> DrmPropertyDescriptor {
-        DrmPropertyDescriptor { id, name: name.into(), current_value: 0, mutable, atomic }
+        DrmPropertyDescriptor {
+            id,
+            name: name.into(),
+            current_value: 0,
+            mutable,
+            atomic,
+        }
     }
 
     #[test]

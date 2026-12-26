@@ -3,8 +3,8 @@
 // AureaOS
 // Copyright (C) 2026 Alessandro Ceccarelli
 
+use aurea_drm::{EdidIdentity, EdidIdentityError, parse_edid_identity};
 use drm::control::Device as ControlDevice;
-use aurea_drm::{parse_edid_identity, EdidIdentity, EdidIdentityError};
 /// Failure while obtaining validated identity from one connector's EDID blob.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum DrmConnectorEdidError {
@@ -20,7 +20,9 @@ impl std::fmt::Display for DrmConnectorEdidError {
         match self {
             Self::PropertyScan(error) => write!(f, "{error}"),
             Self::MissingProperty => f.write_str("DRM connector does not expose EDID"),
-            Self::InvalidBlobId => f.write_str("DRM connector EDID property contains an invalid blob ID"),
+            Self::InvalidBlobId => {
+                f.write_str("DRM connector EDID property contains an invalid blob ID")
+            }
             Self::BlobRead(message) => write!(f, "DRM connector EDID blob read failed: {message}"),
             Self::InvalidEdid(error) => write!(f, "DRM connector EDID is invalid: {error:?}"),
         }
@@ -39,12 +41,15 @@ pub fn scan_connector_edid_identity<D: ControlDevice>(
     let connector_id = u32::from(connector);
     let properties = scan_object_properties(device, connector, connector_id)
         .map_err(DrmConnectorEdidError::PropertyScan)?;
-    let property = properties.iter().find(|property| property.name == "EDID")
+    let property = properties
+        .iter()
+        .find(|property| property.name == "EDID")
         .ok_or(DrmConnectorEdidError::MissingProperty)?;
     if property.id == 0 || property.current_value == 0 {
         return Err(DrmConnectorEdidError::InvalidBlobId);
     }
-    let bytes = device.get_property_blob(property.current_value)
+    let bytes = device
+        .get_property_blob(property.current_value)
         .map_err(|error| DrmConnectorEdidError::BlobRead(error.to_string()))?;
     parse_edid_identity(&bytes).map_err(DrmConnectorEdidError::InvalidEdid)
 }
@@ -80,7 +85,11 @@ pub struct DrmPropertyScanError {
 
 impl std::fmt::Display for DrmPropertyScanError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "DRM object {} property scan failed: {}", self.object_id, self.message)
+        write!(
+            f,
+            "DRM object {} property scan failed: {}",
+            self.object_id, self.message
+        )
     }
 }
 impl std::error::Error for DrmPropertyScanError {}
@@ -98,12 +107,20 @@ where
     D: ControlDevice,
     H: drm::control::ResourceHandle + Copy,
 {
-    let values = device.get_properties(object)
-        .map_err(|error| DrmPropertyScanError { object_id, message: error.to_string() })?;
+    let values = device
+        .get_properties(object)
+        .map_err(|error| DrmPropertyScanError {
+            object_id,
+            message: error.to_string(),
+        })?;
     let mut descriptors = Vec::with_capacity(values.iter().count());
     for (property_handle, current_value) in values.iter() {
-        let info = device.get_property(*property_handle)
-            .map_err(|error| DrmPropertyScanError { object_id, message: error.to_string() })?;
+        let info = device
+            .get_property(*property_handle)
+            .map_err(|error| DrmPropertyScanError {
+                object_id,
+                message: error.to_string(),
+            })?;
         descriptors.push(DrmPropertyDescriptor {
             id: u32::from(*property_handle),
             name: info.name().to_string_lossy().into_owned(),
@@ -115,6 +132,3 @@ where
     descriptors.sort_by(|left, right| left.name.cmp(&right.name));
     Ok(descriptors)
 }
-
-
-

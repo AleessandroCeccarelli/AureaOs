@@ -5,8 +5,10 @@
 
 //! Stable logical monitor/output identity and current kernel assignment.
 
+use aurea_desktop_api::display::{
+    DisplayId, DisplayIdentityEvidence, DisplayIdentityMatch, DisplayIdentityResolver,
+};
 use aurea_drm::{DrmConnectorId, DrmCrtcId, DrmDeviceIdentity, DrmDisplayMode};
-use aurea_desktop_api::display::{DisplayId, DisplayIdentityEvidence, DisplayIdentityMatch, DisplayIdentityResolver};
 use aurea_kms::{KmsActiveOutputGeneration, KmsGenerationAuthority, KmsGenerationError};
 use std::{collections::HashMap, error::Error, fmt, num::NonZeroU128};
 
@@ -16,8 +18,15 @@ use std::{collections::HashMap, error::Error, fmt, num::NonZeroU128};
 pub struct DisplayOutputId(NonZeroU128);
 
 impl DisplayOutputId {
-    pub const fn from_raw(raw: u128) -> Option<Self> { match NonZeroU128::new(raw) { Some(value) => Some(Self(value)), None => None } }
-    pub const fn raw(self) -> u128 { self.0.get() }
+    pub const fn from_raw(raw: u128) -> Option<Self> {
+        match NonZeroU128::new(raw) {
+            Some(value) => Some(Self(value)),
+            None => None,
+        }
+    }
+    pub const fn raw(self) -> u128 {
+        self.0.get()
+    }
 }
 
 /// Complete active route metadata required to compare future topology
@@ -50,24 +59,47 @@ pub struct DisplayOutput {
     route: Option<DisplayOutputRoute>,
 }
 impl DisplayOutput {
-    pub const fn id(&self) -> DisplayOutputId { self.id }
-    pub const fn device(&self) -> DrmDeviceIdentity { self.device }
-    pub const fn connector(&self) -> DrmConnectorId { self.connector }
-    pub const fn crtc(&self) -> DrmCrtcId { self.crtc }
-    pub const fn generation(&self) -> u64 { self.generation }
-    pub fn identity_evidence(&self) -> &DisplayIdentityEvidence { &self.identity }
-    pub const fn route(&self) -> Option<DisplayOutputRoute> { self.route }
+    pub const fn id(&self) -> DisplayOutputId {
+        self.id
+    }
+    pub const fn device(&self) -> DrmDeviceIdentity {
+        self.device
+    }
+    pub const fn connector(&self) -> DrmConnectorId {
+        self.connector
+    }
+    pub const fn crtc(&self) -> DrmCrtcId {
+        self.crtc
+    }
+    pub const fn generation(&self) -> u64 {
+        self.generation
+    }
+    pub fn identity_evidence(&self) -> &DisplayIdentityEvidence {
+        &self.identity
+    }
+    pub const fn route(&self) -> Option<DisplayOutputRoute> {
+        self.route
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DisplayOutputError {
     IdentityExhausted,
     InvalidCloneGroup,
-    DuplicateConnector { device: DrmDeviceIdentity, connector: DrmConnectorId },
-    RegistrationDeviceMismatch { expected: DrmDeviceIdentity, actual: DrmDeviceIdentity },
+    DuplicateConnector {
+        device: DrmDeviceIdentity,
+        connector: DrmConnectorId,
+    },
+    RegistrationDeviceMismatch {
+        expected: DrmDeviceIdentity,
+        actual: DrmDeviceIdentity,
+    },
     OutputAlreadyActive(DisplayOutputId),
     UnknownOutput(DisplayOutputId),
-    GenerationMismatch { expected: u64, actual: u64 },
+    GenerationMismatch {
+        expected: u64,
+        actual: u64,
+    },
     PreparedBatchStale,
     Generation(KmsGenerationError),
 }
@@ -76,11 +108,23 @@ impl fmt::Display for DisplayOutputError {
         match self {
             Self::IdentityExhausted => f.write_str("Display output identity space exhausted"),
             Self::InvalidCloneGroup => f.write_str("Display output clone group zero is reserved"),
-            Self::DuplicateConnector { device, connector } => write!(f, "Display connector {} is already assigned on device {device}", connector.raw()),
-            Self::RegistrationDeviceMismatch { expected, actual } => write!(f, "Display registration device mismatch: expected {expected}, got {actual}"),
-            Self::OutputAlreadyActive(id) => write!(f, "Display output is already active: {}", id.raw()),
+            Self::DuplicateConnector { device, connector } => write!(
+                f,
+                "Display connector {} is already assigned on device {device}",
+                connector.raw()
+            ),
+            Self::RegistrationDeviceMismatch { expected, actual } => write!(
+                f,
+                "Display registration device mismatch: expected {expected}, got {actual}"
+            ),
+            Self::OutputAlreadyActive(id) => {
+                write!(f, "Display output is already active: {}", id.raw())
+            }
             Self::UnknownOutput(id) => write!(f, "Unknown Display output: {}", id.raw()),
-            Self::GenerationMismatch { expected, actual } => write!(f, "Output generation mismatch: expected {expected}, got {actual}"),
+            Self::GenerationMismatch { expected, actual } => write!(
+                f,
+                "Output generation mismatch: expected {expected}, got {actual}"
+            ),
             Self::PreparedBatchStale => f.write_str("Prepared Display output batch is stale"),
             Self::Generation(error) => write!(f, "KMS generation error: {error:?}"),
         }
@@ -89,9 +133,15 @@ impl fmt::Display for DisplayOutputError {
 impl Error for DisplayOutputError {}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct DisplayOutputIdAllocator { next: Option<NonZeroU128> }
+pub struct DisplayOutputIdAllocator {
+    next: Option<NonZeroU128>,
+}
 impl Default for DisplayOutputIdAllocator {
-    fn default() -> Self { Self { next: NonZeroU128::new(1) } }
+    fn default() -> Self {
+        Self {
+            next: NonZeroU128::new(1),
+        }
+    }
 }
 impl DisplayOutputIdAllocator {
     pub fn allocate(&mut self) -> Result<DisplayOutputId, DisplayOutputError> {
@@ -120,7 +170,10 @@ pub struct DisplayPreparedOutputBatch {
 }
 impl DisplayPreparedOutputBatch {
     pub(crate) fn generation_inputs(&self) -> Vec<(u128, u32)> {
-        self.entries.iter().map(|(id, registration)| (id.raw(), registration.crtc.raw())).collect()
+        self.entries
+            .iter()
+            .map(|(id, registration)| (id.raw(), registration.crtc.raw()))
+            .collect()
     }
     pub(crate) fn is_current(&self, registry: &DisplayOutputRegistry) -> bool {
         self.base_revision == registry.revision
@@ -128,9 +181,18 @@ impl DisplayPreparedOutputBatch {
 }
 
 impl DisplayOutputRegistry {
-    pub fn new() -> Self { Self::default() }
+    pub fn new() -> Self {
+        Self::default()
+    }
 
-    pub(crate) fn register(&mut self, device: DrmDeviceIdentity, connector: DrmConnectorId, crtc: DrmCrtcId, identity: DisplayIdentityEvidence, generations: &mut KmsGenerationAuthority) -> Result<DisplayOutput, DisplayOutputError> {
+    pub(crate) fn register(
+        &mut self,
+        device: DrmDeviceIdentity,
+        connector: DrmConnectorId,
+        crtc: DrmCrtcId,
+        identity: DisplayIdentityEvidence,
+        generations: &mut KmsGenerationAuthority,
+    ) -> Result<DisplayOutput, DisplayOutputError> {
         self.register_with_route(device, connector, crtc, identity, None, generations)
     }
 
@@ -147,8 +209,18 @@ impl DisplayOutputRegistry {
             return Err(DisplayOutputError::InvalidCloneGroup);
         }
         let id = self.ids.allocate()?;
-        let active: KmsActiveOutputGeneration = generations.register_output(id.raw(), crtc.raw()).map_err(DisplayOutputError::Generation)?;
-        let output = DisplayOutput { id, device, connector, crtc, generation: active.generation, identity, route };
+        let active: KmsActiveOutputGeneration = generations
+            .register_output(id.raw(), crtc.raw())
+            .map_err(DisplayOutputError::Generation)?;
+        let output = DisplayOutput {
+            id,
+            device,
+            connector,
+            crtc,
+            generation: active.generation,
+            identity,
+            route,
+        };
         self.outputs.insert(id, output);
         Ok(output)
     }
@@ -165,19 +237,26 @@ impl DisplayOutputRegistry {
         for registration in &registrations {
             if registration.device != expected_device {
                 return Err(DisplayOutputError::RegistrationDeviceMismatch {
-                    expected: expected_device, actual: registration.device,
+                    expected: expected_device,
+                    actual: registration.device,
                 });
             }
-            if registration.route.is_some_and(|route| route.clone_group == Some(0)) {
+            if registration
+                .route
+                .is_some_and(|route| route.clone_group == Some(0))
+            {
                 return Err(DisplayOutputError::InvalidCloneGroup);
             }
             let key = (registration.device, registration.connector);
-            if !seen_connectors.insert(key) || self.outputs.values().any(|output| {
-                output.device() == registration.device
-                    && output.connector() == registration.connector
-            }) {
+            if !seen_connectors.insert(key)
+                || self.outputs.values().any(|output| {
+                    output.device() == registration.device
+                        && output.connector() == registration.connector
+                })
+            {
                 return Err(DisplayOutputError::DuplicateConnector {
-                    device: registration.device, connector: registration.connector,
+                    device: registration.device,
+                    connector: registration.connector,
                 });
             }
         }
@@ -205,7 +284,8 @@ impl DisplayOutputRegistry {
             return Err(DisplayOutputError::PreparedBatchStale);
         }
         let generation_inputs = prepared.generation_inputs();
-        let active = generations.register_outputs_batch(&generation_inputs)
+        let active = generations
+            .register_outputs_batch(&generation_inputs)
             .map_err(DisplayOutputError::Generation)?;
         self.publish_prepared_batch(prepared, active)
     }
@@ -228,9 +308,13 @@ impl DisplayOutputRegistry {
         let mut outputs = Vec::with_capacity(prepared.entries.len());
         for ((id, registration), active_generation) in prepared.entries.into_iter().zip(active) {
             let output = DisplayOutput {
-                id, device: registration.device, connector: registration.connector,
-                crtc: registration.crtc, generation: active_generation.generation,
-                identity: registration.identity, route: registration.route,
+                id,
+                device: registration.device,
+                connector: registration.connector,
+                crtc: registration.crtc,
+                generation: active_generation.generation,
+                identity: registration.identity,
+                route: registration.route,
             };
             self.outputs.insert(id, output.clone());
             outputs.push(output);
@@ -256,12 +340,26 @@ impl DisplayOutputRegistry {
 
     /// Retire only after scanout is disabled and framebuffer/resource
     /// ownership has been resolved by the caller.
-    pub(crate) fn retire(&mut self, id: DisplayOutputId, generation: u64, generations: &mut KmsGenerationAuthority) -> Result<DisplayOutput, DisplayOutputError> {
-        let output = self.outputs.get(&id).cloned().ok_or(DisplayOutputError::UnknownOutput(id))?;
+    pub(crate) fn retire(
+        &mut self,
+        id: DisplayOutputId,
+        generation: u64,
+        generations: &mut KmsGenerationAuthority,
+    ) -> Result<DisplayOutput, DisplayOutputError> {
+        let output = self
+            .outputs
+            .get(&id)
+            .cloned()
+            .ok_or(DisplayOutputError::UnknownOutput(id))?;
         if output.generation != generation {
-            return Err(DisplayOutputError::GenerationMismatch { expected: output.generation, actual: generation });
+            return Err(DisplayOutputError::GenerationMismatch {
+                expected: output.generation,
+                actual: generation,
+            });
         }
-        generations.retire_output(id.raw(), generation).map_err(DisplayOutputError::Generation)?;
+        generations
+            .retire_output(id.raw(), generation)
+            .map_err(DisplayOutputError::Generation)?;
         self.outputs.remove(&id);
         self.revision = self.revision.wrapping_add(1);
         Ok(output)
@@ -270,19 +368,31 @@ impl DisplayOutputRegistry {
     /// Resolves a remembered physical monitor against every currently active
     /// output across all registered DRM devices. Duplicate serial-qualified
     /// identities remain ambiguous; connector paths never override that rule.
-    pub fn resolve_physical_identity(&self, remembered: &DisplayIdentityEvidence) -> DisplayIdentityMatch {
-        let current: Vec<(DisplayId, DisplayIdentityEvidence)> = self.outputs.values()
+    pub fn resolve_physical_identity(
+        &self,
+        remembered: &DisplayIdentityEvidence,
+    ) -> DisplayIdentityMatch {
+        let current: Vec<(DisplayId, DisplayIdentityEvidence)> = self
+            .outputs
+            .values()
             .map(|output| (DisplayId(output.id.raw()), output.identity.clone()))
             .collect();
         DisplayIdentityResolver::resolve(remembered, &current)
     }
 
-    pub fn get(&self, id: DisplayOutputId) -> Option<&DisplayOutput> { self.outputs.get(&id) }
-    pub fn iter(&self) -> impl Iterator<Item = &DisplayOutput> { self.outputs.values() }
-    pub fn len(&self) -> usize { self.outputs.len() }
-    pub fn is_empty(&self) -> bool { self.outputs.is_empty() }
+    pub fn get(&self, id: DisplayOutputId) -> Option<&DisplayOutput> {
+        self.outputs.get(&id)
+    }
+    pub fn iter(&self) -> impl Iterator<Item = &DisplayOutput> {
+        self.outputs.values()
+    }
+    pub fn len(&self) -> usize {
+        self.outputs.len()
+    }
+    pub fn is_empty(&self) -> bool {
+        self.outputs.is_empty()
+    }
 }
-
 
 #[cfg(test)]
 mod tests {
@@ -290,20 +400,17 @@ mod tests {
     use crate::DisplayDeviceRuntime;
 
     fn evidence(serial: Option<&str>, connector: &str) -> DisplayIdentityEvidence {
-        DisplayIdentityEvidence::new(
-            connector,
-            *b"ACM",
-            0x1234,
-            serial.map(str::to_owned),
-        )
-        .expect("valid physical identity evidence")
+        DisplayIdentityEvidence::new(connector, *b"ACM", 0x1234, serial.map(str::to_owned))
+            .expect("valid physical identity evidence")
     }
 
     fn active_device(device_number: u64) -> DisplayDeviceRuntime {
         let identity = DrmDeviceIdentity::from_device_number(device_number)
             .expect("nonzero DRM device number");
         let mut device = DisplayDeviceRuntime::new(identity);
-        device.activate_after_session_open().expect("activate device");
+        device
+            .activate_after_session_open()
+            .expect("activate device");
         device
     }
 
@@ -313,18 +420,22 @@ mod tests {
         let mut first_device = active_device(0x101);
         let mut second_device = active_device(0x202);
 
-        first_device.register_output(
-            &mut registry,
-            DrmConnectorId::new(1),
-            DrmCrtcId::new(10),
-            evidence(Some("UNIT-01"), "/sys/gpu0#DP-1"),
-        ).expect("register first output");
-        second_device.register_output(
-            &mut registry,
-            DrmConnectorId::new(1),
-            DrmCrtcId::new(10),
-            evidence(Some("UNIT-01"), "/sys/gpu1#DP-1"),
-        ).expect("register second output");
+        first_device
+            .register_output(
+                &mut registry,
+                DrmConnectorId::new(1),
+                DrmCrtcId::new(10),
+                evidence(Some("UNIT-01"), "/sys/gpu0#DP-1"),
+            )
+            .expect("register first output");
+        second_device
+            .register_output(
+                &mut registry,
+                DrmConnectorId::new(1),
+                DrmCrtcId::new(10),
+                evidence(Some("UNIT-01"), "/sys/gpu1#DP-1"),
+            )
+            .expect("register second output");
 
         assert_eq!(
             registry.resolve_physical_identity(&evidence(Some("UNIT-01"), "/remembered")),
@@ -336,12 +447,14 @@ mod tests {
     fn unique_serial_identity_resolves_across_the_domain_registry() {
         let mut registry = DisplayOutputRegistry::new();
         let mut device = active_device(0x303);
-        let output = device.register_output(
-            &mut registry,
-            DrmConnectorId::new(4),
-            DrmCrtcId::new(12),
-            evidence(Some("UNIT-02"), "/sys/gpu0#HDMI-A-1"),
-        ).expect("register output");
+        let output = device
+            .register_output(
+                &mut registry,
+                DrmConnectorId::new(4),
+                DrmCrtcId::new(12),
+                evidence(Some("UNIT-02"), "/sys/gpu0#HDMI-A-1"),
+            )
+            .expect("register output");
 
         assert_eq!(
             registry.resolve_physical_identity(&evidence(Some("UNIT-02"), "/remembered")),
@@ -353,12 +466,14 @@ mod tests {
     fn model_only_identity_never_resolves_automatically() {
         let mut registry = DisplayOutputRegistry::new();
         let mut device = active_device(0x404);
-        device.register_output(
-            &mut registry,
-            DrmConnectorId::new(5),
-            DrmCrtcId::new(13),
-            evidence(None, "/sys/gpu0#DP-2"),
-        ).expect("register output");
+        device
+            .register_output(
+                &mut registry,
+                DrmConnectorId::new(5),
+                DrmCrtcId::new(13),
+                evidence(None, "/sys/gpu0#DP-2"),
+            )
+            .expect("register output");
 
         assert_eq!(
             registry.resolve_physical_identity(&evidence(None, "/remembered")),

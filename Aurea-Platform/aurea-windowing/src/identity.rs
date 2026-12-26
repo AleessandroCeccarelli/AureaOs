@@ -6,27 +6,25 @@
 //! Stable window identity allocation and initial registration.
 
 use crate::{
-    WindowGeometry, WindowId, WindowRecord, WindowState, WindowingService,
-    WindowingServiceError,
+    WindowGeometry, WindowId, WindowRecord, WindowState, WindowingService, WindowingServiceError,
 };
 
 impl WindowingService {
     /// Reserves a stable identity before the Wayland adapter receives the
     /// first committed geometry. Reservation does not create a visible window.
     pub fn reserve_window_id(&mut self) -> Result<WindowId, WindowingServiceError> {
-        let id = WindowId::new(self.next_window_id)
-            .ok_or(WindowingServiceError::IdentityExhausted)?;
-        self.next_window_id = self.next_window_id.checked_add(1)
+        let id =
+            WindowId::new(self.next_window_id).ok_or(WindowingServiceError::IdentityExhausted)?;
+        self.next_window_id = self
+            .next_window_id
+            .checked_add(1)
             .ok_or(WindowingServiceError::IdentityExhausted)?;
         self.reserved.insert(id);
         Ok(id)
     }
 
     /// Releases an identity when its protocol resource is abandoned before registration.
-    pub fn cancel_window_reservation(
-        &mut self,
-        id: WindowId,
-    ) -> Result<(), WindowingServiceError> {
+    pub fn cancel_window_reservation(&mut self, id: WindowId) -> Result<(), WindowingServiceError> {
         self.reserved
             .remove(&id)
             .then_some(())
@@ -49,19 +47,24 @@ impl WindowingService {
             return Err(WindowingServiceError::UnknownReservation);
         }
         let stacking_order = self.next_stacking_order;
-        let next_stacking_order = self.next_stacking_order.checked_add(1)
+        let next_stacking_order = self
+            .next_stacking_order
+            .checked_add(1)
             .ok_or(WindowingServiceError::IdentityExhausted)?;
         self.reserved.remove(&id);
         self.next_stacking_order = next_stacking_order;
-        self.windows.insert(id, WindowRecord {
+        self.windows.insert(
             id,
-            workspace: self.workspaces.active(),
-            geometry,
-            state: WindowState::Normal,
-            floating: false,
-            mapped: false,
-            stacking_order,
-        });
+            WindowRecord {
+                id,
+                workspace: self.workspaces.active(),
+                geometry,
+                state: WindowState::Normal,
+                floating: false,
+                mapped: false,
+                stacking_order,
+            },
+        );
         self.stacking.push(id);
         Ok(())
     }
@@ -79,4 +82,5 @@ impl WindowingService {
                 Err(error)
             }
         }
-    }}
+    }
+}

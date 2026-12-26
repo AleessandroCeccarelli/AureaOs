@@ -40,12 +40,10 @@ pub(super) fn attach_network_and_bluetooth(runtime: &mut ShellRuntime) {
         }
     }
 
-    let (pairing_broker, pairing_agent_client) =
-        aurea_system_status::PairingRequestBroker::new();
+    let (pairing_broker, pairing_agent_client) = aurea_system_status::PairingRequestBroker::new();
     runtime.attach_bluetooth_pairing_broker(pairing_broker);
 
-    let permissions =
-        aurea_system_status::BluetoothServicePermissionController::default();
+    let permissions = aurea_system_status::BluetoothServicePermissionController::default();
     runtime.attach_bluetooth_service_permissions(permissions.clone());
 
     match aurea_system_status::BluetoothPairingAgentService::start(

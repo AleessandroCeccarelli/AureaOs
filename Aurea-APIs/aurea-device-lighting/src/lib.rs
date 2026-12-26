@@ -15,8 +15,8 @@ mod command;
 mod provider;
 
 pub use capability::{
-    DeviceLightingId, LightingCapability, LightingDeviceKind, LightingDeviceProfile,
-    LightingZone, RgbColor,
+    DeviceLightingId, LightingCapability, LightingDeviceKind, LightingDeviceProfile, LightingZone,
+    RgbColor,
 };
 pub use command::{LightingCommand, LightingEffect, LightingError, LightingSnapshot};
 pub use provider::{LightingProvider, ProviderDevice};

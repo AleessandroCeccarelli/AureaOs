@@ -23,14 +23,29 @@ impl<R> DisplayTransitionRecord<R> {
         identity: DisplayTransitionIdentity,
         plan: DisplayRouteTransitionPlan,
     ) -> Self {
-        Self { identity, plan, state: DisplayTransitionState::Planned, prepared_resources: None }
+        Self {
+            identity,
+            plan,
+            state: DisplayTransitionState::Planned,
+            prepared_resources: None,
+        }
     }
 
-    pub const fn identity(&self) -> DisplayTransitionIdentity { self.identity }
-    pub const fn plan(&self) -> &DisplayRouteTransitionPlan { &self.plan }
-    pub const fn state(&self) -> DisplayTransitionState { self.state }
-    pub fn prepared_resources(&self) -> Option<&DisplayPreparedResources<R>> { self.prepared_resources.as_ref() }
-    pub fn prepared_resources_mut(&mut self) -> Option<&mut DisplayPreparedResources<R>> { self.prepared_resources.as_mut() }
+    pub const fn identity(&self) -> DisplayTransitionIdentity {
+        self.identity
+    }
+    pub const fn plan(&self) -> &DisplayRouteTransitionPlan {
+        &self.plan
+    }
+    pub const fn state(&self) -> DisplayTransitionState {
+        self.state
+    }
+    pub fn prepared_resources(&self) -> Option<&DisplayPreparedResources<R>> {
+        self.prepared_resources.as_ref()
+    }
+    pub fn prepared_resources_mut(&mut self) -> Option<&mut DisplayPreparedResources<R>> {
+        self.prepared_resources.as_mut()
+    }
     pub(crate) fn install_prepared_resources(&mut self, resources: DisplayPreparedResources<R>) {
         self.prepared_resources = Some(resources);
         self.state = DisplayTransitionState::Prepared;

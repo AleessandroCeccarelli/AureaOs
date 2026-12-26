@@ -22,7 +22,9 @@ impl DrmDeviceIdentity {
     }
 
     /// Returns the underlying Linux device number.
-    pub const fn device_number(self) -> u64 { self.0.get() }
+    pub const fn device_number(self) -> u64 {
+        self.0.get()
+    }
 }
 
 impl fmt::Display for DrmDeviceIdentity {
@@ -35,7 +37,9 @@ impl fmt::Display for DrmDeviceIdentity {
 mod tests {
     use super::*;
     #[test]
-    fn rejects_zero_device_number() { assert!(DrmDeviceIdentity::from_device_number(0).is_none()); }
+    fn rejects_zero_device_number() {
+        assert!(DrmDeviceIdentity::from_device_number(0).is_none());
+    }
     #[test]
     fn preserves_kernel_device_number() {
         let identity = DrmDeviceIdentity::from_device_number(0x1234).unwrap();

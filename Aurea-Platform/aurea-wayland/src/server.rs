@@ -26,16 +26,15 @@ impl<State: 'static> WaylandServer<State> {
     /// Creates a server bound to a validated socket name in XDG_RUNTIME_DIR.
     pub fn bind(socket_name: &str) -> io::Result<Self> {
         validate_socket_name(socket_name)?;
-        let listening_socket = ListeningSocket::bind(socket_name)
-            .map_err(io::Error::other)?;
+        let listening_socket = ListeningSocket::bind(socket_name).map_err(io::Error::other)?;
         Self::with_socket(listening_socket)
     }
 
     /// Creates a server using the first available AureaOS Wayland socket name.
     pub fn bind_auto(basename: &str, range: impl IntoIterator<Item = usize>) -> io::Result<Self> {
         validate_socket_name(basename)?;
-        let listening_socket = ListeningSocket::bind_auto(basename, range)
-            .map_err(io::Error::other)?;
+        let listening_socket =
+            ListeningSocket::bind_auto(basename, range).map_err(io::Error::other)?;
         Self::with_socket(listening_socket)
     }
 
@@ -60,9 +59,7 @@ impl<State: 'static> WaylandServer<State> {
     /// Returns a duplicated descriptor for registering client connections
     /// with the compositor-owned event loop.
     pub fn listener_poll_fd(&self) -> io::Result<OwnedFd> {
-        self.listening_socket
-            .as_fd()
-            .try_clone_to_owned()
+        self.listening_socket.as_fd().try_clone_to_owned()
     }
 
     /// Returns a duplicated descriptor for registering Wayland client traffic

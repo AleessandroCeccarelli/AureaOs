@@ -5,9 +5,7 @@
 
 //! Complete set of replacement resources for one serialized route transition.
 
-use crate::{
-    DisplayRouteTransitionPlan, DisplayTargetRoute,
-};
+use crate::{DisplayRouteTransitionPlan, DisplayTargetRoute};
 
 use super::{DisplayPreparedOutputResource, DisplayPreparedResourcesError};
 use crate::DisplayTransitionIdentity;
@@ -30,7 +28,9 @@ impl<R> DisplayPreparedResources<R> {
         plan: &DisplayRouteTransitionPlan,
         resources: Vec<DisplayPreparedOutputResource<R>>,
     ) -> Result<Self, DisplayPreparedResourcesError> {
-        let mut expected: Vec<DisplayTargetRoute> = plan.additions.iter()
+        let mut expected: Vec<DisplayTargetRoute> = plan
+            .additions
+            .iter()
             .map(|addition| addition.route)
             .chain(plan.reconfigurations.iter().map(|change| change.route))
             .collect();
@@ -100,13 +100,24 @@ impl<R> DisplayPreparedResources<R> {
             }
         }
 
-        Ok(Self { identity, resources })
+        Ok(Self {
+            identity,
+            resources,
+        })
     }
 
-    pub const fn identity(&self) -> DisplayTransitionIdentity { self.identity }
-    pub fn resources(&self) -> &[DisplayPreparedOutputResource<R>] { &self.resources }
-    pub fn resources_mut(&mut self) -> &mut [DisplayPreparedOutputResource<R>] { &mut self.resources }
-    pub fn into_resources(self) -> Vec<DisplayPreparedOutputResource<R>> { self.resources }
+    pub const fn identity(&self) -> DisplayTransitionIdentity {
+        self.identity
+    }
+    pub fn resources(&self) -> &[DisplayPreparedOutputResource<R>] {
+        &self.resources
+    }
+    pub fn resources_mut(&mut self) -> &mut [DisplayPreparedOutputResource<R>] {
+        &mut self.resources
+    }
+    pub fn into_resources(self) -> Vec<DisplayPreparedOutputResource<R>> {
+        self.resources
+    }
 
     pub(crate) fn matches_plan(
         &self,
@@ -119,7 +130,9 @@ impl<R> DisplayPreparedResources<R> {
                 actual: self.identity,
             });
         }
-        let mut expected: Vec<DisplayTargetRoute> = plan.additions.iter()
+        let mut expected: Vec<DisplayTargetRoute> = plan
+            .additions
+            .iter()
             .map(|addition| addition.route)
             .chain(plan.reconfigurations.iter().map(|change| change.route))
             .collect();

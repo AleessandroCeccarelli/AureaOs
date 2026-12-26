@@ -11,7 +11,9 @@ use aurea_drm::{DrmDeviceIdentity, DrmFramebufferId};
 
 use crate::{DisplayOutputId, DisplayOutputRegistry};
 
-use super::{DisplayFramebufferRecord, DisplayFramebufferRegistryError, DisplayFramebufferRetirementError};
+use super::{
+    DisplayFramebufferRecord, DisplayFramebufferRegistryError, DisplayFramebufferRetirementError,
+};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 struct DisplayFramebufferKey {
@@ -27,11 +29,17 @@ pub struct DisplayFramebufferRegistry<G> {
 }
 
 impl<G> Default for DisplayFramebufferRegistry<G> {
-    fn default() -> Self { Self { records: HashMap::new() } }
+    fn default() -> Self {
+        Self {
+            records: HashMap::new(),
+        }
+    }
 }
 
 impl<G> DisplayFramebufferRegistry<G> {
-    pub fn new() -> Self { Self::default() }
+    pub fn new() -> Self {
+        Self::default()
+    }
 
     /// Retains a guard only for a currently active output generation.
     pub fn insert(
@@ -44,31 +52,47 @@ impl<G> DisplayFramebufferRegistry<G> {
         guard: G,
     ) -> Result<(), (DisplayFramebufferRegistryError, G)> {
         let Some(active) = outputs.get(output) else {
-            return Err((DisplayFramebufferRegistryError::UnknownOutput(output), guard));
+            return Err((
+                DisplayFramebufferRegistryError::UnknownOutput(output),
+                guard,
+            ));
         };
         if active.generation() != generation {
-            return Err((DisplayFramebufferRegistryError::OutputGenerationMismatch {
-                expected: active.generation(),
-                actual: generation,
-            }, guard));
+            return Err((
+                DisplayFramebufferRegistryError::OutputGenerationMismatch {
+                    expected: active.generation(),
+                    actual: generation,
+                },
+                guard,
+            ));
         }
         let device = active.device();
         if device != expected_device {
-            return Err((DisplayFramebufferRegistryError::OutputDeviceMismatch {
-                expected: expected_device,
-                actual: device,
-            }, guard));
+            return Err((
+                DisplayFramebufferRegistryError::OutputDeviceMismatch {
+                    expected: expected_device,
+                    actual: device,
+                },
+                guard,
+            ));
         }
-        let key = DisplayFramebufferKey { device, framebuffer };
+        let key = DisplayFramebufferKey {
+            device,
+            framebuffer,
+        };
         if self.records.contains_key(&key) {
-            return Err((DisplayFramebufferRegistryError::DuplicateFramebuffer {
-                device,
-                framebuffer,
-            }, guard));
+            return Err((
+                DisplayFramebufferRegistryError::DuplicateFramebuffer {
+                    device,
+                    framebuffer,
+                },
+                guard,
+            ));
         }
-        self.records.insert(key, DisplayFramebufferRecord::new(
-            device, framebuffer, output, generation, guard,
-        ));
+        self.records.insert(
+            key,
+            DisplayFramebufferRecord::new(device, framebuffer, output, generation, guard),
+        );
         Ok(())
     }
 
@@ -90,21 +114,18 @@ impl<G> DisplayFramebufferRegistry<G> {
                 break;
             };
             if active.generation() != *generation {
-                validation_error = Some(
-                    DisplayFramebufferRegistryError::OutputGenerationMismatch {
+                validation_error =
+                    Some(DisplayFramebufferRegistryError::OutputGenerationMismatch {
                         expected: active.generation(),
                         actual: *generation,
-                    },
-                );
+                    });
                 break;
             }
             if active.device() != expected_device {
-                validation_error = Some(
-                    DisplayFramebufferRegistryError::OutputDeviceMismatch {
-                        expected: expected_device,
-                        actual: active.device(),
-                    },
-                );
+                validation_error = Some(DisplayFramebufferRegistryError::OutputDeviceMismatch {
+                    expected: expected_device,
+                    actual: active.device(),
+                });
                 break;
             }
             let key = DisplayFramebufferKey {
@@ -112,12 +133,10 @@ impl<G> DisplayFramebufferRegistry<G> {
                 framebuffer: *framebuffer,
             };
             if self.records.contains_key(&key) || !keys.insert(key) {
-                validation_error = Some(
-                    DisplayFramebufferRegistryError::DuplicateFramebuffer {
-                        device: expected_device,
-                        framebuffer: *framebuffer,
-                    },
-                );
+                validation_error = Some(DisplayFramebufferRegistryError::DuplicateFramebuffer {
+                    device: expected_device,
+                    framebuffer: *framebuffer,
+                });
                 break;
             }
         }
@@ -170,7 +189,10 @@ impl<G> DisplayFramebufferRegistry<G> {
                     },
                 ));
             }
-            let key = DisplayFramebufferKey { device, framebuffer: *framebuffer };
+            let key = DisplayFramebufferKey {
+                device,
+                framebuffer: *framebuffer,
+            };
             let Some(record) = self.records.get(&key) else {
                 return Err(DisplayFramebufferRetirementError::Validation(
                     DisplayFramebufferRegistryError::MissingFramebuffer {
@@ -191,20 +213,29 @@ impl<G> DisplayFramebufferRegistry<G> {
         }
 
         for framebuffer in framebuffers {
-            let key = DisplayFramebufferKey { device, framebuffer: *framebuffer };
-            let record = self.records.remove(&key).expect("validated framebuffer guard must remain registered");
+            let key = DisplayFramebufferKey {
+                device,
+                framebuffer: *framebuffer,
+            };
+            let record = self
+                .records
+                .remove(&key)
+                .expect("validated framebuffer guard must remain registered");
             let (record_device, record_framebuffer, record_output, record_generation, guard) =
                 record.into_parts();
             match destroy(guard) {
                 Ok(()) => {}
                 Err((guard, error)) => {
-                    self.records.insert(key, DisplayFramebufferRecord::new(
-                        record_device,
-                        record_framebuffer,
-                        record_output,
-                        record_generation,
-                        guard,
-                    ));
+                    self.records.insert(
+                        key,
+                        DisplayFramebufferRecord::new(
+                            record_device,
+                            record_framebuffer,
+                            record_output,
+                            record_generation,
+                            guard,
+                        ),
+                    );
                     return Err(DisplayFramebufferRetirementError::Destruction {
                         framebuffer: *framebuffer,
                         error,
@@ -220,9 +251,16 @@ impl<G> DisplayFramebufferRegistry<G> {
         device: DrmDeviceIdentity,
         framebuffer: DrmFramebufferId,
     ) -> Option<&DisplayFramebufferRecord<G>> {
-        self.records.get(&DisplayFramebufferKey { device, framebuffer })
+        self.records.get(&DisplayFramebufferKey {
+            device,
+            framebuffer,
+        })
     }
 
-    pub fn len(&self) -> usize { self.records.len() }
-    pub fn is_empty(&self) -> bool { self.records.is_empty() }
+    pub fn len(&self) -> usize {
+        self.records.len()
+    }
+    pub fn is_empty(&self) -> bool {
+        self.records.is_empty()
+    }
 }

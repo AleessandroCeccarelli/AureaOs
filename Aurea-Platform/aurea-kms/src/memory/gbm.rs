@@ -56,19 +56,31 @@ impl fmt::Display for GbmDeviceManagerError {
                 write!(formatter, "GBM device is not registered: {node}")
             }
             Self::InitializationFailed { node, message } => {
-                write!(formatter, "Failed to initialize GBM device {node}: {message}")
+                write!(
+                    formatter,
+                    "Failed to initialize GBM device {node}: {message}"
+                )
             }
             Self::InvalidDimensions => {
                 formatter.write_str("GBM buffer dimensions must be non-zero")
             }
             Self::UnsupportedFormatUsage(node) => {
-                write!(formatter, "GBM format/usage is not supported by device {node}")
+                write!(
+                    formatter,
+                    "GBM format/usage is not supported by device {node}"
+                )
             }
             Self::NoSupportedModifiers(node) => {
-                write!(formatter, "No requested GBM modifier is supported by device {node}")
+                write!(
+                    formatter,
+                    "No requested GBM modifier is supported by device {node}"
+                )
             }
             Self::AllocationFailed { node, message } => {
-                write!(formatter, "GBM buffer allocation failed on {node}: {message}")
+                write!(
+                    formatter,
+                    "GBM buffer allocation failed on {node}: {message}"
+                )
             }
         }
     }

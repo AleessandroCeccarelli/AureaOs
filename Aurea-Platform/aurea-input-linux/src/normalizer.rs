@@ -570,9 +570,17 @@ mod tests {
     fn hold_gesture_normalization_preserves_begin_and_cancelled_end() {
         use aurea_desktop_api::input::{InputGestureKind as Kind, InputGesturePhase as Phase};
 
-        let begin =
-            normalize_gesture_sample(GestureSample { kind: Kind::Hold, phase: Phase::Begin, timestamp: 100, fingers: 3, delta: None, scale: None, angle: None, cancelled: None })
-                .expect("valid hold begin must be retained");
+        let begin = normalize_gesture_sample(GestureSample {
+            kind: Kind::Hold,
+            phase: Phase::Begin,
+            timestamp: 100,
+            fingers: 3,
+            delta: None,
+            scale: None,
+            angle: None,
+            cancelled: None,
+        })
+        .expect("valid hold begin must be retained");
         assert!(matches!(
             begin,
             AureaInputEvent::Gesture {
@@ -588,9 +596,17 @@ mod tests {
             }
         ));
 
-        let end =
-            normalize_gesture_sample(GestureSample { kind: Kind::Hold, phase: Phase::End, timestamp: 120, fingers: 3, delta: None, scale: None, angle: None, cancelled: Some(true) })
-                .expect("cancelled hold end must be retained");
+        let end = normalize_gesture_sample(GestureSample {
+            kind: Kind::Hold,
+            phase: Phase::End,
+            timestamp: 120,
+            fingers: 3,
+            delta: None,
+            scale: None,
+            angle: None,
+            cancelled: Some(true),
+        })
+        .expect("cancelled hold end must be retained");
         assert!(matches!(
             end,
             AureaInputEvent::Gesture {
@@ -607,12 +623,30 @@ mod tests {
         use aurea_desktop_api::input::{InputGestureKind as Kind, InputGesturePhase as Phase};
 
         assert!(
-            normalize_gesture_sample(GestureSample { kind: Kind::Hold, phase: Phase::Update, timestamp: 101, fingers: 3, delta: None, scale: None, angle: None, cancelled: None })
-                .is_none()
+            normalize_gesture_sample(GestureSample {
+                kind: Kind::Hold,
+                phase: Phase::Update,
+                timestamp: 101,
+                fingers: 3,
+                delta: None,
+                scale: None,
+                angle: None,
+                cancelled: None
+            })
+            .is_none()
         );
         assert!(
-            normalize_gesture_sample(GestureSample { kind: Kind::Hold, phase: Phase::Begin, timestamp: 102, fingers: 0, delta: None, scale: None, angle: None, cancelled: None })
-                .is_none()
+            normalize_gesture_sample(GestureSample {
+                kind: Kind::Hold,
+                phase: Phase::Begin,
+                timestamp: 102,
+                fingers: 0,
+                delta: None,
+                scale: None,
+                angle: None,
+                cancelled: None
+            })
+            .is_none()
         );
     }
 

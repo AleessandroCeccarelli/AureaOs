@@ -9,12 +9,11 @@ use std::os::fd::AsFd;
 
 use aurea_drm::DrmFramebufferId;
 
-use crate::{
-    KmsGenerationAuthority, KmsKernelEvent, KmsPendingSubmission,
-    KmsPresentation, KmsPresentationError, KmsTokenPageFlipCompletion,
-    ValidatedAtomicRequest,
-};
 use crate::presentation::KmsPresentationCoordinator;
+use crate::{
+    KmsGenerationAuthority, KmsKernelEvent, KmsPendingSubmission, KmsPresentation,
+    KmsPresentationError, KmsTokenPageFlipCompletion, ValidatedAtomicRequest,
+};
 
 /// Service-level owner for KMS presentation.
 ///
@@ -40,7 +39,11 @@ impl KmsManager {
         generations: &KmsGenerationAuthority,
     ) -> Result<(), KmsPresentationError> {
         self.presentation.register_output(
-            output_id, output_generation, crtc_id, initial_framebuffer, generations,
+            output_id,
+            output_generation,
+            crtc_id,
+            initial_framebuffer,
+            generations,
         )
     }
 
@@ -50,7 +53,8 @@ impl KmsManager {
         outputs: &[(u128, u32)],
         generations: &KmsGenerationAuthority,
     ) -> Result<(), KmsPresentationError> {
-        self.presentation.validate_output_slots_batch(outputs, generations)
+        self.presentation
+            .validate_output_slots_batch(outputs, generations)
     }
 
     /// Validates a batch against current KMS presentation ownership
@@ -60,7 +64,8 @@ impl KmsManager {
         outputs: &[(u128, u64, u32)],
         generations: &KmsGenerationAuthority,
     ) -> Result<(), KmsPresentationError> {
-        self.presentation.validate_outputs_batch(outputs, generations)
+        self.presentation
+            .validate_outputs_batch(outputs, generations)
     }
 
     /// Registers a complete batch of outputs after their generations
@@ -70,7 +75,8 @@ impl KmsManager {
         outputs: &[(u128, u64, u32)],
         generations: &KmsGenerationAuthority,
     ) -> Result<(), KmsPresentationError> {
-        self.presentation.register_outputs_batch(outputs, generations)
+        self.presentation
+            .register_outputs_batch(outputs, generations)
     }
 
     /// Removes a just-registered batch only while every output is still
@@ -79,7 +85,8 @@ impl KmsManager {
         &mut self,
         outputs: &[(u128, u64)],
     ) -> Result<(), KmsPresentationError> {
-        self.presentation.rollback_unpresented_outputs_batch(outputs)
+        self.presentation
+            .rollback_unpresented_outputs_batch(outputs)
     }
 
     pub fn submit_frame<D: AsFd>(
@@ -93,8 +100,13 @@ impl KmsManager {
         request: ValidatedAtomicRequest,
     ) -> Result<KmsPendingSubmission, KmsPresentationError> {
         self.presentation.submit_frame(
-            device, generations, device_generation, output_id,
-            output_generation, framebuffer, request,
+            device,
+            generations,
+            device_generation,
+            output_id,
+            output_generation,
+            framebuffer,
+            request,
         )
     }
 
@@ -113,7 +125,9 @@ impl KmsManager {
         generations: &KmsGenerationAuthority,
     ) -> Result<Vec<DrmFramebufferId>, KmsPresentationError> {
         self.presentation.disconnect_after_scanout_disabled(
-            output_id, output_generation, generations,
+            output_id,
+            output_generation,
+            generations,
         )
     }
 

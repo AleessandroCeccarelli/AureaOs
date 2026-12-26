@@ -5,10 +5,12 @@
 
 //! Session-owned DRM device identity, discovery paths and lifecycle.
 
-mod lifecycle;
 mod descriptor;
+mod lifecycle;
 mod sysfs;
 
 pub use descriptor::LinuxDrmDevice;
-pub use lifecycle::{DrmDeviceLifecycle, DrmDeviceLifecycleError, DrmDevicePhase, DrmDeviceResource};
+pub use lifecycle::{
+    DrmDeviceLifecycle, DrmDeviceLifecycleError, DrmDevicePhase, DrmDeviceResource,
+};
 pub use sysfs::{DrmConnectorSysfsError, DrmConnectorSysfsPath, scan_connector_sysfs_path};

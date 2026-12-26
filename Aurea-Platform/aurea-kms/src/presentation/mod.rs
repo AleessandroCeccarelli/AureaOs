@@ -10,4 +10,6 @@ mod output;
 
 pub(crate) use coordinator::KmsPresentationCoordinator;
 pub use coordinator::KmsPresentationError;
-pub use output::{KmsFrameError, KmsFrameSubmission, KmsOutputLifecycle, KmsPresentation, KmsRetiredBuffer};
+pub use output::{
+    KmsFrameError, KmsFrameSubmission, KmsOutputLifecycle, KmsPresentation, KmsRetiredBuffer,
+};

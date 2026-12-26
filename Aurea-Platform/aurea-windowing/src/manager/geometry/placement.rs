@@ -42,19 +42,41 @@ impl WindowingService {
         if !work_area.is_valid() {
             return Err(WindowingServiceError::InvalidGeometry);
         }
-        let window = self.windows.get_mut(&id).ok_or(WindowingServiceError::UnknownWindow)?;
+        let window = self
+            .windows
+            .get_mut(&id)
+            .ok_or(WindowingServiceError::UnknownWindow)?;
         if !window.geometry.is_valid() {
             return Err(WindowingServiceError::InvalidGeometry);
         }
-        let offset_x = work_area.size.width.saturating_sub(window.geometry.size.width) / 2;
-        let offset_y = work_area.size.height.saturating_sub(window.geometry.size.height) / 2;
-        let x = work_area.x.checked_add(
-            i32::try_from(offset_x).map_err(|_| WindowingServiceError::InvalidGeometry)?
-        ).ok_or(WindowingServiceError::InvalidGeometry)?;
-        let y = work_area.y.checked_add(
-            i32::try_from(offset_y).map_err(|_| WindowingServiceError::InvalidGeometry)?
-        ).ok_or(WindowingServiceError::InvalidGeometry)?;
-        let geometry = WindowGeometry::new(x, y, window.geometry.size.width, window.geometry.size.height);
+        let offset_x = work_area
+            .size
+            .width
+            .saturating_sub(window.geometry.size.width)
+            / 2;
+        let offset_y = work_area
+            .size
+            .height
+            .saturating_sub(window.geometry.size.height)
+            / 2;
+        let x = work_area
+            .x
+            .checked_add(
+                i32::try_from(offset_x).map_err(|_| WindowingServiceError::InvalidGeometry)?,
+            )
+            .ok_or(WindowingServiceError::InvalidGeometry)?;
+        let y = work_area
+            .y
+            .checked_add(
+                i32::try_from(offset_y).map_err(|_| WindowingServiceError::InvalidGeometry)?,
+            )
+            .ok_or(WindowingServiceError::InvalidGeometry)?;
+        let geometry = WindowGeometry::new(
+            x,
+            y,
+            window.geometry.size.width,
+            window.geometry.size.height,
+        );
         window.geometry = geometry;
         Ok(geometry)
     }

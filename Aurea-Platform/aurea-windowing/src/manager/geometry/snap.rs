@@ -15,9 +15,13 @@ impl WindowingService {
         work_area: WindowGeometry,
         edge: SnapEdge,
     ) -> Result<WindowGeometry, WindowingServiceError> {
-        let target = work_area.snap_region(edge)
+        let target = work_area
+            .snap_region(edge)
             .ok_or(WindowingServiceError::InvalidGeometry)?;
-        let window = self.windows.get_mut(&id).ok_or(WindowingServiceError::UnknownWindow)?;
+        let window = self
+            .windows
+            .get_mut(&id)
+            .ok_or(WindowingServiceError::UnknownWindow)?;
         if !window.mapped || window.state == WindowState::Minimized {
             return Err(WindowingServiceError::UnknownWindow);
         }

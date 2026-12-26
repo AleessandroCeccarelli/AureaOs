@@ -46,10 +46,7 @@ impl TouchContactManager {
 
     /// Starts one contact. Duplicate IDs and non-finite coordinates are rejected.
     pub fn begin(&mut self, id: TouchContactId, location: (f64, f64), time: u32) -> bool {
-        if !location.0.is_finite()
-            || !location.1.is_finite()
-            || self.active.contains_key(&id)
-        {
+        if !location.0.is_finite() || !location.1.is_finite() || self.active.contains_key(&id) {
             return false;
         }
 

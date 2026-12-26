@@ -19,7 +19,10 @@ impl WindowingService {
         if !source.is_valid() || !destination.is_valid() {
             return Err(WindowingServiceError::InvalidGeometry);
         }
-        let window = self.windows.get(&id).ok_or(WindowingServiceError::UnknownWindow)?;
+        let window = self
+            .windows
+            .get(&id)
+            .ok_or(WindowingServiceError::UnknownWindow)?;
         if !window.mapped || window.state == WindowState::Minimized {
             return Err(WindowingServiceError::UnknownWindow);
         }
@@ -59,7 +62,11 @@ impl WindowingService {
             window_id: id,
             expected_geometry: window.geometry,
             expected_restore_geometry: previous_restore,
-            geometry: if previous_restore.is_some() { destination } else { restore_geometry },
+            geometry: if previous_restore.is_some() {
+                destination
+            } else {
+                restore_geometry
+            },
             restore_geometry: previous_restore.map(|_| restore_geometry),
         })
     }
@@ -69,18 +76,23 @@ impl WindowingService {
         &mut self,
         plan: WindowRelocation,
     ) -> Result<WindowGeometry, WindowingServiceError> {
-        let window = self.windows.get(&plan.window_id).ok_or(WindowingServiceError::UnknownWindow)?;
+        let window = self
+            .windows
+            .get(&plan.window_id)
+            .ok_or(WindowingServiceError::UnknownWindow)?;
         if !window.mapped
             || window.state == WindowState::Minimized
             || window.geometry != plan.expected_geometry
-            || self.restore_geometries.get(&plan.window_id).copied() != plan.expected_restore_geometry
+            || self.restore_geometries.get(&plan.window_id).copied()
+                != plan.expected_restore_geometry
         {
             return Err(WindowingServiceError::UnknownWindow);
         }
         if let Some(restore) = plan.restore_geometry {
             self.restore_geometries.insert(plan.window_id, restore);
         }
-        self.windows.get_mut(&plan.window_id)
+        self.windows
+            .get_mut(&plan.window_id)
             .ok_or(WindowingServiceError::UnknownWindow)?
             .geometry = plan.geometry;
         Ok(plan.geometry)

@@ -26,16 +26,42 @@ impl<G> DisplayFramebufferRecord<G> {
         output_generation: u64,
         guard: G,
     ) -> Self {
-        Self { device, framebuffer, output, output_generation, guard }
+        Self {
+            device,
+            framebuffer,
+            output,
+            output_generation,
+            guard,
+        }
     }
 
-    pub const fn device(&self) -> DrmDeviceIdentity { self.device }
-    pub const fn framebuffer(&self) -> DrmFramebufferId { self.framebuffer }
-    pub const fn output(&self) -> DisplayOutputId { self.output }
-    pub const fn output_generation(&self) -> u64 { self.output_generation }
-    pub fn guard(&self) -> &G { &self.guard }
-    pub fn guard_mut(&mut self) -> &mut G { &mut self.guard }
-    pub(crate) fn into_parts(self) -> (DrmDeviceIdentity, DrmFramebufferId, DisplayOutputId, u64, G) {
-        (self.device, self.framebuffer, self.output, self.output_generation, self.guard)
+    pub const fn device(&self) -> DrmDeviceIdentity {
+        self.device
+    }
+    pub const fn framebuffer(&self) -> DrmFramebufferId {
+        self.framebuffer
+    }
+    pub const fn output(&self) -> DisplayOutputId {
+        self.output
+    }
+    pub const fn output_generation(&self) -> u64 {
+        self.output_generation
+    }
+    pub fn guard(&self) -> &G {
+        &self.guard
+    }
+    pub fn guard_mut(&mut self) -> &mut G {
+        &mut self.guard
+    }
+    pub(crate) fn into_parts(
+        self,
+    ) -> (DrmDeviceIdentity, DrmFramebufferId, DisplayOutputId, u64, G) {
+        (
+            self.device,
+            self.framebuffer,
+            self.output,
+            self.output_generation,
+            self.guard,
+        )
     }
 }

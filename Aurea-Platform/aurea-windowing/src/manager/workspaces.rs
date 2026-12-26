@@ -33,10 +33,15 @@ impl WindowingService {
     }
 
     pub fn create_workspace(&mut self) -> Result<WorkspaceId, WindowingServiceError> {
-        self.workspaces.create().ok_or(WindowingServiceError::IdentityExhausted)
+        self.workspaces
+            .create()
+            .ok_or(WindowingServiceError::IdentityExhausted)
     }
 
-    pub fn switch_workspace(&mut self, workspace: WorkspaceId) -> Result<(), WindowingServiceError> {
+    pub fn switch_workspace(
+        &mut self,
+        workspace: WorkspaceId,
+    ) -> Result<(), WindowingServiceError> {
         if !self.workspaces.switch_to(workspace) {
             return Err(WindowingServiceError::UnknownWorkspace);
         }
@@ -45,8 +50,13 @@ impl WindowingService {
     }
 
     /// Removes a workspace and migrates its windows to the replacement.
-    pub fn remove_workspace(&mut self, workspace: WorkspaceId) -> Result<WorkspaceId, WindowingServiceError> {
-        let replacement = self.workspaces.remove(workspace)
+    pub fn remove_workspace(
+        &mut self,
+        workspace: WorkspaceId,
+    ) -> Result<WorkspaceId, WindowingServiceError> {
+        let replacement = self
+            .workspaces
+            .remove(workspace)
             .ok_or(WindowingServiceError::UnknownWorkspace)?;
         for window in self.windows.values_mut() {
             if window.workspace == workspace {
@@ -57,13 +67,21 @@ impl WindowingService {
         Ok(replacement)
     }
 
-    pub fn move_to_workspace(&mut self, id: WindowId, workspace: WorkspaceId) -> Result<(), WindowingServiceError> {
+    pub fn move_to_workspace(
+        &mut self,
+        id: WindowId,
+        workspace: WorkspaceId,
+    ) -> Result<(), WindowingServiceError> {
         if self.workspaces.index_of(workspace).is_none() {
             return Err(WindowingServiceError::UnknownWorkspace);
         }
-        let window = self.windows.get_mut(&id).ok_or(WindowingServiceError::UnknownWindow)?;
+        let window = self
+            .windows
+            .get_mut(&id)
+            .ok_or(WindowingServiceError::UnknownWindow)?;
         window.workspace = workspace;
-        let moved_focused_window = self.focused == Some(id) && workspace != self.workspaces.active();
+        let moved_focused_window =
+            self.focused == Some(id) && workspace != self.workspaces.active();
         if moved_focused_window {
             self.focused = None;
             self.focused = self.topmost_mapped_in_active_workspace();

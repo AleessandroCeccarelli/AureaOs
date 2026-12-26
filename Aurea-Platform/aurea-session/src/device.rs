@@ -8,8 +8,12 @@ use std::{
 pub struct SessionDeviceId(u64);
 
 impl SessionDeviceId {
-    pub(crate) fn new(value: u64) -> Self { Self(value) }
-    pub fn get(self) -> u64 { self.0 }
+    pub(crate) fn new(value: u64) -> Self {
+        Self(value)
+    }
+    pub fn get(self) -> u64 {
+        self.0
+    }
 }
 
 /// An owned descriptor granted by one specific session instance.
@@ -24,20 +28,24 @@ pub struct SessionDevice {
 }
 
 impl SessionDevice {
-    pub(crate) fn new(
-        id: SessionDeviceId,
-        session_identity: Rc<()>,
-        descriptor: OwnedFd,
-    ) -> Self {
-        Self { id, session_identity, descriptor }
+    pub(crate) fn new(id: SessionDeviceId, session_identity: Rc<()>, descriptor: OwnedFd) -> Self {
+        Self {
+            id,
+            session_identity,
+            descriptor,
+        }
     }
 
     pub(crate) fn belongs_to(&self, identity: &Rc<()>) -> bool {
         Rc::ptr_eq(&self.session_identity, identity)
     }
 
-    pub fn id(&self) -> SessionDeviceId { self.id }
-    pub fn as_fd(&self) -> BorrowedFd<'_> { self.descriptor.as_fd() }
+    pub fn id(&self) -> SessionDeviceId {
+        self.id
+    }
+    pub fn as_fd(&self) -> BorrowedFd<'_> {
+        self.descriptor.as_fd()
+    }
 
     /// Duplicates the descriptor for a session-owned consumer such as libinput.
     pub fn try_clone_fd(&self) -> std::io::Result<OwnedFd> {
@@ -48,7 +56,9 @@ impl SessionDevice {
     ///
     /// Callers must not use this for session-managed devices because doing so
     /// discards the registration token required by AureaSession::close_device.
-    pub fn into_fd(self) -> OwnedFd { self.descriptor }
+    pub fn into_fd(self) -> OwnedFd {
+        self.descriptor
+    }
 }
 
 #[cfg(test)]

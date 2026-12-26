@@ -8,12 +8,12 @@
 //! This module consumes completed, data-only DRM observations. It never scans
 //! devices, selects a CRTC, mutates KMS state, registers outputs or retires them.
 
+use crate::{DisplayOutputId, DisplayOutputRegistry};
 use aurea_desktop_api::display::{DisplayIdentityEvidence, DisplayIdentityMatch};
 use aurea_drm::{
     DrmConnectorId, DrmConnectorStatus, DrmCrtcId, DrmDeviceIdentity, DrmResourceSnapshot,
 };
 use std::collections::HashMap;
-use crate::{DisplayOutputId, DisplayOutputRegistry};
 use std::collections::HashSet;
 
 /// One connector observation enriched with identity evidence and a CRTC
@@ -27,7 +27,6 @@ pub struct DisplayConnectorObservation {
     pub assigned_crtc: Option<DrmCrtcId>,
 }
 
-
 /// One completed kernel resource scan plus evidence and routing decisions
 /// produced by their owning discovery/KMS policies.
 #[derive(Debug, Clone)]
@@ -37,7 +36,6 @@ pub struct DisplayDeviceResourceObservation {
     pub identity_evidence: HashMap<DrmConnectorId, DisplayIdentityEvidence>,
     pub crtc_assignments: HashMap<DrmConnectorId, DrmCrtcId>,
 }
-
 
 /// One device's complete KMS allocation result. Assignments are produced by
 /// the KMS allocator from the matching discovery snapshot.
@@ -65,7 +63,6 @@ pub struct DisplayTopologyInput {
     pub routes: Vec<DisplayKmsRouteObservation>,
 }
 
- 
 impl DisplayTopologyInput {
     /// Converts only the new outputs from a reconciled topology plan into
     /// unpublished registrations for one DRM device. Every registration
@@ -79,43 +76,67 @@ impl DisplayTopologyInput {
         let mut registrations = Vec::new();
         let mut seen = HashSet::new();
 
-        for new_output in plan.new_outputs.iter().filter(|item| item.observation.device == device) {
+        for new_output in plan
+            .new_outputs
+            .iter()
+            .filter(|item| item.observation.device == device)
+        {
             let observation = &new_output.observation;
             if !seen.insert(observation.connector) {
                 return Err(DisplayTopologyError::DuplicateKmsConnectorAssignment {
-                    device, connector: observation.connector,
+                    device,
+                    connector: observation.connector,
                 });
             }
-            if !self.observation.connectors.iter().any(|item| item == observation) {
+            if !self
+                .observation
+                .connectors
+                .iter()
+                .any(|item| item == observation)
+            {
                 return Err(DisplayTopologyError::RegistrationObservationMismatch {
-                    device, connector: observation.connector,
+                    device,
+                    connector: observation.connector,
                 });
             }
             let identity = observation.identity.clone().ok_or(
                 DisplayTopologyError::RegistrationMissingIdentity {
-                    device, connector: observation.connector,
-                }
+                    device,
+                    connector: observation.connector,
+                },
             )?;
-            let route = self.routes.iter().find(|route| {
-                route.device == device && route.connector == observation.connector
-            }).ok_or(DisplayTopologyError::RegistrationMissingRoute {
-                device, connector: observation.connector,
-            })?;
+            let route = self
+                .routes
+                .iter()
+                .find(|route| route.device == device && route.connector == observation.connector)
+                .ok_or(DisplayTopologyError::RegistrationMissingRoute {
+                    device,
+                    connector: observation.connector,
+                })?;
 
-            if route.crtc != observation.assigned_crtc.ok_or(
-                DisplayTopologyError::RegistrationMissingRoute {
-                    device, connector: observation.connector,
-                }
-            )? {
+            if route.crtc
+                != observation.assigned_crtc.ok_or(
+                    DisplayTopologyError::RegistrationMissingRoute {
+                        device,
+                        connector: observation.connector,
+                    },
+                )?
+            {
                 return Err(DisplayTopologyError::RegistrationRouteMismatch {
-                    device, connector: observation.connector,
+                    device,
+                    connector: observation.connector,
                 });
             }
-            if self.routes.iter().filter(|item| {
-                item.device == device && item.connector == observation.connector
-            }).count() != 1 {
+            if self
+                .routes
+                .iter()
+                .filter(|item| item.device == device && item.connector == observation.connector)
+                .count()
+                != 1
+            {
                 return Err(DisplayTopologyError::DuplicateKmsConnectorAssignment {
-                    device, connector: observation.connector,
+                    device,
+                    connector: observation.connector,
                 });
             }
 
@@ -148,7 +169,10 @@ impl DisplayTopologyObservation {
     ) -> Result<DisplayTopologyInput, DisplayTopologyError> {
         let mut snapshots_by_device = HashMap::new();
         for snapshot in snapshots {
-            if snapshots_by_device.insert(snapshot.device, snapshot).is_some() {
+            if snapshots_by_device
+                .insert(snapshot.device, snapshot)
+                .is_some()
+            {
                 return Err(DisplayTopologyError::DuplicateDeviceScan(snapshot.device));
             }
         }
@@ -156,10 +180,17 @@ impl DisplayTopologyObservation {
         let mut allocations_by_device = HashMap::new();
         for allocation in allocations {
             if !snapshots_by_device.contains_key(&allocation.device) {
-                return Err(DisplayTopologyError::KmsAllocationForUnknownDevice(allocation.device));
+                return Err(DisplayTopologyError::KmsAllocationForUnknownDevice(
+                    allocation.device,
+                ));
             }
-            if allocations_by_device.insert(allocation.device, allocation).is_some() {
-                return Err(DisplayTopologyError::DuplicateKmsAllocation(allocation.device));
+            if allocations_by_device
+                .insert(allocation.device, allocation)
+                .is_some()
+            {
+                return Err(DisplayTopologyError::DuplicateKmsAllocation(
+                    allocation.device,
+                ));
             }
         }
 
@@ -188,71 +219,94 @@ impl DisplayTopologyObservation {
                     });
                 }
                 if !resource_connectors.contains(&discovery.connector) {
-                    return Err(DisplayTopologyError::DiscoveryConnectorMissingFromResources {
-                        device: snapshot.device,
-                        connector: discovery.connector,
-                    });
+                    return Err(
+                        DisplayTopologyError::DiscoveryConnectorMissingFromResources {
+                            device: snapshot.device,
+                            connector: discovery.connector,
+                        },
+                    );
                 }
             }
             if let Some(connector) = resource_connectors.difference(&discovery_connectors).next() {
-                return Err(DisplayTopologyError::ResourceConnectorMissingFromDiscovery {
-                    device: snapshot.device,
-                    connector: *connector,
-                });
+                return Err(
+                    DisplayTopologyError::ResourceConnectorMissingFromDiscovery {
+                        device: snapshot.device,
+                        connector: *connector,
+                    },
+                );
             }
 
             let mut assignments = HashMap::new();
             let allocation = allocations_by_device.get(&snapshot.device).copied();
 
             if let Some(allocation) = allocation {
-                let mut occupied_crtcs: HashMap<DrmCrtcId, (Option<u64>, aurea_drm::DrmDisplayMode)> = HashMap::new();
-                let mut clone_groups: HashMap<u64, (DrmCrtcId, aurea_drm::DrmDisplayMode)> = HashMap::new();
+                let mut occupied_crtcs: HashMap<
+                    DrmCrtcId,
+                    (Option<u64>, aurea_drm::DrmDisplayMode),
+                > = HashMap::new();
+                let mut clone_groups: HashMap<u64, (DrmCrtcId, aurea_drm::DrmDisplayMode)> =
+                    HashMap::new();
 
                 for assignment in &allocation.assignments {
                     let connector = assignment.connector;
                     if assignments.insert(connector, *assignment).is_some() {
                         return Err(DisplayTopologyError::DuplicateKmsConnectorAssignment {
-                            device: snapshot.device, connector,
+                            device: snapshot.device,
+                            connector,
                         });
                     }
-                    let discovery = snapshot.connectors.iter()
+                    let discovery = snapshot
+                        .connectors
+                        .iter()
                         .find(|item| item.connector == connector)
                         .ok_or(DisplayTopologyError::KmsAssignmentForUnknownConnector {
-                            device: snapshot.device, connector,
+                            device: snapshot.device,
+                            connector,
                         })?;
                     if discovery.status != DrmConnectorStatus::Connected {
-                        return Err(DisplayTopologyError::KmsAssignmentForDisconnectedConnector {
-                            device: snapshot.device, connector,
-                        });
+                        return Err(
+                            DisplayTopologyError::KmsAssignmentForDisconnectedConnector {
+                                device: snapshot.device,
+                                connector,
+                            },
+                        );
                     }
 
-                    let resource = snapshot.resources.connectors().iter()
+                    let resource = snapshot
+                        .resources
+                        .connectors()
+                        .iter()
                         .find(|item| item.connector() == connector)
                         .ok_or(DisplayTopologyError::KmsAssignmentForUnknownConnector {
-                            device: snapshot.device, connector,
+                            device: snapshot.device,
+                            connector,
                         })?;
 
                     if !resource.modes().contains(&assignment.mode) {
                         return Err(DisplayTopologyError::KmsAssignmentUsesUnsupportedMode {
-                            device: snapshot.device, connector,
+                            device: snapshot.device,
+                            connector,
                         });
                     }
                     if let Some(encoder_id) = assignment.encoder_id {
                         if !resource.encoders().contains(&encoder_id) {
                             return Err(DisplayTopologyError::KmsAssignmentUsesUnknownEncoder {
-                                device: snapshot.device, connector,
+                                device: snapshot.device,
+                                connector,
                             });
                         }
                     }
                     if let Some(crtc) = assignment.crtc {
                         if !snapshot.resources.crtcs().contains(&crtc) {
                             return Err(DisplayTopologyError::KmsAssignmentUsesUnknownCrtc {
-                                device: snapshot.device, connector,
+                                device: snapshot.device,
+                                connector,
                             });
                         }
                         let Some(encoder_id) = assignment.encoder_id else {
                             return Err(DisplayTopologyError::KmsAssignmentUsesUnknownEncoder {
-                                device: snapshot.device, connector,
+                                device: snapshot.device,
+                                connector,
                             });
                         };
                         let routing = discovery.routing.as_ref().map_err(|_| {
@@ -262,12 +316,16 @@ impl DisplayTopologyObservation {
                             }
                         })?;
                         if routing.connector_id != connector {
-                            return Err(DisplayTopologyError::KmsAssignmentRoutingConnectorMismatch {
-                                device: snapshot.device,
-                                connector,
-                            });
+                            return Err(
+                                DisplayTopologyError::KmsAssignmentRoutingConnectorMismatch {
+                                    device: snapshot.device,
+                                    connector,
+                                },
+                            );
                         }
-                        let encoder = routing.encoders.iter()
+                        let encoder = routing
+                            .encoders
+                            .iter()
                             .find(|item| item.encoder_id == encoder_id)
                             .ok_or(DisplayTopologyError::KmsAssignmentUsesUnknownEncoder {
                                 device: snapshot.device,
@@ -281,16 +339,19 @@ impl DisplayTopologyObservation {
                         }
                         if assignment.clone_group == Some(0) {
                             return Err(DisplayTopologyError::InvalidCloneGroup {
-                                device: snapshot.device, connector,
+                                device: snapshot.device,
+                                connector,
                             });
                         }
 
-                        if let Some((group_crtc, group_mode)) = assignment.clone_group
+                        if let Some((group_crtc, group_mode)) = assignment
+                            .clone_group
                             .and_then(|group| clone_groups.get(&group).copied())
                         {
                             if group_crtc != crtc || group_mode != assignment.mode {
                                 return Err(DisplayTopologyError::InconsistentCloneGroup {
-                                    device: snapshot.device, connector,
+                                    device: snapshot.device,
+                                    connector,
                                 });
                             }
                         }
@@ -301,7 +362,8 @@ impl DisplayTopologyObservation {
                                 && assignment.mode == *existing_mode;
                             if !shared {
                                 return Err(DisplayTopologyError::CrtcOwnershipConflict {
-                                    device: snapshot.device, connector,
+                                    device: snapshot.device,
+                                    connector,
                                 });
                             }
                         } else {
@@ -321,7 +383,8 @@ impl DisplayTopologyObservation {
                         });
                     } else if assignment.encoder_id.is_some() {
                         return Err(DisplayTopologyError::KmsAssignmentUsesUnknownCrtc {
-                            device: snapshot.device, connector,
+                            device: snapshot.device,
+                            connector,
                         });
                     }
                 }
@@ -344,7 +407,10 @@ impl DisplayTopologyObservation {
         routes.sort_by_key(|item| (item.device, item.connector));
 
         Ok(DisplayTopologyInput {
-            observation: DisplayTopologyObservation { observed_devices, connectors },
+            observation: DisplayTopologyObservation {
+                observed_devices,
+                connectors,
+            },
             routes,
         })
     }
@@ -358,7 +424,6 @@ pub struct DisplayTopologyObservation {
     pub observed_devices: Vec<DrmDeviceIdentity>,
     pub connectors: Vec<DisplayConnectorObservation>,
 }
-
 
 impl DisplayTopologyObservation {
     /// Converts complete per-device DRM snapshots into one domain observation.
@@ -380,7 +445,12 @@ impl DisplayTopologyObservation {
             observed_devices.push(scan.device);
 
             for connector in scan.identity_evidence.keys() {
-                if !scan.resources.connectors().iter().any(|item| item.connector() == *connector) {
+                if !scan
+                    .resources
+                    .connectors()
+                    .iter()
+                    .any(|item| item.connector() == *connector)
+                {
                     return Err(DisplayTopologyError::EvidenceForUnknownConnector {
                         device: scan.device,
                         connector: *connector,
@@ -388,7 +458,10 @@ impl DisplayTopologyObservation {
                 }
             }
             for connector in scan.crtc_assignments.keys() {
-                let Some(resource) = scan.resources.connectors().iter()
+                let Some(resource) = scan
+                    .resources
+                    .connectors()
+                    .iter()
                     .find(|item| item.connector() == *connector)
                 else {
                     return Err(DisplayTopologyError::AssignmentForUnknownConnector {
@@ -417,7 +490,10 @@ impl DisplayTopologyObservation {
 
         observed_devices.sort_unstable();
         connectors.sort_by_key(|item| (item.device, item.connector));
-        Ok(Self { observed_devices, connectors })
+        Ok(Self {
+            observed_devices,
+            connectors,
+        })
     }
 }
 
@@ -472,31 +548,100 @@ pub enum DisplayTopologyError {
         connector: DrmConnectorId,
     },
     MissingActiveDeviceObservation(DrmDeviceIdentity),
-    EvidenceForUnknownConnector { device: DrmDeviceIdentity, connector: DrmConnectorId },
-    AssignmentForUnknownConnector { device: DrmDeviceIdentity, connector: DrmConnectorId },
-    AssignmentForDisconnectedConnector { device: DrmDeviceIdentity, connector: DrmConnectorId },
-    DuplicateDiscoveryConnector { device: DrmDeviceIdentity, connector: DrmConnectorId },
-    DuplicateResourceConnector { device: DrmDeviceIdentity, connector: DrmConnectorId },
-    DiscoveryConnectorMissingFromResources { device: DrmDeviceIdentity, connector: DrmConnectorId },
-    ResourceConnectorMissingFromDiscovery { device: DrmDeviceIdentity, connector: DrmConnectorId },
-    KmsAssignmentRoutingUnavailable { device: DrmDeviceIdentity, connector: DrmConnectorId },
-    KmsAssignmentRoutingConnectorMismatch { device: DrmDeviceIdentity, connector: DrmConnectorId },
-    KmsAssignmentUsesIncompatibleCrtc { device: DrmDeviceIdentity, connector: DrmConnectorId },
+    EvidenceForUnknownConnector {
+        device: DrmDeviceIdentity,
+        connector: DrmConnectorId,
+    },
+    AssignmentForUnknownConnector {
+        device: DrmDeviceIdentity,
+        connector: DrmConnectorId,
+    },
+    AssignmentForDisconnectedConnector {
+        device: DrmDeviceIdentity,
+        connector: DrmConnectorId,
+    },
+    DuplicateDiscoveryConnector {
+        device: DrmDeviceIdentity,
+        connector: DrmConnectorId,
+    },
+    DuplicateResourceConnector {
+        device: DrmDeviceIdentity,
+        connector: DrmConnectorId,
+    },
+    DiscoveryConnectorMissingFromResources {
+        device: DrmDeviceIdentity,
+        connector: DrmConnectorId,
+    },
+    ResourceConnectorMissingFromDiscovery {
+        device: DrmDeviceIdentity,
+        connector: DrmConnectorId,
+    },
+    KmsAssignmentRoutingUnavailable {
+        device: DrmDeviceIdentity,
+        connector: DrmConnectorId,
+    },
+    KmsAssignmentRoutingConnectorMismatch {
+        device: DrmDeviceIdentity,
+        connector: DrmConnectorId,
+    },
+    KmsAssignmentUsesIncompatibleCrtc {
+        device: DrmDeviceIdentity,
+        connector: DrmConnectorId,
+    },
     DuplicateKmsAllocation(DrmDeviceIdentity),
     KmsAllocationForUnknownDevice(DrmDeviceIdentity),
-    DuplicateKmsConnectorAssignment { device: DrmDeviceIdentity, connector: DrmConnectorId },
-    KmsAssignmentForUnknownConnector { device: DrmDeviceIdentity, connector: DrmConnectorId },
-    KmsAssignmentForDisconnectedConnector { device: DrmDeviceIdentity, connector: DrmConnectorId },
-    KmsAssignmentUsesUnsupportedMode { device: DrmDeviceIdentity, connector: DrmConnectorId },
-    KmsAssignmentUsesUnknownEncoder { device: DrmDeviceIdentity, connector: DrmConnectorId },
-    KmsAssignmentUsesUnknownCrtc { device: DrmDeviceIdentity, connector: DrmConnectorId },
-    InvalidCloneGroup { device: DrmDeviceIdentity, connector: DrmConnectorId },
-    InconsistentCloneGroup { device: DrmDeviceIdentity, connector: DrmConnectorId },
-    CrtcOwnershipConflict { device: DrmDeviceIdentity, connector: DrmConnectorId },
-    RegistrationObservationMismatch { device: DrmDeviceIdentity, connector: DrmConnectorId },
-    RegistrationMissingIdentity { device: DrmDeviceIdentity, connector: DrmConnectorId },
-    RegistrationMissingRoute { device: DrmDeviceIdentity, connector: DrmConnectorId },
-    RegistrationRouteMismatch { device: DrmDeviceIdentity, connector: DrmConnectorId },
+    DuplicateKmsConnectorAssignment {
+        device: DrmDeviceIdentity,
+        connector: DrmConnectorId,
+    },
+    KmsAssignmentForUnknownConnector {
+        device: DrmDeviceIdentity,
+        connector: DrmConnectorId,
+    },
+    KmsAssignmentForDisconnectedConnector {
+        device: DrmDeviceIdentity,
+        connector: DrmConnectorId,
+    },
+    KmsAssignmentUsesUnsupportedMode {
+        device: DrmDeviceIdentity,
+        connector: DrmConnectorId,
+    },
+    KmsAssignmentUsesUnknownEncoder {
+        device: DrmDeviceIdentity,
+        connector: DrmConnectorId,
+    },
+    KmsAssignmentUsesUnknownCrtc {
+        device: DrmDeviceIdentity,
+        connector: DrmConnectorId,
+    },
+    InvalidCloneGroup {
+        device: DrmDeviceIdentity,
+        connector: DrmConnectorId,
+    },
+    InconsistentCloneGroup {
+        device: DrmDeviceIdentity,
+        connector: DrmConnectorId,
+    },
+    CrtcOwnershipConflict {
+        device: DrmDeviceIdentity,
+        connector: DrmConnectorId,
+    },
+    RegistrationObservationMismatch {
+        device: DrmDeviceIdentity,
+        connector: DrmConnectorId,
+    },
+    RegistrationMissingIdentity {
+        device: DrmDeviceIdentity,
+        connector: DrmConnectorId,
+    },
+    RegistrationMissingRoute {
+        device: DrmDeviceIdentity,
+        connector: DrmConnectorId,
+    },
+    RegistrationRouteMismatch {
+        device: DrmDeviceIdentity,
+        connector: DrmConnectorId,
+    },
 }
 
 /// A non-mutating reconciliation result spanning every registered DRM device.
@@ -517,7 +662,9 @@ impl DisplayTopologyPlan {
         let mut seen_devices = HashSet::new();
         for device in &observation.observed_devices {
             if !seen_devices.insert(*device) {
-                return Err(DisplayTopologyError::MissingActiveDeviceObservation(*device));
+                return Err(DisplayTopologyError::MissingActiveDeviceObservation(
+                    *device,
+                ));
             }
         }
         let mut seen_connectors = HashSet::new();
@@ -533,38 +680,45 @@ impl DisplayTopologyPlan {
 
         for device in active_devices {
             if !seen_devices.contains(device) {
-                return Err(DisplayTopologyError::MissingActiveDeviceObservation(*device));
+                return Err(DisplayTopologyError::MissingActiveDeviceObservation(
+                    *device,
+                ));
             }
         }
 
         let mut plan = Self::default();
         let mut retained_ids = HashSet::new();
 
-        for item in observation.connectors.iter().filter(|item| {
-            item.status == DrmConnectorStatus::Connected
-        }) {
+        for item in observation
+            .connectors
+            .iter()
+            .filter(|item| item.status == DrmConnectorStatus::Connected)
+        {
             let Some(identity) = item.identity.as_ref() else {
-                plan.unresolved.push(UnresolvedDisplayConnector::MissingIdentity {
-                    device: item.device,
-                    connector: item.connector,
-                });
+                plan.unresolved
+                    .push(UnresolvedDisplayConnector::MissingIdentity {
+                        device: item.device,
+                        connector: item.connector,
+                    });
                 continue;
             };
 
             let output_id = match registry.resolve_physical_identity(identity) {
                 DisplayIdentityMatch::Unique(id) => DisplayOutputId::from_raw(id.0),
                 DisplayIdentityMatch::Ambiguous => {
-                    plan.unresolved.push(UnresolvedDisplayConnector::IdentityAmbiguous {
-                        device: item.device,
-                        connector: item.connector,
-                    });
+                    plan.unresolved
+                        .push(UnresolvedDisplayConnector::IdentityAmbiguous {
+                            device: item.device,
+                            connector: item.connector,
+                        });
                     continue;
                 }
                 DisplayIdentityMatch::NeedsReview => {
-                    plan.unresolved.push(UnresolvedDisplayConnector::IdentityNeedsReview {
-                        device: item.device,
-                        connector: item.connector,
-                    });
+                    plan.unresolved
+                        .push(UnresolvedDisplayConnector::IdentityNeedsReview {
+                            device: item.device,
+                            connector: item.connector,
+                        });
                     continue;
                 }
                 DisplayIdentityMatch::NotFound => None,
@@ -579,10 +733,11 @@ impl DisplayTopologyPlan {
             }
 
             let Some(crtc) = item.assigned_crtc else {
-                plan.unresolved.push(UnresolvedDisplayConnector::MissingCrtcAssignment {
-                    device: item.device,
-                    connector: item.connector,
-                });
+                plan.unresolved
+                    .push(UnresolvedDisplayConnector::MissingCrtcAssignment {
+                        device: item.device,
+                        connector: item.connector,
+                    });
                 continue;
             };
 
@@ -622,7 +777,9 @@ impl DisplayTopologyPlan {
                     UnresolvedDisplayConnector::MissingIdentity { device, connector }
                     | UnresolvedDisplayConnector::IdentityNeedsReview { device, connector }
                     | UnresolvedDisplayConnector::IdentityAmbiguous { device, connector }
-                    | UnresolvedDisplayConnector::MissingCrtcAssignment { device, connector } => (device, connector),
+                    | UnresolvedDisplayConnector::MissingCrtcAssignment { device, connector } => {
+                        (device, connector)
+                    }
                 };
                 *device == output.device()
             });
@@ -630,23 +787,27 @@ impl DisplayTopologyPlan {
                 && !retained_ids.contains(&output.id())
                 && !device_has_unresolved_connector
             {
-                plan.missing_outputs.push(MissingDisplayOutput { output: output.id() });
+                plan.missing_outputs.push(MissingDisplayOutput {
+                    output: output.id(),
+                });
             }
         }
 
         plan.retained.sort_by_key(|item| item.output);
-        plan.new_outputs.sort_by_key(|item| (item.observation.device, item.observation.connector));
+        plan.new_outputs
+            .sort_by_key(|item| (item.observation.device, item.observation.connector));
         plan.missing_outputs.sort_by_key(|item| item.output);
         plan.unresolved.sort_by_key(|item| match item {
             UnresolvedDisplayConnector::MissingIdentity { device, connector }
             | UnresolvedDisplayConnector::IdentityNeedsReview { device, connector }
             | UnresolvedDisplayConnector::IdentityAmbiguous { device, connector }
-            | UnresolvedDisplayConnector::MissingCrtcAssignment { device, connector } => (*device, *connector),
+            | UnresolvedDisplayConnector::MissingCrtcAssignment { device, connector } => {
+                (*device, *connector)
+            }
         });
         Ok(plan)
     }
 }
-
 
 #[cfg(test)]
 mod tests {
@@ -696,7 +857,10 @@ mod tests {
         };
         assert_eq!(
             DisplayTopologyPlan::reconcile(&registry, &observation, &[device_id]),
-            Err(DisplayTopologyError::DuplicateDeviceConnector { device: device_id, connector }),
+            Err(DisplayTopologyError::DuplicateDeviceConnector {
+                device: device_id,
+                connector
+            }),
         );
     }
 
@@ -706,12 +870,14 @@ mod tests {
         let device_id = DrmDeviceIdentity::from_device_number(0x12).unwrap();
         let mut runtime = device(0x12);
         let evidence = identity("/sys/gpu0#DP-1", "UNIT-5");
-        let output = runtime.register_output(
-            &mut registry,
-            DrmConnectorId::new(5),
-            DrmCrtcId::new(3),
-            evidence.clone(),
-        ).unwrap();
+        let output = runtime
+            .register_output(
+                &mut registry,
+                DrmConnectorId::new(5),
+                DrmCrtcId::new(3),
+                evidence.clone(),
+            )
+            .unwrap();
         let observation = DisplayTopologyObservation {
             observed_devices: vec![device_id],
             connectors: vec![DisplayConnectorObservation {
@@ -724,10 +890,13 @@ mod tests {
         };
         let plan = DisplayTopologyPlan::reconcile(&registry, &observation, &[device_id]).unwrap();
         assert!(plan.missing_outputs.is_empty());
-        assert_eq!(plan.unresolved, vec![UnresolvedDisplayConnector::MissingCrtcAssignment {
-            device: device_id,
-            connector: DrmConnectorId::new(5),
-        }]);
+        assert_eq!(
+            plan.unresolved,
+            vec![UnresolvedDisplayConnector::MissingCrtcAssignment {
+                device: device_id,
+                connector: DrmConnectorId::new(5),
+            }]
+        );
         assert_eq!(plan.retained.len(), 0);
         assert_eq!(registry.get(output.id()).unwrap().id(), output.id());
     }
@@ -737,12 +906,14 @@ mod tests {
         let mut registry = DisplayOutputRegistry::new();
         let mut runtime = device(0x13);
         let device_id = runtime.identity();
-        let output = runtime.register_output(
-            &mut registry,
-            DrmConnectorId::new(6),
-            DrmCrtcId::new(4),
-            identity("/sys/gpu0#DP-2", "UNIT-6"),
-        ).unwrap();
+        let output = runtime
+            .register_output(
+                &mut registry,
+                DrmConnectorId::new(6),
+                DrmCrtcId::new(4),
+                identity("/sys/gpu0#DP-2", "UNIT-6"),
+            )
+            .unwrap();
         let observation = DisplayTopologyObservation {
             observed_devices: vec![device_id],
             connectors: vec![DisplayConnectorObservation {
@@ -754,11 +925,15 @@ mod tests {
             }],
         };
         let plan = DisplayTopologyPlan::reconcile(&registry, &observation, &[device_id]).unwrap();
-        assert_eq!(plan.missing_outputs, vec![MissingDisplayOutput { output: output.id() }]);
+        assert_eq!(
+            plan.missing_outputs,
+            vec![MissingDisplayOutput {
+                output: output.id()
+            }]
+        );
         assert!(registry.get(output.id()).is_some());
     }
 }
-
 
 #[cfg(test)]
 mod snapshot_adapter_tests {
@@ -792,25 +967,35 @@ mod snapshot_adapter_tests {
                 *b"ACM",
                 0x1234,
                 Some("UNIT-7".to_owned()),
-            ).unwrap(),
+            )
+            .unwrap(),
         );
         let mut crtc_assignments = HashMap::new();
         crtc_assignments.insert(connector, DrmCrtcId::new(2));
 
-        let observation = DisplayTopologyObservation::from_device_scans(&[
-            DisplayDeviceResourceObservation {
+        let observation =
+            DisplayTopologyObservation::from_device_scans(&[DisplayDeviceResourceObservation {
                 device,
                 resources,
                 identity_evidence,
                 crtc_assignments,
-            },
-        ]).unwrap();
+            }])
+            .unwrap();
 
         assert_eq!(observation.observed_devices, vec![device]);
         assert_eq!(observation.connectors.len(), 1);
         assert_eq!(observation.connectors[0].connector, connector);
-        assert_eq!(observation.connectors[0].assigned_crtc, Some(DrmCrtcId::new(2)));
-        assert!(observation.connectors[0].identity.as_ref().unwrap().has_unit_serial());
+        assert_eq!(
+            observation.connectors[0].assigned_crtc,
+            Some(DrmCrtcId::new(2))
+        );
+        assert!(
+            observation.connectors[0]
+                .identity
+                .as_ref()
+                .unwrap()
+                .has_unit_serial()
+        );
     }
 
     #[test]
@@ -830,14 +1015,13 @@ mod snapshot_adapter_tests {
         );
         let mut crtc_assignments = HashMap::new();
         crtc_assignments.insert(connector, DrmCrtcId::new(3));
-        let result = DisplayTopologyObservation::from_device_scans(&[
-            DisplayDeviceResourceObservation {
+        let result =
+            DisplayTopologyObservation::from_device_scans(&[DisplayDeviceResourceObservation {
                 device,
                 resources,
                 identity_evidence: HashMap::new(),
                 crtc_assignments,
-            },
-        ]);
+            }]);
         assert_eq!(
             result,
             Err(DisplayTopologyError::AssignmentForDisconnectedConnector { device, connector }),

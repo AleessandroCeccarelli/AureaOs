@@ -3,8 +3,8 @@
 // AureaOS
 // Copyright (C) 2026 Alessandro Ceccarelli
 
-use drm::control::Device as ControlDevice;
 use aurea_drm::{DrmConnectorId, DrmCrtcId};
+use drm::control::Device as ControlDevice;
 /// One encoder's routing capabilities for a connector in the current DRM snapshot.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DrmEncoderRoutingObservation {
@@ -24,19 +24,52 @@ pub struct DrmConnectorRoutingObservation {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum DrmConnectorRoutingScanError {
     ResourceHandles(String),
-    Connector { connector_id: u32, message: String },
-    Encoder { connector_id: u32, encoder_id: u32, message: String },
-    InvalidCrtcMask { connector_id: u32, encoder_id: u32, mask: u32, crtc_count: usize },
+    Connector {
+        connector_id: u32,
+        message: String,
+    },
+    Encoder {
+        connector_id: u32,
+        encoder_id: u32,
+        message: String,
+    },
+    InvalidCrtcMask {
+        connector_id: u32,
+        encoder_id: u32,
+        mask: u32,
+        crtc_count: usize,
+    },
 }
 
 impl std::fmt::Display for DrmConnectorRoutingScanError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            Self::ResourceHandles(message) => write!(f, "DRM routing resource query failed: {message}"),
-            Self::Connector { connector_id, message } => write!(f, "DRM connector {connector_id} routing query failed: {message}"),
-            Self::Encoder { connector_id, encoder_id, message } => write!(f, "DRM connector {connector_id} encoder {encoder_id} query failed: {message}"),
-            Self::InvalidCrtcMask { connector_id, encoder_id, mask, crtc_count } => write!(
-                f, "DRM connector {connector_id} encoder {encoder_id} has CRTC mask {mask:#x} outside {crtc_count} resource entries"
+            Self::ResourceHandles(message) => {
+                write!(f, "DRM routing resource query failed: {message}")
+            }
+            Self::Connector {
+                connector_id,
+                message,
+            } => write!(
+                f,
+                "DRM connector {connector_id} routing query failed: {message}"
+            ),
+            Self::Encoder {
+                connector_id,
+                encoder_id,
+                message,
+            } => write!(
+                f,
+                "DRM connector {connector_id} encoder {encoder_id} query failed: {message}"
+            ),
+            Self::InvalidCrtcMask {
+                connector_id,
+                encoder_id,
+                mask,
+                crtc_count,
+            } => write!(
+                f,
+                "DRM connector {connector_id} encoder {encoder_id} has CRTC mask {mask:#x} outside {crtc_count} resource entries"
             ),
         }
     }
@@ -53,7 +86,8 @@ pub fn scan_connector_routing<D: ControlDevice>(
     device: &D,
     connector: drm::control::connector::Handle,
 ) -> Result<DrmConnectorRoutingObservation, DrmConnectorRoutingScanError> {
-    let resources = device.resource_handles()
+    let resources = device
+        .resource_handles()
         .map_err(|error| DrmConnectorRoutingScanError::ResourceHandles(error.to_string()))?;
     scan_connector_routing_with_crtcs(device, connector, resources.crtcs())
 }
@@ -66,25 +100,25 @@ pub fn scan_connector_routing_with_crtcs<D: ControlDevice>(
     crtc_handles: &[drm::control::crtc::Handle],
 ) -> Result<DrmConnectorRoutingObservation, DrmConnectorRoutingScanError> {
     let connector_id = u32::from(connector);
-    let connector_info = device.get_connector(connector, false)
-        .map_err(|error| DrmConnectorRoutingScanError::Connector {
+    let connector_info = device.get_connector(connector, false).map_err(|error| {
+        DrmConnectorRoutingScanError::Connector {
             connector_id,
             message: error.to_string(),
-        })?;
+        }
+    })?;
 
     let mut encoders = Vec::with_capacity(connector_info.encoders().len());
     for encoder_handle in connector_info.encoders() {
         let encoder_id = u32::from(*encoder_handle);
-        let info = device.get_encoder(*encoder_handle)
-            .map_err(|error| DrmConnectorRoutingScanError::Encoder {
+        let info = device.get_encoder(*encoder_handle).map_err(|error| {
+            DrmConnectorRoutingScanError::Encoder {
                 connector_id,
                 encoder_id,
                 message: error.to_string(),
-            })?;
+            }
+        })?;
         let mask = info.possible_crtcs().0;
-        if crtc_handles.len() < u32::BITS as usize
-            && mask >> crtc_handles.len() != 0
-        {
+        if crtc_handles.len() < u32::BITS as usize && mask >> crtc_handles.len() != 0 {
             return Err(DrmConnectorRoutingScanError::InvalidCrtcMask {
                 connector_id,
                 encoder_id,
@@ -92,10 +126,11 @@ pub fn scan_connector_routing_with_crtcs<D: ControlDevice>(
                 crtc_count: crtc_handles.len(),
             });
         }
-        let compatible_crtcs = crtc_handles.iter().enumerate()
+        let compatible_crtcs = crtc_handles
+            .iter()
+            .enumerate()
             .filter_map(|(index, handle)| {
-                (mask & (1_u32 << index) != 0)
-                    .then_some(DrmCrtcId::new(u32::from(*handle)))
+                (mask & (1_u32 << index) != 0).then_some(DrmCrtcId::new(u32::from(*handle)))
             })
             .collect();
         let current_crtc = info.crtc().map(|handle| DrmCrtcId::new(u32::from(handle)));
@@ -111,4 +146,3 @@ pub fn scan_connector_routing_with_crtcs<D: ControlDevice>(
         encoders,
     })
 }
-

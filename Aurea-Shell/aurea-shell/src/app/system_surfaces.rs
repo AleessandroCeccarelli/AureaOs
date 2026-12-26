@@ -45,10 +45,8 @@ pub(super) fn attach(
         }
     };
     runtime.attach_notification_service(manager, toasts, bus);
-    runtime.attach_notification_center(
-        interaction_receiver.notification_center_controller(),
-        names,
-    );
+    runtime
+        .attach_notification_center(interaction_receiver.notification_center_controller(), names);
     runtime.attach_quick_tiles(interaction_receiver.quick_tiles_controller());
 
     // Hardware keys and Quick Settings sliders share the same backends.
@@ -67,7 +65,5 @@ pub(super) fn attach(
         volume,
         display,
     );
-    runtime.attach_notification_settings(
-        interaction_receiver.notification_settings_controller(),
-    );
+    runtime.attach_notification_settings(interaction_receiver.notification_settings_controller());
 }

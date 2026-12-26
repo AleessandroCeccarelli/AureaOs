@@ -18,7 +18,10 @@ struct MockService {
 
 impl ServiceLifecycle for MockService {
     fn start(&self) -> Result<(), String> {
-        self.events.lock().unwrap().push(format!("start:{}", self.name));
+        self.events
+            .lock()
+            .unwrap()
+            .push(format!("start:{}", self.name));
         if self.fail_start {
             Err("injected startup failure".to_owned())
         } else {
@@ -27,7 +30,10 @@ impl ServiceLifecycle for MockService {
     }
 
     fn stop(&self) -> Result<(), String> {
-        self.events.lock().unwrap().push(format!("stop:{}", self.name));
+        self.events
+            .lock()
+            .unwrap()
+            .push(format!("stop:{}", self.name));
         Ok(())
     }
 }
@@ -53,25 +59,44 @@ fn starts_in_dependency_order_and_stops_in_reverse_order() {
     let events = Arc::new(Mutex::new(Vec::new()));
     let mut runtime = AuroraRuntime::new();
 
-    runtime.register(ServiceRegistration::new(
-        id("desktop"), vec![id("input"), id("display")], vec![],
-        service("desktop", &events, false),
-    )).unwrap();
-    runtime.register(ServiceRegistration::new(
-        id("display"), vec![id("platform")], vec![],
-        service("display", &events, false),
-    )).unwrap();
-    runtime.register(ServiceRegistration::new(
-        id("input"), vec![id("platform")], vec![],
-        service("input", &events, false),
-    )).unwrap();
-    runtime.register(ServiceRegistration::new(
-        id("platform"), vec![], vec![],
-        service("platform", &events, false),
-    )).unwrap();
+    runtime
+        .register(ServiceRegistration::new(
+            id("desktop"),
+            vec![id("input"), id("display")],
+            vec![],
+            service("desktop", &events, false),
+        ))
+        .unwrap();
+    runtime
+        .register(ServiceRegistration::new(
+            id("display"),
+            vec![id("platform")],
+            vec![],
+            service("display", &events, false),
+        ))
+        .unwrap();
+    runtime
+        .register(ServiceRegistration::new(
+            id("input"),
+            vec![id("platform")],
+            vec![],
+            service("input", &events, false),
+        ))
+        .unwrap();
+    runtime
+        .register(ServiceRegistration::new(
+            id("platform"),
+            vec![],
+            vec![],
+            service("platform", &events, false),
+        ))
+        .unwrap();
 
     let order = runtime.startup_order().unwrap();
-    assert_eq!(order, vec![id("platform"), id("display"), id("input"), id("desktop")]);
+    assert_eq!(
+        order,
+        vec![id("platform"), id("display"), id("input"), id("desktop")]
+    );
     runtime.start_all().unwrap();
     assert!(runtime.is_ready());
     assert_eq!(runtime.state(&id("desktop")), Some(ServiceState::Ready));
@@ -82,8 +107,14 @@ fn starts_in_dependency_order_and_stops_in_reverse_order() {
     assert_eq!(
         *events.lock().unwrap(),
         vec![
-            "start:platform", "start:display", "start:input", "start:desktop",
-            "stop:desktop", "stop:input", "stop:display", "stop:platform",
+            "start:platform",
+            "start:display",
+            "start:input",
+            "start:desktop",
+            "stop:desktop",
+            "stop:input",
+            "stop:display",
+            "stop:platform",
         ]
     );
     assert_eq!(runtime.state(&id("platform")), Some(ServiceState::Stopped));
@@ -93,10 +124,14 @@ fn starts_in_dependency_order_and_stops_in_reverse_order() {
 fn rejects_missing_required_dependency() {
     let events = Arc::new(Mutex::new(Vec::new()));
     let mut runtime = AuroraRuntime::new();
-    runtime.register(ServiceRegistration::new(
-        id("desktop"), vec![id("input")], vec![],
-        service("desktop", &events, false),
-    )).unwrap();
+    runtime
+        .register(ServiceRegistration::new(
+            id("desktop"),
+            vec![id("input")],
+            vec![],
+            service("desktop", &events, false),
+        ))
+        .unwrap();
 
     assert_eq!(
         runtime.startup_order(),
@@ -111,26 +146,41 @@ fn rejects_missing_required_dependency() {
 fn rejects_dependency_cycles() {
     let events = Arc::new(Mutex::new(Vec::new()));
     let mut runtime = AuroraRuntime::new();
-    runtime.register(ServiceRegistration::new(
-        id("input"), vec![id("display")], vec![],
-        service("input", &events, false),
-    )).unwrap();
-    runtime.register(ServiceRegistration::new(
-        id("display"), vec![id("input")], vec![],
-        service("display", &events, false),
-    )).unwrap();
+    runtime
+        .register(ServiceRegistration::new(
+            id("input"),
+            vec![id("display")],
+            vec![],
+            service("input", &events, false),
+        ))
+        .unwrap();
+    runtime
+        .register(ServiceRegistration::new(
+            id("display"),
+            vec![id("input")],
+            vec![],
+            service("display", &events, false),
+        ))
+        .unwrap();
 
-    assert!(matches!(runtime.startup_order(), Err(RuntimeError::DependencyCycle(_))));
+    assert!(matches!(
+        runtime.startup_order(),
+        Err(RuntimeError::DependencyCycle(_))
+    ));
 }
 
 #[test]
 fn missing_optional_dependency_does_not_block_startup() {
     let events = Arc::new(Mutex::new(Vec::new()));
     let mut runtime = AuroraRuntime::new();
-    runtime.register(ServiceRegistration::new(
-        id("shell"), vec![], vec![id("notifications")],
-        service("shell", &events, false),
-    )).unwrap();
+    runtime
+        .register(ServiceRegistration::new(
+            id("shell"),
+            vec![],
+            vec![id("notifications")],
+            service("shell", &events, false),
+        ))
+        .unwrap();
 
     runtime.start_all().unwrap();
     assert!(runtime.is_ready());
@@ -140,19 +190,35 @@ fn missing_optional_dependency_does_not_block_startup() {
 fn failed_start_cleans_partial_service_then_rolls_back_dependencies() {
     let events = Arc::new(Mutex::new(Vec::new()));
     let mut runtime = AuroraRuntime::new();
-    runtime.register(ServiceRegistration::new(
-        id("platform"), vec![], vec![],
-        service("platform", &events, false),
-    )).unwrap();
-    runtime.register(ServiceRegistration::new(
-        id("input"), vec![id("platform")], vec![],
-        service("input", &events, true),
-    )).unwrap();
+    runtime
+        .register(ServiceRegistration::new(
+            id("platform"),
+            vec![],
+            vec![],
+            service("platform", &events, false),
+        ))
+        .unwrap();
+    runtime
+        .register(ServiceRegistration::new(
+            id("input"),
+            vec![id("platform")],
+            vec![],
+            service("input", &events, true),
+        ))
+        .unwrap();
 
-    assert!(matches!(runtime.start_all(), Err(RuntimeError::StartFailed { .. })));
+    assert!(matches!(
+        runtime.start_all(),
+        Err(RuntimeError::StartFailed { .. })
+    ));
     assert_eq!(
         *events.lock().unwrap(),
-        vec!["start:platform", "start:input", "stop:input", "stop:platform"]
+        vec![
+            "start:platform",
+            "start:input",
+            "stop:input",
+            "stop:platform"
+        ]
     );
     assert_eq!(runtime.state(&id("input")), Some(ServiceState::Failed));
     assert_eq!(runtime.state(&id("platform")), Some(ServiceState::Stopped));
@@ -163,11 +229,19 @@ fn failed_start_cleans_partial_service_then_rolls_back_dependencies() {
 fn duplicate_service_registration_is_rejected() {
     let events = Arc::new(Mutex::new(Vec::new()));
     let mut runtime = AuroraRuntime::new();
-    runtime.register(ServiceRegistration::new(
-        id("input"), vec![], vec![], service("input", &events, false),
-    )).unwrap();
+    runtime
+        .register(ServiceRegistration::new(
+            id("input"),
+            vec![],
+            vec![],
+            service("input", &events, false),
+        ))
+        .unwrap();
     let result = runtime.register(ServiceRegistration::new(
-        id("input"), vec![], vec![], service("duplicate", &events, false),
+        id("input"),
+        vec![],
+        vec![],
+        service("duplicate", &events, false),
     ));
     assert_eq!(result, Err(RuntimeError::DuplicateService(id("input"))));
 }
@@ -176,25 +250,41 @@ fn duplicate_service_registration_is_rejected() {
 fn optional_dependency_orders_service_when_present() {
     let events = Arc::new(Mutex::new(Vec::new()));
     let mut runtime = AuroraRuntime::new();
-    runtime.register(ServiceRegistration::new(
-        id("shell"), vec![], vec![id("notifications")],
-        service("shell", &events, false),
-    )).unwrap();
-    runtime.register(ServiceRegistration::new(
-        id("notifications"), vec![], vec![],
-        service("notifications", &events, false),
-    )).unwrap();
+    runtime
+        .register(ServiceRegistration::new(
+            id("shell"),
+            vec![],
+            vec![id("notifications")],
+            service("shell", &events, false),
+        ))
+        .unwrap();
+    runtime
+        .register(ServiceRegistration::new(
+            id("notifications"),
+            vec![],
+            vec![],
+            service("notifications", &events, false),
+        ))
+        .unwrap();
 
-    assert_eq!(runtime.startup_order().unwrap(), vec![id("notifications"), id("shell")]);
+    assert_eq!(
+        runtime.startup_order().unwrap(),
+        vec![id("notifications"), id("shell")]
+    );
 }
 
 #[test]
 fn runtime_cannot_be_restarted_after_shutdown_or_failed_startup() {
     let events = Arc::new(Mutex::new(Vec::new()));
     let mut runtime = AuroraRuntime::new();
-    runtime.register(ServiceRegistration::new(
-        id("input"), vec![], vec![], service("input", &events, false),
-    )).unwrap();
+    runtime
+        .register(ServiceRegistration::new(
+            id("input"),
+            vec![],
+            vec![],
+            service("input", &events, false),
+        ))
+        .unwrap();
     runtime.start_all().unwrap();
     runtime.stop_all().unwrap();
 
@@ -209,22 +299,35 @@ fn runtime_cannot_be_restarted_after_shutdown_or_failed_startup() {
 fn duplicate_dependency_declarations_do_not_corrupt_topological_order() {
     let events = Arc::new(Mutex::new(Vec::new()));
     let mut runtime = AuroraRuntime::new();
-    runtime.register(ServiceRegistration::new(
-        id("shell"),
-        vec![id("input"), id("input")],
-        vec![id("input")],
-        service("shell", &events, false),
-    )).unwrap();
-    runtime.register(ServiceRegistration::new(
-        id("input"), vec![], vec![], service("input", &events, false),
-    )).unwrap();
+    runtime
+        .register(ServiceRegistration::new(
+            id("shell"),
+            vec![id("input"), id("input")],
+            vec![id("input")],
+            service("shell", &events, false),
+        ))
+        .unwrap();
+    runtime
+        .register(ServiceRegistration::new(
+            id("input"),
+            vec![],
+            vec![],
+            service("input", &events, false),
+        ))
+        .unwrap();
 
-    assert_eq!(runtime.startup_order().unwrap(), vec![id("input"), id("shell")]);
+    assert_eq!(
+        runtime.startup_order().unwrap(),
+        vec![id("input"), id("shell")]
+    );
 }
 
 #[test]
 fn service_ids_reject_surrounding_whitespace() {
-    assert_eq!(ServiceId::new(" input "), Err(RuntimeError::InvalidServiceId));
+    assert_eq!(
+        ServiceId::new(" input "),
+        Err(RuntimeError::InvalidServiceId)
+    );
 }
 
 #[test]

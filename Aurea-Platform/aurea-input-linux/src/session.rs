@@ -39,7 +39,8 @@ struct SessionInterface {
 
 impl LibinputInterface for SessionInterface {
     fn open_restricted(&mut self, path: &Path, flags: i32) -> Result<OwnedFd, i32> {
-        self.session.try_borrow_mut()
+        self.session
+            .try_borrow_mut()
             .map_err(|_| libc::EBUSY)?
             .open_device(path, flags)
     }
@@ -53,7 +54,9 @@ impl LibinputInterface for SessionInterface {
                 // concrete adapters must avoid this path by owner-thread
                 // teardown ordering.
                 drop(fd);
-                tracing::error!("libinput close callback re-entered a borrowed AureaOS Input session adapter");
+                tracing::error!(
+                    "libinput close callback re-entered a borrowed AureaOS Input session adapter"
+                );
             }
         }
     }
@@ -89,13 +92,16 @@ impl LinuxInputSessionHandle {
     }
 
     pub(crate) fn finish_close(&self) -> Result<(), i32> {
-        self.session.try_borrow_mut()
+        self.session
+            .try_borrow_mut()
             .map_err(|_| libc::EBUSY)?
             .finish_close()
     }
 
     fn interface(&self) -> SessionInterface {
-        SessionInterface { session: Rc::clone(&self.session) }
+        SessionInterface {
+            session: Rc::clone(&self.session),
+        }
     }
 }
 

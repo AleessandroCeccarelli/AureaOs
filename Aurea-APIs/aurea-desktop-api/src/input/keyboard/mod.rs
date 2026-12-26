@@ -11,13 +11,11 @@ mod identification_layout;
 mod layout;
 mod shortcuts;
 
-pub use device::{
-    KeyboardConnection, KeyboardDeviceProfile, KeyboardFeature, KeyboardFormFactor,
-};
+pub use device::{KeyboardConnection, KeyboardDeviceProfile, KeyboardFeature, KeyboardFormFactor};
 
 pub use event::{
-    KeyboardEvent, KeyboardKeyMeaning, KeyboardMediaKey, KeyboardModifierState,
-    KeyboardModifiers, PhysicalKeyIdentity,
+    KeyboardEvent, KeyboardKeyMeaning, KeyboardMediaKey, KeyboardModifierState, KeyboardModifiers,
+    PhysicalKeyIdentity,
 };
 
 pub use identification_layout::{

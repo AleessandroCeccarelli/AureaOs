@@ -16,10 +16,10 @@ mod pen_controller;
 pub mod pointer;
 mod pointer_controller;
 pub mod touchpad;
-pub mod touchscreen;
 mod touchpad_controller;
 mod touchpad_gesture_controller;
 mod touchpad_gestures;
+pub mod touchscreen;
 mod touchscreen_controller;
 
 pub use action::InputAction;

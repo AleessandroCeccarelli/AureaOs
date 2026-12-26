@@ -59,17 +59,24 @@ mod tests {
     #[test]
     fn never_reuses_a_reserved_crtc() {
         assert_eq!(
-            select_crtc(&[crtc(2), crtc(7)], &[crtc(2), crtc(7)], Some(crtc(2)), &[crtc(2)]),
+            select_crtc(
+                &[crtc(2), crtc(7)],
+                &[crtc(2), crtc(7)],
+                Some(crtc(2)),
+                &[crtc(2)]
+            ),
             Some(crtc(7)),
         );
     }
 
     #[test]
     fn rejects_crtcs_outside_available_or_compatible_sets() {
-        assert_eq!(select_crtc(&[crtc(2)], &[crtc(7)], Some(crtc(7)), &[]), None);
+        assert_eq!(
+            select_crtc(&[crtc(2)], &[crtc(7)], Some(crtc(7)), &[]),
+            None
+        );
     }
 }
-
 
 /// The scanout format/modifier required by a render allocation.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -108,7 +115,9 @@ pub fn select_scanout_plane(
             return None;
         }
         let supported = match requested.modifier {
-            Some(modifier) => plane.format_modifiers.contains(&(requested.format, modifier)),
+            Some(modifier) => plane
+                .format_modifiers
+                .contains(&(requested.format, modifier)),
             None => plane.formats.contains(&requested.format),
         };
         supported.then_some(plane.plane_id)
@@ -120,7 +129,12 @@ mod scanout_selection_tests {
     use super::*;
     use aurea_drm::DrmPlaneId;
 
-    fn plane(id: u32, mask: u32, formats: &[u32], modifiers: &[(u32, u64)]) -> PlaneScanoutCapabilities {
+    fn plane(
+        id: u32,
+        mask: u32,
+        formats: &[u32],
+        modifiers: &[(u32, u64)],
+    ) -> PlaneScanoutCapabilities {
         PlaneScanoutCapabilities {
             plane_id: DrmPlaneId::new(id),
             possible_crtcs_mask: mask,
@@ -133,7 +147,15 @@ mod scanout_selection_tests {
     fn selects_modifierless_format_on_compatible_crtc() {
         let candidates = [plane(4, 0b01, &[0x34325258], &[])];
         assert_eq!(
-            select_scanout_plane(&candidates, 0, ScanoutFormat { format: 0x34325258, modifier: None }, &[]),
+            select_scanout_plane(
+                &candidates,
+                0,
+                ScanoutFormat {
+                    format: 0x34325258,
+                    modifier: None
+                },
+                &[]
+            ),
             Some(DrmPlaneId::new(4)),
         );
     }
@@ -142,11 +164,27 @@ mod scanout_selection_tests {
     fn explicit_modifier_requires_exact_advertised_pair() {
         let candidates = [plane(4, 0b01, &[0x34325258], &[(0x34325258, 9)])];
         assert_eq!(
-            select_scanout_plane(&candidates, 0, ScanoutFormat { format: 0x34325258, modifier: Some(9) }, &[]),
+            select_scanout_plane(
+                &candidates,
+                0,
+                ScanoutFormat {
+                    format: 0x34325258,
+                    modifier: Some(9)
+                },
+                &[]
+            ),
             Some(DrmPlaneId::new(4)),
         );
         assert_eq!(
-            select_scanout_plane(&candidates, 0, ScanoutFormat { format: 0x34325258, modifier: Some(10) }, &[]),
+            select_scanout_plane(
+                &candidates,
+                0,
+                ScanoutFormat {
+                    format: 0x34325258,
+                    modifier: Some(10)
+                },
+                &[]
+            ),
             None,
         );
     }
@@ -155,21 +193,39 @@ mod scanout_selection_tests {
     fn does_not_use_legacy_format_list_for_explicit_modifier() {
         let candidates = [plane(4, 0b01, &[0x34325258], &[])];
         assert_eq!(
-            select_scanout_plane(&candidates, 0, ScanoutFormat { format: 0x34325258, modifier: Some(0) }, &[]),
+            select_scanout_plane(
+                &candidates,
+                0,
+                ScanoutFormat {
+                    format: 0x34325258,
+                    modifier: Some(0)
+                },
+                &[]
+            ),
             None,
         );
     }
 
     #[test]
     fn rejects_reserved_or_crtc_incompatible_planes() {
-        let candidates = [plane(4, 0b10, &[0x34325258], &[]), plane(5, 0b01, &[0x34325258], &[])];
+        let candidates = [
+            plane(4, 0b10, &[0x34325258], &[]),
+            plane(5, 0b01, &[0x34325258], &[]),
+        ];
         assert_eq!(
-            select_scanout_plane(&candidates, 0, ScanoutFormat { format: 0x34325258, modifier: None }, &[DrmPlaneId::new(5)]),
+            select_scanout_plane(
+                &candidates,
+                0,
+                ScanoutFormat {
+                    format: 0x34325258,
+                    modifier: None
+                },
+                &[DrmPlaneId::new(5)]
+            ),
             None,
         );
     }
 }
-
 
 /// Connector input for deterministic multi-output CRTC allocation.
 ///
@@ -203,7 +259,9 @@ pub struct KmsConnectorRouteAssignment {
 pub enum KmsRouteAllocationError {
     DuplicateConnector(aurea_drm::DrmConnectorId),
     DuplicateAvailableCrtc(DrmCrtcId),
-    InvalidCloneGroup { connector: aurea_drm::DrmConnectorId },
+    InvalidCloneGroup {
+        connector: aurea_drm::DrmConnectorId,
+    },
 }
 
 /// Allocates routes without mutating KMS or the active route registry.
@@ -234,7 +292,9 @@ pub fn allocate_connector_routes(
             });
         }
         if !seen.insert(candidate.connector) {
-            return Err(KmsRouteAllocationError::DuplicateConnector(candidate.connector));
+            return Err(KmsRouteAllocationError::DuplicateConnector(
+                candidate.connector,
+            ));
         }
     }
 
@@ -247,7 +307,8 @@ pub fn allocate_connector_routes(
     let mut assignments = Vec::with_capacity(ordered.len());
 
     for candidate in ordered {
-        let required_clone_route = candidate.clone_group
+        let required_clone_route = candidate
+            .clone_group
             .and_then(|group| clone_routes.get(&group).copied());
         if let Some((_, existing_mode)) = required_clone_route {
             if existing_mode != candidate.mode {
@@ -273,26 +334,28 @@ pub fn allocate_connector_routes(
                         continue;
                     }
                 }
-                let current = candidate.current_crtc == Some(*crtc)
-                    && encoder.current_crtc == Some(*crtc);
+                let current =
+                    candidate.current_crtc == Some(*crtc) && encoder.current_crtc == Some(*crtc);
                 choices.push((!current, *crtc, encoder.encoder_id));
             }
         }
         choices.sort_unstable();
 
-        let selected = choices.into_iter().find(|(_, crtc, _)| {
-            match occupied.get(crtc) {
+        let selected = choices
+            .into_iter()
+            .find(|(_, crtc, _)| match occupied.get(crtc) {
                 None => true,
                 Some((Some(existing_group), existing_mode)) => {
                     candidate.clone_group == Some(*existing_group)
                         && *existing_mode == candidate.mode
                 }
                 Some((None, _)) => false,
-            }
-        });
+            });
 
         let (encoder_id, crtc) = if let Some((_, crtc, encoder_id)) = selected {
-            occupied.entry(crtc).or_insert((candidate.clone_group, candidate.mode));
+            occupied
+                .entry(crtc)
+                .or_insert((candidate.clone_group, candidate.mode));
             if let Some(group) = candidate.clone_group {
                 clone_routes.entry(group).or_insert((crtc, candidate.mode));
             }
@@ -349,7 +412,8 @@ mod multi_route_tests {
             candidate(9, 90, &[2, 3], Some(3), None, 1920),
             candidate(4, 40, &[2, 3], Some(2), None, 1920),
         ];
-        let result = allocate_connector_routes(&[DrmCrtcId::new(2), DrmCrtcId::new(3)], &inputs).unwrap();
+        let result =
+            allocate_connector_routes(&[DrmCrtcId::new(2), DrmCrtcId::new(3)], &inputs).unwrap();
         assert_eq!(result[0].connector, DrmConnectorId::new(4));
         assert_eq!(result[0].crtc, Some(DrmCrtcId::new(2)));
         assert_eq!(result[1].connector, DrmConnectorId::new(9));
@@ -362,7 +426,8 @@ mod multi_route_tests {
             candidate(4, 40, &[2, 3], None, None, 1920),
             candidate(9, 90, &[2, 3], None, None, 1920),
         ];
-        let result = allocate_connector_routes(&[DrmCrtcId::new(2), DrmCrtcId::new(3)], &inputs).unwrap();
+        let result =
+            allocate_connector_routes(&[DrmCrtcId::new(2), DrmCrtcId::new(3)], &inputs).unwrap();
         assert_eq!(result[0].crtc, Some(DrmCrtcId::new(2)));
         assert_eq!(result[1].crtc, Some(DrmCrtcId::new(3)));
     }
@@ -374,7 +439,11 @@ mod multi_route_tests {
             candidate(9, 90, &[2], None, Some(7), 1920),
         ];
         let result = allocate_connector_routes(&[DrmCrtcId::new(2)], &inputs).unwrap();
-        assert!(result.iter().all(|item| item.crtc == Some(DrmCrtcId::new(2))));
+        assert!(
+            result
+                .iter()
+                .all(|item| item.crtc == Some(DrmCrtcId::new(2)))
+        );
         let different_mode = vec![
             candidate(4, 40, &[2], None, Some(7), 1920),
             candidate(9, 90, &[2], None, Some(7), 2560),
@@ -390,7 +459,8 @@ mod multi_route_tests {
             candidate(4, 40, &[2, 3], Some(2), Some(5), 1920),
             candidate(9, 90, &[2, 3], Some(3), Some(5), 1920),
         ];
-        let result = allocate_connector_routes(&[DrmCrtcId::new(2), DrmCrtcId::new(3)], &inputs).unwrap();
+        let result =
+            allocate_connector_routes(&[DrmCrtcId::new(2), DrmCrtcId::new(3)], &inputs).unwrap();
         assert_eq!(result[0].crtc, Some(DrmCrtcId::new(2)));
         assert_eq!(result[1].crtc, Some(DrmCrtcId::new(2)));
     }
@@ -414,12 +484,16 @@ mod multi_route_tests {
         ];
         assert_eq!(
             allocate_connector_routes(&[DrmCrtcId::new(2)], &duplicate),
-            Err(KmsRouteAllocationError::DuplicateConnector(DrmConnectorId::new(4)))
+            Err(KmsRouteAllocationError::DuplicateConnector(
+                DrmConnectorId::new(4)
+            ))
         );
         let one = vec![candidate(4, 40, &[2], None, None, 1920)];
         assert_eq!(
             allocate_connector_routes(&[DrmCrtcId::new(2), DrmCrtcId::new(2)], &one),
-            Err(KmsRouteAllocationError::DuplicateAvailableCrtc(DrmCrtcId::new(2)))
+            Err(KmsRouteAllocationError::DuplicateAvailableCrtc(
+                DrmCrtcId::new(2)
+            ))
         );
     }
 }

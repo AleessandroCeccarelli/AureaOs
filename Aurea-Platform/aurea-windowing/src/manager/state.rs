@@ -17,7 +17,9 @@ impl WindowingService {
     }
 
     pub fn snapshot(&self) -> Vec<WindowSnapshot> {
-        self.stacking.iter().filter_map(|id| self.windows.get(id))
+        self.stacking
+            .iter()
+            .filter_map(|id| self.windows.get(id))
             .filter(|window| window.mapped && window.workspace == self.workspaces.active())
             .map(|window| WindowSnapshot {
                 id: window.id,
@@ -31,9 +33,14 @@ impl WindowingService {
     }
 
     pub(crate) fn topmost_mapped_in_active_workspace(&self) -> Option<WindowId> {
-        self.stacking.iter().rev()
-            .find(|id| self.windows.get(id)
-                .is_some_and(|window| window.mapped && window.workspace == self.workspaces.active()))
+        self.stacking
+            .iter()
+            .rev()
+            .find(|id| {
+                self.windows.get(id).is_some_and(|window| {
+                    window.mapped && window.workspace == self.workspaces.active()
+                })
+            })
             .copied()
     }
 }

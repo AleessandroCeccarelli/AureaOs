@@ -5,17 +5,10 @@
 
 //! Registration of the native Wayland server with the compositor event loop.
 
-use std::{
-    cell::RefCell,
-    io,
-    rc::Rc,
-};
+use std::{cell::RefCell, io, rc::Rc};
 
-use calloop::{
-    generic::Generic,
-    Interest, LoopHandle, Mode, PostAction, RegistrationToken,
-};
 use aurea_wayland::WaylandServer;
+use calloop::{Interest, LoopHandle, Mode, PostAction, RegistrationToken, generic::Generic};
 
 /// Owns the Calloop registrations for one Wayland server.
 ///
@@ -62,9 +55,9 @@ impl WaylandEventSources {
                     Ok(PostAction::Continue)
                 },
             )
-            .map_err(|error| io::Error::other(format!(
-                "failed to register Wayland listener: {error:?}"
-            )))?;
+            .map_err(|error| {
+                io::Error::other(format!("failed to register Wayland listener: {error:?}"))
+            })?;
 
         let display = match handle.insert_source(
             Generic::new(display_fd, Interest::READ, Mode::Level),

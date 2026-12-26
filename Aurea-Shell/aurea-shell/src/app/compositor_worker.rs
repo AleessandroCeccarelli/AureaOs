@@ -5,9 +5,9 @@
 
 //! Dedicated compositor worker: creation, capability handoff and dispatch.
 
+use aurea_desktop_api::{CompositorCreateInfo, CompositorFactory, ShutdownSignal};
 use std::panic::{self, AssertUnwindSafe};
 use std::sync::mpsc;
-use aurea_desktop_api::{CompositorCreateInfo, CompositorFactory, ShutdownSignal};
 
 use crate::event_bus::EventBus;
 
@@ -20,9 +20,7 @@ pub(super) fn run(
     shutdown_signal: ShutdownSignal,
     event_bus: EventBus,
     ready_sender: mpsc::SyncSender<()>,
-    trusted_input_method_sender: mpsc::SyncSender<
-        Option<std::os::unix::net::UnixStream>,
-    >,
+    trusted_input_method_sender: mpsc::SyncSender<Option<std::os::unix::net::UnixStream>>,
     start_receiver: mpsc::Receiver<()>,
 ) -> std::io::Result<()> {
     // The compositor is created on the thread that will own and dispatch it.

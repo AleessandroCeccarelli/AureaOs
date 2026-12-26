@@ -22,22 +22,29 @@ mod transition;
 mod transition_resources;
 mod transition_slot;
 
-pub use device::{DisplayDeviceError, DisplayDeviceRuntime, DisplayDeviceState, DisplayRetiredOutput, DisplayScanoutDetachedOutput};
-pub use framebuffer_registry::{
-    DisplayFramebufferRecord, DisplayFramebufferRegistry,
-    DisplayFramebufferRegistryError, DisplayFramebufferRetirementError,
+pub use device::{
+    DisplayDeviceError, DisplayDeviceRuntime, DisplayDeviceState, DisplayRetiredOutput,
+    DisplayScanoutDetachedOutput,
 };
-pub use discovery::{DisplayConnectorDiscovery, DisplayDeviceDiscoveryError, DisplayDeviceDiscoverySnapshot, discover_display_device};
+pub use discovery::{
+    DisplayConnectorDiscovery, DisplayDeviceDiscoveryError, DisplayDeviceDiscoverySnapshot,
+    discover_display_device,
+};
+pub use framebuffer_registry::{
+    DisplayFramebufferRecord, DisplayFramebufferRegistry, DisplayFramebufferRegistryError,
+    DisplayFramebufferRetirementError,
+};
 pub use output::{
     DisplayOutput, DisplayOutputError, DisplayOutputId, DisplayOutputIdAllocator,
-    DisplayOutputRegistry, DisplayOutputRegistration, DisplayPreparedOutputBatch, DisplayOutputRoute,
+    DisplayOutputRegistration, DisplayOutputRegistry, DisplayOutputRoute,
+    DisplayPreparedOutputBatch,
 };
 
 pub use topology::{
     DisplayConnectorObservation, DisplayDeviceKmsAllocation, DisplayDeviceResourceObservation,
-    DisplayKmsRouteObservation, DisplayTopologyError, DisplayTopologyInput, DisplayTopologyObservation,
-    DisplayTopologyPlan, MissingDisplayOutput, NewDisplayOutput, RetainedDisplayOutput,
-    UnresolvedDisplayConnector,
+    DisplayKmsRouteObservation, DisplayTopologyError, DisplayTopologyInput,
+    DisplayTopologyObservation, DisplayTopologyPlan, MissingDisplayOutput, NewDisplayOutput,
+    RetainedDisplayOutput, UnresolvedDisplayConnector,
 };
 
 pub use transition_resources::{
@@ -46,8 +53,8 @@ pub use transition_resources::{
 };
 
 pub use transition::{
-    AddDisplayRoute, DisplayRouteTransitionError, DisplayRouteTransitionPlan,
-    DisplayTargetRoute, ReconfigureDisplayRoute, UnchangedDisplayRoute,
+    AddDisplayRoute, DisplayRouteTransitionError, DisplayRouteTransitionPlan, DisplayTargetRoute,
+    ReconfigureDisplayRoute, UnchangedDisplayRoute,
 };
 
 pub use transition_slot::{

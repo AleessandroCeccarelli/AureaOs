@@ -88,10 +88,7 @@ impl<M: Copy> ModeTransitionState<M> {
     }
 
     /// Restores the previous mode and clears state only on success.
-    pub fn restore<E>(
-        &mut self,
-        restore_mode: impl FnOnce(M) -> Result<(), E>,
-    ) -> Result<bool, E> {
+    pub fn restore<E>(&mut self, restore_mode: impl FnOnce(M) -> Result<(), E>) -> Result<bool, E> {
         let Some(staged) = self.staged else {
             return Ok(false);
         };
@@ -145,7 +142,10 @@ mod tests {
         assert!(!state.frame_completed());
         assert_eq!(state.empty_frame_action(), EmptyFrameAction::Rollback);
         state.frame_queued();
-        assert_eq!(state.staged.map(|staged| staged.frame), Some(StagedFrameProgress::Submitted));
+        assert_eq!(
+            state.staged.map(|staged| staged.frame),
+            Some(StagedFrameProgress::Submitted)
+        );
         assert_eq!(state.empty_frame_action(), EmptyFrameAction::KeepStaged);
     }
 
@@ -164,10 +164,19 @@ mod tests {
     fn failed_rollback_retains_target_and_successful_retry_clears_it() {
         let mut state = ModeTransitionState::default();
         state.stage(11, || Ok::<_, ()>(())).unwrap();
-        assert_eq!(state.restore(|_| Err("restore rejected")), Err("restore rejected"));
+        assert_eq!(
+            state.restore(|_| Err("restore rejected")),
+            Err("restore rejected")
+        );
         assert!(state.is_staged());
         let mut restored = None;
-        assert_eq!(state.restore(|mode| { restored = Some(mode); Ok::<_, ()>(()) }), Ok(true));
+        assert_eq!(
+            state.restore(|mode| {
+                restored = Some(mode);
+                Ok::<_, ()>(())
+            }),
+            Ok(true)
+        );
         assert_eq!(restored, Some(11));
         assert!(!state.is_staged());
     }
@@ -190,11 +199,17 @@ mod tests {
         state.stage(11, || Ok::<_, ()>(())).unwrap();
         state.frame_queued();
         state.frame_queued();
-        assert_eq!(state.staged.map(|staged| staged.frame), Some(StagedFrameProgress::Submitted));
+        assert_eq!(
+            state.staged.map(|staged| staged.frame),
+            Some(StagedFrameProgress::Submitted)
+        );
         assert!(state.frame_completed());
         assert!(!state.frame_completed());
         state.frame_queued();
-        assert_eq!(state.staged.map(|staged| staged.frame), Some(StagedFrameProgress::Completed));
+        assert_eq!(
+            state.staged.map(|staged| staged.frame),
+            Some(StagedFrameProgress::Completed)
+        );
         assert!(state.commit());
         assert!(!state.commit());
     }
@@ -206,11 +221,23 @@ mod tests {
         state.frame_queued();
         assert!(state.frame_completed());
         for _ in 0..32 {
-            assert_eq!(state.restore(|mode| { assert_eq!(mode, 11); Err("device lost") }), Err("device lost"));
+            assert_eq!(
+                state.restore(|mode| {
+                    assert_eq!(mode, 11);
+                    Err("device lost")
+                }),
+                Err("device lost")
+            );
             assert!(state.is_staged());
             assert!(state.is_completed());
         }
-        assert_eq!(state.restore(|mode| { assert_eq!(mode, 11); Ok::<_, ()>(()) }), Ok(true));
+        assert_eq!(
+            state.restore(|mode| {
+                assert_eq!(mode, 11);
+                Ok::<_, ()>(())
+            }),
+            Ok(true)
+        );
         assert!(!state.is_staged());
     }
 
@@ -220,17 +247,38 @@ mod tests {
             let previous = cycle + 1;
             let mut state = ModeTransitionState::default();
             state.stage(previous, || Ok::<_, ()>(())).unwrap();
-            for _ in 0..(cycle % 7) { state.frame_queued(); }
+            for _ in 0..(cycle % 7) {
+                state.frame_queued();
+            }
             let completed = if cycle % 7 != 0 {
                 assert!(state.frame_completed());
                 assert!(!state.frame_completed());
                 true
-            } else { false };
-            if cycle % 3 == 0 {
-                assert_eq!(state.empty_frame_action(), if completed { EmptyFrameAction::KeepStaged } else { EmptyFrameAction::Rollback });
-                assert!(state.restore(|mode| { assert_eq!(mode, previous); Ok::<_, ()>(()) }).unwrap());
             } else {
-                if !completed { state.frame_queued(); assert!(state.frame_completed()); }
+                false
+            };
+            if cycle % 3 == 0 {
+                assert_eq!(
+                    state.empty_frame_action(),
+                    if completed {
+                        EmptyFrameAction::KeepStaged
+                    } else {
+                        EmptyFrameAction::Rollback
+                    }
+                );
+                assert!(
+                    state
+                        .restore(|mode| {
+                            assert_eq!(mode, previous);
+                            Ok::<_, ()>(())
+                        })
+                        .unwrap()
+                );
+            } else {
+                if !completed {
+                    state.frame_queued();
+                    assert!(state.frame_completed());
+                }
                 for _ in 0..3 {
                     assert!(!state.frame_completed());
                     state.frame_queued();

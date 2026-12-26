@@ -82,7 +82,8 @@ impl<'device, F: AsFd> KmsScanoutFramebufferAllocator<'device, F> {
         KmsPlanarFramebuffer<'device, LinuxDrmDevice<F>, BufferObject<()>>,
         KmsScanoutFramebufferError,
     > {
-        let backing = self.gbm
+        let backing = self
+            .gbm
             .allocate_buffer_object::<()>(self.identity, width, height, format, usage)
             .map_err(KmsScanoutFramebufferError::Allocation)?;
         KmsPlanarFramebuffer::create(self.drm, backing, false)
@@ -102,14 +103,20 @@ impl<'device, F: AsFd> KmsScanoutFramebufferAllocator<'device, F> {
         KmsPlanarFramebuffer<'device, LinuxDrmDevice<F>, BufferObject<()>>,
         KmsScanoutFramebufferError,
     > {
-        let backing = self.gbm
+        let backing = self
+            .gbm
             .allocate_buffer_object_with_modifiers::<()>(
-                self.identity, width, height, format, modifiers, usage,
+                self.identity,
+                width,
+                height,
+                format,
+                modifiers,
+                usage,
             )
             .map_err(KmsScanoutFramebufferError::Allocation)?;
-        let use_modifiers = backing.modifier().is_some_and(
-            |modifier| !matches!(modifier, drm::buffer::DrmModifier::Invalid)
-        );
+        let use_modifiers = backing
+            .modifier()
+            .is_some_and(|modifier| !matches!(modifier, drm::buffer::DrmModifier::Invalid));
         KmsPlanarFramebuffer::create(self.drm, backing, use_modifiers)
             .map_err(KmsScanoutFramebufferError::FramebufferRegistration)
     }

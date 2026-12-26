@@ -6,9 +6,9 @@
 //! Canonical DRM property writes and request construction.
 
 use drm::control::{
+    RawResourceHandle, ResourceHandle,
     atomic::AtomicModeReq,
     property::{Handle as PropertyHandle, RawValue},
-    RawResourceHandle, ResourceHandle,
 };
 
 /// One property write requested by AureaOS policy.
@@ -20,12 +20,26 @@ pub struct DrmAtomicPropertyWrite {
 }
 
 impl DrmAtomicPropertyWrite {
-    pub const fn new(object_id: RawResourceHandle, property: PropertyHandle, value: RawValue) -> Self {
-        Self { object_id, property, value }
+    pub const fn new(
+        object_id: RawResourceHandle,
+        property: PropertyHandle,
+        value: RawValue,
+    ) -> Self {
+        Self {
+            object_id,
+            property,
+            value,
+        }
     }
-    pub const fn object_id(self) -> RawResourceHandle { self.object_id }
-    pub const fn property(self) -> PropertyHandle { self.property }
-    pub const fn value(self) -> RawValue { self.value }
+    pub const fn object_id(self) -> RawResourceHandle {
+        self.object_id
+    }
+    pub const fn property(self) -> PropertyHandle {
+        self.property
+    }
+    pub const fn value(self) -> RawValue {
+        self.value
+    }
 }
 
 /// Errors raised before an atomic request is sent to the kernel.
@@ -39,8 +53,13 @@ impl std::fmt::Display for DrmAtomicBuildError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             Self::EmptyRequest => f.write_str("DRM atomic request has no property writes"),
-            Self::DuplicateProperty { object_id, property_id } =>
-                write!(f, "DRM atomic request repeats property {property_id} on object {object_id}"),
+            Self::DuplicateProperty {
+                object_id,
+                property_id,
+            } => write!(
+                f,
+                "DRM atomic request repeats property {property_id} on object {object_id}"
+            ),
         }
     }
 }
@@ -79,7 +98,9 @@ impl AureaAtomicRequest {
 pub fn build_atomic_request(
     writes: &[DrmAtomicPropertyWrite],
 ) -> Result<AureaAtomicRequest, DrmAtomicBuildError> {
-    if writes.is_empty() { return Err(DrmAtomicBuildError::EmptyRequest); }
+    if writes.is_empty() {
+        return Err(DrmAtomicBuildError::EmptyRequest);
+    }
     let mut ordered = writes.to_vec();
     ordered.sort_by_key(|write| (u32::from(write.object_id), u32::from(write.property)));
     for pair in ordered.windows(2) {
@@ -111,5 +132,3 @@ pub fn property_write<H: ResourceHandle>(
 ) -> DrmAtomicPropertyWrite {
     DrmAtomicPropertyWrite::new(object.into(), property, value.into())
 }
-
-

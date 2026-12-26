@@ -4,7 +4,10 @@ use super::*;
 use aurea_desktop_api::input::InputDeviceId;
 
 fn contact(device: u64, sequence: u64) -> TouchContactId {
-    TouchContactId { device: InputDeviceId(device), sequence }
+    TouchContactId {
+        device: InputDeviceId(device),
+        sequence,
+    }
 }
 
 #[test]
@@ -21,8 +24,14 @@ fn movement_beyond_slop_permanently_invalidates_tap() {
     let mut manager = TouchContactManager::new();
     let id = contact(1, 11);
     assert!(manager.begin(id, (0.0, 0.0), 100));
-    assert_eq!(manager.update(id, (9.0, 0.0), 120), Some(TouchContactUpdate::Moved));
-    assert_eq!(manager.update(id, (0.0, 0.0), 140), Some(TouchContactUpdate::Moved));
+    assert_eq!(
+        manager.update(id, (9.0, 0.0), 120),
+        Some(TouchContactUpdate::Moved)
+    );
+    assert_eq!(
+        manager.update(id, (0.0, 0.0), 140),
+        Some(TouchContactUpdate::Moved)
+    );
     assert_eq!(manager.finish(id, 180), Some(TouchContactEnd::Moved));
 }
 
@@ -39,7 +48,10 @@ fn motion_reports_long_press_once() {
     let mut manager = TouchContactManager::new();
     let id = contact(3, 14);
     assert!(manager.begin(id, (10.0, 10.0), 100));
-    assert_eq!(manager.update(id, (10.0, 10.0), 601), Some(TouchContactUpdate::LongPress));
+    assert_eq!(
+        manager.update(id, (10.0, 10.0), 601),
+        Some(TouchContactUpdate::LongPress)
+    );
     assert_eq!(manager.update(id, (10.0, 10.0), 700), None);
 }
 
@@ -48,7 +60,10 @@ fn movement_prevents_long_press() {
     let mut manager = TouchContactManager::new();
     let id = contact(3, 15);
     assert!(manager.begin(id, (10.0, 10.0), 100));
-    assert_eq!(manager.update(id, (20.0, 10.0), 700), Some(TouchContactUpdate::Moved));
+    assert_eq!(
+        manager.update(id, (20.0, 10.0), 700),
+        Some(TouchContactUpdate::Moved)
+    );
 }
 
 #[test]
@@ -60,7 +75,11 @@ fn stationary_long_press_is_reported_once_by_polling() {
     let after = Instant::now() + Duration::from_millis(600);
     assert!(manager.poll_long_presses(before).is_empty());
     assert_eq!(manager.poll_long_presses(after), vec![id]);
-    assert!(manager.poll_long_presses(after + Duration::from_millis(200)).is_empty());
+    assert!(
+        manager
+            .poll_long_presses(after + Duration::from_millis(200))
+            .is_empty()
+    );
 }
 
 #[test]
@@ -68,8 +87,15 @@ fn moved_contact_is_not_reported_by_long_press_polling() {
     let mut manager = TouchContactManager::new();
     let id = contact(4, 21);
     assert!(manager.begin(id, (12.0, 18.0), 1_000));
-    assert_eq!(manager.update(id, (30.0, 18.0), 1_100), Some(TouchContactUpdate::Moved));
-    assert!(manager.poll_long_presses(Instant::now() + Duration::from_secs(2)).is_empty());
+    assert_eq!(
+        manager.update(id, (30.0, 18.0), 1_100),
+        Some(TouchContactUpdate::Moved)
+    );
+    assert!(
+        manager
+            .poll_long_presses(Instant::now() + Duration::from_secs(2))
+            .is_empty()
+    );
 }
 
 #[test]

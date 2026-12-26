@@ -5,10 +5,7 @@
 
 //! Monotonic millisecond clock for protocol-facing input event timestamps.
 
-use std::{
-    sync::OnceLock,
-    time::Instant,
-};
+use std::{sync::OnceLock, time::Instant};
 
 /// Shared monotonic clock for input events delivered during one process lifetime.
 ///
@@ -21,9 +18,6 @@ impl InputEventClock {
     /// Returns elapsed monotonic milliseconds, truncated to the Wayland u32 domain.
     pub fn now_millis() -> u32 {
         static EPOCH: OnceLock<Instant> = OnceLock::new();
-        EPOCH
-            .get_or_init(Instant::now)
-            .elapsed()
-            .as_millis() as u32
+        EPOCH.get_or_init(Instant::now).elapsed().as_millis() as u32
     }
 }

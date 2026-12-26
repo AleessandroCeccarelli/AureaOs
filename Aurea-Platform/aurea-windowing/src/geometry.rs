@@ -37,7 +37,11 @@ pub struct WindowGeometry {
 
 impl WindowGeometry {
     pub const fn new(x: i32, y: i32, width: u32, height: u32) -> Self {
-        Self { x, y, size: WindowSize { width, height } }
+        Self {
+            x,
+            y,
+            size: WindowSize { width, height },
+        }
     }
 
     pub fn is_valid(self) -> bool {

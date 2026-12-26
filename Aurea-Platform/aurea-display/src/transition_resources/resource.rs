@@ -24,8 +24,16 @@ impl<R> DisplayPreparedOutputResource<R> {
         Self { route, resource }
     }
 
-    pub const fn route(&self) -> DisplayTargetRoute { self.route }
-    pub const fn resource(&self) -> &R { &self.resource }
-    pub fn resource_mut(&mut self) -> &mut R { &mut self.resource }
-    pub fn into_resource(self) -> R { self.resource }
+    pub const fn route(&self) -> DisplayTargetRoute {
+        self.route
+    }
+    pub const fn resource(&self) -> &R {
+        &self.resource
+    }
+    pub fn resource_mut(&mut self) -> &mut R {
+        &mut self.resource
+    }
+    pub fn into_resource(self) -> R {
+        self.resource
+    }
 }

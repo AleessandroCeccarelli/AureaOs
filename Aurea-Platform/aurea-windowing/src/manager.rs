@@ -13,8 +13,8 @@ mod workspaces;
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::{
-    SnapEdge, WindowGeometry, WindowId, WindowRecord, WindowSnapshot, WindowState,
-    WorkspaceId, WorkspaceRegistry,
+    SnapEdge, WindowGeometry, WindowId, WindowRecord, WindowSnapshot, WindowState, WorkspaceId,
+    WorkspaceRegistry,
 };
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

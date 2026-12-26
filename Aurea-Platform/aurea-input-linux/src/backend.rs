@@ -86,7 +86,9 @@ impl LinuxInputBackend {
     }
 
     fn context_ref(&self) -> &Libinput {
-        self.context.as_ref().expect("LinuxInputBackend used after shutdown")
+        self.context
+            .as_ref()
+            .expect("LinuxInputBackend used after shutdown")
     }
 }
 
@@ -113,7 +115,10 @@ impl EventSource for LinuxInputBackend {
     {
         if self.token == Some(token) {
             let context = self.context.as_mut().ok_or_else(|| {
-                io::Error::new(io::ErrorKind::BrokenPipe, "Linux Input backend is shut down")
+                io::Error::new(
+                    io::ErrorKind::BrokenPipe,
+                    "Linux Input backend is shut down",
+                )
             })?;
             context.dispatch()?;
             for event in context {

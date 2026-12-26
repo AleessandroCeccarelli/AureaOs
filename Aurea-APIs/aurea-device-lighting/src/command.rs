@@ -19,10 +19,20 @@ pub enum LightingEffect {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum LightingCommand {
-    SetEnabled { enabled: bool },
-    SetBrightness { percent: u8 },
-    SetColor { zone: LightingZone, color: RgbColor },
-    SetEffect { zone: Option<LightingZone>, effect: LightingEffect },
+    SetEnabled {
+        enabled: bool,
+    },
+    SetBrightness {
+        percent: u8,
+    },
+    SetColor {
+        zone: LightingZone,
+        color: RgbColor,
+    },
+    SetEffect {
+        zone: Option<LightingZone>,
+        effect: LightingEffect,
+    },
     RestoreHardwareDefault,
 }
 

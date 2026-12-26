@@ -163,7 +163,8 @@ impl DrmDeviceRegistry {
 
     /// Returns metadata for the primary device, if configured.
     pub fn primary(&self) -> Option<&DrmDeviceInfo> {
-        self.primary_device.and_then(|identity| self.devices.get(&identity))
+        self.primary_device
+            .and_then(|identity| self.devices.get(&identity))
     }
 
     /// Returns the identity of the primary device.

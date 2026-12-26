@@ -5,17 +5,23 @@
 
 //! Display-owned lifecycle for one session-acquired DRM device.
 
-use aurea_drm::DrmDeviceIdentity;
-use aurea_kms::{DrmDeviceLifecycle, DrmDeviceLifecycleError, KmsGenerationAuthority, KmsGenerationError, KmsKernelEvent, KmsManager, KmsPresentation, KmsPresentationError, KmsTokenPageFlipCompletion};
-use std::{collections::HashMap, error::Error, fmt};
-use aurea_drm::{DrmConnectorId, DrmCrtcId};
-use aurea_desktop_api::display::DisplayIdentityEvidence;
-use crate::{DisplayOutput, DisplayOutputError, DisplayOutputId, DisplayOutputRegistry, DisplayOutputRoute, DisplayTopologyError, DisplayTopologyInput, DisplayTopologyPlan};
 use crate::{
     DisplayFramebufferRegistry, DisplayFramebufferRegistryError, DisplayFramebufferRetirementError,
     DisplayPreparedResources, DisplayRouteTransitionPlan, DisplayTransitionIdentity,
     DisplayTransitionRecord, DisplayTransitionSlot, DisplayTransitionSlotError,
 };
+use crate::{
+    DisplayOutput, DisplayOutputError, DisplayOutputId, DisplayOutputRegistry, DisplayOutputRoute,
+    DisplayTopologyError, DisplayTopologyInput, DisplayTopologyPlan,
+};
+use aurea_desktop_api::display::DisplayIdentityEvidence;
+use aurea_drm::DrmDeviceIdentity;
+use aurea_drm::{DrmConnectorId, DrmCrtcId};
+use aurea_kms::{
+    DrmDeviceLifecycle, DrmDeviceLifecycleError, KmsGenerationAuthority, KmsGenerationError,
+    KmsKernelEvent, KmsManager, KmsPresentation, KmsPresentationError, KmsTokenPageFlipCompletion,
+};
+use std::{collections::HashMap, error::Error, fmt};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DisplayDeviceState {
@@ -51,7 +57,10 @@ struct DisplayDetachedOutputState {
 pub enum DisplayDeviceError {
     AlreadyActive,
     NotActive,
-    WrongDevice { expected: DrmDeviceIdentity, actual: DrmDeviceIdentity },
+    WrongDevice {
+        expected: DrmDeviceIdentity,
+        actual: DrmDeviceIdentity,
+    },
     Lifecycle(DrmDeviceLifecycleError),
     Generation(KmsGenerationError),
     Output(DisplayOutputError),
@@ -74,21 +83,49 @@ impl fmt::Display for DisplayDeviceError {
         match self {
             Self::AlreadyActive => f.write_str("Display DRM device is already active"),
             Self::NotActive => f.write_str("Display DRM device is not active"),
-            Self::WrongDevice { expected, actual } => write!(f, "Display device mismatch: expected {expected}, got {actual}"),
+            Self::WrongDevice { expected, actual } => write!(
+                f,
+                "Display device mismatch: expected {expected}, got {actual}"
+            ),
             Self::Lifecycle(error) => write!(f, "DRM lifecycle error: {error}"),
             Self::Generation(error) => write!(f, "KMS generation error: {error:?}"),
             Self::Output(error) => write!(f, "Display output error: {error}"),
             Self::Kms(error) => write!(f, "Display KMS service error: {error:?}"),
-            Self::KmsBatchRollbackFailed(error) => write!(f, "KMS batch rollback failed: {error:?}"),
-            Self::GenerationBatchRollbackFailed(error) => write!(f, "Generation batch rollback failed: {error:?}"),
-            Self::KmsOutputsStillActive(count) => write!(f, "Display device still owns {count} KMS outputs"),
-            Self::FramebuffersStillOwned(count) => write!(f, "Display device still owns {count} framebuffer guards"),
-            Self::OutputAlreadyDetached(id) => write!(f, "Display output {} already has a scanout-detach record", id.raw()),
-            Self::OutputNotDetached(id) => write!(f, "Display output {} has no scanout-detach record", id.raw()),
-            Self::OutputRetirementPending(count) => write!(f, "Display device still has {count} detached outputs awaiting logical retirement"),
-            Self::FramebufferRetirementIncomplete(id) => write!(f, "Display output {} still has framebuffer guards to destroy", id.raw()),
+            Self::KmsBatchRollbackFailed(error) => {
+                write!(f, "KMS batch rollback failed: {error:?}")
+            }
+            Self::GenerationBatchRollbackFailed(error) => {
+                write!(f, "Generation batch rollback failed: {error:?}")
+            }
+            Self::KmsOutputsStillActive(count) => {
+                write!(f, "Display device still owns {count} KMS outputs")
+            }
+            Self::FramebuffersStillOwned(count) => {
+                write!(f, "Display device still owns {count} framebuffer guards")
+            }
+            Self::OutputAlreadyDetached(id) => write!(
+                f,
+                "Display output {} already has a scanout-detach record",
+                id.raw()
+            ),
+            Self::OutputNotDetached(id) => write!(
+                f,
+                "Display output {} has no scanout-detach record",
+                id.raw()
+            ),
+            Self::OutputRetirementPending(count) => write!(
+                f,
+                "Display device still has {count} detached outputs awaiting logical retirement"
+            ),
+            Self::FramebufferRetirementIncomplete(id) => write!(
+                f,
+                "Display output {} still has framebuffer guards to destroy",
+                id.raw()
+            ),
             Self::TransitionSlot(error) => write!(f, "Display transition slot error: {error}"),
-            Self::PreparedResources(error) => write!(f, "Display prepared resources error: {error}"),
+            Self::PreparedResources(error) => {
+                write!(f, "Display prepared resources error: {error}")
+            }
             Self::Topology(error) => write!(f, "Display topology registration error: {error:?}"),
         }
     }
@@ -111,14 +148,31 @@ pub struct DisplayDeviceRuntime<R = (), G = ()> {
 
 impl<R, G> DisplayDeviceRuntime<R, G> {
     pub fn new(identity: DrmDeviceIdentity) -> Self {
-        Self { identity, lifecycle: DrmDeviceLifecycle::new(), generations: KmsGenerationAuthority::new(), kms: KmsManager::new(), transition_slot: DisplayTransitionSlot::new(identity), framebuffers: DisplayFramebufferRegistry::new(), detached_outputs: HashMap::new(), state: DisplayDeviceState::Closed }
+        Self {
+            identity,
+            lifecycle: DrmDeviceLifecycle::new(),
+            generations: KmsGenerationAuthority::new(),
+            kms: KmsManager::new(),
+            transition_slot: DisplayTransitionSlot::new(identity),
+            framebuffers: DisplayFramebufferRegistry::new(),
+            detached_outputs: HashMap::new(),
+            state: DisplayDeviceState::Closed,
+        }
     }
-    pub const fn identity(&self) -> DrmDeviceIdentity { self.identity }
-    pub const fn state(&self) -> DisplayDeviceState { self.state }
-    pub fn generations(&self) -> &KmsGenerationAuthority { &self.generations }
+    pub const fn identity(&self) -> DrmDeviceIdentity {
+        self.identity
+    }
+    pub const fn state(&self) -> DisplayDeviceState {
+        self.state
+    }
+    pub fn generations(&self) -> &KmsGenerationAuthority {
+        &self.generations
+    }
     /// KMS presentation manager owned by this Display device runtime.
     /// Access is restricted to the serialized Display/compositor owner thread.
-    pub fn kms_manager_mut(&mut self) -> &mut KmsManager { &mut self.kms }
+    pub fn kms_manager_mut(&mut self) -> &mut KmsManager {
+        &mut self.kms
+    }
 
     /// Dispatches one already-decoded DRM event through this device's KMS
     /// coordinator and active generation authority. Call only on the serialized
@@ -132,46 +186,102 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
         if !matches!(self.state, DisplayDeviceState::Active { .. }) {
             return Err(DisplayDeviceError::NotActive);
         }
-        self.kms.page_flip_completed(event, &self.generations)
+        self.kms
+            .page_flip_completed(event, &self.generations)
             .map_err(DisplayDeviceError::Kms)
     }
     /// Per-device serialized route-transition slot. Access is confined to the Display owner thread.
-    pub fn transition_slot(&self) -> &DisplayTransitionSlot<R> { &self.transition_slot }
+    pub fn transition_slot(&self) -> &DisplayTransitionSlot<R> {
+        &self.transition_slot
+    }
     /// Admits a plan using this runtime's own active generation authority.
-    pub fn begin_transition(&mut self, plan: DisplayRouteTransitionPlan) -> Result<DisplayTransitionIdentity, DisplayDeviceError> {
+    pub fn begin_transition(
+        &mut self,
+        plan: DisplayRouteTransitionPlan,
+    ) -> Result<DisplayTransitionIdentity, DisplayDeviceError> {
         if !matches!(self.state, DisplayDeviceState::Active { .. }) {
             return Err(DisplayDeviceError::NotActive);
         }
-        self.transition_slot.begin(&self.generations, plan).map_err(DisplayDeviceError::TransitionSlot)
+        self.transition_slot
+            .begin(&self.generations, plan)
+            .map_err(DisplayDeviceError::TransitionSlot)
     }
-    pub fn mark_transition_prepared(&mut self, identity: DisplayTransitionIdentity, resources: DisplayPreparedResources<R>) -> Result<(), DisplayDeviceError> {
-        self.transition_slot.mark_prepared(identity, resources).map_err(DisplayDeviceError::TransitionSlot)
+    pub fn mark_transition_prepared(
+        &mut self,
+        identity: DisplayTransitionIdentity,
+        resources: DisplayPreparedResources<R>,
+    ) -> Result<(), DisplayDeviceError> {
+        self.transition_slot
+            .mark_prepared(identity, resources)
+            .map_err(DisplayDeviceError::TransitionSlot)
     }
-    pub fn abort_unsubmitted_transition(&mut self, identity: DisplayTransitionIdentity) -> Result<DisplayTransitionRecord<R>, DisplayDeviceError> {
-        self.transition_slot.abort_unsubmitted(identity).map_err(DisplayDeviceError::TransitionSlot)
+    pub fn abort_unsubmitted_transition(
+        &mut self,
+        identity: DisplayTransitionIdentity,
+    ) -> Result<DisplayTransitionRecord<R>, DisplayDeviceError> {
+        self.transition_slot
+            .abort_unsubmitted(identity)
+            .map_err(DisplayDeviceError::TransitionSlot)
     }
-    pub fn mark_transition_submitted(&mut self, identity: DisplayTransitionIdentity) -> Result<(), DisplayDeviceError> {
-        self.transition_slot.mark_submitted(identity).map_err(DisplayDeviceError::TransitionSlot)
+    pub fn mark_transition_submitted(
+        &mut self,
+        identity: DisplayTransitionIdentity,
+    ) -> Result<(), DisplayDeviceError> {
+        self.transition_slot
+            .mark_submitted(identity)
+            .map_err(DisplayDeviceError::TransitionSlot)
     }
-    pub fn mark_transition_confirmed(&mut self, identity: DisplayTransitionIdentity) -> Result<(), DisplayDeviceError> {
-        self.transition_slot.mark_confirmed(identity).map_err(DisplayDeviceError::TransitionSlot)
+    pub fn mark_transition_confirmed(
+        &mut self,
+        identity: DisplayTransitionIdentity,
+    ) -> Result<(), DisplayDeviceError> {
+        self.transition_slot
+            .mark_confirmed(identity)
+            .map_err(DisplayDeviceError::TransitionSlot)
     }
-    pub fn mark_transition_published(&mut self, identity: DisplayTransitionIdentity) -> Result<(), DisplayDeviceError> {
-        self.transition_slot.mark_published(identity).map_err(DisplayDeviceError::TransitionSlot)
+    pub fn mark_transition_published(
+        &mut self,
+        identity: DisplayTransitionIdentity,
+    ) -> Result<(), DisplayDeviceError> {
+        self.transition_slot
+            .mark_published(identity)
+            .map_err(DisplayDeviceError::TransitionSlot)
     }
-    pub fn begin_transition_retirement(&mut self, identity: DisplayTransitionIdentity) -> Result<(), DisplayDeviceError> {
-        self.transition_slot.begin_retiring(identity).map_err(DisplayDeviceError::TransitionSlot)
+    pub fn begin_transition_retirement(
+        &mut self,
+        identity: DisplayTransitionIdentity,
+    ) -> Result<(), DisplayDeviceError> {
+        self.transition_slot
+            .begin_retiring(identity)
+            .map_err(DisplayDeviceError::TransitionSlot)
     }
-    pub fn mark_transition_completed(&mut self, identity: DisplayTransitionIdentity) -> Result<(), DisplayDeviceError> {
-        self.transition_slot.mark_completed(identity).map_err(DisplayDeviceError::TransitionSlot)
+    pub fn mark_transition_completed(
+        &mut self,
+        identity: DisplayTransitionIdentity,
+    ) -> Result<(), DisplayDeviceError> {
+        self.transition_slot
+            .mark_completed(identity)
+            .map_err(DisplayDeviceError::TransitionSlot)
     }
-    pub fn mark_transition_unresolved(&mut self, identity: DisplayTransitionIdentity) -> Result<(), DisplayDeviceError> {
-        self.transition_slot.mark_unresolved(identity).map_err(DisplayDeviceError::TransitionSlot)
+    pub fn mark_transition_unresolved(
+        &mut self,
+        identity: DisplayTransitionIdentity,
+    ) -> Result<(), DisplayDeviceError> {
+        self.transition_slot
+            .mark_unresolved(identity)
+            .map_err(DisplayDeviceError::TransitionSlot)
     }
-    pub fn release_completed_transition(&mut self, identity: DisplayTransitionIdentity) -> Result<DisplayTransitionRecord<R>, DisplayDeviceError> {
-        self.transition_slot.release_completed(identity).map_err(DisplayDeviceError::TransitionSlot)
+    pub fn release_completed_transition(
+        &mut self,
+        identity: DisplayTransitionIdentity,
+    ) -> Result<DisplayTransitionRecord<R>, DisplayDeviceError> {
+        self.transition_slot
+            .release_completed(identity)
+            .map_err(DisplayDeviceError::TransitionSlot)
     }
-    pub fn active_generation(&self) -> Option<u64> { self.generations.active_device_generation() }
+    pub fn active_generation(&self) -> Option<u64> {
+        self.generations.active_device_generation()
+    }
 
     /// Registers a concrete framebuffer guard against this device's active
     /// output generation. On rejection, ownership is returned to the caller.
@@ -186,7 +296,14 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
         if !matches!(self.state, DisplayDeviceState::Active { .. }) {
             return Err((DisplayFramebufferRegistryError::DeviceNotActive, guard));
         }
-        self.framebuffers.insert(self.identity, outputs, output, generation, framebuffer, guard)
+        self.framebuffers.insert(
+            self.identity,
+            outputs,
+            output,
+            generation,
+            framebuffer,
+            guard,
+        )
     }
 
     /// Atomically registers a prepared batch after its output identities and
@@ -203,7 +320,8 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
                 entries.into_iter().map(|(_, _, _, guard)| guard).collect(),
             ));
         }
-        self.framebuffers.insert_batch(self.identity, outputs, entries)
+        self.framebuffers
+            .insert_batch(self.identity, outputs, entries)
     }
 
     /// Retires concrete guards only after the caller has received the exact
@@ -225,13 +343,25 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
             ));
         }
         self.framebuffers.retire_after_scanout_detached(
-            self.identity, output, generation, framebuffers, destroy,
+            self.identity,
+            output,
+            generation,
+            framebuffers,
+            destroy,
         )
     }
 
-    pub fn framebuffer_guard_count(&self) -> usize { self.framebuffers.len() }
+    pub fn framebuffer_guard_count(&self) -> usize {
+        self.framebuffers.len()
+    }
 
-    pub fn register_output(&mut self, registry: &mut DisplayOutputRegistry, connector: DrmConnectorId, crtc: DrmCrtcId, identity: DisplayIdentityEvidence) -> Result<DisplayOutput, DisplayDeviceError> {
+    pub fn register_output(
+        &mut self,
+        registry: &mut DisplayOutputRegistry,
+        connector: DrmConnectorId,
+        crtc: DrmCrtcId,
+        identity: DisplayIdentityEvidence,
+    ) -> Result<DisplayOutput, DisplayDeviceError> {
         self.register_output_with_route(registry, connector, crtc, identity, None)
     }
 
@@ -246,9 +376,16 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
         if !matches!(self.state, DisplayDeviceState::Active { .. }) {
             return Err(DisplayDeviceError::NotActive);
         }
-        let output = registry.register_with_route(
-            self.identity, connector, crtc, identity, route, &mut self.generations,
-        ).map_err(DisplayDeviceError::Output)?;
+        let output = registry
+            .register_with_route(
+                self.identity,
+                connector,
+                crtc,
+                identity,
+                route,
+                &mut self.generations,
+            )
+            .map_err(DisplayDeviceError::Output)?;
         if let Err(error) = self.kms.register_output(
             output.id().raw(),
             output.generation(),
@@ -278,24 +415,37 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
             return Err(DisplayDeviceError::NotActive);
         }
 
-        let prepared = registry.prepare_batch(self.identity, registrations)
+        let prepared = registry
+            .prepare_batch(self.identity, registrations)
             .map_err(DisplayDeviceError::Output)?;
         if !prepared.is_current(registry) {
-            return Err(DisplayDeviceError::Output(DisplayOutputError::PreparedBatchStale));
+            return Err(DisplayDeviceError::Output(
+                DisplayOutputError::PreparedBatchStale,
+            ));
         }
         let generation_inputs = prepared.generation_inputs();
-        self.kms.validate_output_slots_batch(&generation_inputs, &self.generations)
+        self.kms
+            .validate_output_slots_batch(&generation_inputs, &self.generations)
             .map_err(DisplayDeviceError::Kms)?;
 
-        let active = self.generations.register_outputs_batch(&generation_inputs)
+        let active = self
+            .generations
+            .register_outputs_batch(&generation_inputs)
             .map_err(DisplayDeviceError::Generation)?;
-        let kms_inputs = active.iter()
+        let kms_inputs = active
+            .iter()
             .map(|entry| (entry.output_id, entry.generation, entry.crtc_id))
             .collect::<Vec<_>>();
 
-        if let Err(error) = self.kms.register_outputs_batch(&kms_inputs, &self.generations) {
+        if let Err(error) = self
+            .kms
+            .register_outputs_batch(&kms_inputs, &self.generations)
+        {
             for entry in &active {
-                if let Err(rollback) = self.generations.retire_output(entry.output_id, entry.generation) {
+                if let Err(rollback) = self
+                    .generations
+                    .retire_output(entry.output_id, entry.generation)
+                {
                     return Err(DisplayDeviceError::GenerationBatchRollbackFailed(rollback));
                 }
             }
@@ -305,20 +455,22 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
         match registry.publish_prepared_batch(prepared, active.clone()) {
             Ok(outputs) => Ok(outputs),
             Err(error) => {
-                let rollback_inputs = active.iter()
+                let rollback_inputs = active
+                    .iter()
                     .map(|entry| (entry.output_id, entry.generation))
                     .collect::<Vec<_>>();
-                self.kms.rollback_unpresented_outputs_batch(&rollback_inputs)
+                self.kms
+                    .rollback_unpresented_outputs_batch(&rollback_inputs)
                     .map_err(DisplayDeviceError::KmsBatchRollbackFailed)?;
                 for entry in &active {
-                    self.generations.retire_output(entry.output_id, entry.generation)
+                    self.generations
+                        .retire_output(entry.output_id, entry.generation)
                         .map_err(DisplayDeviceError::GenerationBatchRollbackFailed)?;
                 }
                 Err(DisplayDeviceError::Output(error))
             }
         }
     }
-
 
     /// Applies only the new-output portion of a validated topology plan to
     /// this device. Discovery and KMS allocation remain read-only inputs;
@@ -353,9 +505,9 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
         if self.detached_outputs.contains_key(&id) {
             return Err(DisplayDeviceError::OutputAlreadyDetached(id));
         }
-        let output = registry.get(id).cloned().ok_or(
-            DisplayDeviceError::Output(DisplayOutputError::UnknownOutput(id))
-        )?;
+        let output = registry.get(id).cloned().ok_or(DisplayDeviceError::Output(
+            DisplayOutputError::UnknownOutput(id),
+        ))?;
         if output.device() != self.identity {
             return Err(DisplayDeviceError::WrongDevice {
                 expected: self.identity,
@@ -363,20 +515,29 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
             });
         }
         if output.generation() != generation {
-            return Err(DisplayDeviceError::Output(DisplayOutputError::GenerationMismatch {
-                expected: output.generation(),
-                actual: generation,
-            }));
+            return Err(DisplayDeviceError::Output(
+                DisplayOutputError::GenerationMismatch {
+                    expected: output.generation(),
+                    actual: generation,
+                },
+            ));
         }
-        let framebuffers = self.kms.disconnect_after_scanout_disabled(
-            id.raw(), generation, &self.generations,
-        ).map_err(DisplayDeviceError::Kms)?;
-        self.detached_outputs.insert(id, DisplayDetachedOutputState {
-            generation,
-            framebuffers: framebuffers.clone(),
-            framebuffers_destroyed: false,
-        });
-        Ok(DisplayScanoutDetachedOutput { output, framebuffers })
+        let framebuffers = self
+            .kms
+            .disconnect_after_scanout_disabled(id.raw(), generation, &self.generations)
+            .map_err(DisplayDeviceError::Kms)?;
+        self.detached_outputs.insert(
+            id,
+            DisplayDetachedOutputState {
+                generation,
+                framebuffers: framebuffers.clone(),
+                framebuffers_destroyed: false,
+            },
+        );
+        Ok(DisplayScanoutDetachedOutput {
+            output,
+            framebuffers,
+        })
     }
 
     /// Destroys the guards returned by the exact prior scanout-detach result.
@@ -415,7 +576,8 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
             &detached.framebuffers,
             destroy,
         )?;
-        self.detached_outputs.get_mut(&output)
+        self.detached_outputs
+            .get_mut(&output)
             .expect("detached output state must remain present")
             .framebuffers_destroyed = true;
         Ok(())
@@ -436,26 +598,37 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
             return Err(DisplayDeviceError::OutputNotDetached(id));
         };
         if detached.generation != generation {
-            return Err(DisplayDeviceError::Output(DisplayOutputError::GenerationMismatch {
-                expected: detached.generation,
-                actual: generation,
-            }));
+            return Err(DisplayDeviceError::Output(
+                DisplayOutputError::GenerationMismatch {
+                    expected: detached.generation,
+                    actual: generation,
+                },
+            ));
         }
         if !detached.framebuffers_destroyed {
             return Err(DisplayDeviceError::FramebufferRetirementIncomplete(id));
         }
         let framebuffers = detached.framebuffers.clone();
-        let output = registry.retire(id, generation, &mut self.generations)
+        let output = registry
+            .retire(id, generation, &mut self.generations)
             .map_err(DisplayDeviceError::Output)?;
         self.detached_outputs.remove(&id);
-        Ok(DisplayRetiredOutput { output, framebuffers })
+        Ok(DisplayRetiredOutput {
+            output,
+            framebuffers,
+        })
     }
 
     /// Call only after Aurea Session supplied the descriptor and Display
     /// established its session-backed device wrapper.
     pub fn activate_after_session_open(&mut self) -> Result<u64, DisplayDeviceError> {
-        if self.state != DisplayDeviceState::Closed { return Err(DisplayDeviceError::AlreadyActive); }
-        let generation = self.lifecycle.open().map_err(DisplayDeviceError::Lifecycle)?;
+        if self.state != DisplayDeviceState::Closed {
+            return Err(DisplayDeviceError::AlreadyActive);
+        }
+        let generation = self
+            .lifecycle
+            .open()
+            .map_err(DisplayDeviceError::Lifecycle)?;
         if let Err(error) = self.generations.activate_device(generation) {
             let _ = self.lifecycle.begin_close();
             let _ = self.lifecycle.closed();
@@ -473,29 +646,40 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
             _ => return Err(DisplayDeviceError::NotActive),
         };
         if !self.detached_outputs.is_empty() {
-            return Err(DisplayDeviceError::OutputRetirementPending(self.detached_outputs.len()));
+            return Err(DisplayDeviceError::OutputRetirementPending(
+                self.detached_outputs.len(),
+            ));
         }
         if !self.framebuffers.is_empty() {
-            return Err(DisplayDeviceError::FramebuffersStillOwned(self.framebuffers.len()));
+            return Err(DisplayDeviceError::FramebuffersStillOwned(
+                self.framebuffers.len(),
+            ));
         }
         if !self.transition_slot.is_idle() {
             return Err(DisplayDeviceError::TransitionSlot(
-                self.transition_slot.active().map(|record| {
-                    DisplayTransitionSlotError::Busy(record.identity())
-                }).unwrap_or(DisplayTransitionSlotError::NoActiveTransition)
+                self.transition_slot
+                    .active()
+                    .map(|record| DisplayTransitionSlotError::Busy(record.identity()))
+                    .unwrap_or(DisplayTransitionSlotError::NoActiveTransition),
             ));
         }
         if self.generations.active_output_count() != 0 {
-            return Err(DisplayDeviceError::Generation(KmsGenerationError::OutputsStillActive));
+            return Err(DisplayDeviceError::Generation(
+                KmsGenerationError::OutputsStillActive,
+            ));
         }
         let kms_outputs = self.kms.registered_output_count();
         if kms_outputs != 0 {
             return Err(DisplayDeviceError::KmsOutputsStillActive(kms_outputs));
         }
         if self.kms.pending_count() != 0 {
-            return Err(DisplayDeviceError::KmsOutputsStillActive(self.kms.pending_count()));
+            return Err(DisplayDeviceError::KmsOutputsStillActive(
+                self.kms.pending_count(),
+            ));
         }
-        self.lifecycle.begin_close().map_err(DisplayDeviceError::Lifecycle)?;
+        self.lifecycle
+            .begin_close()
+            .map_err(DisplayDeviceError::Lifecycle)?;
         self.state = DisplayDeviceState::Closing { generation };
         Ok(generation)
     }
@@ -507,15 +691,22 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
             DisplayDeviceState::Closing { generation } => generation,
             _ => return Err(DisplayDeviceError::NotActive),
         };
-        self.generations.deactivate_device(generation).map_err(DisplayDeviceError::Generation)?;
-        self.lifecycle.closed().map_err(DisplayDeviceError::Lifecycle)?;
+        self.generations
+            .deactivate_device(generation)
+            .map_err(DisplayDeviceError::Generation)?;
+        self.lifecycle
+            .closed()
+            .map_err(DisplayDeviceError::Lifecycle)?;
         self.state = DisplayDeviceState::Closed;
         Ok(())
     }
 
     pub fn verify_identity(&self, actual: DrmDeviceIdentity) -> Result<(), DisplayDeviceError> {
         if actual != self.identity {
-            return Err(DisplayDeviceError::WrongDevice { expected: self.identity, actual });
+            return Err(DisplayDeviceError::WrongDevice {
+                expected: self.identity,
+                actual,
+            });
         }
         Ok(())
     }

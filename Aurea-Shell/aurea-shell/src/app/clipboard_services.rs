@@ -23,11 +23,8 @@ pub(super) fn attach(
     match crate::clipboard_history::ClipboardHistoryPreferencesStore::for_current_user()
         .map_err(|error| error.to_string())
         .and_then(|store| {
-            crate::clipboard_history::ClipboardHistorySession::start(
-                Arc::clone(&clipboard),
-                store,
-            )
-            .map_err(|error| format!("{error:?}"))
+            crate::clipboard_history::ClipboardHistorySession::start(Arc::clone(&clipboard), store)
+                .map_err(|error| format!("{error:?}"))
         }) {
         Ok(history) => runtime.attach_clipboard_history(Arc::new(history)),
         Err(error) => eprintln!("AureaOS: Clipboard History unavailable: {error}"),

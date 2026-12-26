@@ -22,15 +22,37 @@ pub enum KmsGenerationError {
     DeviceNotActive,
     DeviceGenerationNotMonotonic,
     OutputsStillActive,
-    OutputAlreadyActive { output_id: u128 },
-    DuplicateOutputInBatch { output_id: u128 },
-    OutputNotActive { output_id: u128 },
-    OutputGenerationNotMonotonic { output_id: u128 },
-    OutputGenerationExhausted { output_id: u128 },
-    DeviceGenerationMismatch { expected: u64, actual: u64 },
-    OutputGenerationMismatch { output_id: u128, expected: u64, actual: u64 },
-    CrtcMismatch { expected: u32, actual: u32 },
-    UnknownOutput { output_id: u128 },
+    OutputAlreadyActive {
+        output_id: u128,
+    },
+    DuplicateOutputInBatch {
+        output_id: u128,
+    },
+    OutputNotActive {
+        output_id: u128,
+    },
+    OutputGenerationNotMonotonic {
+        output_id: u128,
+    },
+    OutputGenerationExhausted {
+        output_id: u128,
+    },
+    DeviceGenerationMismatch {
+        expected: u64,
+        actual: u64,
+    },
+    OutputGenerationMismatch {
+        output_id: u128,
+        expected: u64,
+        actual: u64,
+    },
+    CrtcMismatch {
+        expected: u32,
+        actual: u32,
+    },
+    UnknownOutput {
+        output_id: u128,
+    },
 }
 
 /// Authoritative active-generation registry for one KMS device lifecycle.
@@ -48,7 +70,9 @@ pub struct KmsGenerationAuthority {
 }
 
 impl KmsGenerationAuthority {
-    pub fn new() -> Self { Self::default() }
+    pub fn new() -> Self {
+        Self::default()
+    }
 
     pub fn active_device_generation(&self) -> Option<u64> {
         self.active_device_generation
@@ -78,7 +102,9 @@ impl KmsGenerationAuthority {
     }
 
     pub fn deactivate_device(&mut self, generation: u64) -> Result<(), KmsGenerationError> {
-        let active = self.active_device_generation.ok_or(KmsGenerationError::DeviceNotActive)?;
+        let active = self
+            .active_device_generation
+            .ok_or(KmsGenerationError::DeviceNotActive)?;
         if active != generation {
             return Err(KmsGenerationError::DeviceGenerationMismatch {
                 expected: active,
@@ -103,10 +129,19 @@ impl KmsGenerationAuthority {
         if self.active_outputs.contains_key(&output_id) {
             return Err(KmsGenerationError::OutputAlreadyActive { output_id });
         }
-        let previous = self.last_output_generations.get(&output_id).copied().unwrap_or(0);
-        let generation = previous.checked_add(1)
+        let previous = self
+            .last_output_generations
+            .get(&output_id)
+            .copied()
+            .unwrap_or(0);
+        let generation = previous
+            .checked_add(1)
             .ok_or(KmsGenerationError::OutputGenerationExhausted { output_id })?;
-        let active = KmsActiveOutputGeneration { output_id, generation, crtc_id };
+        let active = KmsActiveOutputGeneration {
+            output_id,
+            generation,
+            crtc_id,
+        };
         self.last_output_generations.insert(output_id, generation);
         self.active_outputs.insert(output_id, active);
         Ok(active)
@@ -135,16 +170,26 @@ impl KmsGenerationAuthority {
             if self.active_outputs.contains_key(&output_id) {
                 return Err(KmsGenerationError::OutputAlreadyActive { output_id });
             }
-            let previous = self.last_output_generations.get(&output_id).copied().unwrap_or(0);
-            let generation = previous.checked_add(1)
+            let previous = self
+                .last_output_generations
+                .get(&output_id)
+                .copied()
+                .unwrap_or(0);
+            let generation = previous
+                .checked_add(1)
                 .ok_or(KmsGenerationError::OutputGenerationExhausted { output_id })?;
-            prepared.push(KmsActiveOutputGeneration { output_id, generation, crtc_id });
+            prepared.push(KmsActiveOutputGeneration {
+                output_id,
+                generation,
+                crtc_id,
+            });
         }
 
         // No fallible operation remains after this point: commit the validated
         // generations as one owner-thread mutation.
         for active in &prepared {
-            self.last_output_generations.insert(active.output_id, active.generation);
+            self.last_output_generations
+                .insert(active.output_id, active.generation);
             self.active_outputs.insert(active.output_id, *active);
         }
         Ok(prepared)
@@ -155,7 +200,10 @@ impl KmsGenerationAuthority {
         output_id: u128,
         generation: u64,
     ) -> Result<KmsActiveOutputGeneration, KmsGenerationError> {
-        let active = self.active_outputs.get(&output_id).copied()
+        let active = self
+            .active_outputs
+            .get(&output_id)
+            .copied()
             .ok_or(KmsGenerationError::OutputNotActive { output_id })?;
         if active.generation != generation {
             return Err(KmsGenerationError::OutputGenerationMismatch {
@@ -174,7 +222,8 @@ impl KmsGenerationAuthority {
         &self,
         submission: &KmsPendingSubmission,
     ) -> Result<(), KmsGenerationError> {
-        let active_device = self.active_device_generation
+        let active_device = self
+            .active_device_generation
             .ok_or(KmsGenerationError::DeviceNotActive)?;
         if submission.device_generation != active_device {
             return Err(KmsGenerationError::DeviceGenerationMismatch {
@@ -182,8 +231,11 @@ impl KmsGenerationAuthority {
                 actual: submission.device_generation,
             });
         }
-        let active_output = self.active_outputs.get(&submission.output_id)
-            .ok_or(KmsGenerationError::UnknownOutput { output_id: submission.output_id })?;
+        let active_output = self.active_outputs.get(&submission.output_id).ok_or(
+            KmsGenerationError::UnknownOutput {
+                output_id: submission.output_id,
+            },
+        )?;
         if submission.output_generation != active_output.generation {
             return Err(KmsGenerationError::OutputGenerationMismatch {
                 output_id: submission.output_id,
@@ -209,9 +261,15 @@ mod tests {
     fn device_generation_must_advance_after_deactivation() {
         let mut authority = KmsGenerationAuthority::new();
         authority.activate_device(1).unwrap();
-        assert_eq!(authority.activate_device(2), Err(KmsGenerationError::DeviceAlreadyActive));
+        assert_eq!(
+            authority.activate_device(2),
+            Err(KmsGenerationError::DeviceAlreadyActive)
+        );
         authority.deactivate_device(1).unwrap();
-        assert_eq!(authority.activate_device(1), Err(KmsGenerationError::DeviceGenerationNotMonotonic));
+        assert_eq!(
+            authority.activate_device(1),
+            Err(KmsGenerationError::DeviceGenerationNotMonotonic)
+        );
         authority.activate_device(2).unwrap();
     }
 
@@ -220,7 +278,10 @@ mod tests {
         let mut authority = KmsGenerationAuthority::new();
         authority.activate_device(1).unwrap();
         authority.register_output(10, 20).unwrap();
-        assert_eq!(authority.deactivate_device(1), Err(KmsGenerationError::OutputsStillActive));
+        assert_eq!(
+            authority.deactivate_device(1),
+            Err(KmsGenerationError::OutputsStillActive)
+        );
     }
 
     #[test]
@@ -269,7 +330,10 @@ mod tests {
         stale.device_generation = 3;
         assert_eq!(
             authority.validate_submission(&stale),
-            Err(KmsGenerationError::DeviceGenerationMismatch { expected: 4, actual: 3 })
+            Err(KmsGenerationError::DeviceGenerationMismatch {
+                expected: 4,
+                actual: 3
+            })
         );
         stale = valid;
         stale.output_generation += 1;
@@ -281,7 +345,10 @@ mod tests {
         stale.crtc_id = 13;
         assert_eq!(
             authority.validate_submission(&stale),
-            Err(KmsGenerationError::CrtcMismatch { expected: 12, actual: 13 })
+            Err(KmsGenerationError::CrtcMismatch {
+                expected: 12,
+                actual: 13
+            })
         );
     }
 }

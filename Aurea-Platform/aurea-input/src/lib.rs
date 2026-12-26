@@ -10,8 +10,8 @@
 //! compositor adapters are responsible for protocol delivery.
 
 mod absolute_device_outputs;
-mod event_sequence;
 mod event_clock;
+mod event_sequence;
 mod identity;
 mod keyboard_identification;
 mod keyboard_layout;
@@ -30,8 +30,11 @@ mod touchscreen_calibration;
 mod touchscreen_contacts;
 
 pub use absolute_device_outputs::AbsoluteDeviceOutputMap;
-pub use event_sequence::InputEventSequencer;
+pub use aurea_desktop_api::input::touchscreen::{
+    TouchContactEnd, TouchContactId, TouchContactService, TouchContactUpdate,
+};
 pub use event_clock::InputEventClock;
+pub use event_sequence::InputEventSequencer;
 pub use identity::{BackendInstanceId, DeviceInstanceId, DeviceRuntimeKey};
 pub use keyboard_identification::KeyboardIdentificationAssistant;
 pub use keyboard_layout::KeyboardLayoutService;
@@ -49,17 +52,13 @@ pub use mouse_scroll::{
 pub use mouse_shake::{MouseMotionDelta, MouseShakeDetector, MouseShakeManager};
 pub use registry::PointingDeviceService;
 pub use tablet::{
-    TabletAxisSample, TabletAxisUpdate, TabletInputManager, TabletPadManager, TabletPadReleaseState,
-    TabletPadTransition,
-    TabletPositionUpdate, TabletToolId, TabletToolMetadata, TabletToolSample, TabletToolTransition,
-    TabletToolUpdate,
+    TabletAxisSample, TabletAxisUpdate, TabletInputManager, TabletPadManager,
+    TabletPadReleaseState, TabletPadTransition, TabletPositionUpdate, TabletToolId,
+    TabletToolMetadata, TabletToolSample, TabletToolTransition, TabletToolUpdate,
 };
 pub use touchpad::TouchpadManager;
 pub use touchpad_gestures::{TouchpadGestureManager, TouchpadGestureManagerError};
-pub use aurea_desktop_api::input::touchscreen::{
-    TouchContactEnd, TouchContactId, TouchContactService, TouchContactUpdate,
-};
-pub use touchscreen_contacts::TouchContactManager;
 pub use touchscreen_calibration::{
     TouchscreenCalibration, TouchscreenCalibrationError, TouchscreenCalibrationManager,
 };
+pub use touchscreen_contacts::TouchContactManager;

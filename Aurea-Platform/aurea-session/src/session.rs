@@ -1,3 +1,5 @@
+use crate::{SessionDevice, SessionError, SessionEvent, SessionResult};
+use libseat::{Device, Seat, SeatEvent};
 use std::{
     collections::{HashMap, VecDeque},
     os::fd::{AsFd, AsRawFd, BorrowedFd},
@@ -5,8 +7,6 @@ use std::{
     rc::Rc,
     sync::mpsc::{self, Receiver, TryRecvError},
 };
-use libseat::{Device, Seat, SeatEvent};
-use crate::{SessionDevice, SessionError, SessionEvent, SessionResult};
 
 /// Owns one system seat and the devices opened through it.
 pub struct AureaSession {
@@ -37,17 +37,35 @@ impl AureaSession {
                 SeatEvent::Disable => SessionEvent::Pause,
             };
             let _ = sender.send(translated);
-        }).map_err(|e| SessionError::new("Unable to acquire system seat", e))?;
+        })
+        .map_err(|e| SessionError::new("Unable to acquire system seat", e))?;
         let seat_name = seat.name().to_owned();
-        seat.dispatch(0).map_err(|e| SessionError::new("Unable to dispatch initial seat state", e))?;
-        let mut this = Self { seat, seat_name, events, pending: VecDeque::new(), devices: HashMap::new(), next_device_id: 1, device_identity: Rc::new(()), active: false, disable_pending: false };
+        seat.dispatch(0)
+            .map_err(|e| SessionError::new("Unable to dispatch initial seat state", e))?;
+        let mut this = Self {
+            seat,
+            seat_name,
+            events,
+            pending: VecDeque::new(),
+            devices: HashMap::new(),
+            next_device_id: 1,
+            device_identity: Rc::new(()),
+            active: false,
+            disable_pending: false,
+        };
         this.collect_events();
         Ok(this)
     }
-    pub fn seat_name(&self) -> &str { &self.seat_name }
-    pub fn is_active(&self) -> bool { self.active }
+    pub fn seat_name(&self) -> &str {
+        &self.seat_name
+    }
+    pub fn is_active(&self) -> bool {
+        self.active
+    }
     pub fn event_fd(&mut self) -> SessionResult<BorrowedFd<'_>> {
-        self.seat.get_fd().map_err(|e| SessionError::new("Unable to obtain seat event descriptor", e))
+        self.seat
+            .get_fd()
+            .map_err(|e| SessionError::new("Unable to obtain seat event descriptor", e))
     }
 
     /// Creates an owned Calloop readiness source for the libseat event FD.
@@ -55,15 +73,17 @@ impl AureaSession {
     pub fn create_event_source(
         &mut self,
     ) -> SessionResult<calloop::generic::Generic<std::os::fd::OwnedFd>> {
-        use calloop::{generic::Generic, Interest, Mode};
-        let descriptor = self.event_fd()?
-            .try_clone_to_owned()
-            .map_err(|error| SessionError::new("Unable to duplicate seat event descriptor", error))?;
+        use calloop::{Interest, Mode, generic::Generic};
+        let descriptor = self.event_fd()?.try_clone_to_owned().map_err(|error| {
+            SessionError::new("Unable to duplicate seat event descriptor", error)
+        })?;
         Ok(Generic::new(descriptor, Interest::READ, Mode::Level))
     }
     /// Dispatches pending libseat events and returns the resulting transitions.
     pub fn dispatch(&mut self) -> SessionResult<Vec<SessionEvent>> {
-        self.seat.dispatch(0).map_err(|e| SessionError::new("Unable to dispatch seat events", e))?;
+        self.seat
+            .dispatch(0)
+            .map_err(|e| SessionError::new("Unable to dispatch seat events", e))?;
         self.collect_events();
         Ok(self.pending.drain(..).collect())
     }
@@ -94,11 +114,13 @@ impl AureaSession {
     /// inactive and the transition pending.
     pub fn acknowledge_disable(&mut self) -> SessionResult<()> {
         if !self.disable_pending {
-            return Err(SessionError::policy("There is no pending session disable to acknowledge"));
+            return Err(SessionError::policy(
+                "There is no pending session disable to acknowledge",
+            ));
         }
-        self.seat.disable().map_err(|error| {
-            SessionError::new("Unable to acknowledge session disable", error)
-        })?;
+        self.seat
+            .disable()
+            .map_err(|error| SessionError::new("Unable to acknowledge session disable", error))?;
         self.disable_pending = false;
         self.active = false;
         Ok(())
@@ -107,12 +129,19 @@ impl AureaSession {
     /// Opens a device through libseat and returns an owned descriptor duplicate.
     /// The original libseat device remains registered until close_device is called.
     pub fn open_device(&mut self, path: impl AsRef<Path>) -> SessionResult<SessionDevice> {
-        if !self.active || self.disable_pending { return Err(SessionError::policy("Cannot open a device while the session is inactive or disabling")); }
-        let next_id = self.next_device_id.checked_add(1)
+        if !self.active || self.disable_pending {
+            return Err(SessionError::policy(
+                "Cannot open a device while the session is inactive or disabling",
+            ));
+        }
+        let next_id = self
+            .next_device_id
+            .checked_add(1)
             .ok_or_else(|| SessionError::policy("Session device identity space exhausted"))?;
-        let device = self.seat.open_device(&path).map_err(|error| {
-            SessionError::new("Unable to open session device", error)
-        })?;
+        let device = self
+            .seat
+            .open_device(&path)
+            .map_err(|error| SessionError::new("Unable to open session device", error))?;
         let descriptor = match device.as_fd().try_clone_to_owned() {
             Ok(descriptor) => descriptor,
             Err(error) => {
@@ -127,10 +156,9 @@ impl AureaSession {
                             format!("{error}; {close_error}"),
                         )
                     }
-                    None => SessionError::new(
-                        "Unable to duplicate session device descriptor",
-                        error,
-                    ),
+                    None => {
+                        SessionError::new("Unable to duplicate session device descriptor", error)
+                    }
                 });
             }
         };
@@ -138,7 +166,11 @@ impl AureaSession {
         let id = self.next_device_id;
         self.next_device_id = next_id;
         self.devices.insert(id, DeviceRegistration::Open(device));
-        Ok(SessionDevice::new(crate::SessionDeviceId::new(id), Rc::clone(&self.device_identity), descriptor))
+        Ok(SessionDevice::new(
+            crate::SessionDeviceId::new(id),
+            Rc::clone(&self.device_identity),
+            descriptor,
+        ))
     }
     /// Closes the libseat registration associated with an opened device.
     pub fn close_device(&mut self, device: SessionDevice) -> SessionResult<()> {
@@ -150,7 +182,9 @@ impl AureaSession {
         let id = device.id().get();
         drop(device);
         let Some(registration) = self.devices.remove(&id) else {
-            return Err(SessionError::policy("Device is not registered with this session"));
+            return Err(SessionError::policy(
+                "Device is not registered with this session",
+            ));
         };
         let DeviceRegistration::Open(registered) = registration else {
             self.devices.insert(id, DeviceRegistration::CloseFailed);
@@ -196,11 +230,16 @@ impl AureaSession {
                 }
             }
         }
-        match first_error { Some(error) => Err(error), None => Ok(()) }
+        match first_error {
+            Some(error) => Err(error),
+            None => Ok(()),
+        }
     }
 
     pub fn switch_session(&mut self, vt: i32) -> SessionResult<()> {
-        self.seat.switch_session(vt).map_err(|e| SessionError::new("Unable to switch session", e))
+        self.seat
+            .switch_session(vt)
+            .map_err(|e| SessionError::new("Unable to switch session", e))
     }
 }
 

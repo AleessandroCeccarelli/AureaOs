@@ -10,7 +10,19 @@ mod plane;
 mod properties;
 mod routing;
 
-pub use discovery::{DrmResourceScan, DrmResourceScanError, scan_resources, scan_resources_with_connector_handles};
-pub use plane::{DrmPlaneCapabilityScanError, DrmPlaneFormatModifier, DrmPlaneFormatScanError, DrmPlaneFormatSupport, DrmPlaneModifierScanError, DrmPlaneModifierSupport, parse_in_formats_blob, scan_plane_capabilities, scan_plane_formats, scan_plane_modifiers};
-pub use properties::{DrmConnectorEdidError, DrmObjectKind, DrmPropertyDescriptor, DrmPropertyScanError, scan_connector_edid_identity, scan_object_properties};
-pub use routing::{DrmConnectorRoutingObservation, DrmConnectorRoutingScanError, DrmEncoderRoutingObservation, scan_connector_routing, scan_connector_routing_with_crtcs};
+pub use discovery::{
+    DrmResourceScan, DrmResourceScanError, scan_resources, scan_resources_with_connector_handles,
+};
+pub use plane::{
+    DrmPlaneCapabilityScanError, DrmPlaneFormatModifier, DrmPlaneFormatScanError,
+    DrmPlaneFormatSupport, DrmPlaneModifierScanError, DrmPlaneModifierSupport,
+    parse_in_formats_blob, scan_plane_capabilities, scan_plane_formats, scan_plane_modifiers,
+};
+pub use properties::{
+    DrmConnectorEdidError, DrmObjectKind, DrmPropertyDescriptor, DrmPropertyScanError,
+    scan_connector_edid_identity, scan_object_properties,
+};
+pub use routing::{
+    DrmConnectorRoutingObservation, DrmConnectorRoutingScanError, DrmEncoderRoutingObservation,
+    scan_connector_routing, scan_connector_routing_with_crtcs,
+};

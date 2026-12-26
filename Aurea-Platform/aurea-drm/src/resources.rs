@@ -31,7 +31,10 @@ macro_rules! resource_id {
 resource_id!(DrmConnectorId, "A kernel DRM connector object identifier.");
 resource_id!(DrmCrtcId, "A kernel DRM CRTC object identifier.");
 resource_id!(DrmPlaneId, "A kernel DRM plane object identifier.");
-resource_id!(DrmFramebufferId, "A kernel DRM framebuffer object identifier.");
+resource_id!(
+    DrmFramebufferId,
+    "A kernel DRM framebuffer object identifier."
+);
 
 /// A display timing expressed in the units reported by DRM.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -70,13 +73,27 @@ impl DrmDisplayMode {
         })
     }
 
-    pub const fn width(self) -> u32 { self.width }
-    pub const fn height(self) -> u32 { self.height }
-    pub const fn refresh_millihz(self) -> u32 { self.refresh_millihz }
-    pub const fn clock_khz(self) -> u32 { self.clock_khz }
-    pub const fn horizontal_total(self) -> u32 { self.horizontal_total }
-    pub const fn vertical_total(self) -> u32 { self.vertical_total }
-    pub const fn flags(self) -> u32 { self.flags }
+    pub const fn width(self) -> u32 {
+        self.width
+    }
+    pub const fn height(self) -> u32 {
+        self.height
+    }
+    pub const fn refresh_millihz(self) -> u32 {
+        self.refresh_millihz
+    }
+    pub const fn clock_khz(self) -> u32 {
+        self.clock_khz
+    }
+    pub const fn horizontal_total(self) -> u32 {
+        self.horizontal_total
+    }
+    pub const fn vertical_total(self) -> u32 {
+        self.vertical_total
+    }
+    pub const fn flags(self) -> u32 {
+        self.flags
+    }
 }
 
 /// Connection state reported for a physical connector.
@@ -105,14 +122,30 @@ impl DrmConnectorResources {
         modes: Vec<DrmDisplayMode>,
         current_mode: Option<DrmDisplayMode>,
     ) -> Self {
-        Self { connector, status, encoders, modes, current_mode }
+        Self {
+            connector,
+            status,
+            encoders,
+            modes,
+            current_mode,
+        }
     }
 
-    pub const fn connector(&self) -> DrmConnectorId { self.connector }
-    pub const fn status(&self) -> DrmConnectorStatus { self.status }
-    pub fn encoders(&self) -> &[u32] { &self.encoders }
-    pub fn modes(&self) -> &[DrmDisplayMode] { &self.modes }
-    pub const fn current_mode(&self) -> Option<DrmDisplayMode> { self.current_mode }
+    pub const fn connector(&self) -> DrmConnectorId {
+        self.connector
+    }
+    pub const fn status(&self) -> DrmConnectorStatus {
+        self.status
+    }
+    pub fn encoders(&self) -> &[u32] {
+        &self.encoders
+    }
+    pub fn modes(&self) -> &[DrmDisplayMode] {
+        &self.modes
+    }
+    pub const fn current_mode(&self) -> Option<DrmDisplayMode> {
+        self.current_mode
+    }
 }
 
 /// Resource inventory observed from one opened DRM device.
@@ -132,12 +165,22 @@ impl DrmResourceSnapshot {
         crtcs: Vec<DrmCrtcId>,
         planes: Vec<DrmPlaneId>,
     ) -> Self {
-        Self { connectors, crtcs, planes }
+        Self {
+            connectors,
+            crtcs,
+            planes,
+        }
     }
 
-    pub fn connectors(&self) -> &[DrmConnectorResources] { &self.connectors }
-    pub fn crtcs(&self) -> &[DrmCrtcId] { &self.crtcs }
-    pub fn planes(&self) -> &[DrmPlaneId] { &self.planes }
+    pub fn connectors(&self) -> &[DrmConnectorResources] {
+        &self.connectors
+    }
+    pub fn crtcs(&self) -> &[DrmCrtcId] {
+        &self.crtcs
+    }
+    pub fn planes(&self) -> &[DrmPlaneId] {
+        &self.planes
+    }
 }
 
 #[cfg(test)]

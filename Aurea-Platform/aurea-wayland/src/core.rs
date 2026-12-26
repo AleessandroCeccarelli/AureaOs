@@ -71,8 +71,18 @@ impl RegionObjectData {
 /// An ordered geometric operation requested on a wl_region.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum RegionOperation {
-    Add { x: i32, y: i32, width: i32, height: i32 },
-    Subtract { x: i32, y: i32, width: i32, height: i32 },
+    Add {
+        x: i32,
+        y: i32,
+        width: i32,
+        height: i32,
+    },
+    Subtract {
+        x: i32,
+        y: i32,
+        width: i32,
+        height: i32,
+    },
 }
 
 /// State implementing AureaOS's initial Wayland core protocol boundary.
@@ -88,10 +98,7 @@ impl WaylandCoreState {
             return;
         }
 
-        display.create_global::<Self, WlCompositor, _>(
-            AUREA_WL_COMPOSITOR_VERSION,
-            (),
-        );
+        display.create_global::<Self, WlCompositor, _>(AUREA_WL_COMPOSITOR_VERSION, ());
         self.compositor_global_created = true;
     }
 
@@ -171,12 +178,28 @@ impl Dispatch<WlRegion, RegionObjectData> for WaylandCoreState {
         _data_init: &mut DataInit<'_, Self>,
     ) {
         let operation = match request {
-            wl_region::Request::Add { x, y, width, height } => {
-                Some(RegionOperation::Add { x, y, width, height })
-            }
-            wl_region::Request::Subtract { x, y, width, height } => {
-                Some(RegionOperation::Subtract { x, y, width, height })
-            }
+            wl_region::Request::Add {
+                x,
+                y,
+                width,
+                height,
+            } => Some(RegionOperation::Add {
+                x,
+                y,
+                width,
+                height,
+            }),
+            wl_region::Request::Subtract {
+                x,
+                y,
+                width,
+                height,
+            } => Some(RegionOperation::Subtract {
+                x,
+                y,
+                width,
+                height,
+            }),
             wl_region::Request::Destroy => None,
             _ => None,
         };

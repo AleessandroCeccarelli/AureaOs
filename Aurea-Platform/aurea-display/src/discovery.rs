@@ -9,19 +9,19 @@
 //! canonical sysfs connector path and encoder routing. It does not choose a
 //! CRTC, mutate KMS state, open devices or register logical outputs.
 
-use std::os::fd::AsFd;
 use aurea_desktop_api::display::DisplayIdentityEvidence;
 use aurea_drm::{
-    DrmConnectorId, DrmConnectorStatus, DrmDeviceIdentity, DrmResourceSnapshot,
-    EdidIdentity, DrmDisplayMode,
+    DrmConnectorId, DrmConnectorStatus, DrmDeviceIdentity, DrmDisplayMode, DrmResourceSnapshot,
+    EdidIdentity,
 };
 use aurea_kms::{
-    DrmConnectorRoutingObservation, DrmResourceScanError, DrmConnectorEdidError,
-    KmsConnectorRouteCandidate,
-    DrmConnectorSysfsError, DrmConnectorSysfsPath, DrmConnectorRoutingScanError,
-    LinuxDrmDevice, scan_connector_edid_identity, scan_connector_routing_with_crtcs,
-    scan_connector_sysfs_path, scan_resources_with_connector_handles,
+    DrmConnectorEdidError, DrmConnectorRoutingObservation, DrmConnectorRoutingScanError,
+    DrmConnectorSysfsError, DrmConnectorSysfsPath, DrmResourceScanError,
+    KmsConnectorRouteCandidate, LinuxDrmDevice, scan_connector_edid_identity,
+    scan_connector_routing_with_crtcs, scan_connector_sysfs_path,
+    scan_resources_with_connector_handles,
 };
+use std::os::fd::AsFd;
 
 /// Connector-local observations collected during one device discovery pass.
 ///
@@ -50,7 +50,9 @@ impl DisplayConnectorDiscovery {
             return None;
         }
         let routing = self.routing.as_ref().ok()?;
-        let mut current_crtcs = routing.encoders.iter()
+        let mut current_crtcs = routing
+            .encoders
+            .iter()
             .filter_map(|encoder| encoder.current_crtc);
         let current_crtc = current_crtcs.next();
         if current_crtcs.any(|crtc| Some(crtc) != current_crtc) {
@@ -98,7 +100,10 @@ impl std::fmt::Display for DisplayDeviceDiscoveryError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             Self::ResourceScan(error) => write!(f, "DRM inventory scan failed: {error}"),
-            Self::ConnectorMissingFromSnapshot { connector } => write!(f, "DRM connector {connector} handle is absent from its resource snapshot"),
+            Self::ConnectorMissingFromSnapshot { connector } => write!(
+                f,
+                "DRM connector {connector} handle is absent from its resource snapshot"
+            ),
         }
     }
 }
@@ -120,7 +125,10 @@ pub fn discover_display_device<F: AsFd>(
     let mut connectors = Vec::with_capacity(scan.connector_handles.len());
     for handle in &scan.connector_handles {
         let connector_id = DrmConnectorId::new(u32::from(*handle));
-        let status = scan.snapshot.connectors().iter()
+        let status = scan
+            .snapshot
+            .connectors()
+            .iter()
             .find(|item| item.connector() == connector_id)
             .map(|item| item.status())
             .ok_or(DisplayDeviceDiscoveryError::ConnectorMissingFromSnapshot {

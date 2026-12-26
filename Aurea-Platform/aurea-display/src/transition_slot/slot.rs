@@ -30,12 +30,22 @@ pub struct DisplayTransitionSlot<R = ()> {
 
 impl<R> DisplayTransitionSlot<R> {
     pub const fn new(device: DrmDeviceIdentity) -> Self {
-        Self { device, next_sequence: 1, active: None }
+        Self {
+            device,
+            next_sequence: 1,
+            active: None,
+        }
     }
 
-    pub const fn device(&self) -> DrmDeviceIdentity { self.device }
-    pub const fn is_idle(&self) -> bool { self.active.is_none() }
-    pub fn active(&self) -> Option<&DisplayTransitionRecord<R>> { self.active.as_ref() }
+    pub const fn device(&self) -> DrmDeviceIdentity {
+        self.device
+    }
+    pub const fn is_idle(&self) -> bool {
+        self.active.is_none()
+    }
+    pub fn active(&self) -> Option<&DisplayTransitionRecord<R>> {
+        self.active.as_ref()
+    }
 
     /// Admits exactly one immutable plan for the currently active device
     /// generation. A completed record must be explicitly released before a
@@ -54,10 +64,12 @@ impl<R> DisplayTransitionSlot<R> {
         if let Some(active) = self.active.as_ref() {
             return Err(DisplayTransitionSlotError::Busy(active.identity()));
         }
-        let device_generation = generations.active_device_generation()
+        let device_generation = generations
+            .active_device_generation()
             .ok_or(DisplayTransitionSlotError::DeviceNotActive)?;
         let sequence = self.next_sequence;
-        let next_sequence = sequence.checked_add(1)
+        let next_sequence = sequence
+            .checked_add(1)
             .ok_or(DisplayTransitionSlotError::SequenceExhausted)?;
         let identity = DisplayTransitionIdentity::new(self.device, device_generation, sequence);
         self.active = Some(DisplayTransitionRecord::new(identity, plan));
@@ -72,7 +84,10 @@ impl<R> DisplayTransitionSlot<R> {
         identity: DisplayTransitionIdentity,
         resources: DisplayPreparedResources<R>,
     ) -> Result<(), DisplayTransitionSlotError> {
-        let active = self.active.as_ref().ok_or(DisplayTransitionSlotError::NoActiveTransition)?;
+        let active = self
+            .active
+            .as_ref()
+            .ok_or(DisplayTransitionSlotError::NoActiveTransition)?;
         Self::validate_identity(active, identity)?;
         if active.state() != DisplayTransitionState::Planned {
             return Err(DisplayTransitionSlotError::InvalidState {
@@ -80,9 +95,13 @@ impl<R> DisplayTransitionSlot<R> {
                 requested: DisplayTransitionState::Prepared,
             });
         }
-        resources.matches_plan(identity, active.plan())
+        resources
+            .matches_plan(identity, active.plan())
             .map_err(DisplayTransitionSlotError::PreparedResources)?;
-        let active = self.active.as_mut().ok_or(DisplayTransitionSlotError::NoActiveTransition)?;
+        let active = self
+            .active
+            .as_mut()
+            .ok_or(DisplayTransitionSlotError::NoActiveTransition)?;
         active.install_prepared_resources(resources);
         Ok(())
     }
@@ -93,15 +112,23 @@ impl<R> DisplayTransitionSlot<R> {
         &mut self,
         identity: DisplayTransitionIdentity,
     ) -> Result<DisplayTransitionRecord<R>, DisplayTransitionSlotError> {
-        let active = self.active.as_ref().ok_or(DisplayTransitionSlotError::NoActiveTransition)?;
+        let active = self
+            .active
+            .as_ref()
+            .ok_or(DisplayTransitionSlotError::NoActiveTransition)?;
         Self::validate_identity(active, identity)?;
-        if !matches!(active.state(), DisplayTransitionState::Planned | DisplayTransitionState::Prepared) {
+        if !matches!(
+            active.state(),
+            DisplayTransitionState::Planned | DisplayTransitionState::Prepared
+        ) {
             return Err(DisplayTransitionSlotError::InvalidState {
                 current: active.state(),
                 requested: DisplayTransitionState::Completed,
             });
         }
-        self.active.take().ok_or(DisplayTransitionSlotError::NoActiveTransition)
+        self.active
+            .take()
+            .ok_or(DisplayTransitionSlotError::NoActiveTransition)
     }
 
     pub fn mark_submitted(
@@ -145,7 +172,10 @@ impl<R> DisplayTransitionSlot<R> {
         &mut self,
         identity: DisplayTransitionIdentity,
     ) -> Result<(), DisplayTransitionSlotError> {
-        let active = self.active.as_ref().ok_or(DisplayTransitionSlotError::NoActiveTransition)?;
+        let active = self
+            .active
+            .as_ref()
+            .ok_or(DisplayTransitionSlotError::NoActiveTransition)?;
         Self::validate_identity(active, identity)?;
         if !matches!(
             active.state(),
@@ -159,7 +189,10 @@ impl<R> DisplayTransitionSlot<R> {
                 requested: DisplayTransitionState::Unresolved,
             });
         }
-        let active = self.active.as_mut().ok_or(DisplayTransitionSlotError::NoActiveTransition)?;
+        let active = self
+            .active
+            .as_mut()
+            .ok_or(DisplayTransitionSlotError::NoActiveTransition)?;
         active.set_state(DisplayTransitionState::Unresolved);
         Ok(())
     }
@@ -170,7 +203,10 @@ impl<R> DisplayTransitionSlot<R> {
         &mut self,
         identity: DisplayTransitionIdentity,
     ) -> Result<DisplayTransitionRecord<R>, DisplayTransitionSlotError> {
-        let active = self.active.as_ref().ok_or(DisplayTransitionSlotError::NoActiveTransition)?;
+        let active = self
+            .active
+            .as_ref()
+            .ok_or(DisplayTransitionSlotError::NoActiveTransition)?;
         Self::validate_identity(active, identity)?;
         if active.state() != DisplayTransitionState::Completed {
             return Err(DisplayTransitionSlotError::InvalidState {
@@ -178,7 +214,9 @@ impl<R> DisplayTransitionSlot<R> {
                 requested: DisplayTransitionState::Completed,
             });
         }
-        self.active.take().ok_or(DisplayTransitionSlotError::NoActiveTransition)
+        self.active
+            .take()
+            .ok_or(DisplayTransitionSlotError::NoActiveTransition)
     }
 
     fn advance(
@@ -186,21 +224,38 @@ impl<R> DisplayTransitionSlot<R> {
         identity: DisplayTransitionIdentity,
         requested: DisplayTransitionState,
     ) -> Result<(), DisplayTransitionSlotError> {
-        let active = self.active.as_ref().ok_or(DisplayTransitionSlotError::NoActiveTransition)?;
+        let active = self
+            .active
+            .as_ref()
+            .ok_or(DisplayTransitionSlotError::NoActiveTransition)?;
         Self::validate_identity(active, identity)?;
         let current = active.state();
         let valid = matches!(
             (current, requested),
-            (DisplayTransitionState::Prepared, DisplayTransitionState::Submitted)
-                | (DisplayTransitionState::Submitted, DisplayTransitionState::Confirmed)
-                | (DisplayTransitionState::Confirmed, DisplayTransitionState::Published)
-                | (DisplayTransitionState::Published, DisplayTransitionState::Retiring)
-                | (DisplayTransitionState::Retiring, DisplayTransitionState::Completed)
+            (
+                DisplayTransitionState::Prepared,
+                DisplayTransitionState::Submitted
+            ) | (
+                DisplayTransitionState::Submitted,
+                DisplayTransitionState::Confirmed
+            ) | (
+                DisplayTransitionState::Confirmed,
+                DisplayTransitionState::Published
+            ) | (
+                DisplayTransitionState::Published,
+                DisplayTransitionState::Retiring
+            ) | (
+                DisplayTransitionState::Retiring,
+                DisplayTransitionState::Completed
+            )
         );
         if !valid {
             return Err(DisplayTransitionSlotError::InvalidState { current, requested });
         }
-        let active = self.active.as_mut().ok_or(DisplayTransitionSlotError::NoActiveTransition)?;
+        let active = self
+            .active
+            .as_mut()
+            .ok_or(DisplayTransitionSlotError::NoActiveTransition)?;
         active.set_state(requested);
         Ok(())
     }

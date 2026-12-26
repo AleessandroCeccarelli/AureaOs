@@ -24,8 +24,19 @@ pub struct KmsOutputRoute {
 
 impl KmsOutputRoute {
     /// Creates an exclusive route. The CRTC cannot be shared with another route.
-    pub const fn new(output_id: u128, connector: DrmConnectorId, crtc: DrmCrtcId, mode: DrmDisplayMode) -> Self {
-        Self { output_id, connector, crtc, mode, clone_group: None }
+    pub const fn new(
+        output_id: u128,
+        connector: DrmConnectorId,
+        crtc: DrmCrtcId,
+        mode: DrmDisplayMode,
+    ) -> Self {
+        Self {
+            output_id,
+            connector,
+            crtc,
+            mode,
+            clone_group: None,
+        }
     }
 
     /// Creates a route in an explicitly selected clone group.
@@ -38,14 +49,30 @@ impl KmsOutputRoute {
         mode: DrmDisplayMode,
         clone_group: u64,
     ) -> Self {
-        Self { output_id, connector, crtc, mode, clone_group: Some(clone_group) }
+        Self {
+            output_id,
+            connector,
+            crtc,
+            mode,
+            clone_group: Some(clone_group),
+        }
     }
 
-    pub const fn output_id(self) -> u128 { self.output_id }
-    pub const fn connector(self) -> DrmConnectorId { self.connector }
-    pub const fn crtc(self) -> DrmCrtcId { self.crtc }
-    pub const fn mode(self) -> DrmDisplayMode { self.mode }
-    pub const fn clone_group(self) -> Option<u64> { self.clone_group }
+    pub const fn output_id(self) -> u128 {
+        self.output_id
+    }
+    pub const fn connector(self) -> DrmConnectorId {
+        self.connector
+    }
+    pub const fn crtc(self) -> DrmCrtcId {
+        self.crtc
+    }
+    pub const fn mode(self) -> DrmDisplayMode {
+        self.mode
+    }
+    pub const fn clone_group(self) -> Option<u64> {
+        self.clone_group
+    }
 }
 
 /// Errors raised when output routes conflict.
@@ -70,21 +97,37 @@ pub struct KmsOutputRouteRegistry {
 }
 
 impl KmsOutputRouteRegistry {
-    pub fn new() -> Self { Self::default() }
-    pub fn get(&self, output_id: u128) -> Option<&KmsOutputRoute> { self.routes.get(&output_id) }
-    pub fn iter(&self) -> impl Iterator<Item = (&u128, &KmsOutputRoute)> { self.routes.iter() }
-    pub fn contains_output(&self, output_id: u128) -> bool { self.routes.contains_key(&output_id) }
+    pub fn new() -> Self {
+        Self::default()
+    }
+    pub fn get(&self, output_id: u128) -> Option<&KmsOutputRoute> {
+        self.routes.get(&output_id)
+    }
+    pub fn iter(&self) -> impl Iterator<Item = (&u128, &KmsOutputRoute)> {
+        self.routes.iter()
+    }
+    pub fn contains_output(&self, output_id: u128) -> bool {
+        self.routes.contains_key(&output_id)
+    }
     pub fn connector_in_use(&self, connector: DrmConnectorId) -> bool {
-        self.routes.values().any(|route| route.connector == connector)
+        self.routes
+            .values()
+            .any(|route| route.connector == connector)
     }
     pub fn crtc_in_use(&self, crtc: DrmCrtcId) -> bool {
         self.routes.values().any(|route| route.crtc == crtc)
     }
     pub fn crtc_owner_count(&self, crtc: DrmCrtcId) -> usize {
-        self.routes.values().filter(|route| route.crtc == crtc).count()
+        self.routes
+            .values()
+            .filter(|route| route.crtc == crtc)
+            .count()
     }
     pub fn clone_group_member_count(&self, clone_group: u64) -> usize {
-        self.routes.values().filter(|route| route.clone_group == Some(clone_group)).count()
+        self.routes
+            .values()
+            .filter(|route| route.clone_group == Some(clone_group))
+            .count()
     }
 
     fn validate_candidate(
@@ -96,12 +139,17 @@ impl KmsOutputRouteRegistry {
             return Err(KmsOutputRouteError::InvalidCloneGroup);
         }
 
-        for current in self.routes.values().filter(|current| Some(current.output_id) != replacing_output) {
+        for current in self
+            .routes
+            .values()
+            .filter(|current| Some(current.output_id) != replacing_output)
+        {
             if current.connector == route.connector {
                 return Err(KmsOutputRouteError::ConnectorAlreadyAssigned);
             }
 
-            if current.clone_group == route.clone_group && route.clone_group.is_some()
+            if current.clone_group == route.clone_group
+                && route.clone_group.is_some()
                 && (current.crtc != route.crtc || current.mode != route.mode)
             {
                 return Err(KmsOutputRouteError::CloneGroupConflict);
@@ -132,7 +180,10 @@ impl KmsOutputRouteRegistry {
 
     /// Replaces an existing route after the corresponding atomic transaction
     /// has succeeded. Remaining clone members retain their CRTC reservation.
-    pub fn replace_after_commit(&mut self, route: KmsOutputRoute) -> Result<KmsOutputRoute, KmsOutputRouteError> {
+    pub fn replace_after_commit(
+        &mut self,
+        route: KmsOutputRoute,
+    ) -> Result<KmsOutputRoute, KmsOutputRouteError> {
         let Some(previous) = self.routes.get(&route.output_id).copied() else {
             return Err(KmsOutputRouteError::OutputNotRouted);
         };
@@ -148,8 +199,12 @@ impl KmsOutputRouteRegistry {
         self.routes.remove(&output_id)
     }
 
-    pub fn len(&self) -> usize { self.routes.len() }
-    pub fn is_empty(&self) -> bool { self.routes.is_empty() }
+    pub fn len(&self) -> usize {
+        self.routes.len()
+    }
+    pub fn is_empty(&self) -> bool {
+        self.routes.is_empty()
+    }
 }
 
 #[cfg(test)]
@@ -161,12 +216,21 @@ mod tests {
     }
 
     fn route(output: u128, connector: u32, crtc: u32) -> KmsOutputRoute {
-        KmsOutputRoute::new(output, DrmConnectorId::new(connector), DrmCrtcId::new(crtc), mode())
+        KmsOutputRoute::new(
+            output,
+            DrmConnectorId::new(connector),
+            DrmCrtcId::new(crtc),
+            mode(),
+        )
     }
 
     fn clone_route(output: u128, connector: u32, crtc: u32, group: u64) -> KmsOutputRoute {
         KmsOutputRoute::new_in_clone_group(
-            output, DrmConnectorId::new(connector), DrmCrtcId::new(crtc), mode(), group,
+            output,
+            DrmConnectorId::new(connector),
+            DrmCrtcId::new(crtc),
+            mode(),
+            group,
         )
     }
 
@@ -174,9 +238,18 @@ mod tests {
     fn rejects_duplicate_output_connector_and_exclusive_crtc_ownership() {
         let mut routes = KmsOutputRouteRegistry::new();
         routes.insert(route(1, 10, 20)).unwrap();
-        assert_eq!(routes.insert(route(1, 11, 21)), Err(KmsOutputRouteError::OutputAlreadyRouted));
-        assert_eq!(routes.insert(route(2, 10, 21)), Err(KmsOutputRouteError::ConnectorAlreadyAssigned));
-        assert_eq!(routes.insert(route(2, 11, 20)), Err(KmsOutputRouteError::CrtcAlreadyAssigned));
+        assert_eq!(
+            routes.insert(route(1, 11, 21)),
+            Err(KmsOutputRouteError::OutputAlreadyRouted)
+        );
+        assert_eq!(
+            routes.insert(route(2, 10, 21)),
+            Err(KmsOutputRouteError::ConnectorAlreadyAssigned)
+        );
+        assert_eq!(
+            routes.insert(route(2, 11, 20)),
+            Err(KmsOutputRouteError::CrtcAlreadyAssigned)
+        );
         assert_eq!(routes.len(), 1);
     }
 
@@ -187,20 +260,36 @@ mod tests {
         routes.insert(clone_route(2, 11, 20, 7)).unwrap();
         assert_eq!(routes.crtc_owner_count(DrmCrtcId::new(20)), 2);
         assert_eq!(routes.clone_group_member_count(7), 2);
-        assert_eq!(routes.insert(route(3, 12, 20)), Err(KmsOutputRouteError::CrtcAlreadyAssigned));
-        assert_eq!(routes.insert(clone_route(3, 12, 20, 8)), Err(KmsOutputRouteError::CrtcAlreadyAssigned));
+        assert_eq!(
+            routes.insert(route(3, 12, 20)),
+            Err(KmsOutputRouteError::CrtcAlreadyAssigned)
+        );
+        assert_eq!(
+            routes.insert(clone_route(3, 12, 20, 8)),
+            Err(KmsOutputRouteError::CrtcAlreadyAssigned)
+        );
     }
 
     #[test]
     fn clone_group_cannot_split_across_crtcs_or_modes() {
         let mut routes = KmsOutputRouteRegistry::new();
         routes.insert(clone_route(1, 10, 20, 7)).unwrap();
-        assert_eq!(routes.insert(clone_route(2, 11, 21, 7)), Err(KmsOutputRouteError::CloneGroupConflict));
+        assert_eq!(
+            routes.insert(clone_route(2, 11, 21, 7)),
+            Err(KmsOutputRouteError::CloneGroupConflict)
+        );
         let other_mode = DrmDisplayMode::new(2560, 1440, 60_000, 241_500, 2720, 1481, 0).unwrap();
         let mismatched = KmsOutputRoute::new_in_clone_group(
-            2, DrmConnectorId::new(11), DrmCrtcId::new(20), other_mode, 7,
+            2,
+            DrmConnectorId::new(11),
+            DrmCrtcId::new(20),
+            other_mode,
+            7,
         );
-        assert_eq!(routes.insert(mismatched), Err(KmsOutputRouteError::CloneGroupConflict));
+        assert_eq!(
+            routes.insert(mismatched),
+            Err(KmsOutputRouteError::CloneGroupConflict)
+        );
     }
 
     #[test]
@@ -210,7 +299,10 @@ mod tests {
         routes.insert(clone_route(2, 11, 20, 7)).unwrap();
         routes.remove(1).unwrap();
         assert_eq!(routes.crtc_owner_count(DrmCrtcId::new(20)), 1);
-        assert_eq!(routes.insert(route(3, 12, 20)), Err(KmsOutputRouteError::CrtcAlreadyAssigned));
+        assert_eq!(
+            routes.insert(route(3, 12, 20)),
+            Err(KmsOutputRouteError::CrtcAlreadyAssigned)
+        );
         routes.remove(2).unwrap();
         assert!(!routes.crtc_in_use(DrmCrtcId::new(20)));
         routes.insert(route(3, 12, 20)).unwrap();
@@ -222,7 +314,9 @@ mod tests {
         let initial = route(1, 10, 20);
         routes.insert(initial).unwrap();
         let changed_mode = KmsOutputRoute::new(
-            1, DrmConnectorId::new(10), DrmCrtcId::new(20),
+            1,
+            DrmConnectorId::new(10),
+            DrmCrtcId::new(20),
             DrmDisplayMode::new(2560, 1440, 60_000, 241_500, 2720, 1481, 0).unwrap(),
         );
         assert_eq!(routes.replace_after_commit(changed_mode), Ok(initial));
@@ -235,7 +329,10 @@ mod tests {
         let initial = route(1, 10, 20);
         routes.insert(initial).unwrap();
         routes.insert(route(2, 11, 21)).unwrap();
-        assert_eq!(routes.replace_after_commit(route(1, 11, 22)), Err(KmsOutputRouteError::ConnectorAlreadyAssigned));
+        assert_eq!(
+            routes.replace_after_commit(route(1, 11, 22)),
+            Err(KmsOutputRouteError::ConnectorAlreadyAssigned)
+        );
         assert_eq!(routes.get(1), Some(&initial));
     }
 
@@ -244,7 +341,10 @@ mod tests {
         let mut routes = KmsOutputRouteRegistry::new();
         routes.insert(clone_route(1, 10, 20, 7)).unwrap();
         routes.insert(clone_route(2, 11, 20, 7)).unwrap();
-        assert_eq!(routes.replace_after_commit(route(1, 10, 21)), Err(KmsOutputRouteError::CloneGroupConflict));
+        assert_eq!(
+            routes.replace_after_commit(route(1, 10, 21)),
+            Err(KmsOutputRouteError::CloneGroupConflict)
+        );
         assert_eq!(routes.get(1).unwrap().clone_group(), Some(7));
     }
 }

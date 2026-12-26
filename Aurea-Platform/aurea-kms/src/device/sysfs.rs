@@ -23,25 +23,61 @@ pub struct DrmConnectorSysfsPath {
 /// Errors while resolving a DRM connector through the kernel sysfs tree.
 #[derive(Debug)]
 pub enum DrmConnectorSysfsError {
-    DeviceLinkNotFound { major: u32, minor: u32 },
+    DeviceLinkNotFound {
+        major: u32,
+        minor: u32,
+    },
     DevicePath(std::io::Error),
     ClassDirectory(std::io::Error),
-    ConnectorEntry { path: PathBuf, source: std::io::Error },
-    InvalidConnectorId { path: PathBuf, value: String },
-    ConnectorNotFound { connector_id: u32 },
-    AmbiguousConnector { connector_id: u32, paths: Vec<PathBuf> },
+    ConnectorEntry {
+        path: PathBuf,
+        source: std::io::Error,
+    },
+    InvalidConnectorId {
+        path: PathBuf,
+        value: String,
+    },
+    ConnectorNotFound {
+        connector_id: u32,
+    },
+    AmbiguousConnector {
+        connector_id: u32,
+        paths: Vec<PathBuf>,
+    },
 }
 
 impl std::fmt::Display for DrmConnectorSysfsError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            Self::DeviceLinkNotFound { major, minor } => write!(f, "sysfs has no character-device link for DRM device {major}:{minor}"),
+            Self::DeviceLinkNotFound { major, minor } => write!(
+                f,
+                "sysfs has no character-device link for DRM device {major}:{minor}"
+            ),
             Self::DevicePath(error) => write!(f, "cannot resolve DRM device sysfs path: {error}"),
-            Self::ClassDirectory(error) => write!(f, "cannot enumerate the DRM sysfs class: {error}"),
-            Self::ConnectorEntry { path, source } => write!(f, "cannot inspect DRM connector entry {}: {source}", path.display()),
-            Self::InvalidConnectorId { path, value } => write!(f, "invalid connector_id value '{value}' at {}", path.display()),
-            Self::ConnectorNotFound { connector_id } => write!(f, "DRM connector {connector_id} has no matching sysfs entry"),
-            Self::AmbiguousConnector { connector_id, paths } => write!(f, "DRM connector {connector_id} has multiple sysfs entries: {paths:?}"),
+            Self::ClassDirectory(error) => {
+                write!(f, "cannot enumerate the DRM sysfs class: {error}")
+            }
+            Self::ConnectorEntry { path, source } => write!(
+                f,
+                "cannot inspect DRM connector entry {}: {source}",
+                path.display()
+            ),
+            Self::InvalidConnectorId { path, value } => write!(
+                f,
+                "invalid connector_id value '{value}' at {}",
+                path.display()
+            ),
+            Self::ConnectorNotFound { connector_id } => write!(
+                f,
+                "DRM connector {connector_id} has no matching sysfs entry"
+            ),
+            Self::AmbiguousConnector {
+                connector_id,
+                paths,
+            } => write!(
+                f,
+                "DRM connector {connector_id} has multiple sysfs entries: {paths:?}"
+            ),
         }
     }
 }
@@ -84,8 +120,8 @@ fn scan_connector_sysfs_path_at(
         }
         Err(error) => return Err(DrmConnectorSysfsError::DevicePath(error)),
     };
-    let entries = std::fs::read_dir(drm_class_root)
-        .map_err(DrmConnectorSysfsError::ClassDirectory)?;
+    let entries =
+        std::fs::read_dir(drm_class_root).map_err(DrmConnectorSysfsError::ClassDirectory)?;
 
     let mut matches = Vec::new();
     for entry in entries {
@@ -97,10 +133,12 @@ fn scan_connector_sysfs_path_at(
         let canonical_candidate = match candidate.canonicalize() {
             Ok(path) => path,
             Err(source) if source.kind() == std::io::ErrorKind::NotFound => continue,
-            Err(source) => return Err(DrmConnectorSysfsError::ConnectorEntry {
-                path: candidate,
-                source,
-            }),
+            Err(source) => {
+                return Err(DrmConnectorSysfsError::ConnectorEntry {
+                    path: candidate,
+                    source,
+                });
+            }
         };
         if canonical_candidate.parent() != Some(canonical_device.as_path()) {
             continue;
@@ -110,10 +148,12 @@ fn scan_connector_sysfs_path_at(
         let raw_id = match std::fs::read_to_string(&id_path) {
             Ok(value) => value,
             Err(source) if source.kind() == std::io::ErrorKind::NotFound => continue,
-            Err(source) => return Err(DrmConnectorSysfsError::ConnectorEntry {
-                path: id_path,
-                source,
-            }),
+            Err(source) => {
+                return Err(DrmConnectorSysfsError::ConnectorEntry {
+                    path: id_path,
+                    source,
+                });
+            }
         };
         let parsed_id = raw_id.trim().parse::<u32>().map_err(|_| {
             DrmConnectorSysfsError::InvalidConnectorId {

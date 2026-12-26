@@ -33,7 +33,8 @@ impl KmsSubmissionToken {
 
 impl fmt::Debug for KmsSubmissionToken {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-        formatter.debug_tuple("KmsSubmissionToken")
+        formatter
+            .debug_tuple("KmsSubmissionToken")
             .field(&self.raw())
             .finish()
     }

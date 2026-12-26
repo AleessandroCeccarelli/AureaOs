@@ -25,8 +25,13 @@ pub(super) fn startup_order(
                 });
             }
             if dependencies.insert(dependency.clone()) {
-                *indegree.get_mut(id).expect("registered service has indegree") += 1;
-                dependents.entry(dependency.clone()).or_default().insert(id.clone());
+                *indegree
+                    .get_mut(id)
+                    .expect("registered service has indegree") += 1;
+                dependents
+                    .entry(dependency.clone())
+                    .or_default()
+                    .insert(id.clone());
             }
         }
         for dependency in &entry.optional {
@@ -34,8 +39,13 @@ pub(super) fn startup_order(
                 && dependency != id
                 && dependencies.insert(dependency.clone())
             {
-                *indegree.get_mut(id).expect("registered service has indegree") += 1;
-                dependents.entry(dependency.clone()).or_default().insert(id.clone());
+                *indegree
+                    .get_mut(id)
+                    .expect("registered service has indegree") += 1;
+                dependents
+                    .entry(dependency.clone())
+                    .or_default()
+                    .insert(id.clone());
             }
         }
     }

@@ -21,13 +21,9 @@ pub struct DisplayPreparedKmsFramebuffer<'device, F: AsFd> {
     guard: KmsGbmScanoutFramebuffer<'device, F>,
 }
 
-
-
 /// Per-device convenience boundary that validates and transfers the complete
 /// GBM/KMS framebuffer set directly into the active transition slot.
-impl<'device, F: AsFd, G>
-    DisplayDeviceRuntime<DisplayPreparedKmsFramebuffer<'device, F>, G>
-{
+impl<'device, F: AsFd, G> DisplayDeviceRuntime<DisplayPreparedKmsFramebuffer<'device, F>, G> {
     pub fn mark_transition_kms_framebuffers_prepared(
         &mut self,
         identity: DisplayTransitionIdentity,
@@ -37,9 +33,9 @@ impl<'device, F: AsFd, G>
             DisplayPreparedKmsFramebuffer<'device, F>,
         )>,
     ) -> Result<(), DisplayDeviceError> {
-        let resources = DisplayPreparedResources::from_kms_framebuffers(
-            identity, plan, framebuffers,
-        ).map_err(DisplayDeviceError::PreparedResources)?;
+        let resources =
+            DisplayPreparedResources::from_kms_framebuffers(identity, plan, framebuffers)
+                .map_err(DisplayDeviceError::PreparedResources)?;
         self.mark_transition_prepared(identity, resources)
     }
 }
@@ -50,9 +46,7 @@ impl<'device, F: AsFd, G>
 /// Allocation policy remains with the KMS/resource owner. This adapter only
 /// transfers ownership into the validated Display preparation bundle; it
 /// does not submit a request, publish a route or change scanout.
-impl<'device, F: AsFd>
-    DisplayPreparedResources<DisplayPreparedKmsFramebuffer<'device, F>>
-{
+impl<'device, F: AsFd> DisplayPreparedResources<DisplayPreparedKmsFramebuffer<'device, F>> {
     pub fn from_kms_framebuffers(
         identity: DisplayTransitionIdentity,
         plan: &DisplayRouteTransitionPlan,
@@ -63,9 +57,7 @@ impl<'device, F: AsFd>
     ) -> Result<Self, DisplayPreparedResourcesError> {
         let resources = framebuffers
             .into_iter()
-            .map(|(route, framebuffer)| {
-                DisplayPreparedOutputResource::new(route, framebuffer)
-            })
+            .map(|(route, framebuffer)| DisplayPreparedOutputResource::new(route, framebuffer))
             .collect();
 
         Self::new(identity, plan, resources)
@@ -74,9 +66,7 @@ impl<'device, F: AsFd>
 
 impl<'device, F: AsFd> DisplayPreparedKmsFramebuffer<'device, F> {
     /// Takes ownership of a live framebuffer guard and captures its kernel ID.
-    pub fn new(
-        guard: KmsGbmScanoutFramebuffer<'device, F>,
-    ) -> Self {
+    pub fn new(guard: KmsGbmScanoutFramebuffer<'device, F>) -> Self {
         let framebuffer = DrmFramebufferId::new(u32::from(guard.handle()));
         Self { framebuffer, guard }
     }
@@ -89,12 +79,7 @@ impl<'device, F: AsFd> DisplayPreparedKmsFramebuffer<'device, F> {
         &self.guard
     }
 
-    pub fn into_parts(
-        self,
-    ) -> (
-        DrmFramebufferId,
-        KmsGbmScanoutFramebuffer<'device, F>,
-    ) {
+    pub fn into_parts(self) -> (DrmFramebufferId, KmsGbmScanoutFramebuffer<'device, F>) {
         (self.framebuffer, self.guard)
     }
 }

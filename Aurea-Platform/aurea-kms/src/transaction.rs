@@ -62,11 +62,21 @@ impl KmsModeTransaction {
         })
     }
 
-    pub const fn connector(&self) -> DrmConnectorId { self.connector }
-    pub const fn crtc(&self) -> DrmCrtcId { self.crtc }
-    pub const fn previous_mode(&self) -> DrmDisplayMode { self.previous }
-    pub const fn requested_mode(&self) -> DrmDisplayMode { self.requested }
-    pub const fn phase(&self) -> KmsModePhase { self.phase }
+    pub const fn connector(&self) -> DrmConnectorId {
+        self.connector
+    }
+    pub const fn crtc(&self) -> DrmCrtcId {
+        self.crtc
+    }
+    pub const fn previous_mode(&self) -> DrmDisplayMode {
+        self.previous
+    }
+    pub const fn requested_mode(&self) -> DrmDisplayMode {
+        self.requested
+    }
+    pub const fn phase(&self) -> KmsModePhase {
+        self.phase
+    }
     pub const fn previous_framebuffer(&self) -> Option<DrmFramebufferId> {
         self.previous_framebuffer
     }
@@ -143,7 +153,8 @@ mod tests {
             mode(1920),
             mode(2560),
             Some(DrmFramebufferId::new(3)),
-        ).unwrap()
+        )
+        .unwrap()
     }
 
     #[test]
@@ -176,7 +187,10 @@ mod tests {
         tx.applied().unwrap();
         tx.first_frame_queued().unwrap();
         tx.page_flip_completed().unwrap();
-        assert_eq!(tx.page_flip_completed(), Err(KmsTransactionError::FrameNotQueued));
+        assert_eq!(
+            tx.page_flip_completed(),
+            Err(KmsTransactionError::FrameNotQueued)
+        );
         assert!(!tx.require_rollback());
     }
 
@@ -184,7 +198,11 @@ mod tests {
     fn no_op_mode_change_is_rejected() {
         assert_eq!(
             KmsModeTransaction::prepare(
-                DrmConnectorId::new(1), DrmCrtcId::new(2), mode(1920), mode(1920), None
+                DrmConnectorId::new(1),
+                DrmCrtcId::new(2),
+                mode(1920),
+                mode(1920),
+                None
             ),
             Err(KmsTransactionError::CannotCommit)
         );
