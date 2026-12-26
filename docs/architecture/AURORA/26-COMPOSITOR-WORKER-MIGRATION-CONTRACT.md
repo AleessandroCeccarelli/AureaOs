@@ -12,7 +12,7 @@ The current execution path is:
 2. `Aurea-Shell/aurea-shell/src/app.rs` constructs Shell controllers and receivers, packs them into `CompositorCreateInfo`, and starts the compositor worker.
 3. `app/compositor_worker.rs` invokes `CompositorFactory::create`, transfers the optional trusted input-method UnixStream, waits for Shell readiness, then calls `CompositorService::run`.
 4. The worker is the thread on which the compositor object is created and dispatched.
-5. The new `aurea_compositor::service::WaylandCompositorService` owns one `CompositorEventLoop<WaylandCoreState>`, one Wayland server, persistent protocol state and the Wayland source registrations. It currently exposes `bind`, `socket_name` and `run_until`; it does not implement the legacy shared API traits.
+5. The new `aurea_compositor::service::WaylandCompositorService` owns one `CompositorEventLoop<WaylandCoreState>`, one Wayland server, persistent protocol state and the Wayland source registrations. It exposes `bind`, `socket_name`, `register_source`, `unregister_source`, `registered_source_count` and `run_until`; it does not implement the legacy shared API traits.
 
 The current Desktop factory imports `WaylandCompositorFactory` and wallpaper types that are not exported by the current compositor crate. This is a source-level integration gap. Do not mask it with placeholder aliases or an implementation that claims missing compositor features.
 
@@ -34,7 +34,7 @@ The trusted input-method connection is a separate capability. It must not be hid
 | Responsibility | Owner | Worker/composition interaction |
 |---|---|---|
 | Wayland display, listening socket and protocol dispatch | Wayland server/runtime | Construct and dispatch on compositor owner thread |
-| One Calloop event loop and its source registrations | Compositor runtime | Domain adapters receive a narrow owner-thread registration boundary |
+| One Calloop event loop and its source registrations | Compositor runtime | Domain adapters register concrete sources through an opaque owner-thread API |
 | libseat Seat and device registrations | One AureaSession | Construct and use on the same owner thread; never send Seat across threads |
 | Session Disable/Enable orchestration | Desktop composition coordinator | Dispatch Session, release the mutable Session borrow, then coordinate participants |
 | DRM/KMS, output generations, framebuffer ownership | Display domain | Display adapter registers its source on the compositor loop and owns its teardown |
@@ -43,24 +43,23 @@ The trusted input-method connection is a separate capability. It must not be hid
 
 The compositor must not depend on `aurea-session`, `aurea-display`, Shell or the broad desktop API crate merely to become the composition root.
 
-## 4. Required narrow seam
+## 4. Implemented narrow source-registration seam
 
-The Desktop composition root must be able to assemble the runtime on the existing worker thread without taking ownership of domain internals. The runtime must provide a controlled way for composition-owned adapters to:
+The runtime exposes a controlled owner-thread API without returning a raw `LoopHandle`:
 
-1. register a readiness source on the one existing Calloop loop;
-2. retain an opaque registration identity;
-3. explicitly unregister that identity on the owner thread;
-4. guarantee all remaining domain registrations are removed before the loop/runtime is destroyed;
-5. preserve callback error propagation through dispatch;
-6. prevent registration after shutdown has begun.
+- `register_source(source, callback)` inserts a concrete Calloop `EventSource` into the one existing loop and returns an opaque `CompositorSourceId`.
+- `unregister_source(id)` removes exactly the registration owned by this runtime. Unknown or already removed identities are reported rather than silently accepted.
+- `registered_source_count()` reports the number of domain registrations still retained by the runtime.
+- The internal registry stores Calloop `RegistrationToken` values and runtime-local IDs; domain code never sees or fabricates those tokens.
+- Registration is rejected once shutdown closes the registry.
+- Normal `run_until` exit, dispatch failure and service drop all close the registry and remove remaining domain sources before removing the Wayland listener/display registrations.
+- The service owns registration tokens only. Each domain remains responsible for its device, descriptor, manager and partial-teardown semantics.
 
-Do not expose a freely storable raw `LoopHandle` as a cross-thread capability. Do not create a second Calloop loop. Do not let a registration token silently outlive the source descriptor or its domain owner.
-
-The exact Rust API for this seam must be checked against Calloop 0.14.5 before implementation. This document intentionally does not invent generic callback signatures or assume token traits.
+The implementation follows Calloop 0.14.5's concrete API: `LoopHandle::insert_source` accepts an `EventSource` and callback, while `RegistrationToken` is the handle's removal key. Callback return/error behavior belongs to the source contract. In particular, Calloop's `Generic` source uses `Result<PostAction, E>` as its callback return and forwards that result through dispatch. The service does not promise that arbitrary EventSource callback return values are errors.
 
 ## 5. Migration sequence
 
-1. **Runtime registration seam:** add the smallest owner-thread source-registration facility to `WaylandCompositorService`, with explicit identity, removal and shutdown accounting. Keep Wayland's own listener/display tokens under the service's ownership.
+1. **Runtime registration seam — implemented:** add the smallest owner-thread source-registration facility to `WaylandCompositorService`, with explicit identity, removal and shutdown accounting. Keep Wayland's own listener/display tokens under the service's ownership.
 2. **Worker lifecycle handoff:** change the worker so the concrete runtime is created on that thread and the composition-owned setup runs before readiness is announced. Preserve the existing start barrier and guaranteed join/shutdown behavior until the replacement path is complete.
 3. **Session composition:** construct exactly one `AureaSession` on that same thread, reuse `AureaSession::create_event_source()`, and dispatch it through the runtime registration seam. Keep Session callback dispatch separate from participant callbacks and keep Disable acknowledgement explicit.
 4. **Domain participants:** add Input and Display only when each has a concrete source-removal, descriptor-release and partial-failure contract. Display remains owner of its KMS manager, generations and framebuffer guards.
@@ -86,9 +85,10 @@ The contract is based on the current source for:
 - `Aurea-Shell/aurea-shell/src/app/compositor_worker.rs`
 - `Aurea-APIs/aurea-desktop-api/src/lib.rs`
 - `Aurea-Platform/aurea-compositor/src/service/runtime.rs`
+- `Aurea-Platform/aurea-compositor/src/service/source_registry/`
 - `Aurea-Platform/aurea-compositor/src/event_loop.rs`
 - `Aurea-Platform/aurea-compositor/src/wayland.rs`
 - `Aurea-Platform/aurea-session/src/session.rs`
 - `docs/architecture/AURORA/09-SHARED-API-INVENTORY.md`
 
-No source implementation, build, test, CI, ISO or hardware validation is performed by this contract.
+The implementation has been written to `main` but has not been compiled or tested. No build, test, CI, ISO or hardware validation is claimed.
