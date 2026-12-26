@@ -8,7 +8,9 @@
 /// State of the one transition admitted by a device slot.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DisplayTransitionState {
-    /// Immutable route plan captured; no KMS request has been submitted.
+    /// Immutable route plan admitted to the slot; resources are not prepared yet.
+    Planned,
+    /// All replacement resources are prepared and retained; active resources are untouched.
     Prepared,
     /// KMS accepted the request; the slot must remain occupied.
     Submitted,
