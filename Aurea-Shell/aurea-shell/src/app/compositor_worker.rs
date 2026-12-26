@@ -5,7 +5,11 @@
 
 //! Dedicated compositor worker: owner-thread entry and shutdown reporting.
 
-use std::{io, panic::{self, AssertUnwindSafe}, sync::mpsc};
+use std::{
+    io,
+    panic::{self, AssertUnwindSafe},
+    sync::mpsc,
+};
 
 use crate::event_bus::EventBus;
 
