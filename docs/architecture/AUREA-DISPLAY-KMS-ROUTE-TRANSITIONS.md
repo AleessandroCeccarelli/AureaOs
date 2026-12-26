@@ -734,3 +734,12 @@ new display mode. Those operations remain later lifecycle stages.
 Missing identity evidence, missing or duplicate routes, route/observation mismatches and observations not present in the topology input fail before publication. A device with no new outputs produces an empty no-op batch. Retained outputs, unresolved connectors and missing-output retirement candidates are deliberately not converted into registrations.
 
 This integration ends at logical output and KMS presentation registration. It performs no modeset, framebuffer allocation, atomic submission, scanout activation or retirement. Those remain distinct, later lifecycle phases.
+
+
+## 25. Concrete GBM/KMS resources enter the transition slot
+
+`DisplayPreparedResources::from_kms_framebuffers` binds already allocated and DRM-registered `DisplayPreparedKmsFramebuffer` guards to the exact addition/reconfiguration routes in one device-scoped transition plan. It reuses the existing complete-set validator: every planned route must have exactly one resource, no unplanned route is accepted, and the complete route metadata (device, connector, encoder, CRTC, mode and clone group) must match.
+
+`DisplayDeviceRuntime::mark_transition_kms_framebuffers_prepared` is the per-device ownership-transfer boundary. It constructs the validated bundle and delegates to the transition slot's existing identity/plan validation. The slot owns the GBM allocation and registered framebuffer guard after successful admission. The allocator remains the existing KMS `KmsScanoutFramebufferAllocator`; this layer does not create a second GBM manager or expose GBM implementation details outside the KMS adapter.
+
+This operation is preparation only. It does not submit an atomic request, attach the framebuffer to an active CRTC, publish a route, or retire the old scanout. Renderer imports/leases are still opaque future resource-package members and are not claimed to be integrated by this framebuffer-only adapter. An unsubmitted transition may be aborted through the existing transition-slot path; resource destruction remains subject to the concrete guard's explicit destruction/ownership contract.
