@@ -85,6 +85,7 @@ The contract is based on the current source for:
 - `components/aurea-desktop/src/compositor_factory.rs`
 - `Aurea-Shell/aurea-shell/src/app.rs`
 - `Aurea-Shell/aurea-shell/src/app/compositor_worker.rs`
+- `Aurea-Shell/aurea-shell/src/app/worker_context.rs`
 - `Aurea-APIs/aurea-desktop-api/src/lib.rs`
 - `Aurea-Platform/aurea-compositor/src/service/runtime.rs`
 - `Aurea-Platform/aurea-compositor/src/service/source_registry/`
