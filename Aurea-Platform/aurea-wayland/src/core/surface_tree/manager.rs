@@ -216,6 +216,17 @@ impl SurfaceTreeManager {
         Ok(synchronized)
     }
 
+    /// Returns true only while this exact child/parent relation is registered.
+    /// A removed endpoint makes the corresponding wl_subsurface resource inert.
+    pub(super) fn is_subsurface_live(
+        &self,
+        child: &WaylandSurfaceId,
+        parent: &WaylandSurfaceId,
+    ) -> bool {
+        self.relations.get(child).or_else(|| self.pending_relations.get(child))
+            .is_some_and(|relation| &relation.parent == parent)
+    }
+
     pub(super) fn parent_of(&self, child: &WaylandSurfaceId) -> Option<WaylandSurfaceId> {
         self.relations.get(child).or_else(|| self.pending_relations.get(child))
             .map(|r| r.parent.clone())
