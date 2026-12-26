@@ -21,6 +21,35 @@ pub struct DisplayPreparedKmsFramebuffer<'device, F: AsFd> {
     guard: KmsGbmScanoutFramebuffer<'device, F>,
 }
 
+
+/// Binds a complete set of already allocated GBM/KMS framebuffers to the
+/// exact additions and reconfigurations in one immutable transition plan.
+///
+/// Allocation policy remains with the KMS/resource owner. This adapter only
+/// transfers ownership into the validated Display preparation bundle; it
+/// does not submit a request, publish a route or change scanout.
+impl<'device, F: AsFd>
+    DisplayPreparedResources<DisplayPreparedKmsFramebuffer<'device, F>>
+{
+    pub fn from_kms_framebuffers(
+        identity: DisplayTransitionIdentity,
+        plan: &DisplayRouteTransitionPlan,
+        framebuffers: Vec<(
+            DisplayTargetRoute,
+            DisplayPreparedKmsFramebuffer<'device, F>,
+        )>,
+    ) -> Result<Self, DisplayPreparedResourcesError> {
+        let resources = framebuffers
+            .into_iter()
+            .map(|(route, framebuffer)| {
+                DisplayPreparedOutputResource::new(route, framebuffer)
+            })
+            .collect();
+
+        Self::new(identity, plan, resources)
+    }
+}
+
 impl<'device, F: AsFd> DisplayPreparedKmsFramebuffer<'device, F> {
     /// Takes ownership of a live framebuffer guard and captures its kernel ID.
     pub fn new(
