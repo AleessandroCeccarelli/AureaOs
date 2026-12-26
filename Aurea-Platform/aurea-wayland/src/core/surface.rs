@@ -239,6 +239,11 @@ impl Dispatch<WlSurface, SurfaceObjectData> for super::WaylandCoreState {
                 };
                 drop(current);
 
+                // Parent-owned subsurface creation, position and stacking state
+                // become active only at this commit boundary.
+                let _cached_descendant_commits = state.surface_tree
+                    .apply_parent_state(&WaylandSurfaceId::from_resource(resource));
+
                 let hook = data.commit_hook.lock()
                     .unwrap_or_else(std::sync::PoisonError::into_inner)
                     .clone();
