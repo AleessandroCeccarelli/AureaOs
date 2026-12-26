@@ -7,6 +7,13 @@
 
 use super::{BufferAttachmentDelta, SurfaceCommitSnapshot, SurfaceCommitTransaction};
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum SurfaceCommitBufferChange {
+    Attached,
+    Detached,
+    Unchanged,
+}
+
 /// Per-surface commit state. All transitions are serialized by the Wayland
 /// owner thread; the mutex only protects shared resource user-data access.
 #[derive(Clone, Debug)]
@@ -35,7 +42,12 @@ impl SurfaceCommitManager {
 
     /// Commits the captured delta. Synchronized commits advance only the
     /// private cached snapshot; independently applicable commits advance current.
-    pub(super) fn commit(&mut self, synchronized: bool) -> bool {
+    pub(super) fn commit(&mut self, synchronized: bool) -> Option<SurfaceCommitBufferChange> {
+        let change = match self.pending_buffer {
+            BufferAttachmentDelta::Unchanged => SurfaceCommitBufferChange::Unchanged,
+            BufferAttachmentDelta::Attach(_) => SurfaceCommitBufferChange::Attached,
+            BufferAttachmentDelta::Detach => SurfaceCommitBufferChange::Detached,
+        };
         let transaction = SurfaceCommitTransaction::new(self.pending_buffer.clone());
         let base = if synchronized {
             self.synchronized_cached.as_ref().unwrap_or(&self.current)
@@ -45,7 +57,7 @@ impl SurfaceCommitManager {
         let Some(next) = transaction.build_next(base) else {
             // Preserve pending state rather than silently losing it on
             // generation exhaustion.
-            return false;
+            return None;
         };
 
         self.pending_buffer = BufferAttachmentDelta::Unchanged;
@@ -55,7 +67,7 @@ impl SurfaceCommitManager {
             self.current = next;
             self.synchronized_cached = None;
         }
-        true
+        Some(change)
     }
 
     /// Releases the latest synchronized snapshot at its parent commit boundary.
