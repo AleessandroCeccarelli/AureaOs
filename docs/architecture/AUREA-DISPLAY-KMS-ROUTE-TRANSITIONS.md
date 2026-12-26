@@ -490,3 +490,56 @@ The next boundary is the concrete prepared-output aggregate that binds the
 target route, framebuffer ID and owning framebuffer guard into one resource
 transferred to `DisplayPreparedResources`. That aggregate must retain the
 device borrow and provide an explicit pre-submit rollback path.
+
+
+## 17. Concrete prepared KMS framebuffer package
+
+The concrete bridge between the existing KMS allocator and Display's generic
+prepared-resource container is now represented by
+`DisplayPreparedKmsFramebuffer<'device, F>` in
+`aurea-display/src/transition_resources/kms_framebuffer.rs`.
+
+The package owns exactly two related values:
+
+- the AureaOS `DrmFramebufferId` captured from the registered kernel
+  framebuffer handle;
+- the `KmsGbmScanoutFramebuffer` guard returned by the KMS allocator. The
+  guard owns the GBM `BufferObject` and borrows the exact
+  `LinuxDrmDevice<F>` used for ADDFB2 registration.
+
+The kernel handle conversion uses drm-rs' documented
+`From<framebuffer::Handle> for u32` implementation, then wraps that raw
+kernel identifier with `DrmFramebufferId::new`. The conversion is explicit
+at this boundary; Display's domain identifier remains distinct from the
+backend handle type.
+
+KMS exposes `KmsGbmScanoutFramebuffer` as an opaque public alias so
+Display does not acquire a direct dependency on the GBM crate or leak
+`BufferObject` through its public API. The GBM implementation remains
+encapsulated in `aurea-kms`.
+
+The package can be placed inside the existing generic
+`DisplayPreparedOutputResource<DisplayPreparedKmsFramebuffer<...>>` and
+then validated/retained by `DisplayPreparedResources`. Its borrow lifetime
+prevents the session-backed DRM device from being dropped while a prepared
+framebuffer remains owned.
+
+For pre-submit rollback, the resource owner consumes the package through
+`into_parts`, keeps the framebuffer identity for transition accounting, and
+calls the guard's `try_destroy`. A successful destroy releases the GBM
+backing allocation. A failed destroy returns a `KmsFramebufferDestroyError`
+that still owns the original guard; the owner must retain that guard and
+must not discard it. Ordinary Drop remains only the final fail-safe path.
+
+This step deliberately does not publish an output, insert a guard into the
+active-output framebuffer registry, submit an atomic request, or claim a
+scanout reference. The package remains owned by the prepared transition until
+the later publication/promotion boundary. Transfer into the active framebuffer
+registry must occur only after the corresponding output ID and generation
+are active, because registry insertion rejects unpublished output identities.
+
+The next implementation boundary is the serialized promotion/rollback manager:
+it must consume the complete prepared set, preserve all guards on partial
+promotion failure, and transfer ownership only after the full output
+publication preconditions are satisfied. No atomic submission or hardware
+presentation is enabled by this package alone.
