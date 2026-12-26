@@ -10,17 +10,17 @@
 //! framework or kernel resource handle is exposed here.
 
 mod atomic;
-mod device_lifecycle;
-mod gbm;
+mod device;
+mod memory;
 mod generation;
 
 
-mod linux_device;
+
 mod events;
-mod linux_framebuffer;
+
 mod resources;
-mod linux_sysfs;
-mod linux_mode_blob;
+
+
 
 mod presentation;
 mod manager;
@@ -31,9 +31,7 @@ mod transaction;
 
 
 pub use atomic::{KmsAtomicPropertyError, resolve_atomic_property};
-pub use device_lifecycle::{
-    DrmDeviceLifecycle, DrmDeviceLifecycleError, DrmDevicePhase, DrmDeviceResource,
-};
+pub use device::{DrmDeviceLifecycle, DrmDeviceLifecycleError, DrmDevicePhase, DrmDeviceResource, DrmConnectorSysfsError, DrmConnectorSysfsPath, LinuxDrmDevice, scan_connector_sysfs_path};
 pub use atomic::{
     AureaAtomicRequest, DrmAtomicBuildError, DrmAtomicPropertyWrite,
     KmsModesetBuildError, KmsModesetProperties, ValidatedAtomicRequest,
@@ -41,12 +39,8 @@ pub use atomic::{
     property_write, submit_atomic_request_with_token, test_atomic_request,
     validate_atomic_request,
 };
-pub use linux_device::LinuxDrmDevice;
-pub use linux_sysfs::{DrmConnectorSysfsError, DrmConnectorSysfsPath, scan_connector_sysfs_path};
-pub use gbm::{GbmDeviceManager, GbmDeviceManagerError};
 pub use generation::{KmsActiveOutputGeneration, KmsGenerationAuthority, KmsGenerationError};
-pub use linux_framebuffer::{KmsFramebuffer, KmsPlanarFramebuffer};
-pub use linux_mode_blob::KmsModeBlob;
+pub use memory::{GbmDeviceManager, GbmDeviceManagerError, KmsFramebuffer, KmsModeBlob, KmsPlanarFramebuffer};
 pub use events::{KmsEventDecodeError, KmsKernelEvent, KmsPendingSubmission, KmsSubmissionToken, KmsSubmissionTokenAllocator, KmsSubmissionTokenExhausted, KmsTokenPageFlipCompletion, KmsTokenPageFlipRouter, KmsTokenRouteError, create_event_source, decode_kernel_events, receive_kernel_events};
 pub use resources::{
     DrmConnectorEdidError, DrmResourceScan, DrmConnectorRoutingObservation,
