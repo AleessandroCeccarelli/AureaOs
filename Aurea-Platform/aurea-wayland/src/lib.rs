@@ -11,6 +11,7 @@
 mod client_access;
 mod core;
 mod server;
+mod seat;
 mod socket;
 
 pub use core::{
@@ -19,3 +20,5 @@ pub use core::{
 };
 pub use server::WaylandServer;
 pub use socket::{MAX_WAYLAND_CLIENTS, validate_socket_name};
+
+pub use seat::{AUREA_WL_SEAT_NAME, AUREA_WL_SEAT_VERSION, SeatObjectData, SeatProtocolState};
