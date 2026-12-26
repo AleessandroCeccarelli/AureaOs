@@ -32,7 +32,7 @@ The backend's `has_text()` value is an advisory snapshot for menu enablement. A 
 ## Transfer behavior
 
 - Text MIME negotiation: UTF-8 plain text, plain text, and `UTF8_STRING`.
-- Maximum text payload: 16 MiB per publication.
+- Maximum text payload: 256 MiB per publication (enough for the whole scrollback of a terminal).
 - At most four live or superseded source payloads are retained, with a 32 MiB aggregate payload ceiling. Older sources remain available only until the compositor reports cancellation so in-flight reads can finish; a new publication is rejected without replacing the current selection when the retention budget is exhausted.
 - Receive timeout: 30 seconds.
 - Reads run on a worker and check cancellation at bounded polling intervals.

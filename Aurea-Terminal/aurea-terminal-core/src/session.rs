@@ -23,7 +23,9 @@ const OUTPUT_CHUNK_BYTES: usize = 8 * 1024;
 // bound or dropping terminal bytes. The UI thread only drains with try_recv.
 const OUTPUT_QUEUE_DEPTH: usize = 64;
 const INPUT_QUEUE_DEPTH: usize = 64;
-const MAX_INPUT_CHUNK_BYTES: usize = 64 * 1024;
+/// Largest single write accepted by [`TerminalSession::send_input`]; larger
+/// input is split by the caller (the runtime does it for pastes).
+pub const MAX_INPUT_CHUNK_BYTES: usize = 64 * 1024;
 
 /// Events emitted by the session's bounded output channel.
 #[derive(Debug)]

@@ -221,3 +221,39 @@ fn resetting_the_screen_clears_text_modes_and_history() {
     assert!(!runtime.screen().export_text().contains("BEFORE_RESET"));
     runtime.close().unwrap();
 }
+
+#[test]
+fn a_paste_far_larger_than_the_session_queue_reaches_the_shell_complete() {
+    // 200 000 lines, about 1.4 MB: well past one 64 KiB chunk and past the
+    // whole 4 MiB of queue slots once the shell is slow to read.
+    const LINES: usize = 200_000;
+    let size = TerminalSize::new(8, 80, 800, 128).unwrap();
+    let mut runtime = TerminalRuntime::spawn(Path::new("/bin/sh"), size, 64).unwrap();
+    let directory = std::env::temp_dir().join(format!("aurea-paste-{}", std::process::id()));
+    std::fs::create_dir_all(&directory).unwrap();
+    let target = directory.join("pasted.txt");
+    runtime
+        .send_input(format!("stty -echo; cat > '{}'\n", target.display()).as_bytes())
+        .unwrap();
+    let mut text = String::new();
+    for line in 0..LINES {
+        text.push_str(&format!("line {line:07}\n"));
+    }
+    runtime.send_input(text.as_bytes()).unwrap();
+    runtime.send_input(&[0x04]).unwrap();
+    for _ in 0..40_000 {
+        runtime.poll(8).unwrap();
+        if runtime.pending_input_bytes() == 0
+            && std::fs::metadata(&target).is_ok_and(|meta| meta.len() as usize >= text.len())
+        {
+            break;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(1));
+    }
+    let written = std::fs::read_to_string(&target).unwrap();
+    assert_eq!(written.len(), text.len());
+    assert_eq!(written, text);
+    assert_eq!(runtime.pending_input_bytes(), 0);
+    runtime.close().unwrap();
+    std::fs::remove_dir_all(&directory).ok();
+}

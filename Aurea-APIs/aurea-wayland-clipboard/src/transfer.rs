@@ -21,7 +21,8 @@ use std::{
 
 use aurea_desktop_api::clipboard::TextClipboardError;
 
-pub(crate) const MAX_TRANSFER_BYTES: usize = 16 * 1024 * 1024;
+/// Large enough for the whole 1 000 000 line scrollback of a terminal.
+pub(crate) const MAX_TRANSFER_BYTES: usize = 256 * 1024 * 1024;
 const TRANSFER_TIMEOUT: Duration = Duration::from_secs(30);
 const MAX_ACTIVE_WORKERS: usize = 4;
 

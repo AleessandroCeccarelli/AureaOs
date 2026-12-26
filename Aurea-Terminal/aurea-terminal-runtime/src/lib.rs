@@ -9,6 +9,7 @@
 //! knows nothing about Wayland surfaces, widgets, fonts or GPU resources.
 
 mod command_dispatch;
+mod input_outbox;
 mod mouse;
 mod preference_file;
 mod preferences;
@@ -41,6 +42,7 @@ pub use session_manager::{
 };
 
 use std::path::Path;
+use std::sync::Mutex;
 
 use aurea_terminal_completion::{
     CompletionEngine, FilesystemPathProvider, HistoryCompletionProvider, PathCommandProvider,
@@ -54,12 +56,14 @@ use std::os::unix::process::ExitStatusExt;
 use std::process::ExitStatus;
 
 use aurea_terminal_core::{
-    KeyCode, KeyModifiers, KeyboardMode, SessionError, SessionEvent, TerminalGeometry,
-    TerminalSession, TerminalSize, encode_key, encode_paste,
+    KeyCode, KeyModifiers, KeyboardMode, MAX_INPUT_CHUNK_BYTES, SessionError, SessionEvent,
+    TerminalGeometry, TerminalSession, TerminalSize, encode_key, encode_paste,
 };
 use aurea_terminal_screen::{GridError, TerminalMetadata, TerminalRenderSnapshot, TerminalScreen};
 pub use aurea_terminal_screen::{SearchMatch, SearchPoint, SearchResults, ShellEvent};
 use aurea_terminal_vt::{VtInputError, VtParser};
+
+use input_outbox::InputOutbox;
 
 /// Maximum number of PTY events processed by one non-blocking poll.
 pub const DEFAULT_POLL_EVENT_BUDGET: usize = 32;
@@ -153,6 +157,7 @@ pub struct TerminalRuntime {
     completion: CompletionEngine,
     completion_settings: CompletionSettings,
     history: SessionHistory,
+    outbox: Mutex<InputOutbox>,
 }
 
 impl TerminalRuntime {
@@ -246,13 +251,59 @@ impl TerminalRuntime {
             completion,
             completion_settings: CompletionSettings::default(),
             history,
+            outbox: Mutex::new(InputOutbox::default()),
         })
     }
 
     /// Queue keyboard or paste bytes without blocking the compositor thread.
+    ///
+    /// Input of any size is accepted: what the session queue cannot take yet
+    /// waits in order and is handed over by later calls and by [`Self::poll`].
     pub fn send_input(&self, bytes: &[u8]) -> Result<(), TerminalRuntimeError> {
-        self.session.send_input(bytes)?;
-        Ok(())
+        let mut outbox = self.lock_outbox();
+        if outbox.is_empty() && bytes.len() <= MAX_INPUT_CHUNK_BYTES {
+            match self.session.send_input(bytes) {
+                Ok(()) => return Ok(()),
+                Err(SessionError::InputQueueFull) => {}
+                Err(error) => return Err(error.into()),
+            }
+        }
+        if !outbox.push(bytes) {
+            return Err(SessionError::InputQueueFull.into());
+        }
+        outbox
+            .flush(MAX_INPUT_CHUNK_BYTES, |chunk| {
+                self.session.send_input(chunk)
+            })
+            .map_err(Into::into)
+    }
+
+    /// Bytes of input (typically a large paste) still waiting for the shell.
+    pub fn pending_input_bytes(&self) -> usize {
+        self.lock_outbox().pending()
+    }
+
+    fn lock_outbox(&self) -> std::sync::MutexGuard<'_, InputOutbox> {
+        self.outbox
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+    }
+
+    /// Continue handing waiting input to the shell; a closed session drops it.
+    fn flush_input(&self) -> Result<(), TerminalRuntimeError> {
+        let mut outbox = self.lock_outbox();
+        if outbox.is_empty() {
+            return Ok(());
+        }
+        match outbox.flush(MAX_INPUT_CHUNK_BYTES, |chunk| {
+            self.session.send_input(chunk)
+        }) {
+            Err(SessionError::SessionClosed) => {
+                outbox.clear();
+                Ok(())
+            }
+            other => other.map_err(Into::into),
+        }
     }
 
     /// Resize both the visible grid and the child PTY.
@@ -354,6 +405,7 @@ impl TerminalRuntime {
     /// the caller to control frame-time work explicitly.
     pub fn poll(&mut self, event_budget: usize) -> Result<TerminalPoll, TerminalRuntimeError> {
         let mut update = TerminalPoll::default();
+        self.flush_input()?;
         for _ in 0..event_budget.min(MAX_POLL_EVENT_BUDGET) {
             let Some(event) = self.session.try_recv() else {
                 break;
