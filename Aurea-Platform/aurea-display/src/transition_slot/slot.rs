@@ -1,0 +1,184 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// AureaOS
+// Copyright (C) 2026 Alessandro Ceccarelli
+
+//! Single-owner slot that prevents overlapping route transitions per device.
+
+use aurea_drm::DrmDeviceIdentity;
+
+use crate::DisplayRouteTransitionPlan;
+
+use super::{
+    DisplayTransitionIdentity, DisplayTransitionRecord, DisplayTransitionSlotError,
+    DisplayTransitionState,
+};
+
+/// Serializes topology transitions for one DRM device incarnation.
+///
+/// The slot is confined to the Display/compositor owner thread. It never owns
+/// DRM descriptors, framebuffer allocations, renderer imports or client
+/// buffer leases; the record contains only an immutable route plan.
+#[derive(Debug)]
+pub struct DisplayTransitionSlot {
+    device: DrmDeviceIdentity,
+    next_sequence: u64,
+    active: Option<DisplayTransitionRecord>,
+}
+
+impl DisplayTransitionSlot {
+    pub const fn new(device: DrmDeviceIdentity) -> Self {
+        Self { device, next_sequence: 1, active: None }
+    }
+
+    pub const fn device(&self) -> DrmDeviceIdentity { self.device }
+    pub const fn is_idle(&self) -> bool { self.active.is_none() }
+    pub fn active(&self) -> Option<&DisplayTransitionRecord> { self.active.as_ref() }
+
+    /// Admits exactly one immutable plan for the currently active device
+    /// generation. A completed record must be explicitly released before a
+    /// subsequent plan can be admitted.
+    pub fn begin(
+        &mut self,
+        device_generation: u64,
+        plan: DisplayRouteTransitionPlan,
+    ) -> Result<DisplayTransitionIdentity, DisplayTransitionSlotError> {
+        if let Some(active) = self.active.as_ref() {
+            return Err(DisplayTransitionSlotError::Busy(active.identity()));
+        }
+        let sequence = self.next_sequence;
+        let next_sequence = sequence.checked_add(1)
+            .ok_or(DisplayTransitionSlotError::SequenceExhausted)?;
+        let identity = DisplayTransitionIdentity::new(self.device, device_generation, sequence);
+        self.active = Some(DisplayTransitionRecord::new(identity, plan));
+        self.next_sequence = next_sequence;
+        Ok(identity)
+    }
+
+    /// Discards a plan only while it is still locally prepared. Once KMS has
+    /// accepted a request, this operation is no longer available.
+    pub fn abort_prepared(
+        &mut self,
+        identity: DisplayTransitionIdentity,
+    ) -> Result<DisplayTransitionRecord, DisplayTransitionSlotError> {
+        let active = self.active.as_ref().ok_or(DisplayTransitionSlotError::NoActiveTransition)?;
+        Self::validate_identity(active, identity)?;
+        if active.state() != DisplayTransitionState::Prepared {
+            return Err(DisplayTransitionSlotError::InvalidState {
+                current: active.state(),
+                requested: DisplayTransitionState::Completed,
+            });
+        }
+        self.active.take().ok_or(DisplayTransitionSlotError::NoActiveTransition)
+    }
+
+    pub fn mark_submitted(
+        &mut self,
+        identity: DisplayTransitionIdentity,
+    ) -> Result<(), DisplayTransitionSlotError> {
+        self.advance(identity, DisplayTransitionState::Submitted)
+    }
+
+    pub fn mark_confirmed(
+        &mut self,
+        identity: DisplayTransitionIdentity,
+    ) -> Result<(), DisplayTransitionSlotError> {
+        self.advance(identity, DisplayTransitionState::Confirmed)
+    }
+
+    pub fn mark_published(
+        &mut self,
+        identity: DisplayTransitionIdentity,
+    ) -> Result<(), DisplayTransitionSlotError> {
+        self.advance(identity, DisplayTransitionState::Published)
+    }
+
+    pub fn begin_retiring(
+        &mut self,
+        identity: DisplayTransitionIdentity,
+    ) -> Result<(), DisplayTransitionSlotError> {
+        self.advance(identity, DisplayTransitionState::Retiring)
+    }
+
+    pub fn mark_completed(
+        &mut self,
+        identity: DisplayTransitionIdentity,
+    ) -> Result<(), DisplayTransitionSlotError> {
+        self.advance(identity, DisplayTransitionState::Completed)
+    }
+
+    /// Retains an accepted transition when completion cannot be proven. An
+    /// unresolved slot blocks all later transitions and device shutdown.
+    pub fn mark_unresolved(
+        &mut self,
+        identity: DisplayTransitionIdentity,
+    ) -> Result<(), DisplayTransitionSlotError> {
+        let active = self.active.as_ref().ok_or(DisplayTransitionSlotError::NoActiveTransition)?;
+        Self::validate_identity(active, identity)?;
+        if matches!(active.state(), DisplayTransitionState::Completed | DisplayTransitionState::Unresolved) {
+            return Err(DisplayTransitionSlotError::InvalidState {
+                current: active.state(),
+                requested: DisplayTransitionState::Unresolved,
+            });
+        }
+        self.active.as_mut().expect("active record was checked").set_state(DisplayTransitionState::Unresolved);
+        Ok(())
+    }
+
+    /// Releases the slot only after every retirement boundary has completed.
+    /// Unresolved and merely submitted transitions remain retained.
+    pub fn release_completed(
+        &mut self,
+        identity: DisplayTransitionIdentity,
+    ) -> Result<DisplayTransitionRecord, DisplayTransitionSlotError> {
+        let active = self.active.as_ref().ok_or(DisplayTransitionSlotError::NoActiveTransition)?;
+        Self::validate_identity(active, identity)?;
+        if active.state() != DisplayTransitionState::Completed {
+            return Err(DisplayTransitionSlotError::InvalidState {
+                current: active.state(),
+                requested: DisplayTransitionState::Completed,
+            });
+        }
+        self.active.take().ok_or(DisplayTransitionSlotError::NoActiveTransition)
+    }
+
+    fn advance(
+        &mut self,
+        identity: DisplayTransitionIdentity,
+        requested: DisplayTransitionState,
+    ) -> Result<(), DisplayTransitionSlotError> {
+        let active = self.active.as_ref().ok_or(DisplayTransitionSlotError::NoActiveTransition)?;
+        Self::validate_identity(active, identity)?;
+        let current = active.state();
+        let valid = matches!(
+            (current, requested),
+            (DisplayTransitionState::Prepared, DisplayTransitionState::Submitted)
+                | (DisplayTransitionState::Submitted, DisplayTransitionState::Confirmed)
+                | (DisplayTransitionState::Confirmed, DisplayTransitionState::Published)
+                | (DisplayTransitionState::Published, DisplayTransitionState::Retiring)
+                | (DisplayTransitionState::Retiring, DisplayTransitionState::Completed)
+        );
+        if !valid {
+            return Err(DisplayTransitionSlotError::InvalidState { current, requested });
+        }
+        self.active.as_mut().expect("active record was checked").set_state(requested);
+        Ok(())
+    }
+
+    fn validate_identity(
+        active: &DisplayTransitionRecord,
+        requested: DisplayTransitionIdentity,
+    ) -> Result<(), DisplayTransitionSlotError> {
+        let expected = active.identity();
+        if requested.device_generation() != expected.device_generation() {
+            return Err(DisplayTransitionSlotError::DeviceGenerationMismatch {
+                expected: expected.device_generation(),
+                actual: requested.device_generation(),
+            });
+        }
+        if requested != expected {
+            return Err(DisplayTransitionSlotError::StaleIdentity);
+        }
+        Ok(())
+    }
+}
