@@ -124,7 +124,8 @@ impl DisplayTransitionSlot {
                 requested: DisplayTransitionState::Unresolved,
             });
         }
-        self.active.as_mut().expect("active record was checked").set_state(DisplayTransitionState::Unresolved);
+        let active = self.active.as_mut().ok_or(DisplayTransitionSlotError::NoActiveTransition)?;
+        active.set_state(DisplayTransitionState::Unresolved);
         Ok(())
     }
 
@@ -164,7 +165,8 @@ impl DisplayTransitionSlot {
         if !valid {
             return Err(DisplayTransitionSlotError::InvalidState { current, requested });
         }
-        self.active.as_mut().expect("active record was checked").set_state(requested);
+        let active = self.active.as_mut().ok_or(DisplayTransitionSlotError::NoActiveTransition)?;
+        active.set_state(requested);
         Ok(())
     }
 
