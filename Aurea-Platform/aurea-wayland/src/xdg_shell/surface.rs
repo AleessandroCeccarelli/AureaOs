@@ -131,6 +131,7 @@ impl Dispatch<XdgSurface, XdgSurfaceObjectData> for crate::core::WaylandCoreStat
                 let toplevel_state = Arc::new(Mutex::new(XdgToplevelState::default()));
                 let commit_hook = Arc::new(XdgToplevelCommitHook::new(
                     Arc::clone(&toplevel_state),
+                    data.lifecycle(),
                 ));
                 if !data.surface.install_commit_hook(commit_hook) {
                     resource.post_error(
