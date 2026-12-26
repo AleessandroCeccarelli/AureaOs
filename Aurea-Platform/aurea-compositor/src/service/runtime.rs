@@ -11,7 +11,7 @@ use aurea_wayland::{WaylandCoreState, WaylandServer};
 use calloop::EventSource;
 
 use super::source_registry::{
-    CompositorSourceId, CompositorSourceRegistryError, SourceRegistry,
+    CompositorSourceControl, CompositorSourceId, CompositorSourceRegistryError, SourceRegistry,
 };
 use crate::{event_loop::CompositorEventLoop, wayland::WaylandEventSources};
 
@@ -64,12 +64,17 @@ impl WaylandCompositorService {
         })
     }
 
-    /// Registers a domain-owned readiness source on this runtime's one loop.
+    /// Returns a narrow owner-thread capability for this runtime's source registry.
     ///
-    /// The source and callback are installed on the compositor owner thread.
-    /// Callback return semantics are those of the supplied Calloop source;
-    /// for Calloop's Generic source, callback errors are returned by dispatch.
-    /// The returned identity is runtime-local and is not a Calloop token.
+    /// The capability can be cloned into callbacks so one domain event can
+    /// explicitly remove another domain's registration during dispatch. It
+    /// does not expose the raw Calloop handle and cannot be sent to another
+    /// thread.
+    pub fn source_control(&self) -> CompositorSourceControl<WaylandCoreState> {
+        self.source_registry.control(&self.event_loop.handle())
+    }
+
+    /// Registers a domain-owned readiness source on this runtime's one loop.
     pub fn register_source<S, F>(
         &mut self,
         source: S,
@@ -83,8 +88,7 @@ impl WaylandCompositorService {
             return Err(CompositorSourceRegistryError::Closed);
         }
 
-        let handle = self.event_loop.handle();
-        self.source_registry.register(&handle, source, callback)
+        self.source_control().register_source(source, callback)
     }
 
     /// Explicitly removes one previously registered domain source.
@@ -92,13 +96,12 @@ impl WaylandCompositorService {
         &mut self,
         id: CompositorSourceId,
     ) -> Result<(), CompositorSourceRegistryError> {
-        let handle = self.event_loop.handle();
-        self.source_registry.unregister(&handle, id)
+        self.source_control().unregister_source(id)
     }
 
     /// Returns the number of domain sources still owned by this runtime.
-    pub fn registered_source_count(&self) -> usize {
-        self.source_registry.len()
+    pub fn registered_source_count(&self) -> Result<usize, CompositorSourceRegistryError> {
+        self.source_control().registered_source_count()
     }
 
     /// Dispatches the single compositor loop until the supplied shutdown
