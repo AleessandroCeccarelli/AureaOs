@@ -17,6 +17,7 @@ mod device;
 mod discovery;
 mod output;
 mod topology;
+mod transition;
 
 pub use device::{DisplayDeviceError, DisplayDeviceRuntime, DisplayDeviceState, DisplayRetiredOutput};
 pub use discovery::{DisplayConnectorDiscovery, DisplayDeviceDiscoveryError, DisplayDeviceDiscoverySnapshot, discover_display_device};
@@ -30,4 +31,9 @@ pub use topology::{
     DisplayKmsRouteObservation, DisplayTopologyError, DisplayTopologyInput, DisplayTopologyObservation,
     DisplayTopologyPlan, MissingDisplayOutput, NewDisplayOutput, RetainedDisplayOutput,
     UnresolvedDisplayConnector,
+};
+
+pub use transition::{
+    AddDisplayRoute, DisplayRouteTransitionError, DisplayRouteTransitionPlan,
+    DisplayTargetRoute, ReconfigureDisplayRoute, UnchangedDisplayRoute,
 };
