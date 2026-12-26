@@ -141,6 +141,7 @@ pub enum KmsTokenRouteError {
     CrtcAlreadyPending { crtc_id: u32 },
     UnknownToken,
     CrtcMismatch { expected: u32, actual: u32 },
+    Generation(KmsGenerationError),
     NotPageFlip,
 }
 
