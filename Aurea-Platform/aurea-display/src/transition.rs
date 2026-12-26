@@ -69,6 +69,7 @@ pub struct DisplayRouteTransitionPlan {
     pub reconfigurations: Vec<ReconfigureDisplayRoute>,
     pub removals: Vec<(DisplayOutputId, u64)>,
     pub unresolved: Vec<UnresolvedDisplayConnector>,
+    device_scope: Option<DrmDeviceIdentity>,
 }
 
 /// Errors indicate that the proposed target snapshot is not a coherent
@@ -89,6 +90,45 @@ pub enum DisplayRouteTransitionError {
 }
 
 impl DisplayRouteTransitionPlan {
+    /// Returns the device scope of a plan admitted to a per-device slot.
+    pub const fn device_scope(&self) -> Option<DrmDeviceIdentity> {
+        self.device_scope
+    }
+
+    /// Partitions the global topology diff into one device-local transition.
+    ///
+    /// Removal ownership is resolved from the current registry; a missing
+    /// output is an invariant failure rather than a silently discarded route.
+    pub fn for_device(
+        &self,
+        registry: &DisplayOutputRegistry,
+        device: DrmDeviceIdentity,
+    ) -> Result<Self, DisplayRouteTransitionError> {
+        let mut removals = Vec::new();
+        for (output_id, generation) in &self.removals {
+            let output = registry.get(*output_id)
+                .ok_or(DisplayRouteTransitionError::MissingRouteForRetainedOutput(*output_id))?;
+            if output.device() == device {
+                removals.push((*output_id, *generation));
+            }
+        }
+        let unresolved = self.unresolved.iter().filter(|item| match item {
+            UnresolvedDisplayConnector::MissingIdentity { device: item_device, .. }
+            | UnresolvedDisplayConnector::IdentityNeedsReview { device: item_device, .. }
+            | UnresolvedDisplayConnector::IdentityAmbiguous { device: item_device, .. }
+            | UnresolvedDisplayConnector::MissingCrtcAssignment { device: item_device, .. } =>
+                *item_device == device,
+        }).cloned().collect();
+        Ok(Self {
+            unchanged: self.unchanged.iter().filter(|item| item.route.device == device).copied().collect(),
+            additions: self.additions.iter().filter(|item| item.route.device == device).cloned().collect(),
+            reconfigurations: self.reconfigurations.iter().filter(|item| item.route.device == device).copied().collect(),
+            removals,
+            unresolved,
+            device_scope: Some(device),
+        })
+    }
+
     /// Builds a complete immutable route diff from a validated discovery and
     /// allocation input plus the currently published Display output registry.
     pub fn prepare(
