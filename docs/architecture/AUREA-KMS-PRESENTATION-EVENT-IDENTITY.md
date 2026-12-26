@@ -2,7 +2,7 @@
 
 # KMS Presentation Event Identity
 
-**Status:** normative KMS architecture contract and verified API gap. No kernel event parser or atomic ioctl implementation is introduced by this document.
+**Status:** normative KMS architecture contract. Token-bearing atomic ioctl adapter implemented; raw event decoder and token router remain outstanding.
 
 ## 1. Decision
 
@@ -55,11 +55,24 @@ Implementation consequence:
 - Issue the exact read/write ioctl through a small Rust-only syscall boundary over the session-owned borrowed descriptor.
 - Do not use a second independent property builder or infer values from the private drm-rs request.
 
-The implementation must use the exact locked versions of `drm-ffi`, `drm-sys`, and the selected Rust ioctl API. Do not copy a current-version API signature into this workspace without checking the lockfile. No ioctl code should be added until the request-array layout, ioctl opcode type, error mapping and descriptor borrowing are all grounded in those exact versions.
+The implementation uses direct pinned dependencies `drm-sys = "=0.8.0"` and `rustix = "=1.1.7"`. The repository has no committed `Cargo.lock`, so transitive dependency resolution is not yet fully locked.
 
-AureaOS must own a small, auditable Rust adapter for the exact Linux DRM UAPI operations that require the full event token.
+AureaOS owns a small, auditable Rust adapter for the exact Linux DRM UAPI operations that require the full event token. The first adapter is implemented in `Aurea-Platform/aurea-kms/src/linux_atomic_uapi.rs` and exported as `submit_atomic_request_with_token`.
 
-The adapter must:
+The implementation:
+
+- consumes the exact `ValidatedAtomicRequest` canonical writes;
+- groups sorted writes into the UAPI object/count/property/value arrays;
+- checks object counts, array consistency and pointer-width conversions;
+- constructs the `drm_sys::drm_mode_atomic` C-layout structure;
+- sets `NONBLOCK | PAGE_FLIP_EVENT`, plus `ALLOW_MODESET` only when the validated request permits it;
+- places the full nonzero token in `user_data`;
+- issues `DRM_IOCTL_MODE_ATOMIC` through Rustix `Updater` on a borrowed `AsFd` descriptor;
+- returns the token only after ioctl success.
+
+This adapter is a low-level building block and is not yet wired into `KmsPresentationCoordinator`; the existing CRTC-based coordinator cannot be switched safely until the raw event decoder and token router are complete. No production presentation path should be considered enabled by this isolated adapter.
+
+The remaining adapter requirements are:
 
 1. Build the atomic property arrays using the existing validated AureaOS request representation.
 2. Submit `DRM_IOCTL_MODE_ATOMIC` with `NONBLOCK | PAGE_FLIP_EVENT` and any explicitly required `ALLOW_MODESET` flag.
@@ -139,7 +152,7 @@ After a matching completion, KMS may identify a prior framebuffer as no longer s
 
 1. [Implemented] Introduce the opaque submission-token type and non-wrapping allocator.
 2. [Implemented] Retain a canonical AureaOS atomic property request through TEST_ONLY validation.
-3. Implement and review the Rust atomic ioctl path that writes `user_data`, preserving the existing validated property-write representation.
+3. [Implemented, not yet integrated] Implement the Rust atomic ioctl path that writes `user_data`, preserving the validated property-write representation.
 4. Implement and review a bounded, validated raw DRM event decoder that preserves `user_data`.
 5. Replace CRTC-only event correlation with token-based lookup and cross-checks.
 6. Add Display output-generation ownership and generation checks.
