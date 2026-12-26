@@ -11,4 +11,5 @@ mod registry;
 
 pub use error::CompositorSourceRegistryError;
 pub use id::CompositorSourceId;
+pub use registry::CompositorSourceControl;
 pub(super) use registry::SourceRegistry;
