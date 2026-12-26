@@ -192,6 +192,10 @@ pub struct KmsConnectorRouteAssignment {
     pub connector: aurea_drm::DrmConnectorId,
     pub encoder_id: Option<u32>,
     pub crtc: Option<DrmCrtcId>,
+    /// Exact timing requested by the allocation candidate.
+    pub mode: aurea_drm::DrmDisplayMode,
+    /// Explicit clone policy carried through publication; never inferred later.
+    pub clone_group: Option<u64>,
 }
 
 /// Invalid input to the multi-output allocator.
@@ -199,6 +203,7 @@ pub struct KmsConnectorRouteAssignment {
 pub enum KmsRouteAllocationError {
     DuplicateConnector(aurea_drm::DrmConnectorId),
     DuplicateAvailableCrtc(DrmCrtcId),
+    InvalidCloneGroup { connector: aurea_drm::DrmConnectorId },
 }
 
 /// Allocates routes without mutating KMS or the active route registry.
@@ -223,6 +228,11 @@ pub fn allocate_connector_routes(
 
     let mut seen = HashSet::new();
     for candidate in candidates {
+        if candidate.clone_group == Some(0) {
+            return Err(KmsRouteAllocationError::InvalidCloneGroup {
+                connector: candidate.connector,
+            });
+        }
         if !seen.insert(candidate.connector) {
             return Err(KmsRouteAllocationError::DuplicateConnector(candidate.connector));
         }
@@ -245,6 +255,8 @@ pub fn allocate_connector_routes(
                     connector: candidate.connector,
                     encoder_id: None,
                     crtc: None,
+                    mode: candidate.mode,
+                    clone_group: candidate.clone_group,
                 });
                 continue;
             }
@@ -293,6 +305,8 @@ pub fn allocate_connector_routes(
             connector: candidate.connector,
             encoder_id,
             crtc,
+            mode: candidate.mode,
+            clone_group: candidate.clone_group,
         });
     }
 
