@@ -152,10 +152,11 @@ submission remains unresolved.
 ## 7. Required implementation sequence
 
 1. [KMS coordinator implemented] Replace the legacy CRTC-only coordinator path with a token-based coordinator that validates output lifecycle and generation authority before consuming a token. The coordinator still requires integration into the Display composition/event-loop owner.
-2. [slot implemented] Give each DisplayDeviceRuntime one serialized
-   transition slot tied to the active device generation. Per-device KmsManager
-   ownership and the slot lifecycle are present; composition with resource
-   preparation, KMS submission and the event-loop owner remains outstanding.
+2. [slot and resource container implemented] Give each DisplayDeviceRuntime
+   one serialized transition slot tied to the active device generation.
+   Device-scoped plans and validated prepared-resource ownership are present;
+   concrete resource allocation, KMS submission and event-loop integration
+   remain outstanding.
 3. [implemented as a pure planner] Build the immutable global route diff from
    the validated topology input and active Display route snapshot, then
    partition it into one device-scoped plan per DisplayDeviceRuntime.
