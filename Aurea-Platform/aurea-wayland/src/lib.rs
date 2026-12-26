@@ -11,6 +11,7 @@
 mod client_access;
 mod core;
 mod server;
+mod serials;
 mod seat;
 mod socket;
 pub(crate) mod xdg_shell;
