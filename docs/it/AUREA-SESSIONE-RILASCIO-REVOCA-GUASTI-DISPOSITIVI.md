@@ -129,11 +129,11 @@ Invarianti obbligatori:
 
 L'attuale adapter Input usa il numero grezzo del descrittore restituito a libinput come chiave della propria mappa di registrazioni. Il ciclo di vita deve garantire che il descrittore sia stato rilasciato e che la chiusura della registrazione sia terminata prima di dimenticare tale associazione. L'attuale percorso di borrow fallito non fornisce questa conferma.
 
-### Rischio di proprietà dell'API pubblica `into_fd()`
+### API del descrittore SessionDevice
 
-L'attuale `SessionDevice::into_fd(self)` consuma il token e restituisce soltanto il suo `OwnedFd`. Di conseguenza il chiamante perde `SessionDeviceId`, necessario a `AureaSession::close_device()`. Nel repository non risultano chiamate al metodo: è presente soltanto la sua definizione.
+L'API pubblica non espone più un metodo che consumi `SessionDevice` restituendo soltanto `OwnedFd`: quel percorso avrebbe scartato `SessionDeviceId`, necessario a `AureaSession::close_device()`.
 
-Fino alla revisione dell'API, i consumatori non devono usare questo metodo per dispositivi gestiti dalla sessione. Qualsiasi sostituzione futura dovrà preservare il percorso di restituzione dell'identità della registrazione e rendere esplicita la proprietà del descrittore. È un punto da revisionare nell'API, non un'autorizzazione ad aggiungere ora wrapper o nuovi tipi di token.
+L'accesso ordinario avviene tramite `AsFd`/ `as_fd()` in prestito; `try_clone_fd()` crea un duplicato esplicito senza consumare il token. Il wrapper `LinuxDrmDevice<SessionDevice>` conserva il token e lo restituisce tramite `into_descriptor()` al teardown coordinato. La chiusura della registrazione resta quindi responsabilità di `AureaSession`.
 
 ### Rischio di associazione del token alla sessione
 
