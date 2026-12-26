@@ -8,7 +8,11 @@
 use std::{cell::RefCell, io, rc::Rc, time::Duration};
 
 use aurea_wayland::{WaylandCoreState, WaylandServer};
+use calloop::EventSource;
 
+use super::source_registry::{
+    CompositorSourceId, CompositorSourceRegistryError, SourceRegistry,
+};
 use crate::{event_loop::CompositorEventLoop, wayland::WaylandEventSources};
 
 /// Owns the initial Wayland server runtime on its compositor thread.
@@ -20,6 +24,7 @@ pub struct WaylandCompositorService {
     server: Rc<RefCell<WaylandServer<WaylandCoreState>>>,
     state: WaylandCoreState,
     event_sources: Option<WaylandEventSources>,
+    source_registry: SourceRegistry,
 }
 
 impl WaylandCompositorService {
@@ -46,6 +51,7 @@ impl WaylandCompositorService {
             server,
             state,
             event_sources: Some(event_sources),
+            source_registry: SourceRegistry::new(),
         })
     }
 
@@ -58,9 +64,46 @@ impl WaylandCompositorService {
         })
     }
 
+    /// Registers a domain-owned readiness source on this runtime's one loop.
+    ///
+    /// The source and callback are installed on the compositor owner thread.
+    /// Callback return semantics are those of the supplied Calloop source;
+    /// for Calloop's Generic source, callback errors are returned by dispatch.
+    /// The returned identity is runtime-local and is not a Calloop token.
+    pub fn register_source<S, F>(
+        &mut self,
+        source: S,
+        callback: F,
+    ) -> Result<CompositorSourceId, CompositorSourceRegistryError>
+    where
+        S: EventSource + 'static,
+        F: FnMut(S::Event, &mut S::Metadata, &mut WaylandCoreState) -> S::Ret + 'static,
+    {
+        if self.event_sources.is_none() {
+            return Err(CompositorSourceRegistryError::Closed);
+        }
+
+        let handle = self.event_loop.handle();
+        self.source_registry.register(&handle, source, callback)
+    }
+
+    /// Explicitly removes one previously registered domain source.
+    pub fn unregister_source(
+        &mut self,
+        id: CompositorSourceId,
+    ) -> Result<(), CompositorSourceRegistryError> {
+        let handle = self.event_loop.handle();
+        self.source_registry.unregister(&handle, id)
+    }
+
+    /// Returns the number of domain sources still owned by this runtime.
+    pub fn registered_source_count(&self) -> usize {
+        self.source_registry.len()
+    }
+
     /// Dispatches the single compositor loop until the supplied shutdown
-    /// predicate becomes true. Registered sources are always removed before
-    /// this method returns, including when dispatch reports an I/O error.
+    /// predicate becomes true. All domain and Wayland registrations are
+    /// removed before this method returns, including after a dispatch error.
     pub fn run_until(&mut self, mut shutdown_requested: impl FnMut() -> bool) -> io::Result<()> {
         if self.event_sources.is_none() {
             return Err(io::Error::other(
@@ -83,10 +126,24 @@ impl WaylandCompositorService {
             }
         };
 
+        let handle = self.event_loop.handle();
+        self.source_registry.close(&handle);
+
         if let Some(event_sources) = self.event_sources.take() {
-            event_sources.unregister(&self.event_loop.handle());
+            event_sources.unregister(&handle);
         }
 
         dispatch_result
+    }
+}
+
+impl Drop for WaylandCompositorService {
+    fn drop(&mut self) {
+        let handle = self.event_loop.handle();
+        self.source_registry.close(&handle);
+
+        if let Some(event_sources) = self.event_sources.take() {
+            event_sources.unregister(&handle);
+        }
     }
 }
