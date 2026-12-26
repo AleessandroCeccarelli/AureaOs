@@ -109,11 +109,8 @@ impl XdgConfigureManager {
     pub(super) fn acknowledge(
         &mut self,
         serial: u32,
-    ) -> Result<ConfigureRecord<ToplevelConfigureState>, ConfigureQueueError> {
-        self.queue.acknowledge(serial)?;
-        self.queue
-            .take_acknowledged_for_commit()
-            .ok_or(ConfigureQueueError::UnknownOrStaleSerial)
+    ) -> Result<(), ConfigureQueueError> {
+        self.queue.acknowledge(serial)
     }
 
     /// Returns the latest acknowledged snapshot at the next surface commit.
