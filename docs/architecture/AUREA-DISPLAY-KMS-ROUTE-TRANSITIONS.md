@@ -672,3 +672,25 @@ cross-service commit. The next integration step must stage IDs and generation
 tuples first, preflight KMS against that exact staged batch, and then perform
 a no-fail serialized commit across the three owners, or introduce a rollback
 record that retains every prior state.
+
+
+## 22. Staged Display output registration
+
+`DisplayOutputRegistry::prepare_batch` now validates the complete connector
+set and allocates logical output IDs against a private allocator copy. It
+returns an unpublished `DisplayPreparedOutputBatch`; preparation does not
+mutate the registry, consume public IDs or register KMS generations.
+
+`commit_prepared_batch` accepts that staged value only while the registry
+revision still matches the revision captured during preparation. It then
+uses the generation authority's atomic batch registration and publishes the
+prepared output records. A stale prepared batch is rejected before generation
+state changes. Successful registration and retirement advance the registry
+revision, invalidating outstanding preparations.
+
+This is the Display-side staging primitive, not yet the complete
+three-owner transaction. The caller must still preflight KMS presentation
+ownership before committing generations, then register KMS and publish Display
+in a coordinated owner-thread operation. Until that orchestration exists,
+callers must not treat separate Display and KMS batch calls as one atomic
+operation.
