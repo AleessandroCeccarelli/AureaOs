@@ -150,3 +150,18 @@ The next composition slice has been narrowed against the current source rather t
 - Input event normalization/routing into the native Wayland seat remains a separate prerequisite; registering libinput does not justify advertising keyboard, pointer, touch or tablet capabilities.
 
 This audit is source inspection only. No code was changed in the domain services, and no build, test, CI, ISO or hardware validation was run.
+
+
+## 10. SessionDevice to DRM descriptor bridge — implemented, 26 December 2026
+
+The concrete descriptor path is now supported without a new adapter crate or a second device owner:
+
+- `SessionDevice` implements `std::os::fd::AsFd`. Its existing `as_fd()` method remains available; the trait implementation only exposes a borrowed descriptor and does not transfer or duplicate ownership.
+- The existing `LinuxDrmDevice<F: AsFd>` can therefore wrap the `SessionDevice` token directly. The token remains alive for the entire DRM device generation and is returned by `LinuxDrmDevice::into_descriptor()` for the final `AureaSession::close_device()` operation.
+- `DrmDeviceIdentity::from_fd` derives the kernel device number from metadata on a duplicate of the already-open descriptor. The duplicate is local to identity inspection; the original session token is untouched. This lets composition validate the actual opened node rather than trusting a path that may have changed between discovery and open.
+- `GbmDeviceManager::register` now accepts any borrowed `AsFd` descriptor instead of only `&OwnedFd`. It continues to create and own its own GBM descriptor duplicate, and still does not open a device node.
+- The existing KMS readiness source already accepts any `AsFd`, so it can be created from the session-backed `LinuxDrmDevice` without another descriptor adapter.
+
+The intended acquisition sequence is: resolve the discovered DRM node; open it through the one AureaSession; derive identity from the opened SessionDevice descriptor; compare it with the discovered identity; wrap the token in `LinuxDrmDevice<SessionDevice>`; activate Display only after identity agreement; then create GBM and KMS readiness consumers from borrowed views. On teardown, unregister KMS readiness, release GBM/framebuffer/rendering dependents, take the SessionDevice back out of the wrapper, and close that exact token through AureaSession. The composition owner must retain the token until all descriptor clones are gone.
+
+This completes the descriptor type-compatibility and identity-verification seam. It does not yet create the Desktop composition root, open a real DRM device, register the KMS source, or implement participant quiescence. Those remain the next integration work. No build, test, CI, ISO or hardware validation was run.
