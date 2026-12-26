@@ -9,15 +9,13 @@ use super::canvas::Canvas;
 use super::flatten;
 use crate::{Color, TerminalPalette};
 
-pub const CARD_RADIUS: u32 = 12;
-
 /// Rounded card with a soft shadow, a hairline border and the window surface color.
 pub fn paint_card(
     canvas: &mut Canvas<'_>,
     (x, y, w, h): (u32, u32, u32, u32),
-    radius: u32,
     palette: TerminalPalette,
 ) {
+    let radius = crate::theme::panel_radius_px();
     for spread in (1..=8u32).rev() {
         canvas.fill_rounded(
             (

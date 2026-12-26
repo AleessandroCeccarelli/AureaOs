@@ -12,12 +12,11 @@ use super::flatten;
 use super::icon_paint::draw_icon;
 use super::icon_raster::IconCache;
 use super::icon_source::ChromeIcon;
-use crate::{Color, TerminalPalette};
+use crate::TerminalPalette;
 
 const ICON_PX: u32 = 16;
-const CLOSE_HOVER: Color = Color::rgb(196, 43, 28);
-const CLOSE_PRESSED: Color = Color::rgb(176, 36, 24);
-const CLOSE_ICON_HOVER: Color = Color::rgb(255, 255, 255);
+/// Pressed close button: the critical color, darkened.
+const CLOSE_PRESSED_DARKEN_PERCENT: u8 = 10;
 
 /// What the pointer is doing to the controls.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -43,8 +42,8 @@ pub fn paint_caption(
         let pressed = active && interaction.pressed == Some(button);
         let close = button == CaptionButton::Close;
         let background = match (pressed, active, close) {
-            (true, _, true) => Some(CLOSE_PRESSED),
-            (false, true, true) => Some(CLOSE_HOVER),
+            (true, _, true) => Some(palette.close_fill.darkened(CLOSE_PRESSED_DARKEN_PERCENT)),
+            (false, true, true) => Some(palette.close_fill),
             (true, _, false) => Some(flatten(palette.control_pressed, palette.toolbar)),
             (false, true, false) => Some(flatten(palette.control_hover, palette.toolbar)),
             _ => None,
@@ -67,7 +66,7 @@ pub fn paint_caption(
             CaptionButton::Close => ChromeIcon::CloseTab,
         };
         let tint = if close && active {
-            CLOSE_ICON_HOVER
+            palette.close_icon
         } else {
             palette.text_primary
         };

@@ -5,15 +5,48 @@
 
 //! Find bar state: query text and the results computed by the screen model.
 
-use aurea_terminal_screen::{SearchMatch, SearchResults};
+use aurea_terminal_screen::{SearchMatch, SearchOptions, SearchResults};
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct FindState {
     query: String,
+    options: SearchOptions,
     results: Option<SearchResults>,
 }
 
 impl FindState {
+    /// A find bar that reopens with the previous query and modes.
+    pub fn with(query: String, options: SearchOptions) -> Self {
+        Self {
+            query,
+            options,
+            results: None,
+        }
+    }
+
+    pub fn options(&self) -> SearchOptions {
+        self.options
+    }
+
+    pub fn toggle_case(&mut self) {
+        self.options.case_sensitive = !self.options.case_sensitive;
+    }
+
+    pub fn toggle_whole_word(&mut self) {
+        self.options.whole_word = !self.options.whole_word;
+    }
+
+    pub fn toggle_regex(&mut self) {
+        self.options.regex = !self.options.regex;
+    }
+
+    /// The query is a regular expression that does not compile.
+    pub fn is_invalid_pattern(&self) -> bool {
+        self.results
+            .as_ref()
+            .is_some_and(SearchResults::is_invalid_pattern)
+    }
+
     pub fn query(&self) -> &str {
         &self.query
     }

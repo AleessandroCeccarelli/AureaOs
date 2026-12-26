@@ -107,6 +107,9 @@ pub struct TerminalView {
     dropdown: Option<DropdownState>,
     pending_request: HostRequest,
     read_only: bool,
+    last_find: (String, aurea_terminal_screen::SearchOptions),
+    /// Names the user gave to tabs; they win over the title the program sets.
+    custom_titles: std::collections::HashMap<TerminalSessionId, String>,
     frame: FrameState,
     caption_hover: Option<CaptionButton>,
     caption_pressed: Option<CaptionButton>,
@@ -165,6 +168,11 @@ impl TerminalView {
             dropdown: None,
             pending_request: HostRequest::None,
             read_only: false,
+            last_find: (
+                String::new(),
+                aurea_terminal_screen::SearchOptions::default(),
+            ),
+            custom_titles: std::collections::HashMap::new(),
             frame: FrameState::default(),
             caption_hover: None,
             caption_pressed: None,
@@ -355,8 +363,11 @@ impl TerminalView {
             .enumerate()
             .map(|(index, tab)| TabSpec {
                 id: tab.id,
-                title: tab
-                    .title
+                title: self
+                    .custom_titles
+                    .get(&tab.id)
+                    .cloned()
+                    .or(tab.title)
                     .filter(|title| !title.is_empty())
                     .unwrap_or_else(|| {
                         format!(

@@ -17,6 +17,10 @@ pub struct PaletteEntry {
     pub group: &'static str,
 }
 
+pub(crate) fn command_label(command: TerminalCommand) -> &'static str {
+    label(command)
+}
+
 fn label(command: TerminalCommand) -> &'static str {
     match command {
         TerminalCommand::NewTab => text(T::NewTab),
@@ -43,6 +47,9 @@ fn label(command: TerminalCommand) -> &'static str {
         TerminalCommand::MoveTabRight => text(T::MoveTabRight),
         TerminalCommand::CloseOtherTabs => text(T::CloseOtherTabs),
         TerminalCommand::CloseTabsToRight => text(T::CloseTabsToRight),
+        TerminalCommand::RenameTab => text(T::RenameTab),
+        TerminalCommand::ShowShortcuts => text(T::ShowShortcuts),
+        TerminalCommand::ShowAbout => text(T::ShowAbout),
     }
 }
 
@@ -52,6 +59,7 @@ fn group(group: TerminalMenuGroup) -> &'static str {
         TerminalMenuGroup::Edit => text(T::MenuEdit),
         TerminalMenuGroup::View => text(T::MenuView),
         TerminalMenuGroup::Tabs => text(T::MenuTabs),
+        TerminalMenuGroup::Help => text(T::MenuHelp),
         TerminalMenuGroup::Search => text(T::MenuSearch),
     }
 }

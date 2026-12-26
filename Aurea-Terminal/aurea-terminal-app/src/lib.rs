@@ -18,7 +18,7 @@ use aurea_terminal_runtime::{
     TerminalTabSnapshot,
 };
 use aurea_terminal_screen::{
-    SearchResults, TerminalRenderSnapshot, TerminalSelection, TerminalViewport,
+    SearchOptions, SearchResults, TerminalRenderSnapshot, TerminalSelection, TerminalViewport,
 };
 use std::collections::HashMap;
 
@@ -308,6 +308,16 @@ impl AureaTerminalApplication {
         self.sessions
             .active()
             .map(|runtime| runtime.search_output(query, case_sensitive))
+    }
+
+    pub fn search_active_output_with(
+        &self,
+        query: &str,
+        options: SearchOptions,
+    ) -> Option<SearchResults> {
+        self.sessions
+            .active()
+            .map(|runtime| runtime.search_output_with(query, options))
     }
 
     pub fn set_active_viewport_to_row(

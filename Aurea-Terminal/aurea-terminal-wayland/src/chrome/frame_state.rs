@@ -6,8 +6,6 @@
 //! What the compositor told the window about its state, as far as the
 //! client-side frame is concerned.
 
-/// Corner radius of a floating window, in logical pixels.
-pub const CORNER_RADIUS: u32 = 8;
 /// Thickness of the invisible resize border, in logical pixels.
 pub const RESIZE_BORDER: f64 = 6.0;
 

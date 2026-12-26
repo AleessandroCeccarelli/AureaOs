@@ -13,11 +13,12 @@ use aurea_desktop_api::desktop_interaction::notification_center_layout::{
 };
 use aurea_desktop_api::desktop_interaction::{CenterSnapshot, ToastEntry};
 use aurea_desktop_api::notifications::NotificationUrgency;
+use aurea_human_interfaces::RadiusRole;
 use aurea_human_interfaces::localization::{Locale, NotificationCenterText, NotificationText};
 
 use crate::{
     Canvas, PanelStyle, RasterSurface,
-    palette::{semantic_rgb, semantic_rgba},
+    palette::{radius, semantic_rgb, semantic_rgba},
     text::{truncate, wrap},
 };
 
@@ -40,7 +41,7 @@ fn draw_row(
     let secondary = semantic_rgb(scheme, SemanticColorRole::SecondaryText);
     let tile = semantic_rgba(scheme, SemanticColorRole::ElevatedSurface);
     let critical = semantic_rgba(scheme, SemanticColorRole::Critical);
-    canvas.fill_round(row, 8.0, tile);
+    canvas.fill_round(row, radius(RadiusRole::Notification), tile);
     if entry.urgency == NotificationUrgency::Critical {
         canvas.fill_round(
             DockPresentationRect {

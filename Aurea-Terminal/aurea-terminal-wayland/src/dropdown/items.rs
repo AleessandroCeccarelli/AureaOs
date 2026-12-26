@@ -116,15 +116,21 @@ pub fn entries_for(group: MenuGroup, shortcuts: &TerminalShortcutMap) -> Vec<Dro
             separator(),
             command(text(T::MoveTabLeft), C::MoveTabLeft),
             command(text(T::MoveTabRight), C::MoveTabRight),
+            command(text(T::RenameTab), C::RenameTab),
             separator(),
             command(text(T::CloseOtherTabs), C::CloseOtherTabs),
             command(text(T::CloseTabsToRight), C::CloseTabsToRight),
         ],
-        MenuGroup::Help => vec![DropdownEntry::Item {
-            label: text(T::CommandPalette),
-            action: DropdownAction::OpenPalette,
-            shortcut: Some(PALETTE_HINT.into()),
-        }],
+        MenuGroup::Help => vec![
+            DropdownEntry::Item {
+                label: text(T::CommandPalette),
+                action: DropdownAction::OpenPalette,
+                shortcut: Some(PALETTE_HINT.into()),
+            },
+            command(text(T::ShowShortcuts), C::ShowShortcuts),
+            separator(),
+            command(text(T::ShowAbout), C::ShowAbout),
+        ],
     }
 }
 

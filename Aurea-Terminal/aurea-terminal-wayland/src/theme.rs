@@ -68,6 +68,14 @@ pub struct TerminalPalette {
     pub text_primary: Color,
     pub text_secondary: Color,
     pub accent: Color,
+    /// Destructive or invalid state (closing a window, a bad pattern).
+    pub critical: Color,
+    /// Foreground on `critical` and `accent` fills.
+    pub text_on_accent: Color,
+    /// Close-button hover fill: the light critical red in both themes, as in Windows 11.
+    pub close_fill: Color,
+    /// Icon on `close_fill`.
+    pub close_icon: Color,
     pub terminal_background: Color,
     pub terminal_foreground: Color,
     pub terminal_selection: Color,
@@ -152,6 +160,10 @@ impl TerminalPalette {
             text_primary: color(SemanticColorRole::PrimaryText, scheme),
             text_secondary: color(SemanticColorRole::SecondaryText, scheme),
             accent,
+            critical: color(SemanticColorRole::Critical, scheme),
+            text_on_accent: color(SemanticColorRole::TextOnAccent, scheme),
+            close_fill: color(SemanticColorRole::Critical, ColorScheme::Light),
+            close_icon: color(SemanticColorRole::TextOnAccent, ColorScheme::Light),
             terminal_background,
             terminal_foreground,
             terminal_selection,
@@ -163,6 +175,41 @@ impl TerminalPalette {
             terminal_magenta,
             terminal_cyan,
             terminal_white,
+        }
+    }
+}
+
+/// Corner radius of the window frame, from the shared `--aurea-window-radius`.
+pub fn window_radius_px() -> u32 {
+    radius_px(RadiusRole::Window)
+}
+
+/// Corner radius of floating cards (palette, menus, panels), from `--aurea-panel-radius`.
+pub fn panel_radius_px() -> u32 {
+    radius_px(RadiusRole::Panel)
+}
+
+/// Corner radius of controls and list rows, from `--aurea-control-radius`.
+pub fn control_radius_px() -> u32 {
+    radius_px(RadiusRole::Control)
+}
+
+fn radius_px(role: RadiusRole) -> u32 {
+    resolve_radius(role)
+        .expect("canonical corner radius token must resolve")
+        .round() as u32
+}
+
+impl Color {
+    /// This color darkened by `percent` (0-100) toward black, for pressed states.
+    pub fn darkened(self, percent: u8) -> Self {
+        let keep = 100 - u16::from(percent.min(100));
+        let scale = |channel: u8| (u16::from(channel) * keep / 100) as u8;
+        Self {
+            red: scale(self.red),
+            green: scale(self.green),
+            blue: scale(self.blue),
+            alpha: self.alpha,
         }
     }
 }
@@ -290,3 +337,7 @@ impl Default for MotionTokens {
         Self::from_appearance(AppearanceSnapshot::default())
     }
 }
+
+#[cfg(test)]
+#[path = "../tests/unit/theme_tests.rs"]
+mod tests;

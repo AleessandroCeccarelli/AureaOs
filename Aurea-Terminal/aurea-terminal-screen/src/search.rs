@@ -5,7 +5,7 @@
 
 //! Renderer-independent incremental search over retained terminal cells.
 
-use crate::{Cell, CellWidth, TerminalScreen};
+use crate::{Cell, CellWidth, SearchOptions, TerminalScreen};
 
 /// A cell coordinate in the combined terminal history.
 ///
@@ -30,6 +30,7 @@ pub struct SearchResults {
     query: String,
     matches: Vec<SearchMatch>,
     current: Option<usize>,
+    invalid_pattern: bool,
 }
 
 impl SearchResults {
@@ -47,6 +48,10 @@ impl SearchResults {
     }
     pub fn is_empty(&self) -> bool {
         self.matches.is_empty()
+    }
+    /// The query is a regular expression that does not compile (yet).
+    pub fn is_invalid_pattern(&self) -> bool {
+        self.invalid_pattern
     }
 
     /// Advance to the next match, wrapping from the last to the first.
@@ -83,14 +88,63 @@ impl TerminalScreen {
     /// Matching is line-local and never crosses a line break. Case-insensitive
     /// mode uses Unicode lowercase expansion and maps matches back to cells.
     pub fn search(&self, query: &str, case_sensitive: bool) -> SearchResults {
+        self.search_with(
+            query,
+            SearchOptions {
+                case_sensitive,
+                ..SearchOptions::default()
+            },
+        )
+    }
+
+    /// Like [`Self::search`], with whole-word and regular-expression modes.
+    /// Pattern matches never span lines and empty matches are ignored.
+    pub fn search_with(&self, query: &str, options: SearchOptions) -> SearchResults {
         let mut results = SearchResults {
             query: query.to_owned(),
             matches: Vec::new(),
             current: None,
+            invalid_pattern: false,
         };
         if query.is_empty() {
             return results;
         }
+        if !options.is_literal() {
+            let Some(pattern) = options.compile(query) else {
+                results.invalid_pattern = true;
+                return results;
+            };
+            for (row, cells) in self
+                .scrollback()
+                .iter()
+                .chain(self.cells().chunks(self.columns()))
+                .enumerate()
+            {
+                let (line, byte_to_column) = normalized_line(cells, true);
+                for found in pattern.find_iter(&line).filter(|found| !found.is_empty()) {
+                    if let (Some(&start_column), Some(&end_column)) = (
+                        byte_to_column.get(found.start()),
+                        byte_to_column.get(found.end() - 1),
+                    ) {
+                        results.matches.push(SearchMatch {
+                            start: SearchPoint {
+                                row,
+                                column: start_column,
+                            },
+                            end: SearchPoint {
+                                row,
+                                column: end_column,
+                            },
+                        });
+                    }
+                }
+            }
+            if !results.matches.is_empty() {
+                results.current = Some(0);
+            }
+            return results;
+        }
+        let case_sensitive = options.case_sensitive;
 
         let needle = if case_sensitive {
             query.to_owned()

@@ -49,3 +49,47 @@ fn the_read_only_mark_changes_the_frame() {
     let after = view.paint().expect("frame");
     assert_ne!(before, after);
 }
+
+fn type_into_find(view: &mut TerminalView, text: &str) {
+    view.overlay_key_pressed(crate::overlay::OverlayKey::Text(text.into()));
+}
+
+#[test]
+fn find_modes_and_the_last_query_survive_closing_the_bar() {
+    let Some(mut view) = view() else { return };
+    run(&mut view, TerminalCommand::Find);
+    type_into_find(&mut view, "err");
+    view.overlay_key_pressed(crate::overlay::OverlayKey::ToggleRegex);
+    view.overlay_key_pressed(crate::overlay::OverlayKey::ToggleCase);
+    view.overlay_key_pressed(crate::overlay::OverlayKey::Escape);
+    assert!(!view.overlay_open());
+    run(&mut view, TerminalCommand::Find);
+    let crate::overlay::Overlay::Find(find) = &view.overlay else {
+        panic!("find bar expected");
+    };
+    assert_eq!(find.query(), "err");
+    assert!(find.options().regex && find.options().case_sensitive);
+}
+
+#[test]
+fn an_unfinished_regular_expression_is_flagged_not_fatal() {
+    let Some(mut view) = view() else { return };
+    run(&mut view, TerminalCommand::Find);
+    view.overlay_key_pressed(crate::overlay::OverlayKey::ToggleRegex);
+    type_into_find(&mut view, "foo(");
+    let crate::overlay::Overlay::Find(find) = &view.overlay else {
+        panic!("find bar expected");
+    };
+    assert!(find.is_invalid_pattern());
+    assert!(view.paint().is_some());
+}
+
+#[test]
+fn f3_reopens_the_find_bar_with_the_last_query() {
+    let Some(mut view) = view() else { return };
+    run(&mut view, TerminalCommand::Find);
+    type_into_find(&mut view, "zz");
+    view.overlay_key_pressed(crate::overlay::OverlayKey::Escape);
+    view.find_step(true);
+    assert!(view.overlay_open());
+}

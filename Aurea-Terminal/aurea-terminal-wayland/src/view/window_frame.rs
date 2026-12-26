@@ -8,8 +8,8 @@
 
 use super::{HostRequest, TerminalView};
 use crate::chrome::{
-    CHROME_ROW_PX, CORNER_RADIUS, CaptionButton, CaptionInteraction, CaptionLayout, FrameState,
-    MenuHit, RESIZE_BORDER, ResizeEdge, TabHit, edge_at, round_corners,
+    CHROME_ROW_PX, CaptionButton, CaptionInteraction, CaptionLayout, FrameState, MenuHit,
+    RESIZE_BORDER, ResizeEdge, TabHit, edge_at, round_corners,
 };
 use crate::input::ClickCount;
 
@@ -150,7 +150,7 @@ impl TerminalView {
             self.painter.paint_caption(bytes, size.0, interaction);
         }
         if self.frame.rounded() {
-            round_corners(bytes, size, CORNER_RADIUS * self.scale);
+            round_corners(bytes, size, crate::theme::window_radius_px() * self.scale);
         }
     }
 }

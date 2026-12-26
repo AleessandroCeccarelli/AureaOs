@@ -67,11 +67,18 @@ pub enum TerminalText {
     CloseOtherTabs,
     CloseTabsToRight,
     ReadOnlyNotice,
+    PreferencesHint,
+    RenameTab,
+    ShowShortcuts,
+    ShowAbout,
+    RenameTabPrompt,
+    AboutDescription,
+    CloseHint,
 }
 
 impl TerminalText {
     /// Every identifier, for catalog completeness checks.
-    pub const ALL: [Self; 53] = [
+    pub const ALL: [Self; 60] = [
         Self::MenuFile,
         Self::MenuEdit,
         Self::MenuView,
@@ -125,6 +132,13 @@ impl TerminalText {
         Self::CloseOtherTabs,
         Self::CloseTabsToRight,
         Self::ReadOnlyNotice,
+        Self::PreferencesHint,
+        Self::RenameTab,
+        Self::ShowShortcuts,
+        Self::ShowAbout,
+        Self::RenameTabPrompt,
+        Self::AboutDescription,
+        Self::CloseHint,
     ];
 
     /// Resolves the text for `locale`. UK English shares US English wording;
@@ -505,6 +519,62 @@ impl TerminalText {
                 "Lecture seule : saisie bloquée",
                 "Solo lectura: entrada bloqueada",
                 "Só de leitura: entrada bloqueada",
+            ],
+            Self::PreferencesHint => [
+                "Su/Giù seleziona    Invio cambia    Maiusc+Invio indietro    Esc chiudi",
+                "Up/Down select    Enter change    Shift+Enter back    Esc close",
+                "Hoch/Runter wählen    Eingabe ändern    Umschalt+Eingabe zurück    Esc schließen",
+                "Haut/Bas choisir    Entrée modifier    Maj+Entrée retour    Échap fermer",
+                "Arriba/Abajo elegir    Intro cambiar    Mayús+Intro atrás    Esc cerrar",
+                "Cima/Baixo escolher    Enter alterar    Shift+Enter voltar    Esc fechar",
+            ],
+            Self::RenameTab => [
+                "Rinomina scheda…",
+                "Rename tab…",
+                "Tab umbenennen…",
+                "Renommer l'onglet…",
+                "Renombrar pestaña…",
+                "Renomear separador…",
+            ],
+            Self::ShowShortcuts => [
+                "Scorciatoie da tastiera",
+                "Keyboard shortcuts",
+                "Tastenkürzel",
+                "Raccourcis clavier",
+                "Atajos de teclado",
+                "Atalhos de teclado",
+            ],
+            Self::ShowAbout => [
+                "Informazioni su Aurea Terminal",
+                "About Aurea Terminal",
+                "Über Aurea Terminal",
+                "À propos d'Aurea Terminal",
+                "Acerca de Aurea Terminal",
+                "Sobre o Aurea Terminal",
+            ],
+            Self::RenameTabPrompt => [
+                "Nome della scheda (vuoto per ripristinare)",
+                "Tab name (empty to reset)",
+                "Tab-Name (leer zum Zurücksetzen)",
+                "Nom de l'onglet (vide pour rétablir)",
+                "Nombre de la pestaña (vacío para restablecer)",
+                "Nome do separador (vazio para repor)",
+            ],
+            Self::AboutDescription => [
+                "Il terminale nativo Wayland di AureaOS",
+                "The native Wayland terminal of AureaOS",
+                "Das native Wayland-Terminal von AureaOS",
+                "Le terminal Wayland natif d'AureaOS",
+                "El terminal nativo de Wayland de AureaOS",
+                "O terminal nativo Wayland do AureaOS",
+            ],
+            Self::CloseHint => [
+                "Esc chiude",
+                "Esc to close",
+                "Esc zum Schließen",
+                "Échap pour fermer",
+                "Esc para cerrar",
+                "Esc para fechar",
             ],
         }
     }

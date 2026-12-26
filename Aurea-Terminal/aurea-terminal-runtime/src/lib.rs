@@ -60,7 +60,9 @@ use aurea_terminal_core::{
     TerminalGeometry, TerminalSession, TerminalSize, encode_key, encode_paste,
 };
 use aurea_terminal_screen::{GridError, TerminalMetadata, TerminalRenderSnapshot, TerminalScreen};
-pub use aurea_terminal_screen::{SearchMatch, SearchPoint, SearchResults, ShellEvent};
+pub use aurea_terminal_screen::{
+    SearchMatch, SearchOptions, SearchPoint, SearchResults, ShellEvent,
+};
 use aurea_terminal_vt::{VtInputError, VtParser};
 
 use input_outbox::InputOutbox;
@@ -532,6 +534,11 @@ impl TerminalRuntime {
     /// The returned coordinates use oldest-first history rows and terminal columns.
     pub fn search_output(&self, query: &str, case_sensitive: bool) -> SearchResults {
         self.screen.search(query, case_sensitive)
+    }
+
+    /// Search with whole-word and regular-expression modes.
+    pub fn search_output_with(&self, query: &str, options: SearchOptions) -> SearchResults {
+        self.screen.search_with(query, options)
     }
 
     pub fn snapshot(&self) -> TerminalRenderSnapshot {

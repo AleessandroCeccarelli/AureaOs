@@ -10,7 +10,10 @@ use aurea_terminal_core::{KeyCode, KeyModifiers};
 use aurea_terminal_screen::SearchMatch;
 
 use super::{HostRequest, TerminalView};
-use crate::overlay::{FindState, Overlay, OverlayKey, PaletteState, PreferencesState};
+use crate::overlay::{
+    FindState, Overlay, OverlayKey, PaletteState, PreferencesState, RenameState,
+    SHORTCUT_ROWS_SHOWN, shortcut_rows,
+};
 
 /// Map a translated key to what an overlay understands.
 pub(super) fn overlay_key(code: &KeyCode, modifiers: KeyModifiers) -> Option<OverlayKey> {
@@ -21,6 +24,14 @@ pub(super) fn overlay_key(code: &KeyCode, modifiers: KeyModifiers) -> Option<Ove
         KeyCode::Up => Some(OverlayKey::Up),
         KeyCode::Down => Some(OverlayKey::Down),
         KeyCode::Backspace => Some(OverlayKey::Backspace),
+        KeyCode::Character(text) if modifiers.alt && !modifiers.control => {
+            match text.to_ascii_lowercase().as_str() {
+                "c" => Some(OverlayKey::ToggleCase),
+                "w" => Some(OverlayKey::ToggleWholeWord),
+                "r" => Some(OverlayKey::ToggleRegex),
+                _ => None,
+            }
+        }
         _ => None,
     }
 }
@@ -76,7 +87,11 @@ impl TerminalView {
             }
             OverlayKey::Enter => true,
             OverlayKey::ShiftEnter => false,
-            OverlayKey::Text(_) | OverlayKey::Backspace => return,
+            OverlayKey::Text(_)
+            | OverlayKey::Backspace
+            | OverlayKey::ToggleCase
+            | OverlayKey::ToggleWholeWord
+            | OverlayKey::ToggleRegex => return,
         };
         let row = state.row();
         let font_changed = row.step(self.app.preferences_mut(), forward);
@@ -88,14 +103,70 @@ impl TerminalView {
         }
     }
 
+    /// Ask for a new name of the active tab, starting from its current custom one.
+    pub(super) fn open_rename(&mut self) {
+        let Some(id) = self.app.active_session_id() else {
+            return;
+        };
+        let current = self.custom_titles.get(&id).cloned().unwrap_or_default();
+        self.overlay = Overlay::Rename(RenameState::with(current));
+        self.dirty = true;
+    }
+
+    /// Apply the typed name to the active tab; empty restores the program title.
+    fn apply_rename(&mut self, name: Option<String>) {
+        let Some(id) = self.app.active_session_id() else {
+            return;
+        };
+        match name {
+            Some(name) => self.custom_titles.insert(id, name),
+            None => self.custom_titles.remove(&id),
+        };
+    }
+
+    /// Keys of the read-only cards (shortcuts, about).
+    fn info_key(&mut self, key: OverlayKey) {
+        let total = shortcut_rows(self.app.shortcuts()).len();
+        match (&mut self.overlay, key) {
+            (Overlay::Shortcuts(state), OverlayKey::Up) => {
+                state.scroll(-1, total, SHORTCUT_ROWS_SHOWN);
+            }
+            (Overlay::Shortcuts(state), OverlayKey::Down) => {
+                state.scroll(1, total, SHORTCUT_ROWS_SHOWN);
+            }
+            (_, OverlayKey::Escape | OverlayKey::Enter) => self.close_overlay(),
+            _ => {}
+        }
+    }
+
+    /// Open the find bar with the last query and modes, searching at once.
     pub(super) fn open_find(&mut self) {
-        self.overlay = Overlay::Find(FindState::default());
+        let (query, options) = self.last_find.clone();
+        self.overlay = Overlay::Find(FindState::with(query, options));
+        self.refresh_find();
         self.dirty = true;
     }
 
     pub(super) fn close_overlay(&mut self) {
+        if let Overlay::Find(find) = &self.overlay {
+            self.last_find = (find.query().to_owned(), find.options());
+        }
         self.overlay = Overlay::None;
         self.dirty = true;
+    }
+
+    /// F3 / Shift+F3 without the find bar: jump to the next or previous match
+    /// of the last query.
+    pub(super) fn find_step(&mut self, forward: bool) {
+        self.open_find();
+        if let Overlay::Find(find) = &mut self.overlay {
+            let found = if forward {
+                find.next_match()
+            } else {
+                find.previous_match()
+            };
+            self.reveal(found);
+        }
     }
 
     /// Matches and focused index for the painter.
@@ -134,6 +205,9 @@ impl TerminalView {
                     palette.move_selection(1);
                     HostRequest::None
                 }
+                OverlayKey::ToggleCase | OverlayKey::ToggleWholeWord | OverlayKey::ToggleRegex => {
+                    HostRequest::None
+                }
                 OverlayKey::Enter | OverlayKey::ShiftEnter => {
                     let command = palette.accept();
                     self.close_overlay();
@@ -151,6 +225,24 @@ impl TerminalView {
                 self.preferences_key(key);
                 HostRequest::None
             }
+            Overlay::Rename(rename) => {
+                match key {
+                    OverlayKey::Escape => self.close_overlay(),
+                    OverlayKey::Enter | OverlayKey::ShiftEnter => {
+                        let name = rename.accepted();
+                        self.close_overlay();
+                        self.apply_rename(name);
+                    }
+                    OverlayKey::Text(text) => rename.push_text(&text),
+                    OverlayKey::Backspace => rename.backspace(),
+                    _ => {}
+                }
+                HostRequest::None
+            }
+            Overlay::Shortcuts(_) | Overlay::About => {
+                self.info_key(key);
+                HostRequest::None
+            }
             Overlay::Find(find) => {
                 match key {
                     OverlayKey::Escape => {
@@ -163,6 +255,18 @@ impl TerminalView {
                     }
                     OverlayKey::Backspace => {
                         find.backspace();
+                        self.refresh_find();
+                    }
+                    OverlayKey::ToggleCase => {
+                        find.toggle_case();
+                        self.refresh_find();
+                    }
+                    OverlayKey::ToggleWholeWord => {
+                        find.toggle_whole_word();
+                        self.refresh_find();
+                    }
+                    OverlayKey::ToggleRegex => {
+                        find.toggle_regex();
                         self.refresh_find();
                     }
                     OverlayKey::Enter | OverlayKey::Down => {
@@ -187,7 +291,8 @@ impl TerminalView {
         let results = if find.query().is_empty() {
             None
         } else {
-            self.app.search_active_output(find.query(), false)
+            self.app
+                .search_active_output_with(find.query(), find.options())
         };
         find.set_results(results);
         let found = find.current();

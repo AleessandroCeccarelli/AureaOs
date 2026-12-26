@@ -88,3 +88,63 @@ fn does_not_match_across_line_boundaries() {
     let screen = screen_with_text(2, 8, 0, "abc\ndef");
     assert!(screen.search("cde", true).is_empty());
 }
+
+#[test]
+fn whole_word_mode_ignores_matches_inside_longer_words() {
+    let screen = screen_with_text(3, 24, 4, "cat concatenate cat");
+    let options = SearchOptions {
+        whole_word: true,
+        case_sensitive: true,
+        ..SearchOptions::default()
+    };
+    let results = screen.search_with("cat", options);
+    let columns: Vec<_> = results.matches().iter().map(|m| m.start.column).collect();
+    assert_eq!(columns, vec![0, 16]);
+    assert_eq!(screen.search("cat", true).matches().len(), 3);
+}
+
+#[test]
+fn regex_mode_finds_patterns_and_reports_invalid_ones() {
+    let screen = screen_with_text(3, 24, 4, "error 404 and error 500");
+    let options = SearchOptions {
+        regex: true,
+        case_sensitive: true,
+        ..SearchOptions::default()
+    };
+    let results = screen.search_with(r"error \d{3}", options);
+    assert_eq!(results.matches().len(), 2);
+    assert_eq!(results.matches()[0].end.column, 8);
+    assert!(!results.is_invalid_pattern());
+    let broken = screen.search_with("error (", options);
+    assert!(broken.is_invalid_pattern() && broken.is_empty());
+}
+
+#[test]
+fn pattern_search_honours_the_case_option_and_skips_empty_matches() {
+    let screen = screen_with_text(2, 16, 2, "Alpha alpha");
+    let regex = SearchOptions {
+        regex: true,
+        ..SearchOptions::default()
+    };
+    assert_eq!(screen.search_with("alpha", regex).matches().len(), 2);
+    let strict = SearchOptions {
+        case_sensitive: true,
+        ..regex
+    };
+    assert_eq!(screen.search_with("alpha", strict).matches().len(), 1);
+    assert!(screen.search_with("x*", strict).is_empty());
+}
+
+#[test]
+fn literal_mode_through_search_with_matches_the_plain_search() {
+    let screen = screen_with_text(2, 16, 2, "banana");
+    let plain = screen.search("ana", true);
+    let with = screen.search_with(
+        "ana",
+        SearchOptions {
+            case_sensitive: true,
+            ..SearchOptions::default()
+        },
+    );
+    assert_eq!(plain, with);
+}

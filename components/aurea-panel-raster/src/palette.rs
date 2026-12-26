@@ -6,7 +6,9 @@
 //! Design-token lookups shared by the builders.
 
 use aurea_desktop_api::appearance::{ColorScheme, SemanticColorRole};
-use aurea_human_interfaces::{MaterialRole, resolve_color, resolve_material};
+use aurea_human_interfaces::{
+    MaterialRole, RadiusRole, resolve_color, resolve_material, resolve_radius,
+};
 
 pub fn semantic_rgb(scheme: ColorScheme, role: SemanticColorRole) -> [u8; 3] {
     let color =
@@ -41,4 +43,9 @@ pub fn resolve_notification_material(
         [fill.red, fill.green, fill.blue, fill.alpha],
         [border.red, border.green, border.blue, border.alpha],
     )
+}
+
+/// Canonical corner radius in logical pixels, from the shared design tokens.
+pub fn radius(role: RadiusRole) -> f32 {
+    resolve_radius(role).expect("canonical corner radius token must resolve")
 }

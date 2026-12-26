@@ -11,7 +11,6 @@ use crate::TerminalPalette;
 use crate::chrome::{Canvas, flatten, paint_card};
 use crate::font_backend::UiFont;
 
-const RADIUS: u32 = 10;
 const ROW_INSET: u32 = 6;
 
 fn rgb(color: crate::Color) -> (u8, u8, u8) {
@@ -31,7 +30,6 @@ pub fn paint_dropdown(
     paint_card(
         &mut canvas,
         (layout.x, layout.y, layout.width, layout.height),
-        RADIUS,
         palette,
     );
     for (index, (entry, &(top, height))) in entries.iter().zip(&layout.rows).enumerate() {
@@ -57,7 +55,7 @@ pub fn paint_dropdown(
                             layout.width - 2 * ROW_INSET,
                             height,
                         ),
-                        7,
+                        crate::theme::control_radius_px(),
                         flatten(palette.control_hover, palette.tab_active),
                         255,
                     );

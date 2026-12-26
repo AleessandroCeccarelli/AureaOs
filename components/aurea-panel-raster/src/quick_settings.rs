@@ -23,11 +23,12 @@ use aurea_desktop_api::desktop_interaction::quick_tiles_layout::{
 use aurea_desktop_api::desktop_interaction::{
     QuickSlider, QuickSlidersSnapshot, QuickTile, QuickTilesSnapshot,
 };
+use aurea_human_interfaces::RadiusRole;
 use aurea_human_interfaces::localization::QuickTilesText as Text;
 
 use crate::{
     Canvas, PanelStyle, RasterSurface,
-    palette::{semantic_rgb, semantic_rgba},
+    palette::{radius, semantic_rgb, semantic_rgba},
 };
 
 const TRACK_HEIGHT: f32 = 4.0;
@@ -83,12 +84,15 @@ fn draw_tiles(
         let (fill, title_color, detail_color) = if !state.available {
             (elevated, secondary, secondary)
         } else if state.on {
-            // Active tiles use the accent with white text, as in Windows 11.
-            (accent, [255, 255, 255], [255, 255, 255])
+            // Active tiles use the accent with the theme's text-on-accent color:
+            // white on the light accent, dark on the light-blue dark accent.
+            let on_accent = semantic_rgb(scheme, SemanticColorRole::TextOnAccent);
+            (accent, on_accent, on_accent)
         } else {
             (elevated, primary, secondary)
         };
-        canvas.fill_round(area, 8.0, border);
+        let tile_radius = radius(RadiusRole::Control);
+        canvas.fill_round(area, tile_radius, border);
         canvas.fill_round(
             rect(
                 area.x + 1.0,
@@ -96,7 +100,7 @@ fn draw_tiles(
                 area.width - 2.0,
                 area.height - 2.0,
             ),
-            7.0,
+            tile_radius - 1.0,
             fill,
         );
         canvas.text(

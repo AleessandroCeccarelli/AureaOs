@@ -15,3 +15,4 @@ license = "GPL-3.0-or-later"
 aurea-terminal-vt = { path = "../aurea-terminal-vt" }
 unicode-width = "=0.2.3"
 unicode-segmentation = "=1.14.0"
+regex = { version = "=1.13.2", default-features = false, features = ["std", "unicode", "perf"] }

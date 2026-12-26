@@ -58,6 +58,16 @@ impl TerminalView {
             self.jump_prompt(forward);
             return HostRequest::None;
         }
+        if let KeyInput::Key {
+            code: KeyCode::Function(3),
+            modifiers,
+        } = &input
+            && !modifiers.control
+            && !modifiers.alt
+        {
+            self.find_step(!modifiers.shift);
+            return HostRequest::None;
+        }
         if let KeyInput::Key { code, modifiers } = &input
             && is_preferences_chord(code, *modifiers)
         {

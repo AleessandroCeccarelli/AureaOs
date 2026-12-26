@@ -17,11 +17,12 @@ use aurea_desktop_api::desktop_interaction::notification_toast_layout::{
 };
 use aurea_desktop_api::desktop_interaction::{ToastEntry, ToastHover};
 use aurea_desktop_api::notifications::NotificationUrgency;
+use aurea_human_interfaces::RadiusRole;
 use aurea_human_interfaces::localization::NotificationText;
 
 use crate::{
     PanelStyle, RasterSurface,
-    palette::{resolve_notification_material, semantic_rgb, semantic_rgba},
+    palette::{radius, resolve_notification_material, semantic_rgb, semantic_rgba},
     text::{truncate, wrap},
 };
 
@@ -86,7 +87,7 @@ pub fn toast_card_content(
         let rect = relative(*rect, card.card);
         canvas.fill_round(
             rect,
-            6.0,
+            radius(RadiusRole::Control),
             if hover == Some(ToastHover::Action(index, slot)) {
                 lit
             } else {

@@ -36,13 +36,11 @@ impl Default for WindowRegions {
 /// Spacing and control metrics shared by the custom window chrome.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct ChromeMetrics {
-    pub window_corner_radius: u16,
     pub titlebar_horizontal_padding: u16,
     pub app_icon_size: u16,
     pub window_control_width: u16,
     pub menu_item_horizontal_padding: u16,
     pub tab_height: u16,
-    pub tab_corner_radius: u16,
     pub tab_close_hit_target: u16,
     pub new_tab_button_size: u16,
     pub content_horizontal_padding: u16,
@@ -51,13 +49,11 @@ pub struct ChromeMetrics {
 impl Default for ChromeMetrics {
     fn default() -> Self {
         Self {
-            window_corner_radius: 12,
             titlebar_horizontal_padding: 16,
             app_icon_size: 28,
             window_control_width: 46,
             menu_item_horizontal_padding: 14,
             tab_height: 40,
-            tab_corner_radius: 9,
             tab_close_hit_target: 28,
             new_tab_button_size: 36,
             content_horizontal_padding: 0,

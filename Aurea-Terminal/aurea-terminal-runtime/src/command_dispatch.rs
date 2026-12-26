@@ -27,6 +27,9 @@ pub enum TerminalFrontendCommand {
     ScrollToTop,
     ScrollToBottom,
     ToggleReadOnly,
+    RenameTab,
+    ShowShortcuts,
+    ShowAbout,
 }
 
 /// Concrete result of dispatching one semantic command.
@@ -145,6 +148,9 @@ impl TerminalCommandDispatcher {
             C::ScrollToTop => TerminalCommandEffect::Frontend(F::ScrollToTop),
             C::ScrollToBottom => TerminalCommandEffect::Frontend(F::ScrollToBottom),
             C::ToggleReadOnly => TerminalCommandEffect::Frontend(F::ToggleReadOnly),
+            C::RenameTab => TerminalCommandEffect::Frontend(F::RenameTab),
+            C::ShowShortcuts => TerminalCommandEffect::Frontend(F::ShowShortcuts),
+            C::ShowAbout => TerminalCommandEffect::Frontend(F::ShowAbout),
             C::Quit => TerminalCommandEffect::CloseWindow,
             C::DuplicateTab => {
                 let id = sessions.spawn_duplicate(size, preferences)?;

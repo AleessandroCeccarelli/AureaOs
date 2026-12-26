@@ -16,7 +16,6 @@ use super::{CHROME_HEIGHT, CHROME_ROW_PX, MenuLayout, TabLayout};
 use crate::TerminalPalette;
 use crate::font_backend::UiFont;
 
-const TAB_RADIUS: u32 = 9;
 const UNDERLINE_PX: u32 = 3;
 const TAB_ICON_PX: u32 = 20;
 const CLOSE_ICON_PX: u32 = 14;
@@ -112,7 +111,7 @@ pub fn paint_chrome<I>(
         let (title_color, close_color) = if slot.active {
             canvas.fill_top_rounded(
                 (left, row_top + 4, width_px, CHROME_ROW_PX - 4),
-                TAB_RADIUS,
+                crate::theme::control_radius_px(),
                 palette.tab_active,
             );
             canvas.fill(

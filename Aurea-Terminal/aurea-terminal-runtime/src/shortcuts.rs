@@ -38,6 +38,9 @@ pub enum TerminalCommand {
     MoveTabRight,
     CloseOtherTabs,
     CloseTabsToRight,
+    RenameTab,
+    ShowShortcuts,
+    ShowAbout,
 }
 
 /// Stable menu grouping for frontend presentation.
@@ -47,6 +50,7 @@ pub enum TerminalMenuGroup {
     Edit,
     View,
     Tabs,
+    Help,
     Search,
 }
 
@@ -60,7 +64,7 @@ pub struct TerminalCommandDescriptor {
 }
 
 /// Canonical command catalog. Labels are localization keys, not hard-coded UI.
-pub const TERMINAL_COMMANDS: [TerminalCommandDescriptor; 24] = [
+pub const TERMINAL_COMMANDS: [TerminalCommandDescriptor; 27] = [
     TerminalCommandDescriptor {
         command: TerminalCommand::NewTab,
         group: TerminalMenuGroup::File,
@@ -204,6 +208,24 @@ pub const TERMINAL_COMMANDS: [TerminalCommandDescriptor; 24] = [
         group: TerminalMenuGroup::Tabs,
         label_key: "terminal.command.close_tabs_to_right",
         description_key: "terminal.command.close_tabs_to_right.description",
+    },
+    TerminalCommandDescriptor {
+        command: TerminalCommand::RenameTab,
+        group: TerminalMenuGroup::Tabs,
+        label_key: "terminal.command.rename_tab",
+        description_key: "terminal.command.rename_tab.description",
+    },
+    TerminalCommandDescriptor {
+        command: TerminalCommand::ShowShortcuts,
+        group: TerminalMenuGroup::Help,
+        label_key: "terminal.command.show_shortcuts",
+        description_key: "terminal.command.show_shortcuts.description",
+    },
+    TerminalCommandDescriptor {
+        command: TerminalCommand::ShowAbout,
+        group: TerminalMenuGroup::Help,
+        label_key: "terminal.command.show_about",
+        description_key: "terminal.command.show_about.description",
     },
 ];
 

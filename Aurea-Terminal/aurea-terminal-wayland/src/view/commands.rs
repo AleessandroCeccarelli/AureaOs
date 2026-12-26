@@ -8,6 +8,7 @@
 use aurea_terminal_runtime::{TerminalCommandEffect, TerminalFrontendCommand};
 
 use super::{HostRequest, TerminalView};
+use crate::overlay::{Overlay, ShortcutsState};
 
 impl TerminalView {
     pub(super) fn handle_effect(&mut self, effect: TerminalCommandEffect) -> HostRequest {
@@ -43,6 +44,18 @@ impl TerminalView {
                 }
                 TerminalFrontendCommand::ScrollToBottom => {
                     self.scroll_to_end(false);
+                    HostRequest::None
+                }
+                TerminalFrontendCommand::RenameTab => {
+                    self.open_rename();
+                    HostRequest::None
+                }
+                TerminalFrontendCommand::ShowShortcuts => {
+                    self.overlay = Overlay::Shortcuts(ShortcutsState::default());
+                    HostRequest::None
+                }
+                TerminalFrontendCommand::ShowAbout => {
+                    self.overlay = Overlay::About;
                     HostRequest::None
                 }
                 TerminalFrontendCommand::ToggleReadOnly => {
