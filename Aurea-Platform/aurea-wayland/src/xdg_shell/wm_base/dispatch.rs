@@ -15,7 +15,10 @@ use wayland_server::{
 use crate::client_access::WaylandClientId;
 
 use super::WmBaseObjectData;
-use crate::xdg_shell::{positioner::PositionerObjectData, surface::{claim_surface, SurfaceClaimError, XdgSurfaceObjectData}};
+use crate::xdg_shell::{
+    positioner::PositionerObjectData,
+    surface::{claim_surface, SurfaceClaimError, XdgSurfaceObjectData},
+};
 
 impl GlobalDispatch<XdgWmBase, ()> for crate::core::WaylandCoreState {
     fn bind(
@@ -77,7 +80,10 @@ impl Dispatch<XdgWmBase, WmBaseObjectData> for crate::core::WaylandCoreState {
                         );
                         return;
                     }
-                    Err(SurfaceClaimError::MissingSurfaceData | SurfaceClaimError::ClientMismatch) => {
+                    Err(
+                        SurfaceClaimError::MissingSurfaceData
+                        | SurfaceClaimError::ClientMismatch,
+                    ) => {
                         resource.post_error(
                             xdg_wm_base::Error::InvalidSurfaceState,
                             "wl_surface is not owned by the requesting Wayland client",
