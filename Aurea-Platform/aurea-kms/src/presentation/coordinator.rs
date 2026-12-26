@@ -244,4 +244,8 @@ impl KmsPresentationCoordinator {
     pub fn pending_count(&self) -> usize {
         self.tokens.pending_count()
     }
+
+    pub fn registered_output_count(&self) -> usize {
+        self.outputs.len()
+    }
 }
