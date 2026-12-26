@@ -37,6 +37,7 @@ pub struct DisplayOutput {
     crtc: DrmCrtcId,
     generation: u64,
     identity: DisplayIdentityEvidence,
+    route: Option<DisplayOutputRoute>,
 }
 impl DisplayOutput {
     pub const fn id(&self) -> DisplayOutputId { self.id }
@@ -44,7 +45,8 @@ impl DisplayOutput {
     pub const fn connector(&self) -> DrmConnectorId { self.connector }
     pub const fn crtc(&self) -> DrmCrtcId { self.crtc }
     pub const fn generation(&self) -> u64 { self.generation }
-    pub fn identity_evidence(&self) -> &DisplayIdentityEvidence { &self.identity }\n    pub const fn route(&self) -> Option<DisplayOutputRoute> { self.route }
+    pub fn identity_evidence(&self) -> &DisplayIdentityEvidence { &self.identity }
+    pub const fn route(&self) -> Option<DisplayOutputRoute> { self.route }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
