@@ -1,0 +1,182 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<!-- AureaOS — Copyright (C) 2026 Alessandro Ceccarelli -->
+
+# Display/KMS Serialized Route Transitions
+
+## Status
+
+Architecture contract. This document defines the ownership and ordering
+required before route-transition implementation. It does not enable KMS
+submission, output publication, resource retirement or hardware presentation.
+
+## 1. Ownership
+
+- Display is the sole owner of logical output identity, active device/output
+  generations, topology reconciliation and serialized route-transition state.
+- KMS owns validated atomic requests, submission tokens, kernel event decoding,
+  token correlation, framebuffer registration and scanout completion evidence.
+- Aurea Session remains the authority that supplies and revokes DRM descriptors.
+- The compositor/event-loop owner serializes Display and KMS state mutation.
+- No transition object owns a DRM descriptor, framebuffer allocation, GBM
+  buffer, renderer import or client buffer lease. Those remain owned by their
+  respective domains and are referenced through explicit IDs/leases.
+
+There is one in-flight topology transition per DRM device generation. A later
+observation may be recorded as pending input, but it must not mutate or replace
+the transition already submitted to the kernel.
+
+## 2. Inputs and immutable plan
+
+A transition is derived from:
+- one complete, validated `DisplayTopologyInput`;
+- the current Display output registry and its device/output generations;
+- the active KMS route records for the same device;
+- the exact device generation that owns the discovery descriptor/event stream.
+
+The planner produces an immutable diff. Each logical output is classified as:
+- `Unchanged`: physical identity, connector, encoder, CRTC, mode and clone
+  membership are unchanged;
+- `Add`: a newly identified output with a complete compatible route;
+- `Reconfigure`: an existing logical output whose route or mode changes;
+- `Remove`: an output whose absence is established by a complete observation
+  with no unresolved connector that could represent it;
+- `Unresolved`: identity, routing, inventory or ownership evidence is
+  insufficient. Unresolved outputs are not removed or reassigned.
+
+The planner must reject duplicate logical output targets, duplicate connector
+ownership, incompatible encoder/CRTC pairs, CRTC sharing without an explicit
+matching clone group and mode, and any cross-device route reference. It must
+not allocate logical IDs, register outputs, issue ioctls or mutate active
+registries.
+
+A connector with unresolved identity or routing is not proof that an existing
+output disappeared. Device-level incomplete discovery suppresses removal
+candidates for that device.
+
+## 3. Serialized transition state machine
+
+The transition is owner-thread confined and advances only through these
+states:
+
+1. **Prepared** — all input snapshots and generation tuples are captured;
+   route conflicts and required KMS property writes are validated; all
+   required framebuffer/plane resources are prepared and retained. No active
+   route is published and no old resource is released.
+2. **Submitted** — the exact validated atomic request is accepted by the
+   token-bearing nonblocking ioctl. The transition stores the returned
+   submission token and immutable device/output generation identities.
+3. **Confirmed** — the matching kernel page-flip event has been decoded and
+   correlated by the exact nonzero token; CRTC, device generation, logical
+   output identity and output generation all match the still-active authority.
+   Confirmation is not inferred from ioctl success, a vblank, timeout, or
+   event arrival for another token.
+4. **Published** — Display atomically publishes the new logical route set and
+   corresponding output generations after confirmation. The route registry
+   must be updated as one transaction, never one output at a time in a way
+   visible to another dispatch.
+5. **Retiring** — superseded scanout and framebuffer resources are detached
+   and destroyed only after their own KMS completion/disable boundaries and
+   dependent leases have ended.
+6. **Completed** — all replaced/removed route records and dependent resources
+   have reached their documented retirement boundaries.
+
+A transition may fail before submission and release only resources proven never
+to have been accepted by KMS. Once submission is accepted, the transition
+cannot be cancelled by deleting in-memory state. It remains pending until
+matching completion, a separately confirmed scanout-disable path, or a
+fail-closed unresolved state.
+
+## 4. Atomic publication
+
+The publication unit is the complete device route diff, including all outputs
+sharing an explicit clone group. Display must not expose a partial clone group,
+half-applied modeset or mixed old/new topology.
+
+Before publication, validate the entire replacement route set against:
+- unique logical output IDs and connector IDs;
+- CRTC exclusivity or explicit same-group/same-mode sharing;
+- stable device identity and active device generation;
+- monotonic output generations;
+- route-to-output and route-to-connector correspondence.
+
+The registry update must have a no-fail commit boundary after validation, or
+must use a prebuilt replacement snapshot that can be swapped as one owner-thread
+operation. A post-ioctl validation error is not an acceptable normal control
+flow: every possible conflict must be rejected during Prepare.
+
+## 5. Removal and reconfiguration
+
+A changed connector/device/CRTC assignment is a reconfiguration of the same
+logical output only when physical identity resolution is unique. The old
+incarnation remains owned until the new configuration is confirmed and the
+old scanout is safely detached.
+
+If a transition requires disabling the old CRTC before enabling the new one,
+the plan must explicitly model both phases and retain the old route and leases
+until disable completion is confirmed. It must not pretend that a single
+page-flip event confirms unrelated CRTC operations.
+
+A removed output becomes retireable only after:
+- new submissions for its exact output generation are stopped;
+- pending submissions are completed or scanout disable is confirmed;
+- framebuffer destruction succeeds;
+- renderer, GBM, Wayland buffer and other dependent leases are released;
+- output generation retirement is accepted by the Display generation owner.
+
+A disconnect observation, connector disappearance, route-map removal or
+coordinator entry deletion is not a resource-release boundary.
+
+## 6. Failure and recovery
+
+- **Prepare failure:** leave active route and generation state unchanged.
+  Release only newly prepared resources whose ownership never escaped.
+- **Atomic ioctl rejection:** cancel only the exact pre-submission reservation;
+  preserve active route and old scanout.
+- **Accepted submission with missing/unknown event:** retain all possibly
+  scanned-out resources and the transition record. Do not synthesize success.
+- **Token, CRTC or generation mismatch:** do not consume the pending record or
+  mutate presentation/route state.
+- **Publication precondition failure after confirmed KMS completion:** enter a
+  fail-closed reconciliation state and retain both old and new resource
+  ownership. This condition indicates an invariant violation and must not be
+  papered over by rollback assumptions.
+- **Disable or framebuffer destruction failure:** retain old route/resource
+  ownership as unresolved; prevent output/device retirement and reuse.
+
+No automatic retry may submit a second modeset while the first accepted
+submission remains unresolved.
+
+## 7. Required implementation sequence
+
+1. Replace the legacy CRTC-only coordinator path with one token-based
+   coordinator that validates generation authority before consuming a token.
+2. Give the Display owner a per-device serialized transition slot tied to the
+   active device generation.
+3. Build the immutable route diff from the validated topology input and active
+   route snapshot.
+4. Define prepared-resource ownership and exact rollback for pre-submit errors.
+5. Submit the canonical validated atomic request with its unique token.
+6. Confirm only through the matching token event and active generation tuple.
+7. Publish the entire route snapshot atomically.
+8. Retire superseded scanout/framebuffer/buffer leases only at confirmed
+   boundaries.
+9. Integrate device hotplug, session disable/revocation and shutdown through
+   the same serialized owner.
+
+No hardware presentation is authorized until steps 1–9 are implemented and
+reviewed as one complete ownership chain.
+
+## 8. Existing implementation boundary
+
+The repository currently contains:
+- a pure multi-device topology planner and discovery-to-allocation adapter;
+- deterministic encoder/CRTC allocation and explicit clone-group validation;
+- a data-only `KmsOutputRouteRegistry` with publish-after-commit methods;
+- a legacy `KmsPresentationCoordinator` keyed by CRTC and using the
+  CRTC-only page-flip router;
+- a separate token router, generation authority, raw kernel-event decoder and
+  token-bearing atomic ioctl adapter.
+
+The latter token components are not yet integrated into the production
+presentation coordinator. The route-transition state machine above is a
+contract for that integration, not a claim that the path is already active.
