@@ -12,6 +12,7 @@ mod role;
 mod surface;
 mod toplevel;
 mod wm_base;
+mod window_geometry;
 
 pub(super) use configure::{ConfigureQueue, ConfigureQueueError, ConfigureRecord};
 pub(super) use lifecycle::{
