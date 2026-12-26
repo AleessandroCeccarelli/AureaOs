@@ -5,7 +5,7 @@
 
 //! Active DRM device and logical-output generation authority.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use crate::KmsPendingSubmission;
 
@@ -23,6 +23,7 @@ pub enum KmsGenerationError {
     DeviceGenerationNotMonotonic,
     OutputsStillActive,
     OutputAlreadyActive { output_id: u128 },
+    DuplicateOutputInBatch { output_id: u128 },
     OutputNotActive { output_id: u128 },
     OutputGenerationNotMonotonic { output_id: u128 },
     OutputGenerationExhausted { output_id: u128 },
@@ -109,6 +110,44 @@ impl KmsGenerationAuthority {
         self.last_output_generations.insert(output_id, generation);
         self.active_outputs.insert(output_id, active);
         Ok(active)
+    }
+
+    /// Registers a complete set of new logical outputs atomically.
+    ///
+    /// The entire input is validated before either generation history or the
+    /// active-output map is mutated. This operation is intentionally limited
+    /// to previously inactive logical IDs; replacing an active incarnation
+    /// requires a separate transition protocol and cannot be expressed here.
+    pub fn register_outputs_batch(
+        &mut self,
+        outputs: &[(u128, u32)],
+    ) -> Result<Vec<KmsActiveOutputGeneration>, KmsGenerationError> {
+        if self.active_device_generation.is_none() {
+            return Err(KmsGenerationError::DeviceNotActive);
+        }
+
+        let mut seen = HashSet::with_capacity(outputs.len());
+        let mut prepared = Vec::with_capacity(outputs.len());
+        for (output_id, crtc_id) in outputs.iter().copied() {
+            if !seen.insert(output_id) {
+                return Err(KmsGenerationError::DuplicateOutputInBatch { output_id });
+            }
+            if self.active_outputs.contains_key(&output_id) {
+                return Err(KmsGenerationError::OutputAlreadyActive { output_id });
+            }
+            let previous = self.last_output_generations.get(&output_id).copied().unwrap_or(0);
+            let generation = previous.checked_add(1)
+                .ok_or(KmsGenerationError::OutputGenerationExhausted { output_id })?;
+            prepared.push(KmsActiveOutputGeneration { output_id, generation, crtc_id });
+        }
+
+        // No fallible operation remains after this point: commit the validated
+        // generations as one owner-thread mutation.
+        for active in &prepared {
+            self.last_output_generations.insert(active.output_id, active.generation);
+            self.active_outputs.insert(active.output_id, *active);
+        }
+        Ok(prepared)
     }
 
     pub fn retire_output(
