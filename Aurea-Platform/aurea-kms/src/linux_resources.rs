@@ -66,7 +66,18 @@ fn convert_mode(mode: Mode) -> Option<DrmDisplayMode> {
 /// This scan is observational: it never changes connector state, performs a
 /// modeset, takes DRM master or submits a frame. Forced probing is deliberately
 /// disabled because it can block; it belongs to a separate explicit operation.
-pub fn scan_resources<D: ControlDevice>(device: &D) -> Result<DrmResourceSnapshot, DrmResourceScanError> {
+/// One resource snapshot and the connector handles from the exact same
+/// kernel resource enumeration.
+#[derive(Debug)]
+pub struct DrmResourceScan {
+    pub snapshot: DrmResourceSnapshot,
+    pub connector_handles: Vec<drm::control::connector::Handle>,
+}
+
+/// Scans DRM resources once and preserves connector handles from that scan.
+pub fn scan_resources_with_connector_handles<D: ControlDevice>(
+    device: &D,
+) -> Result<DrmResourceScan, DrmResourceScanError> {
     let resources = device.resource_handles()
         .map_err(|error| DrmResourceScanError::ResourceHandles(error.to_string()))?;
     let plane_handles = device.plane_handles()
@@ -100,7 +111,18 @@ pub fn scan_resources<D: ControlDevice>(device: &D) -> Result<DrmResourceSnapsho
     }
     let crtcs = resources.crtcs().iter().map(|handle| DrmCrtcId::new(u32::from(*handle))).collect();
     let planes = plane_handles.into_iter().map(|handle| DrmPlaneId::new(u32::from(handle))).collect();
-    Ok(DrmResourceSnapshot::new(connectors, crtcs, planes))
+    let connector_handles = resources.connectors().to_vec();
+    Ok(DrmResourceScan {
+        snapshot: DrmResourceSnapshot::new(connectors, crtcs, planes),
+        connector_handles,
+    })
+}
+
+/// Reads the current DRM resource inventory.
+pub fn scan_resources<D: ControlDevice>(
+    device: &D,
+) -> Result<DrmResourceSnapshot, DrmResourceScanError> {
+    scan_resources_with_connector_handles(device).map(|scan| scan.snapshot)
 }
 
 
