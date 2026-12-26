@@ -3,7 +3,7 @@
 # AureaOS Keyboard Event Contract
 
 **Date:** 25 December 2026  
-**Status:** first public Rust semantic types implemented; Linux event mapping and runtime integration remain pending.
+**Status:** first public Rust semantic types and a conservative Linux evdev-to-HID identity mapper are implemented; normalized event integration and runtime delivery remain pending.
 
 ## 1. Purpose
 
@@ -218,3 +218,10 @@ This is a contract-only slice: the legacy `InputEvent::KeyboardKey { key_code }`
 - How text-input compose/IME state is correlated with the originating physical key event.
 
 No implementation or validation claim should be inferred from this proposal.
+
+
+## 13. Implemented Linux physical-identity mapping slice
+
+The module `aurea-input-linux/src/keyboard/hid_usage.rs` maps a conservative set of standard Linux evdev keyboard codes to USB HID Keyboard/Keypad Usage Page 0x07. The mapper covers common alphanumeric keys, modifiers, function keys, keypad keys, navigation keys and selected international keys. It returns `None` for unsupported, vendor-specific or non-keyboard controls rather than deriving identity from a character or keysym.
+
+The mapper is exposed as `physical_key_identity_from_evdev`. It is intentionally not wired into the legacy `InputEvent::KeyboardKey { key_code }` normalizer yet: the event contract still needs device lineage, repeat classification and a populated semantic modifier snapshot before it can become the authoritative keyboard event. Consumer Control actions remain outside this keyboard usage-page mapper and require their own explicit semantic mapping.
