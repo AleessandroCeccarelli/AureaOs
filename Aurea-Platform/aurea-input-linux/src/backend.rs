@@ -128,7 +128,7 @@ impl EventSource for LinuxInputBackend {
 
     fn register(&mut self, poll: &mut Poll, factory: &mut TokenFactory) -> calloop::Result<()> {
         if self.context.is_none() {
-            return Err(calloop::Error::BadResource);
+            return Err(calloop::Error::InvalidToken);
         }
         let token = factory.token();
         // SAFETY: libinput's fd remains owned by this source. Calloop removes
