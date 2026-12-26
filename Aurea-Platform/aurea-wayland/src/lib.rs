@@ -9,6 +9,7 @@
 //! deliberately contains no compositor framework dependency.
 
 mod client_access;
+pub use client_access::WaylandClientId;
 mod core;
 mod server;
 mod seat;
