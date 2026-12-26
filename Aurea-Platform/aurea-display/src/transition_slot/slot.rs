@@ -8,7 +8,7 @@
 use aurea_drm::DrmDeviceIdentity;
 use aurea_kms::KmsGenerationAuthority;
 
-use crate::DisplayRouteTransitionPlan;
+use crate::{DisplayPreparedResources, DisplayRouteTransitionPlan};
 
 use super::{
     DisplayTransitionIdentity, DisplayTransitionRecord, DisplayTransitionSlotError,
@@ -21,20 +21,20 @@ use super::{
 /// DRM descriptors, framebuffer allocations, renderer imports or client
 /// buffer leases; the record contains only an immutable route plan.
 #[derive(Debug)]
-pub struct DisplayTransitionSlot {
+pub struct DisplayTransitionSlot<R = ()> {
     device: DrmDeviceIdentity,
     next_sequence: u64,
-    active: Option<DisplayTransitionRecord>,
+    active: Option<DisplayTransitionRecord<R>>,
 }
 
-impl DisplayTransitionSlot {
+impl<R> DisplayTransitionSlot<R> {
     pub const fn new(device: DrmDeviceIdentity) -> Self {
         Self { device, next_sequence: 1, active: None }
     }
 
     pub const fn device(&self) -> DrmDeviceIdentity { self.device }
     pub const fn is_idle(&self) -> bool { self.active.is_none() }
-    pub fn active(&self) -> Option<&DisplayTransitionRecord> { self.active.as_ref() }
+    pub fn active(&self) -> Option<&DisplayTransitionRecord<R>> { self.active.as_ref() }
 
     /// Admits exactly one immutable plan for the currently active device
     /// generation. A completed record must be explicitly released before a
@@ -56,6 +56,28 @@ impl DisplayTransitionSlot {
         self.active = Some(DisplayTransitionRecord::new(identity, plan));
         self.next_sequence = next_sequence;
         Ok(identity)
+    }
+
+    /// Installs the complete resource bundle and advances Planned to Prepared.
+    /// The bundle must match every addition/reconfiguration in the immutable plan.
+    pub fn mark_prepared(
+        &mut self,
+        identity: DisplayTransitionIdentity,
+        resources: DisplayPreparedResources<R>,
+    ) -> Result<(), DisplayTransitionSlotError> {
+        let active = self.active.as_ref().ok_or(DisplayTransitionSlotError::NoActiveTransition)?;
+        Self::validate_identity(active, identity)?;
+        if active.state() != DisplayTransitionState::Planned {
+            return Err(DisplayTransitionSlotError::InvalidState {
+                current: active.state(),
+                requested: DisplayTransitionState::Prepared,
+            });
+        }
+        resources.matches_plan(identity, active.plan())
+            .map_err(DisplayTransitionSlotError::PreparedResources)?;
+        let active = self.active.as_mut().ok_or(DisplayTransitionSlotError::NoActiveTransition)?;
+        active.install_prepared_resources(resources);
+        Ok(())
     }
 
     /// Discards a plan only while it is still locally prepared. Once KMS has
@@ -177,7 +199,7 @@ impl DisplayTransitionSlot {
     }
 
     fn validate_identity(
-        active: &DisplayTransitionRecord,
+        active: &DisplayTransitionRecord<R>,
         requested: DisplayTransitionIdentity,
     ) -> Result<(), DisplayTransitionSlotError> {
         let expected = active.identity();
