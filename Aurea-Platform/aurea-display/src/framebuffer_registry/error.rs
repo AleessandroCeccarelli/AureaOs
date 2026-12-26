@@ -13,6 +13,7 @@ use crate::DisplayOutputId;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DisplayFramebufferRegistryError {
+    DeviceNotActive,
     UnknownOutput(DisplayOutputId),
     OutputGenerationMismatch { expected: u64, actual: u64 },
     OutputDeviceMismatch { expected: DrmDeviceIdentity, actual: DrmDeviceIdentity },
@@ -25,6 +26,7 @@ pub enum DisplayFramebufferRegistryError {
 impl fmt::Display for DisplayFramebufferRegistryError {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
+            Self::DeviceNotActive => formatter.write_str("cannot register or retire framebuffers for an inactive Display device"),
             Self::UnknownOutput(output) => write!(formatter, "unknown Display output {}", output.raw()),
             Self::OutputGenerationMismatch { expected, actual } => write!(formatter, "framebuffer output generation mismatch: expected {expected}, got {actual}"),
             Self::OutputDeviceMismatch { expected, actual } => write!(formatter, "framebuffer device mismatch: expected {expected}, got {actual}"),
