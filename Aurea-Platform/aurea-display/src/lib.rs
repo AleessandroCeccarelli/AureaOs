@@ -9,8 +9,9 @@
 //! generation authority. One shared output registry spans all managed DRM
 //! devices, so physical identity resolution detects duplicates across GPUs.
 //! DRM inventory remains data-only; EDID parsing and connector-path discovery
-//! are supplied by the platform discovery path and are not repeated here. this crate does not open device nodes,
-//! acquire session descriptors, submit KMS requests or render frames.
+//! are supplied by the platform discovery path and are not repeated here.
+//! This crate does not open device nodes, acquire session descriptors, submit
+//! KMS requests or render frames.
 
 mod device;
 mod output;
