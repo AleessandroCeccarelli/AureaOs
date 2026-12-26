@@ -766,3 +766,34 @@ Documento aggiornato: `docs/architecture/AURORA/29-SERVICE-INTEGRATION-MATRIX.md
 Commit matrice: `23a7d9f6533dae4d7e00eaecc0d7d777bce4627a`.
 
 **Stato:** audit statico e documentazione pubblicati. Nessun codice di dominio modificato; nessuna build, test, CI, ISO o prova hardware eseguita.
+
+
+### Ponte concreto SessionDevice → DRM/KMS — 26 dicembre 2026
+
+È stato implementato il collegamento di tipo necessario per usare il descrittore acquisito da Aurea Session con i servizi DRM/KMS già esistenti, senza introdurre un nuovo opener o un adapter parallelo.
+
+**Modifiche pubblicate**
+- aurea-session::SessionDevice implementa std::os::fd::AsFd. L'implementazione espone soltanto un borrow; non trasferisce il token né duplica il descrittore.
+- Il token può essere passato direttamente a aurea-kms::LinuxDrmDevice<SessionDevice>. Il wrapper DRM conserva il token per tutta la generazione del device e into_descriptor() restituisce lo stesso token per la chiusura finale con AureaSession::close_device().
+- aurea-drm::DrmDeviceIdentity::from_fd ricava il device number dai metadati del descrittore già aperto, usando un duplicato temporaneo. La verifica non si affida soltanto al percorso /dev/dri scoperto in precedenza.
+- GbmDeviceManager::register accetta ora un riferimento generico AsFd, mantenendo la propria duplicazione e ownership GBM. Non apre nodi DRM.
+- La sorgente readiness KMS già accetta AsFd: può quindi essere creata dal wrapper DRM session-backed senza conversioni aggiuntive.
+
+**Sequenza prevista nel composition root**
+1. Risolvere il nodo DRM dall'inventario.
+2. Aprirlo esclusivamente attraverso la singola AureaSession.
+3. Ricavare l'identità dal descrittore aperto e confrontarla con quella scoperta.
+4. Incapsulare il token originale in LinuxDrmDevice<SessionDevice> e attivare Display solo dopo la corrispondenza.
+5. Creare GBM e KMS readiness da viste borrowed del device.
+6. In teardown rimuovere prima la sorgente KMS, poi rilasciare GBM/framebuffer/rendering; recuperare infine il token originale e chiuderlo tramite AureaSession.
+
+**Commit codice**
+- 999a90b50e0fe3b8ac0d9ff72de12afe1e524af7 — prima aggiunta AsFd (intermedia, corretta nel commit successivo).
+- 2168b8eb464bb29dc8480d1c8d10961f649967eb — implementazione AsFd posizionata correttamente fuori dall'impl inerente.
+- 9ea64e2cca519aaee1bc038977ffd7a4f2d7f67a — GBM accetta descrittori borrowed AsFd.
+- a868708d1cf09711427de3edfbf7d526fab792fe — identità DRM ricavabile dal descrittore aperto.
+
+Documento architetturale aggiornato: docs/architecture/AURORA/29-SERVICE-INTEGRATION-MATRIX.md.
+Commit documento: c90c7f2923852ba05f7d56ecc4af2dff542b79cc.
+
+**Stato:** ponte di ownership e identità implementato a livello API. Il composition root Desktop, la registrazione KMS sul loop, il coordinatore Disable e la quiescenza dei partecipanti restano da realizzare. Nessuna build, test, CI, ISO o prova hardware eseguita.
