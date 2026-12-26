@@ -10,7 +10,7 @@ use crate::{
     serials::ServerSerialAllocator,
 };
 
-use super::{AUREA_WL_COMPOSITOR_VERSION, CompositorObjectData};
+use super::{AUREA_WL_COMPOSITOR_VERSION, CompositorObjectData, surface_tree::SurfaceTreeManager};
 
 use wayland_server::{
     Client, DataInit, DisplayHandle, Dispatch, GlobalDispatch,
@@ -23,6 +23,7 @@ pub struct WaylandCoreState {
     compositor_global_created: bool,
     seat: SeatProtocolState,
     serials: ServerSerialAllocator,
+    pub(super) surface_tree: SurfaceTreeManager,
 }
 
 impl WaylandCoreState {
