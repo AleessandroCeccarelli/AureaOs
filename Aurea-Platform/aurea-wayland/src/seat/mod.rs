@@ -21,5 +21,17 @@ pub struct SeatObjectData;
 /// Protocol-owned publication state for the logical seat.
 #[derive(Debug, Default)]
 pub struct SeatProtocolState {
-    pub(super) global_created: bool,
+    global_created: bool,
+}
+
+impl SeatProtocolState {
+    /// Returns whether the logical seat global has been published.
+    pub(crate) fn is_global_created(&self) -> bool {
+        self.global_created
+    }
+
+    /// Records publication after the Wayland display accepts the global.
+    pub(crate) fn mark_global_created(&mut self) {
+        self.global_created = true;
+    }
 }
