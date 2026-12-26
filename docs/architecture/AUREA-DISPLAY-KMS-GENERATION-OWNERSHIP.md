@@ -45,7 +45,7 @@ Consequently, do not wire generation state into the current coordinator by
 using `DrmCrtcId` as `output_id`. A CRTC can be reassigned and is not the
 stable identity of a logical monitor/output.
 
-### 2.2 Physical identity evidence and cross-device resolution
+### 2.1 Physical identity evidence and cross-device resolution
 
 The Display output registry now retains the validated
 `DisplayIdentityEvidence` supplied by the existing discovery path when an
@@ -67,7 +67,7 @@ a disconnected observation must never remove an output from the active
 registry until the KMS scanout/resource retirement boundary in section 4 has
 been satisfied.
 
-### 2.1 First Display source implementation
+### 2.2 First Display source implementation
 
 `aurea-display` is a workspace member. `DisplayDeviceRuntime` owns one
 `DrmDeviceLifecycle` and one `KmsGenerationAuthority` for a specific
