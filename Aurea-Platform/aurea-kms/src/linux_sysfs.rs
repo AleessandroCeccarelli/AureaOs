@@ -77,11 +77,13 @@ fn scan_connector_sysfs_path_at(
     let major = rustix::fs::major(device_number);
     let minor = rustix::fs::minor(device_number);
     let device_link = dev_char_root.join(format!("{major}:{minor}"));
-    if !device_link.exists() {
-        return Err(DrmConnectorSysfsError::DeviceLinkNotFound { major, minor });
-    }
-    let canonical_device = device_link.canonicalize()
-        .map_err(DrmConnectorSysfsError::DevicePath)?;
+    let canonical_device = match device_link.canonicalize() {
+        Ok(path) => path,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+            return Err(DrmConnectorSysfsError::DeviceLinkNotFound { major, minor });
+        }
+        Err(error) => return Err(DrmConnectorSysfsError::DevicePath(error)),
+    };
     let entries = std::fs::read_dir(drm_class_root)
         .map_err(DrmConnectorSysfsError::ClassDirectory)?;
 
@@ -128,10 +130,15 @@ fn scan_connector_sysfs_path_at(
         0 => Err(DrmConnectorSysfsError::ConnectorNotFound {
             connector_id: connector.raw(),
         }),
-        1 => Ok(DrmConnectorSysfsPath {
-            connector_id: connector,
-            canonical_path: matches.pop().expect("one matched path"),
-        }),
+        1 => match matches.pop() {
+            Some(canonical_path) => Ok(DrmConnectorSysfsPath {
+                connector_id: connector,
+                canonical_path,
+            }),
+            None => Err(DrmConnectorSysfsError::ConnectorNotFound {
+                connector_id: connector.raw(),
+            }),
+        },
         _ => Err(DrmConnectorSysfsError::AmbiguousConnector {
             connector_id: connector.raw(),
             paths: matches,
