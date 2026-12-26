@@ -1,0 +1,193 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+
+# Wayland Surface Lifecycle and Buffer Ownership
+
+**Status:** normative architecture contract for the native Wayland surface domain. This document defines ownership and state-transition requirements. It does not claim that the current protocol scaffold implements them. No renderer, buffer importer or production presentation path is authorized by this document alone.
+
+## 1. Purpose and safety boundary
+
+A Wayland surface is a protocol-controlled source of image content and surface-local state. It is not a window, a GPU texture, a DRM framebuffer or a monitor plane.
+
+A surface commit is a transaction boundary. The compositor must never observe a partially applied combination of a new buffer, old geometry, new damage and stale scale/transform state.
+
+The implementation must preserve these invariants:
+
+1. A commit applies one coherent snapshot of all pending double-buffered surface state.
+2. Every buffer remains alive while any protocol, CPU, GPU, renderer or KMS owner may still access it.
+3. A client buffer is released only after all compositor-side reads and scanout use covered by that buffer use have completed.
+4. A later commit does not, by itself, make an earlier buffer safe to release.
+5. A page-flip completion is meaningful only for the exact output submission and resources it completes.
+6. Surface destruction does not invalidate in-flight references held by renderer or presentation work.
+7. No resource is retired because an entry was removed from a Rust map, a counter reached zero without a verified destruction, or a Drop implementation ran.
+8. An error, disconnect, output removal or session transition must preserve unresolved ownership rather than release memory speculatively.
+
+## 2. Authoritative ownership
+
+| Resource or state | Owner |
+|---|---|
+| Wayland client and protocol object lifetime | `aurea-wayland` |
+| Surface identity and protocol pending/current state | `aurea-wayland` |
+| Surface role and role-specific protocol relationship | Wayland protocol domain, with explicit Windowing integration |
+| Window identity, workspace, placement and layout policy | `aurea-windowing` |
+| Imported client-buffer representation and CPU/GPU access lifetime | Renderer/graphics resource owner |
+| GPU execution and read-completion synchronization | Renderer/graphics resource owner |
+| DRM framebuffer registration and scanout allocation lifetime | KMS/Display resource owner, according to the established KMS contract |
+| Atomic output submission, page-flip matching and scanout retirement | `aurea-kms` |
+| Output topology, monitor identity and output generation | Display domain |
+| Cross-domain orchestration | Compositor and desktop composition root, without taking resource ownership |
+
+A protocol resource reference is not an ownership transfer of the backing allocation. Each domain must hold an explicit strong reference or lease for the period in which it can access the resource.
+
+## 3. Surface state model
+
+Each surface has two distinct protocol-state sets:
+
+- **Pending state:** requests received since the last commit and not yet applied.
+- **Current state:** the last committed state snapshot visible to consumers.
+
+The pending state must represent all double-buffered state required by the supported protocol version, including at minimum:
+
+- buffer attachment or explicit detach;
+- surface-local attach offset where defined by the advertised protocol version;
+- surface damage and buffer damage as distinct coordinate-space data;
+- opaque region;
+- input region;
+- buffer scale;
+- buffer transform;
+- frame callback registrations;
+- protocol extensions only when their semantics and lifecycle are implemented.
+
+A request that changes double-buffered state updates only pending state. A successful `wl_surface.commit` atomically promotes the complete pending snapshot to current state and establishes a new committed-surface generation.
+
+The implementation must not mutate current state field-by-field while applying a commit. Construct and validate the next snapshot first, then publish it as one transition. If validation or resource acquisition fails, preserve the previous current snapshot and follow the protocol-defined error behavior; never publish a partially updated snapshot.
+
+State which the protocol defines as double-buffered must not be accidentally applied immediately. Requests defined as immediate must not be delayed until commit. The implementation must follow the exact protocol XML semantics for the negotiated interface version.
+
+## 4. Buffer attachment and lifetime
+
+### 4.1 Distinct lifetimes
+
+The implementation must distinguish:
+
+1. **Protocol object lifetime:** the client-visible `wl_buffer` resource.
+2. **Backing storage lifetime:** SHM pool/storage, DMA-BUF allocation or other backing object.
+3. **Imported representation lifetime:** renderer-side image, texture, import object or equivalent.
+4. **Presentation lifetime:** framebuffer/plane use by KMS, including pending and active scanout.
+
+These lifetimes may overlap but are not interchangeable. Destroying a protocol object must not invalidate storage or imported representations still retained by an in-flight use. Releasing a renderer import must not destroy storage still referenced by another import or KMS allocation.
+
+### 4.2 Attachment
+
+A pending attachment must retain a strong reference to the buffer resource and the associated backing-storage ownership needed for later import. Replacing a pending attachment before commit must release only the superseded pending reference; it must not disturb the current committed buffer or any in-flight use.
+
+An explicit null attachment is a real detach operation. It must be represented distinctly from “no new attachment request in this commit”. The current buffer remains current until the detach is committed.
+
+### 4.3 Per-commit buffer use
+
+Every committed attachment that can be consumed must create an identifiable buffer-use record. The record must retain the resources it needs and track the consumers that have acquired access.
+
+A buffer-use record must not be completed merely because:
+- a newer surface commit arrived;
+- the surface changed its current buffer;
+- the client destroyed its `wl_buffer` object;
+- the surface or client disconnected;
+- a scene snapshot was replaced;
+- a framebuffer ID was removed from an inventory.
+
+The record becomes releasable only after all actual consumers have relinquished access and any required GPU or KMS completion has been observed.
+
+### 4.4 Client release notification
+
+The Wayland buffer-release notification is a reuse signal to the client, not a generic object-destruction notification.
+
+For a buffer copied or sampled by the renderer, release must wait until the renderer has completed every read of that buffer. For direct scanout, release must wait until the buffer is no longer being scanned out and the matching output transition/completion establishes safe retirement. If a buffer is used by more than one output or consumer, all relevant uses must complete.
+
+If the implementation cannot prove safe completion, it must retain the buffer-use record and report the unresolved condition. It must not send an early release merely to keep the client moving.
+
+## 5. Commit transaction
+
+A commit is processed in the following conceptual order on the Wayland owner thread:
+
+1. Capture the complete pending surface-state delta.
+2. Validate protocol state and object relationships.
+3. Resolve the effective buffer attachment, including the distinction between unchanged and detached.
+4. Acquire the required strong references/leases for the newly committed buffer use.
+5. Build the next immutable current-state snapshot and advance the surface generation.
+6. Publish the snapshot atomically.
+7. Emit a committed-surface change to downstream consumers without exposing mutable protocol internals.
+8. Retain the previous buffer-use records until their actual consumers complete.
+
+This ordering is a semantic contract, not permission to block the Wayland event loop waiting for GPU or KMS completion. Asynchronous consumers report completion back to the owner thread through explicit completion records. Completion must identify the exact surface generation, buffer-use identity and consumer/submission identity it belongs to. Stale, duplicate or unrelated completion must not retire a live resource.
+
+## 6. Damage and geometry
+
+Damage is not a substitute for buffer lifetime tracking. The implementation must preserve the distinction between surface-coordinate damage and buffer-coordinate damage and apply the negotiated buffer scale and transform according to the protocol.
+
+Damage must be accumulated and transformed without silently losing updates between commits. A renderer may coalesce damage only when the resulting damaged area is a superset of all changes that must be repainted.
+
+Geometry, scale and transform used for one rendered frame must come from the same committed snapshot as its buffer. The renderer must never combine a new buffer with geometry from a different surface generation unless a separately specified protocol rule requires it.
+
+## 7. Regions
+
+A `wl_region` is protocol-side geometric data, not a GPU clipping object.
+
+Region add/subtract operations must preserve protocol ordering and rectangle semantics. Invalid or empty rectangles must be handled according to the protocol contract. Opaque and input regions are surface state and become effective at the protocol-defined commit boundary.
+
+The Wayland service owns region protocol objects and immutable committed region values. Windowing may consume semantic input/visibility information through a neutral contract; the renderer may derive clipping from committed values. Neither consumer may mutate the protocol-owned region object.
+
+## 8. Roles, subsurfaces and destruction
+
+A surface role is assigned according to the relevant protocol rules and cannot be treated as an arbitrary mutable window type. Role assignment, role-specific requests, role destruction and role uniqueness must be enforced at the protocol boundary.
+
+Subsurface relationships require explicit parent/child ownership and ordering. Synchronized child state must be cached and applied at the protocol-defined parent commit boundary; desynchronized state follows its own commit behavior. A child commit must not become visible early when protocol synchronization requires it to remain cached.
+
+Destroying a surface or disconnecting its client removes protocol reachability, but does not cancel already acquired renderer or KMS references. In-flight work retains the resources it needs until completion or a confirmed cancellation path. Destruction and resource retirement are therefore separate transitions.
+
+## 9. Renderer and KMS hand-off
+
+The Wayland service publishes immutable committed-surface snapshots and buffer-use leases. It does not publish EGL objects, texture IDs, GBM handles, DRM framebuffer IDs or KMS objects.
+
+The renderer acquires a lease before accessing a committed buffer. It reports read completion only after the relevant GPU work has completed according to the selected graphics API's synchronization semantics.
+
+If a rendered output is submitted to KMS, the Display/KMS owner retains the exact framebuffer and backing allocation through pending and active scanout. The page-flip router must correlate completion to the matching output generation and submission sequence. A buffer-use lease spanning direct scanout remains active until KMS confirms that the buffer is no longer scanned out or that scanout has been safely disabled.
+
+Copy rendering and direct scanout therefore have different completion paths. The implementation must not use a single generic “frame done” boolean for both.
+
+## 10. Failure, pause and recovery
+
+- **Client disconnect:** remove protocol ownership, but retain imported/in-flight resources until consumers release them.
+- **Renderer failure:** stop new acquisitions, preserve outstanding leases, and release only after renderer teardown or a documented device-loss recovery proves no further access is possible.
+- **KMS submission failure:** retain current/pending scanout allocations until the output state is reconciled; failed submission is not proof that the kernel stopped using the previous framebuffer.
+- **Page-flip timeout or stale event:** do not guess which buffer is active. Reconcile output state through the KMS recovery contract before retirement.
+- **Hot-unplug:** invalidate the affected output generation and establish scanout detachment/removal before releasing resources that may still be referenced by that output.
+- **Session Disable:** stop new work, quiesce renderer and KMS consumers, resolve or explicitly retain outstanding buffer uses, disable scanout and complete Display teardown before the session registration is returned.
+- **Shutdown:** preserve unresolved resource ownership and report partial failure; do not convert uncertain cleanup into success.
+
+## 11. Required implementation sequence
+
+1. Complete protocol-version and request-semantics inventory from the exact Wayland protocol XML used by the workspace.
+2. Define stable surface identity, generation and protocol-object destruction semantics.
+3. Define pending/current state types and atomic commit publication.
+4. Define buffer resource/backing-storage ownership and per-commit buffer-use leases.
+5. Define renderer read-acquisition and completion contract.
+6. Define KMS scanout acquisition, completion and retirement contract using the existing KMS output/page-flip implementation.
+7. Define region value semantics and commit integration.
+8. Define roles and synchronized/desynchronized subsurface semantics.
+9. Only then implement the state machine and connect real buffer import.
+10. Only after all ownership paths are implemented and reviewed, plan the agreed hardware verification phase.
+
+No test campaign, build, ISO or hardware verification is authorized during this architecture phase.
+
+## 12. Current implementation warning
+
+The current `aurea-wayland/src/core.rs` is an incomplete protocol scaffold. Its commit counter and region-operation log are not a correct surface state machine. It does not yet implement attachment, pending/current state, damage, regions as committed values, roles, subsurfaces, buffer import, release notification, GPU synchronization or KMS lifetime tracking.
+
+It must not be treated as production-ready for real desktop clients or as evidence that surfaces can safely be displayed on a physical monitor. Do not extend it with buffer import or presentation until the contracts above have been implemented and reviewed.
+
+## 13. Related architecture contracts
+
+- [Native Scene and Display Presentation](AUREA-NATIVE-SCENE-AND-DISPLAY-PRESENTATION.md)
+- [Compositor Reconstruction Boundary](AUREA-COMPOSITOR-MODULE-BOUNDARIES.md)
+- [Display DRM/KMS Resource Ownership and Teardown](AURORA/29-DISPLAY-DRM-KMS-RESOURCE-OWNERSHIP.md)
+- [Session Coordinator Dispatch and Failure Policy](AURORA/20-SESSION-COORDINATOR-DISPATCH-AND-FAILURE-POLICY.md)
+
