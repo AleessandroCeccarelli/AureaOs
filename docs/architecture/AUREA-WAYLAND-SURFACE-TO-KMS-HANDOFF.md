@@ -20,7 +20,7 @@ The current repository already contains useful KMS lifecycle components:
 
 - `KmsOutputLifecycle` retains one current and one pending framebuffer per output and retires the previous current framebuffer only after the matching AureaOS submission sequence completes.
 - `KmsPresentationCoordinator` coordinates atomic submission, per-output lifecycle and page-flip routing.
-- `KmsPageFlipRouter` allows one pending submission per CRTC.
+- `KmsTokenPageFlipRouter` indexes pending submissions by the exact nonzero 64-bit kernel-echoed `user_data` token; CRTC is only an admission guard and cross-check.
 - `KmsFramebuffer` and `KmsPlanarFramebuffer` own a DRM framebuffer registration together with the backing allocation. Their explicit destroy operation returns the allocation only after framebuffer destruction succeeds. Their Drop fallback deliberately retains/leaks backing storage if framebuffer destruction fails.
 - `KmsPresentationCoordinator::disconnect_after_scanout_disabled` returns current and pending framebuffer IDs only after its caller asserts that scanout was successfully disabled.
 
@@ -68,25 +68,22 @@ The two paths must not share a single ambiguous boolean such as `frame_done`.
 
 ## 5. Critical page-flip correlation limitation
 
-The current KMS source has a specific limitation that must be resolved before hotplug/recovery integration:
+The former CRTC-only correlation limitation has been closed inside the KMS service:
 
-- `KmsPageFlipRouter` stores pending submissions by CRTC ID and allows one pending sequence per CRTC.
-- The DRM event decoder currently exposes page-flip CRTC ID, kernel frame sequence and timestamp.
-- The `drm` crate's `PageFlipEvent` type exposes those three fields; it does not expose a per-submission opaque token.
-- The AureaOS submission sequence is therefore associated with the next page-flip event for that CRTC, not independently echoed and verified by a unique kernel event cookie.
+- `KmsPresentationCoordinator` submits through the Rust atomic UAPI adapter with a unique nonzero token in `drm_mode_atomic.user_data`.
+- The raw DRM event decoder preserves the full 64-bit `user_data`, CRTC ID, frame sequence and timestamp.
+- `KmsTokenPageFlipRouter` resolves by exact token first and checks the CRTC only as a consistency condition.
+- The coordinator validates output lifecycle and active device/output generations before consuming the event; unknown tokens, mismatches and stale generations leave pending ownership intact.
 
-This is adequate only while the invariant “exactly one outstanding page flip for this CRTC, with no stale event crossing output/device lifecycle generations” is guaranteed.
+The `drm-rs` high-level `PageFlipEvent` still does not expose the token, so the KMS path deliberately uses its bounded raw UAPI event decoder rather than the lossy high-level parser. The remaining integration gap is outside the token algorithm: the desktop composition root must own the Calloop event source and serialize decoded events into `KmsManager`; source removal, pending-event drain and descriptor close must have an explicit quiescence boundary before a device activation is considered retired.
 
-A teardown currently removes the CRTC route after scanout disable. If the same CRTC is registered again while an old event from the previous lifecycle could still be delivered on the same DRM event stream, a CRTC-only router cannot distinguish that stale event from the new generation's completion.
+### Remaining requirements before end-to-end use
 
-### Required resolution before implementation
-
-1. Give each DRM device activation and each output/CRTC registration a monotonically changing AureaOS generation.
-2. Bind every pending presentation to device generation, output generation, CRTC identity and AureaOS submission sequence.
-3. Do not accept a completion for a generation that has been retired.
-4. Define and implement a source-backed event-stream quiescence/reinitialization boundary before reusing a CRTC route after teardown.
-5. If the existing DRM API cannot provide a reliable event cookie, do not pretend that a userspace sequence is present in the kernel event. Keep the one-pending-per-CRTC rule and make generation retirement/quiescence explicit.
-6. Do not release pending/current buffers when removing a route. Release them only after the KMS disable/recovery path has established that scanout and pending event ownership are resolved.
+1. Bind `KmsGenerationAuthority` activation/deactivation to the actual session-backed device open and fully-drained close lifecycle.
+2. Register/remove the DRM event source on the serialized compositor owner thread and prevent callbacks after device-generation retirement.
+3. Preserve exact pending token and framebuffer ownership across disable, hot-unplug and partial teardown; an event-source removal is not itself proof of scanout disable.
+4. Retire Display framebuffer guards only after exact KMS completion or confirmed scanout disable and successful framebuffer destruction.
+5. Connect renderer and Wayland buffer-use completion independently; do not infer client release from KMS retirement alone.
 
 Whether the selected DRM UAPI path can carry a unique per-commit event token must be verified against the actual atomic commit API and driver behavior before choosing a stronger correlation scheme. No fabricated token may be treated as kernel-confirmed.
 
