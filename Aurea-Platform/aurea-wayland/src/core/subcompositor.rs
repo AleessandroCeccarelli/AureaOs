@@ -67,14 +67,14 @@ impl Dispatch<WlSubcompositor, SubcompositorObjectData> for WaylandCoreState {
             wl_subcompositor::Request::GetSubsurface { id, surface, parent } => {
                 let Some(child_data) = surface.data::<SurfaceObjectData>() else {
                     resource.post_error(
-                        wl_subcompositor::Error::BadSurface,
+                        wl_subcompositor::Error::BadSurface as u32,
                         "subsurface target has no live wl_surface state",
                     );
                     return;
                 };
                 let Some(parent_data) = parent.data::<SurfaceObjectData>() else {
                     resource.post_error(
-                        wl_subcompositor::Error::BadParent,
+                        wl_subcompositor::Error::BadParent as u32,
                         "subsurface parent has no live wl_surface state",
                     );
                     return;
@@ -102,13 +102,13 @@ impl Dispatch<WlSubcompositor, SubcompositorObjectData> for WaylandCoreState {
                         }
                         _ => wl_subcompositor::Error::BadSurface,
                     };
-                    resource.post_error(code, "invalid subsurface parent/child relationship");
+                    resource.post_error(code as u32, "invalid subsurface parent/child relationship");
                     return;
                 }
 
                 if child_data.claim_subsurface_role().is_err() {
                     resource.post_error(
-                        wl_subcompositor::Error::BadSurface,
+                        wl_subcompositor::Error::BadSurface as u32,
                         "subsurface target already has an incompatible role",
                     );
                     return;
@@ -116,7 +116,7 @@ impl Dispatch<WlSubcompositor, SubcompositorObjectData> for WaylandCoreState {
 
                 if state.surface_tree.attach_subsurface(&parent_id, &child_id).is_err() {
                     resource.post_error(
-                        wl_subcompositor::Error::BadParent,
+                        wl_subcompositor::Error::BadParent as u32,
                         "subsurface relationship could not be created",
                     );
                     return;
@@ -152,7 +152,7 @@ impl Dispatch<WlSubsurface, SubsurfaceObjectData> for WaylandCoreState {
             wl_subsurface::Request::PlaceAbove { sibling } => {
                 if let Err(_) = stage_relative_stack(state, &data.child, sibling, true) {
                     resource.post_error(
-                        wl_subsurface::Error::BadSurface,
+                        wl_subsurface::Error::BadSurface as u32,
                         "place_above target is not the parent or a sibling",
                     );
                 }
@@ -160,7 +160,7 @@ impl Dispatch<WlSubsurface, SubsurfaceObjectData> for WaylandCoreState {
             wl_subsurface::Request::PlaceBelow { sibling } => {
                 if let Err(_) = stage_relative_stack(state, &data.child, sibling, false) {
                     resource.post_error(
-                        wl_subsurface::Error::BadSurface,
+                        wl_subsurface::Error::BadSurface as u32,
                         "place_below target is not the parent or a sibling",
                     );
                 }
@@ -191,6 +191,8 @@ fn stage_relative_stack(
     let sibling_id = WaylandSurfaceId::from_resource(&sibling);
     let reference = if sibling_id == *child {
         return Err(());
+    } else if sibling_id == state.surface_tree.parent_of(child).ok_or(())? {
+        StackReference::Parent
     } else {
         StackReference::Sibling(sibling_id)
     };
