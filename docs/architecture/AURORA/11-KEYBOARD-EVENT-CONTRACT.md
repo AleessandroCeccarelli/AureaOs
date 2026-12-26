@@ -3,7 +3,7 @@
 # AureaOS Keyboard Event Contract
 
 **Date:** 25 December 2026  
-**Status:** public semantic types, generation-scoped physical-key ownership, Linux key registry, seat router and ordered XKB event processor are implemented. The processor is not yet wired to runtime event delivery; keymap replacement now has a quiescent-seat guard and preserves Caps Lock, Num Lock and Scroll Lock.
+**Status:** public semantic types, generation-scoped physical-key ownership, Linux key registry, seat router, ordered XKB event processor and event-driven keyboard-layout coordinator are implemented. The processor and layout coordinator are not yet wired into the live input event loop; keymap replacement has a quiescent-seat guard and preserves Caps Lock, Num Lock and Scroll Lock.
 
 ## 1. Purpose
 
