@@ -5,10 +5,14 @@
 
 //! Double-buffered xdg_surface window geometry state.
 
+mod bounds;
+mod effective;
 mod manager;
 mod rectangle;
 mod state;
 
+pub(super) use bounds::SurfaceTreeBounds;
+pub(super) use effective::EffectiveWindowGeometry;
 pub(super) use manager::WindowGeometryManager;
 pub(super) use rectangle::WindowGeometry;
 pub(super) use state::WindowGeometryError;
