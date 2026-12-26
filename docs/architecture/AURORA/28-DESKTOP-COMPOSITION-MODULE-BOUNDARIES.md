@@ -133,7 +133,7 @@ Responsibilities:
 | `session/coordinator/enable_recovery.rs` | Coordinate fresh resource reacquisition after Enable |
 | `session/coordinator/outcomes.rs` | Preserve aggregate participant and registration cleanup outcomes |
 
-The compositor event-loop owner is `aurea-compositor::event_loop::CompositorEventLoop<T>`, backed by Calloop 0.14.5. It is constructed and dispatched on the compositor worker thread. The session owner and coordinator are composition-owned objects created on that same thread; domain adapters register their own sources through the loop handle.
+The compositor event-loop owner is `aurea-compositor::event_loop::CompositorEventLoop<T>`, backed by Calloop 0.14.5. `WaylandCompositorService` now assembles this loop with `WaylandServer<WaylandCoreState>`, persistent protocol state and explicit Wayland source tokens. The service is created and dispatched on the compositor worker thread. Its current public surface does not yet let the Desktop composition root attach Session or Display sources; that registration boundary must be established during the factory/worker migration. The session owner and coordinator remain composition-owned objects created on the same thread; domain adapters must register their own sources through the same loop, not through another loop.
 
 ## 4. Domain source ownership
 
@@ -214,11 +214,14 @@ The following implementation sequence governs the remaining composition work:
    must collect participant outcomes before calling it. Verify the selected
    libseat backend's deadline and forced-revocation semantics before defining
    bounded timing.
-2. [Owner-thread substrate implemented] Use the existing compositor worker
-   and `CompositorEventLoop<T>` as the single owner-thread context. Dispatch
-   Aurea Session under a brief mutable borrow, release that borrow, then run
-   participant callbacks; this preserves the libinput close reentrancy
-   constraint. The composition coordinator itself remains unimplemented.
+2. [Owner-thread runtime implemented; composition access pending] Use the
+   existing compositor worker and `WaylandCompositorService` as the single
+   owner-thread runtime. Reconcile the legacy Shell factory/worker contract
+   so the Desktop composition root can own this runtime and attach domain
+   readiness sources to its one Calloop loop. Dispatch Aurea Session under a
+   brief mutable borrow, release that borrow, then run participant callbacks;
+   this preserves the libinput close reentrancy constraint. The composition
+   coordinator itself remains unimplemented.
 3. Approve participant outcome and partial-close reporting semantics using
    documents 20 and 27; do not treat a dropped token or removed map entry as
    proof of successful release.
@@ -229,9 +232,11 @@ The following implementation sequence governs the remaining composition work:
    buffer lifecycle and double-buffered surface commits before adding shell
    roles or presentation. Keep protocol resources at the Wayland adapter
    boundary.
-6. Construct the single AureaSession and session coordinator on the same
-   compositor worker thread, then register the libseat readiness source
-   through the compositor loop handle. The Seat never crosses threads.
+6. After the runtime/factory boundary exposes safe owner-thread source
+   registration, construct the single AureaSession and session coordinator
+   on the compositor worker thread, then register the existing libseat
+   readiness source through that same compositor loop. The Seat never
+   crosses threads.
 7. Implement participant registration and Disable quiescence outcomes, then
    connect Input and Display teardown through their domain-owned adapters.
 8. Complete composition startup, rollback and shutdown one boundary at a time,
@@ -257,3 +262,10 @@ reconstruction stage.
 - [Display — DRM/KMS Resource Ownership and Teardown](29-DISPLAY-DRM-KMS-RESOURCE-OWNERSHIP.md)
 
 No build, test, CI, ISO or hardware validation was performed.
+
+
+## 9. Runtime-to-composition migration checkpoint — 26 December 2026
+
+`WaylandCompositorService` is now present in `aurea-compositor::service`, but `components/aurea-desktop/src/compositor_factory.rs` still imports the absent `WaylandCompositorFactory` and `aurea_compositor::desktop::{WallpaperAsset, WallpaperFitMode}`. The Shell worker still depends on the legacy `CompositorFactory` / `CompositorService` path and `CompositorCreateInfo` aggregate. These are source-backed integration gaps, not permission to add a new all-purpose bundle.
+
+The next code change must define the smallest migration seam that lets the Desktop composition root construct the concrete runtime on the existing worker and register owner-thread sources without exposing the raw Calloop loop or moving Session ownership into `aurea-compositor`. Preserve existing domain contracts during migration; do not wire Session or Display until that seam and its shutdown/token ownership are explicit.
