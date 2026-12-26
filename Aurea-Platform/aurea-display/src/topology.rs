@@ -228,6 +228,7 @@ impl DisplayTopologyObservation {
             routes,
         })
     }
+}
 
 /// Complete observation set for one reconciliation pass.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
