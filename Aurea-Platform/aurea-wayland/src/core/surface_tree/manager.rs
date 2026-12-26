@@ -46,8 +46,8 @@ impl SurfaceTreeManager {
         true
     }
 
-    pub(super) fn attach_subsurface(
-        &mut self,
+    pub(super) fn can_attach_subsurface(
+        &self,
         parent: &WaylandSurfaceId,
         child: &WaylandSurfaceId,
     ) -> Result<(), SurfaceTreeError> {
@@ -62,7 +62,6 @@ impl SurfaceTreeManager {
         if child_node.parent.is_some() {
             return Err(SurfaceTreeError::AlreadyHasParent);
         }
-
         let mut ancestor = Some(parent.clone());
         while let Some(current) = ancestor {
             if &current == child {
@@ -70,7 +69,15 @@ impl SurfaceTreeManager {
             }
             ancestor = self.surfaces.get(&current).and_then(|node| node.parent.clone());
         }
+        Ok(())
+    }
 
+    pub(super) fn attach_subsurface(
+        &mut self,
+        parent: &WaylandSurfaceId,
+        child: &WaylandSurfaceId,
+    ) -> Result<(), SurfaceTreeError> {
+        self.can_attach_subsurface(parent, child)?;
         self.surfaces.get_mut(child).expect("validated child").parent = Some(parent.clone());
         let parent_node = self.surfaces.get_mut(parent).expect("validated parent");
         parent_node.children_bottom_to_top.push(child.clone());
