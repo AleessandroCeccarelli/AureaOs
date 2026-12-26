@@ -7,7 +7,7 @@
 
 use std::collections::{HashMap, HashSet};
 
-use aurea_desktop_api::input::InputDeviceId;
+use aurea_desktop_api::input::DeviceInstanceId;
 
 /// A logical transition after accounting for every physical keyboard on the seat.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -29,12 +29,14 @@ pub enum KeyboardTransition {
 /// Aggregates per-device key ownership into the single logical Wayland seat.
 ///
 /// This service deliberately knows nothing about evdev, XKB or Wayland protocol objects.
-/// Key codes are opaque Linux input key codes at the current platform boundary.
+/// Device ownership is scoped to a connection generation, so stale events from a
+/// disconnected instance cannot mutate the state of a replacement connection.
+/// Key codes remain opaque provider values at this transitional boundary.
 /// XKB interpretation remains in the platform adapter until it is moved here
 /// behind a platform-neutral event contract.
 #[derive(Debug, Default)]
 pub struct KeyboardSeatState {
-    pressed_by_device: HashMap<InputDeviceId, HashSet<u32>>,
+    pressed_by_device: HashMap<DeviceInstanceId, HashSet<u32>>,
 }
 
 impl KeyboardSeatState {
@@ -45,7 +47,7 @@ impl KeyboardSeatState {
     /// Applies one ordered physical key transition.
     pub fn update(
         &mut self,
-        device: InputDeviceId,
+        device: DeviceInstanceId,
         keycode: u32,
         pressed: bool,
     ) -> KeyboardTransition {
@@ -133,7 +135,7 @@ impl KeyboardSeatState {
     ///
     /// This is distinct from logical seat state: another keyboard may also
     /// hold the same key while this device remains an owner.
-    pub fn owns_key(&self, device: InputDeviceId, keycode: u32) -> bool {
+    pub fn owns_key(&self, device: DeviceInstanceId, keycode: u32) -> bool {
         self.pressed_by_device
             .get(&device)
             .is_some_and(|keys| keys.contains(&keycode))
@@ -145,7 +147,7 @@ impl KeyboardSeatState {
             .any(|keys| keys.contains(&keycode))
     }
 
-    pub fn pressed_for_device(&self, device: InputDeviceId) -> Vec<u32> {
+    pub fn pressed_for_device(&self, device: DeviceInstanceId) -> Vec<u32> {
         let mut keys = self
             .pressed_by_device
             .get(&device)
@@ -159,12 +161,17 @@ impl KeyboardSeatState {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use aurea_desktop_api::input::{BackendInstanceId, DeviceRuntimeKey};
+
+    fn device(id: u64) -> DeviceInstanceId {
+        DeviceInstanceId::new(DeviceRuntimeKey::new(BackendInstanceId(1), id), 1)
+    }
 
     #[test]
     fn two_keyboards_share_one_logical_key_state() {
         let mut seat = KeyboardSeatState::new();
-        let first = InputDeviceId(1);
-        let second = InputDeviceId(2);
+        let first = device(1);
+        let second = device(2);
 
         assert_eq!(seat.update(first, 30, true), KeyboardTransition::Pressed);
         assert_eq!(
@@ -183,7 +190,7 @@ mod tests {
     #[test]
     fn repeated_press_is_distinct_from_another_devices_press() {
         let mut seat = KeyboardSeatState::new();
-        let device = InputDeviceId(7);
+        let device = device(7);
         assert_eq!(seat.update(device, 42, true), KeyboardTransition::Pressed);
         assert_eq!(seat.update(device, 42, true), KeyboardTransition::Repeat);
         assert_eq!(seat.update(device, 42, false), KeyboardTransition::Released);
@@ -192,8 +199,8 @@ mod tests {
     #[test]
     fn repeated_press_on_one_keyboard_does_not_duplicate_another_devices_ownership() {
         let mut seat = KeyboardSeatState::new();
-        let first = InputDeviceId(21);
-        let second = InputDeviceId(22);
+        let first = device(21);
+        let second = device(22);
 
         assert_eq!(seat.update(first, 42, true), KeyboardTransition::Pressed);
         assert_eq!(
@@ -213,8 +220,8 @@ mod tests {
     #[test]
     fn disconnect_releases_only_keys_without_another_owner() {
         let mut seat = KeyboardSeatState::new();
-        let first = InputDeviceId(1);
-        let second = InputDeviceId(2);
+        let first = device(1);
+        let second = device(2);
         seat.update(first, 10, true);
         seat.update(first, 20, true);
         seat.update(second, 20, true);
@@ -228,8 +235,8 @@ mod tests {
     #[test]
     fn held_key_snapshots_are_unique_sorted_and_scoped_per_device() {
         let mut seat = KeyboardSeatState::new();
-        let first = InputDeviceId(11);
-        let second = InputDeviceId(12);
+        let first = device(11);
+        let second = device(12);
 
         seat.update(first, 42, true);
         seat.update(first, 30, true);
@@ -248,8 +255,8 @@ mod tests {
     #[test]
     fn repeat_and_disconnect_preserve_the_remaining_keyboard_owner() {
         let mut seat = KeyboardSeatState::new();
-        let first = InputDeviceId(41);
-        let second = InputDeviceId(42);
+        let first = device(41);
+        let second = device(42);
 
         assert_eq!(seat.update(first, 29, true), KeyboardTransition::Pressed);
         assert_eq!(
@@ -275,7 +282,7 @@ mod tests {
     #[test]
     fn reconnect_after_disconnect_starts_with_clean_key_ownership() {
         let mut seat = KeyboardSeatState::new();
-        let device = InputDeviceId(31);
+        let device = device(31);
 
         assert_eq!(seat.update(device, 30, true), KeyboardTransition::Pressed);
         assert_eq!(seat.remove_device(device), vec![30]);
@@ -295,8 +302,8 @@ mod tests {
     #[test]
     fn physical_key_ownership_is_scoped_to_its_device() {
         let mut seat = KeyboardSeatState::new();
-        let first = InputDeviceId(51);
-        let second = InputDeviceId(52);
+        let first = device(51);
+        let second = device(52);
 
         assert!(!seat.owns_key(first, 30));
         seat.update(first, 30, true);
@@ -312,9 +319,34 @@ mod tests {
     fn unmatched_release_does_not_change_seat_state() {
         let mut seat = KeyboardSeatState::new();
         assert_eq!(
-            seat.update(InputDeviceId(1), 99, false),
+            seat.update(device(1), 99, false),
             KeyboardTransition::UnmatchedRelease
         );
         assert!(!seat.is_pressed(99));
     }
+    #[test]
+    fn old_connection_generation_cannot_release_replacement_ownership() {
+        let mut seat = KeyboardSeatState::new();
+        let old = DeviceInstanceId::new(
+            DeviceRuntimeKey::new(BackendInstanceId(1), 77),
+            1,
+        );
+        let current = DeviceInstanceId::new(
+            DeviceRuntimeKey::new(BackendInstanceId(1), 77),
+            2,
+        );
+
+        assert_eq!(seat.update(old, 30, true), KeyboardTransition::Pressed);
+        assert_eq!(seat.remove_device(old), vec![30]);
+        assert_eq!(seat.update(current, 30, true), KeyboardTransition::Pressed);
+
+        // A delayed release from generation 1 is unmatched and cannot clear generation 2.
+        assert_eq!(
+            seat.update(old, 30, false),
+            KeyboardTransition::UnmatchedRelease
+        );
+        assert!(seat.owns_key(current, 30));
+        assert_eq!(seat.update(current, 30, false), KeyboardTransition::Released);
+    }
+
 }
