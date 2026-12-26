@@ -2,6 +2,7 @@ use std::{
     collections::{HashMap, VecDeque},
     os::fd::{AsFd, AsRawFd, BorrowedFd},
     path::Path,
+    rc::Rc,
     sync::mpsc::{self, Receiver, TryRecvError},
 };
 use libseat::{Device, Seat, SeatEvent};
@@ -15,6 +16,7 @@ pub struct AureaSession {
     pending: VecDeque<SessionEvent>,
     devices: HashMap<u64, DeviceRegistration>,
     next_device_id: u64,
+    device_identity: Rc<()>,
     active: bool,
     disable_pending: bool,
 }
@@ -38,7 +40,7 @@ impl AureaSession {
         }).map_err(|e| SessionError::new("Unable to acquire system seat", e))?;
         let seat_name = seat.name().to_owned();
         seat.dispatch(0).map_err(|e| SessionError::new("Unable to dispatch initial seat state", e))?;
-        let mut this = Self { seat, seat_name, events, pending: VecDeque::new(), devices: HashMap::new(), next_device_id: 1, active: false, disable_pending: false };
+        let mut this = Self { seat, seat_name, events, pending: VecDeque::new(), devices: HashMap::new(), next_device_id: 1, device_identity: Rc::new(()), active: false, disable_pending: false };
         this.collect_events();
         Ok(this)
     }
@@ -136,10 +138,15 @@ impl AureaSession {
         let id = self.next_device_id;
         self.next_device_id = next_id;
         self.devices.insert(id, DeviceRegistration::Open(device));
-        Ok(SessionDevice::new(crate::SessionDeviceId::new(id), descriptor))
+        Ok(SessionDevice::new(crate::SessionDeviceId::new(id), Rc::clone(&self.device_identity), descriptor))
     }
     /// Closes the libseat registration associated with an opened device.
     pub fn close_device(&mut self, device: SessionDevice) -> SessionResult<()> {
+        if !device.belongs_to(&self.device_identity) {
+            return Err(SessionError::policy(
+                "Device token belongs to a different AureaOS session",
+            ));
+        }
         let id = device.id().get();
         drop(device);
         let Some(registration) = self.devices.remove(&id) else {
