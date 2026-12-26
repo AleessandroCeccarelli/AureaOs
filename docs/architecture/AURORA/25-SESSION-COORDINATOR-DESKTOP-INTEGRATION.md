@@ -26,9 +26,15 @@ The current source on `main` establishes the following:
 - `AureaSession::dispatch()` calls `seat.dispatch(0)`, collects translated events and updates the session's active flag.
 - The Disable callback in `AureaSession::open()` now performs bookkeeping only and queues `SessionEvent::Pause`. `dispatch()` marks the session inactive and blocks new opens; `AureaSession::acknowledge_disable()` performs the explicit libseat acknowledgement after the caller has quiesced participants. The composition-owned coordinator that guarantees this ordering is not implemented yet.
 - The production desktop manifest does not currently depend on `aurea-session` or `aurea-runtime`; its entry point does not open Aurea Session or construct AuroraRuntime.
-- The current Shell creates and owns a dedicated compositor worker. That worker creates and dispatches its compositor on its own thread. It is not thereby the approved Aurea Session owner.
+- The current Shell creates and owns a dedicated compositor worker. That worker creates and dispatches its compositor on its own thread. However, the current `aurea-compositor` crate is only a reconstruction boundary and exposes no active compositor event loop to host the libseat readiness source. The Shell worker therefore cannot yet be selected as the Aurea Session owner merely because it owns the future compositor thread.
 
 These are current-source observations, not proof of a functioning native desktop composition. The premature callback acknowledgement has been removed at the Session boundary, but the coordinator and participant integration remain absent; therefore end-to-end quiescence-before-acknowledgement is not yet guaranteed.
+
+### Event-loop integration is not yet implementable
+
+The current production path starts a Shell-owned compositor worker, but the compositor crate has not yet restored its native server/event-loop implementation. The worker currently delegates construction and dispatch to the compositor factory; it does not expose a concrete Calloop owner or a registration point for the libseat source.
+
+Consequently, do not add a standalone Calloop loop to `aurea-desktop`, do not move AureaSession to the Shell thread by assumption, and do not introduce a cross-thread session proxy. Those choices would establish competing or speculative event-loop ownership. The next prerequisite is the native compositor event-loop boundary, including the thread that owns dispatch and the mechanism by which composition can register owner-thread sources. Once that boundary exists, the composition root can place AureaSession and its coordinator on that same owner thread without transferring the non-Send Seat.
 
 ## 3. Ownership and dependency direction
 
