@@ -8,7 +8,7 @@
 use drm::control::{
     atomic::AtomicModeReq,
     property::{Handle as PropertyHandle, RawValue},
-    RawResourceHandle,
+    RawResourceHandle, ResourceHandle,
 };
 
 /// One property write requested by AureaOS policy.
@@ -63,7 +63,7 @@ impl AureaAtomicRequest {
     }
 
     /// Builds the drm-rs request used for TEST_ONLY validation.
-    fn to_drm_request(&self) -> AtomicModeReq {
+    pub(super) fn to_drm_request(&self) -> AtomicModeReq {
         let mut request = AtomicModeReq::new();
         for write in &self.writes {
             request.add_raw_property(write.object_id, write.property, write.value);
