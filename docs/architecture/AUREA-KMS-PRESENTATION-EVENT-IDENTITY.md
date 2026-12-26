@@ -250,3 +250,8 @@ Do not enable asynchronous production presentation until all seven steps are imp
 - [Wayland Surface to KMS Handoff](AUREA-WAYLAND-SURFACE-TO-KMS-HANDOFF.md)
 - [Display DRM/KMS Resource Ownership and Teardown](AURORA/29-DISPLAY-DRM-KMS-RESOURCE-OWNERSHIP.md)
 - [Native Scene and Display Presentation](AUREA-NATIVE-SCENE-AND-DISPLAY-PRESENTATION.md)
+
+
+## 13. Display generation owner
+
+The Display-owned activation, output identity, retirement and deactivation contract for `KmsGenerationAuthority` is defined in [Display Ownership of KMS Device and Output Generations](AUREA-DISPLAY-KMS-GENERATION-OWNERSHIP.md).
