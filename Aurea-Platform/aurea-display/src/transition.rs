@@ -82,6 +82,7 @@ pub enum DisplayRouteTransitionError {
     CloneGroupConflict { device: DrmDeviceIdentity, group: u64 },
     InvalidCloneGroup { device: DrmDeviceIdentity, connector: DrmConnectorId },
     MissingRouteForRetainedOutput(DisplayOutputId),
+    DuplicateTargetPhysicalIdentity { device: DrmDeviceIdentity, connector: DrmConnectorId },
     RouteForUnknownObservation { device: DrmDeviceIdentity, connector: DrmConnectorId },
     RouteForUnassignedConnector { device: DrmDeviceIdentity, connector: DrmConnectorId },
 }
@@ -133,6 +134,7 @@ impl DisplayRouteTransitionPlan {
         };
         let mut target_output_ids = HashSet::new();
         let mut target_routes = Vec::new();
+        let mut target_unit_keys: HashMap<String, (DrmDeviceIdentity, DrmConnectorId)> = HashMap::new();
 
         for observation in input.observation.connectors.iter().filter(|item| {
             item.status == aurea_drm::DrmConnectorStatus::Connected
@@ -143,6 +145,15 @@ impl DisplayRouteTransitionPlan {
             let Some(identity) = observation.identity.clone() else {
                 continue;
             };
+            if let Some(unit_key) = identity.persistent_unit_key() {
+                if target_unit_keys.insert(unit_key, (observation.device, observation.connector)).is_some() {
+                    plan.unresolved.push(UnresolvedDisplayConnector::IdentityAmbiguous {
+                        device: observation.device,
+                        connector: observation.connector,
+                    });
+                    continue;
+                }
+            }
 
             let existing_id = match registry.resolve_physical_identity(&identity) {
                 DisplayIdentityMatch::Unique(id) => DisplayOutputId::from_raw(id.0),
@@ -211,16 +222,17 @@ impl DisplayRouteTransitionPlan {
             {
                 continue;
             }
-            if let Some(active_route) = output.route() {
-                target_routes.push(DisplayTargetRoute {
-                    device: output.device(),
-                    connector: output.connector(),
-                    encoder_id: active_route.encoder_id,
-                    crtc: output.crtc(),
-                    mode: active_route.mode,
-                    clone_group: active_route.clone_group,
-                });
-            }
+            let Some(active_route) = output.route() else {
+                return Err(DisplayRouteTransitionError::MissingRouteForRetainedOutput(output.id()));
+            };
+            target_routes.push(DisplayTargetRoute {
+                device: output.device(),
+                connector: output.connector(),
+                encoder_id: active_route.encoder_id,
+                crtc: output.crtc(),
+                mode: active_route.mode,
+                clone_group: active_route.clone_group,
+            });
         }
         Self::validate_target_routes(&target_routes)?;
         plan.unchanged.sort_by_key(|item| item.output);
