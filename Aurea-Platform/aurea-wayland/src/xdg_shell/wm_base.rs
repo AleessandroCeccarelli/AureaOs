@@ -20,7 +20,7 @@ use crate::client_access::WaylandClientId;
 use super::positioner::PositionerObjectData;
 
 /// Per-client state attached to one bound xdg_wm_base resource.
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Debug)]
 pub(super) struct WmBaseObjectData {
     client_id: WaylandClientId,
 }
