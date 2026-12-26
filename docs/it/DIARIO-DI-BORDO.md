@@ -299,3 +299,28 @@ Commit:
 - `83d5178bb2629b44538e1a4f19fc89edb908a5e8` — contratto generazioni aggiornato.
 
 Nessuna build, test, CI, ISO o prova hardware eseguita.
+
+
+### Verifica ownership per la sorgente DRM Calloop — 26 dicembre 2026
+
+Il passo successivo non è stato implementato come adapter isolato: l'ispezione dei manifest e dei proprietari reali ha dimostrato che manca la composizione necessaria per farlo in sicurezza.
+
+Fatti verificati su `main`:
+- `components/aurea-desktop/Cargo.toml` dipende da Shell e Compositor, ma non da `aurea-session`, `aurea-display` o `aurea-runtime`.
+- `Aurea-Shell/aurea-shell/Cargo.toml` non dipende da Session o Display.
+- `aurea-compositor` dipende da Calloop e Wayland, non da Display/KMS. Il suo `CompositorEventLoop<T>` è owner-thread; `WaylandEventSources` conserva token espliciti e richiede `unregister` esplicito.
+- `AureaSession` possiede Seat e registrazioni libseat; il callback Disable accoda l'evento, `dispatch()` aggiorna lo stato e `acknowledge_disable()` resta un'operazione esplicita. Manca il coordinatore di composizione che ordina la quiescenza dei partecipanti.
+- `DisplayDeviceRuntime::begin_close` non contabilizza ancora sorgenti Calloop registrate. Un flag locale o un adapter che si limita a rimuovere il token non risolve da solo il collegamento al lifecycle Session.
+- `aurea-kms::create_event_source` e `receive_kernel_events` esistono; `DisplayDeviceRuntime::dispatch_kms_event` è già l'ingresso che usa KMS Manager e generazione posseduti da Display.
+
+Aggiornati:
+- `docs/architecture/AURORA/21-DESKTOP-COMPOSITION-OWNERSHIP-MAP.md`: corretta anche una descrizione obsoleta del callback Disable e registrato il blocker DRM.
+- `docs/architecture/AURORA/29-DISPLAY-DRM-KMS-RESOURCE-OWNERSHIP.md`: definita la rimozione esplicita della registration token sul thread owner e registrato il checkpoint di composizione mancante.
+
+Decisione: non aggiungere dipendenze compositor→Display/KMS né sorgenti Calloop non tracciate finché il composition root non costruisce la singola AureaSession, acquisisce il SessionDevice, crea Display sullo stesso owner thread e registra Display come partecipante solo dopo averne completato il teardown. Prossimo blocco: definire e implementare la composizione Session/Display in modo incrementale, senza introdurre un secondo loop o un manager globale.
+
+Commit:
+- `66778c1df10927433bf7ee350900f5671b0e8d3f` — ownership map e fatti Session aggiornati.
+- `c53b83302f3524c7ac54c812ac57613738802ac0` — contratto Display/KMS event-source aggiornato.
+
+Nessuna build, test, CI, ISO o verifica hardware eseguita.
