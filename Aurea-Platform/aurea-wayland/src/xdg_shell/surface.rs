@@ -5,6 +5,8 @@
 
 //! Resource identity and ownership for one xdg_surface.
 
+use std::sync::{Arc, Mutex};
+
 use wayland_protocols::xdg::shell::server::xdg_surface::{
     self, XdgSurface,
 };
