@@ -177,3 +177,59 @@ Questo risultato aggiorna le precedenti note del 4 dicembre che descrivevano il 
 Al momento di questa nota storica, lo sviluppo proseguiva sul branch `feature/aurea-terminal-development`, separato da `main`. Questa indicazione è superata: dall'11 dicembre 2026 AureaOS utilizza esclusivamente `main`, senza branch alternativi. I blocchi implementati nel runtime includono sessioni PTY indipendenti, gestione e riordino schede, snapshot per UI, preferenze validate, ponte verso il Clipboard condiviso di AureaOS, catalogo semantico dei comandi e mappa scorciatoie. Restano da integrare l'interfaccia nativa, menu e dispatch effettivi, schermata preferenze e persistenza. La ricerca output deve riutilizzare i modelli già presenti in `aurea-terminal-screen`; l'esportazione è limitata allo scrollback ancora conservato.
 
 La decisione operativa è completare il blocco Terminal prima di avviare il ciclo complessivo di test e correzioni. Non sono dichiarati test eseguiti per i commit del branch finché non viene lanciata la relativa verifica.
+
+
+---
+
+# Checkpoint operativo — 26 dicembre 2026
+
+Questa sezione aggiorna lo stato operativo dopo l'archivio storico del 4 dicembre. Le note storiche precedenti restano conservate e non costituiscono lo stato corrente. La fonte primaria per i dettagli tecnici resta il codice su `main` e la specifica [Display/KMS Route Transitions](../architecture/AUREA-DISPLAY-KMS-ROUTE-TRANSITIONS.md).
+
+## Decisioni confermate
+
+- Lavorare esclusivamente sul branch `main`; non creare branch temporanei o paralleli.
+- Mantenere AureaOS e i suoi servizi proprietari in Rust, senza introdurre C++, Java, bridge o linguaggi aggiuntivi.
+- Procedere in sequenza architetturale, completando un blocco prima di passare al successivo. Prima di ogni modifica leggere i sorgenti correnti e rispettare ownership, contratti e API esistenti.
+- Privilegiare modularità: cartelle e file piccoli con manager e responsabilità esplicite; evitare file monolitici.
+- Sicurezza e privacy sono requisiti trasversali: validazione fail-closed, confini di fiducia e device identity espliciti, ownership delle risorse non ambigua, errori e rollback visibili, nessuna divulgazione non necessaria di dati hardware o identità fisiche.
+- Non eseguire build, test, CI, ISO o verifiche hardware durante il completamento del blocco. La verifica sarà raggruppata dopo che il blocco concordato sarà completato e collegato.
+
+## Lavoro DRM/KMS registrato in questo checkpoint
+
+Il lavoro su `main` ha costruito progressivamente le basi per una transizione Display/KMS con ownership esplicita:
+
+- Slot di transizione per-device, piani scoped per device e contenitori di risorse preparate validati.
+- Registro forte dei framebuffer guard, con ritiro consentito solo dopo conferma del detach scanout e ripristino dell'ownership in caso di distruzione fallita.
+- Allocazione GBM per device con controlli su dimensioni, formato, usage e modifier; allocatore scanout che registra framebuffer KMS e guard posseduti.
+- Associazione dei framebuffer KMS preparati al contenitore di risorse della transizione.
+- Registrazione batch atomica dei framebuffer guard e delle generazioni output.
+- Preparazione e pubblicazione staged del registro output Display, con ID logici assegnati senza mutare lo stato pubblico durante la fase di prepare.
+- Coordinamento transazionale per-device fra Display, generation authority e KMS presentation: preflight, commit generazioni, registrazione KMS, pubblicazione Display e rollback circoscritto ai record non ancora presentati.
+- Discovery DRM read-only per device, con inventario, stato connector, EDID, percorso sysfs canonico e osservazioni encoder/CRTC. I fallimenti di arricchimento restano espliciti e non vengono trasformati in identità o route inventate.
+- Join fra snapshot discovery e allocazioni KMS, con controlli di appartenenza device/connector, modalità supportata, encoder, compatibilità CRTC, clone group e conflitti di ownership.
+- Reconciliation topologica globale e partizionamento dei piani di transizione per device.
+
+## Avanzamento del 26 dicembre
+
+Sono stati pubblicati su `main` i seguenti collegamenti:
+
+1. `DisplayTopologyInput::registrations_for_device` converte esclusivamente i nuovi output del piano topologico in registrazioni non ancora pubblicate per un singolo device. Ogni registrazione deve corrispondere all'osservazione originale e a una sola route KMS validata; identità, CRTC, encoder, modalità e clone group provengono dai dati già verificati.
+2. `DisplayDeviceRuntime::register_topology_outputs_batch` è il punto di ingresso per-device: deriva il batch dal piano e lo passa alla transazione Display/KMS già esistente.
+3. Il batch vuoto resta un no-op e non incrementa la revisione del registro.
+4. La specifica architetturale è stata aggiornata con la sezione 24, che descrive il collegamento discovery/topology → registrazione transazionale.
+
+Commit di questo checkpoint:
+- `9d31251671d131c7e22da4b80766e647f81c2453` — conversione del piano topologico in registrazioni per-device.
+- `fb34bf62bfc1d0c43dfc598ef67575225f12c273` — collegamento al runtime Display.
+- `cef5fa6c6aa6c401c0bf5a5205df7eb89d88b804` — sezione 24 della specifica architetturale.
+- `27ecef339350eb211a412e5529868f29e6899649` — semantica no-op per batch vuoto.
+
+I quattro file interessati sono stati riletti da `main` dopo la scrittura e la presenza delle nuove API/sezioni è stata confermata. **Questo è un controllo statico dei contenuti pubblicati, non una verifica di compilazione o runtime.** In questo checkpoint non sono state eseguite build, test, CI, creazione ISO o prove hardware.
+
+## Stato e prossimo blocco
+
+**Implementato nel codice:** conversione del piano topologico in registrazioni per-device e collegamento al coordinatore transazionale di registrazione output.
+
+**Non ancora integrato end-to-end:** allocazione concreta delle risorse di transizione per ogni route (buffer GBM, framebuffer KMS, import/lease del renderer) e assemblaggio completo nel percorso del compositor/event loop. La registrazione logica degli output non equivale a un modeset o a uno scanout attivo.
+
+**Prossimo lavoro:** collegare la preparazione delle risorse fisiche GBM/framebuffer alle transizioni Display, riutilizzando i manager e i guard già esistenti. La fase Prepare dovrà mantenere ownership completa delle risorse nuove, validare la corrispondenza uno-a-uno con le route target e poter essere abortita senza toccare lo scanout corrente. Nessuna submission KMS o attivazione scanout finché l'intera catena di ownership, conferma, pubblicazione e retirement non sarà completata e revisionata.
