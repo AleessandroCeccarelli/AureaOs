@@ -15,6 +15,9 @@ use wayland_server::{
 
 use crate::WaylandClientId;
 
+mod role;
+pub use role::{SurfaceRoleAssignmentError, SurfaceRoleKind};
+
 /// Opaque identity for one exact Wayland surface resource.
 ///
 /// The backend ObjectId includes the owning client and protocol-object
@@ -49,6 +52,37 @@ impl SurfaceObjectData {
         &self.client_id
     }
 
+    /// Assigns the surface's one-time protocol role.
+    ///
+    /// A role is never cleared or replaced during the lifetime of a wl_surface.
+    /// Destroying a role object does not make the underlying surface reusable
+    /// for a different role.
+    pub fn assign_role(
+        &self,
+        requested: SurfaceRoleKind,
+    ) -> Result<(), SurfaceRoleAssignmentError> {
+        let mut state = self
+            .state
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        if let Some(existing) = state.role {
+            return Err(SurfaceRoleAssignmentError::AlreadyAssigned {
+                existing,
+                requested,
+            });
+        }
+        state.role = Some(requested);
+        Ok(())
+    }
+
+    /// Returns the currently assigned role, if the surface has one.
+    pub fn role(&self) -> Option<SurfaceRoleKind> {
+        self.state
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .role
+    }
+
     /// Returns a snapshot of the protocol-level surface state.
     pub fn snapshot(&self) -> SurfaceProtocolState {
         self.state
@@ -65,6 +99,8 @@ pub struct SurfaceProtocolState {
     pub commit_count: u64,
     /// Whether the client has requested destruction of this object.
     pub destroy_requested: bool,
+    /// The one-time protocol role assigned to this surface, if any.
+    pub role: Option<SurfaceRoleKind>,
 }
 
 impl Dispatch<WlSurface, SurfaceObjectData> for super::WaylandCoreState {
