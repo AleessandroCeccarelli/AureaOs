@@ -40,7 +40,7 @@ pub use atomic::{
     validate_atomic_request,
 };
 pub use generation::{KmsActiveOutputGeneration, KmsGenerationAuthority, KmsGenerationError};
-pub use memory::{GbmDeviceManager, GbmDeviceManagerError, KmsFramebuffer, KmsModeBlob, KmsPlanarFramebuffer};
+pub use memory::{GbmDeviceManager, GbmDeviceManagerError, KmsFramebuffer, KmsFramebufferDestroyError, KmsModeBlob, KmsPlanarFramebuffer};
 pub use events::{KmsEventDecodeError, KmsKernelEvent, KmsPendingSubmission, KmsSubmissionToken, KmsSubmissionTokenAllocator, KmsSubmissionTokenExhausted, KmsTokenPageFlipCompletion, KmsTokenPageFlipRouter, KmsTokenRouteError, create_event_source, decode_kernel_events, receive_kernel_events};
 pub use resources::{
     DrmConnectorEdidError, DrmResourceScan, DrmConnectorRoutingObservation,
