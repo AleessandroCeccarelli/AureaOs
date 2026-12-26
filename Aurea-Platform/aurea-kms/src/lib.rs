@@ -18,7 +18,7 @@ mod generation;
 mod linux_device;
 mod events;
 mod linux_framebuffer;
-mod linux_resources;
+mod resources;
 mod linux_sysfs;
 mod linux_mode_blob;
 
@@ -48,9 +48,16 @@ pub use generation::{KmsActiveOutputGeneration, KmsGenerationAuthority, KmsGener
 pub use linux_framebuffer::{KmsFramebuffer, KmsPlanarFramebuffer};
 pub use linux_mode_blob::KmsModeBlob;
 pub use events::{KmsEventDecodeError, KmsKernelEvent, KmsPendingSubmission, KmsSubmissionToken, KmsSubmissionTokenAllocator, KmsSubmissionTokenExhausted, KmsTokenPageFlipCompletion, KmsTokenPageFlipRouter, KmsTokenRouteError, create_event_source, decode_kernel_events, receive_kernel_events};
-pub use linux_resources::{
-    DrmConnectorEdidError, DrmResourceScan, DrmConnectorRoutingObservation, DrmConnectorRoutingScanError, DrmEncoderRoutingObservation, DrmObjectKind, DrmPlaneCapabilityScanError, DrmPlaneFormatModifier, DrmPlaneFormatScanError, DrmPlaneFormatSupport, DrmPlaneModifierScanError, DrmPlaneModifierSupport, DrmPropertyDescriptor, DrmPropertyScanError, DrmResourceScanError,
-    parse_in_formats_blob, scan_connector_edid_identity, scan_connector_routing, scan_connector_routing_with_crtcs, scan_object_properties, scan_plane_capabilities, scan_plane_formats, scan_plane_modifiers, scan_resources, scan_resources_with_connector_handles,
+pub use resources::{
+    DrmConnectorEdidError, DrmResourceScan, DrmConnectorRoutingObservation,
+    DrmConnectorRoutingScanError, DrmEncoderRoutingObservation, DrmObjectKind,
+    DrmPlaneCapabilityScanError, DrmPlaneFormatModifier, DrmPlaneFormatScanError,
+    DrmPlaneFormatSupport, DrmPlaneModifierScanError, DrmPlaneModifierSupport,
+    DrmPropertyScanError, DrmResourceScanError, DrmPropertyDescriptor,
+    parse_in_formats_blob, scan_connector_edid_identity, scan_connector_routing,
+    scan_connector_routing_with_crtcs, scan_object_properties,
+    scan_plane_capabilities, scan_plane_formats, scan_plane_modifiers,
+    scan_resources, scan_resources_with_connector_handles,
 };
 pub use routing::{allocate_connector_routes, select_crtc, select_scanout_plane, KmsConnectorRouteAssignment, KmsConnectorRouteCandidate, KmsRouteAllocationError, PlaneScanoutCapabilities, ScanoutFormat};
 
