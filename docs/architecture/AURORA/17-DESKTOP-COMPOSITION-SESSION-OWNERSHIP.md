@@ -10,19 +10,21 @@ validation was performed or authorized.
 
 ## 1. Current repository reality
 
-The former compositor implementation has been removed. The current
-`Aurea-Platform/aurea-compositor` crate contains only its reconstruction
-boundary and has no dependencies or running compositor implementation.
+The former compositor presentation implementation was removed and the
+compositor crate has since been reconstructed into an owner-thread Calloop
+boundary, Wayland server adapter and service factory. `CompositorEventLoop<T>`
+is created and dispatched on the compositor worker thread. This is a real
+owner-thread substrate, but it does not yet compose Aurea Session, Display or
+DRM/KMS event sources.
 
-The desktop entry point still contains references to the former compositor
-API and calls the Shell startup function. This is retained composition code,
-not proof of a currently buildable or operational desktop composition.
-Do not use it as the integration point for new hardware services until the
-compositor reconstruction establishes its actual event-loop owner.
+The desktop entry point constructs a `DesktopCompositorFactory` and invokes
+the Shell startup function. The factory creates the compositor service on the
+worker thread. This establishes where future composition must be attached; it
+does not mean that platform session or Display composition is already present.
 
-The current Shell has its own `ShellRuntime`, `DesktopSession`, event loop,
-compositor worker handshake and shutdown coordination. These are Shell
-presentation/session mechanisms; they are not yet the AURORA system-service
+The current Shell has its own `ShellRuntime`, `DesktopSession`, compositor
+worker handshake and shutdown coordination. These are Shell
+presentation/session mechanisms; they are not the AURORA system-service
 composition.
 
 The `aurea-runtime` crate is independent and technology-neutral. It is not
@@ -118,22 +120,26 @@ The current `AureaSessionInputAccess` already demonstrates the intended
 same-session principle for libinput. It is not yet instantiated by the
 reviewed desktop entry point.
 
-## 5. Disable acknowledgement ordering — critical contract gap
+## 5. Disable acknowledgement ordering — low-level separation implemented; coordinator missing
 
 The libseat Disable callback is not merely an informational notification.
-The event must be acknowledged shortly after receipt, and the seat devices
-must no longer be used after the seat is disabled. The Rust libseat binding
-documents that the application acknowledges the callback with
+The event must be acknowledged within the supported libseat/backend contract,
+and session-bound devices must be quiesced according to the approved failure
+policy. The Rust libseat binding acknowledges the transition with
 `Seat::disable()`.
 
-The current `AureaSession::open()` callback calls `seat.disable()`
-immediately, then sends `SessionEvent::Pause` through a channel. Therefore
-consumers receive the pause notification only after the acknowledgement.
-That ordering does not prove that DRM/KMS, libinput, lighting or any other
-session-bound consumer has stopped using its devices before acknowledgement.
+The current `AureaSession::open()` callback translates Disable into
+`SessionEvent::Pause` and queues it. It does not call `seat.disable()` inside
+the callback. `AureaSession::dispatch()` collects the queued transition,
+marks the session inactive and sets `disable_pending`; the composition owner
+must then quiesce participants after the mutable session borrow has ended and
+call `acknowledge_disable()` explicitly. The low-level deferred-acknowledgement
+boundary is therefore present in source. The composition-owned coordinator,
+participant inventory, bounded deadline and failure aggregation are not.
 
-This is a real contract gap. It must not be papered over by merely changing
-the name of `SessionEvent::Pause`.
+Do not regress this separation by invoking participant callbacks while the
+session is mutably borrowed for dispatch, or by acknowledging Disable before
+participant outcomes are known.
 
 ### Required semantic sequence
 
