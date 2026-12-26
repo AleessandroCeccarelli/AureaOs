@@ -102,9 +102,12 @@ impl WaylandCoreState {
         }
 
         display.create_global::<Self, WlCompositor, _>(AUREA_WL_COMPOSITOR_VERSION, ());
-        if !self.seat.global_created {
-            display.create_global::<Self, wayland_server::protocol::wl_seat::WlSeat, _>(AUREA_WL_SEAT_VERSION, ());
-            self.seat.global_created = true;
+        if !self.seat.is_global_created() {
+            display.create_global::<Self, wayland_server::protocol::wl_seat::WlSeat, _>(
+                AUREA_WL_SEAT_VERSION,
+                (),
+            );
+            self.seat.mark_global_created();
         }
         self.compositor_global_created = true;
     }
