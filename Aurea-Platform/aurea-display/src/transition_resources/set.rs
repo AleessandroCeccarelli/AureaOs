@@ -114,11 +114,9 @@ impl<R> DisplayPreparedResources<R> {
         plan: &DisplayRouteTransitionPlan,
     ) -> Result<(), DisplayPreparedResourcesError> {
         if self.identity != identity {
-            return Err(DisplayPreparedResourcesError::RouteMismatch {
-                device: identity.device(),
-                connector: plan.additions.first().map(|item| item.route.connector)
-                    .or_else(|| plan.reconfigurations.first().map(|item| item.route.connector))
-                    .unwrap_or_else(|| aurea_drm::DrmConnectorId::new(0)),
+            return Err(DisplayPreparedResourcesError::TransitionIdentityMismatch {
+                expected: identity,
+                actual: self.identity,
             });
         }
         let expected = Self::new(
