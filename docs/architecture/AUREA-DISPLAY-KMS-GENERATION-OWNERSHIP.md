@@ -409,6 +409,7 @@ buffer-lease chain is integrated and reviewed.
 ## 8. Related contracts
 
 - [Display DRM/KMS Resource Ownership and Teardown](AURORA/29-DISPLAY-DRM-KMS-RESOURCE-OWNERSHIP.md)
+- [Display/KMS Serialized Route Transitions](AUREA-DISPLAY-KMS-ROUTE-TRANSITIONS.md)
 - [KMS Presentation Event Identity](AUREA-KMS-PRESENTATION-EVENT-IDENTITY.md)
 - [Wayland Surface to KMS Handoff](AUREA-WAYLAND-SURFACE-TO-KMS-HANDOFF.md)
 - [Native Scene and Display Presentation](AUREA-NATIVE-SCENE-AND-DISPLAY-PRESENTATION.md)
