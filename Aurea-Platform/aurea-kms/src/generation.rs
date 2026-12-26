@@ -57,6 +57,10 @@ impl KmsGenerationAuthority {
         self.active_outputs.get(&output_id).copied()
     }
 
+    pub fn active_output_count(&self) -> usize {
+        self.active_outputs.len()
+    }
+
     pub fn activate_device(&mut self, generation: u64) -> Result<(), KmsGenerationError> {
         if self.active_device_generation.is_some() {
             return Err(KmsGenerationError::DeviceAlreadyActive);
