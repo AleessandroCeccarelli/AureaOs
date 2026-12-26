@@ -51,8 +51,9 @@ WindowingService owns a monotonic u64 focus generation alongside the focused Win
   `manager/workspaces.rs` and `manager/geometry/*` implement focused mutations.
 - `commit_window_geometry` accepts geometry committed by the protocol adapter;
   it does not overwrite the saved pre-maximize restore geometry.
-- The compositor's protocol identity registry is the only mapping between a
-  native `WindowId` and a Wayland surface. Protocol resources never enter this crate.
+- The intended compositor protocol-identity registry will be the only mapping
+  between a native `WindowId` and a Wayland surface. That registry is not yet
+  implemented. Protocol resources never enter this crate.
 
 ## Current implementation boundary
 
@@ -65,11 +66,12 @@ The native service currently provides:
 - logical geometry, centering, snap placement and output-relocation planning;
 - immutable snapshots for consumers.
 
-These are service-level capabilities only. The compositor crate is currently
-an empty reconstruction boundary, so no production Wayland adapter currently
-connects protocol surface lifecycle, configure acknowledgements, output work
-areas or input focus to this service. Do not describe the desktop windowing
-path as integrated until that adapter exists and owns the protocol-resource
+These are service-level capabilities only. The current compositor runtime owns Wayland transport and an event loop, but
+there is no production Wayland window adapter. The current wl_surface objects
+are scaffolding: no xdg_wm_base / xdg_surface / xdg_toplevel lifecycle,
+configure acknowledgement, client-disconnect reconciliation or surface-to-
+WindowId mapping is connected to this service. Do not describe desktop
+windowing as integrated until the adapter exists and owns the protocol-resource
 mapping.
 
 
@@ -93,10 +95,6 @@ The service should expose the focused identity and its generation together as on
 The Windowing generation is not a text-input authorization token. aurea-wayland separately owns the active text-input-v3 resource identity and its generation. The compositor adapter combines the current Windowing focus generation with the current active text-input resource generation into TextTargetGeneration only when the user action is captured. At delivery it re-reads both authorities on the same compositor owner thread and compares the complete token before touching the target resource.
 
 A surface may contain multiple editable fields. Therefore the active text-input resource generation must advance when the active text-input object changes, even when the focused WindowId and surface remain unchanged. Deactivation, resource destruction, client disconnect, seat focus loss and replacement must invalidate the active text-input target. Neither a cached Shell availability value nor a surface identity alone is sufficient authorization.
-
-## Focus generation implementation
-
-`WindowingService` now owns a monotonic `u64` focus generation alongside the focused `WindowId`. `focus_snapshot()` returns both values atomically. All lifecycle and workspace operations that change focus route through one checked transition; no-op transitions do not advance the generation. Counter exhaustion returns `FocusGenerationExhausted` before the focus or associated lifecycle mutation is committed. This generation identifies Windowing focus epochs only; it is not itself a text-input authorization token.
 
 ## Ownership rules
 
