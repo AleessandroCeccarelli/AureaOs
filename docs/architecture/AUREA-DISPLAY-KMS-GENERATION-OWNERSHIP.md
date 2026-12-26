@@ -2,11 +2,10 @@
 
 # Display Ownership of KMS Device and Output Generations
 
-**Status:** normative integration contract. This document fixes the ownership
-boundary for connecting the standalone KMS generation authority to the future
-Display domain service. It does not claim that Display exists or that the
-production presentation path is integrated. No build, test, CI, ISO or hardware
-validation was performed or authorized.
+**Status:** normative integration contract. The first native Display ownership
+foundation is now present in `Aurea-Platform/aurea-display`; full topology,
+resource and presentation integration remain outstanding. No build, test, CI,
+ISO or hardware validation was performed or authorized.
 
 ## 1. Decision
 
@@ -22,9 +21,9 @@ presentation events.
 
 ## 2. Source-backed boundaries
 
-The current repository has no `aurea-display` crate or complete Display
-service. The compositor crate is a reconstruction boundary, not the Display
-owner.
+The repository now has an `aurea-display` crate with a first ownership
+foundation. It is not yet a complete Display service. The compositor crate is
+a reconstruction boundary, not the Display owner.
 
 Current source responsibilities are:
 
@@ -45,6 +44,26 @@ Current source responsibilities are:
 Consequently, do not wire generation state into the current coordinator by
 using `DrmCrtcId` as `output_id`. A CRTC can be reassigned and is not the
 stable identity of a logical monitor/output.
+
+### 2.1 First Display source implementation
+
+`aurea-display` is a workspace member. `DisplayDeviceRuntime` owns one
+`DrmDeviceLifecycle` and one `KmsGenerationAuthority` for a specific
+`DrmDeviceIdentity`. It activates only after the caller has acquired the
+session-backed descriptor and established its device wrapper. It refuses to
+begin close while KMS output generations remain active, and completes close
+only after the caller confirms descriptor closure and event-stream teardown.
+
+`DisplayOutputId` is a nonzero, monotonic 128-bit logical identity allocated
+independently of kernel connector/CRTC IDs. `DisplayOutputRegistry` maps that
+identity to the current device, connector, CRTC and KMS output generation.
+Generation mutation is exposed through `DisplayDeviceRuntime`, not by
+exporting mutable access to the authority.
+
+This is the ownership and identity foundation only. It does not yet own the
+session descriptor, scan DRM inventory, select connector/CRTC assignments,
+manage multi-device topology, disable scanout, own framebuffer guards, or
+integrate the token presentation coordinator.
 
 ## 3. Identity model
 
@@ -163,19 +182,22 @@ progress.
 
 ## 7. Implementation order
 
-1. Create the Display domain service and its explicit device/output ownership
-   model; do not put it in the compositor or composition root.
-2. Define a stable logical output identity and its mapping to current
-   connector/CRTC observations.
-3. Make Display own `DrmDeviceLifecycle`, `KmsGenerationAuthority` and the
-   concrete DRM/KMS/GBM resource owners under one serialized lifecycle.
-4. Connect activation and retirement only at the exact boundaries in section
-   4.
-5. Replace the coordinator's CRTC-only route with token-based submission and
+1. [Foundation implemented] Add the `aurea-display` workspace crate, a
+   Display-owned device lifecycle/generation authority and stable logical
+   output IDs with connector/CRTC assignments.
+2. [Foundation implemented] Gate device close on retired output generations;
+   restrict generation mutation to the Display device owner.
+3. Implement Display-owned DRM inventory scanning and connector-to-logical-
+   output reconciliation, including multi-device topology.
+4. Connect the session descriptor owner and concrete DRM/KMS/GBM resource
+   owners under one serialized Display lifecycle.
+5. Connect activation and retirement only at the exact boundaries in section
+   4, including confirmed scanout disable and framebuffer destruction.
+6. Replace the coordinator's CRTC-only route with token-based submission and
    validated completion, preserving output lifecycle consistency.
-6. Connect completion and scanout-disable outcomes to concrete framebuffer
+7. Connect completion and scanout-disable outcomes to concrete framebuffer
    guards and retained buffer leases.
-7. Only after source review of the complete chain may the next integration
+8. Only after source review of the complete chain may the next integration
    boundary be considered.
 
 This contract does not authorize hardware testing. The real-monitor path
