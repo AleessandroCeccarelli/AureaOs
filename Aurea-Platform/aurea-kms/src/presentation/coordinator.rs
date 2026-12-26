@@ -5,7 +5,7 @@
 
 //! Token- and generation-correlated KMS presentation coordination.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::os::fd::AsFd;
 
 use aurea_drm::DrmFramebufferId;
@@ -22,6 +22,7 @@ use crate::{
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum KmsPresentationError {
     OutputAlreadyRegistered { output_id: u128 },
+    DuplicateOutputInBatch { output_id: u128 },
     UnknownOutput { output_id: u128 },
     OutputGenerationMismatch { expected: u64, actual: u64 },
     CrtcMismatch { expected: u32, actual: u32 },
@@ -88,6 +89,53 @@ impl KmsPresentationCoordinator {
             lifecycle: KmsOutputLifecycle::new(initial_framebuffer),
             pending_token: None,
         });
+        Ok(())
+    }
+
+    /// Registers a complete batch of previously inactive outputs.
+    /// All identities and generation tuples are validated before the
+    /// presentation map is mutated.
+    pub fn register_outputs_batch(
+        &mut self,
+        outputs: &[(u128, u64, u32)],
+        generations: &KmsGenerationAuthority,
+    ) -> Result<(), KmsPresentationError> {
+        let mut seen = HashSet::with_capacity(outputs.len());
+        for (output_id, output_generation, crtc_id) in outputs.iter().copied() {
+            if !seen.insert(output_id) {
+                return Err(KmsPresentationError::DuplicateOutputInBatch { output_id });
+            }
+            if self.outputs.contains_key(&output_id) {
+                return Err(KmsPresentationError::OutputAlreadyRegistered { output_id });
+            }
+            let active = generations.active_output(output_id)
+                .ok_or(KmsPresentationError::Generation(
+                    KmsGenerationError::UnknownOutput { output_id },
+                ))?;
+            if active.generation != output_generation {
+                return Err(KmsPresentationError::OutputGenerationMismatch {
+                    expected: active.generation,
+                    actual: output_generation,
+                });
+            }
+            if active.crtc_id != crtc_id {
+                return Err(KmsPresentationError::CrtcMismatch {
+                    expected: active.crtc_id,
+                    actual: crtc_id,
+                });
+            }
+        }
+
+        // All fallible validation is complete. Insertions below are the
+        // single serialized owner-thread commit for this presentation batch.
+        for (output_id, output_generation, crtc_id) in outputs.iter().copied() {
+            self.outputs.insert(output_id, OutputPresentation {
+                generation: output_generation,
+                crtc_id,
+                lifecycle: KmsOutputLifecycle::new(None),
+                pending_token: None,
+            });
+        }
         Ok(())
     }
 
