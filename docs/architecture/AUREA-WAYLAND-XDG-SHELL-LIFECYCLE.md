@@ -1,0 +1,167 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+
+# Aurea Wayland XDG Shell Lifecycle
+
+**Status:** architecture contract for the first native XDG toplevel implementation. This document defines ownership, protocol sequencing and the implementation boundary. It does not claim that XDG Shell is implemented.
+
+## 1. Purpose and scope
+
+AureaOS implements the stable `xdg-shell` protocol in `Aurea-Platform/aurea-wayland`. The first implementation milestone covers the `xdg_wm_base`, `xdg_surface` and `xdg_toplevel` roles, including configure/acknowledge, initial mapping, unmapping and deterministic destruction.
+
+Popup roles are a separate subsequent milestone. They must use the same XDG manager and surface-role authority, but must not be added as an incidental branch in the toplevel implementation. Subsurface support is also separate from XDG toplevel policy.
+
+The protocol version is bounded by the exact `wayland-protocols = 0.32.13` dependency pinned in `Aurea-Platform/aurea-wayland/Cargo.toml`. The implementation must follow the generated server API and XML semantics shipped by that pinned dependency; do not silently upgrade protocol versions or advertise a version whose requests/events are not implemented.
+
+## 2. Ownership boundaries
+
+| Responsibility | Sole owner |
+|---|---|
+| Wayland display, clients and protocol resource lifetimes | `aurea-wayland` |
+| `wl_surface` identity, role assignment and role uniqueness | Wayland surface domain |
+| `xdg_wm_base` global and ping/pong | XDG Shell manager / wm_base protocol module |
+| `xdg_surface` configure serials and acknowledgement | XDG surface/configure modules |
+| `xdg_toplevel` protocol state and role lifecycle | XDG toplevel module |
+| WindowId, map policy, workspace, stacking, geometry and authoritative focus | `aurea-windowing` |
+| Mapping between live protocol resources and WindowId | Compositor-owned adapter |
+| Seat keyboard focus projection | Wayland seat adapter, driven by Windowing focus snapshots |
+| Cross-domain sequencing | Compositor owner thread |
+
+No Wayland resource type may enter `aurea-windowing`. `WaylandCoreState` must not become a second window manager. The XDG manager owns protocol state only; it does not allocate WindowIds or decide placement, workspace, stacking or focus.
+
+## 3. Resource and identity prerequisites
+
+Before protocol resources can be correlated safely, the Wayland service needs server-assigned client lifecycle identity and stable surface identity. Numeric Wayland object IDs are only client-scoped and must never be treated as globally unique.
+
+Each role record must be scoped by the owning client identity and exact resource identity. Client disconnect invalidates all protocol lookups for that client before role records are discarded. Resource destruction and client disconnect must converge on idempotent cleanup paths.
+
+A bare `wl_surface` is not a window. An XDG surface without a valid toplevel role is not eligible for Windowing registration. A popup, subsurface, unroled surface or client already disconnecting must never receive a WindowId through the toplevel adapter.
+
+## 4. XDG manager and file responsibilities
+
+The initial source layout is:
+
+```text
+src/xdg_shell/
+  mod.rs              Public protocol-domain exports and submodule declarations
+  manager.rs          XDG global publication and coordination of protocol-owned state
+  wm_base.rs          xdg_wm_base bind, destroy, create_positioner and ping/pong request handling
+  surface.rs          xdg_surface resource, wl_surface association and role binding
+  toplevel.rs         xdg_toplevel resource and toplevel-specific protocol requests/events
+  configure.rs        Configure serial allocation, outstanding configure queue and ack validation
+  lifecycle.rs        Explicit role/mapping lifecycle transitions and idempotent destruction
+  errors.rs           Typed protocol-domain errors and conversion to protocol error codes
+```
+
+The manager coordinates these modules and owns only the shared registries/counters they require. It must not absorb request handlers, configure queue algorithms, role transitions or Windowing policy.
+
+Protocol dispatch implementations may be split across these modules while implementing the required Wayland server traits for the crate's protocol state type. Avoid introducing a generic dispatch framework or wrapper modules that only forward calls.
+
+A later popup milestone may add:
+
+```text
+src/xdg_shell/popup/
+  mod.rs
+  manager.rs
+  grab.rs
+  positioner.rs
+  lifecycle.rs
+```
+
+Do not create these files until popup semantics and ownership are the active milestone.
+
+## 5. Required protocol lifecycle
+
+### 5.1 Global and client liveness
+
+1. Publish one `xdg_wm_base` global at the highest version fully implemented by AureaOS.
+2. A client bind creates a client-scoped `xdg_wm_base` resource.
+3. `ping` creates a tracked serial and sends the ping event; `pong` must match a valid outstanding ping according to the protocol rules.
+4. Destroying the client-bound `xdg_wm_base` resource releases only that resource's protocol state. It must not destroy live role resources that have their own protocol lifetime.
+5. Client disconnect reconciles every role and pending configure belonging to that client through one deterministic teardown path.
+
+### 5.2 Role assignment
+
+1. `get_xdg_surface` associates one `xdg_surface` with one live `wl_surface`.
+2. The underlying `wl_surface` must not already have an incompatible role.
+3. A surface can have only one role assignment for its lifetime, subject to the exact protocol-defined destruction/reassignment rules.
+4. `get_toplevel` assigns the toplevel role exactly once to that `xdg_surface`.
+5. Invalid object ownership, duplicate role assignment and invalid destruction order must produce the protocol-defined error, not a silent no-op.
+6. Role assignment and role-resource destruction are distinct transitions; destroying one protocol object must not erase unrelated client or surface state.
+
+### 5.3 Initial configure and mapping
+
+The initial mapping handshake must preserve the stable xdg-shell ordering:
+
+1. Client creates `wl_surface`, `xdg_surface` and `xdg_toplevel`.
+2. Client commits the initial surface state without attaching a buffer.
+3. Server sends the role-specific `xdg_toplevel.configure` event(s), followed by `xdg_surface.configure` with a server-issued serial.
+4. Client acknowledges a serial that the server actually issued for that `xdg_surface`.
+5. Client attaches a buffer and commits the surface.
+6. Only after the acknowledged initial configure and a valid buffer commit may the toplevel become mapped and eligible for Windowing registration.
+
+The exact request/event preconditions must be checked against the pinned XML. A `wl_surface.commit` by itself is never sufficient evidence that a toplevel is ready for registration.
+
+### 5.4 Configure serial discipline
+
+- Configure serials are server-issued, scoped to the target `xdg_surface`, and tracked until acknowledged or superseded according to the protocol.
+- An acknowledgement must refer to a serial actually sent to that same live `xdg_surface`.
+- Unknown, future, stale or cross-surface serials must not mutate configure state.
+- Acknowledgement processing must preserve protocol ordering and discard only the configure records the XML says are superseded.
+- Serial allocation must avoid treating wraparound as a valid reuse while an old serial remains outstanding.
+- Toplevel configure state (size, states and bounds where supported) must be captured as an immutable configure snapshot before it is sent.
+- A configure acknowledgement is protocol state, not permission to change Windowing geometry by itself.
+
+### 5.5 Mapping, unmapping and destruction
+
+- Mapping is emitted once when the initial configure handshake is complete and the surface commits a valid attached buffer.
+- Unmapping follows the protocol-defined null-buffer commit and role lifecycle semantics. It removes Windowing visibility/focus through the compositor adapter but does not automatically destroy the XDG role.
+- A later remap must follow the protocol's configure/acknowledge rules; do not reuse an old configure acknowledgement as a new mapping authorization.
+- Toplevel destruction, xdg_surface destruction, wl_surface destruction and client disconnect are separate observations that may arrive in different orders. Cleanup must be idempotent and preserve enough state to reconcile the remaining objects.
+- Destroying or unmapping a role must not release renderer/KMS buffer-use leases. Surface and buffer lifetime remain governed by the separate surface ownership contract.
+
+## 6. Windowing adapter contract
+
+The compositor-owned adapter is the only bridge between protocol role lifecycle and `aurea-windowing`.
+
+- It registers a WindowId only after the supported toplevel reaches the documented initial mapping boundary.
+- It stores the exact client, `wl_surface`, `xdg_surface` and `xdg_toplevel` identities plus a monotonic adapter lifecycle generation.
+- It calls Windowing lifecycle operations for map, unmap and removal; it does not duplicate Windowing's state.
+- It removes Windowing visibility and focus before deleting the last protocol-to-window correlation record.
+- It resolves the authoritative `WindowFocusSnapshot` from Windowing and projects it to the live Wayland seat resource. It never chooses a fallback focused surface independently.
+- It rejects stale callbacks by checking client/resource liveness and the captured lifecycle/focus generation on the compositor owner thread.
+
+The adapter must not be placed inside `aurea-wayland` or `aurea-windowing`.
+
+## 7. Error and failure policy
+
+Protocol violations use the error code and object scope defined by the pinned XDG XML. Internal failures use typed errors and must not be disguised as successful protocol transitions.
+
+If a Windowing registration or removal fails, preserve the adapter correlation record and report an explicit reconciliation failure; do not erase the only mapping needed to retry cleanup. If a client disconnects during a transition, invalidate protocol lookup immediately and complete Windowing removal through the same idempotent lifecycle path.
+
+A stale configure acknowledgement, duplicate destruction, delayed callback or repeated disconnect observation must never mutate a newer surface/role generation.
+
+## 8. Implementation sequence
+
+1. Inventory the exact `xdg-shell.xml` shipped by `wayland-protocols 0.32.13`: requests, events, since-version annotations, error enums and object destruction rules.
+2. Add server-assigned client lifecycle identity and stable surface identity/role slot to the existing Wayland resource ownership model.
+3. Define typed XDG role, configure and lifecycle state values without implementing request dispatch yet.
+4. Add the `xdg_shell/` module structure and manager ownership boundary.
+5. Implement `xdg_wm_base` publication, bind, ping/pong and object lifetime.
+6. Implement `xdg_surface` association, role uniqueness and configure serial handling.
+7. Implement `xdg_toplevel` role requests and initial configure handshake.
+8. Implement map/unmap/destroy/disconnect transitions.
+9. Only then add the compositor-owned Windowing identity adapter and focus projection.
+10. Popup roles, interactive move/resize and decoration policy remain later, separately scoped milestones.
+
+Do not add buffer import, renderer integration, KMS presentation or direct scanout as part of XDG Shell. Do not advertise keyboard/pointer capabilities until the corresponding input event paths exist.
+
+## 9. Validation boundary
+
+No build, test, CI, ISO creation or hardware verification is authorized during this architecture reconstruction phase. First complete the ownership, identity, configure and lifecycle contracts; validation is a later jointly planned phase.
+
+## 10. Related contracts
+
+- [Wayland Surface Lifecycle and Buffer Ownership](AUREA-WAYLAND-SURFACE-LIFECYCLE-AND-BUFFER-OWNERSHIP.md)
+- [Wayland Window Identity and Focus Adapter](AUREA-WAYLAND-WINDOW-IDENTITY-AND-FOCUS-ADAPTER.md)
+- [AureaOS Windowing Service](AUREA-WINDOWING.md)
+- [Wayland Surface to KMS Handoff](AUREA-WAYLAND-SURFACE-TO-KMS-HANDOFF.md)
