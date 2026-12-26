@@ -47,6 +47,11 @@ impl<State: 'static> WaylandServer<State> {
         })
     }
 
+    /// Returns a handle used to create globals and interact with protocol state.
+    pub fn display_handle(&self) -> DisplayHandle {
+        self.display.handle()
+    }
+
     /// Returns the bound socket basename when the socket was created by name.
     pub fn socket_name(&self) -> Option<&std::ffi::OsStr> {
         self.listening_socket.socket_name()
