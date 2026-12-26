@@ -9,7 +9,7 @@ use std::collections::HashSet;
 
 use aurea_desktop_api::input::{
     DeviceInstanceId, InputButtonState, InputEvent, InputEventEnvelope, InputEventSequence,
-    InputEventTimestampMicros, keyboard::KeyboardEvent,
+    InputEventTimestampMicros, keyboard::{KeyboardEvent, KeyboardLayoutId},
 };
 use aurea_input::KeyboardSeatKey;
 
@@ -24,6 +24,10 @@ pub enum LinuxKeyboardEventProcessorError {
     Router(LinuxKeyboardSeatRouterError),
     /// An input sample arrived before its device generation was announced.
     DeviceNotActive,
+    /// A keymap cannot be replaced while the logical seat has held keys.
+    KeysHeld,
+    /// The compiled replacement does not match the requested layout.
+    LayoutMismatch,
 }
 
 /// Consumes ordered ingress messages and produces neutral logical keyboard events.
@@ -147,6 +151,34 @@ impl LinuxKeyboardEventProcessor {
             events.push(InputEventEnvelope::new(device, sequence, frame, event));
         }
         Ok(events)
+    }
+
+    /// Atomically replaces the seat keymap at a quiescent logical-key boundary.
+    ///
+    /// Callers must queue layout changes until all logical keys are released.
+    /// The old keymap's Caps Lock, Num Lock and Scroll Lock state is restored
+    /// into the replacement before it becomes authoritative.
+    pub fn replace_keymap(
+        &mut self,
+        mut replacement: XkbKeyboardState,
+        expected_layout: &KeyboardLayoutId,
+    ) -> Result<(), LinuxKeyboardEventProcessorError> {
+        if replacement.layout() != expected_layout {
+            return Err(LinuxKeyboardEventProcessorError::LayoutMismatch);
+        }
+        if !self.router.pressed_keys().is_empty() {
+            return Err(LinuxKeyboardEventProcessorError::KeysHeld);
+        }
+
+        let locked = self.xkb.locked_modifier_snapshot();
+        replacement.restore_locked_modifiers(locked);
+        self.xkb = replacement;
+        Ok(())
+    }
+
+    /// Returns the active seat keymap identifier.
+    pub fn active_layout(&self) -> &KeyboardLayoutId {
+        self.xkb.layout()
     }
 
     pub fn active_device_count(&self) -> usize {
