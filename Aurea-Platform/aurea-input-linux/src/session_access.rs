@@ -118,6 +118,18 @@ impl LinuxInputSession for AureaSessionInputAccess {
         }
     }
 
+    fn finish_close(&mut self) -> Result<(), i32> {
+        self.flush_pending_closes()?;
+        if !self.registrations.is_empty() {
+            tracing::error!(
+                remaining = self.registrations.len(),
+                "libinput context teardown left Input session registrations without close callbacks",
+            );
+            return Err(libc::EIO);
+        }
+        Ok(())
+    }
+
     fn close_device(&mut self, fd: OwnedFd) {
         let key = fd.as_raw_fd();
         drop(fd);
