@@ -91,14 +91,28 @@ evidence/assignments for connectors absent from the snapshot, assignments for
 disconnected connectors, and duplicate device scans. The adapter does not read
 EDID or select a CRTC.
 
-This is the integration seam, not yet the live discovery caller. The existing
-KMS `scan_resources` function returns connector inventory, modes and encoder
-IDs, but its snapshot does not contain connector sysfs paths, EDID bytes, or a
-selected CRTC assignment. The new Display adapter therefore requires the
-existing EDID/discovery owner and KMS routing owner to provide those values.
-No second EDID read or duplicate EDID parser is introduced here. The next
-source increment must identify and connect the authoritative discovery
-implementation, then assemble completed scans before reconciliation.
+The live repository state was rechecked before extending discovery. The
+previous compositor-owned discovery implementation is no longer present in
+the reconstructed source tree; its behavior is described by older development
+documentation, but there is no current Rust caller to reuse. The KMS
+`scan_resources` function returns connector inventory, modes and encoder IDs,
+but its snapshot does not contain connector sysfs paths, EDID identity or a
+selected CRTC assignment.
+
+A pure EDID base-block identity parser now lives in `aurea-drm`. It validates
+the EDID header and checksum, decodes the EISA manufacturer and product code,
+and retains a non-zero numeric serial or a usable serial descriptor. Invalid
+or absent EDID is an explicit error and cannot produce identity evidence.
+`aurea-kms::scan_connector_edid_identity` reads the connector's DRM EDID
+property blob and delegates to that parser. It does not invent a connector
+path; sysfs path resolution remains a separate platform discovery task.
+
+The Display snapshot adapter remains the joining boundary: a future live
+discovery owner must associate the validated EDID result and canonical sysfs
+path with the same connector observation, then supply a CRTC assignment from
+the KMS routing policy. No duplicate EDID parser or second EDID read is
+introduced. Until that caller exists, the adapter is an explicit seam rather
+than a claim of end-to-end discovery integration.
 
 Source-level unit cases now cover unique serial resolution, duplicate serial
 ambiguity across separate DRM devices, and model-only identity requiring
@@ -249,7 +263,7 @@ progress.
    and resolve serial-qualified identities across the domain-wide output registry.
 2. [Foundation implemented] Gate device close on retired output generations;
    restrict generation mutation to the Display device owner.
-3. [Planner implemented] Consume complete multi-device connector observations in a pure Display topology planner. The planner classifies retained/new/missing/unresolved outputs without mutating KMS or the active registry. Next: connect the existing `aurea-kms` scan, authoritative EDID evidence path and KMS routing result through the new snapshot adapter; then implement serialized plan application and safe rebind/retirement.
+3. [Planner implemented] Consume complete multi-device connector observations in a pure Display topology planner. The planner classifies retained/new/missing/unresolved outputs without mutating KMS or the active registry. Next: implement the missing canonical connector sysfs-path discovery and encoder/CRTC compatibility observation, then compose one live per-device discovery owner that supplies the snapshot adapter before serialized plan application and safe rebind/retirement.
 4. Connect the session descriptor owner and concrete DRM/KMS/GBM resource
    owners under one serialized Display lifecycle.
 5. Connect activation and retirement only at the exact boundaries in section
