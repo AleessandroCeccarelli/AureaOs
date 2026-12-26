@@ -694,3 +694,32 @@ ownership before committing generations, then register KMS and publish Display
 in a coordinated owner-thread operation. Until that orchestration exists,
 callers must not treat separate Display and KMS batch calls as one atomic
 operation.
+
+
+## 23. Coordinated registration across Display and KMS owners
+
+`DisplayDeviceRuntime::register_outputs_batch` is the serialized orchestration
+entry point for new outputs on one active DRM device. It prepares logical IDs
+in Display without publishing them, checks the prepared registry revision,
+and asks KMS to preflight the exact staged (ID, CRTC) identities before any
+generation state changes.
+
+The runtime then commits the generation batch, derives the exact generation
+tuples returned by the authority, registers those tuples in KMS presentation,
+and publishes the prepared Display records last. Thus no output becomes
+visible in the shared Display registry before both generation authority and
+KMS presentation own its matching incarnation.
+
+KMS presentation registration validates the whole tuple batch before
+inserting any record. If that registration rejects the batch, the runtime
+retires the just-created generation records; the staged Display allocator and
+registry remain unchanged. If final Display publication rejects a stale or
+inconsistent prepared batch, KMS exposes a guarded rollback that removes only
+the just-created outputs while they have no pending token, current framebuffer
+or disconnected lifecycle; generation records are then retired. Rollback
+failures are surfaced explicitly and are never silently ignored.
+
+This transaction is confined to the serialized Display owner thread. It
+registers logical output and presentation ownership only; it does not enable
+hardware scanout, allocate framebuffers, submit atomic requests or publish a
+new display mode. Those operations remain later lifecycle stages.
