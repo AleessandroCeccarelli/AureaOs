@@ -125,7 +125,11 @@ The record must tolerate duplicate, delayed and stale completion messages withou
 
 Do not implement direct scanout before copy rendering and resource lifetime are proven coherent. Do not use the KMS output state as a substitute for Wayland surface state.
 
-## 9. Related contracts
+## 9. Normative event identity
+
+The page-flip token and output-generation requirements are defined in [KMS Presentation Event Identity](AUREA-KMS-PRESENTATION-EVENT-IDENTITY.md). This contract supersedes any assumption that CRTC-only routing is sufficient for teardown/recreation safety.
+
+## 10. Related contracts
 
 - [Wayland Surface Lifecycle and Buffer Ownership](AUREA-WAYLAND-SURFACE-LIFECYCLE-AND-BUFFER-OWNERSHIP.md)
 - [Native Scene and Display Presentation](AUREA-NATIVE-SCENE-AND-DISPLAY-PRESENTATION.md)
