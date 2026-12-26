@@ -9,6 +9,7 @@ mod configure;
 mod lifecycle;
 mod positioner;
 mod role;
+mod wm_base;
 
 pub(super) use configure::{ConfigureQueue, ConfigureQueueError, ConfigureRecord};
 pub(super) use lifecycle::{
