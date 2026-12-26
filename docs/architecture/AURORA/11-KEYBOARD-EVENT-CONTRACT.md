@@ -232,3 +232,8 @@ The mapper is exposed as `physical_key_identity_from_evdev`. It is intentionally
 The Linux XKB adapter now exposes a semantic modifier snapshot that queries depressed, latched, locked and effective components independently. Named modifiers are resolved through the active keymap, including Shift, Control, Alt, Logo, LevelThree and LevelFive; Caps Lock, Num Lock and Scroll Lock are represented in the corresponding semantic state. This avoids publishing XKB bit masks in the shared API.
 
 A separate keysym projection maps common navigation, editing, lock, function and keypad keysyms to `KeyboardKeyMeaning`, falling back only to a valid non-control Unicode scalar. Unknown keysyms remain unclassified. These helpers are adapter-level building blocks; the legacy normalized keyboard event is not yet replaced, and repeat/device-seat aggregation remains a subsequent integration step.
+
+
+## 15. Shared keyboard-event projection
+
+The Linux adapter now provides `to_aurea_keyboard_event`, which combines the already-resolved XKB keysym, the conservative evdev-to-HID physical mapping, the caller-supplied timestamp and transition state, the repeat classification and the semantic modifier snapshot into the shared `KeyboardEvent` contract. The helper is deliberately pure: it does not mutate XKB state, own per-device held keys or decide whether a press is a repeat. Those responsibilities remain with the ordered Input/seat integration layer. The legacy `InputEvent::KeyboardKey` path remains active until that owner can replace it atomically.

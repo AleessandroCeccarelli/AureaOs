@@ -5,9 +5,12 @@
 
 //! Converts XKB keysyms into locale-independent AureaOS key meanings.
 
-use aurea_desktop_api::input::keyboard::KeyboardKeyMeaning;
+use aurea_desktop_api::input::{
+    InputButtonState, InputEventTimestampMicros,
+    keyboard::{KeyboardEvent, KeyboardKeyMeaning, KeyboardModifierState},
+};
 
-use crate::keysym_to_unicode;
+use crate::{XkbKeyEvent, keysym_to_unicode, physical_key_identity_from_evdev};
 
 /// Maps a keysym to a semantic key identifier or a Unicode character.
 ///
@@ -48,4 +51,26 @@ pub fn keyboard_key_meaning_from_keysym(keysym: u32) -> Option<KeyboardKeyMeanin
         _ => return keysym_to_unicode(keysym).map(KeyboardKeyMeaning::Character),
     };
     Some(meaning)
+}
+
+
+/// Projects one already-processed XKB transition into the shared AureaOS event.
+///
+/// The caller owns per-device transition ordering and repeat detection. This
+/// function does not mutate XKB state or infer repeat from duplicate presses.
+pub fn to_aurea_keyboard_event(
+    timestamp: InputEventTimestampMicros,
+    state: InputButtonState,
+    repeat: bool,
+    xkb_event: &XkbKeyEvent,
+    modifiers: KeyboardModifierState,
+) -> KeyboardEvent {
+    KeyboardEvent {
+        timestamp,
+        physical_key: physical_key_identity_from_evdev(xkb_event.evdev_keycode),
+        state,
+        repeat: repeat && state == InputButtonState::Pressed,
+        modifiers,
+        meaning: keyboard_key_meaning_from_keysym(xkb_event.keysym),
+    }
 }
