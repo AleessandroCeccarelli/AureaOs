@@ -424,3 +424,26 @@ Questo servizio è soltanto il primo runtime del trasporto: non implementa ancor
 Le modifiche sono state pubblicate su `main`. Non sono state eseguite build, test, CI, ISO o prove hardware; la correttezza di compilazione e runtime non è quindi dichiarata. Il prossimo blocco è definire il lifecycle del servizio e il suo contratto di composizione con Aurea Session, prima di collegare Shell o Display.
 
 Aggiornamento statico successivo: `WaylandCompositorService::run_until` rifiuta ora una seconda esecuzione dopo che le sorgenti sono state rimosse, evitando un ciclo apparentemente attivo ma privo di descriptor registrati. Commit `ba9f4525704e8933018b504e02921f3cf601f74d`. Anche questa correzione non è stata compilata né testata.
+
+
+### Verifica del runtime Wayland e del confine di composizione — 26 dicembre 2026
+
+Riletti su `main` il nuovo `WaylandCompositorService`, il loop Calloop, le sorgenti Wayland, `AureaSession`, il Desktop factory, il worker Shell e i documenti di composizione. La verifica ha confermato che il servizio concreto esiste e possiede server, stato Wayland persistente, loop owner-thread e token delle sorgenti; tuttavia non è ancora raggiunto dal percorso Desktop effettivo.
+
+**Integrazione ancora mancante**
+- `components/aurea-desktop/src/compositor_factory.rs` importa `aurea_compositor::service::WaylandCompositorFactory`, ma `aurea-compositor/src/service/mod.rs` esporta soltanto `WaylandCompositorService`.
+- Il Desktop importa ancora `aurea_compositor::desktop::{WallpaperAsset, WallpaperFitMode}`, non presenti nell'attuale `aurea-compositor/src/lib.rs`.
+- Shell crea il compositor tramite `CompositorFactory::create(CompositorCreateInfo)` e invoca `CompositorService::run`; non possiede un accesso di composizione per aggiungere sorgenti Session/Display al loop concreto.
+- `WaylandCompositorService` non dipende da Session (correttamente), ma la sua API pubblica attuale non espone ancora un punto d'innesto controllato per le sorgenti di dominio.
+
+**Conferma Session**
+`AureaSession::open()` accoda `SessionEvent::Pause` nel callback Disable; `dispatch()` aggiorna `active=false` e `disable_pending=true`; `acknowledge_disable()` è separata. La precedente descrizione nell'ownership map che attribuiva l'acknowledgement al callback era errata ed è stata corretta. La sorgente `create_event_source()` già disponibile resta quella da riutilizzare.
+
+**Decisione**
+Il prossimo blocco è la migrazione minima del confine factory/worker: Desktop deve poter costruire il runtime concreto sul worker esistente e collegare in modo controllato le sorgenti owner-thread allo stesso loop. Non rinominare o ricreare `CompositorCreateInfo` come nuovo mega-bundle; non aggiungere una dipendenza compositor→Session; non introdurre un secondo loop o un secondo Seat. Solo dopo questo confine si potrà comporre AureaSession e il suo coordinatore. Display/DRM/KMS rimane successivo, non ancora un partecipante Session.
+
+**Documentazione aggiornata**
+- `21-DESKTOP-COMPOSITION-OWNERSHIP-MAP.md`: corretto il comportamento reale del callback Disable e registrato lo stato effettivo del nuovo runtime.
+- `28-DESKTOP-COMPOSITION-MODULE-BOUNDARIES.md`: distinta l'esistenza del runtime dall'accesso di composizione ancora mancante e aggiornata la sequenza d'implementazione.
+
+Nessuna build, test, CI, ISO o verifica hardware eseguita. La verifica è esclusivamente statica; non si dichiara che il nuovo servizio compili o sia già utilizzato dal Desktop.
