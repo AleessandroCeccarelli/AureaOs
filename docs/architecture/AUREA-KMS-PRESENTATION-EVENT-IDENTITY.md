@@ -34,7 +34,13 @@ The inspected `PageFlipEvent` contains only frame sequence, duration and CRTC ha
 
 The current `KmsPageFlipRouter` consequently correlates by CRTC and its own pending sequence. That is not equivalent to exact kernel-confirmed submission identity.
 
-## 5. Source-level integration findings
+## 5. Implemented canonical atomic request
+
+The KMS crate now exposes `AureaAtomicRequest`. `build_atomic_request` retains the deterministically sorted, duplicate-checked AureaOS property writes instead of returning only drm-rs's opaque request value. The canonical request can produce the drm-rs request used for `TEST_ONLY`; `ValidatedAtomicRequest` retains the canonical representation that passed validation and can expose it read-only to the forthcoming native UAPI adapter.
+
+This change preserves the current high-level TEST_ONLY and drm-rs commit path while making the original property arrays available to the UAPI boundary. It does not yet submit a token-bearing atomic commit. The old raw `AtomicModeReq` is no longer the canonical public build result.
+
+## 6. Source-level integration findings
 
 The existing AureaOS request path currently stores only a private `drm::control::atomic::AtomicModeReq` inside `ValidatedAtomicRequest`. Its property arrays are private to drm-rs, so the KMS crate cannot safely recover the arrays from that value for a separate ioctl. The current `build_atomic_request` already has the original typed property writes before conversion; that is the correct point to retain a canonical AureaOS-owned request representation.
 
@@ -68,7 +74,7 @@ The adapter must:
 
 This is a Rust UAPI adapter, not a C/C++ bridge and not a compositor framework. Reuse existing Rust DRM property/resource types where possible; isolate only the missing event-token and ioctl semantics.
 
-## 7. Token and generation model
+## 8. Token and generation model
 
 Use distinct identities for distinct purposes:
 
@@ -90,7 +96,7 @@ Unknown, duplicate, stale, cross-output or mismatched events must not retire a f
 
 Tokens must not be reused while any pending record or event from the corresponding device event stream could still exist. A monotonically increasing 64-bit allocator must fail closed on exhaustion rather than wrap and alias an earlier token.
 
-## 8. Output removal and device reactivation
+## 9. Output removal and device reactivation
 
 Output removal is not proof that its pending page-flip event has disappeared. Removing an output route must not erase the pending submission record or release its framebuffer lease.
 
@@ -105,25 +111,26 @@ The Display/KMS teardown sequence must:
 
 A device generation changes only after the previous device lifecycle has completed resource teardown and the descriptor has been closed. The existing `DrmDeviceLifecycle` resource counts are a gate for device close; they do not themselves prove that an individual page flip completed.
 
-## 9. Relationship to framebuffer ownership
+## 10. Relationship to framebuffer ownership
 
 The event token identifies the presentation completion. It does not itself destroy a framebuffer.
 
 After a matching completion, KMS may identify a prior framebuffer as no longer scanned out. Display still owns the concrete `KmsFramebuffer` or `KmsPlanarFramebuffer` guard and must successfully destroy the DRM framebuffer registration before returning the backing allocation. Renderer and Wayland buffer-use leases are independent and must also be complete before client release.
 
-## 10. Required implementation sequence
+## 11. Required implementation sequence
 
 1. [Implemented] Introduce the opaque submission-token type and non-wrapping allocator.
-2. Implement and review the Rust atomic ioctl path that writes `user_data`, preserving the existing validated property-write representation.
-3. Implement and review a bounded, validated raw DRM event decoder that preserves `user_data`.
-4. Replace CRTC-only event correlation with token-based lookup and cross-checks.
-5. Add Display output-generation ownership and generation checks.
-6. Integrate exact completion and retirement with concrete framebuffer guards.
-7. Connect KMS completion leases to Wayland buffer-use records.
+2. [Implemented] Retain a canonical AureaOS atomic property request through TEST_ONLY validation.
+3. Implement and review the Rust atomic ioctl path that writes `user_data`, preserving the existing validated property-write representation.
+4. Implement and review a bounded, validated raw DRM event decoder that preserves `user_data`.
+5. Replace CRTC-only event correlation with token-based lookup and cross-checks.
+6. Add Display output-generation ownership and generation checks.
+7. Integrate exact completion and retirement with concrete framebuffer guards.
+8. Connect KMS completion leases to Wayland buffer-use records.
 
 Do not enable asynchronous production presentation until all seven steps are implemented and reviewed. No real-monitor testing is authorized by this architecture document.
 
-## 11. Related contracts
+## 12. Related contracts
 
 - [Wayland Surface Lifecycle and Buffer Ownership](AUREA-WAYLAND-SURFACE-LIFECYCLE-AND-BUFFER-OWNERSHIP.md)
 - [Wayland Surface to KMS Handoff](AUREA-WAYLAND-SURFACE-TO-KMS-HANDOFF.md)
