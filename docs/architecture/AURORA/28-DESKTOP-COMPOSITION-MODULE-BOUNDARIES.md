@@ -207,13 +207,18 @@ Rules:
 
 The following implementation sequence governs the remaining composition work:
 
-1. Integrate and preserve the deferred Disable acknowledgement now exposed by
-   Aurea Session. The callback only queues the transition; the future
-   coordinator must collect participant outcomes before calling
-   `acknowledge_disable()`. Verify the selected libseat backend's deadline and
-   forced-revocation semantics before defining bounded timing.
-2. Resolve the owner-thread borrow and dispatch boundary, including the
-   libinput close reentrancy constraint.
+1. [Low-level boundary implemented] Preserve the deferred Disable
+   acknowledgement in Aurea Session: the libseat callback queues the
+   transition, `dispatch()` marks the session inactive/pending, and
+   `acknowledge_disable()` is a separate explicit operation. The coordinator
+   must collect participant outcomes before calling it. Verify the selected
+   libseat backend's deadline and forced-revocation semantics before defining
+   bounded timing.
+2. [Owner-thread substrate implemented] Use the existing compositor worker
+   and `CompositorEventLoop<T>` as the single owner-thread context. Dispatch
+   Aurea Session under a brief mutable borrow, release that borrow, then run
+   participant callbacks; this preserves the libinput close reentrancy
+   constraint. The composition coordinator itself remains unimplemented.
 3. Approve participant outcome and partial-close reporting semantics using
    documents 20 and 27; do not treat a dropped token or removed map entry as
    proof of successful release.
