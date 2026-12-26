@@ -34,6 +34,10 @@ src/
       snap.rs             Half-area snap transition
 ```
 
+## Focus generation implementation
+
+WindowingService owns a monotonic u64 focus generation alongside the focused WindowId. focus_snapshot() returns both values atomically. All lifecycle and workspace operations that change focus route through one checked transition; no-op transitions do not advance the generation. Counter exhaustion returns FocusGenerationExhausted before the focus or associated lifecycle mutation is committed. This generation identifies Windowing focus epochs only; it is not itself a text-input authorization token.
+
 ## Ownership boundaries
 
 - `model.rs` contains data only; it has no protocol or platform dependencies.
