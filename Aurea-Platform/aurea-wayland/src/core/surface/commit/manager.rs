@@ -49,11 +49,7 @@ impl SurfaceCommitManager {
             BufferAttachmentDelta::Detach => SurfaceCommitBufferChange::Detached,
         };
         let transaction = SurfaceCommitTransaction::new(self.pending_buffer.clone());
-        let base = if synchronized {
-            self.synchronized_cached.as_ref().unwrap_or(&self.current)
-        } else {
-            &self.current
-        };
+        let base = self.synchronized_cached.as_ref().unwrap_or(&self.current);
         let Some(next) = transaction.build_next(base) else {
             // Preserve pending state rather than silently losing it on
             // generation exhaustion.
