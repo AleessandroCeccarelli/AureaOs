@@ -160,7 +160,7 @@ submission remains unresolved.
 3. [implemented as a pure planner] Build the immutable global route diff from
    the validated topology input and active Display route snapshot, then
    partition it into one device-scoped plan per DisplayDeviceRuntime.
-4. [ownership container implemented] Define prepared-resource ownership and exact rollback for pre-submit errors. Concrete GBM/renderer allocation and framebuffer registration adapters remain outstanding.
+4. [ownership containers implemented] Retain prepared replacement resources in the transition slot and maintain a generation-scoped registry of concrete framebuffer guards. Concrete GBM allocation/registration and renderer allocation adapters remain outstanding.
 5. Submit the canonical validated atomic request with its unique token.
 6. Confirm only through the matching token event and active generation tuple.
 7. Publish the entire route snapshot atomically.
@@ -344,3 +344,48 @@ reconfigured, removed and unresolved entries by the owning DRM identity. It
 resolves removal ownership through the current output registry and fails if a
 removal references an output that no longer exists. Slot admission requires
 the resulting exact device scope to match its own device identity.
+
+
+## 14. Concrete framebuffer guard ownership
+
+KMS framebuffer guards now expose an explicit `try_destroy` operation. If
+DRM framebuffer destruction fails, `KmsFramebufferDestroyError<G>` retains
+the original guard and backing allocation so Display can keep ownership and
+retry. The compatibility `destroy` convenience remains available to callers
+that cannot preserve the failed guard; Display's resource path must use
+`try_destroy`.
+
+`aurea-display/src/framebuffer_registry/` maintains a strong mapping keyed by
+(device identity, framebuffer ID). Every record also carries the logical
+output ID and exact output generation. Registration validates that the output
+is active, its generation matches, and it belongs to the owning
+`DisplayDeviceRuntime`. A framebuffer ID from another device or another
+output incarnation cannot alias the record.
+
+The registry has no public guard-extraction path. Retirement accepts only the
+framebuffer identities returned by a confirmed KMS scanout-detach operation.
+It validates the entire retirement list before destroying the first guard.
+The destruction callback must return the original guard on failure; the
+registry restores it under the same key and leaves all not-yet-processed guards
+owned. A missing, duplicate or wrong-generation framebuffer leaves the
+registry unchanged.
+
+The device runtime now separates output teardown into three explicit phases:
+
+1. `disable_output_scanout` asks the KMS manager to disconnect only after the
+   caller has confirmed scanout disable, then retains the exact returned
+   framebuffer IDs in a detached-output record.
+2. `retire_detached_output_framebuffers` invokes the concrete destruction
+   callback for those exact IDs. Failed destruction preserves the guard and
+   the detached record for retry.
+3. `complete_output_retirement` retires the logical output generation only
+   after every returned framebuffer guard has been successfully destroyed.
+
+Device close is blocked while any framebuffer guard remains registered. This
+prevents a borrowed KMS framebuffer guard from outliving its DRM device owner
+or its session-backed descriptor lifecycle.
+
+This establishes the concrete guard registry and safe destruction boundary;
+it does not allocate GBM buffers, register a framebuffer from a GBM allocation,
+or create renderer imports. Those adapters remain the next implementation
+boundary. No build, test, CI, ISO or hardware verification is claimed.
