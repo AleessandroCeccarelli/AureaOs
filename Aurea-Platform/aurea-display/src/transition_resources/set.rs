@@ -1,0 +1,134 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// AureaOS
+// Copyright (C) 2026 Alessandro Ceccarelli
+
+//! Complete set of replacement resources for one serialized route transition.
+
+use crate::{
+    DisplayRouteTransitionPlan, DisplayTargetRoute,
+};
+
+use super::{DisplayPreparedOutputResource, DisplayPreparedResourcesError};
+use crate::DisplayTransitionIdentity;
+
+/// Owns every replacement resource required by one route transition.
+///
+/// Exactly one entry is required for every addition/reconfiguration in the
+/// plan, and no entry is permitted for unchanged routes or removals. The
+/// resource value is opaque to Display; its concrete owner defines creation,
+/// synchronization and destruction semantics.
+#[derive(Debug)]
+pub struct DisplayPreparedResources<R> {
+    identity: DisplayTransitionIdentity,
+    resources: Vec<DisplayPreparedOutputResource<R>>,
+}
+
+impl<R> DisplayPreparedResources<R> {
+    pub fn new(
+        identity: DisplayTransitionIdentity,
+        plan: &DisplayRouteTransitionPlan,
+        resources: Vec<DisplayPreparedOutputResource<R>>,
+    ) -> Result<Self, DisplayPreparedResourcesError> {
+        let mut expected: Vec<DisplayTargetRoute> = plan.additions.iter()
+            .map(|addition| addition.route)
+            .chain(plan.reconfigurations.iter().map(|change| change.route))
+            .collect();
+        expected.sort_by_key(|route| (route.device, route.connector));
+
+        for pair in expected.windows(2) {
+            if pair[0].device == pair[1].device && pair[0].connector == pair[1].connector {
+                return Err(DisplayPreparedResourcesError::DuplicatePlannedRoute {
+                    device: pair[0].device,
+                    connector: pair[0].connector,
+                });
+            }
+        }
+
+        let mut resources = resources;
+        resources.sort_by_key(|entry| (entry.route.device, entry.route.connector));
+        for pair in resources.windows(2) {
+            if pair[0].route.device == pair[1].route.device
+                && pair[0].route.connector == pair[1].route.connector
+            {
+                return Err(DisplayPreparedResourcesError::DuplicateResourceRoute {
+                    device: pair[0].route.device,
+                    connector: pair[0].route.connector,
+                });
+            }
+        }
+
+        let mut expected_iter = expected.iter();
+        let mut resource_iter = resources.iter();
+        loop {
+            match (expected_iter.next(), resource_iter.next()) {
+                (Some(expected_route), Some(resource)) => {
+                    let expected_key = (expected_route.device, expected_route.connector);
+                    let actual_key = (resource.route.device, resource.route.connector);
+                    if actual_key < expected_key {
+                        return Err(DisplayPreparedResourcesError::UnexpectedResource {
+                            device: actual_key.0,
+                            connector: actual_key.1,
+                        });
+                    }
+                    if expected_key < actual_key {
+                        return Err(DisplayPreparedResourcesError::MissingResource {
+                            device: expected_key.0,
+                            connector: expected_key.1,
+                        });
+                    }
+                    if *expected_route != resource.route {
+                        return Err(DisplayPreparedResourcesError::RouteMismatch {
+                            device: expected_key.0,
+                            connector: expected_key.1,
+                        });
+                    }
+                }
+                (Some(expected_route), None) => {
+                    return Err(DisplayPreparedResourcesError::MissingResource {
+                        device: expected_route.device,
+                        connector: expected_route.connector,
+                    });
+                }
+                (None, Some(resource)) => {
+                    return Err(DisplayPreparedResourcesError::UnexpectedResource {
+                        device: resource.route.device,
+                        connector: resource.route.connector,
+                    });
+                }
+                (None, None) => break,
+            }
+        }
+
+        Ok(Self { identity, resources })
+    }
+
+    pub const fn identity(&self) -> DisplayTransitionIdentity { self.identity }
+    pub fn resources(&self) -> &[DisplayPreparedOutputResource<R>] { &self.resources }
+    pub fn resources_mut(&mut self) -> &mut [DisplayPreparedOutputResource<R>] { &mut self.resources }
+    pub fn into_resources(self) -> Vec<DisplayPreparedOutputResource<R>> { self.resources }
+
+    pub(crate) fn matches_plan(
+        &self,
+        identity: DisplayTransitionIdentity,
+        plan: &DisplayRouteTransitionPlan,
+    ) -> Result<(), DisplayPreparedResourcesError> {
+        if self.identity != identity {
+            return Err(DisplayPreparedResourcesError::RouteMismatch {
+                device: identity.device(),
+                connector: plan.additions.first().map(|item| item.route.connector)
+                    .or_else(|| plan.reconfigurations.first().map(|item| item.route.connector))
+                    .unwrap_or_else(|| aurea_drm::DrmConnectorId::new(0)),
+            });
+        }
+        let expected = Self::new(
+            identity,
+            plan,
+            self.resources.iter().map(|entry| {
+                DisplayPreparedOutputResource::new(entry.route, ())
+            }).collect(),
+        )?;
+        let _ = expected;
+        Ok(())
+    }
+}
