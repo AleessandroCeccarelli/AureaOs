@@ -148,8 +148,7 @@ submission remains unresolved.
 
 ## 7. Required implementation sequence
 
-1. Replace the legacy CRTC-only coordinator path with one token-based
-   coordinator that validates generation authority before consuming a token.
+1. [KMS coordinator implemented] Replace the legacy CRTC-only coordinator path with a token-based coordinator that validates output lifecycle and generation authority before consuming a token. The coordinator still requires integration into the Display composition/event-loop owner.
 2. Give the Display owner a per-device serialized transition slot tied to the
    active device generation.
 3. Build the immutable route diff from the validated topology input and active
@@ -172,11 +171,14 @@ The repository currently contains:
 - a pure multi-device topology planner and discovery-to-allocation adapter;
 - deterministic encoder/CRTC allocation and explicit clone-group validation;
 - a data-only `KmsOutputRouteRegistry` with publish-after-commit methods;
-- a legacy `KmsPresentationCoordinator` keyed by CRTC and using the
-  CRTC-only page-flip router;
-- a separate token router, generation authority, raw kernel-event decoder and
+- a KMS `KmsPresentationCoordinator` keyed by logical output ID, with
+  token-correlated submissions, framebuffer lifecycle prevalidation and active
+  device/output generation checks;
+- a token router, generation authority, raw kernel-event decoder and
   token-bearing atomic ioctl adapter.
 
-The latter token components are not yet integrated into the production
-presentation coordinator. The route-transition state machine above is a
-contract for that integration, not a claim that the path is already active.
+The coordinator is implemented at the KMS domain boundary but is not yet
+assembled into the Display composition/event-loop owner. Route diff planning,
+atomic publication and concrete framebuffer/Wayland lease retirement remain
+outstanding. The route-transition state machine is therefore only partially
+implemented and does not authorize hardware presentation.
