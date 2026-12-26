@@ -7,7 +7,7 @@
 
 use std::{collections::HashMap, time::Duration};
 
-use crate::{KmsKernelEvent, KmsSubmissionToken};
+use crate::{KmsGenerationAuthority, KmsGenerationError, KmsKernelEvent, KmsSubmissionToken};
 
 /// A page-flip completion correlated to one AureaOS submission.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -24,6 +24,7 @@ pub enum KmsPageFlipRouteError {
     AlreadyPending { crtc_id: u32 },
     NoPendingSubmission { crtc_id: u32 },
     NotPageFlip,
+    Generation(KmsGenerationError),
 }
 
 /// One outstanding AureaOS presentation per CRTC.
@@ -208,6 +209,26 @@ impl KmsTokenPageFlipRouter {
             }
             KmsKernelEvent::Vblank { .. } | KmsKernelEvent::Unknown { .. } => Ok(None),
         }
+    }
+
+    /// Routes a completion only after checking that its device and output
+    /// generations still match the active Display/KMS ownership registry.
+    ///
+    /// The pending record is left untouched if generation validation fails.
+    pub fn route_validated(
+        &mut self,
+        event: KmsKernelEvent,
+        generations: &KmsGenerationAuthority,
+    ) -> Result<Option<KmsTokenPageFlipCompletion>, KmsTokenRouteError> {
+        if let KmsKernelEvent::PageFlip { user_data, .. } = &event {
+            let token = KmsSubmissionToken::from_kernel_user_data(*user_data)
+                .ok_or(KmsTokenRouteError::ZeroToken)?;
+            let submission = self.pending.get(&token).copied()
+                .ok_or(KmsTokenRouteError::UnknownToken)?;
+            generations.validate_submission(&submission)
+                .map_err(KmsTokenRouteError::Generation)?;
+        }
+        self.route(event)
     }
 
     /// Cancels only the exact token and CRTC pair after a confirmed teardown
