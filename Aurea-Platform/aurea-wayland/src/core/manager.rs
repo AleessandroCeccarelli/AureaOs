@@ -1,0 +1,96 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// AureaOS — Wayland Services
+// Copyright (C) 2026 Alessandro Ceccarelli
+
+//! Coordinates publication of core Wayland globals.
+
+use crate::seat::{AUREA_WL_SEAT_NAME, AUREA_WL_SEAT_VERSION, SeatObjectData, SeatProtocolState};
+
+use super::{AUREA_WL_COMPOSITOR_VERSION, CompositorObjectData};
+
+use wayland_server::{
+    Client, DataInit, DisplayHandle, Dispatch, GlobalDispatch,
+    protocol::{wl_compositor::WlCompositor, wl_seat},
+};
+
+/// State implementing AureaOS's initial Wayland core protocol boundary.
+#[derive(Debug, Default)]
+pub struct WaylandCoreState {
+    compositor_global_created: bool,
+    seat: SeatProtocolState,
+}
+
+impl WaylandCoreState {
+    /// Creates the wl_compositor and wl_seat globals once.
+    pub fn initialize(&mut self, display: &DisplayHandle) {
+        if self.compositor_global_created {
+            return;
+        }
+
+        display.create_global::<Self, WlCompositor, _>(AUREA_WL_COMPOSITOR_VERSION, ());
+        if !self.seat.is_global_created() {
+            display.create_global::<Self, wl_seat::WlSeat, _>(AUREA_WL_SEAT_VERSION, ());
+            self.seat.mark_global_created();
+        }
+        self.compositor_global_created = true;
+    }
+
+    /// Reports whether the core compositor global has been installed.
+    pub fn is_initialized(&self) -> bool {
+        self.compositor_global_created
+    }
+}
+
+impl GlobalDispatch<WlCompositor, ()> for WaylandCoreState {
+    fn bind(
+        _state: &mut Self,
+        _handle: &DisplayHandle,
+        _client: &Client,
+        resource: wayland_server::New<WlCompositor>,
+        _global_data: &(),
+        data_init: &mut DataInit<'_, Self>,
+    ) {
+        data_init.init(resource, CompositorObjectData);
+    }
+}
+
+impl GlobalDispatch<wl_seat::WlSeat, ()> for WaylandCoreState {
+    fn bind(
+        _state: &mut Self,
+        _handle: &DisplayHandle,
+        _client: &Client,
+        resource: wayland_server::New<wl_seat::WlSeat>,
+        _global_data: &(),
+        data_init: &mut DataInit<'_, Self>,
+    ) {
+        let seat = data_init.init(resource, SeatObjectData);
+        seat.name(AUREA_WL_SEAT_NAME.to_owned());
+        seat.capabilities(wl_seat::Capability::empty());
+    }
+}
+
+impl Dispatch<wl_seat::WlSeat, SeatObjectData> for WaylandCoreState {
+    fn request(
+        _state: &mut Self,
+        _client: &Client,
+        resource: &wl_seat::WlSeat,
+        request: wl_seat::Request,
+        _data: &SeatObjectData,
+        _display: &DisplayHandle,
+        _data_init: &mut DataInit<'_, Self>,
+    ) {
+        match request {
+            wl_seat::Request::GetPointer { .. }
+            | wl_seat::Request::GetKeyboard { .. }
+            | wl_seat::Request::GetTouch { .. } => {
+                resource.post_error(
+                    wl_seat::Error::MissingCapability as u32,
+                    "requested input capability is not currently available",
+                );
+            }
+            wl_seat::Request::Release => {}
+            _ => {}
+        }
+    }
+}

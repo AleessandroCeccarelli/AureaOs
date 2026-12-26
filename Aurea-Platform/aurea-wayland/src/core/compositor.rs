@@ -1,0 +1,40 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// AureaOS — Wayland Services
+// Copyright (C) 2026 Alessandro Ceccarelli
+
+//! wl_compositor resource data and request handling.
+
+use wayland_server::{
+    Client, DataInit, DisplayHandle, Dispatch,
+    protocol::wl_compositor::{self, WlCompositor},
+};
+
+use super::{region::RegionObjectData, surface::SurfaceObjectData};
+
+/// Data attached to each client-bound wl_compositor object.
+#[derive(Debug, Default)]
+pub struct CompositorObjectData;
+
+impl Dispatch<WlCompositor, CompositorObjectData> for super::WaylandCoreState {
+    fn request(
+        _state: &mut Self,
+        _client: &Client,
+        _resource: &WlCompositor,
+        request: wl_compositor::Request,
+        _data: &CompositorObjectData,
+        _display: &DisplayHandle,
+        data_init: &mut DataInit<'_, Self>,
+    ) {
+        match request {
+            wl_compositor::Request::CreateSurface { id } => {
+                data_init.init(id, SurfaceObjectData::default());
+            }
+            wl_compositor::Request::CreateRegion { id } => {
+                data_init.init(id, RegionObjectData::default());
+            }
+            wl_compositor::Request::Release => {}
+            _ => {}
+        }
+    }
+}
