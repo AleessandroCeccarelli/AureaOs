@@ -8,7 +8,9 @@
 mod framebuffer;
 mod gbm;
 mod mode_blob;
+mod scanout;
 
 pub use framebuffer::{KmsFramebuffer, KmsFramebufferDestroyError, KmsPlanarFramebuffer};
 pub use gbm::{GbmDeviceManager, GbmDeviceManagerError};
 pub use mode_blob::KmsModeBlob;
+pub use scanout::{KmsScanoutFramebufferAllocator, KmsScanoutFramebufferError};
