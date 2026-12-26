@@ -141,6 +141,29 @@ Enumeration labels such as `cardN` and connector names are not treated as
 identity. Missing and duplicate matches are explicit errors; the scan is
 read-only and never opens a device or writes a sysfs attribute.
 
+The live per-device discovery composition is now implemented in
+`aurea-display::discover_display_device`. It accepts an already-open,
+Session-owned `LinuxDrmDevice` and collects the data-only DRM inventory,
+connector EDID identity, canonical sysfs connector path and encoder/CRTC
+compatibility observations. It does not open device nodes, select a CRTC,
+register logical outputs, submit KMS requests or perform a modeset.
+
+The KMS inventory operation returns connector and CRTC handles from the same
+resource enumeration as its data-only snapshot. Display reuses those
+connector handles for connector enrichment and passes the captured CRTC handle
+ordering to the routing scanner. This avoids re-enumerating CRTC resources
+while interpreting the encoder `possible_crtcs` bitmask. It is a single
+enumeration boundary, not a claim that the kernel provides an atomic snapshot
+across all connector/property reads.
+
+Each connector retains independent EDID, sysfs and routing outcomes. Failed
+enrichment remains a diagnostic and cannot create fabricated identity or
+routing data. `identity_evidence()` is available only when both the validated
+EDID identity and canonical sysfs connector path are present. The discovery
+snapshot is not yet a topology plan: CRTC selection remains a separate KMS
+policy step, after which Display can receive explicit identity evidence and
+assignments through its existing topology adapter.
+
 A native KMS routing observation is now available through
 `scan_connector_routing`. For each encoder advertised by a connector, it
 reads the encoder's `possible_crtcs` mask and maps set bits through the CRTC
@@ -301,7 +324,7 @@ progress.
    and resolve serial-qualified identities across the domain-wide output registry.
 2. [Foundation implemented] Gate device close on retired output generations;
    restrict generation mutation to the Display device owner.
-3. [Planner implemented] Consume complete multi-device connector observations in a pure Display topology planner. The planner classifies retained/new/missing/unresolved outputs without mutating KMS or the active registry. Next: define and implement the KMS route-selection input from the discovery snapshot, then pass the selected assignments and identity evidence into the Display topology adapter that supplies the snapshot adapter before serialized plan application and safe rebind/retirement.
+3. [Planner implemented] Consume complete multi-device connector observations in a pure Display topology planner. The planner classifies retained/new/missing/unresolved outputs without mutating KMS or the active registry. Next: define and implement KMS route selection from the discovery snapshot, then pass selected assignments and identity evidence into the Display topology adapter before serialized plan application and safe rebind/retirement.
 4. Connect the session descriptor owner and concrete DRM/KMS/GBM resource
    owners under one serialized Display lifecycle.
 5. Connect activation and retirement only at the exact boundaries in section
