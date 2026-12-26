@@ -15,9 +15,17 @@ use wayland_server::{
 
 use crate::WaylandClientId;
 
+/// Buffer state visible at the atomic wl_surface commit boundary.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SurfaceBufferCommit {
+    Attached,
+    Detached,
+    Unchanged,
+}
+
 /// Role-specific protocol state that advances at a wl_surface commit.
 pub trait SurfaceCommitHook: std::fmt::Debug + Send + Sync {
-    fn on_commit(&self);
+    fn on_commit(&self, buffer: SurfaceBufferCommit);
 }
 
 mod role;
@@ -43,6 +51,8 @@ pub struct SurfaceObjectData {
     client_id: WaylandClientId,
     state: Arc<Mutex<SurfaceProtocolState>>,
     commit_hook: Arc<Mutex<Option<Arc<dyn SurfaceCommitHook>>>>,
+    pending_buffer: Arc<Mutex<Option<bool>>>,
+    current_buffer_attached: Arc<Mutex<bool>>,
 }
 
 impl SurfaceObjectData {
@@ -51,6 +61,8 @@ impl SurfaceObjectData {
             client_id,
             state: Arc::new(Mutex::new(SurfaceProtocolState::default())),
             commit_hook: Arc::new(Mutex::new(None)),
+            pending_buffer: Arc::new(Mutex::new(None)),
+            current_buffer_attached: Arc::new(Mutex::new(false)),
         }
     }
 
@@ -161,18 +173,40 @@ impl Dispatch<WlSurface, SurfaceObjectData> for super::WaylandCoreState {
         _data_init: &mut DataInit<'_, Self>,
     ) {
         match request {
+            wl_surface::Request::Attach { buffer, .. } => {
+                *data.pending_buffer.lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner) =
+                    Some(buffer.is_some());
+            }
             wl_surface::Request::Commit => {
-                let mut state = data
-                    .state
-                    .lock()
+                let mut state = data.state.lock()
                     .unwrap_or_else(std::sync::PoisonError::into_inner);
                 state.commit_count = state.commit_count.saturating_add(1);
                 drop(state);
+
+                let pending = data.pending_buffer.lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner)
+                    .take();
+                let mut current = data.current_buffer_attached.lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner);
+                let change = match pending {
+                    Some(true) => {
+                        *current = true;
+                        SurfaceBufferCommit::Attached
+                    }
+                    Some(false) => {
+                        *current = false;
+                        SurfaceBufferCommit::Detached
+                    }
+                    None => SurfaceBufferCommit::Unchanged,
+                };
+                drop(current);
+
                 let hook = data.commit_hook.lock()
                     .unwrap_or_else(std::sync::PoisonError::into_inner)
                     .clone();
                 if let Some(hook) = hook {
-                    hook.on_commit();
+                    hook.on_commit(change);
                 }
             }
             wl_surface::Request::Destroy => {
