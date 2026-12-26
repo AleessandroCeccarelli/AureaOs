@@ -156,7 +156,7 @@ pub struct KmsTokenPageFlipRouter {
 impl KmsTokenPageFlipRouter {
     pub fn new() -> Self { Self::default() }
 
-    /// Registers ownership only after the token-bearing atomic ioctl succeeds.
+    /// Registers a provisional submission before ioctl on the serialized owner thread. The caller must cancel this exact token if ioctl rejects the request.
     pub fn register_submission(
         &mut self,
         submission: KmsPendingSubmission,
