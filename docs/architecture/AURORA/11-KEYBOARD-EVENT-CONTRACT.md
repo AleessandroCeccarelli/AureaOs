@@ -269,3 +269,24 @@ The Linux-only `LinuxKeyboardKeyRegistry` owns this translation state:
 This registry is a Linux adapter detail because only that layer knows evdev codes. It does not own XKB state, classify logical repeat policy, aggregate seat ownership, or publish evdev values. The caller must serialize transitions for each device and call removal on the matching lifecycle event.
 
 The registry is a mapping primitive only. Its disconnect result supplies the native keycodes needed for ordered XKB release reconciliation, but it does not itself mutate XKB or seat state. It does not yet connect the legacy normalizer to the semantic event stream. That integration must wait until the ordered ingress consumer can apply device lifecycle, XKB transitions and seat ownership exactly once.
+
+## 19. First runtime integration policy: one XKB state per logical seat
+
+The first end-to-end keyboard integration uses one XKB state machine per logical seat and one active seat keymap. This is an explicit initial policy, not a claim that per-device layouts are impossible.
+
+The ordered consumer applies each native key transition in this order:
+
+1. Validate the envelope's DeviceInstanceId against the active device lifecycle.
+2. Resolve the evdev code through LinuxKeyboardKeyRegistry, preserving the device-generation-scoped key identity.
+3. Apply the physical transition to KeyboardSeatState.
+4. Update the seat's single XkbKeyboardState only for KeyboardTransition::Pressed and KeyboardTransition::Released.
+5. For Repeat, SuppressedPress and SuppressedRelease, do not mutate XKB state. A repeat may read the current symbol using the non-mutating lookup path.
+6. Emit a semantic event only for transitions that the consumer's delivery contract defines as logical seat transitions. Suppressed physical transitions remain ownership bookkeeping, not duplicate logical key events.
+
+This means two physical keyboards holding the same standardized HID key produce one logical down and one logical up. The first owner causes the XKB down; intermediate owner changes do not mutate XKB; the final owner release causes the XKB up.
+
+On device removal, the consumer first obtains the registry's (evdev keycode, KeyboardSeatKey) pairs, then removes that device from KeyboardSeatState. Only identities returned as final logical releases are sent to the seat XKB state as releases. The registry and device generation are then retired. This order prevents a disconnected keyboard from leaving a logical key or modifier stuck, and prevents a non-final owner removal from releasing a key still held by another keyboard.
+
+The seat XKB state is not one XKB instance per physical device. It is the authority for logical interpretation under the active seat keymap. Per-device XKB state and layout overrides are not part of this first integration because their interaction with seat-wide modifiers, duplicate physical keys and layout changes has not yet been specified. The existing device_override API field must not be interpreted as proof that this runtime policy already exists.
+
+The initial coordinator must own or exclusively coordinate the registry, seat state and XKB state on the same ordered input-consumer execution context. It must not be placed in the legacy normalizer, and it must not create a second authoritative event stream alongside InputEvent::KeyboardKey.
