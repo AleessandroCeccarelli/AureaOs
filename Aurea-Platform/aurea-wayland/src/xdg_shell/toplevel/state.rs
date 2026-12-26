@@ -159,7 +159,9 @@ impl crate::core::SurfaceCommitHook for XdgToplevelCommitHook {
 
         match (lifecycle.phase(), buffer) {
             (XdgSurfacePhase::AwaitingInitialCommit, crate::core::SurfaceBufferCommit::Detached)
-            | (XdgSurfacePhase::AwaitingInitialCommit, crate::core::SurfaceBufferCommit::Unchanged) => {
+            | (XdgSurfacePhase::AwaitingInitialCommit, crate::core::SurfaceBufferCommit::Unchanged)
+            | (XdgSurfacePhase::UnmappedAwaitingInitialCommit, crate::core::SurfaceBufferCommit::Detached)
+            | (XdgSurfacePhase::UnmappedAwaitingInitialCommit, crate::core::SurfaceBufferCommit::Unchanged) => {
                 let _ = lifecycle.commit_initial_without_buffer();
             }
             (XdgSurfacePhase::Mapped, crate::core::SurfaceBufferCommit::Detached) => {
