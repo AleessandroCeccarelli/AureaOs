@@ -18,14 +18,14 @@ A failed close, a dropped token, a removed map entry or a log message is not pro
 
 The reviewed implementation currently behaves as follows:
 
-1. `AureaSession::close_device()` extracts the registration ID, drops the supplied `SessionDevice`, removes the matching `libseat::Device` from the internal map, and then calls `seat.close_device()`. If that call fails, the map entry has already been removed.
-2. `AureaSession::close_all_devices()` takes the entire registration map before attempting each close. It attempts all entries, but failed entries are no longer retained in the map.
+1. `AureaSession::close_device()` extracts the registration ID and drops the supplied `SessionDevice` before calling `seat.close_device()`. The registration record is removed while the close is attempted; if libseat returns an error, the map retains a `CloseFailed` marker for that ID. The consumed `libseat::Device` handle is not retained and is not retried.
+2. `AureaSession::close_all_devices()` takes the current registration map for iteration, attempts every still-open registration, and reinserts a `CloseFailed` marker for each failed close. Previously unresolved markers remain recorded and are reported again; they are not treated as successfully released.
 3. `AureaSession::Drop` attempts to close whatever registrations remain and writes failures to stderr. Drop cannot return a structured result to the composition root.
-4. During descriptor duplication failure in `open_device()`, the code attempts to close the newly opened libseat device. If both duplication and rollback fail, both errors are combined into the returned diagnostic, but the failed rollback registration is not retained in the session map.
+4. During descriptor duplication failure in `open_device()`, the code attempts to close the newly opened libseat device. If both duplication and rollback fail, both errors are combined into the returned diagnostic and a `CloseFailed` marker is retained in the session map.
 5. The Input adapter drops libinput's descriptor before trying to borrow AureaSession and close the associated SessionDevice. If the borrow fails, it logs an error; the registration remains retained by AureaSession, but the adapter has removed its local mapping and has no immediate per-device completion result.
 6. The Disable callback no longer acknowledges inside the callback: it queues Pause, and `AureaSession::acknowledge_disable()` is an explicit post-dispatch operation. The composition-owned coordinator and participant outcome path are not implemented yet, so the repository does not yet guarantee that every consumer is quiesced before acknowledgement.
 
-These are source observations, not claims that a close failure has occurred on hardware. They expose cases where the current code cannot preserve or report the full cleanup outcome.
+These are source observations, not claims that a close failure has occurred on hardware. The current implementation now preserves an unresolved marker when libseat consumes a registration handle but reports a close error; this prevents the owner from silently claiming that the registration was released. It does not provide a retry handle or prove backend cleanup.
 
 ## 3. Resource states and proof of release
 
