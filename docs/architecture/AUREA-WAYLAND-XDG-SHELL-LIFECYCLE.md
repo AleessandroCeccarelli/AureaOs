@@ -202,6 +202,19 @@ The initial transport identity layer is present:
 
 This remains protocol groundwork, not a publishable XDG Shell implementation. `get_xdg_surface` now creates a client-owned resource with a stable `WaylandSurfaceId` and a lease tied to the originating `wm_base`; duplicate associations and cross-client surface references are rejected. The `wl_surface` protocol state tracks whether an `xdg_surface` association is active. `ConfigureQueue` is now wrapped by a per-resource `XdgConfigureManager`. The initial toplevel commit sends the role configure event before the terminal `xdg_surface.configure` event, using `WaylandCoreState::next_protocol_serial`; the serial and immutable size/state snapshot are recorded before emission. `ack_configure` consumes the selected serial and every earlier outstanding serial, rejects unknown/stale/repeated acknowledgements with `invalid_serial`, and retains the latest acknowledged snapshot until the next `wl_surface.commit`. The XDG ping tracker also accepts externally allocated display serials rather than maintaining a private counter. The role-owned surface commit hook now observes committed buffer presence, advances the initial no-buffer lifecycle phase and recognizes null-buffer unmapping; initial configure emission and acknowledgement are connected for the toplevel handshake; later compositor-driven state/size configure policy is still pending. Positioner setter requests are dispatched, and `xdg_wm_base.create_positioner` initializes that resource. `wm_base` now tracks server-issued ping serials per bound resource and consumes matching pongs; unknown or duplicate pongs leave state unchanged. A child-surface lease increments the originating `wm_base` child count and decrements it exactly once when dropped; destroying that `wm_base` while the count is nonzero posts `defunct_surfaces`. `XdgSurfaceObjectData` retains the child lease and stable surface identity. `get_toplevel` assigns the role and creates an `XdgToplevelObjectData` sharing the lifecycle state; destroying the role transitions to `RoleDestroyed`, after which `xdg_surface.destroy` is accepted. An unroled surface association is released when its XDG resource drops. The remaining toplevel metadata/interactive requests and configure/commit handshake are not implemented yet. Ping scheduling has no caller yet, and no XDG global is published. Positioner snapshots preserve the exact values at consumption time. There is not yet an XDG resource registry, client-wide object reconciliation, or compositor Windowing adapter.
 
+### Window geometry state
+
+The `xdg_surface.set_window_geometry` request is represented by the dedicated `xdg_shell/window_geometry/` domain:
+
+- `rectangle.rs` stores surface-local coordinates and positive dimensions; x/y may be negative.
+- `state.rs` defines the protocol validation error.
+- `manager.rs` owns independent pending and current snapshots for one `xdg_surface`.
+- Request dispatch rejects non-positive width or height with `xdg_surface.invalid_size` and rejects requests before role assignment with `not_constructed`.
+- The latest pending geometry is promoted at the corresponding `wl_surface.commit` boundary through the existing role commit path. Geometry is not stored in `XdgToplevelState` and does not create Windowing policy.
+- `None` means geometry has never been explicitly set. Computing default full surface-tree bounds and clamping explicit geometry require surface/subsurface tree bounds; that calculation is intentionally not fabricated in this layer yet.
+
+The XDG global remains unpublished. This is protocol-state groundwork, not a complete effective-geometry implementation.
+
 ## 10. Validation boundary
 
 No build, test, CI, ISO creation or hardware verification is authorized during this architecture reconstruction phase. First complete the ownership, identity, configure and lifecycle contracts; validation is a later jointly planned phase.
