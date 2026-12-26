@@ -68,7 +68,7 @@ impl KmsPageFlipRouter {
         event: KmsKernelEvent,
     ) -> Result<Option<KmsPageFlipCompletion>, KmsPageFlipRouteError> {
         match event {
-            KmsKernelEvent::PageFlip { crtc_id, frame_sequence, timestamp } => {
+            KmsKernelEvent::PageFlip { crtc_id, frame_sequence, timestamp, .. } => {
                 let submission_sequence = self.pending.remove(&crtc_id)
                     .ok_or(KmsPageFlipRouteError::NoPendingSubmission { crtc_id })?;
                 Ok(Some(KmsPageFlipCompletion {
@@ -120,6 +120,7 @@ mod tests {
         let mut router = KmsPageFlipRouter::new();
         router.register_submission(7, 42).unwrap();
         let completion = router.route(KmsKernelEvent::PageFlip {
+            user_data: 0,
             crtc_id: 7,
             frame_sequence: 9001,
             timestamp: Duration::from_millis(12),
@@ -144,6 +145,7 @@ mod tests {
         let mut router = KmsPageFlipRouter::new();
         assert_eq!(
             router.route(KmsKernelEvent::PageFlip {
+                user_data: 0,
                 crtc_id: 8,
                 frame_sequence: 1,
                 timestamp: Duration::ZERO,
@@ -173,6 +175,7 @@ mod tests {
         router.register_submission(7, 1).unwrap();
         assert_eq!(
             router.route(KmsKernelEvent::Vblank {
+                user_data: 0,
                 crtc_id: 7,
                 frame_sequence: 2,
                 timestamp: Duration::ZERO,
