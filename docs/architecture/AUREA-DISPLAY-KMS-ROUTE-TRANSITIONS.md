@@ -160,7 +160,7 @@ submission remains unresolved.
 3. [implemented as a pure planner] Build the immutable global route diff from
    the validated topology input and active Display route snapshot, then
    partition it into one device-scoped plan per DisplayDeviceRuntime.
-4. [ownership containers implemented] Retain prepared replacement resources in the transition slot and maintain a generation-scoped registry of concrete framebuffer guards. Concrete GBM allocation/registration and renderer allocation adapters remain outstanding.
+4. [ownership containers and GBM allocation primitives implemented] Retain prepared replacement resources in the transition slot, maintain a generation-scoped registry of concrete framebuffer guards, and allocate GBM backing objects through the existing per-device manager. Concrete framebuffer registration into the prepared-output aggregate and renderer allocation adapters remain outstanding.
 5. Submit the canonical validated atomic request with its unique token.
 6. Confirm only through the matching token event and active generation tuple.
 7. Publish the entire route snapshot atomically.
@@ -185,13 +185,15 @@ The repository currently contains:
   device/output generation checks;
 - a token router, generation authority, raw kernel-event decoder and
   token-bearing atomic ioctl adapter;
-- a generic, plan-validated prepared-resource bundle retained by the transition record.
+- a generic, plan-validated prepared-resource bundle retained by the transition record;
+- per-device GBM allocation primitives for implicit and explicit-modifier buffer objects, with format/usage and modifier capability checks.
 
 The coordinator is implemented at the KMS domain boundary but is not yet
-assembled into the Display composition/event-loop owner. Route diff planning,
-atomic publication and concrete framebuffer/Wayland lease retirement remain
-outstanding. The route-transition state machine is therefore only partially
-implemented and does not authorize hardware presentation.
+assembled into the Display composition/event-loop owner. Atomic publication,
+concrete framebuffer registration from allocated GBM objects, prepared-output
+assembly, renderer/Wayland lease integration and the complete event-loop path
+remain outstanding. The route-transition state machine is therefore only
+partially implemented and does not authorize hardware presentation.
 
 
 ## 10. Display-to-KMS manager ownership
