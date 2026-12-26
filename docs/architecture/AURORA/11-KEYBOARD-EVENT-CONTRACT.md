@@ -290,3 +290,19 @@ On device removal, the consumer first obtains the registry's (evdev keycode, Key
 The seat XKB state is not one XKB instance per physical device. It is the authority for logical interpretation under the active seat keymap. Per-device XKB state and layout overrides are not part of this first integration because their interaction with seat-wide modifiers, duplicate physical keys and layout changes has not yet been specified. The existing device_override API field must not be interpreted as proof that this runtime policy already exists.
 
 The initial coordinator must own or exclusively coordinate the registry, seat state and XKB state on the same ordered input-consumer execution context. It must not be placed in the legacy normalizer, and it must not create a second authoritative event stream alongside InputEvent::KeyboardKey.
+
+## 20. Ordered Linux keyboard seat router
+
+The Linux adapter now provides LinuxKeyboardSeatRouter as a transition coordinator. It owns the LinuxKeyboardKeyRegistry, the neutral KeyboardSeatState and the mapping from each logically held seat key to the evdev code that caused its initial logical press.
+
+For each ordered physical transition, the router returns the seat transition and an optional LinuxKeyboardXkbAction:
+
+- Pressed returns one XKB Update(Pressed) action and records the originating evdev code.
+- Released returns one XKB Update(Released) action using the evdev code recorded at the initial logical press, even if a different physical keyboard was the final owner to release the same HID identity.
+- Repeat returns a non-mutating ReadRepeat action using the original logical keycode.
+- SuppressedPress and SuppressedRelease update only physical ownership and return no XKB mutation.
+- UnmatchedRelease and invalid key scope never mutate XKB.
+
+On device removal, the router drains that generation's native-to-seat mappings, removes its ownership from the neutral seat and returns XKB releases only for keys that lost their final owner. Returned actions are sorted by evdev code for deterministic reconciliation.
+
+The router does not own or call XkbKeyboardState. The ordered consumer must apply every returned action exactly once to the single seat XKB state before publishing the corresponding semantic transition. This keeps FFI/XKB ownership outside the ownership router and makes the transition plan independently reviewable. The legacy normalizer and InputEvent::KeyboardKey path are still unchanged; this router is not yet wired into runtime delivery.
