@@ -339,3 +339,24 @@ Commit:
 - `6173d3cb6707c7f3761648b37f25f93a574a935c` — sequenza e confini composizione aggiornati.
 
 Nessuna build, test, CI, ISO o verifica hardware eseguita.
+
+
+### Verifica del contratto Disable libseat 0.2.4 — 26 dicembre 2026
+
+Consultata la documentazione e la sorgente esatta della versione bloccata `libseat 0.2.4` (non una versione generica/latest). Il callback FFI Disable dichiara che l'evento deve essere acknowledged con `libseat_disable_seat` «shortly after receiving»; se il destinatario non risponde in tempo, il provider può revocare forzatamente i device. La documentazione pubblica di `Seat::disable()` specifica che, dopo l'acknowledgement, i device non devono essere usati fino a Enable. `Seat::dispatch(0)` è non bloccante.
+
+La documentazione pubblica non fornisce un numero di millisecondi né un termine portabile indipendente dal backend. Poiché libseat può usare il backend selezionato tramite `LIBSEAT_BACKEND` o scegliere automaticamente il primo disponibile, non è corretto inventare un timeout numerico dal solo pin 0.2.4. La policy ora distingue esplicitamente: un partecipante fallito non è Quiesced; la composizione resta fail-closed; la gestione dell'obbligo di acknowledgement in caso di fallimento richiede una policy d'emergenza specifica per i backend supportati, senza attese indefinite e senza dichiarare teardown riuscito.
+
+Aggiornati:
+- `20-SESSION-COORDINATOR-DISPATCH-AND-FAILURE-POLICY.md` — evidenza precisa 0.2.4, limiti del contratto pubblico e policy di fallimento.
+- `17-DESKTOP-COMPOSITION-SESSION-OWNERSHIP.md` — stessa evidenza al confine di ownership.
+
+Fonti consultate:
+- `https://docs.rs/libseat/0.2.4/src/libseat/ffi_seat_listener.rs.html`
+- `https://docs.rs/libseat/0.2.4/libseat/struct.Seat.html`
+
+Commit:
+- `5ced851d8e8adf071bf0e30d6b655e843e033783` — coordinatore Disable.
+- `41f7608b69af3880e5278e034cce1b21f44aa00f` — ownership Session.
+
+Nessuna build, test, CI, ISO o verifica hardware eseguita.
