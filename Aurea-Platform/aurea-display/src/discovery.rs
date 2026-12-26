@@ -44,9 +44,9 @@ impl DisplayConnectorDiscovery {
         let path = self.sysfs_path.as_ref().ok()?;
         DisplayIdentityEvidence::new(
             path.canonical_path.to_string_lossy().into_owned(),
-            edid.manufacturer,
-            edid.product_code,
-            edid.serial.clone(),
+            edid.manufacturer(),
+            edid.product_code(),
+            edid.serial().map(str::to_owned),
         )
     }
 }
