@@ -13,6 +13,18 @@ impl DrmDeviceIdentity {
         NonZeroU64::new(device_number).map(Self)
     }
 
+    /// Resolves identity from an already-open device descriptor.
+    ///
+    /// A duplicate is used only to obtain descriptor metadata; the caller's
+    /// descriptor and its session registration remain untouched. This avoids
+    /// trusting a device-node path after the privileged open has occurred.
+    pub fn from_fd<F: std::os::fd::AsFd>(fd: &F) -> std::io::Result<Option<Self>> {
+        let duplicate = fd.as_fd().try_clone_to_owned()?;
+        let file = std::fs::File::from(duplicate);
+        let metadata = file.metadata()?;
+        Ok(Self::from_device_number(metadata.rdev()))
+    }
+
     /// Resolves identity from the kernel device node metadata.
     ///
     /// The path is used only to read st_rdev; its spelling is never part of identity.
