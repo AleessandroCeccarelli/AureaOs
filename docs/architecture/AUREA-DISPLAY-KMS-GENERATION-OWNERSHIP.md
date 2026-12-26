@@ -74,6 +74,10 @@ configurations are valid. A matched output without a current CRTC assignment
 remains present and unresolved, not disconnected. A changed connector/device/
 CRTC assignment is surfaced as a retained physical-output candidate for a
 later serialized rebind operation.
+If any connected connector on a device has unresolved identity or routing,
+the planner suppresses missing-output candidates for that entire device in
+that pass. This conservative rule prevents an ambiguous or incomplete scan
+from being misread as permission to retire an existing output.
 
 The planner does not yet apply plans, perform connector/CRTC modesets, preserve
 outputs across device removal, or execute safe retirement. A missing output is
