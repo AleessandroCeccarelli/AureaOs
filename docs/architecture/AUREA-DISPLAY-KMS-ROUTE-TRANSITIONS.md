@@ -149,10 +149,11 @@ submission remains unresolved.
 ## 7. Required implementation sequence
 
 1. [KMS coordinator implemented] Replace the legacy CRTC-only coordinator path with a token-based coordinator that validates output lifecycle and generation authority before consuming a token. The coordinator still requires integration into the Display composition/event-loop owner.
-2. Give the Display owner a per-device serialized transition slot tied to the
-   active device generation.
-3. Build the immutable route diff from the validated topology input and active
-   route snapshot.
+2. [partially integrated] Give the Display owner a per-device serialized
+   transition slot tied to the active device generation. Per-device KmsManager
+   ownership exists; the transition slot and in-flight state machine remain.
+3. [implemented as a pure planner] Build the immutable route diff from the
+   validated topology input and active Display route snapshot.
 4. Define prepared-resource ownership and exact rollback for pre-submit errors.
 5. Submit the canonical validated atomic request with its unique token.
 6. Confirm only through the matching token event and active generation tuple.
@@ -169,6 +170,8 @@ reviewed as one complete ownership chain.
 
 The repository currently contains:
 - a pure multi-device topology planner and discovery-to-allocation adapter;
+- an immutable `DisplayRouteTransitionPlan` that classifies unchanged, add,
+  reconfigure, remove and unresolved outputs without mutating active state;
 - deterministic encoder/CRTC allocation and explicit clone-group validation;
 - a data-only `KmsOutputRouteRegistry` with publish-after-commit methods;
 - a KMS `KmsPresentationCoordinator` keyed by logical output ID, with
@@ -217,3 +220,30 @@ Device close is additionally guarded by the per-device manager's registered
 output count and pending-token count. A zero Display output count alone is not
 sufficient: KMS presentation ownership and the old event stream must both be
 empty before the DRM device lifecycle can enter Closing.
+
+
+## 11. Immutable route-diff planner
+
+`aurea-display/src/transition.rs` now builds a device-wide target diff from
+`DisplayTopologyInput` and the current `DisplayOutputRegistry`. The plan
+classifies routes as unchanged, additions, reconfigurations, removals or
+unresolved observations.
+
+The planner compares the complete active route tuple, including physical
+device, connector, encoder, CRTC, mode and explicit clone-group membership.
+`DisplayOutput` therefore retains this route metadata when registered through
+the routed registration API. Legacy registrations without complete route
+metadata cannot be silently treated as unchanged: if they must remain reserved
+while unresolved, planning fails closed.
+
+Before returning a plan, it validates target connector uniqueness, CRTC
+exclusivity, clone-group consistency, duplicate serial-qualified physical
+identities, route-to-observation correspondence and active device membership.
+Unresolved active outputs keep their known route reservations; if their route
+metadata is unavailable, the planner rejects the target plan rather than
+reusing an unverified CRTC.
+
+This is planning only. It allocates no output IDs, submits no atomic request,
+publishes no route, changes no generation and releases no framebuffer or
+client-buffer lease. The next implementation boundary is the per-device
+in-flight transition slot and immutable prepared-resource ownership.
