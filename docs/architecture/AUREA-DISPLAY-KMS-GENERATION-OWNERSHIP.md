@@ -2,10 +2,7 @@
 
 # Display Ownership of KMS Device and Output Generations
 
-**Status:** normative integration contract. The first native Display ownership
-foundation is now present in `Aurea-Platform/aurea-display`; full topology,
-resource and presentation integration remain outstanding. No build, test, CI,
-ISO or hardware validation was performed or authorized.
+**Status:** normative integration contract. Display owns the per-device generation authority and KMS manager; `DisplayDeviceRuntime::dispatch_kms_event` now routes decoded DRM events through that same authority on the serialized owner thread. The Calloop source registration/removal and session composition boundary remain outstanding. No build, test, CI, ISO or hardware validation was performed or authorized.
 
 ## 1. Decision
 
@@ -354,16 +351,19 @@ following have been validated together:
 - matching output lifecycle and pending submission;
 - retained framebuffer/resource leases still owned by the relevant domains.
 
-The existing `route_validated` primitive validates the pending record against
-`KmsGenerationAuthority`, but it is not the production coordinator path.
-The future integration must make the generation authority and token router
-part of the same Display-owned presentation transaction. It must not consume
-a token before output lifecycle consistency has been checked.
+The production `KmsPresentationCoordinator` validates the pending token,
+output lifecycle and `KmsGenerationAuthority` before consuming a completion.
+`DisplayDeviceRuntime::dispatch_kms_event` is the Display-owned entry point for
+an already-decoded event and supplies the runtime's own authority to
+`KmsManager`; it rejects dispatch while the device is not Active. The event
+source callback must call this method on the same serialized owner thread.
 
 The token-bearing atomic ioctl, raw event decoder, token router, active
-generation authority and framebuffer-guard registry must be integrated as one
-coherent path. Do not mix the legacy CRTC-only router with token-based
-submission or completion.
+generation authority and framebuffer-guard registry are integrated through
+the KMS coordinator and Display runtime boundary. The remaining gap is the
+Calloop registration/removal lifecycle and the composition-owned Session
+participant that guarantees source removal before descriptor close. Do not
+mix the legacy CRTC-only router with token-based submission or completion.
 
 ## 6. Failure policy
 
@@ -391,12 +391,15 @@ progress.
 2. [Foundation implemented] Gate device close on retired output generations;
    restrict generation mutation to the Display device owner.
 3. [Planner and adapter implemented] Consume complete multi-device connector observations in a pure Display topology planner. The planner classifies retained/new/missing/unresolved outputs without mutating KMS or the active registry. [Route policy implemented] Select encoder/CRTC assignments deterministically, preserve mode and explicit clone-group policy in every allocation result, and enforce clone ownership in the KMS route registry. The discovery-to-topology adapter validates exact connector inventory correspondence, connector status, supported mode, encoder membership, encoder-to-CRTC compatibility, CRTC inventory, and clone-group ownership. A route is rejected if its connector routing observation is unavailable or does not identify that connector. The adapter remains pure and publishes no active route. Next: define the serialized transition plan and its prepare/commit/confirm/publish boundaries.
-4. Connect the session descriptor owner and concrete DRM/KMS/GBM resource
-   owners under one serialized Display lifecycle.
-5. Connect activation and retirement only at the exact boundaries in section
+4. [Display boundary implemented] Route decoded DRM events through
+   `DisplayDeviceRuntime::dispatch_kms_event`, using the runtime-owned KMS
+   manager and generation authority. The caller must be the serialized owner
+   thread; Calloop source registration/removal is not yet implemented.
+5. Connect the session descriptor owner and concrete DRM/KMS/GBM resource
+   owners under one serialized Display lifecycle, including explicit source
+   removal before descriptor close.
+6. Connect activation and retirement only at the exact boundaries in section
    4, including confirmed scanout disable and framebuffer destruction.
-6. Replace the coordinator's CRTC-only route with token-based submission and
-   validated completion, preserving output lifecycle consistency.
 7. Connect completion and scanout-disable outcomes to concrete framebuffer
    guards and retained buffer leases.
 8. Only after source review of the complete chain may the next integration
