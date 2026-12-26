@@ -36,6 +36,7 @@ impl<G> DisplayFramebufferRegistry<G> {
     /// Retains a guard only for a currently active output generation.
     pub fn insert(
         &mut self,
+        expected_device: DrmDeviceIdentity,
         outputs: &DisplayOutputRegistry,
         output: DisplayOutputId,
         generation: u64,
@@ -52,6 +53,12 @@ impl<G> DisplayFramebufferRegistry<G> {
             }, guard));
         }
         let device = active.device();
+        if device != expected_device {
+            return Err((DisplayFramebufferRegistryError::OutputDeviceMismatch {
+                expected: expected_device,
+                actual: device,
+            }, guard));
+        }
         let key = DisplayFramebufferKey { device, framebuffer };
         if self.records.contains_key(&key) {
             return Err((DisplayFramebufferRegistryError::DuplicateFramebuffer {
