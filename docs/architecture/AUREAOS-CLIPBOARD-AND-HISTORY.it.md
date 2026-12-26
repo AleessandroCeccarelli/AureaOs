@@ -32,15 +32,17 @@ Il flusso è:
 
 ## Integrazione nel Compositor
 
-Il compositor AureaOS possiede lo stato del protocollo data-device. Il `SelectionHandler` di AureaOS lo collega al provider condiviso:
+**Stato del runtime nativo — 26 dicembre 2026:** il percorso server-side data-device non è ancora implementato nel nuovo servizio Wayland. Il modulo Wayland attuale espone lo scaffolding iniziale di wl_compositor/wl_surface e un wl_seat senza capability; non contiene ancora wl_data_device_manager, wl_data_device, wl_data_source, wl_data_offer o gestione della selezione.
 
-1. Le selezioni native delle applicazioni e il loro ciclo di vita appartengono al compositor AureaOS; `new_selection` non le duplica in `ClipboardService`. Quando una selezione nativa sostituisce un'offerta provider precedente, il callback ritira quell'offerta con `ClipboardProvider::clear()` senza toccare la selezione nativa appena installata.
-2. Il normale incolla tra applicazioni viene inoltrato direttamente dal compositor tramite `SelectionSource::send` al client Wayland richiedente.
-3. Le notifiche del provider vengono consumate nell'event loop soltanto per offerte originate dal provider AureaOS in-process.
-4. Queste offerte vengono pubblicate nello stato data-device Wayland con il relativo ID di generazione e servite tramite il percorso di lettura limitato del provider.
-5. I grant del provider si applicano soltanto alle offerte AureaOS originate dal Compositor; non bloccano né trasferiscono il normale incolla Wayland.
+Il modello di proprietà previsto resta:
 
-Il Compositor non modifica i documenti delle applicazioni e non simula input da tastiera. La selezione resta di proprietà dell'applicazione sorgente; il trasferimento appartiene al percorso Clipboard.
+1. Il compositor possiede gli oggetti e il ciclo di vita del protocollo Wayland data-device e inoltra direttamente le selezioni native tra applicazioni.
+2. ClipboardService resta l'unica autorità per le offerte originate dal provider AureaOS, i permessi, le letture limitate e la cronologia.
+3. Le offerte provider-owned devono essere pubblicate nel data-device dal relativo adapter server e servite al client destinatario autenticato con il suo ID di protocollo.
+4. Le selezioni native delle applicazioni non devono essere copiate nel provider per consentire il normale copia/incolla. La cattura testo per la cronologia è un'operazione separata, opt-in e limitata.
+5. Il percorso IPC autenticato resta separato dal normale trasferimento Wayland; non deve diventare una seconda autorità di selezione.
+
+Questi punti descrivono il contratto architetturale desiderato, non un'implementazione server già presente nel runtime nativo. Il campo Clipboard ancora trasportato dal CompositorCreateInfo è transitorio e non prova che il nuovo server Wayland consumi il provider.
 
 ## Adapter Wayland condiviso lato applicazione
 
@@ -66,11 +68,13 @@ Il modulo Clipboard dell'host Terminale resta un adattatore verso il backend con
 
 ## Stato dell'autorizzazione e lavoro restante
 
-Le selezioni native delle applicazioni non vengono registrate nel provider AureaOS. Un client Wayland viene associato a un ID del provider soltanto quando richiede un'offerta AureaOS originata dal Compositor. Questa capability di sessione non dimostra l'identità dell'applicazione installata e non autorizza né blocca il normale incolla Wayland. Attribuzione attendibile e policy per-app restano prerequisiti per eventuali API Clipboard protette non-Wayland; non devono essere inserite nel percorso standard data-device.
+Le capability del provider sono distinte dall'identità dell'applicazione installata. I grant di sessione per i peer Wayland non sostituiscono il PermissionBroker e non devono essere usati per attribuire un'identità applicativa attendibile.
 
-L'API `ApplicationClipboard` e i componenti IPC autenticati sono presenti nel codice, ma Shell non avvia ancora il listener IPC. Non vanno dichiarati pronti per la produzione finché non saranno completati l'avvio nella sessione, la risoluzione autenticata del peer e il collegamento al permission broker.
+**IPC applicativo:** il codice IPC autenticato è collegato alla sessione Shell. clipboard_services::attach crea il provider, avvia la sessione cronologia e tenta l'avvio di ClipboardIpcSession con il resolver dei chiamanti e il permission-consent adapter. Se l'avvio fallisce, la Shell segnala il servizio non disponibile; non va quindi descritto come un listener sempre attivo senza considerare l'esito di startup.
 
-La Cronologia Clipboard è descritta in "Continuità con Windows 11".
+**Integrazione server Wayland:** resta da implementare nel runtime nativo. Il provider è ancora presente nel campo transitorio CompositorCreateInfo, ma non è stata individuata una lettura del campo nel nuovo aurea-compositor/aurea-wayland. Il lato client condiviso è invece già usato da Aurea Terminal.
+
+**Cronologia nativa:** ClipboardService espone gli hook per la cattura testo e la Shell avvia il motore di cronologia opt-in. Non è stato individuato nel nuovo server Wayland un callback di selezione che invii il testo a record_native_text. La cattura delle selezioni native non va quindi considerata integrata end-to-end.
 
 ## Comportamento delle applicazioni
 
@@ -98,9 +102,15 @@ Non ancora fatto: voci di tipo immagine e file, la persistenza tra i riavvii. La
 
 ## Stato delle verifiche
 
-Provider, proprietà Shell e bridge del Compositor sono integrati a livello sorgente. In questa sessione non sono stati eseguiti build, test, CI, ISO o verifiche runtime tra applicazioni. L'integrazione sorgente non equivale al completamento runtime.
+Provider, proprietà Shell, IPC autenticato e adapter client sono presenti nel sorgente. Il server data-device nativo e il bridge effettivo provider↔compositor restano da integrare. In questa sessione non sono stati eseguiti build, test, CI, ISO o verifiche runtime tra applicazioni. L'integrazione sorgente non equivale al completamento runtime.
 
 
 ## Pubblicazione delle offerte applicative nel data-device
+
+Le offerte applicative autorizzate tramite Clipboard IPC/provider e le selezioni native Wayland sono due percorsi distinti. Una futura integrazione server dovrà pubblicare le offerte provider-owned nel data-device con un'associazione di generazione e autorizzare la lettura in base al client Wayland destinatario effettivo. L'ID del proprietario dell'offerta non sostituisce l'identità del destinatario.
+
+Questa pubblicazione non è ancora implementata nel runtime Wayland nativo. Il campo Clipboard del vecchio CompositorCreateInfo è un residuo transitorio; non dimostra l'esistenza di un SelectionHandler attivo. Il listener IPC, invece, viene avviato dalla Shell tramite ClipboardIpcSession, con errore di startup gestito come servizio non disponibile.
+
+
 
 Le selezioni native dei client Wayland non vengono copiate nel provider AureaOS: il compositor ne mantiene proprietà e trasferimento diretto. Di conseguenza, uno snapshot del provider con `owner = Some(ClipboardClientId)` non identifica una selezione nativa già gestita dal compositor AureaOS: identifica un'offerta scritta tramite `write_for`, come quella della facade `AuthorizedApplicationClipboard`. Il Compositor deve pubblicare anche questa offerta come selezione compositor-owned nel data-device. Il destinatario viene autorizzato sulla richiesta Wayland effettiva tramite il suo `ClientId` e `read_for`; l'ID del proprietario dell'offerta non sostituisce l'identità del destinatario. Il listener IPC autenticato resta non avviato dalla Shell, quindi questo chiarimento corregge il bridge sorgente ma non certifica un percorso IPC attivo.
