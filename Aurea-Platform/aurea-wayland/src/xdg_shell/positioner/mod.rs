@@ -9,6 +9,7 @@ mod adjustment;
 mod anchor;
 mod errors;
 mod geometry;
+mod resource;
 mod snapshot;
 mod state;
 
@@ -19,4 +20,5 @@ pub(super) use geometry::{
     AnchorRectangle, ParentGeometryHint, PositionerOffset, PositionerSize,
 };
 pub(super) use snapshot::PositionerSnapshot;
+pub(super) use resource::PositionerObjectData;
 pub(super) use state::PositionerState;
