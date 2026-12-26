@@ -13,12 +13,12 @@ pub struct AureaSession {
     seat_name: String,
     events: Receiver<SessionEvent>,
     pending: VecDeque<SessionEvent>,
-    devices: HashMap<u64, Device>,
+    devices: HashMap<u64, DeviceRegistration>,
     next_device_id: u64,
     active: bool,
     disable_pending: bool,
 }
-impl AureaSession {
+enum DeviceRegistration {\n    Open(Device),\n    CloseFailed,\n}\n\nimpl AureaSession {
     /// Opens a seat using the system-selected libseat backend.
     pub fn open() -> SessionResult<Self> {
         let (sender, events) = mpsc::channel();
@@ -111,10 +111,15 @@ impl AureaSession {
             Err(error) => {
                 let close_error = self.seat.close_device(device).err();
                 return Err(match close_error {
-                    Some(close_error) => SessionError::new(
-                        "Unable to duplicate session device descriptor; device rollback also failed",
-                        format!("{error}; {close_error}"),
-                    ),
+                    Some(close_error) => {
+                        let id = self.next_device_id;
+                        self.next_device_id = next_id;
+                        self.devices.insert(id, DeviceRegistration::CloseFailed);
+                        SessionError::new(
+                            "Unable to duplicate session device descriptor; device rollback failed and its registration remains unresolved",
+                            format!("{error}; {close_error}"),
+                        )
+                    }
                     None => SessionError::new(
                         "Unable to duplicate session device descriptor",
                         error,
@@ -125,15 +130,29 @@ impl AureaSession {
         // Keep a stable registration ID separate from the recyclable raw FD.
         let id = self.next_device_id;
         self.next_device_id = next_id;
-        self.devices.insert(id, device);
+        self.devices.insert(id, DeviceRegistration::Open(device));
         Ok(SessionDevice::new(crate::SessionDeviceId::new(id), descriptor))
     }
     /// Closes the libseat registration associated with an opened device.
     pub fn close_device(&mut self, device: SessionDevice) -> SessionResult<()> {
         let id = device.id().get();
         drop(device);
-        let Some(registered) = self.devices.remove(&id) else { return Err(SessionError::policy("Device is not registered with this session")); };
-        self.seat.close_device(registered).map_err(|e| SessionError::new("Unable to close session device", e))
+        let Some(registration) = self.devices.remove(&id) else {
+            return Err(SessionError::policy("Device is not registered with this session"));
+        };
+        let DeviceRegistration::Open(registered) = registration else {
+            self.devices.insert(id, DeviceRegistration::CloseFailed);
+            return Err(SessionError::policy(
+                "Device registration is already in an unresolved close-failed state",
+            ));
+        };
+        self.seat.close_device(registered).map_err(|error| {
+            self.devices.insert(id, DeviceRegistration::CloseFailed);
+            SessionError::new(
+                "Unable to close session device; registration outcome is unresolved",
+                error,
+            )
+        })
     }
     /// Closes every device registration owned by this session.
     ///
@@ -142,9 +161,27 @@ impl AureaSession {
     pub fn close_all_devices(&mut self) -> SessionResult<()> {
         let devices = std::mem::take(&mut self.devices);
         let mut first_error = None;
-        for (_, device) in devices {
-            if let Err(error) = self.seat.close_device(device) {
-                first_error.get_or_insert_with(|| SessionError::new("Unable to close session device", error));
+        for (id, registration) in devices {
+            match registration {
+                DeviceRegistration::Open(device) => {
+                    if let Err(error) = self.seat.close_device(device) {
+                        self.devices.insert(id, DeviceRegistration::CloseFailed);
+                        first_error.get_or_insert_with(|| {
+                            SessionError::new(
+                                "Unable to close session device; registration outcome is unresolved",
+                                error,
+                            )
+                        });
+                    }
+                }
+                DeviceRegistration::CloseFailed => {
+                    self.devices.insert(id, DeviceRegistration::CloseFailed);
+                    first_error.get_or_insert_with(|| {
+                        SessionError::policy(
+                            "One or more session device registrations remain unresolved after a previous close failure",
+                        )
+                    });
+                }
             }
         }
         match first_error { Some(error) => Err(error), None => Ok(()) }
@@ -160,9 +197,20 @@ impl Drop for AureaSession {
         // Best-effort cleanup: normal shutdown should call close_all_devices
         // after consumers release their duplicated descriptors.
         let devices = std::mem::take(&mut self.devices);
-        for (_, device) in devices {
-            if let Err(error) = self.seat.close_device(device) {
-                eprintln!("AureaOS session device cleanup failed: {error}");
+        for (id, registration) in devices {
+            match registration {
+                DeviceRegistration::Open(device) => {
+                    if let Err(error) = self.seat.close_device(device) {
+                        eprintln!(
+                            "AureaOS session device cleanup failed for registration {id}: {error}"
+                        );
+                    }
+                }
+                DeviceRegistration::CloseFailed => {
+                    eprintln!(
+                        "AureaOS session device registration {id} remained unresolved before session drop"
+                    );
+                }
             }
         }
     }
