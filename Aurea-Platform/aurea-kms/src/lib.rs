@@ -12,6 +12,7 @@
 mod atomic_properties;
 mod device_lifecycle;
 mod gbm;
+mod generation;
 mod linux_atomic;
 mod linux_atomic_uapi;
 mod linux_device;
@@ -39,6 +40,7 @@ pub use linux_atomic::{
 pub use linux_atomic_uapi::submit_atomic_request_with_token;
 pub use linux_device::LinuxDrmDevice;
 pub use gbm::{GbmDeviceManager, GbmDeviceManagerError};
+pub use generation::{KmsActiveOutputGeneration, KmsGenerationAuthority, KmsGenerationError};
 pub use linux_framebuffer::{KmsFramebuffer, KmsPlanarFramebuffer};
 pub use linux_mode_blob::KmsModeBlob;
 pub use linux_events::{KmsEventDecodeError, KmsKernelEvent, create_event_source, decode_kernel_events, receive_kernel_events};
