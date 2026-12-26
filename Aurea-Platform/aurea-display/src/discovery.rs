@@ -10,8 +10,7 @@
 //! CRTC, mutate KMS state, open devices or register logical outputs.
 
 use std::os::fd::AsFd;
-use std::path::PathBuf;
-
+use aurea_desktop_api::display::DisplayIdentityEvidence;
 use aurea_drm::{
     DrmConnectorId, DrmConnectorStatus, DrmDeviceIdentity, DrmResourceSnapshot,
     EdidIdentity,
@@ -35,6 +34,21 @@ pub struct DisplayConnectorDiscovery {
     pub edid: Result<EdidIdentity, String>,
     pub sysfs_path: Result<DrmConnectorSysfsPath, String>,
     pub routing: Result<DrmConnectorRoutingObservation, String>,
+}
+
+impl DisplayConnectorDiscovery {
+    /// Produces shared physical identity evidence only when both the EDID
+    /// identity and canonical connector path were successfully observed.
+    pub fn identity_evidence(&self) -> Option<DisplayIdentityEvidence> {
+        let edid = self.edid.as_ref().ok()?;
+        let path = self.sysfs_path.as_ref().ok()?;
+        DisplayIdentityEvidence::new(
+            path.canonical_path.to_string_lossy().into_owned(),
+            edid.manufacturer,
+            edid.product_code,
+            edid.serial.clone(),
+        )
+    }
 }
 
 /// Complete DRM inventory and connector enrichments for one active device.
