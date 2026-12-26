@@ -8,8 +8,7 @@
 use std::os::fd::AsFd;
 
 use aurea_drm::DrmFramebufferId;
-use aurea_kms::{KmsPlanarFramebuffer, LinuxDrmDevice};
-use gbm::BufferObject;
+use aurea_kms::{KmsGbmScanoutFramebuffer, LinuxDrmDevice};
 
 /// One registered scanout framebuffer retained during route preparation.
 ///
@@ -19,7 +18,7 @@ use gbm::BufferObject;
 /// `try_destroy`; callers must retain the returned guard if destruction fails.
 pub struct DisplayPreparedKmsFramebuffer<'device, F: AsFd> {
     framebuffer: DrmFramebufferId,
-    guard: KmsPlanarFramebuffer<'device, LinuxDrmDevice<F>, BufferObject<()>>,
+    guard: KmsGbmScanoutFramebuffer<'device, F>,
 }
 
 impl<'device, F: AsFd> DisplayPreparedKmsFramebuffer<'device, F> {
