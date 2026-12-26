@@ -25,3 +25,16 @@ pub enum SurfaceRoleAssignmentError {
         requested: SurfaceRoleKind,
     },
 }
+
+impl SurfaceRoleAssignmentError {
+    /// Returns whether the existing role is the requested subsurface role.
+    pub(crate) fn is_same_subsurface_role(self) -> bool {
+        matches!(
+            self,
+            Self::AlreadyAssigned {
+                existing: SurfaceRoleKind::Subsurface,
+                requested: SurfaceRoleKind::Subsurface,
+            }
+        )
+    }
+}
