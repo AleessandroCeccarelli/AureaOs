@@ -533,3 +533,38 @@ File e commit aggiuntivi:
 - confini composizione — `54b5b8b9a833b969e3e0803872da30b8f9d4855b`.
 
 Nessuna build o test è stata eseguita. La capability è stata aggiunta per rendere possibile la futura rimozione owner-thread dei partecipanti durante gli eventi Session; il collegamento al coordinatore e la verifica integrata restano nel blocco successivo.
+
+
+### Refactoring del nucleo lifecycle del worker compositor — 26 dicembre 2026
+
+Il worker Shell è stato separato dal contratto concreto di creazione del compositor. Il thread runner ora riceve un entry point runtime-independent, mentre il codice legacy resta confinato nell'adapter di chiamata finché i 19 campi di `CompositorCreateInfo` non saranno migrati ai rispettivi owner.
+
+**Nuovo contesto di lifecycle**
+- `Aurea-Shell/aurea-shell/src/app/worker_context.rs` introduce `CompositorWorkerContext`, che contiene esclusivamente sincronizzazione del lifecycle: readiness, trasferimento one-shot opzionale della connessione privata input-method, start gate e osservazione shutdown.
+- Il contesto non contiene controller di dominio, manager o opzioni di costruzione del compositor.
+- La capability privata viene trasferita prima della readiness, mantenendo l'ordine del precedente handshake.
+- Se il canale trusted o il canale readiness è chiuso, il worker restituisce un errore esplicito.
+- Un start gate disconnesso indica cancellazione dello startup e impedisce l'ingresso nel dispatch.
+
+**Worker runner**
+- `app/compositor_worker.rs` non dipende più da `CompositorFactory`, `CompositorCreateInfo` o `CompositorService`.
+- Accetta un entry closure `FnOnce(CompositorWorkerContext)` trasferibile al thread.
+- Il runner costruisce il contesto sul worker thread, racchiude l'intero entry point in `catch_unwind` e pubblica sempre `ShellEvent::ShutdownRequested` dopo ogni ritorno o panic.
+- I panic vengono propagati al joiner dopo la pubblicazione dello shutdown, così il chiamante mantiene la responsabilità di join e la conversione in `ShellError`.
+
+**Integrazione attuale**
+- `app.rs` adatta ancora il percorso legacy: crea il servizio attraverso il factory esistente, trasferisce la connessione privata, segnala readiness, attende il via di Shell e avvia il servizio.
+- Il bundle legacy non è stato rinominato né duplicato. Resta esplicitamente temporaneo fino alla migrazione dei contratti di dominio.
+- Non è ancora stato esposto un entry point pubblico Desktop-facing per fornire direttamente il runtime nativo. Non si dichiara completata la migrazione della composizione Desktop.
+- Il percorso trusted input-method resta preservato; non è stata rimossa alcuna funzionalità con un placeholder.
+
+**Commit**
+- `b64d1866d4d4376198b02cf71fbaeb290e97d57b` — contesto lifecycle.
+- `9b53e783e32bf01c70395574cb79744301d4adf1` — runner runtime-independent.
+- `a440e08d08a03200ef7fb93ad05550d56ed56fd0` — integrazione adapter in Shell.
+- `efa6a68f8ed3ef32d583c6218323c4b39e469d0a` — contratto worker aggiornato.
+- `2210f5d9230668da3943218bad090c4aebe13e83` — confini composizione aggiornati.
+
+**Stato:** codice e documentazione pubblicati su `main`; nessuna build, test, CI, ISO o verifica hardware eseguita. La compilazione non è dichiarata. Il blocco worker lifecycle core è implementato, ma la migrazione complessiva Desktop→worker resta aperta.
+
+**Prossimo passaggio:** definire ed esporre il confine pubblico Shell/Desktop per fornire l'entry closure concreta e migrare il trusted input-method fuori dal vecchio `CompositorService` senza interrompere il suo canale autenticato. Solo dopo si potrà ritirare il factory legacy e collegare il runtime nativo al Desktop.
