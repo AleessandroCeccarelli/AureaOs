@@ -293,3 +293,33 @@ New KMS responsibilities must be added as focused modules under their domain
 folder and coordinated by the service manager. Do not grow a single
 `presentation.rs` or create a universal manager that takes ownership away
 from Display, Session, Renderer or Wayland.
+
+
+### Atomic request domain
+
+Atomic request handling is separated into focused modules:
+
+```text
+atomic/
+├── mod.rs
+├── request.rs
+├── modeset.rs
+├── properties.rs
+├── validation.rs
+└── linux_uapi.rs
+```
+
+- `request.rs` owns canonical property writes, duplicate detection and
+  deterministic ordering.
+- `modeset.rs` translates an explicitly selected mode and the resolved
+  connector/CRTC/plane properties into writes.
+- `properties.rs` resolves exact mutable atomic properties from the current
+  DRM object catalog.
+- `validation.rs` owns TEST_ONLY validation and the immutable
+  `ValidatedAtomicRequest` value.
+- `linux_uapi.rs` is the narrow Rust-native ioctl boundary that submits the
+  validated canonical writes with the kernel-echoed submission token.
+
+The former flat atomic source files have been removed. The crate root exposes
+the public atomic API through `atomic/mod.rs`; implementation details remain
+inside the domain folder.
