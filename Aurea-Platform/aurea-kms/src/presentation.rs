@@ -133,8 +133,10 @@ impl KmsPresentationCoordinator {
             submission_sequence: frame.sequence(),
         };
 
-        generations.validate_submission(&submission)
-            .map_err(KmsPresentationError::Generation)?;
+        if let Err(error) = generations.validate_submission(&submission) {
+            let _ = output.lifecycle.cancel_pending(frame.sequence());
+            return Err(KmsPresentationError::Generation(error));
+        }
 
         self.tokens.register_submission(submission)
             .map_err(KmsPresentationError::TokenRoute)?;
@@ -227,12 +229,13 @@ impl KmsPresentationCoordinator {
             generations.validate_submission(&pending)
                 .map_err(KmsPresentationError::Generation)?;
         }
-        let mut output = self.outputs.remove(&output_id)
-            .ok_or(KmsPresentationError::UnknownOutput { output_id })?;
-        if let Some(token) = output.pending_token.take() {
+        if let Some(token) = output.pending_token {
             self.tokens.cancel_submission(token, output.crtc_id)
                 .map_err(KmsPresentationError::TokenRoute)?;
         }
+        let mut output = self.outputs.remove(&output_id)
+            .ok_or(KmsPresentationError::UnknownOutput { output_id })?;
+        output.pending_token = None;
         Ok(output.lifecycle.disconnect_after_scanout_disabled())
     }
 
