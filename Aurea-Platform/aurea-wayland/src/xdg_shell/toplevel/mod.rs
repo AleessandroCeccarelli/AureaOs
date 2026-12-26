@@ -8,6 +8,6 @@
 mod resource;
 mod state;
 
-pub(super) use state::{SizeConstraintError, XdgToplevelState};
+pub(super) use state::{SizeConstraintError, XdgToplevelCommitHook, XdgToplevelState};
 
 pub(super) use resource::XdgToplevelObjectData;
