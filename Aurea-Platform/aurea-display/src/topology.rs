@@ -9,7 +9,10 @@
 //! devices, selects a CRTC, mutates KMS state, registers outputs or retires them.
 
 use aurea_desktop_api::display::{DisplayIdentityEvidence, DisplayIdentityMatch};
-use aurea_drm::{DrmConnectorId, DrmConnectorStatus, DrmCrtcId, DrmDeviceIdentity};
+use aurea_drm::{
+    DrmConnectorId, DrmConnectorStatus, DrmCrtcId, DrmDeviceIdentity, DrmResourceSnapshot,
+};
+use std::collections::HashMap;
 use crate::{DisplayOutputId, DisplayOutputRegistry};
 use std::collections::HashSet;
 
@@ -24,6 +27,17 @@ pub struct DisplayConnectorObservation {
     pub assigned_crtc: Option<DrmCrtcId>,
 }
 
+
+/// One completed kernel resource scan plus evidence and routing decisions
+/// produced by their owning discovery/KMS policies.
+#[derive(Debug, Clone)]
+pub struct DisplayDeviceResourceObservation {
+    pub device: DrmDeviceIdentity,
+    pub resources: DrmResourceSnapshot,
+    pub identity_evidence: HashMap<DrmConnectorId, DisplayIdentityEvidence>,
+    pub crtc_assignments: HashMap<DrmConnectorId, DrmCrtcId>,
+}
+
 /// Complete observation set for one reconciliation pass.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct DisplayTopologyObservation {
@@ -31,6 +45,68 @@ pub struct DisplayTopologyObservation {
     /// that currently report zero connectors.
     pub observed_devices: Vec<DrmDeviceIdentity>,
     pub connectors: Vec<DisplayConnectorObservation>,
+}
+
+
+impl DisplayTopologyObservation {
+    /// Converts complete per-device DRM snapshots into one domain observation.
+    ///
+    /// EDID parsing and CRTC selection remain owned by their discovery and KMS
+    /// policies. This adapter only joins their already-validated results to
+    /// the connector inventory; it performs no I/O and makes no assignments.
+    pub fn from_device_scans(
+        scans: &[DisplayDeviceResourceObservation],
+    ) -> Result<Self, DisplayTopologyError> {
+        let mut observed_devices = Vec::with_capacity(scans.len());
+        let mut connectors = Vec::new();
+        let mut seen_devices = HashSet::new();
+
+        for scan in scans {
+            if !seen_devices.insert(scan.device) {
+                return Err(DisplayTopologyError::MissingActiveDeviceObservation(scan.device));
+            }
+            observed_devices.push(scan.device);
+
+            for connector in scan.identity_evidence.keys() {
+                if !scan.resources.connectors().iter().any(|item| item.connector() == *connector) {
+                    return Err(DisplayTopologyError::EvidenceForUnknownConnector {
+                        device: scan.device,
+                        connector: *connector,
+                    });
+                }
+            }
+            for connector in scan.crtc_assignments.keys() {
+                let Some(resource) = scan.resources.connectors().iter()
+                    .find(|item| item.connector() == *connector)
+                else {
+                    return Err(DisplayTopologyError::AssignmentForUnknownConnector {
+                        device: scan.device,
+                        connector: *connector,
+                    });
+                };
+                if resource.status() != DrmConnectorStatus::Connected {
+                    return Err(DisplayTopologyError::AssignmentForDisconnectedConnector {
+                        device: scan.device,
+                        connector: *connector,
+                    });
+                }
+            }
+
+            for resource in scan.resources.connectors() {
+                connectors.push(DisplayConnectorObservation {
+                    device: scan.device,
+                    connector: resource.connector(),
+                    status: resource.status(),
+                    identity: scan.identity_evidence.get(&resource.connector()).cloned(),
+                    assigned_crtc: scan.crtc_assignments.get(&resource.connector()).copied(),
+                });
+            }
+        }
+
+        observed_devices.sort_unstable();
+        connectors.sort_by_key(|item| (item.device, item.connector));
+        Ok(Self { observed_devices, connectors })
+    }
 }
 
 /// A connected connector that can be associated with an existing logical output.
@@ -83,6 +159,9 @@ pub enum DisplayTopologyError {
         connector: DrmConnectorId,
     },
     MissingActiveDeviceObservation(DrmDeviceIdentity),
+    EvidenceForUnknownConnector { device: DrmDeviceIdentity, connector: DrmConnectorId },
+    AssignmentForUnknownConnector { device: DrmDeviceIdentity, connector: DrmConnectorId },
+    AssignmentForDisconnectedConnector { device: DrmDeviceIdentity, connector: DrmConnectorId },
 }
 
 /// A non-mutating reconciliation result spanning every registered DRM device.
