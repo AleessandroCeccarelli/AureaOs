@@ -156,8 +156,9 @@ submission remains unresolved.
    transition slot tied to the active device generation. Per-device KmsManager
    ownership and the slot lifecycle are present; composition with resource
    preparation, KMS submission and the event-loop owner remains outstanding.
-3. [implemented as a pure planner] Build the immutable route diff from the
-   validated topology input and active Display route snapshot.
+3. [implemented as a pure planner] Build the immutable global route diff from
+   the validated topology input and active Display route snapshot, then
+   partition it into one device-scoped plan per DisplayDeviceRuntime.
 4. [ownership container implemented] Define prepared-resource ownership and exact rollback for pre-submit errors. Concrete GBM/renderer allocation and framebuffer registration adapters remain outstanding.
 5. Submit the canonical validated atomic request with its unique token.
 6. Confirm only through the matching token event and active generation tuple.
@@ -267,9 +268,12 @@ implementation split by responsibility:
   fail-closed unresolved retention and explicit completed-record release;
 - `error.rs`: admission, identity and lifecycle errors.
 
-Every `DisplayDeviceRuntime` owns exactly one slot for its DRM device. Admission
-reads the active device generation from Display's generation authority; callers
-cannot supply or substitute a generation. A second plan is rejected while a
+Every `DisplayDeviceRuntime` owns exactly one slot for its DRM device. The
+pure topology planner produces a global diff, which must be partitioned with
+`DisplayRouteTransitionPlan::for_device` before admission. The slot rejects an
+unscoped or wrong-device plan. Admission reads the active device generation
+from Display's generation authority; callers cannot supply or substitute a
+generation. A second plan is rejected while a
 record is present, including after KMS submission and while unresolved. The
 record remains present after `Completed` until the owner explicitly releases
 it, so completion cannot accidentally permit overlapping work before cleanup.
@@ -330,3 +334,12 @@ to define the concrete per-output prepared package at the selected Graphics /
 KMS integration boundary, including the framebuffer registration identity and
 pre-submit rollback behavior. The old active package remains untouched until
 publication and retirement rules are implemented.
+
+
+The route planner is global because a topology observation can span multiple
+DRM devices. A per-device slot must never receive that global plan directly.
+`DisplayRouteTransitionPlan::for_device` partitions unchanged, added,
+reconfigured, removed and unresolved entries by the owning DRM identity. It
+resolves removal ownership through the current output registry and fails if a
+removal references an output that no longer exists. Slot admission requires
+the resulting exact device scope to match its own device identity.
