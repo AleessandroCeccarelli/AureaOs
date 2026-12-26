@@ -140,6 +140,43 @@ impl SurfaceObjectData {
             .role
     }
 
+    /// Claims the subsurface role, allowing reuse only after a prior
+    /// wl_subsurface role object was destroyed.
+    pub(crate) fn claim_subsurface_role(&self) -> Result<(), SurfaceRoleAssignmentError> {
+        let mut state = self.state
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        if state.xdg_surface_associated {
+            return Err(SurfaceRoleAssignmentError::AlreadyAssigned {
+                existing: state.role.unwrap_or(SurfaceRoleKind::XdgToplevel),
+                requested: SurfaceRoleKind::Subsurface,
+            });
+        }
+        match state.role {
+            None => {
+                state.role = Some(SurfaceRoleKind::Subsurface);
+                Ok(())
+            }
+            Some(SurfaceRoleKind::Subsurface) => Ok(()),
+            Some(existing) => Err(SurfaceRoleAssignmentError::AlreadyAssigned {
+                existing,
+                requested: SurfaceRoleKind::Subsurface,
+            }),
+        }
+    }
+
+    /// Reports whether a live xdg_surface association prevents subsurface use.
+    pub(crate) fn has_xdg_surface_association(&self) -> bool {
+        self.state.lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .xdg_surface_associated
+    }
+
+    /// Reports whether the surface already owns a subsurface role.
+    pub(crate) fn has_subsurface_role(&self) -> bool {
+        self.role() == Some(SurfaceRoleKind::Subsurface)
+    }
+
     /// Returns a snapshot of the protocol-level surface state.
     pub fn snapshot(&self) -> SurfaceProtocolState {
         self.state
