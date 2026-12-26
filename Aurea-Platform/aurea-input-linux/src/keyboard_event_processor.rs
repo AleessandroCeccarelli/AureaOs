@@ -28,6 +28,10 @@ pub enum LinuxKeyboardEventProcessorError {
     KeysHeld,
     /// The compiled replacement does not match the requested layout.
     LayoutMismatch,
+    /// Resume was requested while the processor was not suspended.
+    NotSuspended,
+    /// Input processing is already suspended.
+    AlreadySuspended,
 }
 
 /// Consumes ordered ingress messages and produces neutral logical keyboard events.
@@ -38,6 +42,7 @@ pub struct LinuxKeyboardEventProcessor {
     router: LinuxKeyboardSeatRouter,
     xkb: XkbKeyboardState,
     active_devices: HashSet<DeviceInstanceId>,
+    suspended: bool,
 }
 
 impl LinuxKeyboardEventProcessor {
@@ -46,6 +51,7 @@ impl LinuxKeyboardEventProcessor {
             router: LinuxKeyboardSeatRouter::new(),
             xkb,
             active_devices: HashSet::new(),
+            suspended: false,
         }
     }
 
@@ -174,6 +180,57 @@ impl LinuxKeyboardEventProcessor {
         replacement.restore_locked_modifiers(locked);
         self.xkb = replacement;
         Ok(())
+    }
+
+    /// Quiesces the logical keyboard seat before the platform suspends input.
+    ///
+    /// Held keys are reconciled as releases in XKB and all per-device ownership
+    /// is retired from the router. Device generations remain known so the
+    /// backend can report their later removal/addition lifecycle events.
+    /// Key samples are ignored until resume succeeds.
+    pub fn suspend(&mut self) -> Result<usize, LinuxKeyboardEventProcessorError> {
+        if self.suspended {
+            return Err(LinuxKeyboardEventProcessorError::AlreadySuspended);
+        }
+
+        self.suspended = true;
+        let devices = self.active_devices.iter().copied().collect::<Vec<_>>();
+        let mut released = 0;
+        for device in devices {
+            for action in self.router.remove_device(device) {
+                if let LinuxKeyboardXkbAction::Update {
+                    evdev_key_code,
+                    direction,
+                } = action
+                {
+                    if self.xkb.update_key(evdev_key_code, direction).is_some() {
+                        released += 1;
+                    }
+                }
+            }
+        }
+        Ok(released)
+    }
+
+    /// Rebuilds the seat XKB state and resumes keyboard sample processing.
+    ///
+    /// The replacement must match the currently selected layout. The guarded
+    /// replacement restores the pre-suspend Caps/Num/Scroll Lock state.
+    pub fn resume(
+        &mut self,
+        replacement: XkbKeyboardState,
+    ) -> Result<(), LinuxKeyboardEventProcessorError> {
+        if !self.suspended {
+            return Err(LinuxKeyboardEventProcessorError::NotSuspended);
+        }
+        let expected = self.xkb.layout().clone();
+        self.replace_keymap(replacement, &expected)?;
+        self.suspended = false;
+        Ok(())
+    }
+
+    pub fn is_suspended(&self) -> bool {
+        self.suspended
     }
 
     /// Returns the active seat keymap identifier.
