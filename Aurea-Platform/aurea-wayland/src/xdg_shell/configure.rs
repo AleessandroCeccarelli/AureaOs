@@ -79,3 +79,47 @@ impl<State> ConfigureQueue<State> {
         self.outstanding.len()
     }
 }
+
+
+/// Immutable state sent as one xdg_toplevel configure sequence.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub(super) struct ToplevelConfigureState {
+    pub(super) width: i32,
+    pub(super) height: i32,
+    pub(super) states: Vec<u8>,
+}
+
+/// Per-xdg_surface coordinator for configure emission and acknowledgement.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub(super) struct XdgConfigureManager {
+    queue: ConfigureQueue<ToplevelConfigureState>,
+}
+
+impl XdgConfigureManager {
+    /// Records a configure before its terminal xdg_surface.configure event is sent.
+    pub(super) fn record(
+        &mut self,
+        serial: u32,
+        state: ToplevelConfigureState,
+    ) -> Result<(), ConfigureQueueError> {
+        self.queue.push(serial, state)
+    }
+
+    /// Acknowledges one sent configure and all earlier outstanding serials.
+    pub(super) fn acknowledge(
+        &mut self,
+        serial: u32,
+    ) -> Result<ConfigureRecord<ToplevelConfigureState>, ConfigureQueueError> {
+        self.queue.acknowledge(serial)?;
+        self.queue
+            .take_acknowledged_for_commit()
+            .ok_or(ConfigureQueueError::UnknownOrStaleSerial)
+    }
+
+    /// Returns the latest acknowledged snapshot at the next surface commit.
+    pub(super) fn take_for_commit(
+        &mut self,
+    ) -> Option<ConfigureRecord<ToplevelConfigureState>> {
+        self.queue.take_acknowledged_for_commit()
+    }
+}
