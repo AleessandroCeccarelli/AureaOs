@@ -5,10 +5,15 @@
 
 //! GBM device ownership and lifecycle management.
 
-use std::{collections::HashMap, error::Error, fmt, os::fd::{AsFd, OwnedFd}};
+use std::{
+    collections::HashMap,
+    error::Error,
+    fmt,
+    os::fd::{AsFd, OwnedFd},
+};
 
 use aurea_drm::DrmDeviceIdentity;
-use gbm::Device as GbmDevice;
+use gbm::{BufferObject, BufferObjectFlags, Device as GbmDevice, Format, Modifier};
 
 /// Errors returned by the GBM device manager.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -16,8 +21,29 @@ pub enum GbmDeviceManagerError {
     /// A GBM device is already registered for this AureaOS DRM identity.
     DeviceAlreadyRegistered(DrmDeviceIdentity),
 
+    /// No GBM device is registered for this DRM identity.
+    DeviceNotRegistered(DrmDeviceIdentity),
+
     /// GBM initialization failed for the requested DRM node.
-    InitializationFailed { node: DrmDeviceIdentity, message: String },
+    InitializationFailed {
+        node: DrmDeviceIdentity,
+        message: String,
+    },
+
+    /// Buffer dimensions must both be non-zero.
+    InvalidDimensions,
+
+    /// The device does not support the requested format and usage combination.
+    UnsupportedFormatUsage(DrmDeviceIdentity),
+
+    /// None of the supplied explicit modifiers is supported by this GBM device.
+    NoSupportedModifiers(DrmDeviceIdentity),
+
+    /// GBM rejected the requested allocation.
+    AllocationFailed {
+        node: DrmDeviceIdentity,
+        message: String,
+    },
 }
 
 impl fmt::Display for GbmDeviceManagerError {
@@ -26,11 +52,23 @@ impl fmt::Display for GbmDeviceManagerError {
             Self::DeviceAlreadyRegistered(node) => {
                 write!(formatter, "GBM device is already registered: {node}")
             }
+            Self::DeviceNotRegistered(node) => {
+                write!(formatter, "GBM device is not registered: {node}")
+            }
             Self::InitializationFailed { node, message } => {
-                write!(
-                    formatter,
-                    "Failed to initialize GBM device {node}: {message}"
-                )
+                write!(formatter, "Failed to initialize GBM device {node}: {message}")
+            }
+            Self::InvalidDimensions => {
+                formatter.write_str("GBM buffer dimensions must be non-zero")
+            }
+            Self::UnsupportedFormatUsage(node) => {
+                write!(formatter, "GBM format/usage is not supported by device {node}")
+            }
+            Self::NoSupportedModifiers(node) => {
+                write!(formatter, "No requested GBM modifier is supported by device {node}")
+            }
+            Self::AllocationFailed { node, message } => {
+                write!(formatter, "GBM buffer allocation failed on {node}: {message}")
             }
         }
     }
@@ -78,16 +116,100 @@ impl GbmDeviceManager {
                 node,
                 message: error.to_string(),
             }
-        })?).map_err(|error| {
-            GbmDeviceManagerError::InitializationFailed {
-                node,
-                message: error.to_string(),
-            }
+        })?)
+        .map_err(|error| GbmDeviceManagerError::InitializationFailed {
+            node,
+            message: error.to_string(),
         })?;
 
         self.devices.insert(node, device);
 
         Ok(())
+    }
+
+    /// Allocates a single-plane GBM buffer using the requested format and usage.
+    ///
+    /// The caller must derive both values from the active KMS plane capabilities.
+    /// This method deliberately does not choose formats or usage flags on its own.
+    pub fn allocate_buffer_object<U: 'static>(
+        &self,
+        node: DrmDeviceIdentity,
+        width: u32,
+        height: u32,
+        format: Format,
+        usage: BufferObjectFlags,
+    ) -> Result<BufferObject<U>, GbmDeviceManagerError> {
+        if width == 0 || height == 0 {
+            return Err(GbmDeviceManagerError::InvalidDimensions);
+        }
+
+        let device = self
+            .devices
+            .get(&node)
+            .ok_or(GbmDeviceManagerError::DeviceNotRegistered(node))?;
+
+        if !device.is_format_supported(format, usage) {
+            return Err(GbmDeviceManagerError::UnsupportedFormatUsage(node));
+        }
+
+        device
+            .create_buffer_object(width, height, format, usage)
+            .map_err(|error| GbmDeviceManagerError::AllocationFailed {
+                node,
+                message: error.to_string(),
+            })
+    }
+
+    /// Allocates a modifier-aware GBM buffer from the supplied KMS/GBM
+    /// intersection. Unsupported modifiers are discarded; an empty compatible
+    /// set is rejected rather than silently falling back to an implicit layout.
+    pub fn allocate_buffer_object_with_modifiers<U: 'static>(
+        &self,
+        node: DrmDeviceIdentity,
+        width: u32,
+        height: u32,
+        format: Format,
+        modifiers: impl IntoIterator<Item = Modifier>,
+        usage: BufferObjectFlags,
+    ) -> Result<BufferObject<U>, GbmDeviceManagerError> {
+        if width == 0 || height == 0 {
+            return Err(GbmDeviceManagerError::InvalidDimensions);
+        }
+
+        let device = self
+            .devices
+            .get(&node)
+            .ok_or(GbmDeviceManagerError::DeviceNotRegistered(node))?;
+
+        if !device.is_format_supported(format, usage) {
+            return Err(GbmDeviceManagerError::UnsupportedFormatUsage(node));
+        }
+
+        let supported_modifiers = modifiers
+            .into_iter()
+            .filter(|modifier| {
+                device
+                    .format_modifier_plane_count(format, modifier.clone())
+                    .is_some_and(|plane_count| plane_count > 0)
+            })
+            .collect::<Vec<_>>();
+
+        if supported_modifiers.is_empty() {
+            return Err(GbmDeviceManagerError::NoSupportedModifiers(node));
+        }
+
+        device
+            .create_buffer_object_with_modifiers2(
+                width,
+                height,
+                format,
+                supported_modifiers.into_iter(),
+                usage,
+            )
+            .map_err(|error| GbmDeviceManagerError::AllocationFailed {
+                node,
+                message: error.to_string(),
+            })
     }
 
     /// Returns a GBM device for the requested DRM node.
@@ -96,11 +218,17 @@ impl GbmDeviceManager {
     }
 
     /// Removes a GBM device and releases its GBM resources.
+    ///
+    /// Call only after every allocation and framebuffer guard belonging to this
+    /// device generation has been retired.
     pub fn remove(&mut self, node: DrmDeviceIdentity) -> bool {
         self.devices.remove(&node).is_some()
     }
 
     /// Removes every registered GBM device.
+    ///
+    /// The caller is responsible for proving that all dependent allocations
+    /// and framebuffer guards have already been released.
     pub fn clear(&mut self) {
         self.devices.clear();
     }
