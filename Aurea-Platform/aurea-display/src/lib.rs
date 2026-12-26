@@ -22,7 +22,7 @@ mod transition;
 mod transition_resources;
 mod transition_slot;
 
-pub use device::{DisplayDeviceError, DisplayDeviceRuntime, DisplayDeviceState, DisplayRetiredOutput};
+pub use device::{DisplayDeviceError, DisplayDeviceRuntime, DisplayDeviceState, DisplayRetiredOutput, DisplayScanoutDetachedOutput};
 pub use framebuffer_registry::{
     DisplayFramebufferRecord, DisplayFramebufferRegistry,
     DisplayFramebufferRegistryError, DisplayFramebufferRetirementError,
