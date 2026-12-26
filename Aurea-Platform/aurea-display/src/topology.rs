@@ -82,10 +82,6 @@ pub enum DisplayTopologyError {
         device: DrmDeviceIdentity,
         connector: DrmConnectorId,
     },
-    DuplicateAssignedCrtc {
-        device: DrmDeviceIdentity,
-        crtc: DrmCrtcId,
-    },
     MissingActiveDeviceObservation(DrmDeviceIdentity),
 }
 
@@ -111,7 +107,6 @@ impl DisplayTopologyPlan {
             }
         }
         let mut seen_connectors = HashSet::new();
-        let mut seen_crtcs = HashSet::new();
 
         for item in &observation.connectors {
             if !seen_connectors.insert((item.device, item.connector)) {
@@ -119,16 +114,6 @@ impl DisplayTopologyPlan {
                     device: item.device,
                     connector: item.connector,
                 });
-            }
-            if item.status == DrmConnectorStatus::Connected {
-                if let Some(crtc) = item.assigned_crtc {
-                    if !seen_crtcs.insert((item.device, crtc)) {
-                        return Err(DisplayTopologyError::DuplicateAssignedCrtc {
-                            device: item.device,
-                            crtc,
-                        });
-                    }
-                }
             }
         }
 
