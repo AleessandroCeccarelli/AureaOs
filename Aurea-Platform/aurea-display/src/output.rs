@@ -64,6 +64,7 @@ pub enum DisplayOutputError {
     IdentityExhausted,
     InvalidCloneGroup,
     DuplicateConnector { device: DrmDeviceIdentity, connector: DrmConnectorId },
+    RegistrationDeviceMismatch { expected: DrmDeviceIdentity, actual: DrmDeviceIdentity },
     OutputAlreadyActive(DisplayOutputId),
     UnknownOutput(DisplayOutputId),
     GenerationMismatch { expected: u64, actual: u64 },
@@ -75,6 +76,7 @@ impl fmt::Display for DisplayOutputError {
             Self::IdentityExhausted => f.write_str("Display output identity space exhausted"),
             Self::InvalidCloneGroup => f.write_str("Display output clone group zero is reserved"),
             Self::DuplicateConnector { device, connector } => write!(f, "Display connector {} is already assigned on device {device}", connector.raw()),
+            Self::RegistrationDeviceMismatch { expected, actual } => write!(f, "Display registration device mismatch: expected {expected}, got {actual}"),
             Self::OutputAlreadyActive(id) => write!(f, "Display output is already active: {}", id.raw()),
             Self::UnknownOutput(id) => write!(f, "Unknown Display output: {}", id.raw()),
             Self::GenerationMismatch { expected, actual } => write!(f, "Output generation mismatch: expected {expected}, got {actual}"),
@@ -139,6 +141,7 @@ impl DisplayOutputRegistry {
     /// assignments and duplicates inside the batch are rejected up front.
     pub fn register_batch(
         &mut self,
+        expected_device: DrmDeviceIdentity,
         registrations: Vec<DisplayOutputRegistration>,
         generations: &mut KmsGenerationAuthority,
     ) -> Result<Vec<DisplayOutput>, DisplayOutputError> {
@@ -146,6 +149,12 @@ impl DisplayOutputRegistry {
 
         let mut seen_connectors = HashSet::with_capacity(registrations.len());
         for registration in &registrations {
+            if registration.device != expected_device {
+                return Err(DisplayOutputError::RegistrationDeviceMismatch {
+                    expected: expected_device,
+                    actual: registration.device,
+                });
+            }
             if registration.route.is_some_and(|route| route.clone_group == Some(0)) {
                 return Err(DisplayOutputError::InvalidCloneGroup);
             }
