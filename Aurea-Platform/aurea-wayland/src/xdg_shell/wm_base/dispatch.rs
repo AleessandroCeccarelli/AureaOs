@@ -15,7 +15,7 @@ use wayland_server::{
 use crate::client_access::WaylandClientId;
 
 use super::WmBaseObjectData;
-use crate::xdg_shell::positioner::PositionerObjectData;
+use crate::xdg_shell::{positioner::PositionerObjectData, surface::{claim_surface, SurfaceClaimError, XdgSurfaceObjectData}};
 
 impl GlobalDispatch<XdgWmBase, ()> for crate::core::WaylandCoreState {
     fn bind(
@@ -67,9 +67,36 @@ impl Dispatch<XdgWmBase, WmBaseObjectData> for crate::core::WaylandCoreState {
                 }
                 resource.destroy();
             }
-            // xdg_surface creation is activated only when its resource
-            // association, role and lifetime accounting are implemented.
-            xdg_wm_base::Request::GetXdgSurface { .. } => {}
+            xdg_wm_base::Request::GetXdgSurface { id, surface } => {
+                let (surface_data, surface_id) = match claim_surface(client, &surface) {
+                    Ok(claim) => claim,
+                    Err(SurfaceClaimError::AlreadyAssociatedOrRoleAssigned) => {
+                        resource.post_error(
+                            xdg_wm_base::Error::Role,
+                            "wl_surface already has an XDG association or another role",
+                        );
+                        return;
+                    }
+                    Err(SurfaceClaimError::MissingSurfaceData | SurfaceClaimError::ClientMismatch) => {
+                        resource.post_error(
+                            xdg_wm_base::Error::InvalidSurfaceState,
+                            "wl_surface is not owned by the requesting Wayland client",
+                        );
+                        return;
+                    }
+                };
+
+                let lease = data.register_surface_child();
+                data_init.init(
+                    id,
+                    XdgSurfaceObjectData::new(
+                        data.client_id.clone(),
+                        surface_data,
+                        surface_id,
+                        lease,
+                    ),
+                );
+            }
             _ => {}
         }
     }
