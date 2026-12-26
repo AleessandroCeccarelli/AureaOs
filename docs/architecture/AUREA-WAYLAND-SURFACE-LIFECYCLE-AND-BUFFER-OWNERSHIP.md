@@ -63,6 +63,17 @@ The implementation must not mutate current state field-by-field while applying a
 
 State which the protocol defines as double-buffered must not be accidentally applied immediately. Requests defined as immediate must not be delayed until commit. The implementation must follow the exact protocol XML semantics for the negotiated interface version.
 
+### Initial commit-value primitives
+
+The surface domain now has a dedicated `core/surface/commit/` module, split by responsibility:
+
+- `attachment.rs` represents the pending buffer delta as unchanged, attach-a-specific-`wl_buffer`, or explicit detach. The three cases are distinct.
+- `snapshot.rs` represents one immutable committed generation and retains a strong Wayland protocol-resource reference to its attached `wl_buffer`.
+- `transaction.rs` builds a next snapshot from the current snapshot and one captured buffer delta without mutating the current snapshot. Generation advancement is checked for overflow.
+- `mod.rs` keeps the commit value types behind the surface domain boundary.
+
+These are initial buffer-attachment primitives only. They are not yet connected to `wl_surface.attach` or `wl_surface.commit`, are not yet stored as per-surface pending/current state, and do not implement backing-storage ownership, imported-image lifetime, renderer-use leases, release notification or KMS scanout ownership. The existing boolean attachment scaffold must not be mistaken for this completed transaction path. Synchronized subsurface commits still require a real retained transaction rather than a boolean marker.
+
 ## 4. Buffer attachment and lifetime
 
 ### 4.1 Distinct lifetimes
