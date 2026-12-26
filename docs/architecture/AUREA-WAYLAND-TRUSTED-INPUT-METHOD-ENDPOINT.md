@@ -128,7 +128,7 @@ The pinned Rust protocol crates expose a more direct capability path than a seco
 - The same version's `GlobalDispatch::can_view(client, global_data)` decides whether a global is advertised to a client; returning false hides the global and makes attempts to bind it fail as if it did not exist.
 - `wayland-protocols-misc 0.3.12` provides the server-side `zwp_input_method_v2` bindings when its `server` feature is enabled.
 - `wayland-protocols 0.32.13` provides server-side `wp::text_input::zv3` bindings behind `server` and `unstable`.
-- The current Wayland server accepts public clients using `Arc<()> ` as client data, so it has no typed distinction yet between ordinary accepted clients and an explicitly provisioned internal client.
+- The Wayland server now assigns a dedicated `PublicClientData` marker to clients accepted from its public listening socket. The private marker and provisioning path are intentionally not implemented yet; no privileged endpoint is exposed.
 
 **Preferred direction for implementation:** retain the one existing Wayland Display and create a private `UnixStream::pair()`; insert the server end through `DisplayHandle::insert_client` with a dedicated, unforgeable in-process client-data marker; transfer only the peer end to Shell. Gate `zwp_input_method_manager_v2` advertisement with `GlobalDispatch::can_view` against that marker. Ordinary socket clients receive the ordinary client-data marker and cannot see or bind the privileged global. This avoids a second Display/event loop and makes the capability identity explicit in server-owned client data.
 
@@ -165,3 +165,10 @@ No build, test, CI, ISO or hardware campaign is authorized during this architect
 - `docs/architecture/AURORA/26-COMPOSITOR-WORKER-MIGRATION-CONTRACT.md`
 
 The contract is based on static source inspection. No build or runtime behavior is claimed.
+
+
+## 10. First implementation slice — public client identity
+
+The first code slice introduces `aurea-wayland/src/client_access.rs` with a server-owned `PublicClientData` type implementing the pinned `wayland_server::backend::ClientData` trait. `WaylandServer::accept_pending` now attaches this typed marker instead of the previous untyped `Arc<()> `.
+
+This is deliberately only the public-client classification boundary. The private marker, `UnixStream::pair()` provisioning and privileged-global filtering remain deferred until the server-side protocol owner and activation lifecycle are implemented. No private stream is created or transferred in this slice.
