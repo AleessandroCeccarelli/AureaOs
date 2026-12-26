@@ -1,0 +1,81 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// AureaOS — Wayland Services
+// Copyright (C) 2026 Alessandro Ceccarelli
+
+//! Owns pending, current and synchronized-cached commit snapshots.
+
+use super::{BufferAttachmentDelta, SurfaceCommitSnapshot, SurfaceCommitTransaction};
+
+/// Per-surface commit state. All transitions are serialized by the Wayland
+/// owner thread; the mutex only protects shared resource user-data access.
+#[derive(Clone, Debug)]
+pub(super) struct SurfaceCommitManager {
+    pending_buffer: BufferAttachmentDelta,
+    current: SurfaceCommitSnapshot,
+    synchronized_cached: Option<SurfaceCommitSnapshot>,
+}
+
+impl Default for SurfaceCommitManager {
+    fn default() -> Self {
+        Self {
+            pending_buffer: BufferAttachmentDelta::Unchanged,
+            current: SurfaceCommitSnapshot::initial(),
+            synchronized_cached: None,
+        }
+    }
+}
+
+impl SurfaceCommitManager {
+    /// Replaces the pending attachment delta. A later attach supersedes an
+    /// earlier pending attach without changing the current committed buffer.
+    pub(super) fn stage_attachment(&mut self, attachment: BufferAttachmentDelta) {
+        self.pending_buffer = attachment;
+    }
+
+    /// Commits the captured delta. Synchronized commits advance only the
+    /// private cached snapshot; independently applicable commits advance current.
+    pub(super) fn commit(&mut self, synchronized: bool) -> bool {
+        let transaction = SurfaceCommitTransaction::new(
+            std::mem::replace(
+                &mut self.pending_buffer,
+                BufferAttachmentDelta::Unchanged,
+            ),
+        );
+        let base = if synchronized {
+            self.synchronized_cached.as_ref().unwrap_or(&self.current)
+        } else {
+            &self.current
+        };
+        let Some(next) = transaction.build_next(base) else {
+            // Preserve pending state rather than silently losing it on
+            // generation exhaustion.
+            return false;
+        };
+
+        if synchronized {
+            self.synchronized_cached = Some(next);
+        } else {
+            self.current = next;
+            self.synchronized_cached = None;
+        }
+        true
+    }
+
+    /// Releases the latest synchronized snapshot at its parent commit boundary.
+    pub(super) fn apply_synchronized_cached(&mut self) -> bool {
+        let Some(cached) = self.synchronized_cached.take() else {
+            return false;
+        };
+        self.current = cached;
+        true
+    }
+
+    pub(super) fn current(&self) -> &SurfaceCommitSnapshot {
+        &self.current
+    }
+
+    pub(super) fn cached(&self) -> Option<&SurfaceCommitSnapshot> {
+        self.synchronized_cached.as_ref()
+    }
+}
