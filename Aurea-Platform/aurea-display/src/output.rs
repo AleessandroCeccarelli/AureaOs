@@ -50,6 +50,7 @@ impl DisplayOutput {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DisplayOutputError {
     IdentityExhausted,
+    InvalidCloneGroup,
     OutputAlreadyActive(DisplayOutputId),
     UnknownOutput(DisplayOutputId),
     GenerationMismatch { expected: u64, actual: u64 },
@@ -59,6 +60,7 @@ impl fmt::Display for DisplayOutputError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::IdentityExhausted => f.write_str("Display output identity space exhausted"),
+            Self::InvalidCloneGroup => f.write_str("Display output clone group zero is reserved"),
             Self::OutputAlreadyActive(id) => write!(f, "Display output is already active: {}", id.raw()),
             Self::UnknownOutput(id) => write!(f, "Unknown Display output: {}", id.raw()),
             Self::GenerationMismatch { expected, actual } => write!(f, "Output generation mismatch: expected {expected}, got {actual}"),
@@ -105,7 +107,7 @@ impl DisplayOutputRegistry {
         generations: &mut KmsGenerationAuthority,
     ) -> Result<DisplayOutput, DisplayOutputError> {
         if route.is_some_and(|route| route.clone_group == Some(0)) {
-            return Err(DisplayOutputError::Generation(KmsGenerationError::OutputGenerationNotMonotonic { output_id: 0 }));
+            return Err(DisplayOutputError::InvalidCloneGroup);
         }
         let id = self.ids.allocate()?;
         let active: KmsActiveOutputGeneration = generations.register_output(id.raw(), crtc.raw()).map_err(DisplayOutputError::Generation)?;
