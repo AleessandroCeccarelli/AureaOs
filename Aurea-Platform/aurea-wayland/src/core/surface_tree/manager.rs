@@ -28,6 +28,7 @@ pub(super) struct SurfaceTreeManager {
     surfaces: HashMap<WaylandSurfaceId, SurfaceNode>,
     relations: HashMap<WaylandSurfaceId, SubsurfaceRelation>,
     pending_relations: HashMap<WaylandSurfaceId, SubsurfaceRelation>,
+    pending_relation_order: Vec<WaylandSurfaceId>,
 }
 
 impl SurfaceTreeManager {
@@ -70,6 +71,7 @@ impl SurfaceTreeManager {
         self.pending_relations.insert(
             child.clone(), SubsurfaceRelation::new(parent.clone(), child.clone()),
         );
+        self.pending_relation_order.push(child.clone());
         Ok(())
     }
 
@@ -131,10 +133,15 @@ impl SurfaceTreeManager {
             return Err(SurfaceTreeError::UnknownSurface);
         }
 
-        let activating: Vec<_> = self.pending_relations.iter()
-            .filter_map(|(child, relation)| (&relation.parent == parent).then_some(child.clone()))
+        // Preserve get_subsurface request order: it defines the initial
+        // bottom-to-top stacking order for children activated by this commit.
+        let activating: Vec<_> = self.pending_relation_order.iter()
+            .filter(|child| self.pending_relations.get(*child)
+                .is_some_and(|relation| &relation.parent == parent))
+            .cloned()
             .collect();
         for child in activating {
+            self.pending_relation_order.retain(|pending| pending != &child);
             let relation = self.pending_relations.remove(&child).expect("collected pending relation");
             self.surfaces.get_mut(&child)
                 .ok_or(SurfaceTreeError::UnknownSurface)?.parent = Some(parent.clone());
@@ -282,6 +289,9 @@ impl SurfaceTreeManager {
         self.relations.remove(id);
         self.pending_relations.remove(id);
         self.pending_relations.retain(|child, relation| child != id && &relation.parent != id);
+        self.pending_relation_order.retain(|child| {
+            child != id && self.pending_relations.contains_key(child)
+        });
     }
 
     pub(super) fn remove_client(&mut self, client: &WaylandClientId) -> usize {
@@ -293,7 +303,10 @@ impl SurfaceTreeManager {
     }
 
     pub(super) fn remove_subsurface(&mut self, child: &WaylandSurfaceId) -> bool {
-        if let Some(relation) = self.pending_relations.remove(child) { return true; }
+        if self.pending_relations.remove(child).is_some() {
+            self.pending_relation_order.retain(|pending| pending != child);
+            return true;
+        }
         let Some(relation) = self.relations.remove(child) else { return false };
         if let Some(parent) = self.surfaces.get_mut(&relation.parent) {
             parent.children_bottom_to_top.retain(|surface| surface != child);
