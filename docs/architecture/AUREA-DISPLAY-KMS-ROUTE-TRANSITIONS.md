@@ -435,9 +435,22 @@ used to register and destroy the kernel framebuffer. This is why the
 `LinuxDrmDevice` and `GbmDeviceManager` belong to an outer platform owner,
 not as mutually borrowing fields inside `DisplayDeviceRuntime`.
 
-The next code change is limited to KMS allocation primitives on the existing
-manager, with explicit non-modifier and modifier-aware paths and errors for
-missing devices, unsupported format/usage and unavailable requested
-modifiers. It must not add an allocation API to Display or start presentation.
+The existing `GbmDeviceManager` now exposes two allocation paths in
+`aurea-kms/src/memory/gbm.rs`:
+
+- `allocate_buffer_object` validates non-zero dimensions and GBM format/usage
+  support before creating an implicit-layout buffer.
+- `allocate_buffer_object_with_modifiers` validates dimensions and
+  format/usage, intersects the supplied modifier candidates with GBM's
+  per-format modifier-plane support, rejects an empty intersection, and uses
+  the explicit-modifier allocation API.
+
+Both paths require an already registered device identity and preserve the
+caller-supplied format and usage policy. Allocation errors are reported by
+`GbmDeviceManagerError`; no fallback format or implicit modifier is invented.
+The APIs return GBM backing objects only: they do not register a DRM
+framebuffer, mutate Display state or start presentation.
+
 Renderer imports and the concrete prepared-output aggregate remain later,
-separate steps.
+separate steps. The platform owner must still keep the session-backed
+`LinuxDrmDevice` alive longer than every framebuffer guard that borrows it.
