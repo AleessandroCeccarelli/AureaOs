@@ -269,3 +269,8 @@ No build, test, CI, ISO or hardware validation was performed.
 `WaylandCompositorService` is now present in `aurea-compositor::service`, but `components/aurea-desktop/src/compositor_factory.rs` still imports the absent `WaylandCompositorFactory` and `aurea_compositor::desktop::{WallpaperAsset, WallpaperFitMode}`. The Shell worker still depends on the legacy `CompositorFactory` / `CompositorService` path and `CompositorCreateInfo` aggregate. These are source-backed integration gaps, not permission to add a new all-purpose bundle.
 
 The next code change must define the smallest migration seam that lets the Desktop composition root construct the concrete runtime on the existing worker and register owner-thread sources without exposing the raw Calloop loop or moving Session ownership into `aurea-compositor`. Preserve existing domain contracts during migration; do not wire Session or Display until that seam and its shutdown/token ownership are explicit.
+
+
+## 10. Compositor worker migration contract
+
+The detailed source-backed seam, ownership matrix and migration sequence are now specified in [Compositor Worker — Migration Boundary](26-COMPOSITOR-WORKER-MIGRATION-CONTRACT.md). In particular, the current worker still consumes the transitional shared API bundle, while the concrete Wayland runtime is not yet exposed through that path. The next code change is limited to the runtime's controlled owner-thread source-registration lifecycle; it must not recreate the legacy factory or move Session/Display policy into the compositor.
