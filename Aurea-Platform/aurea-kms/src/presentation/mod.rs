@@ -1,0 +1,13 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// AureaOS
+// Copyright (C) 2026 Alessandro Ceccarelli
+
+//! Per-output presentation lifecycle and submission coordination.
+
+mod coordinator;
+mod output;
+
+pub(crate) use coordinator::KmsPresentationCoordinator;
+pub use coordinator::KmsPresentationError;
+pub use output::{KmsFrameError, KmsFrameSubmission, KmsOutputLifecycle, KmsPresentation, KmsRetiredBuffer};
