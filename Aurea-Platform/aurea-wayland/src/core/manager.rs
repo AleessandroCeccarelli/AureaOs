@@ -3,9 +3,12 @@
 // AureaOS — Wayland Services
 // Copyright (C) 2026 Alessandro Ceccarelli
 
-//! Coordinates publication of core Wayland globals.
+//! Coordinates publication of core Wayland globals and display-wide serials.
 
-use crate::seat::{AUREA_WL_SEAT_NAME, AUREA_WL_SEAT_VERSION, SeatObjectData, SeatProtocolState};
+use crate::{
+    seat::{AUREA_WL_SEAT_NAME, AUREA_WL_SEAT_VERSION, SeatObjectData, SeatProtocolState},
+    serials::ServerSerialAllocator,
+};
 
 use super::{AUREA_WL_COMPOSITOR_VERSION, CompositorObjectData};
 
@@ -19,6 +22,7 @@ use wayland_server::{
 pub struct WaylandCoreState {
     compositor_global_created: bool,
     seat: SeatProtocolState,
+    serials: ServerSerialAllocator,
 }
 
 impl WaylandCoreState {
@@ -34,6 +38,11 @@ impl WaylandCoreState {
             self.seat.mark_global_created();
         }
         self.compositor_global_created = true;
+    }
+
+    /// Allocates a serial shared by all protocol domains on this display.
+    pub fn next_protocol_serial(&self) -> u32 {
+        self.serials.next()
     }
 
     /// Reports whether the core compositor global has been installed.
