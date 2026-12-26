@@ -226,11 +226,19 @@ mode and clone-group decision; conflicting current CRTC observations remain
 unresolved rather than being guessed.
 
 This is the allocation-policy boundary, not yet full clone presentation
-integration. The current `KmsOutputRouteRegistry` still enforces exclusive
-CRTC ownership and must be evolved with an explicit clone-group ownership
-contract before a shared-CRTC plan can be committed and published. The
-Display topology adapter must also receive the allocation results as one
-validated set before any serialized KMS transaction begins.
+integration. `KmsOutputRouteRegistry` now accepts shared CRTC ownership only
+when every route explicitly names the same nonzero clone-group ID and the
+same display timing. Group membership is derived from route records: removing
+one member does not release the CRTC while another member remains. Ordinary
+route replacement cannot move one member away from a still-active group.
+
+The allocation result now carries the selected encoder/CRTC together with the
+exact requested mode and explicit clone-group ID, including unassigned
+outcomes. The allocator rejects the reserved zero group ID. This prevents
+clone policy from being lost between selection and publication. Display must
+still receive the complete allocation result as one validated set before any
+serialized KMS transaction begins; no route publication or KMS mutation is
+performed by the allocator.
 
 ## 3. Identity model
 
@@ -355,7 +363,7 @@ progress.
    and resolve serial-qualified identities across the domain-wide output registry.
 2. [Foundation implemented] Gate device close on retired output generations;
    restrict generation mutation to the Display device owner.
-3. [Planner implemented] Consume complete multi-device connector observations in a pure Display topology planner. The planner classifies retained/new/missing/unresolved outputs without mutating KMS or the active registry. Next: define and implement KMS route selection from the discovery snapshot, then pass selected assignments and identity evidence into the Display topology adapter before serialized plan application and safe rebind/retirement.
+3. [Planner implemented] Consume complete multi-device connector observations in a pure Display topology planner. The planner classifies retained/new/missing/unresolved outputs without mutating KMS or the active registry. [Route policy implemented] Select encoder/CRTC assignments deterministically, preserve mode and explicit clone-group policy in every allocation result, and enforce clone ownership in the KMS route registry. Next: pass the complete allocation result and identity evidence into the Display topology adapter as one validated set before serialized plan application and safe rebind/retirement.
 4. Connect the session descriptor owner and concrete DRM/KMS/GBM resource
    owners under one serialized Display lifecycle.
 5. Connect activation and retirement only at the exact boundaries in section
