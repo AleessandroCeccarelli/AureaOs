@@ -22,7 +22,7 @@ This document defines the target contract and migration rules. The first public 
 
 - Public `InputEvent::KeyboardKey` currently contains `key_code: u32`; its documentation says codes retain the Linux input-event namespace at the Linux adapter boundary.
 - The Linux normalizer copies `event.key()` directly into that field.
-- `KeyboardSeatState` tracks held keys per `InputDeviceId`, also using `u32` Linux key codes.
+- `KeyboardSeatState` tracks held keys per generation-scoped `DeviceInstanceId`; key ownership still uses opaque `u32` provider codes at this transitional boundary.
 - `aurea-input-linux::XkbKeyboardState` translates evdev code to XKB code with the Linux +8 offset, resolves keysym and UTF-8 text, and exposes effective modifier state.
 - `XkbModifierSnapshot` already models Shift, Control, Alt, Logo, Caps Lock, Num Lock, LevelThree and LevelFive. This is useful implementation state, not the public neutral contract.
 - `KeyboardLayoutService` owns available layouts, active selection, pending requests and application results. XKB compilation remains in the Linux adapter.
@@ -237,3 +237,10 @@ A separate keysym projection maps common navigation, editing, lock, function and
 ## 15. Shared keyboard-event projection
 
 The Linux adapter now provides `to_aurea_keyboard_event`, which combines the already-resolved XKB keysym, the conservative evdev-to-HID physical mapping, the caller-supplied timestamp and transition state, the repeat classification and the semantic modifier snapshot into the shared `KeyboardEvent` contract. The helper is deliberately pure: it does not mutate XKB state, own per-device held keys or decide whether a press is a repeat. Those responsibilities remain with the ordered Input/seat integration layer. The legacy `InputEvent::KeyboardKey` path remains active until that owner can replace it atomically.
+
+
+## 16. Generation-scoped keyboard seat ownership
+
+`KeyboardSeatState` now keys physical ownership by `DeviceInstanceId` rather than the reusable session-scoped `InputDeviceId`. This aligns seat ownership with the connection lineage already attached to `InputEventEnvelope`: a reconnect creates a distinct owner, and a delayed event from an older generation cannot release or mutate the replacement device's held keys.
+
+The existing multi-keyboard aggregation, repeat classification, unmatched-release handling and deterministic disconnect-release behavior are retained. The seat still stores opaque `u32` provider key tokens at this transitional boundary; replacing those Linux-shaped tokens with the finalized neutral physical-key ownership token remains separate from this lifecycle correction. The Linux normalizer and event delivery path have not yet been migrated.
