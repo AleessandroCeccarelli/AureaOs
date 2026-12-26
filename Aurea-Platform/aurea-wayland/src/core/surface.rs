@@ -166,7 +166,7 @@ impl Dispatch<WlSurface, SurfaceObjectData> for super::WaylandCoreState {
     fn request(
         state: &mut Self,
         _client: &Client,
-        _resource: &WlSurface,
+        resource: &WlSurface,
         request: wl_surface::Request,
         data: &SurfaceObjectData,
         _display: &DisplayHandle,
@@ -210,6 +210,7 @@ impl Dispatch<WlSurface, SurfaceObjectData> for super::WaylandCoreState {
                 }
             }
             wl_surface::Request::Destroy => {
+                state.surface_tree.remove_surface(&WaylandSurfaceId::from_resource(resource));
                 data.state
                     .lock()
                     .unwrap_or_else(std::sync::PoisonError::into_inner)
