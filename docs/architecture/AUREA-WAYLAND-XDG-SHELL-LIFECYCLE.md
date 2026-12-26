@@ -30,9 +30,9 @@ No Wayland resource type may enter `aurea-windowing`. `WaylandCoreState` must no
 
 ## 3. Resource and identity prerequisites
 
-Before protocol resources can be correlated safely, the Wayland service needs server-assigned client lifecycle identity and stable surface identity. Numeric Wayland object IDs are only client-scoped and must never be treated as globally unique.
+Before protocol resources can be correlated safely, the Wayland service needs server-assigned client lifecycle identity and stable surface identity. AureaOS now wraps the backend's opaque `ClientId` as `WaylandClientId`, and the backend's opaque `ObjectId` as `WaylandSurfaceId`. These identities are not PIDs, UIDs, client-provided strings or protocol numeric object IDs.
 
-Each role record must be scoped by the owning client identity and exact resource identity. Client disconnect invalidates all protocol lookups for that client before role records are discarded. Resource destruction and client disconnect must converge on idempotent cleanup paths.
+The backend `ObjectId` already preserves the exact client/object generation and remains distinct when protocol numeric IDs are reused. Each role record must retain the owning `WaylandClientId` and exact resource identity. Client disconnect invalidates all protocol lookups for that client before role records are discarded. Resource destruction and client disconnect must converge on idempotent cleanup paths.
 
 A bare `wl_surface` is not a window. An XDG surface without a valid toplevel role is not eligible for Windowing registration. A popup, subsurface, unroled surface or client already disconnecting must never receive a WindowId through the toplevel adapter.
 
@@ -157,11 +157,24 @@ A stale configure acknowledgement, duplicate destruction, delayed callback or re
 
 Do not add buffer import, renderer integration, KMS presentation or direct scanout as part of XDG Shell. Do not advertise keyboard/pointer capabilities until the corresponding input event paths exist.
 
-## 9. Validation boundary
+## 9. Current source status
+
+The initial transport identity layer is present:
+
+- `client_access/identity.rs` defines opaque `WaylandClientId` using the backend `ClientId`.
+- `client_access/public_client.rs` receives backend disconnect callbacks.
+- `client_access/lifecycle.rs` queues disconnect identities for serialized reconciliation on the compositor owner thread.
+- `WaylandServer::drain_disconnected_clients` exposes those events without allowing backend callbacks to mutate compositor policy state.
+- `core/surface.rs` defines `WaylandSurfaceId` from the backend `ObjectId` and stores the owning `WaylandClientId` in `SurfaceObjectData`.
+- Surface and region user data use `Arc<Mutex<...>>`, matching the thread-safe user-data contract required by wayland-server.
+
+This is identity and event transport only. There is not yet a one-time surface-role assignment slot, XDG resource registry, configure queue, client-wide object reconciliation, or compositor Windowing adapter. No XDG global is published.
+
+## 10. Validation boundary
 
 No build, test, CI, ISO creation or hardware verification is authorized during this architecture reconstruction phase. First complete the ownership, identity, configure and lifecycle contracts; validation is a later jointly planned phase.
 
-## 10. Related contracts
+## 11. Related contracts
 
 - [Wayland Surface Lifecycle and Buffer Ownership](AUREA-WAYLAND-SURFACE-LIFECYCLE-AND-BUFFER-OWNERSHIP.md)
 - [Wayland Window Identity and Focus Adapter](AUREA-WAYLAND-WINDOW-IDENTITY-AND-FOCUS-ADAPTER.md)
