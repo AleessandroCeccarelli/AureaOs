@@ -229,3 +229,28 @@ No build, test, CI, ISO creation or hardware verification is authorized during t
 - [Wayland Window Identity and Focus Adapter](AUREA-WAYLAND-WINDOW-IDENTITY-AND-FOCUS-ADAPTER.md)
 - [AureaOS Windowing Service](AUREA-WINDOWING.md)
 - [Wayland Surface to KMS Handoff](AUREA-WAYLAND-SURFACE-TO-KMS-HANDOFF.md)
+
+
+### Native surface-tree foundation
+
+The first native surface-tree state layer is organized under `core/surface_tree/`:
+
+- `position.rs` stores parent-relative integer coordinates; negative positions are valid.
+- `mode.rs` distinguishes the client-requested synchronized and desynchronized modes. Effective synchronization is resolved recursively through ancestors, not inferred from the local flag alone.
+- `stacking.rs` represents pending `place_above` and `place_below` operations relative to the parent or a sibling.
+- `relation.rs` stores one child-to-parent relation, current/pending position, requested mode, pending stacking operation and whether a synchronized surface commit is cached.
+- `errors.rs` defines typed failures for unknown surfaces, cross-client relationships, duplicate parentage, cycles and invalid stacking references.
+- `manager.rs` owns the identity-indexed tree, validates same-client parent/child relations, rejects cycles, stages position and stacking changes, applies those changes at the parent commit boundary, and reports synchronized cached child commits in tree order.
+
+The manager stores child stacking order from bottom to top. A newly attached child is appended as the top-most child. Relative restacking is staged and only applied with the parent's state. Position and stacking are independent from the child's buffer commit mode.
+
+The protocol semantics driving this model are important:
+
+- Every subsurface starts synchronized.
+- A synchronized child commit is cached until its parent state is applied.
+- A desynchronized child applies its own surface commit, unless an ancestor is effectively synchronized; that inheritance is recursive.
+- Position and z-order changes remain parent-commit synchronized regardless of the child content mode.
+- Changing sync/desync mode takes effect immediately.
+- Subsurfaces do not receive keyboard focus; destroying a parent unmaps its descendants.
+
+This is a state-model foundation only. It is not yet connected to `wl_subcompositor`/`wl_subsurface` request dispatch, the live `wl_surface.commit` path, destruction callbacks, or a committed surface-size provider. Consequently it does not yet produce `SurfaceTreeBounds`, and XDG effective window geometry remains unconnected to live tree bounds. The XDG global remains unpublished.
