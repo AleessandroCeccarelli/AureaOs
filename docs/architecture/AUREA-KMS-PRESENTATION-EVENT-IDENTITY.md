@@ -237,8 +237,8 @@ After a matching completion, KMS may identify a prior framebuffer as no longer s
 2. [Implemented] Retain a canonical AureaOS atomic property request through TEST_ONLY validation.
 3. Implement and review the Rust atomic ioctl path that writes `user_data`, preserving the existing validated property-write representation.
 4. Implement and review a bounded, validated raw DRM event decoder that preserves `user_data`.
-5. Replace CRTC-only event correlation with token-based lookup and cross-checks.
-6. Add Display output-generation ownership and generation checks.
+5. [Coordinator implemented at KMS boundary] Replace CRTC-only event correlation with token-based lookup, output lifecycle prevalidation and active device/output generation checks. The coordinator reserves the exact token and framebuffer sequence before the ioctl on the serialized owner thread, cancels both only on ioctl rejection, and consumes a flip event only after all identities agree.
+6. [Generation authority implemented] Display output-generation ownership and generation checks are available and are required by coordinator registration, submission and completion.
 7. Integrate exact completion and retirement with concrete framebuffer guards.
 8. Connect KMS completion leases to Wayland buffer-use records.
 
