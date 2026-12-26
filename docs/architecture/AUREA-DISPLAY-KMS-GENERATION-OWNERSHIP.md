@@ -107,12 +107,28 @@ or absent EDID is an explicit error and cannot produce identity evidence.
 property blob and delegates to that parser. It does not invent a connector
 path; sysfs path resolution remains a separate platform discovery task.
 
-The Display snapshot adapter remains the joining boundary: a future live
-discovery owner must associate the validated EDID result and canonical sysfs
-path with the same connector observation, then supply a CRTC assignment from
-the KMS routing policy. No duplicate EDID parser or second EDID read is
-introduced. Until that caller exists, the adapter is an explicit seam rather
-than a claim of end-to-end discovery integration.
+The live per-device discovery composition now exists in
+`aurea-display::discover_display_device`. It accepts only an already-open
+`LinuxDrmDevice` supplied by the session owner and performs a read-only
+collection of the DRM inventory, connector EDID identity, canonical sysfs
+connector path and encoder/CRTC compatibility observations. It does not open
+device nodes, choose a CRTC, register outputs, submit KMS requests or perform a
+modeset.
+
+The KMS inventory scan now returns the connector and CRTC handles from the
+same kernel resource enumeration as its data-only snapshot. Display reuses
+those connector handles for EDID and sysfs association, and passes the captured
+CRTC handle ordering into the encoder routing scan. This prevents a second
+resource enumeration from silently changing the meaning of the
+`possible_crtcs` bitmask while the snapshot is being assembled.
+
+Each connector retains independent results for EDID, sysfs and routing.
+Unavailable or invalid enrichment is represented as an explicit diagnostic;
+it never fabricates identity or a route. `identity_evidence()` is available
+only when both EDID and canonical sysfs path were successfully observed.
+The resulting snapshot is not yet converted into a topology observation:
+CRTC selection remains a separate KMS policy step, after which the existing
+Display adapter can receive explicit identity evidence and assignments.
 
 Canonical connector sysfs resolution is now implemented in
 `aurea-kms::scan_connector_sysfs_path`. It derives the character-device
@@ -134,9 +150,7 @@ mutating a route. The mask is never interpreted as a list of CRTC object IDs.
 An out-of-range bit is rejected instead of silently discarded.
 
 This closes the encoder/CRTC compatibility observation seam at source level.
-It does not yet compose a complete per-device discovery owner, feed the
-routing policy into the Display snapshot adapter, or apply a selected route.
-The canonical connector sysfs path is now available through the KMS sysfs adapter.
+It does not yet apply a selected route or mutate the Display registry.
 
 Source-level unit cases now cover unique serial resolution, duplicate serial
 ambiguity across separate DRM devices, and model-only identity requiring
@@ -287,7 +301,7 @@ progress.
    and resolve serial-qualified identities across the domain-wide output registry.
 2. [Foundation implemented] Gate device close on retired output generations;
    restrict generation mutation to the Display device owner.
-3. [Planner implemented] Consume complete multi-device connector observations in a pure Display topology planner. The planner classifies retained/new/missing/unresolved outputs without mutating KMS or the active registry. Next: compose one live per-device discovery owner that combines EDID, canonical sysfs path and encoder/CRTC observations that supplies the snapshot adapter before serialized plan application and safe rebind/retirement.
+3. [Planner implemented] Consume complete multi-device connector observations in a pure Display topology planner. The planner classifies retained/new/missing/unresolved outputs without mutating KMS or the active registry. Next: define and implement the KMS route-selection input from the discovery snapshot, then pass the selected assignments and identity evidence into the Display topology adapter that supplies the snapshot adapter before serialized plan application and safe rebind/retirement.
 4. Connect the session descriptor owner and concrete DRM/KMS/GBM resource
    owners under one serialized Display lifecycle.
 5. Connect activation and retirement only at the exact boundaries in section
