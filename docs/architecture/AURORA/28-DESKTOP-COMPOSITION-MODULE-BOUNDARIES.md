@@ -228,10 +228,15 @@ source-backed decisions must be completed first:
    proof of successful release.
 4. Complete the concrete Display/DRM resource graph and descriptor teardown
    contract. Display, not the composition root, owns its DRM/KMS resources.
-5. Confirm the reconstructed compositor event-loop owner and threading
-   model before selecting the composition/session integration point.
-6. Approve this module/file responsibility map.
-7. Implement one boundary at a time, keeping each manager within its domain
+5. Restore the native compositor server and its concrete event-loop
+   ownership boundary. The current Shell worker owns the thread that will
+   create and dispatch the compositor, but the current compositor crate does
+   not yet expose an active event loop or a source-registration point.
+6. Select the Aurea Session owner only after that event-loop boundary exists;
+   keep the non-Send Seat on the same thread and do not add a competing
+   composition-owned loop or speculative cross-thread proxy.
+7. Approve this module/file responsibility map.
+8. Implement one boundary at a time, keeping each manager within its domain
    and using AURORA Runtime only for generic service lifecycle.
 
 Do not run build, test, CI, ISO or hardware campaigns during this architecture
