@@ -31,7 +31,7 @@ pub trait SurfaceCommitHook: std::fmt::Debug + Send + Sync {
 mod commit;
 mod role;
 
-pub(super) use commit::{BufferAttachmentDelta, SurfaceCommitSnapshot, SurfaceCommitTransaction};
+pub(super) use commit::{BufferAttachmentDelta, SurfaceCommitManager, SurfaceCommitSnapshot, SurfaceCommitTransaction};
 pub use role::{SurfaceRoleAssignmentError, SurfaceRoleKind};
 
 /// Opaque identity for one exact Wayland surface resource.
@@ -54,8 +54,7 @@ pub struct SurfaceObjectData {
     client_id: WaylandClientId,
     state: Arc<Mutex<SurfaceProtocolState>>,
     commit_hook: Arc<Mutex<Option<Arc<dyn SurfaceCommitHook>>>>,
-    pending_buffer: Arc<Mutex<Option<bool>>>,
-    current_buffer_attached: Arc<Mutex<bool>>,
+    commit_manager: Arc<Mutex<SurfaceCommitManager>>,
 }
 
 impl SurfaceObjectData {
@@ -64,8 +63,7 @@ impl SurfaceObjectData {
             client_id,
             state: Arc::new(Mutex::new(SurfaceProtocolState::default())),
             commit_hook: Arc::new(Mutex::new(None)),
-            pending_buffer: Arc::new(Mutex::new(None)),
-            current_buffer_attached: Arc::new(Mutex::new(false)),
+            commit_manager: Arc::new(Mutex::new(SurfaceCommitManager::default())),
         }
     }
 
@@ -214,9 +212,13 @@ impl Dispatch<WlSurface, SurfaceObjectData> for super::WaylandCoreState {
     ) {
         match request {
             wl_surface::Request::Attach { buffer, .. } => {
-                *data.pending_buffer.lock()
-                    .unwrap_or_else(std::sync::PoisonError::into_inner) =
-                    Some(buffer.is_some());
+                let attachment = match buffer {
+                    Some(buffer) => BufferAttachmentDelta::Attach(buffer),
+                    None => BufferAttachmentDelta::Detach,
+                };
+                data.commit_manager.lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner)
+                    .stage_attachment(attachment);
             }
             wl_surface::Request::Commit => {
                 let mut surface_state = data.state.lock()
@@ -224,23 +226,29 @@ impl Dispatch<WlSurface, SurfaceObjectData> for super::WaylandCoreState {
                 surface_state.commit_count = surface_state.commit_count.saturating_add(1);
                 drop(surface_state);
 
-                let pending = data.pending_buffer.lock()
-                    .unwrap_or_else(std::sync::PoisonError::into_inner)
-                    .take();
-                let mut current = data.current_buffer_attached.lock()
-                    .unwrap_or_else(std::sync::PoisonError::into_inner);
-                let change = match pending {
-                    Some(true) => {
-                        *current = true;
-                        SurfaceBufferCommit::Attached
-                    }
-                    Some(false) => {
-                        *current = false;
-                        SurfaceBufferCommit::Detached
-                    }
-                    None => SurfaceBufferCommit::Unchanged,
+                let surface_id = WaylandSurfaceId::from_resource(resource);
+                let is_subsurface = data.role() == Some(SurfaceRoleKind::Subsurface);
+                let commit_is_synchronized = if is_subsurface {
+                    state.surface_tree.record_subsurface_commit(&surface_id).unwrap_or(true)
+                } else {
+                    false
                 };
-                drop(current);
+
+                let change = {
+                    let mut commits = data.commit_manager.lock()
+                        .unwrap_or_else(std::sync::PoisonError::into_inner);
+                    commits.commit(commit_is_synchronized)
+                };
+                let Some(change) = change else {
+                    // Generation exhaustion is not a valid partial commit.
+                    // Keep the previous current snapshot and do not notify roles.
+                    return;
+                };
+                let change = match change {
+                    commit::manager::SurfaceCommitBufferChange::Attached => SurfaceBufferCommit::Attached,
+                    commit::manager::SurfaceCommitBufferChange::Detached => SurfaceBufferCommit::Detached,
+                    commit::manager::SurfaceCommitBufferChange::Unchanged => SurfaceBufferCommit::Unchanged,
+                };
 
                 let surface_id = WaylandSurfaceId::from_resource(resource);
                 let is_subsurface = data.role() == Some(SurfaceRoleKind::Subsurface);
