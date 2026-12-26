@@ -2,8 +2,8 @@
 
 # Aurea Notification Service
 
-**Status:** core implemented in source and unit-tested; not integrated with any producer, transport or Shell presentation  
-**Reviewed:** 18 December 2026  
+**Status:** notification manager, Shell session-bus transport and Shell-side presentation controllers are implemented in source; native Wayland surface presentation is not yet integrated
+**Reviewed:** 26 December 2026
 **Crate:** `Aurea-APIs/aurea-notifications`  
 **Italian counterpart:** [Servizio notifiche AureaOS](../it/ARCHITETTURA-SERVIZIO-NOTIFICHE.md)
 
@@ -48,7 +48,7 @@ The Shell owns one `NotificationManager` per session and exposes it on the sessi
 
 ## Presentation
 
-Active notifications are drawn by the compositor as toasts on the right edge, newest first, growing downward (macOS style). Each card has a Fluent close glyph; "Clear all" appears below the stack when two or more are shown. Cards follow the AureaOS theme (`MaterialRole::Notification`) and the system locale. The Shell's `ToastSink` publishes to `NotificationToastController`; compositor clicks come back as `ToastRequest`s that the Shell applies. The volume/brightness OSD is a dark semi-transparent plate with Fluent icons, centered slightly below the middle of the screen, driven by `OsdController::show`.
+The notification service is connected to the Shell: NotificationManager, NotificationBusSession, ToastSink, NotificationToastController and notification-center/settings controllers are created and attached in the Shell runtime. The Shell also exposes OsdController and Quick Settings controllers through the interaction channel. aurea-panel-raster contains the drawing builders for toasts, center, Quick Settings and OSD. However, the current native Wayland runtime does not yet provide Shell surface roles, a scene renderer or a consumer that draws these snapshots. The visual description below is therefore the product target, not evidence of a working end-to-end presentation path.
 
 **Entrance motion.** A new toast slides in 36 px from the right while fading in (280 ms, cubic ease-out; fully opaque a little before the slide ends so text is never read translucent), and the cards below glide down into their slots instead of jumping. The curve and the stack shift are pure functions in `notification_toast_motion`; the toast controller remembers when each notification first appeared (a notification that is merely updated does not replay it) and exposes the progress with the snapshot, like the OSD fade. With "reduce motion" on, toasts appear settled. Removal is not animated yet: a dismissed card disappears and the ones below move up at once.
 
