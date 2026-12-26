@@ -32,15 +32,22 @@ impl WindowingService {
             .collect()
     }
 
-    pub(crate) fn topmost_mapped_in_active_workspace(&self) -> Option<WindowId> {
-        self.stacking
-            .iter()
-            .rev()
-            .find(|id| {
-                self.windows.get(id).is_some_and(|window| {
-                    window.mapped && window.workspace == self.workspaces.active()
-                })
+    pub(crate) fn topmost_mapped_in_workspace(
+        &self,
+        workspace: crate::WorkspaceId,
+        excluding: Option<WindowId>,
+    ) -> Option<WindowId> {
+        self.stacking.iter().rev().find_map(|id| {
+            if Some(*id) == excluding {
+                return None;
+            }
+            self.windows.get(id).and_then(|window| {
+                (window.mapped && window.workspace == workspace).then_some(*id)
             })
-            .copied()
+        })
+    }
+
+    pub(crate) fn topmost_mapped_in_active_workspace(&self) -> Option<WindowId> {
+        self.topmost_mapped_in_workspace(self.workspaces.active(), None)
     }
 }

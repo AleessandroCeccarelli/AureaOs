@@ -19,6 +19,6 @@ mod model;
 mod workspace;
 
 pub use geometry::{SnapEdge, WindowGeometry, WindowSize};
-pub use manager::{WindowingService, WindowingServiceError};
+pub use manager::{WindowFocusSnapshot, WindowingService, WindowingServiceError};
 pub use model::{WindowId, WindowRecord, WindowRelocation, WindowSnapshot, WindowState};
 pub use workspace::{WorkspaceId, WorkspaceRegistry};

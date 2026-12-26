@@ -90,6 +90,10 @@ The Windowing generation is not a text-input authorization token. aurea-wayland 
 
 A surface may contain multiple editable fields. Therefore the active text-input resource generation must advance when the active text-input object changes, even when the focused WindowId and surface remain unchanged. Deactivation, resource destruction, client disconnect, seat focus loss and replacement must invalidate the active text-input target. Neither a cached Shell availability value nor a surface identity alone is sufficient authorization.
 
+## Focus generation implementation
+
+`WindowingService` now owns a monotonic `u64` focus generation alongside the focused `WindowId`. `focus_snapshot()` returns both values atomically. All lifecycle and workspace operations that change focus route through one checked transition; no-op transitions do not advance the generation. Counter exhaustion returns `FocusGenerationExhausted` before the focus or associated lifecycle mutation is committed. This generation identifies Windowing focus epochs only; it is not itself a text-input authorization token.
+
 ## Ownership rules
 
 - Aurea Windowing is the sole owner of protocol-independent window identity,
