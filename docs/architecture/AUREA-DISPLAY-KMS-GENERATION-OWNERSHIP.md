@@ -114,6 +114,19 @@ the KMS routing policy. No duplicate EDID parser or second EDID read is
 introduced. Until that caller exists, the adapter is an explicit seam rather
 than a claim of end-to-end discovery integration.
 
+A native KMS routing observation is now available through
+`scan_connector_routing`. For each encoder advertised by a connector, it
+reads the encoder's `possible_crtcs` mask and maps set bits through the CRTC
+ordering returned by the same DRM resource scan. The result contains typed
+`DrmCrtcId` candidates and the encoder's current CRTC, without selecting or
+mutating a route. The mask is never interpreted as a list of CRTC object IDs.
+An out-of-range bit is rejected instead of silently discarded.
+
+This closes the encoder/CRTC compatibility observation seam at source level.
+It does not yet compose a complete per-device discovery owner, feed the
+routing policy into the Display snapshot adapter, or apply a selected route.
+The canonical connector sysfs path remains outstanding.
+
 Source-level unit cases now cover unique serial resolution, duplicate serial
 ambiguity across separate DRM devices, and model-only identity requiring
 manual review. They are authored but have not been executed.
@@ -263,7 +276,7 @@ progress.
    and resolve serial-qualified identities across the domain-wide output registry.
 2. [Foundation implemented] Gate device close on retired output generations;
    restrict generation mutation to the Display device owner.
-3. [Planner implemented] Consume complete multi-device connector observations in a pure Display topology planner. The planner classifies retained/new/missing/unresolved outputs without mutating KMS or the active registry. Next: implement the missing canonical connector sysfs-path discovery and encoder/CRTC compatibility observation, then compose one live per-device discovery owner that supplies the snapshot adapter before serialized plan application and safe rebind/retirement.
+3. [Planner implemented] Consume complete multi-device connector observations in a pure Display topology planner. The planner classifies retained/new/missing/unresolved outputs without mutating KMS or the active registry. Next: implement the missing canonical connector sysfs-path discovery, then compose one live per-device discovery owner that combines EDID, sysfs and encoder/CRTC observations that supplies the snapshot adapter before serialized plan application and safe rebind/retirement.
 4. Connect the session descriptor owner and concrete DRM/KMS/GBM resource
    owners under one serialized Display lifecycle.
 5. Connect activation and retirement only at the exact boundaries in section
