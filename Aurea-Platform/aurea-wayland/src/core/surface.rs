@@ -246,22 +246,13 @@ impl Dispatch<WlSurface, SurfaceObjectData> for super::WaylandCoreState {
                 };
                 let change = match change {
                     commit::SurfaceCommitBufferChange::Attached => SurfaceBufferCommit::Attached,
-                    commit::manager::SurfaceCommitBufferChange::Detached => SurfaceBufferCommit::Detached,
-                    commit::manager::SurfaceCommitBufferChange::Unchanged => SurfaceBufferCommit::Unchanged,
+                    commit::SurfaceCommitBufferChange::Detached => SurfaceBufferCommit::Detached,
+                    commit::SurfaceCommitBufferChange::Unchanged => SurfaceBufferCommit::Unchanged,
                 };
 
-                let surface_id = WaylandSurfaceId::from_resource(resource);
-                let is_subsurface = data.role() == Some(SurfaceRoleKind::Subsurface);
-                let commit_is_synchronized = if is_subsurface {
-                    state.surface_tree.record_subsurface_commit(&surface_id).unwrap_or(true)
-                } else {
-                    false
-                };
-
-                // A synchronized child commit is held behind its synchronized
-                // ancestry. Only an independently applicable commit may apply
-                // this surface's parent-owned position/stacking state and release
-                // synchronized descendants.
+                // A synchronized child commit is retained as a private snapshot.
+                // Independently applicable commits may advance parent-owned
+                // position/stacking state and release synchronized descendants.
                 if !commit_is_synchronized {
                     let _cached_descendant_commits =
                         state.surface_tree.apply_parent_state(&surface_id);
