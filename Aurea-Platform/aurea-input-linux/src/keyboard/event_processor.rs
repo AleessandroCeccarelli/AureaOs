@@ -40,7 +40,6 @@ pub enum LinuxKeyboardEventProcessorError {
 /// serially in ingress order on the same logical input-consumer context.
 pub struct LinuxKeyboardEventProcessor {
     router: LinuxKeyboardSeatRouter,
-    seat: KeyboardSeatManager,
     xkb: XkbKeyboardState,
     active_devices: HashSet<DeviceInstanceId>,
     suspended: bool,
@@ -50,7 +49,6 @@ impl LinuxKeyboardEventProcessor {
     pub fn new(xkb: XkbKeyboardState) -> Self {
         Self {
             router: LinuxKeyboardSeatRouter::new(),
-            seat: KeyboardSeatManager::new(),
             xkb,
             active_devices: HashSet::new(),
             suspended: false,
@@ -65,6 +63,7 @@ impl LinuxKeyboardEventProcessor {
     pub fn consume(
         &mut self,
         envelope: InputEventEnvelope<LinuxInputMessage>,
+        seat: &mut KeyboardSeatManager,
         removal_timestamp: InputEventTimestampMicros,
     ) -> Result<Vec<InputEventEnvelope<KeyboardEvent>>, LinuxKeyboardEventProcessorError> {
         let (device, sequence, frame, message) = envelope.into_parts();
@@ -77,7 +76,7 @@ impl LinuxKeyboardEventProcessor {
                 if !self.active_devices.remove(&device) {
                     return Ok(Vec::new());
                 }
-                let actions = self.router.remove_device(device, &mut self.seat);
+                let actions = self.router.remove_device(device, seat);
                 self.apply_actions(
                     actions,
                     device,
@@ -102,7 +101,7 @@ impl LinuxKeyboardEventProcessor {
 
                 let pressed = state == InputButtonState::Pressed;
                 let result = self.router
-                    .update(device, &mut self.seat, key_code, pressed)
+                    .update(device, seat, key_code, pressed)
                     .map_err(LinuxKeyboardEventProcessorError::Router)?;
                 let Some(result) = result else {
                     return Ok(Vec::new());
@@ -173,11 +172,12 @@ impl LinuxKeyboardEventProcessor {
         &mut self,
         mut replacement: XkbKeyboardState,
         expected_layout: &KeyboardLayoutId,
+        seat: &KeyboardSeatManager,
     ) -> Result<(), LinuxKeyboardEventProcessorError> {
         if replacement.layout() != expected_layout {
             return Err(LinuxKeyboardEventProcessorError::LayoutMismatch);
         }
-        if !self.seat.pressed_keys().is_empty() {
+        if !seat.pressed_keys().is_empty() {
             return Err(LinuxKeyboardEventProcessorError::KeysHeld);
         }
 
@@ -193,7 +193,10 @@ impl LinuxKeyboardEventProcessor {
     /// is retired from the router. Device generations remain known so the
     /// backend can report their later removal/addition lifecycle events.
     /// Key samples are ignored until resume succeeds.
-    pub fn suspend(&mut self) -> Result<usize, LinuxKeyboardEventProcessorError> {
+    pub fn suspend(
+        &mut self,
+        seat: &mut KeyboardSeatManager,
+    ) -> Result<usize, LinuxKeyboardEventProcessorError> {
         if self.suspended {
             return Err(LinuxKeyboardEventProcessorError::AlreadySuspended);
         }
@@ -202,7 +205,7 @@ impl LinuxKeyboardEventProcessor {
         let devices = self.active_devices.iter().copied().collect::<Vec<_>>();
         let mut released = 0;
         for device in devices {
-            for action in self.router.remove_device(device, &mut self.seat) {
+            for action in self.router.remove_device(device, seat) {
                 if let LinuxKeyboardXkbAction::Update {
                     evdev_key_code,
                     direction,
@@ -224,12 +227,13 @@ impl LinuxKeyboardEventProcessor {
     pub fn resume(
         &mut self,
         replacement: XkbKeyboardState,
+        seat: &KeyboardSeatManager,
     ) -> Result<(), LinuxKeyboardEventProcessorError> {
         if !self.suspended {
             return Err(LinuxKeyboardEventProcessorError::NotSuspended);
         }
         let expected = self.xkb.layout().clone();
-        self.replace_keymap(replacement, &expected)?;
+        self.replace_keymap(replacement, &expected, seat)?;
         self.suspended = false;
         Ok(())
     }
@@ -247,7 +251,7 @@ impl LinuxKeyboardEventProcessor {
         self.active_devices.len()
     }
 
-    pub fn pressed_keys(&self) -> Vec<KeyboardSeatKey> {
-        self.seat.pressed_keys()
+    pub fn pressed_keys(&self, seat: &KeyboardSeatManager) -> Vec<KeyboardSeatKey> {
+        seat.pressed_keys()
     }
 }

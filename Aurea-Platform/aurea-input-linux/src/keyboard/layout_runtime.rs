@@ -61,6 +61,7 @@ impl LinuxKeyboardLayoutRuntime {
     pub fn poll(
         &mut self,
         processor: &mut LinuxKeyboardEventProcessor,
+        seat: &aurea_input::KeyboardSeatManager,
     ) -> Result<usize, LinuxKeyboardLayoutRuntimeError> {
         if processor.is_suspended() {
             return Err(LinuxKeyboardLayoutRuntimeError::ProcessorSuspended);
@@ -83,7 +84,7 @@ impl LinuxKeyboardLayoutRuntime {
                 break;
             };
 
-            if !processor.pressed_keys().is_empty() {
+            if !processor.pressed_keys(seat).is_empty() {
                 break;
             }
 
