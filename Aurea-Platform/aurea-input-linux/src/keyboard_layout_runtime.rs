@@ -62,7 +62,10 @@ impl LinuxKeyboardLayoutRuntime {
         &mut self,
         processor: &mut LinuxKeyboardEventProcessor,
     ) -> Result<usize, LinuxKeyboardLayoutRuntimeError> {
-        if processor.is_suspended() {\n            return Err(LinuxKeyboardLayoutRuntimeError::ProcessorSuspended);\n        }\n\n        loop {
+        if processor.is_suspended() {
+            return Err(LinuxKeyboardLayoutRuntimeError::ProcessorSuspended);
+        }
+\n        loop {
             match self.changes.try_recv() {
                 Ok(change) => self.pending.push_back(change),
                 Err(TryRecvError::Empty) => break,
