@@ -239,10 +239,22 @@ impl Dispatch<WlSurface, SurfaceObjectData> for super::WaylandCoreState {
                 };
                 drop(current);
 
-                // Parent-owned subsurface creation, position and stacking state
-                // become active only at this commit boundary.
-                let _cached_descendant_commits = state.surface_tree
-                    .apply_parent_state(&WaylandSurfaceId::from_resource(resource));
+                let surface_id = WaylandSurfaceId::from_resource(resource);
+                let is_subsurface = data.role() == Some(SurfaceRoleKind::Subsurface);
+                let commit_is_synchronized = if is_subsurface {
+                    state.surface_tree.record_subsurface_commit(&surface_id).unwrap_or(true)
+                } else {
+                    false
+                };
+
+                // A synchronized child commit is held behind its synchronized
+                // ancestry. Only an independently applicable commit may apply
+                // this surface's parent-owned position/stacking state and release
+                // synchronized descendants.
+                if !commit_is_synchronized {
+                    let _cached_descendant_commits =
+                        state.surface_tree.apply_parent_state(&surface_id);
+                }
 
                 let hook = data.commit_hook.lock()
                     .unwrap_or_else(std::sync::PoisonError::into_inner)
