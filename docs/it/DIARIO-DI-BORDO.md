@@ -324,3 +324,18 @@ Commit:
 - `c53b83302f3524c7ac54c812ac57613738802ac0` — contratto Display/KMS event-source aggiornato.
 
 Nessuna build, test, CI, ISO o verifica hardware eseguita.
+
+
+### Allineamento del contratto Session con il codice reale — 26 dicembre 2026
+
+Verificati nuovamente `aurea-session/src/session.rs`, il worker del compositor, il desktop factory e i contratti di composizione. È emersa documentazione obsoleta: `17-DESKTOP-COMPOSITION-SESSION-OWNERSHIP.md` descriveva ancora il callback Disable come immediatamente acknowledged. Il sorgente attuale invece accoda `SessionEvent::Pause`; `dispatch()` aggiorna `active=false` e `disable_pending=true`; `acknowledge_disable()` è separata e invocabile dopo la quiescenza. La documentazione è stata corretta per riflettere il codice e non attribuire al callback un comportamento non più presente.
+
+È stato anche aggiornato `28-DESKTOP-COMPOSITION-MODULE-BOUNDARIES.md`: il confine di deferred acknowledgement e il loop owner-thread del compositor sono fondazioni già presenti. Rimangono da implementare il coordinatore di composizione, l'inventario dei partecipanti, gli esiti di quiescenza/close parziale e il dispatch Session sul loop. Il callback dei partecipanti deve avvenire dopo il rilascio del borrow mutabile usato da `AureaSession::dispatch()`, così gli adapter Input possono chiudere i propri dispositivi senza reentrancy della RefCell.
+
+Decisione del prossimo passaggio: realizzare il piccolo modulo di composizione Session sul worker compositor, con proprietà esplicita di AureaSession e registrazione del suo readiness source; definire il coordinator soltanto dopo aver verificato il contratto temporale del backend libseat 0.2.4. Non aggiungere ancora Display come partecipante finché il suo teardown concreto non è completo. La sorgente DRM verrà agganciata successivamente allo stesso loop e allo stesso proprietario.
+
+Commit:
+- `441c079b5a3b053c99b1903c959c024aac31fcc4` — contratto Session corretto.
+- `6173d3cb6707c7f3761648b37f25f93a574a935c` — sequenza e confini composizione aggiornati.
+
+Nessuna build, test, CI, ISO o verifica hardware eseguita.
