@@ -3,16 +3,12 @@
 // AureaOS — Wayland Services
 // Copyright (C) 2026 Alessandro Ceccarelli
 
-//! Server-assigned identity for Wayland client connections.
-//!
-//! Client access is established by the server at connection insertion time.
-//! Peer credentials are deliberately not used as a substitute for this
-//! in-process capability classification.
+//! Server-assigned identity and lifecycle for Wayland client connections.
 
-use wayland_server::backend::ClientData;
+mod identity;
+mod lifecycle;
+mod public_client;
 
-/// Data assigned to clients accepted from the public Wayland listening socket.
-#[derive(Debug, Default)]
-pub(super) struct PublicClientData;
-
-impl ClientData for PublicClientData {}
+pub use identity::WaylandClientId;
+pub(super) use lifecycle::ClientDisconnectQueue;
+pub(super) use public_client::PublicClientData;
