@@ -36,6 +36,7 @@ pub enum DisplayDeviceError {
     Generation(KmsGenerationError),
     Output(DisplayOutputError),
     Kms(KmsPresentationError),
+    KmsOutputsStillActive(usize),
 }
 
 impl fmt::Display for DisplayDeviceError {
@@ -48,6 +49,7 @@ impl fmt::Display for DisplayDeviceError {
             Self::Generation(error) => write!(f, "KMS generation error: {error:?}"),
             Self::Output(error) => write!(f, "Display output error: {error}"),
             Self::Kms(error) => write!(f, "Display KMS service error: {error:?}"),
+            Self::KmsOutputsStillActive(count) => write!(f, "Display device still owns {count} KMS outputs"),
         }
     }
 }
@@ -136,6 +138,13 @@ impl DisplayDeviceRuntime {
         };
         if self.generations.active_output_count() != 0 {
             return Err(DisplayDeviceError::Generation(KmsGenerationError::OutputsStillActive));
+        }
+        let kms_outputs = self.kms.registered_output_count();
+        if kms_outputs != 0 {
+            return Err(DisplayDeviceError::KmsOutputsStillActive(kms_outputs));
+        }
+        if self.kms.pending_count() != 0 {
+            return Err(DisplayDeviceError::KmsOutputsStillActive(self.kms.pending_count()));
         }
         self.lifecycle.begin_close().map_err(DisplayDeviceError::Lifecycle)?;
         self.state = DisplayDeviceState::Closing { generation };
