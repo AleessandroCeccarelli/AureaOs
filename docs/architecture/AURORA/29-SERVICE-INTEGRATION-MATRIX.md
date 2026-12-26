@@ -60,11 +60,15 @@ The current native Wayland core publishes an initial `wl_seat` global with no ca
 
 ### 4.4 Clipboard
 
-The session Clipboard provider remains owned by Shell and `aurea-clipboard`. Ordinary application-to-application selection transfer remains on the standard Wayland data-device path. Trusted provider-owned offers use the bounded Clipboard provider path. The shared client adapter in `aurea-wayland-clipboard` is a client integration, not another Clipboard authority.
+The current Shell source creates exactly one Arc<ClipboardService> per desktop session, attaches its history session and starts ClipboardIpcSession; the IPC session composes authenticated caller resolution and the permission-consent adapter. Shell also transfers the trusted ClipboardProvider through the still-transitional CompositorCreateInfo field. That field is not evidence that the new native Wayland runtime consumes it: a source search found no provider consumer in aurea-compositor or aurea-wayland.
+
+The shared aurea-wayland-clipboard crate is a client-side wayland-client adapter. Aurea Terminal uses it for standard wl_data_device copy/paste. It does not implement the server-side data-device manager or selection ownership. The current native aurea-wayland core exposes only initial wl_compositor/wl_surface scaffolding and an empty-capability wl_seat; it has no server-side Clipboard protocol implementation. Therefore native app-to-app selection exchange, provider-owned offer delivery and native selection history capture are not yet connected to the new compositor runtime. Do not route ordinary app-to-app copy/paste through IPC or create a second Clipboard authority to fill this gap.
 
 ### 4.5 Notifications and OSD
 
-Aurea Notifications owns producer validation, policy, history and action dispatch. Shell and OSD own presentation. A notification request must not let an application dictate trusted urgency, impersonate another producer or bypass policy. Transient OSD feedback from Input, Display, Capture or Media should use narrow semantic presentation requests, not direct rendering calls into the OSD.
+The Shell currently creates one NotificationManager, starts the session D-Bus NotificationBusSession, attaches ToastSink, notification center, settings and Quick Settings controllers, and connects hardware volume/brightness keys to their backends and the shared OsdController. aurea-panel-raster contains raster builders for toast, center, Quick Settings and OSD presentation.
+
+These are real Shell/service-side integrations, but they are not yet connected to the current native Wayland presentation runtime. The DesktopInteractionSender exposes shared controllers, while the current WaylandCoreState is protocol scaffolding and has no surface roles, scene renderer or consumer that draws their snapshots. The older notification documents describe the intended visual result (toast stack and OSD plate), not a completed current-native-compositor path. Keep notification policy in aurea-notifications, system state in its owning services, and transient presentation in Shell/Human Interfaces; compositor should own surface lifecycle, input routing and frame presentation, not duplicate those policies.
 
 ### 4.6 Capture and Media
 
@@ -82,8 +86,11 @@ Continuous recording requires a non-blocking readback/staging design, bounded bu
 | Input core ↔ Linux provider | Partial; keyboard semantic normalization and complete device-family routing remain in migration |
 | Input ↔ native Wayland seat/protocols | Not connected; current seat advertises no capabilities |
 | Display/KMS ↔ compositor event loop | Domain event handling exists; composition registration and session lifecycle integration remain |
-| Clipboard provider ↔ Shell | Existing Shell-owned provider and IPC integration; native Wayland selection integration remains a distinct protocol boundary |
-| Notifications ↔ Shell/OSD | Notification service and Shell presentation modules exist; end-to-end OSD presentation integration must be reconciled against current source |
+| Clipboard provider ↔ Shell | Implemented in Shell: one ClipboardService, history session and authenticated IPC listener are attached to ShellRuntime; Shell also passes the trusted provider through transitional CompositorCreateInfo |
+| Clipboard provider ↔ native Wayland selection | Not integrated in the current native Wayland core: no server-side data-device manager/selection implementation is present; no active consumer of the legacy provider field was found in the native compositor sources |
+| Application Clipboard ↔ Wayland | Shared client adapter implemented and consumed by Aurea Terminal; this proves the client side only, not server-side selection support |
+| Notifications ↔ Shell service | Implemented: Shell owns NotificationManager, starts the session D-Bus endpoint, attaches ToastSink, center, settings and Quick Settings controllers |
+| OSD/notification state ↔ native Wayland presentation | Not integrated in the current native Wayland runtime: controllers and panel raster builders exist, but WaylandCoreState is only protocol scaffolding and does not consume/render these snapshots |
 | Capture ↔ compositor | CPU-frame publisher and one-shot screenshot path exist; session-to-publisher and user workflow are incomplete |
 | Capture ↔ continuous video/audio pipeline | Incomplete; asynchronous recording readback, PipeWire audio and encoding remain |
 | Media ↔ playback/application runtime | Decoder foundation exists; system playback/runtime integration remains |
@@ -102,8 +109,8 @@ A repository search on 26 December 2026 found no remaining source references nam
 1. Complete the native Wayland protocol ownership and the owner-thread composition boundary without advertising unsupported capabilities.
 2. Attach the single Aurea Session and coordinate Display/Input resource quiescence through the existing compositor loop.
 3. Connect Input families to the native Wayland seat and protocol resources using the shared semantic contracts.
-4. Reconcile Clipboard provider, native Wayland selection and Shell presentation without creating another authority.
-5. Connect Notifications to OSD through semantic requests and explicit presentation acknowledgements where needed.
+4. Complete native Wayland data-device server/selection ownership, then connect it to the existing Clipboard provider and history hooks without creating another authority.
+5. Connect the existing Shell OSD/toast/center projections to native Shell surfaces and frame presentation; retain notification policy in aurea-notifications.
 6. Complete Capture session-to-compositor delivery, then asynchronous recording acquisition and the Media/GStreamer pipeline.
 7. Integrate all eligible service lifecycles in Desktop composition, preserving the distinct owner-thread lifecycle for Session and compositor resources.
 
@@ -165,3 +172,35 @@ The concrete descriptor path is now supported without a new adapter crate or a s
 The intended acquisition sequence is: resolve the discovered DRM node; open it through the one AureaSession; derive identity from the opened SessionDevice descriptor; compare it with the discovered identity; wrap the token in `LinuxDrmDevice<SessionDevice>`; activate Display only after identity agreement; then create GBM and KMS readiness consumers from borrowed views. On teardown, unregister KMS readiness, release GBM/framebuffer/rendering dependents, take the SessionDevice back out of the wrapper, and close that exact token through AureaSession. The composition owner must retain the token until all descriptor clones are gone.
 
 This completes the descriptor type-compatibility and identity-verification seam. It does not yet create the Desktop composition root, open a real DRM device, register the KMS source, or implement participant quiescence. Those remain the next integration work. No build, test, CI, ISO or hardware validation was run.
+
+## 11. Terminal, Clipboard, OSD and notification source reconciliation — 26 December 2026
+
+This pass distinguishes existing implementation from the target architecture. It is source inspection only.
+
+### Aurea Terminal
+
+The application is split across aurea-terminal-core, vt, screen, runtime, completion, app and wayland. The native Wayland host owns the window/event queue and uses the shared aurea-wayland-clipboard client adapter. The application controller remains independent from Wayland and Clipboard policy. Remaining integration items recorded by the Terminal sources include Shell menu publication, localization/persistent settings and host-connected appearance/notification providers. The app README describes development-sandbox verification; no AureaOS live-session or hardware verification is claimed here.
+
+### Clipboard
+
+- clipboard_services::attach creates the session's single ClipboardService, attaches its history session and starts ClipboardIpcSession.
+- ClipboardIpcRuntime owns its listener worker and server lifecycle. The Shell IPC session supplies the authenticated caller resolver and permission-consent-backed permission broker.
+- CompositorCreateInfo still carries Arc<dyn ClipboardProvider> as a transitional constructor field. This is a legacy composition seam, not proof of native Wayland consumption.
+- aurea-wayland-clipboard is a client adapter around an already-bound wl_data_device_manager; Aurea Terminal is its verified host integration.
+- The current WaylandCoreState has no wl_data_device_manager, wl_data_device, wl_data_source, wl_data_offer or selection dispatch. The current native server therefore cannot yet complete the Terminal's standard Clipboard path.
+- The provider supports native-text history capture hooks, but no current native Wayland server callback was found to call record_native_text. Do not claim native selection capture is active.
+- Ordinary native application selection exchange must remain standard Wayland data-device transfer. The trusted IPC/provider path remains separate and must not become a replacement selection registry.
+
+### OSD and notifications
+
+- Shell creates the notification manager, session-bus endpoint, toast sink, notification-center controller, notification settings controller, Quick Settings controllers and hardware-key/slider services.
+- The shared interaction channel exposes OsdController and NotificationToastController to the compositor-side consumer.
+- aurea-panel-raster supplies drawing primitives for OSD and panel surfaces.
+- No current native Wayland core/renderer path consumes these snapshots or presents the corresponding surfaces. The documented toast/OSD appearance is therefore a product/presentation target backed by reusable controller and raster code, not an end-to-end native Wayland integration claim.
+- Aurea Terminal's long-command notification hook is present, but its Wayland host currently injects a freedesktop notification provider; the Terminal's own architecture notes that the AureaOS host-connected notification provider remains open.
+
+### Next implementation boundary
+
+After the Session/Display/Input composition block, implement the native Wayland data-device server and selection lifecycle as a dedicated protocol area, then attach it to the existing Clipboard provider through narrow callbacks. Keep the application client adapter unchanged unless a concrete protocol gap is found. In the Shell presentation phase, create system-surface owners that consume the existing OSD/toast/center snapshots and render through the shared panel raster builders; do not move notification policy into the compositor.
+
+No code in Terminal, Clipboard, OSD or notification services was changed in this pass. No build, test, CI, ISO or hardware validation was run.
