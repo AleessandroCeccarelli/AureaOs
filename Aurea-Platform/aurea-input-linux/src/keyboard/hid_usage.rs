@@ -83,7 +83,7 @@ pub fn physical_key_identity_from_evdev(key_code: u32) -> Option<PhysicalKeyIden
         81 => 0x5b, // Keypad 3
         82 => 0x62, // Keypad 0
         83 => 0x63, // Keypad decimal
-        86 => 0x64, // Non-US backslash / ISO extra key
+        86 => 0x32, // Non-US # and ~ / ISO extra key
         87 => 0x44, // F11
         88 => 0x45, // F12
         89 => 0x87, // International 1 (Ro)
@@ -111,7 +111,6 @@ pub fn physical_key_identity_from_evdev(key_code: u32) -> Option<PhysicalKeyIden
         124 => 0x89, // International 3 (Yen)
         125 => 0xe3, // Left GUI
         126 => 0xe7, // Right GUI
-        127 => 0x65, // Application / Compose
         139 => 0x76, // Menu
         183..=194 => 0x68 + (key_code - 183) as u16, // F13..F24
         _ => return None,
