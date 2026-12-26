@@ -220,8 +220,10 @@ The following implementation sequence governs the remaining composition work:
 4. Complete the concrete Display/DRM resource graph and descriptor teardown
    contract. Display, not the composition root, owns its DRM/KMS resources.
 5. Complete the Wayland protocol foundation on top of the compositor-owned
-   event loop, beginning with core compositor, surface and region objects while
-   keeping protocol resources at the Wayland adapter boundary.
+   event loop: establish core compositor/surface/region objects, then implement
+   buffer lifecycle and double-buffered surface commits before adding shell
+   roles or presentation. Keep protocol resources at the Wayland adapter
+   boundary.
 6. Construct the single AureaSession and session coordinator on the same
    compositor worker thread, then register the libseat readiness source
    through the compositor loop handle. The Seat never crosses threads.
