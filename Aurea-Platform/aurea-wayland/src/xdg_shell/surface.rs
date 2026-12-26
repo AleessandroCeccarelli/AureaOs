@@ -23,7 +23,7 @@ use crate::{
 use super::{
     WmBaseChildLease,
     lifecycle::XdgSurfaceLifecycle,
-    toplevel::XdgToplevelState,
+    toplevel::{XdgToplevelCommitHook, XdgToplevelState},
 };
 
 /// User data attached to one xdg_surface resource.
@@ -128,12 +128,23 @@ impl Dispatch<XdgSurface, XdgSurfaceObjectData> for crate::core::WaylandCoreStat
                     return;
                 }
                 drop(lifecycle);
+                let toplevel_state = Arc::new(Mutex::new(XdgToplevelState::default()));
+                let commit_hook = Arc::new(XdgToplevelCommitHook::new(
+                    Arc::clone(&toplevel_state),
+                ));
+                if !data.surface.install_commit_hook(commit_hook) {
+                    resource.post_error(
+                        xdg_surface::Error::AlreadyConstructed as u32,
+                        "wl_surface already has a role-specific commit handler",
+                    );
+                    return;
+                }
                 data_init.init(
                     id,
                     super::toplevel::XdgToplevelObjectData::new(
                         data.client_id.clone(),
                         data.lifecycle(),
-                        Arc::new(Mutex::new(XdgToplevelState::default())),
+                        toplevel_state,
                     ),
                 );
             }
