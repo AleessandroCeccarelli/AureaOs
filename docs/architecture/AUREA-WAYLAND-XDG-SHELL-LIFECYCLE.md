@@ -79,7 +79,19 @@ Do not create these files until popup semantics and ownership are the active mil
 
 ## 5. Required protocol lifecycle
 
-### 5.1 Global and client liveness
+### 5.1 Positioner value contract
+
+- A positioner is complete only after both `set_size` and `set_anchor_rect` have been received.
+- `set_size` accepts only strictly positive width and height.
+- `set_anchor_rect` rejects negative width or height; zero dimensions are retained because the protocol rejects negative dimensions, not zero dimensions.
+- Anchor and gravity use the XDG enum values 0 through 8; unknown values are invalid input.
+- Constraint adjustment accepts only the six defined bits: slide X/Y, flip X/Y and resize X/Y. The protocol's application precedence is flip, then slide, then resize; the positioner value layer stores flags but does not execute placement.
+- Defaults are no anchor, no gravity, no adjustment and zero offset.
+- `set_reactive`, `set_parent_size` and `set_parent_configure` are version-3 requests. Their version gate belongs in request dispatch, not in the value object.
+- A consumed positioner produces an immutable snapshot. Subsequent requests or destruction of the source resource cannot change that snapshot.
+- Parent geometry hints are protocol inputs only; output work areas, monitor selection and final popup geometry remain outside this module.
+
+### 5.2 Global and client liveness
 
 1. Publish one `xdg_wm_base` global only after all required baseline requests and resource lifetimes are implemented; advertise the highest version fully implemented by AureaOS.
 2. A client bind creates a client-scoped `xdg_wm_base` resource.
@@ -87,7 +99,7 @@ Do not create these files until popup semantics and ownership are the active mil
 4. Destroying the client-bound `xdg_wm_base` resource releases only that resource's protocol state. It must not destroy live role resources that have their own protocol lifetime.
 5. Client disconnect reconciles every role and pending configure belonging to that client through one deterministic teardown path.
 
-### 5.2 Role assignment
+### 5.3 Role assignment
 
 1. `get_xdg_surface` associates one `xdg_surface` with one live `wl_surface`.
 2. The underlying `wl_surface` must not already have an incompatible role.
@@ -96,7 +108,7 @@ Do not create these files until popup semantics and ownership are the active mil
 5. Invalid object ownership, duplicate role assignment and invalid destruction order must produce the protocol-defined error, not a silent no-op.
 6. Role assignment and role-resource destruction are distinct transitions; destroying one protocol object must not erase unrelated client or surface state.
 
-### 5.3 Initial configure and mapping
+### 5.4 Initial configure and mapping
 
 The initial mapping handshake must preserve the stable xdg-shell ordering:
 
@@ -109,7 +121,7 @@ The initial mapping handshake must preserve the stable xdg-shell ordering:
 
 The exact request/event preconditions must be checked against the pinned XML. A `wl_surface.commit` by itself is never sufficient evidence that a toplevel is ready for registration.
 
-### 5.4 Configure serial discipline
+### 5.5 Configure serial discipline
 
 - Configure serials are server-issued, scoped to the target `xdg_surface`, and tracked until acknowledged or superseded according to the protocol.
 - An acknowledgement must refer to a serial actually sent to that same live `xdg_surface`.
@@ -119,7 +131,7 @@ The exact request/event preconditions must be checked against the pinned XML. A 
 - Toplevel configure state (size, states and bounds where supported) must be captured as an immutable configure snapshot before it is sent.
 - A configure acknowledgement is protocol state, not permission to change Windowing geometry by itself.
 
-### 5.5 Mapping, unmapping and destruction
+### 5.6 Mapping, unmapping and destruction
 
 - Mapping is emitted once when the initial configure handshake is complete and the surface commits a valid attached buffer.
 - Unmapping follows the protocol-defined null-buffer commit and role lifecycle semantics. It removes Windowing visibility/focus through the compositor adapter but does not automatically destroy the XDG role.
@@ -157,11 +169,11 @@ A stale configure acknowledgement, duplicate destruction, delayed callback or re
 5. Implement `xdg_positioner` value validation and immutable snapshot behavior, without popup placement policy.
 6. Implement the `xdg_positioner` Wayland resource dispatch and destructor lifetime.
 7. Implement `xdg_wm_base` bind, ping/pong and resource lifetime; keep global publication disabled while required baseline requests remain incomplete.
-7. Implement `xdg_surface` association, role uniqueness and configure serial handling.
-8. Implement `xdg_toplevel` role requests and initial configure handshake.
-9. Implement map/unmap/destroy/disconnect transitions.
-10. Implement popup role lifecycle as a separate milestone; only after the complete advertised baseline is supported may the global be published.
-11. Add the compositor-owned Windowing identity adapter and focus projection.
+8. Implement `xdg_surface` association, role uniqueness and configure serial handling.
+9. Implement `xdg_toplevel` role requests and initial configure handshake.
+10. Implement map/unmap/destroy/disconnect transitions.
+11. Implement popup role lifecycle as a separate milestone; only after the complete advertised baseline is supported may the global be published.
+12. Add the compositor-owned Windowing identity adapter and focus projection.
 
 Do not add buffer import, renderer integration, KMS presentation or direct scanout as part of XDG Shell. Do not advertise keyboard/pointer capabilities until the corresponding input event paths exist.
 
