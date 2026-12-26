@@ -12,12 +12,24 @@ use wayland_protocols::xdg::shell::server::xdg_positioner::{
 };
 use wayland_server::{Client, DataInit, Dispatch, DisplayHandle};
 
+use crate::client_access::WaylandClientId;
+
 use super::{PositionerAnchor, PositionerError, PositionerGravity, PositionerState};
 
 /// Thread-safe protocol state attached to one client-created positioner.
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Debug)]
 pub(super) struct PositionerObjectData {
+    client_id: WaylandClientId,
     state: Arc<Mutex<PositionerState>>,
+}
+
+impl PositionerObjectData {
+    pub fn new(client_id: WaylandClientId) -> Self {
+        Self {
+            client_id,
+            state: Arc::new(Mutex::new(PositionerState::default())),
+        }
+    }
 }
 
 impl PositionerObjectData {
@@ -44,13 +56,21 @@ impl PositionerObjectData {
 impl Dispatch<XdgPositioner, PositionerObjectData> for crate::core::WaylandCoreState {
     fn request(
         _state: &mut Self,
-        _client: &Client,
+        client: &Client,
         resource: &XdgPositioner,
         request: xdg_positioner::Request,
         data: &PositionerObjectData,
         _display: &DisplayHandle,
         _data_init: &mut DataInit<'_, Self>,
     ) {
+        if data.client_id != WaylandClientId::from_client(client) {
+            resource.post_error(
+                xdg_positioner::Error::InvalidInput as u32,
+                "positioner request client identity mismatch",
+            );
+            return;
+        }
+
         let result = match request {
             xdg_positioner::Request::Destroy => Ok(()),
             xdg_positioner::Request::SetSize { width, height } => {
