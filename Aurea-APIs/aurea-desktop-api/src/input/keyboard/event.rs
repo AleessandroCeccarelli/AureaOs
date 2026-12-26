@@ -15,7 +15,7 @@ use crate::input::{InputButtonState, InputEventTimestampMicros};
 /// The pair identifies a usage, not a character or a layout-dependent symbol.
 /// Adapters must use `None` rather than inventing a usage when mapping is
 /// unavailable or ambiguous.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct PhysicalKeyIdentity {
     pub usage_page: u16,
     pub usage: u16,
