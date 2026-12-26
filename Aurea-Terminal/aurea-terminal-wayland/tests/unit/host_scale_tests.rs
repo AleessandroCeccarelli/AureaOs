@@ -51,3 +51,36 @@ fn nonsense_factors_never_drop_below_one() {
     tracker.enter(1);
     assert_eq!(tracker.current(), 1);
 }
+
+#[test]
+fn a_fractional_scale_is_rendered_at_the_next_whole_number() {
+    let mut tracker = ScaleTracker::default();
+    tracker.set_fractional(150); // 1.25
+    assert_eq!(tracker.current(), 2);
+    tracker.set_fractional(120); // exactly 1
+    assert_eq!(tracker.current(), 1);
+    tracker.set_fractional(180); // 1.5
+    assert_eq!(tracker.current(), 2);
+    tracker.set_fractional(240); // exactly 2
+    assert_eq!(tracker.current(), 2);
+    tracker.set_fractional(300); // 2.5
+    assert_eq!(tracker.current(), 3);
+}
+
+#[test]
+fn the_fractional_scale_wins_over_integer_hints() {
+    let mut tracker = ScaleTracker::default();
+    tracker.set_preferred(1);
+    tracker.set_output_scale(1, 1);
+    tracker.enter(1);
+    tracker.set_fractional(210); // 1.75
+    assert_eq!(tracker.current(), 2);
+}
+
+#[test]
+fn a_zero_fractional_scale_is_ignored() {
+    let mut tracker = ScaleTracker::default();
+    tracker.set_preferred(3);
+    tracker.set_fractional(0);
+    assert_eq!(tracker.current(), 3);
+}

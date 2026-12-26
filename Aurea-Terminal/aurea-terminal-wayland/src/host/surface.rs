@@ -47,6 +47,9 @@ impl TerminalWindow {
         };
         let surface = &self.window.surface;
         surface.set_buffer_scale(self.view.scale() as i32);
+        // The buffer is a whole number of device pixels per logical pixel;
+        // the viewport (when there is one) keeps the window at its logical size.
+        self.scaling.set_logical_size(self.width, self.height);
         surface.attach(Some(&buffer), 0, 0);
         surface.damage_buffer(0, 0, width as i32, height as i32);
         surface.frame(&self.qh, ());

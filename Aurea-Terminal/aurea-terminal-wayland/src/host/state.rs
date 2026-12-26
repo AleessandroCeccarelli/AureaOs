@@ -22,8 +22,8 @@ use crate::view::{HostRequest, TerminalView};
 use crate::{DEFAULT_WINDOW_HEIGHT, DEFAULT_WINDOW_WIDTH};
 
 use super::{
-    keyboard::KeyboardInput, pointer::PointerInput, scale::ScaleTracker, seat::SeatBinding,
-    shm::ShmBuffers, window::XdgWindow,
+    fractional_scale::SurfaceScaling, keyboard::KeyboardInput, pointer::PointerInput,
+    scale::ScaleTracker, seat::SeatBinding, shm::ShmBuffers, window::XdgWindow,
 };
 
 /// `wl_compositor` v6 states the preferred buffer scale itself.
@@ -35,6 +35,7 @@ pub struct TerminalWindow {
     pub loop_handle: LoopHandle<'static, TerminalWindow>,
     pub(super) shm: ShmBuffers,
     pub(super) scale: ScaleTracker,
+    pub(super) scaling: SurfaceScaling,
     pub(super) seat: Option<SeatBinding>,
     pub(super) outputs: HashMap<u32, WlOutput>,
     pub(super) keyboard: Option<KeyboardInput>,
@@ -78,8 +79,10 @@ impl TerminalWindow {
         let decorations: Option<ZxdgDecorationManagerV1> = globals.bind(qh, 1..=1, ()).ok();
         let window = XdgWindow::create(&compositor, &wm_base, decorations.as_ref(), qh);
 
+        let scaling = SurfaceScaling::bind(globals, &window.surface, qh);
         let mut app = Self {
             window,
+            scaling,
             qh: qh.clone(),
             loop_handle,
             shm: ShmBuffers::new(shm),

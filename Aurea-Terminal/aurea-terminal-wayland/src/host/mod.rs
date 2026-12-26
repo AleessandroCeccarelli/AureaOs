@@ -8,6 +8,7 @@
 
 mod clipboard;
 mod connection;
+mod fractional_scale;
 mod globals;
 mod key_repeat;
 mod keyboard;
