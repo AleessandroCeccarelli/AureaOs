@@ -13,10 +13,11 @@ use std::os::fd::AsFd;
 use aurea_desktop_api::display::DisplayIdentityEvidence;
 use aurea_drm::{
     DrmConnectorId, DrmConnectorStatus, DrmDeviceIdentity, DrmResourceSnapshot,
-    EdidIdentity,
+    EdidIdentity, DrmDisplayMode,
 };
 use aurea_kms::{
     DrmConnectorRoutingObservation, DrmResourceScanError, DrmConnectorEdidError,
+    KmsConnectorRouteCandidate,
     DrmConnectorSysfsError, DrmConnectorSysfsPath, DrmConnectorRoutingScanError,
     LinuxDrmDevice, scan_connector_edid_identity, scan_connector_routing_with_crtcs,
     scan_connector_sysfs_path, scan_resources_with_connector_handles,
@@ -37,6 +38,33 @@ pub struct DisplayConnectorDiscovery {
 }
 
 impl DisplayConnectorDiscovery {
+    /// Converts this connector's validated routing observation into a KMS
+    /// allocation candidate. The mode and clone group are supplied by the
+    /// caller's display policy; discovery never invents either decision.
+    pub fn route_candidate(
+        &self,
+        mode: DrmDisplayMode,
+        clone_group: Option<u64>,
+    ) -> Option<KmsConnectorRouteCandidate> {
+        if self.status != DrmConnectorStatus::Connected {
+            return None;
+        }
+        let routing = self.routing.as_ref().ok()?;
+        let mut current_crtcs = routing.encoders.iter()
+            .filter_map(|encoder| encoder.current_crtc);
+        let current_crtc = current_crtcs.next();
+        if current_crtcs.any(|crtc| Some(crtc) != current_crtc) {
+            return None;
+        }
+        Some(KmsConnectorRouteCandidate {
+            connector: self.connector,
+            encoders: routing.encoders.clone(),
+            current_crtc,
+            mode,
+            clone_group,
+        })
+    }
+
     /// Produces shared physical identity evidence only when both the EDID
     /// identity and canonical connector path were successfully observed.
     pub fn identity_evidence(&self) -> Option<DisplayIdentityEvidence> {
