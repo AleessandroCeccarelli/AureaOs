@@ -172,3 +172,14 @@ The contract is based on static source inspection. No build or runtime behavior 
 The first code slice introduces `aurea-wayland/src/client_access.rs` with a server-owned `PublicClientData` type implementing the pinned `wayland_server::backend::ClientData` trait. `WaylandServer::accept_pending` now attaches this typed marker instead of the previous untyped `Arc<()> `.
 
 This is deliberately only the public-client classification boundary. The private marker, `UnixStream::pair()` provisioning and privileged-global filtering remain deferred until the server-side protocol owner and activation lifecycle are implemented. No private stream is created or transferred in this slice.
+
+
+## 11. Core seat publication — first protocol slice
+
+The native Wayland core now publishes one `wl_seat` global named `aurea-seat-0`, at protocol version 5. The version is deliberately capped at the implemented release request; later protocol additions are not advertised.
+
+At this stage the seat reports an empty capability set. Requests for pointer, keyboard or touch resources receive the protocol-defined `missing_capability` error. This is intentional: no pointer, keyboard or touch capability is advertised until its Input event path, resource lifecycle and focus delivery are connected. In particular, the presence of a logical `KeyboardSeatState` alone is not proof that the Wayland keyboard protocol is ready.
+
+The global and its resource dispatch are owned by `WaylandCoreState`; the small `seat/` module contains only the seat protocol constants and resource/state data types. The core state remains the single Display dispatch state, avoiding a second protocol-state owner or event loop.
+
+This slice does not yet enable the Shell input-method flow. Keyboard capability, keymap delivery, keyboard focus, text-input-v3 and input-method-v2 activation remain dependent on the semantic keyboard pipeline and Windowing focus bridge.
