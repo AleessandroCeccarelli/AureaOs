@@ -12,6 +12,7 @@ use aurea_drm::{DrmConnectorId, DrmCrtcId};
 use aurea_desktop_api::display::DisplayIdentityEvidence;
 use crate::{DisplayOutput, DisplayOutputError, DisplayOutputId, DisplayOutputRegistry, DisplayOutputRoute};
 use crate::{
+    DisplayFramebufferRegistry, DisplayFramebufferRegistryError, DisplayFramebufferRetirementError,
     DisplayPreparedResources, DisplayRouteTransitionPlan, DisplayTransitionIdentity,
     DisplayTransitionRecord, DisplayTransitionSlot, DisplayTransitionSlotError,
 };
@@ -41,6 +42,7 @@ pub enum DisplayDeviceError {
     Output(DisplayOutputError),
     Kms(KmsPresentationError),
     KmsOutputsStillActive(usize),
+    FramebuffersStillOwned(usize),
     TransitionSlot(DisplayTransitionSlotError),
 }
 
@@ -55,6 +57,7 @@ impl fmt::Display for DisplayDeviceError {
             Self::Output(error) => write!(f, "Display output error: {error}"),
             Self::Kms(error) => write!(f, "Display KMS service error: {error:?}"),
             Self::KmsOutputsStillActive(count) => write!(f, "Display device still owns {count} KMS outputs"),
+            Self::FramebuffersStillOwned(count) => write!(f, "Display device still owns {count} framebuffer guards"),
             Self::TransitionSlot(error) => write!(f, "Display transition slot error: {error}"),
         }
     }
@@ -64,18 +67,19 @@ impl Error for DisplayDeviceError {}
 /// Display's lifecycle and generation authority for one DRM device identity.
 /// The caller acquires the descriptor through Aurea Session before activation.
 #[derive(Debug)]
-pub struct DisplayDeviceRuntime<R = ()> {
+pub struct DisplayDeviceRuntime<R = (), G = ()> {
     identity: DrmDeviceIdentity,
     lifecycle: DrmDeviceLifecycle,
     generations: KmsGenerationAuthority,
     kms: KmsManager,
     transition_slot: DisplayTransitionSlot<R>,
+    framebuffers: DisplayFramebufferRegistry<G>,
     state: DisplayDeviceState,
 }
 
-impl<R> DisplayDeviceRuntime<R> {
+impl<R, G> DisplayDeviceRuntime<R, G> {
     pub fn new(identity: DrmDeviceIdentity) -> Self {
-        Self { identity, lifecycle: DrmDeviceLifecycle::new(), generations: KmsGenerationAuthority::new(), kms: KmsManager::new(), transition_slot: DisplayTransitionSlot::new(identity), state: DisplayDeviceState::Closed }
+        Self { identity, lifecycle: DrmDeviceLifecycle::new(), generations: KmsGenerationAuthority::new(), kms: KmsManager::new(), transition_slot: DisplayTransitionSlot::new(identity), framebuffers: DisplayFramebufferRegistry::new(), state: DisplayDeviceState::Closed }
     }
     pub const fn identity(&self) -> DrmDeviceIdentity { self.identity }
     pub const fn state(&self) -> DisplayDeviceState { self.state }
@@ -120,6 +124,47 @@ impl<R> DisplayDeviceRuntime<R> {
         self.transition_slot.release_completed(identity).map_err(DisplayDeviceError::TransitionSlot)
     }
     pub fn active_generation(&self) -> Option<u64> { self.generations.active_device_generation() }
+
+    /// Registers a concrete framebuffer guard against this device's active
+    /// output generation. On rejection, ownership is returned to the caller.
+    pub fn register_framebuffer_guard(
+        &mut self,
+        outputs: &DisplayOutputRegistry,
+        output: DisplayOutputId,
+        generation: u64,
+        framebuffer: aurea_drm::DrmFramebufferId,
+        guard: G,
+    ) -> Result<(), (DisplayFramebufferRegistryError, G)> {
+        if !matches!(self.state, DisplayDeviceState::Active { .. }) {
+            return Err((DisplayFramebufferRegistryError::DeviceNotActive, guard));
+        }
+        self.framebuffers.insert(self.identity, outputs, output, generation, framebuffer, guard)
+    }
+
+    /// Retires concrete guards only after the caller has received the exact
+    /// framebuffer IDs from a confirmed KMS scanout-detach operation.
+    ///
+    /// The destroy callback must return the original guard on failure. The
+    /// registry restores that guard and blocks device close until a later
+    /// successful destruction.
+    pub fn retire_framebuffer_guards<E>(
+        &mut self,
+        output: DisplayOutputId,
+        generation: u64,
+        framebuffers: &[aurea_drm::DrmFramebufferId],
+        destroy: impl FnMut(G) -> Result<(), (G, E)>,
+    ) -> Result<(), DisplayFramebufferRetirementError<E>> {
+        if !matches!(self.state, DisplayDeviceState::Active { .. }) {
+            return Err(DisplayFramebufferRetirementError::Validation(
+                DisplayFramebufferRegistryError::DeviceNotActive,
+            ));
+        }
+        self.framebuffers.retire_after_scanout_detached(
+            self.identity, output, generation, framebuffers, destroy,
+        )
+    }
+
+    pub fn framebuffer_guard_count(&self) -> usize { self.framebuffers.len() }
 
     pub fn register_output(&mut self, registry: &mut DisplayOutputRegistry, connector: DrmConnectorId, crtc: DrmCrtcId, identity: DisplayIdentityEvidence) -> Result<DisplayOutput, DisplayDeviceError> {
         self.register_output_with_route(registry, connector, crtc, identity, None)
@@ -192,6 +237,9 @@ impl<R> DisplayDeviceRuntime<R> {
             DisplayDeviceState::Active { generation } => generation,
             _ => return Err(DisplayDeviceError::NotActive),
         };
+        if !self.framebuffers.is_empty() {
+            return Err(DisplayDeviceError::FramebuffersStillOwned(self.framebuffers.len()));
+        }
         if !self.transition_slot.is_idle() {
             return Err(DisplayDeviceError::TransitionSlot(
                 self.transition_slot.active().map(|record| {
