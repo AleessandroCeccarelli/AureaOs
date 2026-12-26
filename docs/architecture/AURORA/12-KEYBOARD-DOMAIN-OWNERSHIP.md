@@ -2,7 +2,7 @@
 
 # Keyboard Domain Ownership and Boundary Audit
 
-**Status:** architecture audit with initial contract corrections applied; runtime event wiring is not claimed.
+**Status:** architecture audit with initial contract corrections applied; aggregate manager contract documented; runtime event wiring is not claimed.
 **Scope:** shared keyboard contracts, hardware-neutral Input services and Linux keyboard adapter.
 **Reviewed revision:** `d0565e13636467809fdc6dbf05b183964cdd1263`.
 
@@ -99,8 +99,13 @@ It must not duplicate state already owned by the services listed in section 2. S
 
 ## 6. Ordered remediation
 
-1. Define the aggregate Keyboard manager contract and ownership before implementing it.
-2. Wire the Linux processor and layout runtime to the real ordered input consumer only after the manager and event-delivery boundaries are stable.
-3. Only after Keyboard is closed, return to the Session Lifecycle Manager and coordinate its explicit suspend/resume hooks.
+The aggregate contract and its ownership constraints are now documented in [Keyboard Manager — Aggregate Contract and Ownership](30-KEYBOARD-MANAGER-AGGREGATE-CONTRACT.md).
+
+1. Resolve the single seat-state ownership transfer between the neutral domain and Linux router.
+2. Define generation-safe keyboard device/profile projection using the existing Input lifecycle authority.
+3. Define the real ordered consumer and semantic event delivery handoff.
+4. Implement the aggregate facade over existing services without duplicating their state.
+5. Add the narrow Session participation boundary only after the Input platform lifecycle owner is identified.
+6. Only after Keyboard is closed, return to the Session Lifecycle Manager and coordinate its explicit suspend/resume hooks.
 
 No build, tests, CI or hardware validation are claimed by this audit.
