@@ -38,7 +38,7 @@ pub use event_sequence::InputEventSequencer;
 pub use identity::{BackendInstanceId, DeviceInstanceId, DeviceRuntimeKey};
 pub use keyboard_identification::KeyboardIdentificationAssistant;
 pub use keyboard_layout::KeyboardLayoutService;
-pub use keyboard_seat::{KeyboardSeatState, KeyboardTransition};
+pub use keyboard_seat::{KeyboardSeatKey, KeyboardSeatState, KeyboardTransition};
 pub use lifecycle::{DeviceLifecycleManager, DeviceLifecycleTransition};
 pub use mouse::MouseManager;
 pub use mouse_acceleration::{
