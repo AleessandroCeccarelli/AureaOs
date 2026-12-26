@@ -248,7 +248,6 @@ mod tests {
                 crtc_id: 4,
                 frame_sequence: 1,
                 timestamp: Duration::ZERO,
-                user_data: 0,
             },
         ).unwrap(), None);
         assert_eq!(coordinator.pending_count(), 1);
