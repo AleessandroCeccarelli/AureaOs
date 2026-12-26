@@ -797,3 +797,31 @@ Documento architetturale aggiornato: docs/architecture/AURORA/29-SERVICE-INTEGRA
 Commit documento: c90c7f2923852ba05f7d56ecc4af2dff542b79cc.
 
 **Stato:** ponte di ownership e identità implementato a livello API. Il composition root Desktop, la registrazione KMS sul loop, il coordinatore Disable e la quiescenza dei partecipanti restano da realizzare. Nessuna build, test, CI, ISO o prova hardware eseguita.
+
+### Ricognizione Terminale, Clipboard, OSD e notifiche — 26 dicembre 2026
+
+È stata eseguita una ricognizione dei sorgenti reali su main, distinguendo le implementazioni già presenti dai collegamenti mancanti nel runtime Wayland nativo.
+
+**Terminale**
+- Confermata la separazione fra core PTY, VT, screen/scrollback, runtime, application controller e host Wayland.
+- L'host Terminale usa aurea-wayland-clipboard, adapter client condiviso, senza creare un provider o una cronologia propri.
+- Restano da integrare menu Shell, provider di aspetto/notifiche nativi e verifica in una sessione AureaOS reale.
+
+**Clipboard**
+- Shell crea un solo ClipboardService per sessione, collega la cronologia e avvia ClipboardIpcSession con resolver autenticato e permission-consent adapter.
+- CompositorCreateInfo trasporta ancora il provider fidato come campo transitorio; non è stata trovata una lettura di quel provider nel nuovo compositor nativo.
+- aurea-wayland-clipboard implementa il lato client standard; Terminale è il primo host integrato.
+- WaylandCoreState non implementa ancora wl_data_device_manager, wl_data_device, wl_data_source, wl_data_offer o la selezione. Il percorso standard di copia/incolla del Terminale necessita quindi del server nativo completo.
+- Gli hook di cattura cronologia esistono nel provider, ma non è stato trovato un callback Wayland nativo che chiami record_native_text.
+
+**OSD e notifiche**
+- Shell crea NotificationManager, endpoint D-Bus, ToastSink, centro notifiche, impostazioni, Quick Settings e servizi per tasti hardware/slider.
+- Il canale interazioni espone i controller OSD e toast.
+- aurea-panel-raster contiene i builder di disegno.
+- Il runtime Wayland nativo attuale non consuma ancora questi snapshot e non presenta le relative superfici. La grafica è quindi supportata da controller e raster, ma non è ancora integrata end-to-end nel compositor nativo.
+- Il Terminale usa attualmente un provider freedesktop per le notifiche; il provider host collegato ad AureaOS resta un punto aperto.
+
+**Prossimo confine**
+Completato il blocco Session/Display/Input, il percorso successivo sarà implementare il server data-device nativo e collegarlo al provider Clipboard esistente, senza modificare il percorso standard client né creare una seconda autorità. In seguito si collegheranno OSD, toast e centro notifiche a superfici Shell native usando i controller e i raster builder esistenti.
+
+Documento aggiornato: docs/architecture/AURORA/29-SERVICE-INTEGRATION-MATRIX.md.
