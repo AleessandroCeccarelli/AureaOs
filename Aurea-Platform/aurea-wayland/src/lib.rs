@@ -17,7 +17,8 @@ mod socket;
 pub use client_access::WaylandClientId;
 pub use core::{
     AUREA_WL_COMPOSITOR_VERSION, CompositorObjectData, RegionObjectData, RegionOperation,
-    SurfaceObjectData, SurfaceProtocolState, WaylandCoreState, WaylandSurfaceId,
+    SurfaceObjectData, SurfaceProtocolState, SurfaceRoleAssignmentError, SurfaceRoleKind,
+    WaylandCoreState, WaylandSurfaceId,
 };
 pub use server::WaylandServer;
 pub use socket::{MAX_WAYLAND_CLIENTS, validate_socket_name};
