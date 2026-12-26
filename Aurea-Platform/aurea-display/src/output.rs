@@ -236,7 +236,9 @@ impl DisplayOutputRegistry {
             outputs.push(output);
         }
         self.ids = prepared.staged_ids;
-        self.revision = self.revision.wrapping_add(1);
+        if !outputs.is_empty() {
+            self.revision = self.revision.wrapping_add(1);
+        }
         Ok(outputs)
     }
 
