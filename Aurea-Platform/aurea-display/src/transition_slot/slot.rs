@@ -60,13 +60,13 @@ impl DisplayTransitionSlot {
 
     /// Discards a plan only while it is still locally prepared. Once KMS has
     /// accepted a request, this operation is no longer available.
-    pub fn abort_prepared(
+    pub fn abort_unsubmitted(
         &mut self,
         identity: DisplayTransitionIdentity,
     ) -> Result<DisplayTransitionRecord, DisplayTransitionSlotError> {
         let active = self.active.as_ref().ok_or(DisplayTransitionSlotError::NoActiveTransition)?;
         Self::validate_identity(active, identity)?;
-        if active.state() != DisplayTransitionState::Prepared {
+        if !matches!(active.state(), DisplayTransitionState::Planned | DisplayTransitionState::Prepared) {
             return Err(DisplayTransitionSlotError::InvalidState {
                 current: active.state(),
                 requested: DisplayTransitionState::Completed,
@@ -118,7 +118,13 @@ impl DisplayTransitionSlot {
     ) -> Result<(), DisplayTransitionSlotError> {
         let active = self.active.as_ref().ok_or(DisplayTransitionSlotError::NoActiveTransition)?;
         Self::validate_identity(active, identity)?;
-        if matches!(active.state(), DisplayTransitionState::Completed | DisplayTransitionState::Unresolved) {
+        if !matches!(
+            active.state(),
+            DisplayTransitionState::Submitted
+                | DisplayTransitionState::Confirmed
+                | DisplayTransitionState::Published
+                | DisplayTransitionState::Retiring
+        ) {
             return Err(DisplayTransitionSlotError::InvalidState {
                 current: active.state(),
                 requested: DisplayTransitionState::Unresolved,
