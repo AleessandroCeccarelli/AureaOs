@@ -284,3 +284,18 @@ Commit documentazione:
 Nessuna build, test, CI, ISO o prova hardware è stata eseguita.
 
 **Ordine aggiornato:** prima integrare la sorgente eventi KMS nel loop owner-thread e rendere esplicita la sua rimozione prima del close del descriptor; poi completare l'ownership/retirement dei framebuffer Display; solo dopo affrontare il contratto Wayland buffer-use e renderer read lease. Non implementare import o direct scanout prima che le lease e la sincronizzazione siano definite.
+
+
+### Ingresso eventi DRM nel proprietario Display — 26 dicembre 2026
+
+È stato aggiunto `DisplayDeviceRuntime::dispatch_kms_event` in `Aurea-Platform/aurea-display/src/device.rs`. Il metodo accetta un `KmsKernelEvent` già decodificato, rifiuta l'invocazione quando il dispositivo non è `Active` e inoltra l'evento al `KmsManager` posseduto da quel runtime, passando la sua `KmsGenerationAuthority`. Gli errori del coordinatore KMS sono preservati come `DisplayDeviceError::Kms`; gli eventi non-page-flip continuano a produrre `Ok(None)` secondo il contratto KMS. Il callback futuro non dovrà quindi accedere direttamente a `kms_manager_mut()` né procurarsi un'autorità esterna.
+
+La sorgente Calloop non è stata ancora registrata: `aurea-kms::create_event_source` fornisce attualmente il `Generic<OwnedFd>` duplicato, ma non esiste ancora un proprietario di registrazione integrato con il ciclo di vita Session/Display. Non è sicuro aggiungere un adapter che prometta la rimozione automatica senza avere il composition root e il partecipante Session reali. Il prossimo passaggio deve definire la registrazione sul loop owner-thread e rendere obbligatoria la rimozione della sorgente prima di `DisplayDeviceRuntime::begin_close` e della chiusura del descriptor autorevole.
+
+Aggiornata anche `AUREA-DISPLAY-KMS-GENERATION-OWNERSHIP.md` per distinguere il nuovo ingresso Display dal collegamento Calloop ancora mancante.
+
+Commit:
+- `d70944cbde3ca4a8a56a49b52ba0608ac008374a` — dispatch evento KMS attraverso Display.
+- `83d5178bb2629b44538e1a4f19fc89edb908a5e8` — contratto generazioni aggiornato.
+
+Nessuna build, test, CI, ISO o prova hardware eseguita.
