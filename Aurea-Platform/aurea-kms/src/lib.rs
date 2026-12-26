@@ -24,6 +24,7 @@ mod output_routes;
 mod routing;
 mod page_flip;
 mod transaction;
+mod submission_token;
 
 pub use atomic_properties::{KmsAtomicPropertyError, resolve_atomic_property};
 pub use device_lifecycle::{
@@ -52,3 +53,6 @@ pub use output::{
     KmsRetiredBuffer,
 };
 pub use transaction::{KmsModePhase, KmsModeTransaction, KmsTransactionError};
+pub use submission_token::{
+    KmsSubmissionToken, KmsSubmissionTokenAllocator, KmsSubmissionTokenExhausted,
+};
