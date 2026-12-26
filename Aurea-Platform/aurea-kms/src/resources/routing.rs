@@ -3,12 +3,8 @@
 // AureaOS
 // Copyright (C) 2026 Alessandro Ceccarelli
 
-use drm::control::{self, Device as ControlDevice, Mode, ModeFlags};
-use aurea_drm::{
-    parse_edid_identity, DrmConnectorId, DrmConnectorResources, DrmConnectorStatus, DrmCrtcId,
-    DrmDisplayMode, DrmPlaneId, DrmResourceSnapshot, EdidIdentity, EdidIdentityError,
-};
-use crate::DrmPropertyDescriptor;
+use drm::control::Device as ControlDevice;
+use aurea_drm::{DrmConnectorId, DrmCrtcId};
 /// One encoder's routing capabilities for a connector in the current DRM snapshot.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DrmEncoderRoutingObservation {
