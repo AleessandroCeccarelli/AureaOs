@@ -57,17 +57,11 @@ impl Dispatch<XdgToplevel, XdgToplevelObjectData> for crate::core::WaylandCoreSt
                 if lifecycle.phase() == XdgSurfacePhase::Destroyed
                     || lifecycle.phase() == XdgSurfacePhase::RoleDestroyed
                 {
-                    resource.post_error(
-                        xdg_toplevel::Error::InvalidParent as u32,
-                        "xdg_toplevel role already destroyed",
-                    );
                     return;
                 }
                 if lifecycle.destroy_role().is_err() {
-                    resource.post_error(
-                        xdg_toplevel::Error::InvalidParent as u32,
-                        "invalid xdg_toplevel destruction order",
-                    );
+                    // This is an internal lifecycle invariant failure. There
+                    // is no xdg_toplevel protocol error for invalid destruction.
                     return;
                 }
                 drop(lifecycle);
