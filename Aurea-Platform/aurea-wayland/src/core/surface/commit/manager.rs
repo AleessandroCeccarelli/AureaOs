@@ -43,7 +43,7 @@ impl SurfaceCommitManager {
     /// Commits the captured delta. Synchronized commits advance only the
     /// private cached snapshot; independently applicable commits advance current.
     pub(super) fn commit(&mut self, synchronized: bool) -> Option<SurfaceCommitBufferChange> {
-        let change = match self.pending_buffer {
+        let change = match &self.pending_buffer {
             BufferAttachmentDelta::Unchanged => SurfaceCommitBufferChange::Unchanged,
             BufferAttachmentDelta::Attach(_) => SurfaceCommitBufferChange::Attached,
             BufferAttachmentDelta::Detach => SurfaceCommitBufferChange::Detached,
