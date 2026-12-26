@@ -9,6 +9,7 @@ use aurea_drm::DrmDeviceIdentity;
 use aurea_kms::{DrmDeviceLifecycle, DrmDeviceLifecycleError, KmsGenerationAuthority, KmsGenerationError};
 use std::{error::Error, fmt};
 use aurea_drm::{DrmConnectorId, DrmCrtcId};
+use aurea_desktop_api::display::DisplayIdentityEvidence;
 use crate::{DisplayOutput, DisplayOutputError, DisplayOutputId, DisplayOutputRegistry};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -61,9 +62,9 @@ impl DisplayDeviceRuntime {
     pub fn generations(&self) -> &KmsGenerationAuthority { &self.generations }
     pub fn active_generation(&self) -> Option<u64> { self.generations.active_device_generation() }
 
-    pub fn register_output(&mut self, registry: &mut DisplayOutputRegistry, connector: DrmConnectorId, crtc: DrmCrtcId) -> Result<DisplayOutput, DisplayDeviceError> {
+    pub fn register_output(&mut self, registry: &mut DisplayOutputRegistry, connector: DrmConnectorId, crtc: DrmCrtcId, identity: DisplayIdentityEvidence) -> Result<DisplayOutput, DisplayDeviceError> {
         if !matches!(self.state, DisplayDeviceState::Active { .. }) { return Err(DisplayDeviceError::NotActive); }
-        registry.register(self.identity, connector, crtc, &mut self.generations).map_err(DisplayDeviceError::Output)
+        registry.register(self.identity, connector, crtc, identity, &mut self.generations).map_err(DisplayDeviceError::Output)
     }
 
     pub fn retire_output(&mut self, registry: &mut DisplayOutputRegistry, id: DisplayOutputId, generation: u64) -> Result<DisplayOutput, DisplayDeviceError> {
