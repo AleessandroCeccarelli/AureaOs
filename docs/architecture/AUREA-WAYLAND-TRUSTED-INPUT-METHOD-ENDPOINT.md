@@ -8,7 +8,7 @@
 
 Aurea Shell owns the input-method client worker and text-insertion presentation. The compositor-side protocol endpoint must remain a narrowly scoped capability: only the Shell process receives the private connection, and ordinary Wayland application clients must not gain access to the privileged input-method control path.
 
-The endpoint is a protocol transport boundary, not a generic IPC channel and not a replacement for the public Wayland display.
+The endpoint is a protocol transport boundary, not a generic IPC channel and not a replacement for the public Wayland display. The capability should be provisioned as an internal client of the existing display, not by creating a second server or event loop.
 
 ## 2. Verified current implementation
 
@@ -90,9 +90,25 @@ Before implementation, inspect the exact pinned protocol XML and generated serve
 - the corresponding text-input-v3 server-side relationship and focused-client lifecycle;
 - protocol error behavior for invalid object ownership, stale focus and unsupported requests.
 
-The server-side input-method manager alone is not sufficient. The compositor must provide the seat global and the text-input side that establishes when an input method is activated for a focused client. Do not advertise a manager global that cannot honor the protocol's activation and lifetime rules.
+The server-side input-method manager alone is not sufficient for end-to-end text insertion. The compositor must provide the seat global and the text-input-v3 side that establishes when an input method is activated for a focused client. The Shell client can create its input-method object before a text-input client is active, but the compositor must keep it inactive until a valid focused text-input exists. Do not advertise a manager global that cannot honor the protocol's activation and lifetime rules.
 
 No placeholder global, fake activation event or unconditional Active state is acceptable.
+
+## 7. Pinned API findings and preferred private-client design
+
+The workspace pins `wayland-server 0.31.14` transitively through its Wayland stack. Its server API provides:
+
+- `DisplayHandle::insert_client(stream, data)`, which inserts an already-connected Unix stream into the existing display and associates typed `ClientData` with that client;
+- `GlobalDispatch::can_view(client, global_data)`, which controls whether a client is told that a global exists. Returning false also prevents a bind attempt as though the global did not exist;
+- `Client::get_data::<T>()` and `ClientData` downcasting, allowing the global policy to distinguish a specifically provisioned internal client from ordinary listener clients.
+
+The pinned `wayland-protocols-misc 0.3.12` contains server bindings for `zwp_input_method_v2` when its `server` feature is enabled. The pinned `wayland-protocols 0.32.13` contains server bindings for `wp::text_input::zv3` behind `server` and `unstable` features. The core `wl_seat` interface is provided by `wayland-server`.
+
+**Preferred design:** create a `UnixStream::pair()` on the compositor owner thread. Insert one endpoint into the existing `WaylandServer` display using `DisplayHandle::insert_client` with a dedicated private-client marker implementing `ClientData`; transfer only the peer endpoint to Shell. The `zwp_input_method_manager_v2` global's `GlobalDispatch::can_view` checks that marker. Ordinary listener clients receive ordinary client data and cannot see or bind the privileged manager. This avoids a second Wayland display, filesystem socket naming and a second event loop.
+
+The `wl_seat` global can be visible to ordinary clients as required by normal Wayland operation; the privileged input-method manager is the restricted global. The marker must be created and attached only by the internal provisioning path, never from client-supplied protocol data. The server must not infer privilege from PID/UID alone; the capability is the server-created client identity plus the unforgeable in-process marker.
+
+The server-side `ClientData` trait in the pinned stack has default lifecycle callbacks, so a small marker type can use those defaults while remaining typed and downcastable. Before implementation, the exact trait import/re-export and the display-handle borrowing path must still be checked against the repository's pinned dependency graph.
 
 ## 7. Open architecture decisions
 
