@@ -578,3 +578,37 @@ this batch operation as one owner-thread action. It must retain the returned
 guards on any rejection and must not mix old and new generations. KMS
 submission, publication and retirement sequencing remain separate phases;
 this primitive does not authorize hardware presentation.
+
+
+## 19. Atomic KMS generation registration for new outputs
+
+`KmsGenerationAuthority::register_outputs_batch` adds an all-or-nothing
+registration primitive for a set of previously inactive logical output IDs.
+It first validates that the device generation is active, that every ID is
+unique within the batch and absent from the active map, and that every
+per-output generation can advance without overflow. Only after the complete
+batch passes validation does it update generation history and active-output
+state.
+
+The API returns the assigned generation records in input order. Empty batches
+are valid no-ops. Duplicate IDs in the request, already-active IDs, inactive
+devices and generation exhaustion fail before any state is changed.
+
+This primitive is deliberately narrower than transition promotion:
+- it does not allocate Display output IDs or publish DisplayOutput records;
+- it does not register KMS presentation outputs or submit atomic requests;
+- it does not replace an already-active logical output incarnation;
+- it does not provide rollback after a later subsystem rejects publication.
+
+In particular, a reconfiguration that must keep the old scanout alive cannot
+reuse this API: the current authority permits only one active generation for
+a logical output ID. The future promotion protocol must model the old and new
+incarnations without prematurely retiring the old one, or use a distinct
+logical incarnation with an explicit identity relationship. No caller may
+work around this restriction by mutating generation maps directly.
+
+Security properties: all caller-supplied IDs are treated as untrusted input;
+duplicate and stale identities fail closed; overflow is checked; no partial
+batch is visible; and no hardware handles, serial numbers or connector paths
+are included in errors. The operation must remain serialized by the existing
+Display/KMS owner thread.
