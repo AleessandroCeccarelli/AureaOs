@@ -44,6 +44,16 @@ impl KmsManager {
         )
     }
 
+    /// Registers a complete batch of outputs after their generations
+    /// have been committed by Display. Validation is all-or-nothing.
+    pub fn register_outputs_batch(
+        &mut self,
+        outputs: &[(u128, u64, u32)],
+        generations: &KmsGenerationAuthority,
+    ) -> Result<(), KmsPresentationError> {
+        self.presentation.register_outputs_batch(outputs, generations)
+    }
+
     pub fn submit_frame<D: AsFd>(
         &mut self,
         device: &D,
