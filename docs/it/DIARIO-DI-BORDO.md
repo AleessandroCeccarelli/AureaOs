@@ -422,3 +422,5 @@ Questo servizio è soltanto il primo runtime del trasporto: non implementa ancor
 - `87883563fb0cfe703811b55f97a9b7439d0e39ef` — confine architetturale aggiornato.
 
 Le modifiche sono state pubblicate su `main`. Non sono state eseguite build, test, CI, ISO o prove hardware; la correttezza di compilazione e runtime non è quindi dichiarata. Il prossimo blocco è definire il lifecycle del servizio e il suo contratto di composizione con Aurea Session, prima di collegare Shell o Display.
+
+Aggiornamento statico successivo: `WaylandCompositorService::run_until` rifiuta ora una seconda esecuzione dopo che le sorgenti sono state rimosse, evitando un ciclo apparentemente attivo ma privo di descriptor registrati. Commit `ba9f4525704e8933018b504e02921f3cf601f74d`. Anche questa correzione non è stata compilata né testata.
