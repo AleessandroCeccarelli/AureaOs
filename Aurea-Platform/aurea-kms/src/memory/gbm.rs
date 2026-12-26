@@ -114,10 +114,10 @@ impl GbmDeviceManager {
     ///
     /// The descriptor is duplicated from the Aurea Session registration. GBM owns
     /// the duplicate while Aurea Session retains authority over the registration.
-    pub fn register(
+    pub fn register<D: AsFd>(
         &mut self,
         node: DrmDeviceIdentity,
-        drm_fd: &OwnedFd,
+        drm_fd: &D,
     ) -> Result<(), GbmDeviceManagerError> {
         if self.devices.contains_key(&node) {
             return Err(GbmDeviceManagerError::DeviceAlreadyRegistered(node));
