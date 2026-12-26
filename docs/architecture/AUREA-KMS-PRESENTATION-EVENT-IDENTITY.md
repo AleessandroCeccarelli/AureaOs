@@ -352,3 +352,40 @@ The domain is observational only. Route allocation remains in the routing
 policy module, and no resource scan performs a modeset, opens a DRM device,
 or changes kernel state. The previous monolithic `linux_resources.rs` has
 been removed; the public API is exported through `resources/mod.rs`.
+
+
+### Device and memory ownership domains
+
+The device and allocation code is separated from resource discovery and
+presentation policy:
+
+```text
+device/
+├── mod.rs
+├── descriptor.rs
+├── sysfs.rs
+└── lifecycle.rs
+
+memory/
+├── mod.rs
+├── gbm.rs
+├── framebuffer.rs
+└── mode_blob.rs
+```
+
+- `device/descriptor.rs` wraps only a descriptor acquired by Aurea Session;
+  it never opens a DRM node.
+- `device/sysfs.rs` resolves canonical connector paths from the descriptor's
+  device identity and kernel connector ID.
+- `device/lifecycle.rs` records dependent resource ownership and prevents
+  device close while any consumer remains registered.
+- `memory/gbm.rs` owns GBM device instances created from Session-authorized
+  descriptor duplicates.
+- `memory/framebuffer.rs` owns DRM framebuffer registration together with
+  the backing allocation.
+- `memory/mode_blob.rs` owns mode property blobs until KMS has detached the
+  corresponding MODE_ID.
+
+The KMS manager coordinates service operations; it does not take over the
+underlying Session descriptor authority, Display topology ownership, or
+renderer ownership. These boundaries remain explicit.
