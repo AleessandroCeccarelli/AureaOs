@@ -13,7 +13,7 @@ use std::{
 
 use wayland_server::{Display, DisplayHandle, ListeningSocket};
 
-use super::client_access::PublicClientData;
+use super::client_access::{ClientDisconnectQueue, PublicClientData, WaylandClientId};
 
 /// Owns the Wayland protocol display and its client listening socket.
 ///
@@ -22,6 +22,7 @@ use super::client_access::PublicClientData;
 pub struct WaylandServer<State: 'static> {
     display: Display<State>,
     listening_socket: ListeningSocket,
+    disconnects: ClientDisconnectQueue,
 }
 
 impl<State: 'static> WaylandServer<State> {
@@ -45,6 +46,7 @@ impl<State: 'static> WaylandServer<State> {
         Ok(Self {
             display,
             listening_socket,
+            disconnects: ClientDisconnectQueue::default(),
         })
     }
 
@@ -76,10 +78,20 @@ impl<State: 'static> WaylandServer<State> {
         let mut accepted = 0;
         let mut display_handle: DisplayHandle = self.display.handle();
         while let Some(stream) = self.listening_socket.accept()? {
-            display_handle.insert_client(stream, Arc::new(PublicClientData))?;
+            display_handle.insert_client(
+                stream,
+                Arc::new(PublicClientData::new(self.disconnects.clone())),
+            )?;
             accepted += 1;
         }
         Ok(accepted)
+    }
+
+    /// Returns and clears client disconnect notifications collected by the
+    /// Wayland backend. The compositor must reconcile these identities on its
+    /// owner thread before discarding protocol-to-window associations.
+    pub fn drain_disconnected_clients(&self) -> Vec<WaylandClientId> {
+        self.disconnects.drain()
     }
 
     /// Dispatches all currently pending client protocol requests.
