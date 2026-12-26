@@ -15,20 +15,23 @@ use wayland_server::{Client, DataInit, Dispatch, DisplayHandle, Resource};
 use crate::WaylandClientId;
 
 use super::super::lifecycle::{XdgSurfaceLifecycle, XdgSurfacePhase};
+use super::state::{SizeConstraintError, XdgToplevelState};
 
 /// Data attached to one xdg_toplevel role object.
 #[derive(Clone, Debug)]
 pub(super) struct XdgToplevelObjectData {
     client_id: WaylandClientId,
     lifecycle: Arc<Mutex<XdgSurfaceLifecycle>>,
+    state: Arc<Mutex<XdgToplevelState>>,
 }
 
 impl XdgToplevelObjectData {
     pub(super) fn new(
         client_id: WaylandClientId,
         lifecycle: Arc<Mutex<XdgSurfaceLifecycle>>,
+        state: Arc<Mutex<XdgToplevelState>>,
     ) -> Self {
-        Self { client_id, lifecycle }
+        Self { client_id, lifecycle, state }
     }
 }
 
@@ -51,6 +54,44 @@ impl Dispatch<XdgToplevel, XdgToplevelObjectData> for crate::core::WaylandCoreSt
         }
 
         match request {
+            xdg_toplevel::Request::SetTitle { title } => {
+                data.state.lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner)
+                    .set_title(title);
+            }
+            xdg_toplevel::Request::SetAppId { app_id } => {
+                data.state.lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner)
+                    .set_app_id(app_id);
+            }
+            xdg_toplevel::Request::SetMinSize { width, height } => {
+                let result = data.state.lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner)
+                    .set_minimum(width, height);
+                if let Err(error) = result {
+                    let message = match error {
+                        SizeConstraintError::NegativeDimension =>
+                            "xdg_toplevel minimum dimensions must be non-negative",
+                        SizeConstraintError::MinimumExceedsMaximum =>
+                            "xdg_toplevel minimum size exceeds maximum size",
+                    };
+                    resource.post_error(xdg_toplevel::Error::InvalidSize as u32, message);
+                }
+            }
+            xdg_toplevel::Request::SetMaxSize { width, height } => {
+                let result = data.state.lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner)
+                    .set_maximum(width, height);
+                if let Err(error) = result {
+                    let message = match error {
+                        SizeConstraintError::NegativeDimension =>
+                            "xdg_toplevel maximum dimensions must be non-negative",
+                        SizeConstraintError::MinimumExceedsMaximum =>
+                            "xdg_toplevel maximum size is smaller than minimum size",
+                    };
+                    resource.post_error(xdg_toplevel::Error::InvalidSize as u32, message);
+                }
+            }
             xdg_toplevel::Request::Destroy => {
                 let mut lifecycle = data.lifecycle.lock()
                     .unwrap_or_else(std::sync::PoisonError::into_inner);
@@ -67,8 +108,9 @@ impl Dispatch<XdgToplevel, XdgToplevelObjectData> for crate::core::WaylandCoreSt
                 drop(lifecycle);
                 resource.destroy();
             }
-            // Metadata and interactive requests are handled in later,
-            // separately owned toplevel subdomains.
+            // Parent relationships, interactive grabs and window-state
+            // requests require their own managers and authoritative
+            // Windowing/input/output contracts; they remain deferred.
             _ => {}
         }
     }
