@@ -67,6 +67,10 @@ a disconnected observation must never remove an output from the active
 registry until the KMS scanout/resource retirement boundary in section 4 has
 been satisfied.
 
+Source-level unit cases now cover unique serial resolution, duplicate serial
+ambiguity across separate DRM devices, and model-only identity requiring
+manual review. They are authored but have not been executed.
+
 ### 2.2 First Display source implementation
 
 `aurea-display` is a workspace member. `DisplayDeviceRuntime` owns one
