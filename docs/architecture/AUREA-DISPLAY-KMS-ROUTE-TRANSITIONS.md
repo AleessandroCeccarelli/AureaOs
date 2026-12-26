@@ -182,3 +182,32 @@ assembled into the Display composition/event-loop owner. Route diff planning,
 atomic publication and concrete framebuffer/Wayland lease retirement remain
 outstanding. The route-transition state machine is therefore only partially
 implemented and does not authorize hardware presentation.
+
+
+## 10. Display-to-KMS manager ownership
+
+Each `DisplayDeviceRuntime` owns one `KmsManager` instance for that
+session-acquired DRM device. Display remains the authority for device and
+logical-output generations; the KMS manager owns the per-output presentation
+lifecycle and exact-token event correlation.
+
+Output registration is coupled in this order on the serialized Display owner
+thread:
+
+1. Display registers the logical output and activates its generation.
+2. Display registers that exact output ID, generation and CRTC with its
+   per-device `KmsManager`.
+3. If KMS admission fails, Display rolls back the logical output registration
+   and its generation before returning the error.
+
+Output retirement is allowed only after the caller has confirmed scanout is
+disabled. The KMS manager first detaches its presentation state and returns
+framebuffer IDs; Display then retires the logical output/generation and returns
+both the output and framebuffer identities in `DisplayRetiredOutput`. The
+concrete framebuffer guards remain owned by their allocation owner and must
+not be dropped merely because an ID was returned.
+
+This is the first manager integration boundary. The compositor's single owner
+thread must still drive submission and kernel-event dispatch through the
+manager. Atomic multi-output topology publication and concrete framebuffer
+guard/Wayland lease retirement remain separate work.
