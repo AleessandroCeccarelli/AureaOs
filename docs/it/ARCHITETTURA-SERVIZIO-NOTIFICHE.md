@@ -2,8 +2,8 @@
 
 # Servizio notifiche AureaOS
 
-**Stato:** nucleo implementato nel sorgente e verificato con test unitari; non integrato con produttori, trasporto o presentazione nella Shell  
-**Revisione:** 18 dicembre 2026  
+**Stato:** manager, trasporto D-Bus di sessione e controller di presentazione lato Shell implementati nel sorgente; presentazione su superfici Wayland native non ancora integrata
+**Revisione:** 26 dicembre 2026
 **Crate:** `Aurea-APIs/aurea-notifications`  
 **Controparte inglese:** [Aurea Notification Service](../architecture/AUREA-NOTIFICATION-SERVICE.md)
 
@@ -48,7 +48,7 @@ La Shell possiede un `NotificationManager` per sessione e lo espone sul D-Bus di
 
 ## Presentazione
 
-Le notifiche attive sono disegnate dal compositor come toast sul bordo destro, la più recente in alto e le altre verso il basso (stile macOS). Ogni riquadro ha la X Fluent per chiuderlo; sotto la pila compare "Chiudi tutte" quando ce ne sono almeno due. Seguono il tema AureaOS (`MaterialRole::Notification`) e la lingua di sistema. Il `ToastSink` della Shell pubblica su `NotificationToastController`; i clic nel compositor tornano come `ToastRequest` che la Shell applica. L'OSD di volume/luminosità è una piastra scura semitrasparente con icone Fluent, al centro dello schermo un po' più in basso, pilotata da `OsdController::show`.
+Il servizio notifiche è collegato alla Shell: NotificationManager, NotificationBusSession, ToastSink, NotificationToastController e controller del centro notifiche/settings sono creati e collegati nel runtime Shell. La Shell espone inoltre OsdController e i controller Quick Settings tramite il canale interazioni. aurea-panel-raster contiene i builder grafici per toast, centro, Quick Settings e OSD. Tuttavia, il runtime Wayland nativo corrente non possiede ancora ruoli/superfici Shell, renderer di scena o consumer che disegnino questi snapshot. La descrizione visiva seguente è quindi il target di prodotto e non prova una presentazione end-to-end già funzionante.
 
 **Movimento d'entrata.** Un nuovo toast scorre di 36 px da destra mentre appare in dissolvenza (280 ms, ease-out cubico; completamente opaco poco prima della fine dello scorrimento, così il testo non si legge mai semitrasparente) e le card sotto scendono fluide nei loro posti invece di saltare. La curva e lo spostamento della pila sono funzioni pure in `notification_toast_motion`; il controller dei toast ricorda quando ogni notifica è apparsa la prima volta (una notifica solo aggiornata non rifà l'animazione) ed espone l'avanzamento con lo snapshot, come la dissolvenza dell'OSD. Con "riduci animazioni" i toast compaiono già assestati. La rimozione non è ancora animata: una card chiusa sparisce e quelle sotto salgono di colpo.
 
