@@ -18,7 +18,12 @@ pub struct AureaSession {
     active: bool,
     disable_pending: bool,
 }
-enum DeviceRegistration {\n    Open(Device),\n    CloseFailed,\n}\n\nimpl AureaSession {
+enum DeviceRegistration {
+    Open(Device),
+    CloseFailed,
+}
+
+impl AureaSession {
     /// Opens a seat using the system-selected libseat backend.
     pub fn open() -> SessionResult<Self> {
         let (sender, events) = mpsc::channel();
