@@ -2,8 +2,8 @@
 
 # Keyboard Manager — Aggregate Contract and Ownership
 
-**Status:** architecture contract; no aggregate manager implementation or runtime wiring is claimed.
-**Reviewed revision:** `a514db08a78ea7ce81061d2eb8484d7b855da50a`.
+**Status:** partial seat-ownership transfer implemented; aggregate facade, device projection and runtime wiring remain incomplete.
+**Reviewed revision:** `4cdbe783052a4d5c95e94c86297e933339a574c9`.
 **Scope:** the neutral Keyboard domain, its Linux adapter, and the composition boundary.
 
 ## 1. Decision
@@ -20,7 +20,7 @@ The aggregate is not a universal input manager. Mouse, touchpad, touchscreen, ta
 |---|---|---|
 | Public semantic types | `aurea-desktop-api::input::keyboard` | Physical identity, semantic key meaning, modifiers, keyboard event, profile and layout contracts |
 | Layout selection | `aurea-input::keyboard::layout::KeyboardLayoutService` | Available catalogue, active seat layout, pending requests and acknowledgements |
-| Logical key ownership | `aurea-input::keyboard::seat::KeyboardSeatState` | Physical-key ownership by `DeviceInstanceId`, duplicate-key aggregation and final releases |
+| Logical key ownership | `aurea-input::keyboard::seat::KeyboardSeatManager` | Sole public owner of the private `KeyboardSeatState`; physical-key ownership by `DeviceInstanceId`, duplicate-key aggregation and final releases |
 | Identification flow | `aurea-input::keyboard::identification::KeyboardIdentificationAssistant` | One transient prompt and its generation-scoped target |
 | Native key translation | `aurea-input-linux::keyboard::key_registry` | evdev-to-neutral identity mapping and per-generation unmapped tokens |
 | Linux seat transition routing | `aurea-input-linux::keyboard::seat_router::LinuxKeyboardSeatRouter` | Registry + neutral seat aggregation + evdev keycode needed for XKB actions |
@@ -77,6 +77,8 @@ Per-device layouts are not part of this contract. They require a separate design
 
 Keyboard state transitions are serialized on the owner execution context that consumes the ordered input envelopes. The current Linux event processor and layout runtime already require this serial ownership.
 
+The current seat manager is now the sole public mutation boundary for logical key ownership. `KeyboardSeatState` is private to its module; platform adapters receive `&mut KeyboardSeatManager` and cannot construct or mutate a parallel state directly.
+
 The future aggregate must preserve this order:
 
 1. Accept a device generation only after its lifecycle-add transition.
@@ -118,9 +120,9 @@ The neutral aggregate may depend on the shared API and neutral Input services on
 
 ## 8. Required integration boundary before implementation
 
-There is one ownership seam that must be resolved before writing the aggregate type: the current `LinuxKeyboardSeatRouter` owns a `KeyboardSeatState` internally, while the aggregate is intended to expose the logical seat as part of the keyboard domain.
+The first ownership transfer is implemented: `KeyboardSeatManager` owns the only `KeyboardSeatState`, and `LinuxKeyboardSeatRouter` no longer owns seat state. `LinuxKeyboardEventProcessor` and `LinuxKeyboardLayoutRuntime` receive the same manager by reference. The internal state type is no longer exported, preventing callers from bypassing the manager's public mutation boundary.
 
-The implementation must choose exactly one owner and one mutation path. It must not place a second seat state inside the aggregate while leaving the router's copy authoritative. The preferred direction is for the neutral Keyboard domain to expose the single seat-state authority and for the Linux router to retain only native-key translation and XKB action planning. The concrete borrowing/owner-thread interface must be designed against the composition root before changing the router.
+This does not yet establish a production owner. The reviewed Desktop composition creates the layout service but does not construct `AureaSession`, `LinuxInputBackend`, `LinuxKeyboardEventProcessor` or `LinuxKeyboardLayoutRuntime`. The compositor's new owner-thread loop is not yet the runtime used by Desktop. Therefore the next work is not to invent an aggregate facade: first the Desktop/worker composition and Session/Input source lifetime must have a concrete owner-thread entry point.
 
 The second integration seam is event delivery: `LinuxKeyboardEventProcessor` currently returns semantic envelopes to its caller and does not publish them. The future aggregate must not invent a channel until the real ordered consumer and its owner are identified.
 
@@ -130,17 +132,18 @@ The third seam is device inventory: the generic Input lifecycle manager owns dev
 
 Complete the aggregate in this order, without skipping ahead:
 
-1. Define the single seat-state ownership transfer and the narrow neutral interface the Linux router consumes.
-2. Define the generation-safe keyboard device/profile projection using the existing Input lifecycle authority.
-3. Define the aggregate facade over layout and identification without duplicating their state.
-4. Define the ordered event-consumer handoff and semantic event delivery contract against the actual composition owner.
-5. Add the narrow session participation boundary after the Input platform lifecycle owner is identified.
-6. Only then implement the aggregate facade and connect one integration seam at a time.
+1. **Completed:** transfer logical seat-state ownership to `KeyboardSeatManager`; Linux router retains native key translation and XKB action planning only.
+2. **Blocked on composition:** identify the production owner-thread entry point and construct the single Session/Input lifecycle there. Do not wire Input into the legacy `CompositorCreateInfo` worker path.
+3. Define the generation-safe keyboard device/profile projection using the existing Input lifecycle authority.
+4. Define the aggregate facade over layout and identification without duplicating their state.
+5. Define ordered event-consumer handoff and semantic event delivery against the actual composition owner.
+6. Add the narrow Session participation boundary after the Input platform lifecycle owner is identified.
+7. Implement the aggregate facade and connect one integration seam at a time, only after those contracts are concrete.
 
 Do not combine all six steps into one large manager file. Keep the aggregate facade, device/profile inventory, seat ownership, event projection and platform adapter in separate modules with explicit contracts.
 
 ## 10. Validation boundary
 
-This document records source-backed ownership and the target sequence only. It does not claim that the aggregate manager, profile inventory, runtime event delivery or Session participation are implemented.
+This document records source-backed ownership and the target sequence. The neutral seat manager and its Linux borrowing boundary are implemented, but the aggregate manager, profile inventory, production runtime event delivery and Session participation are not.
 
 No build, tests, CI, ISO or hardware validation was run for this architecture step.

@@ -11,4 +11,4 @@ mod seat;
 
 pub use identification::KeyboardIdentificationAssistant;
 pub use layout::KeyboardLayoutService;
-pub use seat::{KeyboardSeatKey, KeyboardSeatManager, KeyboardSeatState, KeyboardTransition};
+pub use seat::{KeyboardSeatKey, KeyboardSeatManager, KeyboardTransition};

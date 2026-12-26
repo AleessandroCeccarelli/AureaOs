@@ -75,7 +75,7 @@ pub enum KeyboardTransition {
 /// Device ownership is scoped to a connection generation. Known physical keys
 /// aggregate across keyboards; unmapped tokens remain private to their source device.
 #[derive(Debug, Default)]
-pub struct KeyboardSeatState {
+struct KeyboardSeatState {
     pressed_by_device: HashMap<DeviceInstanceId, HashSet<KeyboardSeatKey>>,
 }
 
