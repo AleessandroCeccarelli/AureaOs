@@ -58,6 +58,3 @@ pub use presentation::KmsPresentationError;
 pub use manager::KmsManager;
 pub use presentation::{KmsFrameError, KmsFrameSubmission, KmsOutputLifecycle, KmsPresentation, KmsRetiredBuffer};
 pub use transaction::{KmsModePhase, KmsModeTransaction, KmsTransactionError};
-pub use submission_token::{
-    KmsSubmissionToken, KmsSubmissionTokenAllocator, KmsSubmissionTokenExhausted,
-};
