@@ -6,6 +6,7 @@
 //! Single-owner slot that prevents overlapping route transitions per device.
 
 use aurea_drm::DrmDeviceIdentity;
+use aurea_kms::KmsGenerationAuthority;
 
 use crate::DisplayRouteTransitionPlan;
 
@@ -40,12 +41,14 @@ impl DisplayTransitionSlot {
     /// subsequent plan can be admitted.
     pub fn begin(
         &mut self,
-        device_generation: u64,
+        generations: &KmsGenerationAuthority,
         plan: DisplayRouteTransitionPlan,
     ) -> Result<DisplayTransitionIdentity, DisplayTransitionSlotError> {
         if let Some(active) = self.active.as_ref() {
             return Err(DisplayTransitionSlotError::Busy(active.identity()));
         }
+        let device_generation = generations.active_device_generation()
+            .ok_or(DisplayTransitionSlotError::DeviceNotActive)?;
         let sequence = self.next_sequence;
         let next_sequence = sequence.checked_add(1)
             .ok_or(DisplayTransitionSlotError::SequenceExhausted)?;
