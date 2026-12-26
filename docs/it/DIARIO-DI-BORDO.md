@@ -253,3 +253,34 @@ Commit:
 Il percorso riceve framebuffer già allocati e registrati tramite il manager KMS esistente: non introduce un secondo allocator, non effettua modeset, non invia richieste atomiche e non modifica lo scanout corrente. Nessuna build, test, CI, ISO o prova hardware è stata eseguita.
 
 Prossimo punto: verificare e progettare l'integrazione dei renderer import/lease nello stesso pacchetto opaco di risorse, mantenendo ownership e teardown separati e senza introdurre dipendenze premature fra Display, KMS e renderer.
+
+
+### Audit del confine renderer e correlazione eventi KMS — 26 dicembre 2026
+
+La verifica dei contratti reali ha corretto la sequenza del prossimo lavoro: non si introduce ancora un renderer lease o un adapter EGL/GLES. La specifica Wayland dichiara che `aurea-wayland/src/core.rs` è soltanto uno scaffold e non implementa buffer attachment, stato pending/current, buffer-use lease, import, rendering o release. La specifica Native Scene conferma inoltre che il crate compositor è una frontiera architetturale ricostruita e che il renderer nativo non è ancora implementato. Un adapter renderer adesso sarebbe quindi prematuro e rischierebbe di dipendere da API transitorie o inesistenti.
+
+L'audit ha anche trovato documentazione KMS non allineata al codice corrente. Il sorgente effettivo mostra che:
+- `aurea-kms/src/atomic/linux_uapi.rs` (tramite l'API esportata `submit_atomic_request_with_token`) effettua la submission con token nonzero;
+- `events/kernel.rs` conserva il `user_data` a 64 bit negli eventi DRM grezzi;
+- `events/router.rs` contiene `KmsTokenPageFlipRouter`, che risolve il token esatto e usa il CRTC solo come controllo;
+- `presentation/coordinator.rs` usa il router token-based, prevalida lifecycle/generazioni e consuma il completamento soltanto dopo le verifiche;
+- `KmsManager` espone il percorso al dominio Display.
+
+Sono state quindi corrette le specifiche `AUREA-KMS-PRESENTATION-EVENT-IDENTITY.md` e `AUREA-WAYLAND-SURFACE-TO-KMS-HANDOFF.md`: la correlazione token è implementata al confine del servizio KMS; resta da collegare il dispatch degli eventi al loop compositor, legare l'attivazione/disattivazione della generation authority al ciclo reale Session/device e completare il retirement dei guard Display e le lease Wayland.
+
+Fonti sorgente rilette su `main`:
+- `aurea-kms/src/events/router.rs` — router token e router CRTC legacy.
+- `aurea-kms/src/events/kernel.rs` — decoder grezzo e sorgente Calloop duplicata.
+- `aurea-kms/src/presentation/coordinator.rs` — submission, token e completamento attivi.
+- `aurea-kms/src/manager/kms.rs` — facade pubblica.
+- `aurea-display/src/device.rs` — generazioni, manager KMS e gate di chiusura.
+- `aurea-compositor/src/event_loop.rs` — loop Calloop owner-thread.
+- `aurea-wayland/src/core.rs` — scaffold protocollo incompleto.
+
+Commit documentazione:
+- `9e6c845b34075fa3034b872ab5cf4eab24366d23` — stato KMS event identity corretto.
+- `dbf38419816964f852aaee6661efe97622ed9afa` — handoff Wayland/KMS corretto.
+
+Nessuna build, test, CI, ISO o prova hardware è stata eseguita.
+
+**Ordine aggiornato:** prima integrare la sorgente eventi KMS nel loop owner-thread e rendere esplicita la sua rimozione prima del close del descriptor; poi completare l'ownership/retirement dei framebuffer Display; solo dopo affrontare il contratto Wayland buffer-use e renderer read lease. Non implementare import o direct scanout prima che le lease e la sincronizzazione siano definite.
