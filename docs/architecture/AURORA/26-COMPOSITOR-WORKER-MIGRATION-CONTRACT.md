@@ -95,3 +95,12 @@ The contract is based on the current source for:
 - `docs/architecture/AURORA/09-SHARED-API-INVENTORY.md`
 
 The implementation has been written to `main` but has not been compiled or tested. No build, test, CI, ISO or hardware validation is claimed.
+
+
+## 8. Trusted input-method capability blocker
+
+The existing Shell `InputMethodClient` consumes a private UnixStream and binds `wl_seat` plus `zwp_input_method_manager_v2` on that connection. The current native Wayland server scaffold does not implement the server-side input-method manager or a seat global, and `aurea-wayland` does not yet depend on `wayland-protocols-misc`. Consequently, the current client handoff cannot simply be redirected to `WaylandCompositorService`.
+
+The exact protocol and ownership contract is documented in [Trusted Wayland Input Method Endpoint](../AUREA-WAYLAND-TRUSTED-INPUT-METHOD-ENDPOINT.md). The implementation must account for the seat global, text-input-v3 focus/activation relationship, private endpoint authorization, one-shot capability transfer, and teardown on the same compositor owner thread. A private socket name alone is not authorization. Do not return a dummy stream or publish an input-method manager global before its activation semantics exist.
+
+The Shell worker lifecycle core is ready to host a future entry point, but Desktop-facing runtime migration remains blocked until this endpoint and its narrow capability result are defined alongside the remaining domain-owner contracts.
