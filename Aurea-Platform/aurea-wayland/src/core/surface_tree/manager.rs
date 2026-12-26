@@ -229,6 +229,10 @@ impl SurfaceTreeManager {
         Ok(synchronized)
     }
 
+    pub(super) fn parent_of(&self, child: &WaylandSurfaceId) -> Option<WaylandSurfaceId> {
+        self.relations.get(child).map(|relation| relation.parent.clone())
+    }
+
     pub(super) fn position(&self, child: &WaylandSurfaceId) -> Option<SubsurfacePosition> {
         self.relations.get(child).map(|relation| relation.current_position)
     }
