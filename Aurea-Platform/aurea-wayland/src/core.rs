@@ -17,7 +17,7 @@
 
 use std::{cell::RefCell, rc::Rc};
 
-use crate::seat::{SeatProtocolState, initialize_seat_global};
+use crate::seat::{AUREA_WL_SEAT_NAME, AUREA_WL_SEAT_VERSION, SeatObjectData, SeatProtocolState};
 
 use wayland_server::{
     Client, DataInit, Dispatch, DisplayHandle, GlobalDispatch,
@@ -102,7 +102,10 @@ impl WaylandCoreState {
         }
 
         display.create_global::<Self, WlCompositor, _>(AUREA_WL_COMPOSITOR_VERSION, ());
-        initialize_seat_global(&mut self.seat, display);
+        if !self.seat.global_created {
+            display.create_global::<Self, wayland_server::protocol::wl_seat::WlSeat, _>(AUREA_WL_SEAT_VERSION, ());
+            self.seat.global_created = true;
+        }
         self.compositor_global_created = true;
     }
 
@@ -242,5 +245,46 @@ impl Dispatch<wayland_server::protocol::wl_seat::WlSeat, crate::seat::SeatObject
         <SeatProtocolState as Dispatch<wayland_server::protocol::wl_seat::WlSeat, crate::seat::SeatObjectData>>::request(
             &mut state.seat, client, resource, request, data, display, data_init,
         );
+    }
+}
+
+impl GlobalDispatch<wayland_server::protocol::wl_seat::WlSeat, ()> for WaylandCoreState {
+    fn bind(
+        _state: &mut Self,
+        _handle: &DisplayHandle,
+        _client: &Client,
+        resource: wayland_server::New<wayland_server::protocol::wl_seat::WlSeat>,
+        _global_data: &(),
+        data_init: &mut DataInit<'_, Self>,
+    ) {
+        let seat = data_init.init(resource, SeatObjectData);
+        seat.name(AUREA_WL_SEAT_NAME.to_owned());
+        seat.capabilities(wayland_server::protocol::wl_seat::Capability::empty());
+    }
+}
+
+impl Dispatch<wayland_server::protocol::wl_seat::WlSeat, SeatObjectData> for WaylandCoreState {
+    fn request(
+        _state: &mut Self,
+        _client: &Client,
+        resource: &wayland_server::protocol::wl_seat::WlSeat,
+        request: wayland_server::protocol::wl_seat::Request,
+        _data: &SeatObjectData,
+        _display: &DisplayHandle,
+        _data_init: &mut DataInit<'_, Self>,
+    ) {
+        use wayland_server::protocol::wl_seat;
+        match request {
+            wl_seat::Request::GetPointer { .. }
+            | wl_seat::Request::GetKeyboard { .. }
+            | wl_seat::Request::GetTouch { .. } => {
+                resource.post_error(
+                    wl_seat::Error::MissingCapability as u32,
+                    "requested input capability is not currently available",
+                );
+            }
+            wl_seat::Request::Release => {}
+            _ => {}
+        }
     }
 }
