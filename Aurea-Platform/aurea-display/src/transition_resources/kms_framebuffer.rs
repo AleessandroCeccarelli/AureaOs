@@ -22,6 +22,28 @@ pub struct DisplayPreparedKmsFramebuffer<'device, F: AsFd> {
 }
 
 
+
+/// Per-device convenience boundary that validates and transfers the complete
+/// GBM/KMS framebuffer set directly into the active transition slot.
+impl<'device, F: AsFd, G>
+    DisplayDeviceRuntime<DisplayPreparedKmsFramebuffer<'device, F>, G>
+{
+    pub fn mark_transition_kms_framebuffers_prepared(
+        &mut self,
+        identity: DisplayTransitionIdentity,
+        plan: &DisplayRouteTransitionPlan,
+        framebuffers: Vec<(
+            DisplayTargetRoute,
+            DisplayPreparedKmsFramebuffer<'device, F>,
+        )>,
+    ) -> Result<(), DisplayDeviceError> {
+        let resources = DisplayPreparedResources::from_kms_framebuffers(
+            identity, plan, framebuffers,
+        ).map_err(DisplayDeviceError::PreparedResources)?;
+        self.mark_transition_prepared(identity, resources)
+    }
+}
+
 /// Binds a complete set of already allocated GBM/KMS framebuffers to the
 /// exact additions and reconfigurations in one immutable transition plan.
 ///
