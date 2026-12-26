@@ -82,4 +82,8 @@ impl KmsManager {
     pub fn pending_count(&self) -> usize {
         self.presentation.pending_count()
     }
+
+    pub fn registered_output_count(&self) -> usize {
+        self.presentation.registered_output_count()
+    }
 }
