@@ -1,0 +1,105 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// AureaOS
+// Copyright (C) 2026 Alessandro Ceccarelli
+
+//! Display-owned lifecycle for one session-acquired DRM device.
+
+use aurea_drm::DrmDeviceIdentity;
+use aurea_kms::{DrmDeviceLifecycle, DrmDeviceLifecycleError, KmsGenerationAuthority, KmsGenerationError};
+use std::{error::Error, fmt};
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DisplayDeviceState {
+    Closed,
+    Active { generation: u64 },
+    Closing { generation: u64 },
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum DisplayDeviceError {
+    AlreadyActive,
+    NotActive,
+    WrongDevice { expected: DrmDeviceIdentity, actual: DrmDeviceIdentity },
+    Lifecycle(DrmDeviceLifecycleError),
+    Generation(KmsGenerationError),
+}
+
+impl fmt::Display for DisplayDeviceError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::AlreadyActive => f.write_str("Display DRM device is already active"),
+            Self::NotActive => f.write_str("Display DRM device is not active"),
+            Self::WrongDevice { expected, actual } => write!(f, "Display device mismatch: expected {expected}, got {actual}"),
+            Self::Lifecycle(error) => write!(f, "DRM lifecycle error: {error}"),
+            Self::Generation(error) => write!(f, "KMS generation error: {error:?}"),
+        }
+    }
+}
+impl Error for DisplayDeviceError {}
+
+/// Display's lifecycle and generation authority for one DRM device identity.
+/// The caller acquires the descriptor through Aurea Session before activation.
+#[derive(Debug)]
+pub struct DisplayDeviceRuntime {
+    identity: DrmDeviceIdentity,
+    lifecycle: DrmDeviceLifecycle,
+    generations: KmsGenerationAuthority,
+    state: DisplayDeviceState,
+}
+
+impl DisplayDeviceRuntime {
+    pub fn new(identity: DrmDeviceIdentity) -> Self {
+        Self { identity, lifecycle: DrmDeviceLifecycle::new(), generations: KmsGenerationAuthority::new(), state: DisplayDeviceState::Closed }
+    }
+    pub const fn identity(&self) -> DrmDeviceIdentity { self.identity }
+    pub const fn state(&self) -> DisplayDeviceState { self.state }
+    pub fn generations(&self) -> &KmsGenerationAuthority { &self.generations }
+    pub fn generations_mut(&mut self) -> &mut KmsGenerationAuthority { &mut self.generations }
+
+    /// Call only after Aurea Session supplied the descriptor and Display
+    /// established its session-backed device wrapper.
+    pub fn activate_after_session_open(&mut self) -> Result<u64, DisplayDeviceError> {
+        if self.state != DisplayDeviceState::Closed { return Err(DisplayDeviceError::AlreadyActive); }
+        let generation = self.lifecycle.open().map_err(DisplayDeviceError::Lifecycle)?;
+        if let Err(error) = self.generations.activate_device(generation) {
+            let _ = self.lifecycle.begin_close();
+            let _ = self.lifecycle.closed();
+            return Err(DisplayDeviceError::Generation(error));
+        }
+        self.state = DisplayDeviceState::Active { generation };
+        Ok(generation)
+    }
+
+    /// Stops new resource acquisition. The caller must drain dependent
+    /// resources and close the session-derived descriptor before completion.
+    pub fn begin_close(&mut self) -> Result<u64, DisplayDeviceError> {
+        let generation = match self.state {
+            DisplayDeviceState::Active { generation } => generation,
+            _ => return Err(DisplayDeviceError::NotActive),
+        };
+        self.lifecycle.begin_close().map_err(DisplayDeviceError::Lifecycle)?;
+        self.state = DisplayDeviceState::Closing { generation };
+        Ok(generation)
+    }
+
+    /// Call only after the descriptor is actually closed and the old event
+    /// stream is unreachable.
+    pub fn complete_close_after_descriptor_closed(&mut self) -> Result<(), DisplayDeviceError> {
+        let generation = match self.state {
+            DisplayDeviceState::Closing { generation } => generation,
+            _ => return Err(DisplayDeviceError::NotActive),
+        };
+        self.lifecycle.closed().map_err(DisplayDeviceError::Lifecycle)?;
+        self.generations.deactivate_device(generation).map_err(DisplayDeviceError::Generation)?;
+        self.state = DisplayDeviceState::Closed;
+        Ok(())
+    }
+
+    pub fn verify_identity(&self, actual: DrmDeviceIdentity) -> Result<(), DisplayDeviceError> {
+        if actual != self.identity {
+            return Err(DisplayDeviceError::WrongDevice { expected: self.identity, actual });
+        }
+        Ok(())
+    }
+}
