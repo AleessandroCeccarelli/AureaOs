@@ -65,6 +65,77 @@ pub struct DisplayTopologyInput {
     pub routes: Vec<DisplayKmsRouteObservation>,
 }
 
+ 
+impl DisplayTopologyInput {
+    /// Converts only the new outputs from a reconciled topology plan into
+    /// unpublished registrations for one DRM device. Every registration
+    /// must be backed by the exact observation and validated KMS route that
+    /// produced this topology input.
+    pub fn registrations_for_device(
+        &self,
+        plan: &DisplayTopologyPlan,
+        device: DrmDeviceIdentity,
+    ) -> Result<Vec<crate::DisplayOutputRegistration>, DisplayTopologyError> {
+        let mut registrations = Vec::new();
+        let mut seen = HashSet::new();
+
+        for new_output in plan.new_outputs.iter().filter(|item| item.observation.device == device) {
+            let observation = &new_output.observation;
+            if !seen.insert(observation.connector) {
+                return Err(DisplayTopologyError::DuplicateKmsConnectorAssignment {
+                    device, connector: observation.connector,
+                });
+            }
+            if !self.observation.connectors.iter().any(|item| item == observation) {
+                return Err(DisplayTopologyError::RegistrationObservationMismatch {
+                    device, connector: observation.connector,
+                });
+            }
+            let identity = observation.identity.clone().ok_or(
+                DisplayTopologyError::RegistrationMissingIdentity {
+                    device, connector: observation.connector,
+                }
+            )?;
+            let route = self.routes.iter().find(|route| {
+                route.device == device && route.connector == observation.connector
+            }).ok_or(DisplayTopologyError::RegistrationMissingRoute {
+                device, connector: observation.connector,
+            })?;
+
+            if route.crtc != observation.assigned_crtc.ok_or(
+                DisplayTopologyError::RegistrationMissingRoute {
+                    device, connector: observation.connector,
+                }
+            )? {
+                return Err(DisplayTopologyError::RegistrationRouteMismatch {
+                    device, connector: observation.connector,
+                });
+            }
+            if self.routes.iter().filter(|item| {
+                item.device == device && item.connector == observation.connector
+            }).count() != 1 {
+                return Err(DisplayTopologyError::DuplicateKmsConnectorAssignment {
+                    device, connector: observation.connector,
+                });
+            }
+
+            registrations.push(crate::DisplayOutputRegistration {
+                device,
+                connector: observation.connector,
+                crtc: route.crtc,
+                identity,
+                route: Some(crate::DisplayOutputRoute {
+                    encoder_id: route.encoder_id,
+                    mode: route.mode,
+                    clone_group: route.clone_group,
+                }),
+            });
+        }
+
+        Ok(registrations)
+    }
+}
+
 impl DisplayTopologyObservation {
     /// Joins discovery snapshots with the complete KMS allocation results.
     ///
@@ -422,6 +493,10 @@ pub enum DisplayTopologyError {
     InvalidCloneGroup { device: DrmDeviceIdentity, connector: DrmConnectorId },
     InconsistentCloneGroup { device: DrmDeviceIdentity, connector: DrmConnectorId },
     CrtcOwnershipConflict { device: DrmDeviceIdentity, connector: DrmConnectorId },
+    RegistrationObservationMismatch { device: DrmDeviceIdentity, connector: DrmConnectorId },
+    RegistrationMissingIdentity { device: DrmDeviceIdentity, connector: DrmConnectorId },
+    RegistrationMissingRoute { device: DrmDeviceIdentity, connector: DrmConnectorId },
+    RegistrationRouteMismatch { device: DrmDeviceIdentity, connector: DrmConnectorId },
 }
 
 /// A non-mutating reconciliation result spanning every registered DRM device.
