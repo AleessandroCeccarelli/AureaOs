@@ -169,3 +169,199 @@ mod scanout_selection_tests {
         );
     }
 }
+
+
+/// Connector input for deterministic multi-output CRTC allocation.
+///
+/// `clone_group` is an explicit user/policy decision. Sharing a CRTC is
+/// permitted only by connectors in the same non-empty group and with exactly
+/// matching display timings. No implicit mirroring is inferred from hardware.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct KmsConnectorRouteCandidate {
+    pub connector: aurea_drm::DrmConnectorId,
+    pub encoders: Vec<crate::DrmEncoderRoutingObservation>,
+    pub current_crtc: Option<DrmCrtcId>,
+    pub mode: aurea_drm::DrmDisplayMode,
+    pub clone_group: Option<u64>,
+}
+
+/// Result for one connector. A missing CRTC is a policy outcome, not a
+/// fabricated fallback and not permission to alter the current scanout.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct KmsConnectorRouteAssignment {
+    pub connector: aurea_drm::DrmConnectorId,
+    pub encoder_id: Option<u32>,
+    pub crtc: Option<DrmCrtcId>,
+}
+
+/// Invalid input to the multi-output allocator.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum KmsRouteAllocationError {
+    DuplicateConnector(aurea_drm::DrmConnectorId),
+    DuplicateAvailableCrtc(DrmCrtcId),
+}
+
+/// Allocates routes without mutating KMS or the active route registry.
+///
+/// Existing compatible assignments are preferred. A CRTC can be shared only
+/// by an explicit clone group whose members request identical timings.
+/// Otherwise each CRTC is exclusive within this allocation pass. Connectors
+/// are processed in connector-ID order and ties are resolved by CRTC then
+/// encoder ID, making the result independent of caller vector ordering.
+pub fn allocate_connector_routes(
+    available_crtcs: &[DrmCrtcId],
+    candidates: &[KmsConnectorRouteCandidate],
+) -> Result<Vec<KmsConnectorRouteAssignment>, KmsRouteAllocationError> {
+    use std::collections::{HashMap, HashSet};
+
+    let mut available = HashSet::new();
+    for crtc in available_crtcs {
+        if !available.insert(*crtc) {
+            return Err(KmsRouteAllocationError::DuplicateAvailableCrtc(*crtc));
+        }
+    }
+
+    let mut seen = HashSet::new();
+    for candidate in candidates {
+        if !seen.insert(candidate.connector) {
+            return Err(KmsRouteAllocationError::DuplicateConnector(candidate.connector));
+        }
+    }
+
+    let mut ordered: Vec<_> = candidates.iter().collect();
+    ordered.sort_by_key(|candidate| candidate.connector);
+
+    // CRTC -> (clone group, mode). None group means exclusive ownership.
+    let mut occupied: HashMap<DrmCrtcId, (Option<u64>, aurea_drm::DrmDisplayMode)> = HashMap::new();
+    let mut assignments = Vec::with_capacity(ordered.len());
+
+    for candidate in ordered {
+        let mut choices = Vec::new();
+        for encoder in &candidate.encoders {
+            for crtc in &encoder.compatible_crtcs {
+                if !available.contains(crtc) {
+                    continue;
+                }
+                let current = candidate.current_crtc == Some(*crtc)
+                    && encoder.current_crtc == Some(*crtc);
+                choices.push((!current, *crtc, encoder.encoder_id));
+            }
+        }
+        choices.sort_unstable();
+
+        let selected = choices.into_iter().find(|(_, crtc, _)| {
+            match occupied.get(crtc) {
+                None => true,
+                Some((Some(existing_group), existing_mode)) => {
+                    candidate.clone_group == Some(*existing_group)
+                        && *existing_mode == candidate.mode
+                }
+                Some((None, _)) => false,
+            }
+        });
+
+        let (encoder_id, crtc) = if let Some((_, crtc, encoder_id)) = selected {
+            occupied.entry(crtc).or_insert((candidate.clone_group, candidate.mode));
+            (Some(encoder_id), Some(crtc))
+        } else {
+            (None, None)
+        };
+
+        assignments.push(KmsConnectorRouteAssignment {
+            connector: candidate.connector,
+            encoder_id,
+            crtc,
+        });
+    }
+
+    Ok(assignments)
+}
+
+#[cfg(test)]
+mod multi_route_tests {
+    use super::*;
+    use crate::DrmEncoderRoutingObservation;
+    use aurea_drm::{DrmConnectorId, DrmDisplayMode};
+
+    fn mode(width: u32) -> DrmDisplayMode {
+        DrmDisplayMode::new(width, 1080, 60_000, 148_500, 2200, 1125, 0).unwrap()
+    }
+    fn candidate(
+        connector: u32,
+        encoder: u32,
+        compatible: &[u32],
+        current: Option<u32>,
+        clone_group: Option<u64>,
+        width: u32,
+    ) -> KmsConnectorRouteCandidate {
+        KmsConnectorRouteCandidate {
+            connector: DrmConnectorId::new(connector),
+            encoders: vec![DrmEncoderRoutingObservation {
+                encoder_id: encoder,
+                compatible_crtcs: compatible.iter().copied().map(DrmCrtcId::new).collect(),
+                current_crtc: current.map(DrmCrtcId::new),
+            }],
+            current_crtc: current.map(DrmCrtcId::new),
+            mode: mode(width),
+            clone_group,
+        }
+    }
+
+    #[test]
+    fn preserves_valid_current_assignments_and_is_order_independent() {
+        let inputs = vec![
+            candidate(9, 90, &[2, 3], Some(3), None, 1920),
+            candidate(4, 40, &[2, 3], Some(2), None, 1920),
+        ];
+        let result = allocate_connector_routes(&[DrmCrtcId::new(2), DrmCrtcId::new(3)], &inputs).unwrap();
+        assert_eq!(result[0].connector, DrmConnectorId::new(4));
+        assert_eq!(result[0].crtc, Some(DrmCrtcId::new(2)));
+        assert_eq!(result[1].connector, DrmConnectorId::new(9));
+        assert_eq!(result[1].crtc, Some(DrmCrtcId::new(3)));
+    }
+
+    #[test]
+    fn allocates_distinct_crtcs_when_no_clone_policy_is_declared() {
+        let inputs = vec![
+            candidate(4, 40, &[2, 3], None, None, 1920),
+            candidate(9, 90, &[2, 3], None, None, 1920),
+        ];
+        let result = allocate_connector_routes(&[DrmCrtcId::new(2), DrmCrtcId::new(3)], &inputs).unwrap();
+        assert_eq!(result[0].crtc, Some(DrmCrtcId::new(2)));
+        assert_eq!(result[1].crtc, Some(DrmCrtcId::new(3)));
+    }
+
+    #[test]
+    fn allows_shared_crtc_only_for_explicit_same_mode_clone_group() {
+        let inputs = vec![
+            candidate(4, 40, &[2], None, Some(7), 1920),
+            candidate(9, 90, &[2], None, Some(7), 1920),
+        ];
+        let result = allocate_connector_routes(&[DrmCrtcId::new(2)], &inputs).unwrap();
+        assert!(result.iter().all(|item| item.crtc == Some(DrmCrtcId::new(2))));
+        let different_mode = vec![
+            candidate(4, 40, &[2], None, Some(7), 1920),
+            candidate(9, 90, &[2], None, Some(7), 2560),
+        ];
+        let result = allocate_connector_routes(&[DrmCrtcId::new(2)], &different_mode).unwrap();
+        assert_eq!(result[0].crtc, Some(DrmCrtcId::new(2)));
+        assert_eq!(result[1].crtc, None);
+    }
+
+    #[test]
+    fn rejects_duplicate_connector_and_crtc_inventory() {
+        let duplicate = vec![
+            candidate(4, 40, &[2], None, None, 1920),
+            candidate(4, 41, &[2], None, None, 1920),
+        ];
+        assert_eq!(
+            allocate_connector_routes(&[DrmCrtcId::new(2)], &duplicate),
+            Err(KmsRouteAllocationError::DuplicateConnector(DrmConnectorId::new(4)))
+        );
+        let one = vec![candidate(4, 40, &[2], None, None, 1920)];
+        assert_eq!(
+            allocate_connector_routes(&[DrmCrtcId::new(2), DrmCrtcId::new(2)], &one),
+            Err(KmsRouteAllocationError::DuplicateAvailableCrtc(DrmCrtcId::new(2)))
+        );
+    }
+}
