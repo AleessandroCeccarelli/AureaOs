@@ -118,6 +118,15 @@ pub struct DisplayPreparedOutputBatch {
     staged_ids: DisplayOutputIdAllocator,
     entries: Vec<(DisplayOutputId, DisplayOutputRegistration)>,
 }
+impl DisplayPreparedOutputBatch {
+    pub(crate) fn generation_inputs(&self) -> Vec<(u128, u32)> {
+        self.entries.iter().map(|(id, registration)| (id.raw(), registration.crtc.raw())).collect()
+    }
+    pub(crate) fn is_current(&self, registry: &DisplayOutputRegistry) -> bool {
+        self.base_revision == registry.revision
+    }
+}
+
 impl DisplayOutputRegistry {
     pub fn new() -> Self { Self::default() }
 
@@ -195,11 +204,27 @@ impl DisplayOutputRegistry {
         if prepared.base_revision != self.revision {
             return Err(DisplayOutputError::PreparedBatchStale);
         }
-        let generation_inputs = prepared.entries.iter()
-            .map(|(id, registration)| (id.raw(), registration.crtc.raw()))
-            .collect::<Vec<_>>();
+        let generation_inputs = prepared.generation_inputs();
         let active = generations.register_outputs_batch(&generation_inputs)
             .map_err(DisplayOutputError::Generation)?;
+        self.publish_prepared_batch(prepared, active)
+    }
+
+    /// Publishes an already generation-committed batch. The caller must
+    /// validate the revision immediately before committing the generation set.
+    pub(crate) fn publish_prepared_batch(
+        &mut self,
+        prepared: DisplayPreparedOutputBatch,
+        active: Vec<KmsActiveOutputGeneration>,
+    ) -> Result<Vec<DisplayOutput>, DisplayOutputError> {
+        if prepared.base_revision != self.revision || active.len() != prepared.entries.len() {
+            return Err(DisplayOutputError::PreparedBatchStale);
+        }
+        for ((id, registration), generation) in prepared.entries.iter().zip(&active) {
+            if generation.output_id != id.raw() || generation.crtc_id != registration.crtc.raw() {
+                return Err(DisplayOutputError::PreparedBatchStale);
+            }
+        }
         let mut outputs = Vec::with_capacity(prepared.entries.len());
         for ((id, registration), active_generation) in prepared.entries.into_iter().zip(active) {
             let output = DisplayOutput {
