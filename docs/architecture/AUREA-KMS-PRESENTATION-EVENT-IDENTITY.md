@@ -2,7 +2,7 @@
 
 # KMS Presentation Event Identity
 
-**Status:** normative KMS architecture contract. Token-bearing atomic ioctl adapter, bounded raw event decoder, standalone exact-token router and active-generation validation primitive implemented; coordinator integration remains outstanding.
+**Status:** normative KMS architecture contract. The token-bearing atomic ioctl adapter, bounded raw event decoder, exact-token router, active generation authority and KMS presentation-coordinator integration are implemented at the KMS service boundary. Event-source dispatch through the desktop composition root, confirmed event-stream quiescence/reinitialization and end-to-end retirement integration remain outstanding.
 
 ## 1. Decision
 
@@ -10,7 +10,7 @@ Every asynchronous KMS presentation must be correlated using the opaque `user_da
 
 A CRTC ID, frame counter, timestamp, userspace sequence or output generation is not a substitute for this echoed token.
 
-The current AureaOS implementation does not yet preserve this token end-to-end. Therefore it is not ready for robust asynchronous presentation across output teardown/recreation and device lifecycle transitions.
+The KMS coordinator now preserves the token from atomic submission through raw event decoding and exact-token completion. This closes the former CRTC-only correlation gap inside the KMS service. It does not by itself establish a production event loop, event-source quiescence, Display-owned guard retirement or Wayland buffer release.
 
 ## 2. Implemented token primitive
 
@@ -70,7 +70,7 @@ The implementation:
 - issues `DRM_IOCTL_MODE_ATOMIC` through Rustix `Updater` on a borrowed `AsFd` descriptor;
 - returns the token only after ioctl success.
 
-This adapter is a low-level building block and is not yet wired into `KmsPresentationCoordinator`; the existing CRTC-based coordinator cannot be switched safely until the raw event decoder and token router are complete. No production presentation path should be considered enabled by this isolated adapter.
+This adapter is now called by `KmsPresentationCoordinator::submit_frame`. The coordinator reserves the exact token and output lifecycle before ioctl, cancels the exact reservation only on ioctl rejection, and retains accepted submissions until the raw event path reports a matching completion. This is KMS-service integration, not end-to-end compositor/event-loop integration.
 
 The raw event decoder is implemented in `Aurea-Platform/aurea-kms/src/linux_events.rs` and exported as `decode_kernel_events`. It walks concatenated records using the UAPI header length, rejects truncated headers/records and invalid known-record sizes, validates microseconds, preserves unknown records byte-for-byte, and carries the complete 64-bit `user_data` for both flip-complete and vblank events. `receive_kernel_events` now reads directly through Rustix from the borrowed descriptor instead of using drm-rs's lossy event parser. The event batch is decoded as a whole; malformed input returns an error rather than applying a valid prefix.
 
@@ -146,7 +146,7 @@ Each logical output receives a monotonically increasing generation. Retiring an 
 
 `KmsTokenPageFlipRouter::route_validated` now validates the pending record against this authority before consuming a flip completion. Device generation, output identity, output generation and CRTC must all match. A stale or mismatched generation leaves the token pending and cannot retire a framebuffer.
 
-This remains a standalone KMS state primitive. The production `KmsPresentationCoordinator` has not yet been switched to the token router, and Display/composition has not yet been wired to own and update `KmsGenerationAuthority`. The caller must only activate/deactivate generations at the real device-open and fully-drained device-close boundaries.
+`KmsPresentationCoordinator` now calls the generation authority during output registration, submission and page-flip completion. Display owns the authority and supplies it to KMS operations. The remaining integration requirement is to bind authority activation/deactivation to the actual session-backed device-open and fully-drained device-close lifecycle in the desktop composition root.
 
 ## 9. Output removal and device reactivation
 
@@ -175,9 +175,9 @@ After a matching completion, KMS may identify a prior framebuffer as no longer s
 2. [Implemented] Retain a canonical AureaOS atomic property request through TEST_ONLY validation.
 3. [Implemented, not yet integrated] Implement the Rust atomic ioctl path that writes `user_data`, preserving the validated property-write representation.
 4. [Implemented, not yet integrated] Implement a bounded, validated raw DRM event decoder that preserves `user_data`.
-5. [Implemented as a standalone primitive, not integrated] Replace CRTC-only event correlation with token-based lookup and cross-checks.
-6. [Implemented as a standalone KMS authority, not yet wired to Display] Add active device/output generation ownership and generation checks.
-7. Integrate exact completion and retirement with concrete framebuffer guards.
+5. [Implemented at KMS service boundary] Replace CRTC-only event correlation with token-based lookup, output lifecycle prevalidation and active device/output generation checks.
+6. [Implemented at KMS service boundary] Require active generation authority for output registration, submission and completion; lifecycle activation/deactivation still needs composition-root wiring.
+7. Integrate exact completion and retirement with concrete Display framebuffer guards and ensure the DRM event source is removed/quiesced before descriptor close or reuse.
 8. Connect KMS completion leases to Wayland buffer-use records.
 
 Do not enable asynchronous production presentation until all seven steps are implemented and reviewed. No real-monitor testing is authorized by this architecture document.
