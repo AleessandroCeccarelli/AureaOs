@@ -1,0 +1,85 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// AureaOS
+// Copyright (C) 2026 Alessandro Ceccarelli
+
+//! Owns the KMS presentation service and coordinates its public lifecycle.
+
+use std::os::fd::AsFd;
+
+use aurea_drm::DrmFramebufferId;
+
+use crate::{
+    KmsGenerationAuthority, KmsKernelEvent, KmsPendingSubmission,
+    KmsPresentation, KmsPresentationError, KmsTokenPageFlipCompletion,
+    ValidatedAtomicRequest,
+};
+use crate::presentation::KmsPresentationCoordinator;
+
+/// Service-level owner for KMS presentation.
+///
+/// Device and output generation authority remains owned by Display and is
+/// supplied at operation boundaries. This manager owns presentation state,
+/// token routing and framebuffer lifecycle coordination.
+#[derive(Debug, Default)]
+pub struct KmsManager {
+    presentation: KmsPresentationCoordinator,
+}
+
+impl KmsManager {
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    pub fn register_output(
+        &mut self,
+        output_id: u128,
+        output_generation: u64,
+        crtc_id: u32,
+        initial_framebuffer: Option<DrmFramebufferId>,
+        generations: &KmsGenerationAuthority,
+    ) -> Result<(), KmsPresentationError> {
+        self.presentation.register_output(
+            output_id, output_generation, crtc_id, initial_framebuffer, generations,
+        )
+    }
+
+    pub fn submit_frame<D: AsFd>(
+        &mut self,
+        device: &D,
+        generations: &KmsGenerationAuthority,
+        device_generation: u64,
+        output_id: u128,
+        output_generation: u64,
+        framebuffer: DrmFramebufferId,
+        request: ValidatedAtomicRequest,
+    ) -> Result<KmsPendingSubmission, KmsPresentationError> {
+        self.presentation.submit_frame(
+            device, generations, device_generation, output_id,
+            output_generation, framebuffer, request,
+        )
+    }
+
+    pub fn page_flip_completed(
+        &mut self,
+        event: KmsKernelEvent,
+        generations: &KmsGenerationAuthority,
+    ) -> Result<Option<(KmsTokenPageFlipCompletion, KmsPresentation)>, KmsPresentationError> {
+        self.presentation.page_flip_completed(event, generations)
+    }
+
+    pub fn disconnect_after_scanout_disabled(
+        &mut self,
+        output_id: u128,
+        output_generation: u64,
+        generations: &KmsGenerationAuthority,
+    ) -> Result<Vec<DrmFramebufferId>, KmsPresentationError> {
+        self.presentation.disconnect_after_scanout_disabled(
+            output_id, output_generation, generations,
+        )
+    }
+
+    pub fn pending_count(&self) -> usize {
+        self.presentation.pending_count()
+    }
+}
