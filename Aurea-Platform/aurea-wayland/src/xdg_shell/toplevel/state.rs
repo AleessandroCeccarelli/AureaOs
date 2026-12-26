@@ -137,24 +137,50 @@ impl XdgToplevelState {
     }
 }
 
-/// Advances xdg_toplevel's double-buffered hints at the surface commit edge.
+/// Advances role state and emits configure sequences at the surface commit edge.
 #[derive(Debug)]
 pub(super) struct XdgToplevelCommitHook {
     state: std::sync::Arc<std::sync::Mutex<XdgToplevelState>>,
     lifecycle: std::sync::Arc<std::sync::Mutex<XdgSurfaceLifecycle>>,
+    configure: std::sync::Arc<std::sync::Mutex<super::super::super::configure::XdgConfigureManager>>,
+    xdg_surface: wayland_protocols::xdg::shell::server::xdg_surface::XdgSurface,
+    toplevel: wayland_protocols::xdg::shell::server::xdg_toplevel::XdgToplevel,
 }
 
 impl XdgToplevelCommitHook {
     pub(super) fn new(
         state: std::sync::Arc<std::sync::Mutex<XdgToplevelState>>,
         lifecycle: std::sync::Arc<std::sync::Mutex<XdgSurfaceLifecycle>>,
+        configure: std::sync::Arc<std::sync::Mutex<super::super::super::configure::XdgConfigureManager>>,
+        xdg_surface: wayland_protocols::xdg::shell::server::xdg_surface::XdgSurface,
+        toplevel: wayland_protocols::xdg::shell::server::xdg_toplevel::XdgToplevel,
     ) -> Self {
-        Self { state, lifecycle }
+        Self { state, lifecycle, configure, xdg_surface, toplevel }
+    }
+
+    fn send_initial_configure(&self, next_serial: &mut dyn FnMut() -> u32) {
+        let serial = next_serial();
+        let snapshot = super::super::super::configure::ToplevelConfigureState::default();
+
+        let recorded = self.configure.lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .record(serial, snapshot.clone());
+
+        if recorded.is_err() {
+            return;
+        }
+
+        self.toplevel.configure(snapshot.width, snapshot.height, snapshot.states);
+        self.xdg_surface.configure(serial);
     }
 }
 
 impl crate::core::SurfaceCommitHook for XdgToplevelCommitHook {
-    fn on_commit(&self, buffer: crate::core::SurfaceBufferCommit) {
+    fn on_commit(
+        &self,
+        buffer: crate::core::SurfaceBufferCommit,
+        next_serial: &mut dyn FnMut() -> u32,
+    ) {
         let mut lifecycle = self.lifecycle.lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
 
@@ -172,19 +198,34 @@ impl crate::core::SurfaceCommitHook for XdgToplevelCommitHook {
             .unwrap_or_else(std::sync::PoisonError::into_inner)
             .apply_pending_constraints();
 
-        match (lifecycle.phase(), buffer) {
+        let initial_commit = matches!(
+            (lifecycle.phase(), buffer),
             (XdgSurfacePhase::AwaitingInitialCommit, crate::core::SurfaceBufferCommit::Detached)
-            | (XdgSurfacePhase::AwaitingInitialCommit, crate::core::SurfaceBufferCommit::Unchanged)
-            | (XdgSurfacePhase::UnmappedAwaitingInitialCommit, crate::core::SurfaceBufferCommit::Detached)
-            | (XdgSurfacePhase::UnmappedAwaitingInitialCommit, crate::core::SurfaceBufferCommit::Unchanged) => {
-                let _ = lifecycle.commit_initial_without_buffer();
-            }
-            (XdgSurfacePhase::AwaitingInitialBufferCommit, crate::core::SurfaceBufferCommit::Attached)
-            | (XdgSurfacePhase::Mapped, crate::core::SurfaceBufferCommit::Attached)
-            | (XdgSurfacePhase::Mapped, crate::core::SurfaceBufferCommit::Unchanged) => {
-                let _ = lifecycle.commit_buffer();
-            }
-            _ => {}
+                | (XdgSurfacePhase::AwaitingInitialCommit, crate::core::SurfaceBufferCommit::Unchanged)
+                | (XdgSurfacePhase::UnmappedAwaitingInitialCommit, crate::core::SurfaceBufferCommit::Detached)
+                | (XdgSurfacePhase::UnmappedAwaitingInitialCommit, crate::core::SurfaceBufferCommit::Unchanged)
+        );
+
+        if initial_commit && lifecycle.commit_initial_without_buffer().is_ok() {
+            drop(lifecycle);
+            self.send_initial_configure(next_serial);
+            return;
         }
+
+        if matches!(
+            (lifecycle.phase(), buffer),
+            (XdgSurfacePhase::AwaitingInitialBufferCommit, crate::core::SurfaceBufferCommit::Attached)
+                | (XdgSurfacePhase::Mapped, crate::core::SurfaceBufferCommit::Attached)
+                | (XdgSurfacePhase::Mapped, crate::core::SurfaceBufferCommit::Unchanged)
+        ) {
+            let _ = lifecycle.commit_buffer();
+        }
+
+        // The acknowledged snapshot remains owned by the configure manager
+        // until this commit boundary; policy application is added with the
+        // Windowing adapter, not in the protocol resource.
+        let _ = self.configure.lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .take_for_commit();
     }
 }
