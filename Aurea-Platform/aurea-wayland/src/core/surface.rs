@@ -258,11 +258,13 @@ impl Dispatch<WlSurface, SurfaceObjectData> for super::WaylandCoreState {
                         state.surface_tree.apply_parent_state(&surface_id);
                 }
 
-                let hook = data.commit_hook.lock()
-                    .unwrap_or_else(std::sync::PoisonError::into_inner)
-                    .clone();
-                if let Some(hook) = hook {
-                    hook.on_commit(change, &mut || state.next_protocol_serial());
+                if !commit_is_synchronized {
+                    let hook = data.commit_hook.lock()
+                        .unwrap_or_else(std::sync::PoisonError::into_inner)
+                        .clone();
+                    if let Some(hook) = hook {
+                        hook.on_commit(change, &mut || state.next_protocol_serial());
+                    }
                 }
             }
             wl_surface::Request::Destroy => {
