@@ -37,6 +37,7 @@ mod readiness;
 mod shutdown;
 mod system_surfaces;
 mod text_services;
+mod worker_context;
 
 /// Starts the Aurea Shell application using the system Ctrl-C handler.
 pub fn run(
@@ -190,10 +191,25 @@ fn run_with_shutdown_handler_and_keyboard_manager(
         text_insertion: text_insertion_receiver,
         clipboard: clipboard_service,
     };
+    // The legacy field bundle remains isolated in this adapter until each
+    // domain has moved to its owning service contract. The worker itself now
+    // accepts a runtime-independent entry point and owns only lifecycle gates.
+    let worker_entry = move |mut context: worker_context::CompositorWorkerContext| {
+        let mut compositor = compositor_factory.create(compositor_info)?;
+
+        // Preserve the private one-shot capability handoff before readiness.
+        let trusted_connection = compositor.take_trusted_input_method_connection();
+        context.signal_ready(trusted_connection)?;
+
+        if !context.wait_for_start() {
+            return Ok(());
+        }
+
+        compositor.run(context.legacy_shutdown_signal())
+    };
     let compositor_thread = thread::spawn(move || {
         compositor_worker::run(
-            compositor_factory,
-            compositor_info,
+            worker_entry,
             server_shutdown,
             server_bus,
             ready_sender,
