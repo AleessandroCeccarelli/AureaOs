@@ -92,8 +92,8 @@ impl DisplayDeviceRuntime {
         }
         self.transition_slot.begin(&self.generations, plan).map_err(DisplayDeviceError::TransitionSlot)
     }
-    pub fn abort_prepared_transition(&mut self, identity: DisplayTransitionIdentity) -> Result<DisplayTransitionRecord, DisplayDeviceError> {
-        self.transition_slot.abort_prepared(identity).map_err(DisplayDeviceError::TransitionSlot)
+    pub fn abort_unsubmitted_transition(&mut self, identity: DisplayTransitionIdentity) -> Result<DisplayTransitionRecord, DisplayDeviceError> {
+        self.transition_slot.abort_unsubmitted(identity).map_err(DisplayDeviceError::TransitionSlot)
     }
     pub fn mark_transition_submitted(&mut self, identity: DisplayTransitionIdentity) -> Result<(), DisplayDeviceError> {
         self.transition_slot.mark_submitted(identity).map_err(DisplayDeviceError::TransitionSlot)
