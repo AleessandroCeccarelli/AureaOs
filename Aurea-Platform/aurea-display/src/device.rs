@@ -65,6 +65,7 @@ pub enum DisplayDeviceError {
     OutputRetirementPending(usize),
     FramebufferRetirementIncomplete(DisplayOutputId),
     TransitionSlot(DisplayTransitionSlotError),
+    PreparedResources(crate::DisplayPreparedResourcesError),
     Topology(DisplayTopologyError),
 }
 
@@ -87,6 +88,7 @@ impl fmt::Display for DisplayDeviceError {
             Self::OutputRetirementPending(count) => write!(f, "Display device still has {count} detached outputs awaiting logical retirement"),
             Self::FramebufferRetirementIncomplete(id) => write!(f, "Display output {} still has framebuffer guards to destroy", id.raw()),
             Self::TransitionSlot(error) => write!(f, "Display transition slot error: {error}"),
+            Self::PreparedResources(error) => write!(f, "Display prepared resources error: {error}"),
             Self::Topology(error) => write!(f, "Display topology registration error: {error:?}"),
         }
     }
