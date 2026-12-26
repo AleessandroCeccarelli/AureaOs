@@ -15,6 +15,7 @@ mod discovery;
 mod ingress;
 mod keyboard;
 mod keyboard_key_registry;
+mod keyboard_seat_router;
 mod keyboard_geometry;
 mod keyboard_service;
 mod lifecycle;
@@ -32,6 +33,10 @@ pub use device_registry::LinuxInputDeviceRegistry;
 pub use discovery::{describe, device_node_path, id_for, keyboard_persistent_identity};
 pub use ingress::{LinuxInputIngress, LinuxInputMessage};
 pub use keyboard_key_registry::{LinuxKeyboardKeyRegistry, LinuxKeyboardKeyRegistryError};
+pub use keyboard_seat_router::{
+    LinuxKeyboardSeatResult, LinuxKeyboardSeatRouter, LinuxKeyboardSeatRouterError,
+    LinuxKeyboardXkbAction,
+};
 pub use keyboard::{
     keyboard_key_meaning_from_keysym, physical_key_identity_from_evdev,
     to_aurea_keyboard_event,
