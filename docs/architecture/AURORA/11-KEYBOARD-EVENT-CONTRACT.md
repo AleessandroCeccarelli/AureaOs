@@ -251,3 +251,21 @@ The existing multi-keyboard aggregation, repeat classification, unmatched-releas
 `aurea-input::KeyboardSeatState` no longer stores Linux-shaped `u32` key codes. Its `KeyboardSeatKey` accepts either a known HID physical identity or an opaque unmapped token scoped to one `DeviceInstanceId`. Known physical identities aggregate across keyboards regardless of layout; unmapped tokens remain independent per physical connection and are never guessed to be HID usages.
 
 The seat rejects an unmapped token presented under a different device generation. Disconnect returns only keys whose final owner disappeared, and snapshots are deterministic. This is a hardware-neutral state model only: Linux ingress, XKB projection and the legacy `InputEvent::KeyboardKey` normalizer have not yet been integrated with it.
+
+## 18. Linux unmapped-key identity registry
+
+Before the Linux adapter can feed `KeyboardSeatState`, it must translate each native key transition into a `KeyboardSeatKey`. Known evdev keys use the conservative HID mapper directly. An evdev key with no reliable HID mapping receives a backend-private opaque token.
+
+The Linux-only `LinuxKeyboardKeyRegistry` owns this translation state:
+
+- Registry entries are keyed by the complete `DeviceInstanceId`, never by reusable `InputDeviceId`.
+- For an unmapped key, the first press allocates a monotonically increasing per-device-generation token. A repeated press returns the existing token.
+- Release resolves the token assigned to the matching press and then removes the held-key entry. A release without a matching press returns no identity and must not allocate one.
+- The allocation counter is not reset when an individual key is released, so tokens are not recycled during that device generation.
+- Device removal clears both held-key entries and the allocator state for that exact generation. A reconnect therefore starts a new registry scope.
+- Counter exhaustion fails closed; the registry must not wrap and silently reuse a token.
+- The seat still scopes every unmapped token by `DeviceInstanceId`; the registry does not make unmapped keys equivalent across devices.
+
+This registry is a Linux adapter detail because only that layer knows evdev codes. It does not own XKB state, classify logical repeat policy, aggregate seat ownership, or publish evdev values. The caller must serialize transitions for each device and call removal on the matching lifecycle event.
+
+The registry is a mapping primitive only. It does not yet connect the legacy normalizer to the semantic event stream. That integration must wait until the ordered ingress consumer can apply device lifecycle, XKB transitions and seat ownership exactly once.
