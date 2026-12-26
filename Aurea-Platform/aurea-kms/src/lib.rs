@@ -50,7 +50,7 @@ pub use linux_resources::{
     DrmConnectorEdidError, DrmResourceScan, DrmConnectorRoutingObservation, DrmConnectorRoutingScanError, DrmEncoderRoutingObservation, DrmObjectKind, DrmPlaneCapabilityScanError, DrmPlaneFormatModifier, DrmPlaneFormatScanError, DrmPlaneFormatSupport, DrmPlaneModifierScanError, DrmPlaneModifierSupport, DrmPropertyDescriptor, DrmPropertyScanError, DrmResourceScanError,
     parse_in_formats_blob, scan_connector_edid_identity, scan_connector_routing, scan_connector_routing_with_crtcs, scan_object_properties, scan_plane_capabilities, scan_plane_formats, scan_plane_modifiers, scan_resources, scan_resources_with_connector_handles,
 };
-pub use routing::{select_crtc, select_scanout_plane, PlaneScanoutCapabilities, ScanoutFormat};
+pub use routing::{allocate_connector_routes, select_crtc, select_scanout_plane, KmsConnectorRouteAssignment, KmsConnectorRouteCandidate, KmsRouteAllocationError, PlaneScanoutCapabilities, ScanoutFormat};
 pub use page_flip::{KmsPageFlipCompletion, KmsPageFlipRouteError, KmsPageFlipRouter, KmsPendingSubmission, KmsTokenPageFlipCompletion, KmsTokenPageFlipRouter, KmsTokenRouteError};
 pub use output_routes::{KmsOutputRoute, KmsOutputRouteError, KmsOutputRouteRegistry};
 pub use presentation::{KmsPresentationCoordinator, KmsPresentationError};
