@@ -145,6 +145,7 @@ pub(super) struct XdgToplevelCommitHook {
     configure: std::sync::Arc<std::sync::Mutex<super::super::configure::XdgConfigureManager>>,
     xdg_surface: wayland_protocols::xdg::shell::server::xdg_surface::XdgSurface,
     toplevel: wayland_protocols::xdg::shell::server::xdg_toplevel::XdgToplevel,
+    window_geometry: std::sync::Arc<std::sync::Mutex<super::super::window_geometry::WindowGeometryManager>>,
 }
 
 impl XdgToplevelCommitHook {
@@ -154,8 +155,9 @@ impl XdgToplevelCommitHook {
         configure: std::sync::Arc<std::sync::Mutex<super::super::configure::XdgConfigureManager>>,
         xdg_surface: wayland_protocols::xdg::shell::server::xdg_surface::XdgSurface,
         toplevel: wayland_protocols::xdg::shell::server::xdg_toplevel::XdgToplevel,
+        window_geometry: std::sync::Arc<std::sync::Mutex<super::super::window_geometry::WindowGeometryManager>>,
     ) -> Self {
-        Self { state, lifecycle, configure, xdg_surface, toplevel }
+        Self { state, lifecycle, configure, xdg_surface, toplevel, window_geometry }
     }
 
     fn send_initial_configure(&self, next_serial: &mut dyn FnMut() -> u32) {
@@ -181,6 +183,10 @@ impl crate::core::SurfaceCommitHook for XdgToplevelCommitHook {
         buffer: crate::core::SurfaceBufferCommit,
         next_serial: &mut dyn FnMut() -> u32,
     ) {
+        self.window_geometry.lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .apply_pending();
+
         let mut lifecycle = self.lifecycle.lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
 
