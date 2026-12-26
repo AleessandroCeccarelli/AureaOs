@@ -223,6 +223,7 @@ mod tests {
 
         let (completion, presentation) = coordinator.page_flip_completed(
             KmsKernelEvent::PageFlip {
+                user_data: 0,
                 crtc_id: 4,
                 frame_sequence: 900,
                 timestamp: Duration::from_millis(8),
@@ -243,6 +244,7 @@ mod tests {
 
         assert_eq!(coordinator.page_flip_completed(
             KmsKernelEvent::Vblank {
+                user_data: 0,
                 crtc_id: 4,
                 frame_sequence: 1,
                 timestamp: Duration::ZERO,
