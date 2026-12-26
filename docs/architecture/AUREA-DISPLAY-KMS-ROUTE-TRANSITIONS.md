@@ -456,3 +456,37 @@ framebuffer, mutate Display state or start presentation.
 Renderer imports and the concrete prepared-output aggregate remain later,
 separate steps. The platform owner must still keep the session-backed
 `LinuxDrmDevice` alive longer than every framebuffer guard that borrows it.
+
+## 16. GBM-to-framebuffer registration adapter
+
+`aurea-kms/src/memory/scanout.rs` now provides
+`KmsScanoutFramebufferAllocator`. It is a borrowing adapter over the existing
+`GbmDeviceManager` and the session-backed `LinuxDrmDevice`; it owns neither
+device and does not create another descriptor or GBM manager.
+
+Construction checks that the supplied Aurea DRM identity matches the wrapped
+session device. The adapter exposes two operations:
+
+- `allocate_implicit`: allocate a GBM buffer with the caller-selected format
+  and usage, then register it with DRM ADDFB2 without modifier metadata;
+- `allocate_with_modifiers`: allocate from the caller-supplied modifier
+  candidates, then register the resulting buffer with its actual modifier
+  metadata.
+
+Both operations return a `KmsPlanarFramebuffer` that owns the GBM
+`BufferObject` and borrows the exact session-backed DRM control device used
+for framebuffer registration and eventual destruction. If allocation fails,
+no framebuffer exists. If registration fails, the unregistered GBM backing
+object is released and no guard is returned. Once registration succeeds, the
+guard must be transferred to the Display framebuffer registry or a prepared
+transition package and retained until the confirmed scanout-retirement path.
+
+The adapter does not select formats, usage flags, dimensions or modifier
+candidates; those must come from the already validated output mode and KMS
+plane capability intersection. It does not submit atomic requests, publish
+outputs or import renderer resources.
+
+The next boundary is the concrete prepared-output aggregate that binds the
+target route, framebuffer ID and owning framebuffer guard into one resource
+transferred to `DisplayPreparedResources`. That aggregate must retain the
+device borrow and provide an explicit pre-submit rollback path.
