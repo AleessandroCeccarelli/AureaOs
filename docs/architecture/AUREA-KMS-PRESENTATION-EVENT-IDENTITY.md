@@ -2,7 +2,7 @@
 
 # KMS Presentation Event Identity
 
-**Status:** normative KMS architecture contract. Token-bearing atomic ioctl adapter implemented; raw event decoder and token router remain outstanding.
+**Status:** normative KMS architecture contract. Token-bearing atomic ioctl adapter and bounded raw event decoder implemented; token router and presentation integration remain outstanding.
 
 ## 1. Decision
 
@@ -72,7 +72,9 @@ The implementation:
 
 This adapter is a low-level building block and is not yet wired into `KmsPresentationCoordinator`; the existing CRTC-based coordinator cannot be switched safely until the raw event decoder and token router are complete. No production presentation path should be considered enabled by this isolated adapter.
 
-The remaining adapter requirements are:
+The raw event decoder is implemented in `Aurea-Platform/aurea-kms/src/linux_events.rs` and exported as `decode_kernel_events`. It walks concatenated records using the UAPI header length, rejects truncated headers/records and invalid known-record sizes, validates microseconds, preserves unknown records byte-for-byte, and carries the complete 64-bit `user_data` for both flip-complete and vblank events. `receive_kernel_events` now reads directly through Rustix from the borrowed descriptor instead of using drm-rs's lossy event parser. The event batch is decoded as a whole; malformed input returns an error rather than applying a valid prefix.
+
+The remaining event-path requirements are:
 
 1. Build the atomic property arrays using the existing validated AureaOS request representation.
 2. Submit `DRM_IOCTL_MODE_ATOMIC` with `NONBLOCK | PAGE_FLIP_EVENT` and any explicitly required `ALLOW_MODESET` flag.
@@ -153,7 +155,7 @@ After a matching completion, KMS may identify a prior framebuffer as no longer s
 1. [Implemented] Introduce the opaque submission-token type and non-wrapping allocator.
 2. [Implemented] Retain a canonical AureaOS atomic property request through TEST_ONLY validation.
 3. [Implemented, not yet integrated] Implement the Rust atomic ioctl path that writes `user_data`, preserving the validated property-write representation.
-4. Implement and review a bounded, validated raw DRM event decoder that preserves `user_data`.
+4. [Implemented, not yet integrated] Implement a bounded, validated raw DRM event decoder that preserves `user_data`.
 5. Replace CRTC-only event correlation with token-based lookup and cross-checks.
 6. Add Display output-generation ownership and generation checks.
 7. Integrate exact completion and retirement with concrete framebuffer guards.
