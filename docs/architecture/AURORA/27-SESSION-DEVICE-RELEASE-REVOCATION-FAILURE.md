@@ -129,11 +129,11 @@ Required ownership invariants:
 
 The Input adapter still uses the raw descriptor number only as a temporary lookup key while the descriptor is live. On close, it removes that key after dropping the descriptor. If the session borrow is unavailable, the registration token moves to a separate pending-close collection; it is never reinserted under a descriptor number that the kernel may immediately reuse. Pending closes are retried before a subsequent device open. If no later open occurs, the adapter's destruction reports the outstanding count and the session owner remains responsible for closing its retained registrations during explicit cleanup.
 
-### Public `into_fd()` ownership hazard
+### SessionDevice descriptor API
 
-The current `SessionDevice::into_fd(self)` consumes the token and returns only its `OwnedFd`. The caller consequently loses the `SessionDeviceId` required by `AureaSession::close_device()`. No call sites were found in the repository; only the method definition exists.
+The public API no longer exposes a consuming method that returns only `OwnedFd`, because that would discard the `SessionDeviceId` required by `AureaSession::close_device()`.
 
-Until the API is reviewed, consumers must not use this method for session-managed devices. Any future replacement must preserve a return path for the registration identity and make descriptor ownership explicit. This is an API review item, not an instruction to add a new wrapper or token type now.
+Ordinary access uses borrowed `AsFd`/`as_fd()`; `try_clone_fd()` explicitly creates a descriptor duplicate without consuming the token. The `LinuxDrmDevice<SessionDevice>` wrapper retains the token and returns it through `into_descriptor()` during coordinated teardown. Closing the libseat registration therefore remains the responsibility of `AureaSession`.
 
 ### Session-affinity hazard
 
