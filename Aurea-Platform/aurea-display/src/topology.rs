@@ -75,7 +75,7 @@ impl DisplayTopologyObservation {
         snapshots: &[crate::DisplayDeviceDiscoverySnapshot],
         allocations: &[DisplayDeviceKmsAllocation],
     ) -> Result<DisplayTopologyInput, DisplayTopologyError> {
-        use std::collections::{HashMap, HashSet};
+        use std::collections::HashMap;
 
         let mut snapshots_by_device = HashMap::new();
         for snapshot in snapshots {
@@ -186,10 +186,15 @@ impl DisplayTopologyObservation {
                         if let Some(group) = assignment.clone_group {
                             clone_groups.entry(group).or_insert((crtc, assignment.mode));
                         }
+                        let Some(encoder_id) = assignment.encoder_id else {
+                            return Err(DisplayTopologyError::KmsAssignmentUsesUnknownEncoder {
+                                device: snapshot.device, connector,
+                            });
+                        };
                         routes.push(DisplayKmsRouteObservation {
                             device: snapshot.device,
                             connector,
-                            encoder_id: assignment.encoder_id.expect("validated encoder"),
+                            encoder_id,
                             crtc,
                             mode: assignment.mode,
                             clone_group: assignment.clone_group,
