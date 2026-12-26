@@ -1,0 +1,39 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// AureaOS
+// Copyright (C) 2026 Alessandro Ceccarelli
+
+//! Errors from the Display-owned framebuffer guard registry.
+
+use std::{error::Error, fmt};
+
+use aurea_drm::{DrmDeviceIdentity, DrmFramebufferId};
+
+use crate::DisplayOutputId;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DisplayFramebufferRegistryError {
+    UnknownOutput(DisplayOutputId),
+    OutputGenerationMismatch { expected: u64, actual: u64 },
+    OutputDeviceMismatch { expected: DrmDeviceIdentity, actual: DrmDeviceIdentity },
+    DuplicateFramebuffer { device: DrmDeviceIdentity, framebuffer: DrmFramebufferId },
+    MissingFramebuffer { device: DrmDeviceIdentity, framebuffer: DrmFramebufferId },
+    DuplicateRetirementId { device: DrmDeviceIdentity, framebuffer: DrmFramebufferId },
+    FramebufferOwnerMismatch { framebuffer: DrmFramebufferId, output: DisplayOutputId, generation: u64 },
+}
+
+impl fmt::Display for DisplayFramebufferRegistryError {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::UnknownOutput(output) => write!(formatter, "unknown Display output {}", output.raw()),
+            Self::OutputGenerationMismatch { expected, actual } => write!(formatter, "framebuffer output generation mismatch: expected {expected}, got {actual}"),
+            Self::OutputDeviceMismatch { expected, actual } => write!(formatter, "framebuffer device mismatch: expected {expected}, got {actual}"),
+            Self::DuplicateFramebuffer { device, framebuffer } => write!(formatter, "framebuffer {framebuffer:?} is already owned on device {device}"),
+            Self::MissingFramebuffer { device, framebuffer } => write!(formatter, "retired framebuffer {framebuffer:?} has no owned guard on device {device}"),
+            Self::DuplicateRetirementId { device, framebuffer } => write!(formatter, "retirement list contains framebuffer {framebuffer:?} more than once on device {device}"),
+            Self::FramebufferOwnerMismatch { framebuffer, output, generation } => write!(formatter, "framebuffer {framebuffer:?} is not owned by output {} generation {generation}", output.raw()),
+        }
+    }
+}
+
+impl Error for DisplayFramebufferRegistryError {}
