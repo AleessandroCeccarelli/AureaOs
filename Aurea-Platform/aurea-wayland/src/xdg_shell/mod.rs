@@ -7,10 +7,16 @@
 
 mod configure;
 mod lifecycle;
+mod positioner;
 mod role;
 
 pub(super) use configure::{ConfigureQueue, ConfigureQueueError, ConfigureRecord};
 pub(super) use lifecycle::{
     XdgSurfaceLifecycle, XdgSurfaceLifecycleError, XdgSurfacePhase,
+};
+pub(super) use positioner::{
+    AnchorRectangle, ConstraintAdjustments, ParentGeometryHint, PositionerAnchor,
+    PositionerError, PositionerGravity, PositionerOffset, PositionerSize,
+    PositionerSnapshot, PositionerState,
 };
 pub(super) use role::XdgSurfaceRole;
