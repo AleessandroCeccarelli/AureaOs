@@ -95,6 +95,28 @@ impl KmsPresentationCoordinator {
     /// Registers a complete batch of previously inactive outputs.
     /// All identities and generation tuples are validated before the
     /// presentation map is mutated.
+    /// Preflights output identities before Display allocates their active
+    /// generation records. This does not mutate KMS or generation state.
+    pub fn validate_output_slots_batch(
+        &self,
+        outputs: &[(u128, u32)],
+        generations: &KmsGenerationAuthority,
+    ) -> Result<(), KmsPresentationError> {
+        let mut seen = HashSet::with_capacity(outputs.len());
+        for (output_id, _) in outputs.iter().copied() {
+            if output_id == 0 || !seen.insert(output_id) {
+                return Err(KmsPresentationError::DuplicateOutputInBatch { output_id });
+            }
+            if self.outputs.contains_key(&output_id) {
+                return Err(KmsPresentationError::OutputAlreadyRegistered { output_id });
+            }
+            if generations.active_output(output_id).is_some() {
+                return Err(KmsPresentationError::OutputAlreadyRegistered { output_id });
+            }
+        }
+        Ok(())
+    }
+
     /// Validates a complete batch without changing presentation state.
     pub fn validate_outputs_batch(
         &self,
