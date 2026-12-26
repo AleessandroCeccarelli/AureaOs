@@ -11,7 +11,7 @@ use aurea_desktop_api::input::{
     DeviceInstanceId, InputButtonState, InputEvent, InputEventEnvelope, InputEventSequence,
     InputEventTimestampMicros, keyboard::{KeyboardEvent, KeyboardLayoutId},
 };
-use aurea_input::KeyboardSeatKey;
+use aurea_input::{KeyboardSeatKey, KeyboardSeatManager};
 
 use crate::{
     LinuxInputMessage, LinuxKeyboardSeatRouter, LinuxKeyboardSeatRouterError,
@@ -40,6 +40,7 @@ pub enum LinuxKeyboardEventProcessorError {
 /// serially in ingress order on the same logical input-consumer context.
 pub struct LinuxKeyboardEventProcessor {
     router: LinuxKeyboardSeatRouter,
+    seat: KeyboardSeatManager,
     xkb: XkbKeyboardState,
     active_devices: HashSet<DeviceInstanceId>,
     suspended: bool,
@@ -49,6 +50,7 @@ impl LinuxKeyboardEventProcessor {
     pub fn new(xkb: XkbKeyboardState) -> Self {
         Self {
             router: LinuxKeyboardSeatRouter::new(),
+            seat: KeyboardSeatManager::new(),
             xkb,
             active_devices: HashSet::new(),
             suspended: false,
@@ -75,7 +77,7 @@ impl LinuxKeyboardEventProcessor {
                 if !self.active_devices.remove(&device) {
                     return Ok(Vec::new());
                 }
-                let actions = self.router.remove_device(device);
+                let actions = self.router.remove_device(device, &mut self.seat);
                 self.apply_actions(
                     actions,
                     device,
@@ -100,7 +102,7 @@ impl LinuxKeyboardEventProcessor {
 
                 let pressed = state == InputButtonState::Pressed;
                 let result = self.router
-                    .update(device, key_code, pressed)
+                    .update(device, &mut self.seat, key_code, pressed)
                     .map_err(LinuxKeyboardEventProcessorError::Router)?;
                 let Some(result) = result else {
                     return Ok(Vec::new());
@@ -175,7 +177,7 @@ impl LinuxKeyboardEventProcessor {
         if replacement.layout() != expected_layout {
             return Err(LinuxKeyboardEventProcessorError::LayoutMismatch);
         }
-        if !self.router.pressed_keys().is_empty() {
+        if !self.seat.pressed_keys().is_empty() {
             return Err(LinuxKeyboardEventProcessorError::KeysHeld);
         }
 
@@ -200,7 +202,7 @@ impl LinuxKeyboardEventProcessor {
         let devices = self.active_devices.iter().copied().collect::<Vec<_>>();
         let mut released = 0;
         for device in devices {
-            for action in self.router.remove_device(device) {
+            for action in self.router.remove_device(device, &mut self.seat) {
                 if let LinuxKeyboardXkbAction::Update {
                     evdev_key_code,
                     direction,
@@ -246,6 +248,6 @@ impl LinuxKeyboardEventProcessor {
     }
 
     pub fn pressed_keys(&self) -> Vec<KeyboardSeatKey> {
-        self.router.pressed_keys()
+        self.seat.pressed_keys()
     }
 }

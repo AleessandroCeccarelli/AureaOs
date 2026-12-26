@@ -316,3 +316,47 @@ mod tests {
         assert!(seat.pressed_keys().is_empty());
     }
 }
+
+/// Owns the single hardware-neutral logical keyboard seat state.
+///
+/// Platform adapters may coordinate transitions through this manager, but do
+/// not own or mirror the underlying key ownership registry.
+#[derive(Debug, Default)]
+pub struct KeyboardSeatManager {
+    state: KeyboardSeatState,
+}
+
+impl KeyboardSeatManager {
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    pub fn update(
+        &mut self,
+        device: DeviceInstanceId,
+        key: KeyboardSeatKey,
+        pressed: bool,
+    ) -> KeyboardTransition {
+        self.state.update(device, key, pressed)
+    }
+
+    pub fn remove_device(&mut self, device: DeviceInstanceId) -> Vec<KeyboardSeatKey> {
+        self.state.remove_device(device)
+    }
+
+    pub fn pressed_keys(&self) -> Vec<KeyboardSeatKey> {
+        self.state.pressed_keys()
+    }
+
+    pub fn owns_key(&self, device: DeviceInstanceId, key: KeyboardSeatKey) -> bool {
+        self.state.owns_key(device, key)
+    }
+
+    pub fn is_pressed(&self, key: KeyboardSeatKey) -> bool {
+        self.state.is_pressed(key)
+    }
+
+    pub fn pressed_for_device(&self, device: DeviceInstanceId) -> Vec<KeyboardSeatKey> {
+        self.state.pressed_for_device(device)
+    }
+}

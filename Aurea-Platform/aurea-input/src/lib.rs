@@ -36,7 +36,7 @@ pub use event_clock::InputEventClock;
 pub use event_sequence::InputEventSequencer;
 pub use identity::{BackendInstanceId, DeviceInstanceId, DeviceRuntimeKey};
 pub use keyboard::{
-    KeyboardIdentificationAssistant, KeyboardLayoutService, KeyboardSeatKey, KeyboardSeatState,
+    KeyboardIdentificationAssistant, KeyboardLayoutService, KeyboardSeatKey, KeyboardSeatManager, KeyboardSeatState,
     KeyboardTransition,
 };
 pub use lifecycle::{DeviceLifecycleManager, DeviceLifecycleTransition};

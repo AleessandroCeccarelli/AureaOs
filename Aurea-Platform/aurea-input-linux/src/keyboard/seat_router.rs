@@ -8,7 +8,7 @@
 use std::collections::{HashMap, HashSet};
 
 use aurea_desktop_api::input::DeviceInstanceId;
-use aurea_input::{KeyboardSeatKey, KeyboardSeatState, KeyboardTransition};
+use aurea_input::{KeyboardSeatKey, KeyboardSeatManager, KeyboardTransition};
 
 use crate::{
     LinuxKeyboardKeyRegistry, LinuxKeyboardKeyRegistryError, XkbKeyDirection,
@@ -49,7 +49,6 @@ pub enum LinuxKeyboardSeatRouterError {
 #[derive(Debug, Default)]
 pub struct LinuxKeyboardSeatRouter {
     registry: LinuxKeyboardKeyRegistry,
-    seat: KeyboardSeatState,
     xkb_keycodes: HashMap<KeyboardSeatKey, u32>,
 }
 
@@ -64,6 +63,7 @@ impl LinuxKeyboardSeatRouter {
     pub fn update(
         &mut self,
         device: DeviceInstanceId,
+        seat: &mut KeyboardSeatManager,
         evdev_key_code: u32,
         pressed: bool,
     ) -> Result<Option<LinuxKeyboardSeatResult>, LinuxKeyboardSeatRouterError> {
@@ -74,7 +74,7 @@ impl LinuxKeyboardSeatRouter {
             return Ok(None);
         };
 
-        let transition = self.seat.update(device, key, pressed);
+        let transition = seat.update(device, key, pressed);
         let xkb_action = match transition {
             KeyboardTransition::Pressed => {
                 self.xkb_keycodes.insert(key, evdev_key_code);
@@ -112,9 +112,10 @@ impl LinuxKeyboardSeatRouter {
     pub fn remove_device(
         &mut self,
         device: DeviceInstanceId,
+        seat: &mut KeyboardSeatManager,
     ) -> Vec<LinuxKeyboardXkbAction> {
         let held = self.registry.remove_device(device);
-        let final_releases = self.seat.remove_device(device)
+        let final_releases = seat.remove_device(device)
             .into_iter()
             .collect::<HashSet<_>>();
 
@@ -139,7 +140,7 @@ impl LinuxKeyboardSeatRouter {
         actions
     }
 
-    pub fn pressed_keys(&self) -> Vec<KeyboardSeatKey> {
-        self.seat.pressed_keys()
+    pub fn pressed_keys(&self, seat: &KeyboardSeatManager) -> Vec<KeyboardSeatKey> {
+        seat.pressed_keys()
     }
 }
