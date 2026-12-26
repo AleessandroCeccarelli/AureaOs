@@ -37,9 +37,11 @@ original libseat registration remains with Aurea Session. The consumer must
 drop its descriptor and return the matching registration token before the
 session owner closes that registration.
 
-The current Disable callback acknowledges before consumers quiesce. This
-remains a blocker governed by documents 18, 20, 25 and 27. The current source
-must not be treated as a completed pause coordinator.
+The current libseat callback only queues the translated event; the session
+owner later dispatches it and exposes a separate `acknowledge_disable()`
+operation. The missing blocker is the composition-owned coordinator that
+quiesces every live participant before calling that operation. See documents
+18, 20, 25 and 27.
 
 ### 2.2 Aurea DRM
 
@@ -114,7 +116,8 @@ following are not claimed as complete:
 - session-coordinator participant registration for Display;
 - full DRM/KMS device acquisition and release through one approved
   composition-owned session authority;
-- integrated event-loop registration and page-flip dispatch;
+- integrated Calloop registration/removal for the DRM readiness source and its
+  composition-owned Display callback lifecycle;
 - a complete GBM/EGL renderer and its resource graph;
 - end-to-end output creation, hotplug, modeset, recovery and shutdown.
 
@@ -149,8 +152,11 @@ Desktop composition root
 ```
 
 The graph describes responsibility, not a prescribed process or thread
-layout. The final owner-thread event loop remains subject to the compositor
-reconstruction decision.
+layout. The owner-thread event loop is now selected and implemented as
+`aurea-compositor::event_loop::CompositorEventLoop<T>`, created and dispatched
+on the compositor worker thread. `aurea-compositor::wayland::WaylandEventSources`
+provides a source-registration pattern, but no DRM adapter or composition root
+currently joins Display and Aurea Session to that loop.
 
 ### 3.1 Composition root
 
@@ -259,8 +265,11 @@ The target semantic sequence for one Display device is:
    may depend on an already-destroyed allocation.
 9. **Destroy GBM device.** Release GBM after its allocations and renderer
    references are gone. This also releases GBM's descriptor duplicate.
-10. **Remove DRM event source.** Stop dispatching and drop the event-source
-    duplicate on its event-loop owner before closing the primary device.
+10. **Remove DRM event source.** On the compositor owner thread, remove the
+    exact Calloop registration token, ensure no callback can run again, and
+    drop the event-source duplicate before closing the primary device. The
+    source registration must be tracked by the composition-owned lifecycle;
+    merely dropping an adapter value is not proof of Calloop removal.
 11. **Release the primary DRM descriptor.** Display drops its descriptor
     duplicate and all device wrappers.
 12. **Return the session registration.** Display returns its SessionDevice
@@ -403,3 +412,31 @@ KMS asynchronous completion must use the exact opaque kernel-echoed atomic `user
 ## 9. KMS generation ownership
 
 The normative Display ownership and activation/retirement boundary for device and logical-output generations is defined in [Display Ownership of KMS Device and Output Generations](../AUREA-DISPLAY-KMS-GENERATION-OWNERSHIP.md).
+
+
+## 11. Current event-source integration checkpoint — 26 December 2026
+
+The implementation now has three separate, source-backed pieces:
+
+- `aurea-kms::create_event_source` creates the readiness source from a cloned
+  descriptor; `receive_kernel_events` reads and decodes one complete bounded
+  batch, rejecting malformed batches before returning any event.
+- `DisplayDeviceRuntime::dispatch_kms_event` rejects calls outside the Active
+  state and forwards each decoded event through its own `KmsManager` together
+  with its own `KmsGenerationAuthority`.
+- `CompositorEventLoop<T>` owns the single Calloop loop, and the Wayland adapter
+  demonstrates explicit registration tokens and explicit `unregister`.
+
+These pieces are not yet composed. `components/aurea-desktop` does not depend
+on `aurea-session`, `aurea-display` or `aurea-runtime`; Shell does not depend on
+Session or Display; and `aurea-compositor` does not depend on Display/KMS. The
+composition root therefore cannot currently construct one Session, acquire a
+DRM SessionDevice, create the Display runtime and register its source on the
+same owner thread. `DisplayDeviceRuntime::begin_close` has no event-source
+registration state and cannot prove that the duplicate has been removed.
+
+Do not add a detached Calloop adapter or a boolean-only source flag to work
+around this missing ownership graph. The next prerequisite is the composition
+root and Session coordinator boundary, including the Display participant's
+quiescence result and explicit source removal before `AureaSession::close_device`.
+Only after that boundary exists should the DRM source adapter be implemented.
