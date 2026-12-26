@@ -18,6 +18,8 @@ pub enum CompositorSourceRegistryError {
     InsertFailed,
     /// The supplied identity is not currently registered by this runtime.
     UnknownRegistration,
+    /// A registration operation encountered an active registry borrow.
+    BorrowConflict,
 }
 
 impl fmt::Display for CompositorSourceRegistryError {
@@ -30,6 +32,9 @@ impl fmt::Display for CompositorSourceRegistryError {
             Self::InsertFailed => formatter.write_str("Calloop rejected the event source"),
             Self::UnknownRegistration => {
                 formatter.write_str("compositor source registration is unknown")
+            }
+            Self::BorrowConflict => {
+                formatter.write_str("compositor source registry is already in use")
             }
         }
     }
