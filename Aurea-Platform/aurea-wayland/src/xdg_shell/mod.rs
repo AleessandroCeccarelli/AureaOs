@@ -10,6 +10,7 @@ mod lifecycle;
 mod positioner;
 mod role;
 mod surface;
+mod toplevel;
 mod wm_base;
 
 pub(super) use configure::{ConfigureQueue, ConfigureQueueError, ConfigureRecord};
