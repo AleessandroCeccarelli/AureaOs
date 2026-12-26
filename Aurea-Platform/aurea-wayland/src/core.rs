@@ -5,9 +5,15 @@
 
 //! Native Wayland core protocol objects owned by AureaOS.
 //!
-//! Establishes the wl_compositor global and lifecycle foundations for
-//! wl_surface and wl_region. Window roles, buffer import, rendering, input
-//! regions and presentation remain with their future domain integrations.
+//! INCOMPLETE PROTOCOL SCAFFOLD — NOT PRODUCTION READY.
+//!
+//! This currently establishes only object-dispatch scaffolding. It does not
+//! implement the wl_surface pending/current state machine, buffer attachment
+//! or release, damage, committed region values, roles, subsurfaces, import,
+//! rendering or presentation. Do not treat this as safe for real desktop
+//! clients or physical-monitor presentation. See
+//! docs/architecture/AUREA-WAYLAND-SURFACE-LIFECYCLE-AND-BUFFER-OWNERSHIP.md
+//! before extending this module.
 
 use std::{cell::RefCell, rc::Rc};
 
