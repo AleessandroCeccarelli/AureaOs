@@ -166,9 +166,10 @@ The initial transport identity layer is present:
 - `client_access/lifecycle.rs` queues disconnect identities for serialized reconciliation on the compositor owner thread.
 - `WaylandServer::drain_disconnected_clients` exposes those events without allowing backend callbacks to mutate compositor policy state.
 - `core/surface.rs` defines `WaylandSurfaceId` from the backend `ObjectId` and stores the owning `WaylandClientId` in `SurfaceObjectData`.
+- `core/surface/role.rs` defines explicit role categories; `SurfaceObjectData::assign_role` enforces one-time assignment and never silently clears or replaces an existing role.
 - Surface and region user data use `Arc<Mutex<...>>`, matching the thread-safe user-data contract required by wayland-server.
 
-This is identity and event transport only. There is not yet a one-time surface-role assignment slot, XDG resource registry, configure queue, client-wide object reconciliation, or compositor Windowing adapter. No XDG global is published.
+This is identity and role-exclusivity groundwork only. There is not yet an XDG resource registry, configure queue, client-wide object reconciliation, or compositor Windowing adapter. No XDG global is published.
 
 ## 10. Validation boundary
 
