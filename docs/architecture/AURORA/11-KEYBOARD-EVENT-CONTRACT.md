@@ -225,3 +225,10 @@ No implementation or validation claim should be inferred from this proposal.
 The module `aurea-input-linux/src/keyboard/hid_usage.rs` maps a conservative set of standard Linux evdev keyboard codes to USB HID Keyboard/Keypad Usage Page 0x07. The mapper covers common alphanumeric keys, modifiers, function keys, keypad keys, navigation keys and selected international keys. It returns `None` for unsupported, vendor-specific or non-keyboard controls rather than deriving identity from a character or keysym.
 
 The mapper is exposed as `physical_key_identity_from_evdev`. It is intentionally not wired into the legacy `InputEvent::KeyboardKey { key_code }` normalizer yet: the event contract still needs device lineage, repeat classification and a populated semantic modifier snapshot before it can become the authoritative keyboard event. Consumer Control actions remain outside this keyboard usage-page mapper and require their own explicit semantic mapping.
+
+
+## 14. XKB semantic projection slice
+
+The Linux XKB adapter now exposes a semantic modifier snapshot that queries depressed, latched, locked and effective components independently. Named modifiers are resolved through the active keymap, including Shift, Control, Alt, Logo, LevelThree and LevelFive; Caps Lock, Num Lock and Scroll Lock are represented in the corresponding semantic state. This avoids publishing XKB bit masks in the shared API.
+
+A separate keysym projection maps common navigation, editing, lock, function and keypad keysyms to `KeyboardKeyMeaning`, falling back only to a valid non-control Unicode scalar. Unknown keysyms remain unclassified. These helpers are adapter-level building blocks; the legacy normalized keyboard event is not yet replaced, and repeat/device-seat aggregation remains a subsequent integration step.

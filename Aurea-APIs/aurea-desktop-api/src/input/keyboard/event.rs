@@ -44,6 +44,8 @@ pub enum KeyboardKeyMeaning {
     Space,
     PrintScreen,
     ScrollLock,
+    CapsLock,
+    NumLock,
     Pause,
     ContextMenu,
     Compose,

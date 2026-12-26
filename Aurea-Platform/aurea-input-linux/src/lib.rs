@@ -30,7 +30,7 @@ pub use backend::{LinuxInputBackend, LinuxInputShutdownError};
 pub use device_registry::LinuxInputDeviceRegistry;
 pub use discovery::{describe, device_node_path, id_for, keyboard_persistent_identity};
 pub use ingress::{LinuxInputIngress, LinuxInputMessage};
-pub use keyboard::physical_key_identity_from_evdev;
+pub use keyboard::{keyboard_key_meaning_from_keysym, physical_key_identity_from_evdev};
 pub use keyboard_geometry::LinuxKeyboardGeometryDetector;
 pub use keyboard_service::{KeyboardLayoutBootstrapError, create_keyboard_layout_service};
 pub use lifecycle::DeviceGenerationTracker;

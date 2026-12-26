@@ -10,7 +10,14 @@ use std::{
     ptr::{self, NonNull},
 };
 
-use aurea_desktop_api::input::keyboard::KeyboardLayoutId;
+use aurea_desktop_api::input::keyboard::{
+    KeyboardLayoutId, KeyboardModifierState, KeyboardModifiers,
+};
+
+const XKB_STATE_MODS_DEPRESSED: u32 = 1 << 0;
+const XKB_STATE_MODS_LATCHED: u32 = 1 << 1;
+const XKB_STATE_MODS_LOCKED: u32 = 1 << 2;
+const XKB_STATE_MODS_EFFECTIVE: u32 = 1 << 3;
 
 #[repr(C)]
 struct XkbContext {
@@ -193,7 +200,7 @@ impl XkbKeyboardState {
         } else {
             String::new()
         };
-        let effective_modifiers = unsafe { xkb_state_serialize_mods(self.state.as_ptr(), 1 << 3) };
+        let effective_modifiers = unsafe { xkb_state_serialize_mods(self.state.as_ptr(), XKB_STATE_MODS_EFFECTIVE) };
 
         Some(XkbKeyEvent {
             evdev_keycode,
@@ -270,7 +277,7 @@ impl XkbKeyboardState {
         } else {
             String::new()
         };
-        let effective_modifiers = unsafe { xkb_state_serialize_mods(self.state.as_ptr(), 1 << 3) };
+        let effective_modifiers = unsafe { xkb_state_serialize_mods(self.state.as_ptr(), XKB_STATE_MODS_EFFECTIVE) };
         Some(XkbKeyEvent {
             evdev_keycode,
             xkb_keycode,
@@ -288,30 +295,55 @@ impl XkbKeyboardState {
         let Ok(name) = CString::new(name) else {
             return false;
         };
-        // XKB_STATE_MODS_EFFECTIVE is the effective modifier component.
-        // SAFETY: name is NUL-terminated and state is owned by self.
-        unsafe { xkb_state_mod_name_is_active(self.state.as_ptr(), name.as_ptr(), 1 << 3) > 0 }
+        self.modifier_active_in_component(name, XKB_STATE_MODS_EFFECTIVE)
     }
 
-    /// Captures the conventional modifier names used by desktop shortcuts.
-    pub fn modifier_snapshot(&self) -> XkbModifierSnapshot {
+    /// Captures the conventional modifier names for one XKB state component.
+    fn modifier_snapshot_for_component(&self, component: u32) -> XkbModifierSnapshot {
+        let active = |name: &str| self.modifier_active_in_component(name, component);
         XkbModifierSnapshot {
-            shift: self.modifier_active("Shift"),
-            control: self.modifier_active("Control"),
-            alt: self.modifier_active("Mod1"),
-            logo: self.modifier_active("Mod4"),
-            caps_lock: self.modifier_active("Lock"),
-            num_lock: self.modifier_active("Mod2"),
-            // Query XKB virtual modifiers by semantic name instead of assuming
-            // that a particular physical Mod index is assigned by the keymap.
-            iso_level3_shift: self.modifier_active("LevelThree"),
-            iso_level5_shift: self.modifier_active("LevelFive"),
+            shift: active("Shift"),
+            control: active("Control"),
+            alt: active("Mod1"),
+            logo: active("Mod4"),
+            caps_lock: active("Lock"),
+            num_lock: active("Mod2"),
+            // Resolve virtual modifiers by semantic name, not a physical Mod index.
+            iso_level3_shift: active("LevelThree"),
+            iso_level5_shift: active("LevelFive"),
         }
+    }
+
+    /// Returns depressed, latched, locked and effective semantic modifiers.
+    /// Each component is queried independently from the active XKB state.
+    pub fn semantic_modifier_state(&self) -> KeyboardModifierState {
+        let convert = |snapshot: XkbModifierSnapshot, component: u32| KeyboardModifiers {
+            shift: snapshot.shift,
+            control: snapshot.control,
+            alt: snapshot.alt,
+            logo: snapshot.logo,
+            level3: snapshot.iso_level3_shift,
+            level5: snapshot.iso_level5_shift,
+            caps_lock: snapshot.caps_lock,
+            num_lock: snapshot.num_lock,
+            scroll_lock: self.modifier_active_in_component("ScrollLock", component),
+        };
+        KeyboardModifierState {
+            depressed: convert(self.modifier_snapshot_for_component(XKB_STATE_MODS_DEPRESSED), XKB_STATE_MODS_DEPRESSED),
+            latched: convert(self.modifier_snapshot_for_component(XKB_STATE_MODS_LATCHED), XKB_STATE_MODS_LATCHED),
+            locked: convert(self.modifier_snapshot_for_component(XKB_STATE_MODS_LOCKED), XKB_STATE_MODS_LOCKED),
+            effective: convert(self.modifier_snapshot_for_component(XKB_STATE_MODS_EFFECTIVE), XKB_STATE_MODS_EFFECTIVE),
+        }
+    }
+
+    /// Captures the conventional effective modifier names used by desktop shortcuts.
+    pub fn modifier_snapshot(&self) -> XkbModifierSnapshot {
+        self.modifier_snapshot_for_component(XKB_STATE_MODS_EFFECTIVE)
     }
 
     pub fn effective_modifiers(&self) -> u32 {
         // SAFETY: state is a live XKB state owned by self.
-        unsafe { xkb_state_serialize_mods(self.state.as_ptr(), 1 << 3) }
+        unsafe { xkb_state_serialize_mods(self.state.as_ptr(), XKB_STATE_MODS_EFFECTIVE) }
     }
 }
 
