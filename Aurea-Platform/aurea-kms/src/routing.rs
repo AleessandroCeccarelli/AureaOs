@@ -371,6 +371,17 @@ mod multi_route_tests {
     }
 
     #[test]
+    fn clone_group_members_must_share_one_crtc_even_if_their_old_routes_differ() {
+        let inputs = vec![
+            candidate(4, 40, &[2, 3], Some(2), Some(5), 1920),
+            candidate(9, 90, &[2, 3], Some(3), Some(5), 1920),
+        ];
+        let result = allocate_connector_routes(&[DrmCrtcId::new(2), DrmCrtcId::new(3)], &inputs).unwrap();
+        assert_eq!(result[0].crtc, Some(DrmCrtcId::new(2)));
+        assert_eq!(result[1].crtc, Some(DrmCrtcId::new(2)));
+    }
+
+    #[test]
     fn rejects_duplicate_connector_and_crtc_inventory() {
         let duplicate = vec![
             candidate(4, 40, &[2], None, None, 1920),
