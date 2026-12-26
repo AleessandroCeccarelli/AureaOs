@@ -5,7 +5,7 @@
 
 //! libinput context creation and session-mediated device access.
 
-use std::{error::Error, fmt, os::fd::OwnedFd, path::Path};
+use std::{cell::RefCell, error::Error, fmt, os::fd::OwnedFd, path::Path, rc::Rc};
 
 use input::{Libinput, LibinputInterface};
 
@@ -23,19 +23,39 @@ pub trait LinuxInputSession {
 
     /// Closes a descriptor previously returned by open_device.
     fn close_device(&mut self, fd: OwnedFd);
+
+    /// Completes adapter-owned deferred closes after the libinput context has
+    /// been destroyed and all its close callbacks have run.
+    fn finish_close(&mut self) -> Result<(), i32> {
+        Ok(())
+    }
 }
 
-struct SessionInterface<S> {
-    session: S,
+type SharedSession = Rc<RefCell<Box<dyn LinuxInputSession>>>;
+
+struct SessionInterface {
+    session: SharedSession,
 }
 
-impl<S: LinuxInputSession + 'static> LibinputInterface for SessionInterface<S> {
+impl LibinputInterface for SessionInterface {
     fn open_restricted(&mut self, path: &Path, flags: i32) -> Result<OwnedFd, i32> {
-        self.session.open_device(path, flags)
+        self.session.try_borrow_mut()
+            .map_err(|_| libc::EBUSY)?
+            .open_device(path, flags)
     }
 
     fn close_restricted(&mut self, fd: OwnedFd) {
-        self.session.close_device(fd);
+        match self.session.try_borrow_mut() {
+            Ok(mut session) => session.close_device(fd),
+            Err(_) => {
+                // A reentrant close cannot safely invoke the adapter. Keep
+                // the descriptor alive only until this callback returns;
+                // concrete adapters must avoid this path by owner-thread
+                // teardown ordering.
+                drop(fd);
+                tracing::error!("libinput close callback re-entered a borrowed AureaOS Input session adapter");
+            }
+        }
     }
 }
 
@@ -56,19 +76,50 @@ impl fmt::Display for LinuxInputError {
 
 impl Error for LinuxInputError {}
 
-/// Creates an AureaOS-owned libinput context for the active seat.
-///
-/// The session implementation is retained by libinput and mediates every
-/// device open/close operation. This function does not register an event
-/// source: event-loop integration and AureaOS event conversion are separate
-/// migration steps.
-pub fn create_context<S: LinuxInputSession + 'static>(
-    session: S,
+/// Shared adapter state retained by LinuxInputBackend through context teardown.
+pub(crate) struct LinuxInputSessionHandle {
+    session: SharedSession,
+}
+
+impl LinuxInputSessionHandle {
+    pub(crate) fn new<S: LinuxInputSession + 'static>(session: S) -> Self {
+        Self {
+            session: Rc::new(RefCell::new(Box::new(session))),
+        }
+    }
+
+    pub(crate) fn finish_close(&self) -> Result<(), i32> {
+        self.session.try_borrow_mut()
+            .map_err(|_| libc::EBUSY)?
+            .finish_close()
+    }
+
+    fn interface(&self) -> SessionInterface {
+        SessionInterface { session: Rc::clone(&self.session) }
+    }
+}
+
+/// Creates a libinput context for an existing shared session adapter.
+pub(crate) fn create_context_from_handle(
+    handle: &LinuxInputSessionHandle,
     seat: &str,
 ) -> Result<Libinput, LinuxInputError> {
-    let mut context = Libinput::new_with_udev(SessionInterface { session });
+    let mut context = Libinput::new_with_udev(handle.interface());
     context
         .udev_assign_seat(seat)
         .map_err(|_| LinuxInputError::SeatAssignment)?;
     Ok(context)
+}
+
+/// Creates an AureaOS-owned libinput context for the active seat.
+///
+/// This standalone constructor leaves lifecycle ownership with the caller.
+/// Desktop composition should prefer LinuxInputBackend, which retains the
+/// adapter handle and exposes an explicit post-context teardown result.
+pub fn create_context<S: LinuxInputSession + 'static>(
+    session: S,
+    seat: &str,
+) -> Result<Libinput, LinuxInputError> {
+    let handle = LinuxInputSessionHandle::new(session);
+    create_context_from_handle(&handle, seat)
 }
