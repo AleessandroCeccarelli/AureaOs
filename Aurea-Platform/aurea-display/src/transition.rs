@@ -85,6 +85,7 @@ pub enum DisplayRouteTransitionError {
     DuplicateTargetPhysicalIdentity { device: DrmDeviceIdentity, connector: DrmConnectorId },
     RouteForUnknownObservation { device: DrmDeviceIdentity, connector: DrmConnectorId },
     RouteForUnassignedConnector { device: DrmDeviceIdentity, connector: DrmConnectorId },
+    RouteForInactiveDevice(DrmDeviceIdentity),
 }
 
 impl DisplayRouteTransitionPlan {
@@ -103,6 +104,9 @@ impl DisplayRouteTransitionPlan {
 
         let mut routes_by_connector = HashMap::new();
         for route in &input.routes {
+            if !active_devices.contains(&route.device) {
+                return Err(DisplayRouteTransitionError::RouteForInactiveDevice(route.device));
+            }
             let observation = input.observation.connectors.iter().find(|item| {
                 item.device == route.device && item.connector == route.connector
             }).ok_or(DisplayRouteTransitionError::RouteForUnknownObservation {
