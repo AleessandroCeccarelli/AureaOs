@@ -103,6 +103,13 @@ impl Dispatch<XdgSurface, XdgSurfaceObjectData> for crate::core::WaylandCoreStat
             xdg_surface::Request::GetToplevel { id } => {
                 let mut lifecycle = data.lifecycle.lock()
                     .unwrap_or_else(std::sync::PoisonError::into_inner);
+                if lifecycle.role().is_some() {
+                    resource.post_error(
+                        xdg_surface::Error::AlreadyConstructed as u32,
+                        "xdg_surface role already assigned",
+                    );
+                    return;
+                }
                 if data.surface.assign_role(crate::SurfaceRoleKind::XdgToplevel).is_err() {
                     resource.post_error(
                         xdg_surface::Error::AlreadyConstructed as u32,
