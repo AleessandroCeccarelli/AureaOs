@@ -23,6 +23,7 @@ use crate::{
 use super::{
     WmBaseChildLease,
     lifecycle::XdgSurfaceLifecycle,
+    toplevel::XdgToplevelState,
 };
 
 /// User data attached to one xdg_surface resource.
@@ -132,6 +133,7 @@ impl Dispatch<XdgSurface, XdgSurfaceObjectData> for crate::core::WaylandCoreStat
                     super::toplevel::XdgToplevelObjectData::new(
                         data.client_id.clone(),
                         data.lifecycle(),
+                        Arc::new(Mutex::new(XdgToplevelState::default())),
                     ),
                 );
             }
