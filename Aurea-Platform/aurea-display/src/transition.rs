@@ -87,6 +87,7 @@ pub enum DisplayRouteTransitionError {
     RouteForUnknownObservation { device: DrmDeviceIdentity, connector: DrmConnectorId },
     RouteForUnassignedConnector { device: DrmDeviceIdentity, connector: DrmConnectorId },
     RouteForInactiveDevice(DrmDeviceIdentity),
+    PlanAlreadyScopedToDifferentDevice { current: DrmDeviceIdentity, requested: DrmDeviceIdentity },
 }
 
 impl DisplayRouteTransitionPlan {
@@ -104,6 +105,14 @@ impl DisplayRouteTransitionPlan {
         registry: &DisplayOutputRegistry,
         device: DrmDeviceIdentity,
     ) -> Result<Self, DisplayRouteTransitionError> {
+        if let Some(current) = self.device_scope {
+            if current != device {
+                return Err(DisplayRouteTransitionError::PlanAlreadyScopedToDifferentDevice {
+                    current,
+                    requested: device,
+                });
+            }
+        }
         let mut removals = Vec::new();
         for (output_id, generation) in &self.removals {
             let output = registry.get(*output_id)
