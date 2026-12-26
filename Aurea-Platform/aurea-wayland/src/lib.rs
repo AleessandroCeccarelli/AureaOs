@@ -8,6 +8,8 @@
 //! This crate uses the native Wayland protocol implementation directly. It
 //! deliberately contains no compositor framework dependency.
 
+mod server;
 mod socket;
 
+pub use server::WaylandServer;
 pub use socket::{MAX_WAYLAND_CLIENTS, validate_socket_name};
