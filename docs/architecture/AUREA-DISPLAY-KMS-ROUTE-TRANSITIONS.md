@@ -612,3 +612,37 @@ duplicate and stale identities fail closed; overflow is checked; no partial
 batch is visible; and no hardware handles, serial numbers or connector paths
 are included in errors. The operation must remain serialized by the existing
 Display/KMS owner thread.
+
+
+## 20. Atomic Display output-registry publication
+
+`DisplayOutputRegistry::register_batch` now stages logical output IDs using a
+private copy of the monotonic ID allocator, then asks the owning
+`KmsGenerationAuthority::register_outputs_batch` to validate and commit the
+complete ID/CRTC generation set. Only after that succeeds does Display publish
+the corresponding output records and commit its staged ID allocator.
+
+The batch is explicitly scoped to one `DrmDeviceIdentity`, because each
+`DisplayDeviceRuntime` owns one generation authority. A registration for a
+different device is rejected. Existing connector assignments and duplicate
+(device, connector) pairs within the batch are rejected before generation
+state changes. Clone group zero remains invalid. Generation exhaustion and
+inactive-device errors are delegated to the authority, which guarantees
+all-or-nothing mutation.
+
+The API returns output records in input order. Empty batches are valid no-ops.
+No serial number, connector path or raw identity evidence is included in
+failure messages.
+
+This is atomic publication across the Display logical-output registry and its
+owning KMS generation authority only. It does not register KMS presentation
+outputs in `KmsManager`, submit a modeset, attach framebuffer guards or
+promote prepared resources. Those are separate ownership boundaries. A caller
+must not treat this operation alone as a completed display transition; the
+next step is an equally atomic KMS presentation-registration boundary or a
+coordinator that can prove no fallible operation remains after publication.
+
+The batch accepts only new logical IDs. It cannot replace an active output
+generation or solve reconfiguration while the old scanout is still retained.
+That requires a separate incarnation model; this API must not be used as a
+shortcut for reconfiguration.
