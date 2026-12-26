@@ -44,6 +44,15 @@ impl KmsManager {
         )
     }
 
+    /// Preflights staged logical output IDs before generation publication.
+    pub fn validate_output_slots_batch(
+        &self,
+        outputs: &[(u128, u32)],
+        generations: &KmsGenerationAuthority,
+    ) -> Result<(), KmsPresentationError> {
+        self.presentation.validate_output_slots_batch(outputs, generations)
+    }
+
     /// Validates a batch against current KMS presentation ownership
     /// without changing manager state.
     pub fn validate_outputs_batch(
