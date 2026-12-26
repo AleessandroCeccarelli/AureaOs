@@ -23,8 +23,10 @@ Keep the desktop composition modular. Each layer owns one category of responsibi
 
 ## 3. Verified integration gaps
 
-- `components/aurea-desktop/Cargo.toml` does not depend on `aurea-runtime` or `aurea-session`.
+- `components/aurea-desktop/Cargo.toml` does not depend on `aurea-runtime`, `aurea-session` or `aurea-display`.
+- `Aurea-Shell/aurea-shell/Cargo.toml` does not depend on `aurea-session` or `aurea-display`.
 - The desktop entry point calls `app::run_with_keyboard_layout_manager`; it does not construct `AuroraRuntime` or call `AureaSession::open()`.
+- `aurea-compositor` owns the Calloop loop and Wayland source adapter, but its manifest currently depends only on `calloop` and `aurea-wayland`; there is no DRM/Display event-source adapter in the compositor crate.
 - `aurea-runtime` has no external dependencies and exposes a generic `ServiceLifecycle: Send + Sync` with synchronous `start()` and `stop()`.
 - Runtime registration is closed once startup begins. Runtime startup follows declared dependencies; on a service start failure it stops the failing service and rolls back previously started services in reverse order.
 - Shell's `ShellRuntime` and its `DesktopSession` are Shell lifecycle concepts. They are not the libseat-owning `AureaSession`.
@@ -51,3 +53,30 @@ Each document must link to the others instead of copying their contracts. Do not
 ## 6. Scope exclusions
 
 This map does not define Rust traits, coordinator structs, channels, state enums, timeout values or new runtime APIs. It does not authorize code changes, builds, tests, CI, ISO generation or hardware validation.
+
+
+## 7. DRM event-source composition blocker
+
+Source review on 26 December 2026 confirms that `aurea-kms::create_event_source`
+creates a Calloop `Generic<OwnedFd>` from a duplicate of the session-derived
+DRM descriptor, and `aurea-kms::receive_kernel_events` decodes a complete
+read batch before returning events. `aurea-display::DisplayDeviceRuntime`
+owns the `KmsManager` and generation authority and now exposes
+`dispatch_kms_event` as the validated Display-owned event entry point.
+
+The missing link is not another event decoder or another event loop. It is the
+composition-owned lifetime joining: (1) the DRM source registration token on
+the compositor owner thread, (2) the Display runtime that receives decoded
+events, and (3) the Session device registration that must remain alive until
+the source is unregistered and its duplicate is dropped. Current desktop and
+Shell manifests do not assemble these owners. The compositor crate has no
+Display dependency or DRM source adapter. `DisplayDeviceRuntime::begin_close`
+also has no registered-source ledger, so it cannot yet reject close while a
+Calloop registration remains live.
+
+Do not add a standalone compositor adapter or mark Display as a session
+participant until the desktop composition root and its session coordinator
+exist. The next implementation block is the composition-owned Session/Display
+assembly and its explicit source-registration teardown contract; only then
+can a DRM Calloop adapter be wired without inventing a second owner or leaving
+an untracked duplicate descriptor.
