@@ -7,7 +7,7 @@
 
 use std::collections::HashMap;
 
-use aurea_desktop_api::input::{DeviceInstanceId, keyboard::PhysicalKeyIdentity};
+use aurea_desktop_api::input::DeviceInstanceId;
 use aurea_input::KeyboardSeatKey;
 
 use crate::physical_key_identity_from_evdev;
@@ -61,9 +61,6 @@ impl LinuxKeyboardKeyRegistry {
             let Some(token) = state.held_unmapped.remove(&evdev_key_code) else {
                 return Ok(None);
             };
-            if state.held_unmapped.is_empty() && state.next_token == 0 {
-                self.devices.remove(&device);
-            }
             return Ok(Some(KeyboardSeatKey::unmapped(device, token)));
         }
 
@@ -94,6 +91,3 @@ impl LinuxKeyboardKeyRegistry {
             .map_or(0, |state| state.held_unmapped.len())
     }
 }
-
-#[allow(dead_code)]
-fn _identity_type_is_copy(_: PhysicalKeyIdentity) {}
