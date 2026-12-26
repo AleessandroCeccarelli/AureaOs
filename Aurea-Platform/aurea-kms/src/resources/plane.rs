@@ -3,11 +3,8 @@
 // AureaOS
 // Copyright (C) 2026 Alessandro Ceccarelli
 
-use drm::control::{self, Device as ControlDevice, Mode, ModeFlags};
-use aurea_drm::{
-    parse_edid_identity, DrmConnectorId, DrmConnectorResources, DrmConnectorStatus, DrmCrtcId,
-    DrmDisplayMode, DrmPlaneId, DrmResourceSnapshot, EdidIdentity, EdidIdentityError,
-};
+use drm::control::Device as ControlDevice;
+use aurea_drm::DrmPlaneId;
 use super::properties::{DrmPropertyScanError, scan_object_properties};
 /// One DRM plane's basic scanout capability, as reported by GETPLANE.
 ///
