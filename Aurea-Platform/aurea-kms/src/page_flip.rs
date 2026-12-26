@@ -300,7 +300,6 @@ mod tests {
                 crtc_id: 7,
                 frame_sequence: 2,
                 timestamp: Duration::ZERO,
-                user_data: 0,
             }).unwrap(),
             None
         );
