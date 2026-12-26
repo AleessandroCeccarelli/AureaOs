@@ -112,3 +112,41 @@ Each step must update this matrix with source evidence. Do not claim completion 
 ## 8. Validation policy
 
 This matrix is based on source and documentation inspection only. No build, test, CI, ISO or hardware validation was run as part of this inventory. Those activities remain deferred until the active integration block is complete and explicitly authorized.
+
+
+## 9. Session-bound event-source integration — source audit, 26 December 2026
+
+The next composition slice has been narrowed against the current source rather than inferred from crate names.
+
+### Input path already available
+
+- `LinuxInputBackend` is itself a Calloop `EventSource`; it registers its libinput FD, dispatches libinput and emits `InputEventEnvelope<LinuxInputMessage>` values.
+- It records its Calloop token internally. `shutdown()` refuses to destroy libinput while that source remains registered; after unregister it destroys the context and calls the session adapter's `finish_close()`.
+- `AureaSessionInputAccess` already adapts the one shared `Rc<RefCell<AureaSession>>`. It retains each `SessionDevice` token separately from the libinput-owned duplicate descriptor, removes the raw-FD lookup before any deferred close, and flushes deferred closes before admitting a new device.
+- The adapter reports unresolved registrations from `finish_close()`; the session remains the final authority for unresolved libseat registrations. The adapter is already exported by `aurea-input-linux`; do not create a second Session/Input adapter.
+
+### Display/KMS path already available
+
+- `DisplayDeviceRuntime` is the Display owner for device identity, KMS generation authority, output registry, transition slot and framebuffer guards. Its activation explicitly assumes that the caller has acquired the descriptor through Aurea Session.
+- Display's close path refuses to begin while outputs, pending flips, transitions, detached-output retirement or framebuffer guards remain. Completion is a separate operation that must happen only after the actual descriptor is closed and the old event stream is unreachable.
+- `aurea-kms::create_event_source` duplicates a supplied DRM descriptor into a Calloop Generic readiness source. `receive_kernel_events` must be called only after readiness and on a nonblocking descriptor; decoded events are dispatched through `DisplayDeviceRuntime::dispatch_kms_event`.
+- The DRM event-source duplicate is only for readiness. It does not replace the original SessionDevice registration or transfer DRM device ownership to KMS.
+
+### Required owner-thread composition sequence
+
+1. Construct one `AureaSession` on the compositor worker/Wayland event-loop owner thread and wrap it in the existing same-thread shared access used by Input.
+2. Register the libseat readiness source in the compositor's single Calloop loop. Its callback performs only Session dispatch and captures the resulting transitions; participant callbacks must run after the mutable Session borrow is released.
+3. Construct Input and Display providers against that same Session authority. Register their concrete EventSources with the existing `CompositorSourceControl`; callbacks route only typed domain messages/events.
+4. On Disable, stop new admission first. Unregister Input and DRM readiness sources before destroying their providers or closing their descriptor duplicates. Input must then complete `LinuxInputBackend::shutdown()`; Display must retire scanout, transitions, outputs and framebuffer guards before `begin_close()`.
+5. Close each original SessionDevice registration through AureaSession only after every duplicate is gone. Call Display's descriptor-closed completion only after the old DRM stream is unreachable. Aggregate explicit participant outcomes; call `acknowledge_disable()` only if all required participants prove quiescence.
+6. On Enable, reacquire fresh SessionDevice registrations and rebuild provider generations. Never reuse old descriptors, Calloop tokens, KMS generations or readiness state.
+7. On normal shutdown, use the same reverse ownership order, unregister all domain sources, unregister the Session source, then destroy AureaSession on its owner thread.
+
+### Composition blockers that remain
+
+- Desktop currently lacks the `aurea-session` and `aurea-display` dependencies and has not constructed the native runtime composition root.
+- The exact Display DRM-device opener/descriptor wrapper and its ownership handoff from SessionDevice still need to be traced through the existing DRM/Linux adapter before choosing a composition type.
+- A participant coordinator type and its result storage must be derived from the concrete teardown APIs; do not introduce a generic lifecycle trait or numeric deadline until the pinned libseat/backend contract and actual participant work are verified.
+- Input event normalization/routing into the native Wayland seat remains a separate prerequisite; registering libinput does not justify advertising keyboard, pointer, touch or tablet capabilities.
+
+This audit is source inspection only. No code was changed in the domain services, and no build, test, CI, ISO or hardware validation was run.
