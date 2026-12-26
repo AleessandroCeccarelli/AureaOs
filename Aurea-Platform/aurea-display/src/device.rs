@@ -10,7 +10,7 @@ use aurea_kms::{DrmDeviceLifecycle, DrmDeviceLifecycleError, KmsGenerationAuthor
 use std::{collections::HashMap, error::Error, fmt};
 use aurea_drm::{DrmConnectorId, DrmCrtcId};
 use aurea_desktop_api::display::DisplayIdentityEvidence;
-use crate::{DisplayOutput, DisplayOutputError, DisplayOutputId, DisplayOutputRegistry, DisplayOutputRoute};
+use crate::{DisplayOutput, DisplayOutputError, DisplayOutputId, DisplayOutputRegistry, DisplayOutputRoute, DisplayTopologyError, DisplayTopologyInput, DisplayTopologyPlan};
 use crate::{
     DisplayFramebufferRegistry, DisplayFramebufferRegistryError, DisplayFramebufferRetirementError,
     DisplayPreparedResources, DisplayRouteTransitionPlan, DisplayTransitionIdentity,
@@ -65,6 +65,7 @@ pub enum DisplayDeviceError {
     OutputRetirementPending(usize),
     FramebufferRetirementIncomplete(DisplayOutputId),
     TransitionSlot(DisplayTransitionSlotError),
+    Topology(DisplayTopologyError),
 }
 
 impl fmt::Display for DisplayDeviceError {
@@ -86,6 +87,7 @@ impl fmt::Display for DisplayDeviceError {
             Self::OutputRetirementPending(count) => write!(f, "Display device still has {count} detached outputs awaiting logical retirement"),
             Self::FramebufferRetirementIncomplete(id) => write!(f, "Display output {} still has framebuffer guards to destroy", id.raw()),
             Self::TransitionSlot(error) => write!(f, "Display transition slot error: {error}"),
+            Self::Topology(error) => write!(f, "Display topology registration error: {error:?}"),
         }
     }
 }
@@ -297,6 +299,26 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
                 Err(DisplayDeviceError::Output(error))
             }
         }
+    }
+
+
+    /// Applies only the new-output portion of a validated topology plan to
+    /// this device. Discovery and KMS allocation remain read-only inputs;
+    /// the existing transactional registration path performs publication.
+    /// No modeset, framebuffer allocation or scanout activation is performed.
+    pub fn register_topology_outputs_batch(
+        &mut self,
+        registry: &mut DisplayOutputRegistry,
+        topology: &DisplayTopologyInput,
+        plan: &DisplayTopologyPlan,
+    ) -> Result<Vec<DisplayOutput>, DisplayDeviceError> {
+        if !matches!(self.state, DisplayDeviceState::Active { .. }) {
+            return Err(DisplayDeviceError::NotActive);
+        }
+        let registrations = topology
+            .registrations_for_device(plan, self.identity)
+            .map_err(DisplayDeviceError::Topology)?;
+        self.register_outputs_batch(registry, registrations)
     }
 
     /// Disables scanout for one output and retains the exact KMS-returned
