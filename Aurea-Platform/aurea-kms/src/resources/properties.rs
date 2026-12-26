@@ -3,12 +3,8 @@
 // AureaOS
 // Copyright (C) 2026 Alessandro Ceccarelli
 
-use drm::control::{self, Device as ControlDevice, Mode, ModeFlags};
-use aurea_drm::{
-    parse_edid_identity, DrmConnectorId, DrmConnectorResources, DrmConnectorStatus, DrmCrtcId,
-    DrmDisplayMode, DrmPlaneId, DrmResourceSnapshot, EdidIdentity, EdidIdentityError,
-};
-use crate::DrmPropertyDescriptor;
+use drm::control::Device as ControlDevice;
+use aurea_drm::{parse_edid_identity, EdidIdentity, EdidIdentityError};
 /// Failure while obtaining validated identity from one connector's EDID blob.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum DrmConnectorEdidError {
