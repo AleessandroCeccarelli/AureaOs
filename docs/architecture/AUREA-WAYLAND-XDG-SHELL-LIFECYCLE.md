@@ -207,13 +207,17 @@ This remains protocol groundwork, not a publishable XDG Shell implementation. `g
 The `xdg_surface.set_window_geometry` request is represented by the dedicated `xdg_shell/window_geometry/` domain:
 
 - `rectangle.rs` stores surface-local coordinates and positive dimensions; x/y may be negative.
-- `state.rs` defines the protocol validation error.
+- `state.rs` defines protocol validation failures, including an empty effective intersection.
+- `bounds.rs` accepts the combined committed bounds supplied by the surface-tree owner and computes an overflow-safe rectangle intersection.
+- `effective.rs` represents the visible bounds after protocol clamping.
 - `manager.rs` owns independent pending and current snapshots for one `xdg_surface`.
 - Request dispatch rejects non-positive width or height with `xdg_surface.invalid_size` and rejects requests before role assignment with `not_constructed`.
-- The latest pending geometry is promoted at the corresponding `wl_surface.commit` boundary through the existing role commit path. Geometry is not stored in `XdgToplevelState` and does not create Windowing policy.
-- `None` means geometry has never been explicitly set. Computing default full surface-tree bounds and clamping explicit geometry require surface/subsurface tree bounds; that calculation is intentionally not fabricated in this layer yet.
+- A pending explicit geometry is promoted only at the corresponding `wl_surface.commit`; it is clamped against the combined bounds of the root surface and associated subsurfaces.
+- Once explicit geometry is committed, its effective rectangle is retained until another `set_window_geometry` request is committed. A newly attached subsurface alone does not recalculate it.
+- If the client has never set geometry, the effective rectangle follows the full committed surface-tree bounds dynamically on each commit.
+- The surface-tree bounds provider is not implemented yet: the current Wayland surface scaffold has no subsurface relationship/state manager. Therefore the geometry resolver is a typed protocol-domain primitive and is not yet connected to a live surface-tree snapshot or compositor Windowing adapter.
 
-The XDG global remains unpublished. This is protocol-state groundwork, not a complete effective-geometry implementation.
+The XDG global remains unpublished. This is not a complete effective-geometry integration.
 
 ## 10. Validation boundary
 
