@@ -5,10 +5,9 @@
 
 use drm::control::{self, Device as ControlDevice, Mode, ModeFlags};
 use aurea_drm::{
-    parse_edid_identity, DrmConnectorId, DrmConnectorResources, DrmConnectorStatus, DrmCrtcId,
-    DrmDisplayMode, DrmPlaneId, DrmResourceSnapshot, EdidIdentity, EdidIdentityError,
+    DrmConnectorId, DrmConnectorResources, DrmConnectorStatus, DrmCrtcId,
+    DrmDisplayMode, DrmPlaneId, DrmResourceSnapshot,
 };
-use crate::DrmPropertyDescriptor;
 /// Errors returned while reading a kernel DRM resource snapshot.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum DrmResourceScanError {
