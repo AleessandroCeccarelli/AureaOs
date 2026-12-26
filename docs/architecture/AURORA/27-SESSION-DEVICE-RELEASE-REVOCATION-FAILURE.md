@@ -23,7 +23,7 @@ The reviewed implementation currently behaves as follows:
 3. `AureaSession::Drop` attempts to close whatever registrations remain and writes failures to stderr. Drop cannot return a structured result to the composition root.
 4. During descriptor duplication failure in `open_device()`, the code attempts to close the newly opened libseat device. If both duplication and rollback fail, both errors are combined into the returned diagnostic, but the failed rollback registration is not retained in the session map.
 5. The Input adapter drops libinput's descriptor before trying to borrow AureaSession and close the associated SessionDevice. If the borrow fails, it logs an error; the registration remains retained by AureaSession, but the adapter has removed its local mapping and has no immediate per-device completion result.
-6. The current Disable callback acknowledges through `seat.disable()` before consumers have quiesced. This is already identified as a blocker in documents 18, 20 and 25.
+6. The Disable callback no longer acknowledges inside the callback: it queues Pause, and `AureaSession::acknowledge_disable()` is an explicit post-dispatch operation. The composition-owned coordinator and participant outcome path are not implemented yet, so the repository does not yet guarantee that every consumer is quiesced before acknowledgement.
 
 These are source observations, not claims that a close failure has occurred on hardware. They expose cases where the current code cannot preserve or report the full cleanup outcome.
 
