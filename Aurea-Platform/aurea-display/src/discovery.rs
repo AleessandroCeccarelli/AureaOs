@@ -88,6 +88,8 @@ impl std::error::Error for DisplayDeviceDiscoveryError {}
 pub fn discover_display_device<F: AsFd>(
     device: &LinuxDrmDevice<F>,
 ) -> Result<DisplayDeviceDiscoverySnapshot, DisplayDeviceDiscoveryError> {
+    use drm::control::Device as ControlDevice;
+
     let scan = scan_resources_with_connector_handles(device)
         .map_err(DisplayDeviceDiscoveryError::ResourceScan)?;
 
