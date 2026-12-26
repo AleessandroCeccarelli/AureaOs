@@ -51,13 +51,6 @@ impl SessionDevice {
         self.descriptor.try_clone()
     }
 
-    /// Consumes the token and returns its descriptor.
-    ///
-    /// Callers must not use this for session-managed devices because doing so
-    /// discards the registration token required by AureaSession::close_device.
-    pub fn into_fd(self) -> OwnedFd {
-        self.descriptor
-    }
 }
 
 impl AsFd for SessionDevice {
