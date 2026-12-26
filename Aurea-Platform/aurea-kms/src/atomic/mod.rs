@@ -1,0 +1,18 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// AureaOS
+// Copyright (C) 2026 Alessandro Ceccarelli
+
+//! Canonical atomic request construction, validation and submission.
+
+mod modeset;
+mod properties;
+mod request;
+mod validation;
+mod linux_uapi;
+
+pub use modeset::{KmsModesetBuildError, KmsModesetProperties, build_modeset_writes};
+pub use properties::{KmsAtomicPropertyError, resolve_atomic_property};
+pub use request::{AureaAtomicRequest, DrmAtomicBuildError, DrmAtomicPropertyWrite, build_atomic_request, property_handle_from_id, property_write};
+pub use validation::{ValidatedAtomicRequest, test_atomic_request, validate_atomic_request};
+pub use linux_uapi::submit_atomic_request_with_token;
