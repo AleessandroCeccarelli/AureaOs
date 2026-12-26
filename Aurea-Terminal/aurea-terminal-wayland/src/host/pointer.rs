@@ -65,6 +65,7 @@ impl TerminalWindow {
             wl_pointer::Event::Leave { .. } => {
                 if pointer.over_window {
                     self.link_cursor.left();
+                    self.view.pointer_left();
                 }
                 pointer.over_window = false;
             }
@@ -118,7 +119,9 @@ impl TerminalWindow {
             wl_pointer::Event::Frame => self.flush_scroll(),
             _ => return,
         }
-        self.link_cursor.sync(self.view.pointer_over_link());
+        let request = self.view.take_request();
+        self.apply(request);
+        self.link_cursor.sync(self.view.pointer_cursor());
         self.redraw_if_needed();
     }
 

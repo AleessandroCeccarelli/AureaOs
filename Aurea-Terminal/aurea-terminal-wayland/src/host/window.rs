@@ -3,8 +3,8 @@
 // AureaOS — Aurea Terminal native Wayland host
 // Copyright (C) 2026 Alessandro Ceccarelli
 
-//! The toplevel window: xdg-shell role, server-side decoration request and
-//! configure handling.
+//! The toplevel window: xdg-shell role, decoration negotiation, window
+//! state, interactive move and resize, and configure handling.
 
 use wayland_client::{
     Connection, Dispatch, QueueHandle,
@@ -27,7 +27,9 @@ use crate::{
     MIN_WINDOW_HEIGHT, MIN_WINDOW_WIDTH,
 };
 
-use super::state::TerminalWindow;
+use super::{state::TerminalWindow, window_state::ToplevelStates};
+use crate::chrome::ResizeEdge;
+use wayland_client::{WEnum, protocol::wl_seat::WlSeat};
 
 pub struct XdgWindow {
     pub surface: WlSurface,
@@ -35,6 +37,11 @@ pub struct XdgWindow {
     toplevel: XdgToplevel,
     _decoration: Option<ZxdgToplevelDecorationV1>,
     pending_size: (i32, i32),
+    pending_states: ToplevelStates,
+    /// The compositor chose to draw the window decoration.
+    server_side: bool,
+    /// State of the last acknowledged configure.
+    pub states: ToplevelStates,
 }
 
 impl XdgWindow {
@@ -63,6 +70,9 @@ impl XdgWindow {
             toplevel,
             _decoration: decoration,
             pending_size: (0, 0),
+            pending_states: ToplevelStates::default(),
+            server_side: false,
+            states: ToplevelStates::default(),
         }
     }
 
@@ -72,6 +82,38 @@ impl XdgWindow {
         } else {
             self.toplevel.unset_fullscreen();
         }
+    }
+
+    pub fn set_minimized(&self) {
+        self.toplevel.set_minimized();
+    }
+
+    pub fn set_maximized(&self, maximized: bool) {
+        if maximized {
+            self.toplevel.set_maximized();
+        } else {
+            self.toplevel.unset_maximized();
+        }
+    }
+
+    /// Begin an interactive move; `serial` is that of the button press.
+    pub fn start_move(&self, seat: &WlSeat, serial: u32) {
+        self.toplevel._move(seat, serial);
+    }
+
+    pub fn start_resize(&self, seat: &WlSeat, serial: u32, edge: ResizeEdge) {
+        use xdg_toplevel::ResizeEdge as Edge;
+        let edge = match edge {
+            ResizeEdge::Top => Edge::Top,
+            ResizeEdge::Bottom => Edge::Bottom,
+            ResizeEdge::Left => Edge::Left,
+            ResizeEdge::Right => Edge::Right,
+            ResizeEdge::TopLeft => Edge::TopLeft,
+            ResizeEdge::TopRight => Edge::TopRight,
+            ResizeEdge::BottomLeft => Edge::BottomLeft,
+            ResizeEdge::BottomRight => Edge::BottomRight,
+        };
+        self.toplevel.resize(seat, serial, edge);
     }
 
     pub fn commit(&self) {
@@ -105,6 +147,9 @@ impl TerminalWindow {
             DEFAULT_WINDOW_HEIGHT
         }
         .max(MIN_WINDOW_HEIGHT);
+        self.window.states = self.window.pending_states;
+        self.view
+            .set_frame_state(self.window.states.frame(self.window.server_side));
         self.view.resize(self.width, self.height);
         self.configured = true;
         self.frame_pending = false;
@@ -152,8 +197,13 @@ impl Dispatch<XdgToplevel, ()> for TerminalWindow {
         _: &QueueHandle<Self>,
     ) {
         match event {
-            xdg_toplevel::Event::Configure { width, height, .. } => {
+            xdg_toplevel::Event::Configure {
+                width,
+                height,
+                states,
+            } => {
                 state.window.pending_size = (width, height);
+                state.window.pending_states = ToplevelStates::parse(&states);
             }
             xdg_toplevel::Event::Close => state.exit = true,
             _ => {}
@@ -175,14 +225,17 @@ impl Dispatch<ZxdgDecorationManagerV1, ()> for TerminalWindow {
 
 impl Dispatch<ZxdgToplevelDecorationV1, ()> for TerminalWindow {
     fn event(
-        _: &mut Self,
+        state: &mut Self,
         _: &ZxdgToplevelDecorationV1,
-        _: zxdg_toplevel_decoration_v1::Event,
+        event: zxdg_toplevel_decoration_v1::Event,
         _: &(),
         _: &Connection,
         _: &QueueHandle<Self>,
     ) {
-        // A compositor that insists on client-side decoration leaves the
-        // window undecorated; the terminal draws no frame of its own.
+        // Applied by the configure that follows: when the compositor does
+        // not decorate the window, the terminal draws its own frame.
+        if let zxdg_toplevel_decoration_v1::Event::Configure { mode } = event {
+            state.window.server_side = matches!(mode, WEnum::Value(Mode::ServerSide));
+        }
     }
 }

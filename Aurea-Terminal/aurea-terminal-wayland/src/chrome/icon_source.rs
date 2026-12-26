@@ -16,6 +16,9 @@ pub enum ChromeIcon {
     CloseTab,
     Terminal,
     Search,
+    Minimize,
+    Maximize,
+    Restore,
 }
 
 impl ChromeIcon {
@@ -29,6 +32,15 @@ impl ChromeIcon {
             ),
             Self::Search => include_str!(
                 "../../../../Aurea-Design/symbols/source/fluent-ui/Search/SVG/ic_fluent_search_24_regular.svg"
+            ),
+            Self::Minimize => include_str!(
+                "../../../../Aurea-Design/symbols/source/fluent-ui/Subtract/SVG/ic_fluent_subtract_24_regular.svg"
+            ),
+            Self::Maximize => include_str!(
+                "../../../../Aurea-Design/symbols/source/fluent-ui/Maximize/SVG/ic_fluent_maximize_24_regular.svg"
+            ),
+            Self::Restore => include_str!(
+                "../../../../Aurea-Design/symbols/source/fluent-ui/Window/SVG/ic_fluent_window_24_regular.svg"
             ),
             Self::Terminal => include_str!(
                 "../../../../Aurea-Design/icons/source/applications/aurea-terminal-icon.svg"

@@ -93,6 +93,7 @@ impl TerminalView {
 
     pub fn pointer_moved(&mut self, x: f64, y: f64) {
         self.pointer = (x, y);
+        self.update_caption_hover();
         self.refresh_link_hover();
         if self.dropdown.is_some() {
             self.dropdown_hover(x, y);
@@ -134,6 +135,9 @@ impl TerminalView {
             return;
         };
         let (x, y) = self.pointer;
+        if button == TerminalMouseButton::Left && self.frame_button(time_ms, pressed) {
+            return;
+        }
         if self.dropdown.is_some() {
             if pressed && button == TerminalMouseButton::Left && !self.dropdown_click(x, y) {
                 self.pointer_button(time_ms, code, pressed);

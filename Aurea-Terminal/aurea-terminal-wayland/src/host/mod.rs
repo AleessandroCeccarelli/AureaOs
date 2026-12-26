@@ -8,12 +8,12 @@
 
 mod clipboard;
 mod connection;
+mod cursor_shape;
 mod fractional_scale;
 mod globals;
 mod key_repeat;
 mod keyboard;
 mod keymap;
-mod link_cursor;
 mod output;
 mod pointer;
 mod preferences_store;
@@ -24,6 +24,7 @@ mod shm;
 mod state;
 mod surface;
 mod window;
+mod window_state;
 
 use std::time::Duration;
 

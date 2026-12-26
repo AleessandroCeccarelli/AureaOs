@@ -20,3 +20,15 @@ fn only_symbols_are_tinted() {
     assert!(ChromeIcon::NewTab.is_tinted());
     assert!(!ChromeIcon::Terminal.is_tinted());
 }
+
+#[test]
+fn window_control_symbols_are_embedded_and_tinted() {
+    for icon in [
+        ChromeIcon::Minimize,
+        ChromeIcon::Maximize,
+        ChromeIcon::Restore,
+    ] {
+        assert!(icon.svg().contains("<svg"));
+        assert!(icon.is_tinted());
+    }
+}

@@ -30,7 +30,7 @@ One file, one responsibility. Each folder has a `mod.rs` manager that wires its 
 
 - `host/` — Wayland objects: window, seat, keyboard, pointer, output, standard `wl_data_device` clipboard path (through the shared `aurea-wayland-clipboard` adapter), integer output scale.
 - `view/` — presentation controller: geometry, painter, pointer, keys, tabs, scrollbar, overlay and dropdown input, password dots, cursor, link hover, prompt jump, appearance feed, notifications.
-- `chrome/` — menu row and tab row drawn in the client area (pixel layout, scaled canvas, Fluent icons rasterized from SVG, shared floating card). The title bar and its three window controls stay compositor-owned.
+- `chrome/` — menu row and tab row drawn in the client area (pixel layout, scaled canvas, Fluent icons rasterized from SVG, shared floating card). When the compositor offers no server-side decoration (Weston, GNOME), Terminal draws the minimize / maximize-restore / close controls, 8 px rounded corners and a 6 px resize border itself, moves the window from empty chrome (double click maximizes) and shows resize cursors; with server-side decoration it draws none of these.
 - `overlay/` — command palette (Ctrl+Shift+P), find bar (Ctrl+Shift+F) and preferences panel (Ctrl+,).
 - `dropdown/` — menu dropdowns with shortcut hints read from the live shortcut map.
 - `links/` — URL detection in rows and opening through the desktop default handler.

@@ -28,13 +28,14 @@ mod preference_changes;
 mod prompt_jump;
 mod scrollbar;
 mod tabs;
+mod window_frame;
 
 use aurea_terminal_app::AureaTerminalApplication;
 use aurea_terminal_core::{KeyModifiers, TerminalSize};
 use aurea_terminal_runtime::TerminalSessionId;
 
 use crate::RenderViewport;
-use crate::chrome::TabSpec;
+use crate::chrome::{CaptionButton, FrameState, ResizeEdge, TabSpec};
 use crate::dropdown::DropdownState;
 use crate::font_backend::FontBackendError;
 use crate::input::{ClickTracker, WheelAccumulator};
@@ -44,6 +45,7 @@ use geometry::{content_area, geometry_for};
 use painter::Painter;
 
 pub use geometry::points_to_pixels;
+pub use window_frame::PointerCursor;
 
 /// What the window host must do after an event.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -51,6 +53,12 @@ pub enum HostRequest {
     None,
     ToggleFullscreen,
     Close,
+    Minimize,
+    ToggleMaximize,
+    /// Start an interactive move (the window is dragged by empty chrome).
+    Move,
+    /// Start an interactive resize from a border or corner.
+    Resize(ResizeEdge),
 }
 
 /// Why the view could not start or resize.
@@ -95,6 +103,9 @@ pub struct TerminalView {
     overlay: Overlay,
     dropdown: Option<DropdownState>,
     pending_request: HostRequest,
+    frame: FrameState,
+    caption_hover: Option<CaptionButton>,
+    caption_pressed: Option<CaptionButton>,
     password_dots: usize,
     focused: bool,
     notifier: Option<std::sync::Arc<dyn aurea_desktop_api::notifications::NotificationProvider>>,
@@ -149,6 +160,9 @@ impl TerminalView {
             overlay: Overlay::None,
             dropdown: None,
             pending_request: HostRequest::None,
+            frame: FrameState::default(),
+            caption_hover: None,
+            caption_pressed: None,
             password_dots: 0,
             focused: true,
             notifier: None,
@@ -317,6 +331,7 @@ impl TerminalView {
                         state.hovered,
                     );
                 }
+                self.paint_window_frame(&mut bytes);
                 Some(bytes)
             }
             Err(error) => {

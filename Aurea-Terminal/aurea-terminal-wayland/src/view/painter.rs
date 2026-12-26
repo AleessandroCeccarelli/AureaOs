@@ -13,7 +13,8 @@ use aurea_terminal_screen::{SearchMatch, TerminalRenderSnapshot, TerminalSelecti
 use super::geometry::{CONTENT_PAD_X, CONTENT_PAD_Y, content_area, points_to_pixels};
 use super::scrollbar::paint_scrollbar;
 use crate::chrome::{
-    CHROME_FONT_PX, CHROME_HEIGHT, IconCache, MenuLayout, TabLayout, TabSpec, paint_chrome,
+    CHROME_FONT_PX, CHROME_HEIGHT, CaptionInteraction, IconCache, MenuLayout, TabLayout, TabSpec,
+    paint_caption, paint_chrome,
 };
 use crate::font_backend::{CellMetrics, FontBackend, FontBackendConfig, FontBackendError, UiFont};
 use crate::{
@@ -129,6 +130,17 @@ impl Painter {
     /// Highlight search matches in the next frames.
     pub fn set_search(&mut self, matches: Vec<SearchMatch>, current: Option<usize>) {
         self.pipeline.set_search(matches, current);
+    }
+
+    /// Draw the window controls over a finished frame.
+    pub fn paint_caption(&mut self, bytes: &mut [u8], width: u32, interaction: CaptionInteraction) {
+        paint_caption(
+            bytes,
+            (width, self.scale),
+            self.pipeline.palette(),
+            interaction,
+            &mut self.icons,
+        );
     }
 
     /// Draw the open overlay over a finished frame.

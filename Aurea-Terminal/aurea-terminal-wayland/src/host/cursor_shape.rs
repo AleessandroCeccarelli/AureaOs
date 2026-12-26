@@ -3,8 +3,9 @@
 // AureaOS — Aurea Terminal native Wayland host
 // Copyright (C) 2026 Alessandro Ceccarelli
 
-//! Hand cursor over a link, through the standard `wp_cursor_shape_v1`
-//! protocol. A compositor that does not offer it leaves the cursor alone.
+//! Hand cursor over a link and resize cursors on the window border, through
+//! the standard `wp_cursor_shape_v1` protocol. A compositor that does not
+//! offer it leaves the cursor alone.
 
 use wayland_client::{
     Connection, Dispatch, Proxy, QueueHandle, globals::GlobalList, protocol::wl_pointer::WlPointer,
@@ -15,17 +16,36 @@ use wayland_protocols::wp::cursor_shape::v1::client::{
 };
 
 use super::state::TerminalWindow;
+use crate::chrome::ResizeEdge;
+use crate::view::PointerCursor;
+
+fn shape_of(cursor: PointerCursor) -> Shape {
+    match cursor {
+        PointerCursor::Default => Shape::Default,
+        PointerCursor::Link => Shape::Pointer,
+        PointerCursor::Resize(edge) => match edge {
+            ResizeEdge::Top => Shape::NResize,
+            ResizeEdge::Bottom => Shape::SResize,
+            ResizeEdge::Left => Shape::WResize,
+            ResizeEdge::Right => Shape::EResize,
+            ResizeEdge::TopLeft => Shape::NwResize,
+            ResizeEdge::TopRight => Shape::NeResize,
+            ResizeEdge::BottomLeft => Shape::SwResize,
+            ResizeEdge::BottomRight => Shape::SeResize,
+        },
+    }
+}
 
 /// Tracks the shape the Terminal asked for, so each change is sent once.
 #[derive(Default)]
-pub struct LinkCursor {
+pub struct CursorShape {
     manager: Option<WpCursorShapeManagerV1>,
     device: Option<WpCursorShapeDeviceV1>,
     enter_serial: Option<u32>,
-    showing_hand: bool,
+    shown: Option<PointerCursor>,
 }
 
-impl LinkCursor {
+impl CursorShape {
     pub fn bind(globals: &GlobalList, qh: &QueueHandle<TerminalWindow>) -> Self {
         Self {
             manager: globals.bind(qh, 1..=1, ()).ok(),
@@ -45,38 +65,32 @@ impl LinkCursor {
             device.destroy();
         }
         self.enter_serial = None;
-        self.showing_hand = false;
+        self.shown = None;
     }
 
     /// The pointer entered the window; shapes may be set against this serial.
     pub fn entered(&mut self, serial: u32) {
         self.enter_serial = Some(serial);
         // The compositor resets the cursor on enter.
-        self.showing_hand = false;
+        self.shown = None;
     }
 
     pub fn left(&mut self) {
         self.enter_serial = None;
-        self.showing_hand = false;
+        self.shown = None;
     }
 
-    /// Switch between the hand and the normal cursor when `over_link` changes.
-    pub fn sync(&mut self, over_link: bool) {
-        if over_link == self.showing_hand {
+    /// Show `cursor` when it differs from the one already requested.
+    pub fn sync(&mut self, cursor: PointerCursor) {
+        let current = self.shown.unwrap_or(PointerCursor::Default);
+        if cursor == current {
             return;
         }
         let (Some(device), Some(serial)) = (&self.device, self.enter_serial) else {
             return;
         };
-        device.set_shape(
-            serial,
-            if over_link {
-                Shape::Pointer
-            } else {
-                Shape::Default
-            },
-        );
-        self.showing_hand = over_link;
+        device.set_shape(serial, shape_of(cursor));
+        self.shown = Some(cursor);
     }
 }
 
