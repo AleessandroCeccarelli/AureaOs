@@ -639,3 +639,17 @@ Il marker è creato soltanto dal percorso interno di provisioning, mai da dati p
 Le API sono state consultate nelle documentazioni versionate di `wayland-server 0.31.14`, `wayland-protocols-misc 0.3.12` e `wayland-protocols 0.32.13`. Il codice non è ancora stato implementato né compilato. Nessun test/CI/ISO/hardware test eseguito.
 
 **Prossimo passaggio:** ricontrollare nel repository la ownership attuale di Seat/Input/Windowing e poi implementare il marker client privato, il filtro del global e la registrazione del client sul display esistente in moduli piccoli. Il server input-method e text-input verrà collegato solo quando il proprietario di focus/attivazione sarà esplicito.
+
+
+### Ownership Seat, Input, Windowing e Wayland — 26 dicembre 2026
+
+L'ispezione dei crate ha chiarito i proprietari già presenti e impedisce di introdurre un secondo Seat manager generico:
+
+- `aurea-input::KeyboardSeatState` aggrega le pressioni dei dispositivi tastiera fisici in uno stato logico unico; non possiede oggetti protocollo Wayland e non è il server `wl_seat`.
+- `aurea-input-linux` possiede il contesto libinput, discovery, eventi Linux e accesso ai device mediato da `AureaSession`.
+- `aurea-windowing::WindowingService` possiede identità finestre, stacking e focus policy; non dipende dal server Wayland o dal backend Linux Input.
+- `aurea-wayland` è il confine corretto per global `wl_seat`, risorse text-input e traduzione eventi protocollo, consumando stato logico Input e decisioni focus Windowing attraverso contratti stretti.
+
+Il documento `AUREA-WAYLAND-TRUSTED-INPUT-METHOD-ENDPOINT.md` è stato aggiornato con questa mappa di ownership. Commit `6fe1a888dd45d6a48d09feff48ef23394f1241ad`.
+
+**Stato:** audit statico dei sorgenti e documentazione su `main`; nessuna API di dominio duplicata e nessun protocollo fittizio introdotto. Nessuna build, test, CI, ISO o verifica hardware.
