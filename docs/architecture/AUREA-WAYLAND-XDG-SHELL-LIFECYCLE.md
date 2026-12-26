@@ -10,7 +10,7 @@ AureaOS implements the stable `xdg-shell` protocol in `Aurea-Platform/aurea-wayl
 
 Popup roles are a separate subsequent milestone. They must use the same XDG manager and surface-role authority, but must not be added as an incidental branch in the toplevel implementation. Subsurface support is also separate from XDG toplevel policy.
 
-The protocol version is bounded by the exact `wayland-protocols = 0.32.13` dependency pinned in `Aurea-Platform/aurea-wayland/Cargo.toml`. The implementation must follow the generated server API and XML semantics shipped by that pinned dependency; do not silently upgrade protocol versions or advertise a version whose requests/events are not implemented.
+The protocol version is bounded by the exact `wayland-protocols = 0.32.13` dependency pinned in `Aurea-Platform/aurea-wayland/Cargo.toml`. The implementation must follow the generated server API and XML semantics shipped by that pinned dependency; do not silently upgrade protocol versions or advertise a version whose requests/events are not implemented. The toplevel-first development slice is not permission to publish an incomplete `xdg_wm_base`: the global must remain unpublished until every request required by the advertised baseline, including popup and positioner object handling, has a protocol-correct implementation. Popup behavior may be developed as a later slice, but global publication is gated on completeness.
 
 ## 2. Ownership boundaries
 
@@ -47,6 +47,7 @@ src/xdg_shell/
   wm_base.rs          xdg_wm_base bind, destroy, create_positioner and ping/pong request handling
   surface.rs          xdg_surface resource, wl_surface association and role binding
   toplevel.rs         xdg_toplevel resource and toplevel-specific protocol requests/events
+  positioner.rs      xdg_positioner value/resource validation and lifetime, without popup policy
   configure.rs        Configure serial allocation, outstanding configure queue and ack validation
   lifecycle.rs        Explicit role/mapping lifecycle transitions and idempotent destruction
   errors.rs           Typed protocol-domain errors and conversion to protocol error codes
@@ -73,7 +74,7 @@ Do not create these files until popup semantics and ownership are the active mil
 
 ### 5.1 Global and client liveness
 
-1. Publish one `xdg_wm_base` global at the highest version fully implemented by AureaOS.
+1. Publish one `xdg_wm_base` global only after all required baseline requests and resource lifetimes are implemented; advertise the highest version fully implemented by AureaOS.
 2. A client bind creates a client-scoped `xdg_wm_base` resource.
 3. `ping` creates a tracked serial and sends the ping event; `pong` must match a valid outstanding ping according to the protocol rules.
 4. Destroying the client-bound `xdg_wm_base` resource releases only that resource's protocol state. It must not destroy live role resources that have their own protocol lifetime.
@@ -146,12 +147,13 @@ A stale configure acknowledgement, duplicate destruction, delayed callback or re
 2. Add server-assigned client lifecycle identity and stable surface identity/role slot to the existing Wayland resource ownership model.
 3. Define typed XDG role, configure and lifecycle state values without implementing request dispatch yet.
 4. Add the `xdg_shell/` module structure and manager ownership boundary.
-5. Implement `xdg_wm_base` publication, bind, ping/pong and object lifetime.
-6. Implement `xdg_surface` association, role uniqueness and configure serial handling.
-7. Implement `xdg_toplevel` role requests and initial configure handshake.
-8. Implement map/unmap/destroy/disconnect transitions.
-9. Only then add the compositor-owned Windowing identity adapter and focus projection.
-10. Popup roles, interactive move/resize and decoration policy remain later, separately scoped milestones.
+5. Implement `xdg_positioner` object validation and lifetime as a protocol value object, without popup policy.
+6. Implement `xdg_wm_base` bind, ping/pong and resource lifetime; keep global publication disabled while required baseline requests remain incomplete.
+7. Implement `xdg_surface` association, role uniqueness and configure serial handling.
+8. Implement `xdg_toplevel` role requests and initial configure handshake.
+9. Implement map/unmap/destroy/disconnect transitions.
+10. Implement popup role lifecycle as a separate milestone; only after the complete advertised baseline is supported may the global be published.
+11. Add the compositor-owned Windowing identity adapter and focus projection.
 
 Do not add buffer import, renderer integration, KMS presentation or direct scanout as part of XDG Shell. Do not advertise keyboard/pointer capabilities until the corresponding input event paths exist.
 
