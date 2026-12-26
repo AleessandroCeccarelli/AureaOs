@@ -27,12 +27,10 @@ pub const AUREA_WL_SEAT_NAME: &str = "aurea-seat-0";
 pub struct SeatObjectData;
 
 /// Installs the public wl_seat global exactly once.
-pub fn initialize_seat_global<State>(
+pub fn initialize_seat_global(
     state: &mut SeatProtocolState,
     display: &DisplayHandle,
-) where
-    State: 'static,
-{
+) {
     if state.global_created {
         return;
     }
@@ -83,7 +81,7 @@ impl Dispatch<WlSeat, SeatObjectData> for SeatProtocolState {
             | wl_seat::Request::GetKeyboard { .. }
             | wl_seat::Request::GetTouch { .. } => {
                 resource.post_error(
-                    wl_seat::Error::MissingCapability,
+                    wl_seat::Error::MissingCapability as u32,
                     "requested input capability is not currently available",
                 );
             }
