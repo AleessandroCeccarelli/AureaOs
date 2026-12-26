@@ -275,7 +275,7 @@ No build, test, CI, ISO or hardware validation was performed.
 
 The current Shell call site still adapts the legacy `CompositorFactory` / `CompositorService` path and passes `CompositorCreateInfo`. The Desktop factory still imports `WaylandCompositorFactory` and wallpaper types not exported by the current compositor crate. These remain source-backed integration gaps, not permission to add placeholders or another all-purpose bundle.
 
-The next code change must expose the worker entry boundary to the Desktop composition root and resolve the trusted input-method capability ownership. Only then can Desktop construct the concrete Wayland runtime on the existing worker and attach composition-owned setup before readiness. Preserve domain contracts; do not move Session or Display policy into `aurea-compositor`.
+The next composition change is blocked on the trusted input-method server endpoint: Shell's existing private client requires `wl_seat` and `zwp_input_method_manager_v2`, while the native Wayland server currently provides neither. The ownership, security and lifecycle contract is recorded in [Trusted Wayland Input Method Endpoint](../AUREA-WAYLAND-TRUSTED-INPUT-METHOD-ENDPOINT.md). Resolve the protocol owners and endpoint capability before exposing a Desktop-facing runtime entry point. Only then can Desktop construct the concrete Wayland runtime on the existing worker and attach composition-owned setup before readiness. Preserve domain contracts; do not move Session or Display policy into `aurea-compositor`.
 
 
 ## 10. Compositor worker migration contract
