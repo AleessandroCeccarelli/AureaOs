@@ -6,5 +6,8 @@
 //! xdg_toplevel role subdomain.
 
 mod resource;
+mod state;
+
+pub(super) use state::{SizeConstraintError, XdgToplevelState};
 
 pub(super) use resource::XdgToplevelObjectData;
