@@ -240,6 +240,33 @@ still receive the complete allocation result as one validated set before any
 serialized KMS transaction begins; no route publication or KMS mutation is
 performed by the allocator.
 
+### 2.4 Discovery-to-topology route validation
+
+Display now exposes `DisplayTopologyObservation::from_discovery_allocations`.
+It joins completed per-device discovery snapshots with the matching KMS
+allocation results and produces a `DisplayTopologyInput`: the ordinary
+topology observation plus a separate, sorted set of validated route records.
+
+The adapter rejects duplicate device snapshots, duplicate or unknown device
+allocations, duplicate connector assignments, assignments for unknown or
+disconnected connectors, unsupported display timings, encoders absent from the
+connector's captured encoder inventory, and CRTCs absent from the same
+resource snapshot. It independently revalidates explicit clone-group IDs,
+shared-CRTC ownership, and one-CRTC/one-mode consistency for each clone group.
+A missing allocation or an unassigned connector remains unresolved in the
+topology observation; it is never converted into a guessed route.
+
+The route records retain device, connector, selected encoder, CRTC, exact mode
+and clone-group identity. This preserves the KMS policy result alongside the
+topology observation without discarding clone metadata. The adapter is pure:
+it performs no ioctl, does not publish routes, and does not mutate the active
+Display registry.
+
+The next boundary is serialized plan application: compare the complete
+validated route set with active Display/KMS ownership, prepare all required
+transitions, and publish route changes only after the relevant KMS completion
+boundary. This adapter alone does not authorize modesets or resource release.
+
 ## 3. Identity model
 
 Display must distinguish:
