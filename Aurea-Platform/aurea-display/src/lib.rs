@@ -22,7 +22,7 @@ pub use device::{DisplayDeviceError, DisplayDeviceRuntime, DisplayDeviceState, D
 pub use discovery::{DisplayConnectorDiscovery, DisplayDeviceDiscoveryError, DisplayDeviceDiscoverySnapshot, discover_display_device};
 pub use output::{
     DisplayOutput, DisplayOutputError, DisplayOutputId, DisplayOutputIdAllocator,
-    DisplayOutputRegistry,
+    DisplayOutputRegistry, DisplayOutputRoute,
 };
 
 pub use topology::{
