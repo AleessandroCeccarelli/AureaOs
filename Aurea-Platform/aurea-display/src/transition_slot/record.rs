@@ -22,7 +22,7 @@ impl DisplayTransitionRecord {
         identity: DisplayTransitionIdentity,
         plan: DisplayRouteTransitionPlan,
     ) -> Self {
-        Self { identity, plan, state: DisplayTransitionState::Prepared }
+        Self { identity, plan, state: DisplayTransitionState::Planned }
     }
 
     pub const fn identity(&self) -> DisplayTransitionIdentity { self.identity }
