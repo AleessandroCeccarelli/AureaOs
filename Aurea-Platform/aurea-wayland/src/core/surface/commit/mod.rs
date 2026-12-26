@@ -1,0 +1,14 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// AureaOS — Wayland Services
+// Copyright (C) 2026 Alessandro Ceccarelli
+
+//! Immutable surface commit values, separate from protocol request dispatch.
+
+mod attachment;
+mod snapshot;
+mod transaction;
+
+pub(super) use attachment::BufferAttachmentDelta;
+pub(super) use snapshot::SurfaceCommitSnapshot;
+pub(super) use transaction::SurfaceCommitTransaction;
