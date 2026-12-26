@@ -163,7 +163,7 @@ impl<R> DisplayTransitionSlot<R> {
     pub fn release_completed(
         &mut self,
         identity: DisplayTransitionIdentity,
-    ) -> Result<DisplayTransitionRecord, DisplayTransitionSlotError> {
+    ) -> Result<DisplayTransitionRecord<R>, DisplayTransitionSlotError> {
         let active = self.active.as_ref().ok_or(DisplayTransitionSlotError::NoActiveTransition)?;
         Self::validate_identity(active, identity)?;
         if active.state() != DisplayTransitionState::Completed {
