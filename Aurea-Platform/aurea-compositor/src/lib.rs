@@ -11,4 +11,5 @@
 //! AureaOS-owned services.
 
 pub mod event_loop;
+pub mod service;
 pub mod wayland;
