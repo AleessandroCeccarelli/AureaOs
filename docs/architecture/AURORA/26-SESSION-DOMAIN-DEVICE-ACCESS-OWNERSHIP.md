@@ -62,7 +62,7 @@ The current `AureaSessionInputAccess` is a concrete adapter boundary:
 
 Input must not create another Seat or use a descriptor opened by Display or Device Lighting as its own registration. If two domains independently require access to the same physical hardware, each domain must have an explicit supported interface and its own lifecycle; sharing a raw descriptor is not an implicit shortcut.
 
-The current adapter has a failure-sensitive close path: if it cannot mutably borrow AureaSession while handling libinput close, it logs the condition. The registration remains retained by AureaSession until later session cleanup, rather than proving immediate per-device closure. This is a lifecycle risk to resolve when the coordinator and teardown path are implemented; it must not be hidden by claiming the close succeeded.
+The current adapter removes the descriptor's raw-FD lookup after libinput closes the descriptor. If it cannot mutably borrow AureaSession, it moves the SessionDevice token into a separate pending-close collection; it does not restore the token under the now-recyclable raw FD. Pending tokens are flushed on the owner thread before a subsequent device open. A failed libseat close is consumed by AureaSession and retained there as an unresolved CloseFailed registration. If the adapter is destroyed while pending tokens remain, it logs their count; AureaSession remains the final owner of the original registrations and must account for them during explicit session cleanup. This is an interim recovery path: the adapter does not yet expose a structured close report or an explicit post-Libinput-destruction drain operation to the composition coordinator.
 
 #### Input access-flag mismatch
 
@@ -189,7 +189,7 @@ This contract does not choose:
 - new Rust traits, structs, channels or access-token types;
 - whether a future non-owner-thread consumer needs a narrow request/response mechanism;
 - the final DRM resource graph and descriptor lifecycle;
-- the exact Input close-reentrancy recovery mechanism;
+- the final Input teardown/reporting interface that drains deferred close tokens after libinput context destruction;
 - the concrete session-managed Device Lighting provider;
 - a shared device inventory, because no justified common lifecycle owner is established.
 
