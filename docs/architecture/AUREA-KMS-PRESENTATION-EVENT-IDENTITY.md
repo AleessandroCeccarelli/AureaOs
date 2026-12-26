@@ -1,0 +1,110 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+
+# KMS Presentation Event Identity
+
+**Status:** normative KMS architecture contract and verified API gap. No kernel event parser or atomic ioctl implementation is introduced by this document.
+
+## 1. Decision
+
+Every asynchronous KMS presentation must be correlated using the opaque `user_data` value submitted with that exact atomic commit and echoed by the kernel's `DRM_EVENT_FLIP_COMPLETE` event.
+
+A CRTC ID, frame counter, timestamp, userspace sequence or output generation is not a substitute for this echoed token.
+
+The current AureaOS implementation does not yet preserve this token end-to-end. Therefore it is not ready for robust asynchronous presentation across output teardown/recreation and device lifecycle transitions.
+
+## 2. Verified Linux UAPI semantics
+
+The Linux UAPI defines `struct drm_mode_atomic` with a 64-bit `user_data` field. When an atomic commit requests `DRM_MODE_PAGE_FLIP_EVENT`, the kernel returns a `struct drm_event_vblank` in the `DRM_EVENT_FLIP_COMPLETE` event. That event contains the original `user_data`, timestamp, frame sequence and CRTC ID.
+
+For atomic commits, the kernel documentation specifies one event per CRTC included in the commit when `DRM_MODE_PAGE_FLIP_EVENT` is requested. The event is associated with the submitted commit; the returned token is the reliable userspace correlation key.
+
+## 3. Verified drm-rs 0.14.1 limitation
+
+The workspace pins `drm = 0.14.1`.
+
+The inspected `drm::control::Device::atomic_commit` abstraction accepts flags and an `AtomicModeReq`, but no `user_data` argument. Its lower-level call forwards flags and property arrays; it does not expose a caller-selected atomic event token.
+
+The inspected `PageFlipEvent` contains only frame sequence, duration and CRTC handle. The parser reads the kernel event's `user_data` field only as a compatibility fallback when the kernel reports CRTC ID zero; otherwise the original 64-bit token is discarded. The public page-flip event type therefore cannot deliver a full opaque token to AureaOS.
+
+The current `KmsPageFlipRouter` consequently correlates by CRTC and its own pending sequence. That is not equivalent to exact kernel-confirmed submission identity.
+
+## 4. Native Rust adapter requirement
+
+AureaOS must own a small, auditable Rust adapter for the exact Linux DRM UAPI operations that require the full event token.
+
+The adapter must:
+
+1. Build the atomic property arrays using the existing validated AureaOS request representation.
+2. Submit `DRM_IOCTL_MODE_ATOMIC` with `NONBLOCK | PAGE_FLIP_EVENT` and any explicitly required `ALLOW_MODESET` flag.
+3. Set `drm_mode_atomic.user_data` to an opaque, nonzero, monotonically allocated AureaOS token.
+4. Return the token only after the ioctl succeeds; failed submissions must not enter the pending-completion table.
+5. Read complete DRM event records from the session-owned descriptor without using a parser that discards `user_data`.
+6. Validate every event header length and payload length before reading fields; reject truncated, malformed or unsupported records without mutating presentation state.
+7. Decode `DRM_EVENT_FLIP_COMPLETE` and preserve the full 64-bit `user_data`, CRTC ID, kernel frame sequence and timestamp.
+8. Treat `DRM_EVENT_VBLANK` separately. It must never complete an atomic page-flip submission.
+9. Preserve unknown event payloads for diagnostics without interpreting them as completions.
+10. Keep descriptor ownership with Aurea Session. The adapter borrows or uses an explicitly scoped duplicate; it must not independently open a DRM node.
+
+This is a Rust UAPI adapter, not a C/C++ bridge and not a compositor framework. Reuse existing Rust DRM property/resource types where possible; isolate only the missing event-token and ioctl semantics.
+
+## 5. Token and generation model
+
+Use distinct identities for distinct purposes:
+
+- **Device generation:** supplied by the existing `DrmDeviceLifecycle::generation()`, which advances on every successful open.
+- **Output generation:** a monotonic AureaOS generation assigned by Display each time a logical output/CRTC lifecycle is created anew.
+- **Submission token:** a unique opaque 64-bit value placed in atomic `user_data` and echoed by the kernel.
+- **Surface generation and buffer-use ID:** owned by the Wayland surface/buffer-use domain, not by KMS.
+
+The KMS pending table maps the opaque submission token to an immutable record containing device identity, device generation, output identity, output generation, CRTC ID, AureaOS submission sequence, framebuffer ID and the retained resource leases.
+
+A page-flip event may mutate state only if:
+- its `user_data` exactly matches one pending record;
+- its CRTC ID matches that record;
+- the record's device generation is still the active generation;
+- the record's output generation is still the active output generation;
+- the relevant output lifecycle still owns that exact submission.
+
+Unknown, duplicate, stale, cross-output or mismatched events must not retire a framebuffer, advance current scanout or release a buffer. Preserve enough diagnostic information to recover safely.
+
+Tokens must not be reused while any pending record or event from the corresponding device event stream could still exist. A monotonically increasing 64-bit allocator must fail closed on exhaustion rather than wrap and alias an earlier token.
+
+## 6. Output removal and device reactivation
+
+Output removal is not proof that its pending page-flip event has disappeared. Removing an output route must not erase the pending submission record or release its framebuffer lease.
+
+The Display/KMS teardown sequence must:
+1. Stop creating new submissions for the output generation.
+2. Retain all pending/current framebuffer and backing-allocation ownership.
+3. Establish scanout disable through a confirmed KMS operation.
+4. Resolve every accepted pending submission by its exact event token, or use a documented device teardown boundary that makes the old event stream permanently unreachable.
+5. Retire current/pending framebuffer guards only after scanout and all other consumers have released them.
+6. Mark the output generation retired.
+7. Permit a new output generation to use the CRTC only after the prior generation has no outstanding KMS ownership or event route.
+
+A device generation changes only after the previous device lifecycle has completed resource teardown and the descriptor has been closed. The existing `DrmDeviceLifecycle` resource counts are a gate for device close; they do not themselves prove that an individual page flip completed.
+
+## 7. Relationship to framebuffer ownership
+
+The event token identifies the presentation completion. It does not itself destroy a framebuffer.
+
+After a matching completion, KMS may identify a prior framebuffer as no longer scanned out. Display still owns the concrete `KmsFramebuffer` or `KmsPlanarFramebuffer` guard and must successfully destroy the DRM framebuffer registration before returning the backing allocation. Renderer and Wayland buffer-use leases are independent and must also be complete before client release.
+
+## 8. Required implementation sequence
+
+1. Introduce the opaque submission-token type and non-wrapping allocator.
+2. Implement and review the Rust atomic ioctl path that writes `user_data`.
+3. Implement and review a bounded, validated raw DRM event decoder that preserves `user_data`.
+4. Replace CRTC-only event correlation with token-based lookup and cross-checks.
+5. Add Display output-generation ownership and generation checks.
+6. Integrate exact completion and retirement with concrete framebuffer guards.
+7. Connect KMS completion leases to Wayland buffer-use records.
+
+Do not enable asynchronous production presentation until all seven steps are implemented and reviewed. No real-monitor testing is authorized by this architecture document.
+
+## 9. Related contracts
+
+- [Wayland Surface Lifecycle and Buffer Ownership](AUREA-WAYLAND-SURFACE-LIFECYCLE-AND-BUFFER-OWNERSHIP.md)
+- [Wayland Surface to KMS Handoff](AUREA-WAYLAND-SURFACE-TO-KMS-HANDOFF.md)
+- [Display DRM/KMS Resource Ownership and Teardown](AURORA/29-DISPLAY-DRM-KMS-RESOURCE-OWNERSHIP.md)
+- [Native Scene and Display Presentation](AUREA-NATIVE-SCENE-AND-DISPLAY-PRESENTATION.md)
