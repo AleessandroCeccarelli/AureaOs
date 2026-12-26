@@ -730,3 +730,39 @@ Nessuna build, test o validazione eseguita.
 - Confermato che il global `wl_seat` nativo continua intenzionalmente a pubblicare capacità vuote. Nessuna tastiera, mouse, touch o tablet viene dichiarata disponibile prima del collegamento reale dei rispettivi eventi e risorse Wayland.
 
 **Stato:** integrazione complessiva non completata. Nessuna build, test, CI, ISO o prova hardware eseguita. Il prossimo blocco è la composizione owner-thread di Wayland + Aurea Session + Display/Input event sources, senza spostare ownership o creare un bus globale.
+
+
+### Audit dei collegamenti Session, Input e Display — 26 dicembre 2026
+
+È stato ristretto il prossimo passaggio di composizione owner-thread verificando le implementazioni effettive dei tre domini.
+
+**Input — implementazione già presente, da riutilizzare**
+- `LinuxInputBackend` è già un Calloop EventSource e conserva il token della propria registrazione.
+- Il suo `shutdown()` rifiuta il teardown finché la sorgente è registrata; dopo l'unregister distrugge il contesto libinput e richiede a `AureaSessionInputAccess` di completare la chiusura dei device.
+- `AureaSessionInputAccess` già condivide la singola Session tramite `Rc<RefCell<AureaSession>>`, conserva i token `SessionDevice` distinti dai descrittori duplicati di libinput e gestisce le chiusure differite senza riutilizzare chiavi raw-FD potenzialmente riciclate.
+- Non va creato un secondo adapter Session/Input.
+
+**Display/KMS — ownership già presente**
+- `DisplayDeviceRuntime` possiede identità, generazioni KMS, output, transizioni e guard framebuffer.
+- Il suo `begin_close()` impedisce la chiusura se rimangono output, flip pendenti, transizioni, retirement o framebuffer guard.
+- `aurea-kms::create_event_source` crea una sorgente Calloop da un duplicato del descrittore DRM; la lettura avviene solo dopo readiness, mentre l'evento decodificato viene consegnato a `DisplayDeviceRuntime::dispatch_kms_event`.
+- Il duplicato per readiness non sostituisce la registrazione originale di Aurea Session.
+
+**Sequenza di composizione precisata**
+1. Creare una sola AureaSession sul thread proprietario del loop Wayland/Calloop.
+2. Registrare la sorgente libseat sullo stesso loop e dispatchare Session senza mantenere il borrow mutabile durante i callback dei partecipanti.
+3. Costruire Input e Display contro la stessa autorità Session e registrare le loro EventSource attraverso il SourceControl già esistente.
+4. Su Disable, fermare l'ammissione, rimuovere le sorgenti Input/DRM, completare il teardown libinput e il retirement Display/KMS, chiudere i duplicati e poi le registrazioni originali Session.
+5. Chiamare `acknowledge_disable()` solo dopo esiti espliciti di quiescenza per tutti i partecipanti obbligatori.
+6. Su Enable ricreare descriptor, sorgenti e generazioni: nessun riuso di risorse della sessione precedente.
+
+**Bloccanti rimasti prima di scrivere il coordinator**
+- Il manifest Desktop non dipende ancora da `aurea-session` e `aurea-display` e non costruisce la composizione nativa.
+- Va ancora tracciato il percorso reale con cui l'adapter DRM/Linux riceve e incapsula il descrittore SessionDevice; non va inventato un wrapper.
+- Il tipo concreto del coordinator e il contratto dei risultati devono derivare dalle procedure reali di teardown; nessun trait generico o timeout numerico prematuro.
+- Registrare libinput non basta per abilitare capability Wayland: normalizzazione e routing Input→Seat restano un passaggio separato.
+
+Documento aggiornato: `docs/architecture/AURORA/29-SERVICE-INTEGRATION-MATRIX.md`.
+Commit matrice: `23a7d9f6533dae4d7e00eaecc0d7d777bce4627a`.
+
+**Stato:** audit statico e documentazione pubblicati. Nessun codice di dominio modificato; nessuna build, test, CI, ISO o prova hardware eseguita.
