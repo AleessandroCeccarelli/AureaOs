@@ -27,6 +27,9 @@ pub struct DisplayConnectorObservation {
 /// Complete observation set for one reconciliation pass.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct DisplayTopologyObservation {
+    /// Device identities for which a complete scan finished, including devices
+    /// that currently report zero connectors.
+    pub observed_devices: Vec<DrmDeviceIdentity>,
     pub connectors: Vec<DisplayConnectorObservation>,
 }
 
@@ -101,6 +104,12 @@ impl DisplayTopologyPlan {
         observation: &DisplayTopologyObservation,
         active_devices: &[DrmDeviceIdentity],
     ) -> Result<Self, DisplayTopologyError> {
+        let mut seen_devices = HashSet::new();
+        for device in &observation.observed_devices {
+            if !seen_devices.insert(*device) {
+                return Err(DisplayTopologyError::MissingActiveDeviceObservation(*device));
+            }
+        }
         let mut seen_connectors = HashSet::new();
         let mut seen_crtcs = HashSet::new();
 
@@ -124,7 +133,7 @@ impl DisplayTopologyPlan {
         }
 
         for device in active_devices {
-            if !observation.connectors.iter().any(|item| item.device == *device) {
+            if !seen_devices.contains(device) {
                 return Err(DisplayTopologyError::MissingActiveDeviceObservation(*device));
             }
         }
@@ -161,6 +170,14 @@ impl DisplayTopologyPlan {
                 }
                 DisplayIdentityMatch::NotFound => None,
             };
+
+            if let Some(output) = output_id {
+                // A physical match remains present even when routing has not
+                // assigned a CRTC yet. Never classify it as disconnected.
+                if registry.get(output).is_some() {
+                    retained_ids.insert(output);
+                }
+            }
 
             let Some(crtc) = item.assigned_crtc else {
                 plan.unresolved.push(UnresolvedDisplayConnector::MissingCrtcAssignment {
