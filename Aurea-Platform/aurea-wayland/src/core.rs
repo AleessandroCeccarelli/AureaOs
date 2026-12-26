@@ -219,37 +219,6 @@ impl Dispatch<WlRegion, RegionObjectData> for WaylandCoreState {
 
 impl GlobalDispatch<wayland_server::protocol::wl_seat::WlSeat, ()> for WaylandCoreState {
     fn bind(
-        state: &mut Self,
-        handle: &DisplayHandle,
-        client: &Client,
-        resource: wayland_server::New<wayland_server::protocol::wl_seat::WlSeat>,
-        global_data: &(),
-        data_init: &mut DataInit<'_, Self>,
-    ) {
-        <SeatProtocolState as GlobalDispatch<wayland_server::protocol::wl_seat::WlSeat, ()>>::bind(
-            &mut state.seat, handle, client, resource, global_data, data_init,
-        );
-    }
-}
-
-impl Dispatch<wayland_server::protocol::wl_seat::WlSeat, crate::seat::SeatObjectData> for WaylandCoreState {
-    fn request(
-        state: &mut Self,
-        client: &Client,
-        resource: &wayland_server::protocol::wl_seat::WlSeat,
-        request: wayland_server::protocol::wl_seat::Request,
-        data: &crate::seat::SeatObjectData,
-        display: &DisplayHandle,
-        data_init: &mut DataInit<'_, Self>,
-    ) {
-        <SeatProtocolState as Dispatch<wayland_server::protocol::wl_seat::WlSeat, crate::seat::SeatObjectData>>::request(
-            &mut state.seat, client, resource, request, data, display, data_init,
-        );
-    }
-}
-
-impl GlobalDispatch<wayland_server::protocol::wl_seat::WlSeat, ()> for WaylandCoreState {
-    fn bind(
         _state: &mut Self,
         _handle: &DisplayHandle,
         _client: &Client,
