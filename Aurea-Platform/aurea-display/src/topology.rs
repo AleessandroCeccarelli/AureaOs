@@ -38,6 +38,192 @@ pub struct DisplayDeviceResourceObservation {
     pub crtc_assignments: HashMap<DrmConnectorId, DrmCrtcId>,
 }
 
+
+/// One device's complete KMS allocation result. Assignments are produced by
+/// the KMS allocator from the matching discovery snapshot.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DisplayDeviceKmsAllocation {
+    pub device: DrmDeviceIdentity,
+    pub assignments: Vec<aurea_kms::KmsConnectorRouteAssignment>,
+}
+
+/// A validated route retained alongside the ordinary topology observation.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct DisplayKmsRouteObservation {
+    pub device: DrmDeviceIdentity,
+    pub connector: DrmConnectorId,
+    pub encoder_id: u32,
+    pub crtc: DrmCrtcId,
+    pub mode: aurea_drm::DrmDisplayMode,
+    pub clone_group: Option<u64>,
+}
+
+/// Complete topology input after discovery and KMS allocation have been joined.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DisplayTopologyInput {
+    pub observation: DisplayTopologyObservation,
+    pub routes: Vec<DisplayKmsRouteObservation>,
+}
+
+impl DisplayTopologyObservation {
+    /// Joins discovery snapshots with the complete KMS allocation results.
+    ///
+    /// The adapter validates device/connector membership, encoder and CRTC
+    /// inventory, supported timings, and clone-group/CRTC ownership before
+    /// producing any topology input. It performs no I/O and mutates no owner.
+    pub fn from_discovery_allocations(
+        snapshots: &[crate::DisplayDeviceDiscoverySnapshot],
+        allocations: &[DisplayDeviceKmsAllocation],
+    ) -> Result<DisplayTopologyInput, DisplayTopologyError> {
+        use std::collections::{HashMap, HashSet};
+
+        let mut snapshots_by_device = HashMap::new();
+        for snapshot in snapshots {
+            if snapshots_by_device.insert(snapshot.device, snapshot).is_some() {
+                return Err(DisplayTopologyError::DuplicateDeviceScan(snapshot.device));
+            }
+        }
+
+        let mut allocations_by_device = HashMap::new();
+        for allocation in allocations {
+            if !snapshots_by_device.contains_key(&allocation.device) {
+                return Err(DisplayTopologyError::KmsAllocationForUnknownDevice(allocation.device));
+            }
+            if allocations_by_device.insert(allocation.device, allocation).is_some() {
+                return Err(DisplayTopologyError::DuplicateKmsAllocation(allocation.device));
+            }
+        }
+
+        let mut observed_devices = Vec::with_capacity(snapshots.len());
+        let mut connectors = Vec::new();
+        let mut routes = Vec::new();
+
+        for snapshot in snapshots {
+            observed_devices.push(snapshot.device);
+            let mut assignments = HashMap::new();
+            let allocation = allocations_by_device.get(&snapshot.device).copied();
+
+            if let Some(allocation) = allocation {
+                let mut occupied_crtcs: HashMap<DrmCrtcId, (Option<u64>, aurea_drm::DrmDisplayMode)> = HashMap::new();
+                let mut clone_groups: HashMap<u64, (DrmCrtcId, aurea_drm::DrmDisplayMode)> = HashMap::new();
+
+                for assignment in &allocation.assignments {
+                    let connector = assignment.connector;
+                    if assignments.insert(connector, *assignment).is_some() {
+                        return Err(DisplayTopologyError::DuplicateKmsConnectorAssignment {
+                            device: snapshot.device, connector,
+                        });
+                    }
+                    let discovery = snapshot.connectors.iter()
+                        .find(|item| item.connector == connector)
+                        .ok_or(DisplayTopologyError::KmsAssignmentForUnknownConnector {
+                            device: snapshot.device, connector,
+                        })?;
+                    if discovery.status != DrmConnectorStatus::Connected {
+                        return Err(DisplayTopologyError::KmsAssignmentForDisconnectedConnector {
+                            device: snapshot.device, connector,
+                        });
+                    }
+
+                    let resource = snapshot.resources.connectors().iter()
+                        .find(|item| item.connector() == connector)
+                        .ok_or(DisplayTopologyError::KmsAssignmentForUnknownConnector {
+                            device: snapshot.device, connector,
+                        })?;
+
+                    if !resource.modes().contains(&assignment.mode) {
+                        return Err(DisplayTopologyError::KmsAssignmentUsesUnsupportedMode {
+                            device: snapshot.device, connector,
+                        });
+                    }
+                    if let Some(encoder_id) = assignment.encoder_id {
+                        if !resource.encoders().contains(&encoder_id) {
+                            return Err(DisplayTopologyError::KmsAssignmentUsesUnknownEncoder {
+                                device: snapshot.device, connector,
+                            });
+                        }
+                    }
+                    if let Some(crtc) = assignment.crtc {
+                        if !snapshot.resources.crtcs().contains(&crtc) {
+                            return Err(DisplayTopologyError::KmsAssignmentUsesUnknownCrtc {
+                                device: snapshot.device, connector,
+                            });
+                        }
+                        if assignment.encoder_id.is_none() {
+                            return Err(DisplayTopologyError::KmsAssignmentUsesUnknownEncoder {
+                                device: snapshot.device, connector,
+                            });
+                        }
+                        if assignment.clone_group == Some(0) {
+                            return Err(DisplayTopologyError::InvalidCloneGroup {
+                                device: snapshot.device, connector,
+                            });
+                        }
+
+                        if let Some((group_crtc, group_mode)) = assignment.clone_group
+                            .and_then(|group| clone_groups.get(&group).copied())
+                        {
+                            if group_crtc != crtc || group_mode != assignment.mode {
+                                return Err(DisplayTopologyError::InconsistentCloneGroup {
+                                    device: snapshot.device, connector,
+                                });
+                            }
+                        }
+
+                        if let Some((existing_group, existing_mode)) = occupied_crtcs.get(&crtc) {
+                            let shared = assignment.clone_group.is_some()
+                                && assignment.clone_group == *existing_group
+                                && assignment.mode == *existing_mode;
+                            if !shared {
+                                return Err(DisplayTopologyError::CrtcOwnershipConflict {
+                                    device: snapshot.device, connector,
+                                });
+                            }
+                        } else {
+                            occupied_crtcs.insert(crtc, (assignment.clone_group, assignment.mode));
+                        }
+
+                        if let Some(group) = assignment.clone_group {
+                            clone_groups.entry(group).or_insert((crtc, assignment.mode));
+                        }
+                        routes.push(DisplayKmsRouteObservation {
+                            device: snapshot.device,
+                            connector,
+                            encoder_id: assignment.encoder_id.expect("validated encoder"),
+                            crtc,
+                            mode: assignment.mode,
+                            clone_group: assignment.clone_group,
+                        });
+                    } else if assignment.encoder_id.is_some() {
+                        return Err(DisplayTopologyError::KmsAssignmentUsesUnknownCrtc {
+                            device: snapshot.device, connector,
+                        });
+                    }
+                }
+            }
+
+            for discovery in &snapshot.connectors {
+                let assignment = assignments.get(&discovery.connector);
+                connectors.push(DisplayConnectorObservation {
+                    device: snapshot.device,
+                    connector: discovery.connector,
+                    status: discovery.status,
+                    identity: discovery.identity_evidence(),
+                    assigned_crtc: assignment.and_then(|item| item.crtc),
+                });
+            }
+        }
+
+        observed_devices.sort_unstable();
+        connectors.sort_by_key(|item| (item.device, item.connector));
+        routes.sort_by_key(|item| (item.device, item.connector));
+
+        Ok(DisplayTopologyInput {
+            observation: DisplayTopologyObservation { observed_devices, connectors },
+            routes,
+        })
+    }
+
 /// Complete observation set for one reconciliation pass.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct DisplayTopologyObservation {
@@ -163,6 +349,17 @@ pub enum DisplayTopologyError {
     EvidenceForUnknownConnector { device: DrmDeviceIdentity, connector: DrmConnectorId },
     AssignmentForUnknownConnector { device: DrmDeviceIdentity, connector: DrmConnectorId },
     AssignmentForDisconnectedConnector { device: DrmDeviceIdentity, connector: DrmConnectorId },
+    DuplicateKmsAllocation(DrmDeviceIdentity),
+    KmsAllocationForUnknownDevice(DrmDeviceIdentity),
+    DuplicateKmsConnectorAssignment { device: DrmDeviceIdentity, connector: DrmConnectorId },
+    KmsAssignmentForUnknownConnector { device: DrmDeviceIdentity, connector: DrmConnectorId },
+    KmsAssignmentForDisconnectedConnector { device: DrmDeviceIdentity, connector: DrmConnectorId },
+    KmsAssignmentUsesUnsupportedMode { device: DrmDeviceIdentity, connector: DrmConnectorId },
+    KmsAssignmentUsesUnknownEncoder { device: DrmDeviceIdentity, connector: DrmConnectorId },
+    KmsAssignmentUsesUnknownCrtc { device: DrmDeviceIdentity, connector: DrmConnectorId },
+    InvalidCloneGroup { device: DrmDeviceIdentity, connector: DrmConnectorId },
+    InconsistentCloneGroup { device: DrmDeviceIdentity, connector: DrmConnectorId },
+    CrtcOwnershipConflict { device: DrmDeviceIdentity, connector: DrmConnectorId },
 }
 
 /// A non-mutating reconciliation result spanning every registered DRM device.
