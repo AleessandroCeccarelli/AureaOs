@@ -45,6 +45,28 @@ Consequently, do not wire generation state into the current coordinator by
 using `DrmCrtcId` as `output_id`. A CRTC can be reassigned and is not the
 stable identity of a logical monitor/output.
 
+### 2.2 Physical identity evidence and cross-device resolution
+
+The Display output registry now retains the validated
+`DisplayIdentityEvidence` supplied by the existing discovery path when an
+output is registered. It does not parse EDID, read sysfs, or perform a second
+discovery pass. The evidence contract remains owned by
+`aurea-desktop-api`; Display reuses its `DisplayIdentityResolver`.
+
+The registry is domain-wide rather than per-device. A physical-identity
+resolution therefore considers active outputs across every registered DRM
+device, so duplicate serial-qualified monitor identities on separate GPUs
+remain ambiguous. Connector paths are retained as observation evidence but
+are not used to turn model-only or duplicate unit identities into a persistent
+match. A monitor without trustworthy serial evidence remains session-scoped.
+
+This is still not the complete topology reconciler. It does not yet consume a
+full multi-device discovery snapshot, choose connector/CRTC assignments,
+preserve logical outputs through hotplug, or retire outputs. In particular,
+a disconnected observation must never remove an output from the active
+registry until the KMS scanout/resource retirement boundary in section 4 has
+been satisfied.
+
 ### 2.1 First Display source implementation
 
 `aurea-display` is a workspace member. `DisplayDeviceRuntime` owns one
@@ -185,8 +207,9 @@ progress.
 ## 7. Implementation order
 
 1. [Foundation implemented] Add the `aurea-display` workspace crate, a
-   Display-owned device lifecycle/generation authority and stable logical
-   output IDs with connector/CRTC assignments.
+   Display-owned device lifecycle/generation authority, stable logical output
+   IDs and connector/CRTC assignments. Retain shared physical identity evidence
+   and resolve serial-qualified identities across the domain-wide output registry.
 2. [Foundation implemented] Gate device close on retired output generations;
    restrict generation mutation to the Display device owner.
 3. Integrate the existing `aurea-kms` DRM resource scan with the
