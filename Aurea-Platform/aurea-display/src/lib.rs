@@ -15,6 +15,7 @@
 
 mod device;
 mod discovery;
+mod framebuffer_registry;
 mod output;
 mod topology;
 mod transition;
@@ -22,6 +23,10 @@ mod transition_resources;
 mod transition_slot;
 
 pub use device::{DisplayDeviceError, DisplayDeviceRuntime, DisplayDeviceState, DisplayRetiredOutput};
+pub use framebuffer_registry::{
+    DisplayFramebufferRecord, DisplayFramebufferRegistry,
+    DisplayFramebufferRegistryError, DisplayFramebufferRetirementError,
+};
 pub use discovery::{DisplayConnectorDiscovery, DisplayDeviceDiscoveryError, DisplayDeviceDiscoverySnapshot, discover_display_device};
 pub use output::{
     DisplayOutput, DisplayOutputError, DisplayOutputId, DisplayOutputIdAllocator,
