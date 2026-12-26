@@ -43,8 +43,12 @@ Therefore the existing client cannot yet connect successfully to the new native 
 |---|---|
 | Public Wayland display, clients and protocol resource lifetime | `aurea-wayland` |
 | Private input-method endpoint socket and its server-side protocol objects | Wayland protocol service, with explicit capability provisioning from composition |
-| Seat identity and input-device policy | Input domain |
-| Focused text-input client, text-input protocol state and input-method activation policy | Input/text-input protocol domain, with explicit integration to Windowing/Input |
+| Logical keyboard aggregation and per-device pressed-key ownership | `aurea-input::KeyboardSeatState` |
+| Linux libinput context, physical device discovery and session-mediated device descriptors | `aurea-input-linux` |
+| Window identity, stacking and focused-window policy | `aurea-windowing::WindowingService` |
+| Wayland `wl_seat` global/resources and protocol event translation | `aurea-wayland` protocol adapter, driven by Input-owned state |
+| `zwp_text_input_v3` resources, committed text-input state and protocol focus notifications | `aurea-wayland` protocol adapter, with focus decisions supplied by Windowing |
+| Input-method activation and text commit policy across the focused target | Input/Text protocol integration, with explicit Windowing focus input |
 | Text insertion request/result semantics | Text Services API |
 | Shell input-method client thread and UI availability state | Aurea Shell |
 | Private endpoint connection handoff and startup ordering | Desktop composition / worker lifecycle |
@@ -62,6 +66,12 @@ The compositor runtime may host the event loop and own its source registrations.
 6. Readiness is not published until the endpoint has been created, its required globals are available, and the private capability has been transferred successfully.
 7. A failed or missing endpoint is an initialization failure for configurations that require native text insertion. It must not be replaced by an unauthenticated public socket fallback.
 8. No text payload, credential or sensitive input state is logged as part of endpoint diagnostics.
+
+## 4.1 Current domain ownership evidence
+
+The repository already has a hardware-neutral `aurea-input` crate. Its `KeyboardSeatState` aggregates physical keyboard key ownership into one logical seat state, but it does not own Wayland resources or the full protocol seat. `aurea-input-linux` owns the libinput context, device discovery and session-mediated descriptor lifecycle. `aurea-windowing` owns window identity, stacking and focused-window policy and explicitly excludes protocol-resource ownership.
+
+Therefore the Wayland adapter should own the protocol-facing `wl_seat` and text-input objects, while consuming logical input state from Input and focus decisions from Windowing through narrow contracts. Do not move Windowing focus into Input, do not move libinput into `aurea-wayland`, and do not create a second generic Seat manager in the composition root.
 
 ## 5. Lifecycle contract
 
