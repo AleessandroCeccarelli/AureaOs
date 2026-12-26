@@ -5,11 +5,7 @@
 
 //! Startup and shutdown capabilities for the compositor owner thread.
 
-use std::{
-    io,
-    os::unix::net::UnixStream,
-    sync::mpsc,
-};
+use std::{io, os::unix::net::UnixStream, sync::mpsc};
 
 use aurea_desktop_api::ShutdownSignal;
 
@@ -70,7 +66,7 @@ impl CompositorWorkerContext {
     /// A disconnected start gate means startup was cancelled; the caller
     /// should return without entering its dispatch loop.
     pub(super) fn wait_for_start(&self) -> bool {
-        self.start_receiver.recv().is_ok()
+        self.start_receiver.recv().is_ok() && !self.shutdown_requested()
     }
 
     /// Returns whether Shell has requested compositor shutdown.
