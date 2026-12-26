@@ -72,6 +72,7 @@ fn convert_mode(mode: Mode) -> Option<DrmDisplayMode> {
 pub struct DrmResourceScan {
     pub snapshot: DrmResourceSnapshot,
     pub connector_handles: Vec<drm::control::connector::Handle>,
+    pub crtc_handles: Vec<drm::control::crtc::Handle>,
 }
 
 /// Scans DRM resources once and preserves connector handles from that scan.
@@ -112,9 +113,11 @@ pub fn scan_resources_with_connector_handles<D: ControlDevice>(
     let crtcs = resources.crtcs().iter().map(|handle| DrmCrtcId::new(u32::from(*handle))).collect();
     let planes = plane_handles.into_iter().map(|handle| DrmPlaneId::new(u32::from(handle))).collect();
     let connector_handles = resources.connectors().to_vec();
+    let crtc_handles = resources.crtcs().to_vec();
     Ok(DrmResourceScan {
         snapshot: DrmResourceSnapshot::new(connectors, crtcs, planes),
         connector_handles,
+        crtc_handles,
     })
 }
 
@@ -287,10 +290,19 @@ pub fn scan_connector_routing<D: ControlDevice>(
     device: &D,
     connector: drm::control::connector::Handle,
 ) -> Result<DrmConnectorRoutingObservation, DrmConnectorRoutingScanError> {
-    let connector_id = u32::from(connector);
     let resources = device.resource_handles()
         .map_err(|error| DrmConnectorRoutingScanError::ResourceHandles(error.to_string()))?;
-    let crtc_handles = resources.crtcs();
+    scan_connector_routing_with_crtcs(device, connector, resources.crtcs())
+}
+
+/// Scans encoder routing against the CRTC handle ordering captured by the
+/// caller's resource snapshot, avoiding a second resource enumeration.
+pub fn scan_connector_routing_with_crtcs<D: ControlDevice>(
+    device: &D,
+    connector: drm::control::connector::Handle,
+    crtc_handles: &[drm::control::crtc::Handle],
+) -> Result<DrmConnectorRoutingObservation, DrmConnectorRoutingScanError> {
+    let connector_id = u32::from(connector);
     let connector_info = device.get_connector(connector, false)
         .map_err(|error| DrmConnectorRoutingScanError::Connector {
             connector_id,
