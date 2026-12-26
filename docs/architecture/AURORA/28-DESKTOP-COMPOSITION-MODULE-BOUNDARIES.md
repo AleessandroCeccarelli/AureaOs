@@ -216,9 +216,11 @@ Rules:
 This module map does not authorize implementation yet. The following
 source-backed decisions must be completed first:
 
-1. Resolve the current Disable callback ordering in Aurea Session. The current
-   callback acknowledges before participant quiescence and therefore does
-   not satisfy documents 18 and 20.
+1. Integrate and preserve the deferred Disable acknowledgement now exposed by
+   Aurea Session. The callback only queues the transition; the future
+   coordinator must collect participant outcomes before calling
+   `acknowledge_disable()`. Verify the selected libseat backend's deadline and
+   forced-revocation semantics before defining bounded timing.
 2. Resolve the owner-thread borrow and dispatch boundary, including the
    libinput close reentrancy constraint.
 3. Approve participant outcome and partial-close reporting semantics using
