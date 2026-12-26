@@ -1,0 +1,11 @@
+[package]
+name = "aurea-display"
+version = "0.1.0"
+edition = "2024"
+rust-version.workspace = true
+description = "AureaOS native Display domain ownership and output topology"
+license = "GPL-3.0-or-later"
+
+[dependencies]
+aurea-drm = { path = "../aurea-drm" }
+aurea-kms = { path = "../aurea-kms" }
