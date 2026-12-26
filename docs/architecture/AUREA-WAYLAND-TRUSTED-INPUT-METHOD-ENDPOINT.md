@@ -33,9 +33,9 @@ The transitional `CompositorService::take_trusted_input_method_connection()` tra
 
 ### Native Wayland server
 
-The current `aurea-wayland` manifest depends on `wayland-server` and `wayland-protocols`, but does not declare `wayland-protocols-misc`. Its `WaylandCoreState` implements only the initial `wl_compositor`, `wl_surface` and `wl_region` scaffolding. Repository source search found no server-side implementation of `zwp_input_method_manager_v2` or `zwp_text_input_manager_v3`, and no `wl_seat` global implementation in the current core state.
+The current `aurea-wayland` manifest depends on `wayland-server` and `wayland-protocols`, but does not declare `wayland-protocols-misc`. `WaylandCoreState` implements the initial `wl_compositor`, `wl_surface` and `wl_region` scaffolding and publishes one `wl_seat` global (`aurea-seat-0`) at version 5. That seat currently advertises an empty capability set; keyboard, pointer and touch resources are deliberately unavailable. Repository source search found no server-side implementation of `zwp_input_method_manager_v2` or `zwp_text_input_manager_v3`.
 
-Therefore the existing client cannot yet connect successfully to the new native Wayland runtime. The absence is a real protocol implementation gap, not a worker-lifecycle defect.
+Therefore the existing Shell client cannot yet initialize against the native server: the `wl_seat` global exists, but the privileged input-method manager does not. This is a real protocol implementation gap, not a worker-lifecycle defect.
 
 ## 3. Ownership boundaries
 
@@ -64,7 +64,7 @@ The compositor runtime may host the event loop and own its source registrations.
 4. The endpoint must not expose raw file descriptors, Seat handles or backend objects through domain-neutral APIs.
 5. The private connection must be closed on startup rollback, Shell client failure and compositor shutdown.
 6. Readiness is not published until the endpoint has been created, its required globals are available, and the private capability has been transferred successfully.
-7. A failed or missing endpoint is an initialization failure for configurations that require native text insertion. It must not be replaced by an unauthenticated public socket fallback.
+7. A failed or missing endpoint is an initialization failure only while Shell explicitly requires the legacy input-method availability client. It must not be treated as proof that text insertion itself is available or safe. Text insertion authorization and delivery must use the separate compositor-owned focus-generation contract; the private input-method connection is not an authorization substitute.
 8. No text payload, credential or sensitive input state is logged as part of endpoint diagnostics.
 
 ## 4.1 Current domain ownership evidence
@@ -100,7 +100,7 @@ Before implementation, inspect the exact pinned protocol XML and generated serve
 - the corresponding text-input-v3 server-side relationship and focused-client lifecycle;
 - protocol error behavior for invalid object ownership, stale focus and unsupported requests.
 
-The server-side input-method manager alone is not sufficient for end-to-end text insertion. The compositor must provide the seat global and the text-input-v3 side that establishes when an input method is activated for a focused client. The Shell client can create its input-method object before a text-input client is active, but the compositor must keep it inactive until a valid focused text-input exists. Do not advertise a manager global that cannot honor the protocol's activation and lifetime rules.
+The server-side input-method manager alone is not sufficient for end-to-end text insertion. The compositor already publishes a `wl_seat`, but it currently has no capabilities. The compositor must provide the text-input-v3 side that establishes when an input method is activated for a focused client. The Shell client can create its input-method object before a text-input client is active, but the compositor must keep it inactive until a valid focused text-input exists. Do not advertise a manager global that cannot honor the protocol's activation and lifetime rules.
 
 No placeholder global, fake activation event or unconditional Active state is acceptable.
 
@@ -176,10 +176,18 @@ This is deliberately only the public-client classification boundary. The private
 
 ## 11. Core seat publication — first protocol slice
 
-The native Wayland core now publishes one `wl_seat` global named `aurea-seat-0`, at protocol version 5. The version is deliberately capped at the implemented release request; later protocol additions are not advertised.
+The native Wayland core publishes one `wl_seat` global named `aurea-seat-0`, at protocol version 5. The version is deliberately capped at the implemented release request; later protocol additions are not advertised.
 
-At this stage the seat reports an empty capability set. Requests for pointer, keyboard or touch resources receive the protocol-defined `missing_capability` error. This is intentional: no pointer, keyboard or touch capability is advertised until its Input event path, resource lifecycle and focus delivery are connected. In particular, the presence of a logical `KeyboardSeatState` alone is not proof that the Wayland keyboard protocol is ready.
+At this stage the seat reports an empty capability set. Requests for pointer, keyboard or touch resources receive the protocol-defined `missing_capability` error. This is intentional: no pointer, keyboard or touch capability is advertised until its Input event path, resource lifecycle and focus delivery are connected. In particular, the presence of a logical `KeyboardSeatManager` alone is not proof that the Wayland keyboard protocol is ready.
 
 The global and its resource dispatch are owned by `WaylandCoreState`; the small `seat/` module contains only the seat protocol constants and resource/state data types. The core state remains the single Display dispatch state, avoiding a second protocol-state owner or event loop.
 
 This slice does not yet enable the Shell input-method flow. Keyboard capability, keymap delivery, keyboard focus, text-input-v3 and input-method-v2 activation remain dependent on the semantic keyboard pipeline and Windowing focus bridge.
+
+## 12. Text insertion authorization is a separate boundary
+
+The Shell `InputMethodClient` and its private `zwp_input_method_v2` connection are currently retained for compatibility and availability/lifecycle reporting. They are not the final authority for delivering text. The desktop interoperability contract defines a separate bounded `TextInsertionRequest` path: the compositor validates a compositor-issued compound target generation (keyboard focus plus active text-input resource) and performs delivery in the same event-loop turn. That path must remain authoritative.
+
+The input-method protocol must never be used to bypass that target-generation check. In particular, a cached Shell `Active` state or a protocol serial cannot authorize delivery to a possibly changed focus target. Do not wire the legacy `commit_string` helper as a substitute for the compositor-owned insertion provider.
+
+Before implementing the private manager, reconcile whether Shell still needs this compatibility client once native Input and TextInput lifecycle projections are available. If it is retained, implement only the protocol state required for honest availability reporting; if it is retired, remove the one-shot handoff and Shell client together. Do not implement `zwp_input_method_v2` speculatively merely to unblock Desktop composition.
