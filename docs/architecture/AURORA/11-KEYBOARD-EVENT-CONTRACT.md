@@ -306,3 +306,20 @@ For each ordered physical transition, the router returns the seat transition and
 On device removal, the router drains that generation's native-to-seat mappings, removes its ownership from the neutral seat and returns XKB releases only for keys that lost their final owner. Returned actions are sorted by evdev code for deterministic reconciliation.
 
 The router does not own or call XkbKeyboardState. The ordered consumer must apply every returned action exactly once to the single seat XKB state before publishing the corresponding semantic transition. This keeps FFI/XKB ownership outside the ownership router and makes the transition plan independently reviewable. The legacy normalizer and InputEvent::KeyboardKey path are still unchanged; this router is not yet wired into runtime delivery.
+
+## 21. Ordered keyboard event processor
+
+The Linux adapter now provides LinuxKeyboardEventProcessor as a consumer above LinuxInputIngress. It owns one LinuxKeyboardSeatRouter and one caller-supplied XkbKeyboardState for the logical seat. The processor is deliberately separate from LinuxInputBackend: Calloop/libinput dispatch remains a source boundary, while the owner of the event loop decides where to invoke the serial consumer.
+
+The processor consumes InputEventEnvelope<LinuxInputMessage> in ingress order:
+
+- DeviceAdded activates the exact DeviceInstanceId generation.
+- KeyboardKey samples are rejected if their generation has not been activated. The router classifies the physical/seat transition; only a returned XKB action mutates or reads the seat XKB state.
+- Logical press/release and repeat results are converted through to_aurea_keyboard_event using the post-transition semantic modifier snapshot.
+- Suppressed physical transitions do not produce duplicate logical events.
+- DeviceRemoved retires that generation through the router and applies every final-owner XKB release. The caller supplies a timestamp in the same monotonic input-clock domain for these synthetic release events.
+- Non-keyboard input payloads are left for their existing consumers.
+
+Semantic output is returned as InputEventEnvelope<KeyboardEvent>, preserving the source generation, ingress sequence and frame lineage. For a disconnect-generated release, the removal envelope's lineage is retained. The processor does not publish to a channel or mutate the legacy normalizer; its owner controls delivery and migration cutover.
+
+The processor accepts an already-compiled XkbKeyboardState. Keymap selection, replacement and lock-state preservation remain owned by the keyboard-layout lifecycle and must be coordinated before runtime wiring. No default layout is silently chosen by this processor.
