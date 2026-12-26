@@ -12,8 +12,8 @@ use aurea_drm::{DrmConnectorId, DrmCrtcId};
 use aurea_desktop_api::display::DisplayIdentityEvidence;
 use crate::{DisplayOutput, DisplayOutputError, DisplayOutputId, DisplayOutputRegistry, DisplayOutputRoute};
 use crate::{
-    DisplayRouteTransitionPlan, DisplayTransitionIdentity, DisplayTransitionRecord,
-    DisplayTransitionSlot, DisplayTransitionSlotError,
+    DisplayPreparedResources, DisplayRouteTransitionPlan, DisplayTransitionIdentity,
+    DisplayTransitionRecord, DisplayTransitionSlot, DisplayTransitionSlotError,
 };
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -64,16 +64,16 @@ impl Error for DisplayDeviceError {}
 /// Display's lifecycle and generation authority for one DRM device identity.
 /// The caller acquires the descriptor through Aurea Session before activation.
 #[derive(Debug)]
-pub struct DisplayDeviceRuntime {
+pub struct DisplayDeviceRuntime<R = ()> {
     identity: DrmDeviceIdentity,
     lifecycle: DrmDeviceLifecycle,
     generations: KmsGenerationAuthority,
     kms: KmsManager,
-    transition_slot: DisplayTransitionSlot,
+    transition_slot: DisplayTransitionSlot<R>,
     state: DisplayDeviceState,
 }
 
-impl DisplayDeviceRuntime {
+impl<R> DisplayDeviceRuntime<R> {
     pub fn new(identity: DrmDeviceIdentity) -> Self {
         Self { identity, lifecycle: DrmDeviceLifecycle::new(), generations: KmsGenerationAuthority::new(), kms: KmsManager::new(), transition_slot: DisplayTransitionSlot::new(identity), state: DisplayDeviceState::Closed }
     }
@@ -84,7 +84,7 @@ impl DisplayDeviceRuntime {
     /// Access is restricted to the serialized Display/compositor owner thread.
     pub fn kms_manager_mut(&mut self) -> &mut KmsManager { &mut self.kms }
     /// Per-device serialized route-transition slot. Access is confined to the Display owner thread.
-    pub fn transition_slot(&self) -> &DisplayTransitionSlot { &self.transition_slot }
+    pub fn transition_slot(&self) -> &DisplayTransitionSlot<R> { &self.transition_slot }
     /// Admits a plan using this runtime's own active generation authority.
     pub fn begin_transition(&mut self, plan: DisplayRouteTransitionPlan) -> Result<DisplayTransitionIdentity, DisplayDeviceError> {
         if !matches!(self.state, DisplayDeviceState::Active { .. }) {
@@ -92,7 +92,10 @@ impl DisplayDeviceRuntime {
         }
         self.transition_slot.begin(&self.generations, plan).map_err(DisplayDeviceError::TransitionSlot)
     }
-    pub fn abort_unsubmitted_transition(&mut self, identity: DisplayTransitionIdentity) -> Result<DisplayTransitionRecord, DisplayDeviceError> {
+    pub fn mark_transition_prepared(&mut self, identity: DisplayTransitionIdentity, resources: DisplayPreparedResources<R>) -> Result<(), DisplayDeviceError> {
+        self.transition_slot.mark_prepared(identity, resources).map_err(DisplayDeviceError::TransitionSlot)
+    }
+    pub fn abort_unsubmitted_transition(&mut self, identity: DisplayTransitionIdentity) -> Result<DisplayTransitionRecord<R>, DisplayDeviceError> {
         self.transition_slot.abort_unsubmitted(identity).map_err(DisplayDeviceError::TransitionSlot)
     }
     pub fn mark_transition_submitted(&mut self, identity: DisplayTransitionIdentity) -> Result<(), DisplayDeviceError> {
@@ -113,7 +116,7 @@ impl DisplayDeviceRuntime {
     pub fn mark_transition_unresolved(&mut self, identity: DisplayTransitionIdentity) -> Result<(), DisplayDeviceError> {
         self.transition_slot.mark_unresolved(identity).map_err(DisplayDeviceError::TransitionSlot)
     }
-    pub fn release_completed_transition(&mut self, identity: DisplayTransitionIdentity) -> Result<DisplayTransitionRecord, DisplayDeviceError> {
+    pub fn release_completed_transition(&mut self, identity: DisplayTransitionIdentity) -> Result<DisplayTransitionRecord<R>, DisplayDeviceError> {
         self.transition_slot.release_completed(identity).map_err(DisplayDeviceError::TransitionSlot)
     }
     pub fn active_generation(&self) -> Option<u64> { self.generations.active_device_generation() }
