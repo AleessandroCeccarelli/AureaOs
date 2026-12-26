@@ -396,6 +396,17 @@ mod multi_route_tests {
     }
 
     #[test]
+    fn rejects_reserved_zero_clone_group_id() {
+        let inputs = vec![candidate(4, 40, &[2], None, Some(0), 1920)];
+        assert_eq!(
+            allocate_connector_routes(&[DrmCrtcId::new(2)], &inputs),
+            Err(KmsRouteAllocationError::InvalidCloneGroup {
+                connector: DrmConnectorId::new(4),
+            })
+        );
+    }
+
+    #[test]
     fn rejects_duplicate_connector_and_crtc_inventory() {
         let duplicate = vec![
             candidate(4, 40, &[2], None, None, 1920),
