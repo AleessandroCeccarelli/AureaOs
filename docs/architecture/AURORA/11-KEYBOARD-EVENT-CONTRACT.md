@@ -22,7 +22,7 @@ This document defines the target contract and migration rules. The first public 
 
 - Public `InputEvent::KeyboardKey` currently contains `key_code: u32`; its documentation says codes retain the Linux input-event namespace at the Linux adapter boundary.
 - The Linux normalizer copies `event.key()` directly into that field.
-- `KeyboardSeatState` tracks held keys per generation-scoped `DeviceInstanceId`; key ownership still uses opaque `u32` provider codes at this transitional boundary.
+- `KeyboardSeatState` tracks held keys per generation-scoped `DeviceInstanceId`; the seat key is now either a standardized `PhysicalKeyIdentity` or a device-generation-scoped opaque unmapped token.
 - `aurea-input-linux::XkbKeyboardState` translates evdev code to XKB code with the Linux +8 offset, resolves keysym and UTF-8 text, and exposes effective modifier state.
 - `XkbModifierSnapshot` already models Shift, Control, Alt, Logo, Caps Lock, Num Lock, LevelThree and LevelFive. This is useful implementation state, not the public neutral contract.
 - `KeyboardLayoutService` owns available layouts, active selection, pending requests and application results. XKB compilation remains in the Linux adapter.
@@ -244,3 +244,10 @@ The Linux adapter now provides `to_aurea_keyboard_event`, which combines the alr
 `KeyboardSeatState` now keys physical ownership by `DeviceInstanceId` rather than the reusable session-scoped `InputDeviceId`. This aligns seat ownership with the connection lineage already attached to `InputEventEnvelope`: a reconnect creates a distinct owner, and a delayed event from an older generation cannot release or mutate the replacement device's held keys.
 
 The existing multi-keyboard aggregation, repeat classification, unmatched-release handling and deterministic disconnect-release behavior are retained. The seat still stores opaque `u32` provider key tokens at this transitional boundary; replacing those Linux-shaped tokens with the finalized neutral physical-key ownership token remains separate from this lifecycle correction. The Linux normalizer and event delivery path have not yet been migrated.
+
+
+## 17. Neutral physical-key ownership in the seat
+
+`aurea-input::KeyboardSeatState` no longer stores Linux-shaped `u32` key codes. Its `KeyboardSeatKey` accepts either a known HID physical identity or an opaque unmapped token scoped to one `DeviceInstanceId`. Known physical identities aggregate across keyboards regardless of layout; unmapped tokens remain independent per physical connection and are never guessed to be HID usages.
+
+The seat rejects an unmapped token presented under a different device generation. Disconnect returns only keys whose final owner disappeared, and snapshots are deterministic. This is a hardware-neutral state model only: Linux ingress, XKB projection and the legacy `InputEvent::KeyboardKey` normalizer have not yet been integrated with it.
