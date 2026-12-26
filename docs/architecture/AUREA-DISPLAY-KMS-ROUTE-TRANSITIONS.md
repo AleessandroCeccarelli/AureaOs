@@ -211,3 +211,9 @@ This is the first manager integration boundary. The compositor's single owner
 thread must still drive submission and kernel-event dispatch through the
 manager. Atomic multi-output topology publication and concrete framebuffer
 guard/Wayland lease retirement remain separate work.
+
+
+Device close is additionally guarded by the per-device manager's registered
+output count and pending-token count. A zero Display output count alone is not
+sufficient: KMS presentation ownership and the old event stream must both be
+empty before the DRM device lifecycle can enter Closing.
