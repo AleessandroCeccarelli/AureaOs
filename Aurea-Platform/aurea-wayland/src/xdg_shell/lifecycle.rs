@@ -100,7 +100,7 @@ impl XdgSurfaceLifecycle {
                 self.phase = XdgSurfacePhase::AwaitingInitialBufferCommit;
                 Ok(())
             }
-            XdgSurfacePhase::AwaitingInitialBufferCommit => Ok(()),
+            XdgSurfacePhase::AwaitingInitialBufferCommit | XdgSurfacePhase::Mapped => Ok(()),
             XdgSurfacePhase::Destroyed | XdgSurfacePhase::RoleDestroyed => {
                 Err(XdgSurfaceLifecycleError::AlreadyDestroyed)
             }
