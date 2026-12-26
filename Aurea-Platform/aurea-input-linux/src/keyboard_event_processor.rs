@@ -8,9 +8,10 @@
 use std::collections::HashSet;
 
 use aurea_desktop_api::input::{
-    InputButtonState, InputEvent, InputEventEnvelope, InputEventTimestampMicros,
-    keyboard::KeyboardEvent, DeviceInstanceId,
+    DeviceInstanceId, InputButtonState, InputEvent, InputEventEnvelope, InputEventSequence,
+    InputEventTimestampMicros, keyboard::KeyboardEvent,
 };
+use aurea_input::KeyboardSeatKey;
 
 use crate::{
     LinuxInputMessage, LinuxKeyboardSeatRouter, LinuxKeyboardSeatRouterError,
@@ -53,7 +54,7 @@ impl LinuxKeyboardEventProcessor {
         &mut self,
         envelope: InputEventEnvelope<LinuxInputMessage>,
         removal_timestamp: InputEventTimestampMicros,
-    ) -> Result<Vec<KeyboardEvent>, LinuxKeyboardEventProcessorError> {
+    ) -> Result<Vec<InputEventEnvelope<KeyboardEvent>>, LinuxKeyboardEventProcessorError> {
         let (device, _sequence, _frame, message) = envelope.into_parts();
         match message {
             LinuxInputMessage::DeviceAdded { .. } => {
@@ -65,7 +66,15 @@ impl LinuxKeyboardEventProcessor {
                     return Ok(Vec::new());
                 }
                 let actions = self.router.remove_device(device);
-                self.apply_actions(actions, removal_timestamp, InputButtonState::Released, false)
+                self.apply_actions(
+                    actions,
+                    device,
+                    sequence,
+                    None,
+                    removal_timestamp,
+                    InputButtonState::Released,
+                    false,
+                )
             }
             LinuxInputMessage::Input(InputEvent::KeyboardKey {
                 timestamp,
@@ -99,7 +108,9 @@ impl LinuxKeyboardEventProcessor {
                     }
                 };
 
-                self.apply_actions(vec![action], timestamp, logical_state, repeat)
+                self.apply_actions(
+                    vec![action], device, sequence, frame, timestamp, logical_state, repeat,
+                )
             }
             LinuxInputMessage::Input(_) => Ok(Vec::new()),
         }
@@ -108,10 +119,13 @@ impl LinuxKeyboardEventProcessor {
     fn apply_actions(
         &mut self,
         actions: Vec<LinuxKeyboardXkbAction>,
+        device: DeviceInstanceId,
+        sequence: InputEventSequence,
+        frame: Option<u64>,
         timestamp: InputEventTimestampMicros,
         state: InputButtonState,
         repeat: bool,
-    ) -> Result<Vec<KeyboardEvent>, LinuxKeyboardEventProcessorError> {
+    ) -> Result<Vec<InputEventEnvelope<KeyboardEvent>>, LinuxKeyboardEventProcessorError> {
         let mut events = Vec::with_capacity(actions.len());
         for action in actions {
             let xkb_event = match action {
@@ -127,13 +141,10 @@ impl LinuxKeyboardEventProcessor {
                 continue;
             };
             let modifiers = self.xkb.semantic_modifier_state();
-            events.push(to_aurea_keyboard_event(
-                timestamp,
-                state,
-                repeat,
-                &xkb_event,
-                modifiers,
-            ));
+            let event = to_aurea_keyboard_event(
+                timestamp, state, repeat, &xkb_event, modifiers,
+            );
+            events.push(InputEventEnvelope::new(device, sequence, frame, event));
         }
         Ok(events)
     }
@@ -142,7 +153,7 @@ impl LinuxKeyboardEventProcessor {
         self.active_devices.len()
     }
 
-    pub fn pressed_keys(&self) -> Vec<crate::KeyboardSeatKey> {
+    pub fn pressed_keys(&self) -> Vec<KeyboardSeatKey> {
         self.router.pressed_keys()
     }
 }
