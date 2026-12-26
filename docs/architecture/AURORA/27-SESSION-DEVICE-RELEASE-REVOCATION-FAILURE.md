@@ -141,7 +141,7 @@ The current `SessionDeviceId` contains only a numeric ID allocated locally by ea
 
 Consequently, passing a token from session A to session B can drop A's consumer descriptor and, if B has a registration with the same numeric ID, close B's unrelated libseat registration. A's original registration remains open. This is a source-confirmed cross-session ownership hazard, even though the intended composition uses one authoritative session.
 
-A future API review must make a registration token verifiably bound to its creating session before allowing it to be returned for closure. Do not select a session nonce, generational ID, wrapper or other concrete representation in this contract. The one-session composition rule is not a substitute for validating token provenance at the ownership boundary.
+The implementation now binds each SessionDevice to its creating AureaSession using a private, shared Rc identity token. AureaSession::close_device() checks pointer identity before reading the numeric registration ID or attempting any close. A token from another session is rejected and cannot close a same-numbered registration in the receiving session. The foreign token is consumed by the failed call, so its descriptor is dropped; its original session still retains its own registration and can account for it during its own cleanup. This identity is process-local, private, non-forgeable through the public API, and does not rely on recyclable raw FDs or globally allocated numeric session IDs.
 
 ## 8. Input close callback and reentrancy
 
