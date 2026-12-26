@@ -48,11 +48,12 @@ impl WaylandEventSources {
             .map_err(|_| io::Error::other("Wayland server is already borrowed"))?
             .display_poll_fd()?;
 
+        let listener_server = Rc::clone(&server);
         let listener = handle
             .insert_source(
                 Generic::new(listener_fd, Interest::READ, Mode::Level),
                 move |_, _, state| {
-                    let mut server = server
+                    let mut server = listener_server
                         .try_borrow_mut()
                         .map_err(|_| io::Error::other("Wayland server is already borrowed"))?;
                     server.accept_pending()?;
