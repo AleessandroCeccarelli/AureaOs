@@ -24,7 +24,7 @@ pub struct DisplayPreparedKmsFramebuffer<'device, F: AsFd> {
 impl<'device, F: AsFd> DisplayPreparedKmsFramebuffer<'device, F> {
     /// Takes ownership of a live framebuffer guard and captures its kernel ID.
     pub fn new(
-        guard: KmsPlanarFramebuffer<'device, LinuxDrmDevice<F>, BufferObject<()>>,
+        guard: KmsGbmScanoutFramebuffer<'device, F>,
     ) -> Self {
         let framebuffer = DrmFramebufferId::new(u32::from(guard.handle()));
         Self { framebuffer, guard }
@@ -34,7 +34,7 @@ impl<'device, F: AsFd> DisplayPreparedKmsFramebuffer<'device, F> {
         self.framebuffer
     }
 
-    pub fn guard(&self) -> &KmsPlanarFramebuffer<'device, LinuxDrmDevice<F>, BufferObject<()>> {
+    pub fn guard(&self) -> &KmsGbmScanoutFramebuffer<'device, F> {
         &self.guard
     }
 
@@ -42,7 +42,7 @@ impl<'device, F: AsFd> DisplayPreparedKmsFramebuffer<'device, F> {
         self,
     ) -> (
         DrmFramebufferId,
-        KmsPlanarFramebuffer<'device, LinuxDrmDevice<F>, BufferObject<()>>,
+        KmsGbmScanoutFramebuffer<'device, F>,
     ) {
         (self.framebuffer, self.guard)
     }
