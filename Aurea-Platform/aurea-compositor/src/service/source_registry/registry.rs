@@ -143,7 +143,4 @@ impl SourceRegistry {
         }
     }
 
-    pub(super) fn len(&self) -> usize {
-        self.state.borrow().registrations.len()
-    }
 }
