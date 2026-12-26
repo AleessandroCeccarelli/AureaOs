@@ -8,7 +8,7 @@
 use std::os::fd::AsFd;
 
 use aurea_drm::DrmFramebufferId;
-use aurea_kms::{KmsGbmScanoutFramebuffer, LinuxDrmDevice};
+use aurea_kms::KmsGbmScanoutFramebuffer;
 
 /// One registered scanout framebuffer retained during route preparation.
 ///
