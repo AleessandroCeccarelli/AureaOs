@@ -48,13 +48,39 @@ impl std::fmt::Display for DrmAtomicBuildError {
 }
 impl std::error::Error for DrmAtomicBuildError {}
 
-/// Builds a kernel request after rejecting empty or duplicate property writes.
+/// Canonical AureaOS-owned atomic property request.
+///
+/// This retains the exact validated property writes independently of drm-rs's
+/// private request representation. The same canonical values can therefore
+/// feed TEST_ONLY validation and the native UAPI submission adapter.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AureaAtomicRequest {
+    writes: Vec<DrmAtomicPropertyWrite>,
+}
+
+impl AureaAtomicRequest {
+    /// Returns the canonical, deterministically ordered property writes.
+    pub fn writes(&self) -> &[DrmAtomicPropertyWrite] {
+        &self.writes
+    }
+
+    /// Builds the drm-rs request used for TEST_ONLY validation.
+    fn to_drm_request(&self) -> AtomicModeReq {
+        let mut request = AtomicModeReq::new();
+        for write in &self.writes {
+            request.add_raw_property(write.object_id, write.property, write.value);
+        }
+        request
+    }
+}
+
+/// Builds the canonical request after rejecting empty or duplicate property writes.
 ///
 /// Object/property identifiers must have been resolved from the current
 /// descriptor's property catalogs and must not survive descriptor recreation.
 pub fn build_atomic_request(
     writes: &[DrmAtomicPropertyWrite],
-) -> Result<AtomicModeReq, DrmAtomicBuildError> {
+) -> Result<AureaAtomicRequest, DrmAtomicBuildError> {
     if writes.is_empty() { return Err(DrmAtomicBuildError::EmptyRequest); }
     let mut ordered = writes.to_vec();
     ordered.sort_by_key(|write| (u32::from(write.object_id), u32::from(write.property)));
@@ -66,11 +92,7 @@ pub fn build_atomic_request(
             });
         }
     }
-    let mut request = AtomicModeReq::new();
-    for write in ordered {
-        request.add_raw_property(write.object_id, write.property, write.value);
-    }
-    Ok(request)
+    Ok(AureaAtomicRequest { writes: ordered })
 }
 
 /// Property handles required to place one framebuffer on one CRTC and connector.
@@ -199,18 +221,23 @@ pub fn property_write<H: ResourceHandle>(
 /// change between validation and submission.
 #[derive(Debug, Clone)]
 pub struct ValidatedAtomicRequest {
-    request: AtomicModeReq,
+    canonical: AureaAtomicRequest,
     allow_modeset: bool,
 }
 
 impl ValidatedAtomicRequest {
     pub const fn allows_modeset(&self) -> bool { self.allow_modeset }
+
+    /// Returns the exact canonical property writes that passed TEST_ONLY.
+    pub fn canonical_request(&self) -> &AureaAtomicRequest {
+        &self.canonical
+    }
 }
 
 /// Validates an atomic request and retains it for a subsequent commit.
 pub fn validate_atomic_request<D: ControlDevice>(
     device: &D,
-    request: &AtomicModeReq,
+    request: &AureaAtomicRequest,
     allow_modeset: bool,
 ) -> Result<ValidatedAtomicRequest, String> {
     let flags = if allow_modeset {
@@ -218,9 +245,9 @@ pub fn validate_atomic_request<D: ControlDevice>(
     } else {
         AtomicCommitFlags::TEST_ONLY
     };
-    device.atomic_commit(flags, request.clone())
+    device.atomic_commit(flags, request.to_drm_request())
         .map_err(|error| error.to_string())?;
-    Ok(ValidatedAtomicRequest { request: request.clone(), allow_modeset })
+    Ok(ValidatedAtomicRequest { canonical: request.clone(), allow_modeset })
 }
 
 /// Submits a validated request asynchronously and asks for a page-flip event.
@@ -235,6 +262,6 @@ pub fn commit_atomic_request<D: ControlDevice>(
     if validated.allow_modeset {
         flags |= AtomicCommitFlags::ALLOW_MODESET;
     }
-    device.atomic_commit(flags, validated.request)
+    device.atomic_commit(flags, validated.canonical.to_drm_request())
         .map_err(|error| error.to_string())
 }
