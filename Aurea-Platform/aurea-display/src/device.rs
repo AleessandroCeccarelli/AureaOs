@@ -7,7 +7,7 @@
 
 use aurea_drm::DrmDeviceIdentity;
 use aurea_kms::{DrmDeviceLifecycle, DrmDeviceLifecycleError, KmsGenerationAuthority, KmsGenerationError, KmsManager, KmsPresentationError};
-use std::{error::Error, fmt};
+use std::{collections::HashMap, error::Error, fmt};
 use aurea_drm::{DrmConnectorId, DrmCrtcId};
 use aurea_desktop_api::display::DisplayIdentityEvidence;
 use crate::{DisplayOutput, DisplayOutputError, DisplayOutputId, DisplayOutputRegistry, DisplayOutputRoute};
@@ -27,9 +27,24 @@ pub enum DisplayDeviceState {
 /// Output retirement result. Framebuffer IDs remain visible to the Display
 /// owner so their concrete guards can be retired only after confirmed detach.
 #[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DisplayScanoutDetachedOutput {
+    pub output: DisplayOutput,
+    pub framebuffers: Vec<aurea_drm::DrmFramebufferId>,
+}
+
+/// Output whose scanout is detached and whose framebuffer guards were
+/// successfully destroyed before logical output generation retirement.
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DisplayRetiredOutput {
     pub output: DisplayOutput,
     pub framebuffers: Vec<aurea_drm::DrmFramebufferId>,
+}
+
+#[derive(Debug, Clone)]
+struct DisplayDetachedOutputState {
+    generation: u64,
+    framebuffers: Vec<aurea_drm::DrmFramebufferId>,
+    framebuffers_destroyed: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -43,6 +58,9 @@ pub enum DisplayDeviceError {
     Kms(KmsPresentationError),
     KmsOutputsStillActive(usize),
     FramebuffersStillOwned(usize),
+    OutputAlreadyDetached(DisplayOutputId),
+    OutputNotDetached(DisplayOutputId),
+    FramebufferRetirementIncomplete(DisplayOutputId),
     TransitionSlot(DisplayTransitionSlotError),
 }
 
@@ -58,6 +76,9 @@ impl fmt::Display for DisplayDeviceError {
             Self::Kms(error) => write!(f, "Display KMS service error: {error:?}"),
             Self::KmsOutputsStillActive(count) => write!(f, "Display device still owns {count} KMS outputs"),
             Self::FramebuffersStillOwned(count) => write!(f, "Display device still owns {count} framebuffer guards"),
+            Self::OutputAlreadyDetached(id) => write!(f, "Display output {} already has a scanout-detach record", id.raw()),
+            Self::OutputNotDetached(id) => write!(f, "Display output {} has no scanout-detach record", id.raw()),
+            Self::FramebufferRetirementIncomplete(id) => write!(f, "Display output {} still has framebuffer guards to destroy", id.raw()),
             Self::TransitionSlot(error) => write!(f, "Display transition slot error: {error}"),
         }
     }
@@ -74,12 +95,13 @@ pub struct DisplayDeviceRuntime<R = (), G = ()> {
     kms: KmsManager,
     transition_slot: DisplayTransitionSlot<R>,
     framebuffers: DisplayFramebufferRegistry<G>,
+    detached_outputs: HashMap<DisplayOutputId, DisplayDetachedOutputState>,
     state: DisplayDeviceState,
 }
 
 impl<R, G> DisplayDeviceRuntime<R, G> {
     pub fn new(identity: DrmDeviceIdentity) -> Self {
-        Self { identity, lifecycle: DrmDeviceLifecycle::new(), generations: KmsGenerationAuthority::new(), kms: KmsManager::new(), transition_slot: DisplayTransitionSlot::new(identity), framebuffers: DisplayFramebufferRegistry::new(), state: DisplayDeviceState::Closed }
+        Self { identity, lifecycle: DrmDeviceLifecycle::new(), generations: KmsGenerationAuthority::new(), kms: KmsManager::new(), transition_slot: DisplayTransitionSlot::new(identity), framebuffers: DisplayFramebufferRegistry::new(), detached_outputs: HashMap::new(), state: DisplayDeviceState::Closed }
     }
     pub const fn identity(&self) -> DrmDeviceIdentity { self.identity }
     pub const fn state(&self) -> DisplayDeviceState { self.state }
@@ -197,11 +219,29 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
         Ok(output)
     }
 
-    pub fn retire_output(&mut self, registry: &mut DisplayOutputRegistry, id: DisplayOutputId, generation: u64) -> Result<DisplayRetiredOutput, DisplayDeviceError> {
-        if !matches!(self.state, DisplayDeviceState::Active { .. }) { return Err(DisplayDeviceError::NotActive); }
+    /// Disables scanout for one output and retains the exact KMS-returned
+    /// framebuffer identities until their concrete guards are destroyed.
+    pub fn disable_output_scanout(
+        &mut self,
+        registry: &DisplayOutputRegistry,
+        id: DisplayOutputId,
+        generation: u64,
+    ) -> Result<DisplayScanoutDetachedOutput, DisplayDeviceError> {
+        if !matches!(self.state, DisplayDeviceState::Active { .. }) {
+            return Err(DisplayDeviceError::NotActive);
+        }
+        if self.detached_outputs.contains_key(&id) {
+            return Err(DisplayDeviceError::OutputAlreadyDetached(id));
+        }
         let output = registry.get(id).cloned().ok_or(
             DisplayDeviceError::Output(DisplayOutputError::UnknownOutput(id))
         )?;
+        if output.device() != self.identity {
+            return Err(DisplayDeviceError::WrongDevice {
+                expected: self.identity,
+                actual: output.device(),
+            });
+        }
         if output.generation() != generation {
             return Err(DisplayDeviceError::Output(DisplayOutputError::GenerationMismatch {
                 expected: output.generation(),
@@ -211,8 +251,80 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
         let framebuffers = self.kms.disconnect_after_scanout_disabled(
             id.raw(), generation, &self.generations,
         ).map_err(DisplayDeviceError::Kms)?;
+        self.detached_outputs.insert(id, DisplayDetachedOutputState {
+            generation,
+            framebuffers: framebuffers.clone(),
+            framebuffers_destroyed: false,
+        });
+        Ok(DisplayScanoutDetachedOutput { output, framebuffers })
+    }
+
+    /// Destroys the guards returned by the exact prior scanout-detach result.
+    /// A failed destroy restores the guard and leaves the detach record pending.
+    pub fn retire_detached_output_framebuffers<E>(
+        &mut self,
+        output: DisplayOutputId,
+        generation: u64,
+        destroy: impl FnMut(G) -> Result<(), (G, E)>,
+    ) -> Result<(), DisplayFramebufferRetirementError<E>> {
+        if !matches!(self.state, DisplayDeviceState::Active { .. }) {
+            return Err(DisplayFramebufferRetirementError::Validation(
+                DisplayFramebufferRegistryError::DeviceNotActive,
+            ));
+        }
+        let Some(detached) = self.detached_outputs.get(&output) else {
+            return Err(DisplayFramebufferRetirementError::Validation(
+                DisplayFramebufferRegistryError::OutputNotDetached(output),
+            ));
+        };
+        if detached.generation != generation {
+            return Err(DisplayFramebufferRetirementError::Validation(
+                DisplayFramebufferRegistryError::OutputGenerationMismatch {
+                    expected: detached.generation,
+                    actual: generation,
+                },
+            ));
+        }
+        if detached.framebuffers_destroyed {
+            return Ok(());
+        }
+        self.framebuffers.retire_after_scanout_detached(
+            self.identity,
+            output,
+            generation,
+            &detached.framebuffers,
+            destroy,
+        )?;
+        self.detached_outputs.get_mut(&output)
+            .expect("detached output state must remain present")
+            .framebuffers_destroyed = true;
+        Ok(())
+    }
+
+    /// Retires the logical output generation only after every framebuffer
+    /// guard returned by KMS has been explicitly destroyed.
+    pub fn complete_output_retirement(
+        &mut self,
+        registry: &mut DisplayOutputRegistry,
+        id: DisplayOutputId,
+        generation: u64,
+    ) -> Result<DisplayRetiredOutput, DisplayDeviceError> {
+        let Some(detached) = self.detached_outputs.get(&id) else {
+            return Err(DisplayDeviceError::OutputNotDetached(id));
+        };
+        if detached.generation != generation {
+            return Err(DisplayDeviceError::Output(DisplayOutputError::GenerationMismatch {
+                expected: detached.generation,
+                actual: generation,
+            }));
+        }
+        if !detached.framebuffers_destroyed {
+            return Err(DisplayDeviceError::FramebufferRetirementIncomplete(id));
+        }
+        let framebuffers = detached.framebuffers.clone();
         let output = registry.retire(id, generation, &mut self.generations)
             .map_err(DisplayDeviceError::Output)?;
+        self.detached_outputs.remove(&id);
         Ok(DisplayRetiredOutput { output, framebuffers })
     }
 
