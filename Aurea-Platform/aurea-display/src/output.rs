@@ -6,6 +6,7 @@
 //! Stable logical monitor/output identity and current kernel assignment.
 
 use aurea_drm::{DrmConnectorId, DrmCrtcId, DrmDeviceIdentity};
+use aurea_desktop_api::display::{DisplayId, DisplayIdentityEvidence, DisplayIdentityMatch, DisplayIdentityResolver};
 use aurea_kms::{KmsActiveOutputGeneration, KmsGenerationAuthority, KmsGenerationError};
 use std::{collections::HashMap, error::Error, fmt, num::NonZeroU128};
 
@@ -19,20 +20,22 @@ impl DisplayOutputId {
     pub const fn raw(self) -> u128 { self.0.get() }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DisplayOutput {
     id: DisplayOutputId,
     device: DrmDeviceIdentity,
     connector: DrmConnectorId,
     crtc: DrmCrtcId,
     generation: u64,
+    identity: DisplayIdentityEvidence,
 }
 impl DisplayOutput {
-    pub const fn id(self) -> DisplayOutputId { self.id }
-    pub const fn device(self) -> DrmDeviceIdentity { self.device }
-    pub const fn connector(self) -> DrmConnectorId { self.connector }
-    pub const fn crtc(self) -> DrmCrtcId { self.crtc }
-    pub const fn generation(self) -> u64 { self.generation }
+    pub const fn id(&self) -> DisplayOutputId { self.id }
+    pub const fn device(&self) -> DrmDeviceIdentity { self.device }
+    pub const fn connector(&self) -> DrmConnectorId { self.connector }
+    pub const fn crtc(&self) -> DrmCrtcId { self.crtc }
+    pub const fn generation(&self) -> u64 { self.generation }
+    pub fn identity_evidence(&self) -> &DisplayIdentityEvidence { &self.identity }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -79,10 +82,10 @@ pub struct DisplayOutputRegistry {
 impl DisplayOutputRegistry {
     pub fn new() -> Self { Self::default() }
 
-    pub(crate) fn register(&mut self, device: DrmDeviceIdentity, connector: DrmConnectorId, crtc: DrmCrtcId, generations: &mut KmsGenerationAuthority) -> Result<DisplayOutput, DisplayOutputError> {
+    pub(crate) fn register(&mut self, device: DrmDeviceIdentity, connector: DrmConnectorId, crtc: DrmCrtcId, identity: DisplayIdentityEvidence, generations: &mut KmsGenerationAuthority) -> Result<DisplayOutput, DisplayOutputError> {
         let id = self.ids.allocate()?;
         let active: KmsActiveOutputGeneration = generations.register_output(id.raw(), crtc.raw()).map_err(DisplayOutputError::Generation)?;
-        let output = DisplayOutput { id, device, connector, crtc, generation: active.generation };
+        let output = DisplayOutput { id, device, connector, crtc, generation: active.generation, identity };
         self.outputs.insert(id, output);
         Ok(output)
     }
@@ -90,13 +93,23 @@ impl DisplayOutputRegistry {
     /// Retire only after scanout is disabled and framebuffer/resource
     /// ownership has been resolved by the caller.
     pub(crate) fn retire(&mut self, id: DisplayOutputId, generation: u64, generations: &mut KmsGenerationAuthority) -> Result<DisplayOutput, DisplayOutputError> {
-        let output = self.outputs.get(&id).copied().ok_or(DisplayOutputError::UnknownOutput(id))?;
+        let output = self.outputs.get(&id).cloned().ok_or(DisplayOutputError::UnknownOutput(id))?;
         if output.generation != generation {
             return Err(DisplayOutputError::GenerationMismatch { expected: output.generation, actual: generation });
         }
         generations.retire_output(id.raw(), generation).map_err(DisplayOutputError::Generation)?;
         self.outputs.remove(&id);
         Ok(output)
+    }
+
+    /// Resolves a remembered physical monitor against every currently active
+    /// output across all registered DRM devices. Duplicate serial-qualified
+    /// identities remain ambiguous; connector paths never override that rule.
+    pub fn resolve_physical_identity(&self, remembered: &DisplayIdentityEvidence) -> DisplayIdentityMatch {
+        let current: Vec<(DisplayId, DisplayIdentityEvidence)> = self.outputs.values()
+            .map(|output| (DisplayId(output.id.raw()), output.identity.clone()))
+            .collect();
+        DisplayIdentityResolver::resolve(remembered, &current)
     }
 
     pub fn get(&self, id: DisplayOutputId) -> Option<&DisplayOutput> { self.outputs.get(&id) }
