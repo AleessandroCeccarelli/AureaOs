@@ -93,7 +93,7 @@ impl LinuxKeyboardLayoutRuntime {
                 .map_err(|_| KeyboardLayoutError::BackendFailure)
                 .and_then(|replacement| {
                     processor
-                        .replace_keymap(replacement, &change.selection.active)
+                        .replace_keymap(replacement, &change.selection.active, seat)
                         .map_err(|_| KeyboardLayoutError::BackendFailure)
                 });
 
@@ -116,9 +116,10 @@ impl LinuxKeyboardLayoutRuntime {
     pub fn suspend(
         &mut self,
         processor: &mut LinuxKeyboardEventProcessor,
+        seat: &mut aurea_input::KeyboardSeatManager,
     ) -> Result<usize, LinuxKeyboardLayoutRuntimeError> {
         processor
-            .suspend()
+            .suspend(seat)
             .map_err(LinuxKeyboardLayoutRuntimeError::Processor)
     }
 
@@ -129,13 +130,14 @@ impl LinuxKeyboardLayoutRuntime {
     pub fn resume(
         &mut self,
         processor: &mut LinuxKeyboardEventProcessor,
+        seat: &aurea_input::KeyboardSeatManager,
     ) -> Result<(), LinuxKeyboardLayoutRuntimeError> {
         let active = processor.active_layout().clone();
         let replacement = compile_xkb_keymap(&active)
             .and_then(|keymap| keymap.into_state())
             .map_err(|_| LinuxKeyboardLayoutRuntimeError::ResumeKeymapUnavailable)?;
         processor
-            .resume(replacement)
+            .resume(replacement, seat)
             .map_err(LinuxKeyboardLayoutRuntimeError::Processor)
     }
 
