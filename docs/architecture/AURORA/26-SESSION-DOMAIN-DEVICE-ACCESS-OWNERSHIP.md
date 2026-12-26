@@ -70,6 +70,12 @@ The current `LinuxInputSession::open_device()` contract receives the access flag
 
 This is a confirmed contract mismatch. The source reviewed here does not establish whether the selected libseat backend already guarantees the access mode libinput expects, or how a requested mode should be enforced without bypassing session ownership. Do not silently assume equivalence. Before implementing the Input path, verify libseat 0.2.4/backend semantics and define how libinput's requested access mode is honored or rejected. No alternate direct-open path is authorized by this observation.
 
+### Input context destruction and close completion
+
+The Linux Input backend now retains shared ownership of its session adapter for the full lifetime of the libinput context. Its explicit shutdown operation is valid only after the Calloop source has been unregistered. It then destroys the libinput context first, allowing libinput's close callbacks to return their descriptors and registration tokens, and only afterward asks the adapter to flush deferred closes and verify that its descriptor-to-registration map is empty.
+
+A successful adapter result means all close callbacks observed by that adapter were completed successfully. A failed result is not Quiesced. Aurea Session remains the final owner of any unresolved original libseat registrations and its explicit cleanup must preserve those failures. The desktop composition root must retain the backend until source unregistration and shutdown outcome collection have completed.
+
 ### 4.2 Display and DRM/KMS
 
 The future Display/DRM-KMS owner is responsible for DRM resources, modesetting, page-flip handling, rendering/device state and its own teardown. When it opens a session-managed DRM node, it must do so through the same AureaSession authority.
@@ -189,7 +195,7 @@ This contract does not choose:
 - new Rust traits, structs, channels or access-token types;
 - whether a future non-owner-thread consumer needs a narrow request/response mechanism;
 - the final DRM resource graph and descriptor lifecycle;
-- the final Input teardown/reporting interface that drains deferred close tokens after libinput context destruction;
+- the composition-level participant adapter that invokes LinuxInputBackend::shutdown() only after Calloop has unregistered the Input source and aggregates its result with the other participant outcomes;
 - the concrete session-managed Device Lighting provider;
 - a shared device inventory, because no justified common lifecycle owner is established.
 
