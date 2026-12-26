@@ -114,3 +114,10 @@ impl<'device, F: AsFd> KmsScanoutFramebufferAllocator<'device, F> {
             .map_err(KmsScanoutFramebufferError::FramebufferRegistration)
     }
 }
+
+/// Concrete GBM-backed scanout guard tied to a session-backed DRM device.
+///
+/// This alias keeps the GBM implementation detail inside aurea-kms so
+/// downstream domains do not need a direct GBM dependency.
+pub type KmsGbmScanoutFramebuffer<'device, F> =
+    KmsPlanarFramebuffer<'device, LinuxDrmDevice<F>, BufferObject<()>>;
