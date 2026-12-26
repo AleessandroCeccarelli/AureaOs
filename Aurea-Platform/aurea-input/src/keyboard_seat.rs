@@ -101,7 +101,7 @@ impl KeyboardSeatState {
     ///
     /// Only keys no longer held by any other device are returned, sorted for
     /// deterministic protocol delivery and tests.
-    pub fn remove_device(&mut self, device: InputDeviceId) -> Vec<u32> {
+    pub fn remove_device(&mut self, device: DeviceInstanceId) -> Vec<u32> {
         let Some(removed) = self.pressed_by_device.remove(&device) else {
             return Vec::new();
         };
