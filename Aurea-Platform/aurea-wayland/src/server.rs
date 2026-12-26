@@ -13,6 +13,8 @@ use std::{
 
 use wayland_server::{Display, DisplayHandle, ListeningSocket};
 
+use super::client_access::PublicClientData;
+
 /// Owns the Wayland protocol display and its client listening socket.
 ///
 /// This type owns protocol transport only. Compositor policy, globals,
@@ -74,7 +76,7 @@ impl<State: 'static> WaylandServer<State> {
         let mut accepted = 0;
         let mut display_handle: DisplayHandle = self.display.handle();
         while let Some(stream) = self.listening_socket.accept()? {
-            display_handle.insert_client(stream, Arc::new(()))?;
+            display_handle.insert_client(stream, Arc::new(PublicClientData))?;
             accepted += 1;
         }
         Ok(accepted)
