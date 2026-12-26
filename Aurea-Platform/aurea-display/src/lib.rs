@@ -15,9 +15,16 @@
 
 mod device;
 mod output;
+mod topology;
 
 pub use device::{DisplayDeviceError, DisplayDeviceRuntime, DisplayDeviceState};
 pub use output::{
     DisplayOutput, DisplayOutputError, DisplayOutputId, DisplayOutputIdAllocator,
     DisplayOutputRegistry,
+};
+
+pub use topology::{
+    DisplayConnectorObservation, DisplayTopologyError, DisplayTopologyObservation,
+    DisplayTopologyPlan, MissingDisplayOutput, NewDisplayOutput, RetainedDisplayOutput,
+    UnresolvedDisplayConnector,
 };
