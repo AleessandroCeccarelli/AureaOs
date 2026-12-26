@@ -653,3 +653,23 @@ L'ispezione dei crate ha chiarito i proprietari già presenti e impedisce di int
 Il documento `AUREA-WAYLAND-TRUSTED-INPUT-METHOD-ENDPOINT.md` è stato aggiornato con questa mappa di ownership. Commit `6fe1a888dd45d6a48d09feff48ef23394f1241ad`.
 
 **Stato:** audit statico dei sorgenti e documentazione su `main`; nessuna API di dominio duplicata e nessun protocollo fittizio introdotto. Nessuna build, test, CI, ISO o verifica hardware.
+
+
+### Identità esplicita dei client Wayland — 26 dicembre 2026
+
+Primo intervento di codice sul confine server, senza introdurre ancora il canale privilegiato:
+
+- Aggiunto `Aurea-Platform/aurea-wayland/src/client_access.rs` con il tipo `PublicClientData`, che implementa il trait `wayland_server::backend::ClientData` della versione pinned.
+- `WaylandServer::accept_pending` assegna ora questo marker tipizzato ai client accettati dal socket pubblico, al posto del precedente `Arc<()> `.
+- Registrato il modulo nel crate `aurea-wayland`.
+- Aggiornato il contratto tecnico per distinguere il primo slice implementato dai passaggi ancora da realizzare.
+
+Il marker privato e il provisioning `UnixStream::pair()` non sono stati aggiunti: non si espone una capability prima che il server possieda il global input-method e possa rispettarne le regole di visibilità, attivazione e teardown.
+
+**Commit codice**
+- `c46b37f2c300dfb49886adee3e33ca66f72d47ac` — marker iniziale client access.
+- `13de9bbc80419f0be211f8a30f45eba52bf7f234` — assegnazione marker ai client pubblici.
+- `9296b4434b835a6b1a7f412fc6c5a9b7de8e1322` — registrazione modulo.
+- `bf7b801e45aeeec93746d9af3870f79782ce19de` — riduzione del modulo alla superficie effettivamente usata.
+
+**Stato:** modifiche sorgente e documentazione pubblicate su `main`. Nessuna build, test, CI, ISO o verifica hardware eseguita.
