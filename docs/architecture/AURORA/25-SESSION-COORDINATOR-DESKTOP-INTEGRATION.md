@@ -2,7 +2,7 @@
 
 # Session Coordinator — Desktop Integration Boundary
 
-**Status:** architecture contract for integrating the future Aurea Session coordinator into the reconstructed desktop. This document defines ownership and integration semantics, not Rust APIs or an implementation. No build, test, CI, ISO or hardware validation was performed or authorized.
+**Status:** architecture contract for integrating Aurea Session with the native compositor owner thread. The compositor event-loop boundary is now implemented; session coordinator and participant integration remain subsequent work. No build, test, CI, ISO or hardware validation was performed.
 
 ## 1. Purpose and decision
 
@@ -26,15 +26,15 @@ The current source on `main` establishes the following:
 - `AureaSession::dispatch()` calls `seat.dispatch(0)`, collects translated events and updates the session's active flag.
 - The Disable callback in `AureaSession::open()` now performs bookkeeping only and queues `SessionEvent::Pause`. `dispatch()` marks the session inactive and blocks new opens; `AureaSession::acknowledge_disable()` performs the explicit libseat acknowledgement after the caller has quiesced participants. The composition-owned coordinator that guarantees this ordering is not implemented yet.
 - The production desktop manifest does not currently depend on `aurea-session` or `aurea-runtime`; its entry point does not open Aurea Session or construct AuroraRuntime.
-- The current Shell creates and owns a dedicated compositor worker. That worker creates and dispatches its compositor on its own thread. However, the current `aurea-compositor` crate is only a reconstruction boundary and exposes no active compositor event loop to host the libseat readiness source. The Shell worker therefore cannot yet be selected as the Aurea Session owner merely because it owns the future compositor thread.
+- The current Shell creates a dedicated compositor worker, and the compositor service is created on that worker. `aurea-compositor` now exposes `CompositorEventLoop<T>`, an AureaOS-owned Calloop event-loop wrapper with an owner-thread source-registration handle. The worker's compositor thread is therefore the selected owner-thread execution context for the native loop and, when composition wiring is added, for AureaSession and its coordinator.
 
 These are current-source observations, not proof of a functioning native desktop composition. The premature callback acknowledgement has been removed at the Session boundary, but the coordinator and participant integration remain absent; therefore end-to-end quiescence-before-acknowledgement is not yet guaranteed.
 
-### Event-loop integration is not yet implementable
+### Event-loop ownership decision
 
-The current production path starts a Shell-owned compositor worker, but the compositor crate has not yet restored its native server/event-loop implementation. The worker currently delegates construction and dispatch to the compositor factory; it does not expose a concrete Calloop owner or a registration point for the libseat source.
+AureaOS owns one native compositor event loop in `aurea-compositor::event_loop::CompositorEventLoop<T>`. It is created and dispatched on the compositor worker thread. Domain adapters register and remove their own Calloop sources through the loop handle; the compositor loop does not absorb Input, Display or Session policy. The composition root will construct the single AureaSession and its coordinator on this same owner thread and register the libseat readiness source there. The non-Send Seat never crosses threads.
 
-Consequently, do not add a standalone Calloop loop to `aurea-desktop`, do not move AureaSession to the Shell thread by assumption, and do not introduce a cross-thread session proxy. Those choices would establish competing or speculative event-loop ownership. The next prerequisite is the native compositor event-loop boundary, including the thread that owns dispatch and the mechanism by which composition can register owner-thread sources. Once that boundary exists, the composition root can place AureaSession and its coordinator on that same owner thread without transferring the non-Send Seat.
+The Shell worker remains the thread launcher and presentation coordinator; it does not own AureaSession or dispatch libseat itself. No second desktop loop, cross-thread Seat proxy or global event bus is introduced.
 
 ## 3. Ownership and dependency direction
 
@@ -79,7 +79,7 @@ Dependency direction must remain one-way:
 
 The Seat, AureaSession, and operations that borrow or mutate that session remain on one owner thread. The event loop that dispatches the libseat FD must execute on that same thread.
 
-The final event-loop topology is intentionally unresolved because the compositor is being reconstructed. The current Shell compositor worker must not be assumed to be the permanent owner. The owner may be a future desktop composition loop or another explicitly selected platform loop, but that decision must follow the reconstructed compositor and service threading model.
+The selected owner is the native compositor worker thread. `CompositorEventLoop<T>` owns dispatch on that thread; composition creates AureaSession there and registers its readiness source through the loop handle.
 
 The required integration semantics are:
 
@@ -93,7 +93,7 @@ The required integration semantics are:
 
 The event source is only a readiness notification. It does not transfer ownership of the Seat or make the Seat thread-safe. Any duplicated descriptor used by the event-loop source must have a clearly owned lifetime and must not be confused with a session device registration.
 
-No event-loop framework, thread topology, channel, callback type or Rust API is selected by this contract.
+Calloop 0.14.5 is selected as the event-loop substrate already used by AureaOS platform services. The concrete coordinator callback and participant APIs remain to be implemented.
 
 ## 5. Disable transition integration
 
@@ -173,7 +173,7 @@ Normal shutdown follows document 24: stop admission and presentation, stop depen
 ## 10. Decisions deliberately left open
 
 This contract does not select:
-- the final event-loop framework, topology or owner module;
+- the coordinator's Rust type, traits, callbacks or storage representation;
 - the coordinator's Rust type, traits, callbacks or storage representation;
 - the exact Shell readiness/projection interface;
 - cross-thread request channels;
