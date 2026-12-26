@@ -12,7 +12,7 @@ use wayland_server::{
 
 use crate::WaylandClientId;
 
-use super::{region::RegionObjectData, surface::SurfaceObjectData};
+use super::{region::RegionObjectData, surface::{SurfaceObjectData, WaylandSurfaceId}};
 
 /// Data attached to each client-bound wl_compositor object.
 #[derive(Debug, Default)]
@@ -20,7 +20,7 @@ pub struct CompositorObjectData;
 
 impl Dispatch<WlCompositor, CompositorObjectData> for super::WaylandCoreState {
     fn request(
-        _state: &mut Self,
+        state: &mut Self,
         client: &Client,
         _resource: &WlCompositor,
         request: wl_compositor::Request,
@@ -30,7 +30,14 @@ impl Dispatch<WlCompositor, CompositorObjectData> for super::WaylandCoreState {
     ) {
         match request {
             wl_compositor::Request::CreateSurface { id } => {
-                data_init.init(id, SurfaceObjectData::new(WaylandClientId::from_client(client)));
+                let surface = data_init.init(
+                    id,
+                    SurfaceObjectData::new(WaylandClientId::from_client(client)),
+                );
+                state.surface_tree.register_surface(
+                    WaylandSurfaceId::from_resource(&surface),
+                    WaylandClientId::from_client(client),
+                );
             }
             wl_compositor::Request::CreateRegion { id } => {
                 data_init.init(id, RegionObjectData::default());
