@@ -266,3 +266,10 @@ The normal-shutdown contract is documented separately in [Desktop Composition â€
 - Migrating every existing service in one change.
 - Starting build, test, CI, ISO or hardware qualification during architecture
   reconstruction.
+
+
+## 10. libseat 0.2.4 acknowledgement evidence
+
+The pinned dependency is `libseat = 0.2.4`. Its exact Disable callback source says the event must be acknowledged with `libseat_disable_seat` shortly after receipt; if it is not acknowledged in time, the seat provider may forcibly revoke devices. The public API documentation specifies no numeric or backend-independent deadline. `Seat::disable()` also states that devices must not be used until Enable after acknowledgement. Because backend selection may be explicit through `LIBSEAT_BACKEND` or automatic, the crate version alone is insufficient to select a safe numeric participant timeout.
+
+This means the coordinator cannot be implemented with an invented fixed timeout or an indefinite wait. Before production participant orchestration is enabled, the supported backend set and its revocation/acknowledgement behavior must be established. A failed participant must never be reported Quiesced; the composition must enter a fail-closed state and use a separately reviewed backend-specific emergency acknowledgement policy rather than silently treating the timeout as success.
