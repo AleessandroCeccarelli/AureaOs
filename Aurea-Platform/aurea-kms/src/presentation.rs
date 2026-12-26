@@ -138,8 +138,10 @@ impl KmsPresentationCoordinator {
             return Err(KmsPresentationError::Generation(error));
         }
 
-        self.tokens.register_submission(submission)
-            .map_err(KmsPresentationError::TokenRoute)?;
+        if let Err(error) = self.tokens.register_submission(submission) {
+            let _ = output.lifecycle.cancel_pending(frame.sequence());
+            return Err(KmsPresentationError::TokenRoute(error));
+        }
         output.pending_token = Some(token);
 
         if let Err(error) = submit_atomic_request_with_token(device, request, token) {
