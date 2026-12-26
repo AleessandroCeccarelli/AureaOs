@@ -44,6 +44,16 @@ impl KmsManager {
         )
     }
 
+    /// Validates a batch against current KMS presentation ownership
+    /// without changing manager state.
+    pub fn validate_outputs_batch(
+        &self,
+        outputs: &[(u128, u64, u32)],
+        generations: &KmsGenerationAuthority,
+    ) -> Result<(), KmsPresentationError> {
+        self.presentation.validate_outputs_batch(outputs, generations)
+    }
+
     /// Registers a complete batch of outputs after their generations
     /// have been committed by Display. Validation is all-or-nothing.
     pub fn register_outputs_batch(
