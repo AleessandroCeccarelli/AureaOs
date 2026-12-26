@@ -14,6 +14,7 @@ pub enum DisplayTransitionSlotError {
     Busy(DisplayTransitionIdentity),
     SequenceExhausted,
     NoActiveTransition,
+    DeviceNotActive,
     StaleIdentity,
     InvalidState {
         current: DisplayTransitionState,
@@ -35,6 +36,7 @@ impl fmt::Display for DisplayTransitionSlotError {
             ),
             Self::SequenceExhausted => formatter.write_str("device transition sequence exhausted"),
             Self::NoActiveTransition => formatter.write_str("device transition slot is empty"),
+            Self::DeviceNotActive => formatter.write_str("cannot prepare a transition for an inactive device"),
             Self::StaleIdentity => formatter.write_str("transition identity does not match the active slot"),
             Self::InvalidState { current, requested } => write!(
                 formatter,
