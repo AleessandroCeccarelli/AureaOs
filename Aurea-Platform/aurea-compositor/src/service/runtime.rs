@@ -70,6 +70,12 @@ impl WaylandCompositorService {
         &mut self,
         mut shutdown_requested: impl FnMut() -> bool,
     ) -> io::Result<()> {
+        if self.event_sources.is_none() {
+            return Err(io::Error::other(
+                "compositor service event sources have already been unregistered",
+            ));
+        }
+
         let dispatch_result = loop {
             if shutdown_requested() {
                 break Ok(());
