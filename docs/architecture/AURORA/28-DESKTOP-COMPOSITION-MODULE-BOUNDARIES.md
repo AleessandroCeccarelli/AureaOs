@@ -271,11 +271,13 @@ No build, test, CI, ISO or hardware validation was performed.
 
 ## 9. Runtime-to-composition migration checkpoint — 26 December 2026
 
-`WaylandCompositorService` is now present in `aurea-compositor::service`, but `components/aurea-desktop/src/compositor_factory.rs` still imports the absent `WaylandCompositorFactory` and `aurea_compositor::desktop::{WallpaperAsset, WallpaperFitMode}`. The Shell worker still depends on the legacy `CompositorFactory` / `CompositorService` path and `CompositorCreateInfo` aggregate. These are source-backed integration gaps, not permission to add a new all-purpose bundle.
+`WaylandCompositorService` is present in `aurea-compositor::service` and owns the single Calloop loop, Wayland server and controlled domain-source registry. The Shell worker runner has been refactored to accept a runtime-independent owner-thread entry closure. Its `CompositorWorkerContext` carries only lifecycle synchronization: optional trusted input-method handoff, readiness, start gate and shutdown observation. The runner contains panics around the complete entry and always publishes Shell shutdown before returning or resuming a panic.
 
-The next code change must define the smallest migration seam that lets the Desktop composition root construct the concrete runtime on the existing worker and register owner-thread sources without exposing the raw Calloop loop or moving Session ownership into `aurea-compositor`. Preserve existing domain contracts during migration; do not wire Session or Display until that seam and its shutdown/token ownership are explicit.
+The current Shell call site still adapts the legacy `CompositorFactory` / `CompositorService` path and passes `CompositorCreateInfo`. The Desktop factory still imports `WaylandCompositorFactory` and wallpaper types not exported by the current compositor crate. These remain source-backed integration gaps, not permission to add placeholders or another all-purpose bundle.
+
+The next code change must expose the worker entry boundary to the Desktop composition root and resolve the trusted input-method capability ownership. Only then can Desktop construct the concrete Wayland runtime on the existing worker and attach composition-owned setup before readiness. Preserve domain contracts; do not move Session or Display policy into `aurea-compositor`.
 
 
 ## 10. Compositor worker migration contract
 
-The detailed source-backed seam, ownership matrix and migration sequence are now specified in [Compositor Worker — Migration Boundary](26-COMPOSITOR-WORKER-MIGRATION-CONTRACT.md). In particular, the current worker still consumes the transitional shared API bundle, while the concrete Wayland runtime is not yet exposed through that path. The next code change is limited to the runtime's controlled owner-thread source-registration lifecycle; it must not recreate the legacy factory or move Session/Display policy into the compositor.
+The detailed source-backed seam, ownership matrix and migration sequence are specified in [Compositor Worker — Migration Boundary](26-COMPOSITOR-WORKER-MIGRATION-CONTRACT.md). The runtime source-registration seam and Shell worker lifecycle core are implemented. The current legacy adapter remains intentionally in place until the trusted input-method path and the domain fields in `CompositorCreateInfo` have explicit owners and consumers.
