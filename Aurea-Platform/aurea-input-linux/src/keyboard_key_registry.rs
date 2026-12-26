@@ -21,15 +21,15 @@ pub enum LinuxKeyboardKeyRegistryError {
 
 #[derive(Debug, Default)]
 struct DeviceKeys {
-    held_unmapped: HashMap<u32, u64>,
+    held: HashMap<u32, KeyboardSeatKey>,
     next_token: u64,
 }
 
 /// Backend-private mapping from evdev transitions to neutral seat identities.
 ///
-/// Known keys use their standardized HID identity. Unmapped keys receive an
-/// opaque token stable for the complete held interval and scoped to one device
-/// generation. Callers must serialize transitions per device.
+/// Every held key is retained, including keys with a known HID identity. This
+/// lets device removal recover the native evdev keycode needed to reconcile
+/// the seat-level XKB state before the device generation is retired.
 #[derive(Debug, Default)]
 pub struct LinuxKeyboardKeyRegistry {
     devices: HashMap<DeviceInstanceId, DeviceKeys>,
@@ -42,52 +42,59 @@ impl LinuxKeyboardKeyRegistry {
 
     /// Resolves one evdev transition.
     ///
-    /// An unmatched release of an unmapped key returns `Ok(None)`; it never
-    /// allocates an identity. A repeated press returns the original identity.
+    /// Repeated presses return the original identity. An unmatched release
+    /// returns `Ok(None)` and never allocates or fabricates a key identity.
     pub fn resolve(
         &mut self,
         device: DeviceInstanceId,
         evdev_key_code: u32,
         pressed: bool,
     ) -> Result<Option<KeyboardSeatKey>, LinuxKeyboardKeyRegistryError> {
-        if let Some(identity) = physical_key_identity_from_evdev(evdev_key_code) {
-            return Ok(Some(KeyboardSeatKey::Physical(identity)));
-        }
+        if pressed {
+            let state = self.devices.entry(device).or_default();
+            if let Some(key) = state.held.get(&evdev_key_code) {
+                return Ok(Some(*key));
+            }
 
-        if !pressed {
-            let Some(state) = self.devices.get_mut(&device) else {
-                return Ok(None);
+            let key = if let Some(identity) = physical_key_identity_from_evdev(evdev_key_code) {
+                KeyboardSeatKey::Physical(identity)
+            } else {
+                let token = state.next_token.checked_add(1)
+                    .ok_or(LinuxKeyboardKeyRegistryError::TokenSpaceExhausted)?;
+                state.next_token = token;
+                KeyboardSeatKey::unmapped(device, token)
             };
-            let Some(token) = state.held_unmapped.remove(&evdev_key_code) else {
-                return Ok(None);
-            };
-            return Ok(Some(KeyboardSeatKey::unmapped(device, token)));
+            state.held.insert(evdev_key_code, key);
+            return Ok(Some(key));
         }
 
-        let state = self.devices.entry(device).or_default();
-        if let Some(token) = state.held_unmapped.get(&evdev_key_code) {
-            return Ok(Some(KeyboardSeatKey::unmapped(device, *token)));
+        let Some(state) = self.devices.get_mut(&device) else {
+            return Ok(None);
+        };
+        let key = state.held.remove(&evdev_key_code);
+        if state.held.is_empty() && state.next_token == 0 {
+            self.devices.remove(&device);
         }
-
-        let token = state.next_token.checked_add(1)
-            .ok_or(LinuxKeyboardKeyRegistryError::TokenSpaceExhausted)?;
-        state.next_token = token;
-        state.held_unmapped.insert(evdev_key_code, token);
-        Ok(Some(KeyboardSeatKey::unmapped(device, token)))
+        Ok(key)
     }
 
-    /// Clears all opaque identities for exactly one connection generation.
+    /// Retires one device generation and returns every held native/key pair.
     ///
-    /// The caller must also remove that device from the neutral seat, which
-    /// synthesizes the final logical releases.
-    pub fn remove_device(&mut self, device: DeviceInstanceId) {
-        self.devices.remove(&device);
+    /// The caller must reconcile these keys with the neutral seat and XKB
+    /// state in event order before discarding the returned identities.
+    pub fn remove_device(&mut self, device: DeviceInstanceId) -> Vec<(u32, KeyboardSeatKey)> {
+        let Some(state) = self.devices.remove(&device) else {
+            return Vec::new();
+        };
+        let mut held = state.held.into_iter().collect::<Vec<_>>();
+        held.sort_unstable_by_key(|(evdev_key_code, _)| *evdev_key_code);
+        held
     }
 
-    /// Number of currently held unmapped keys for one device generation.
-    pub fn held_unmapped_count(&self, device: DeviceInstanceId) -> usize {
+    /// Number of currently held keys for one device generation.
+    pub fn held_key_count(&self, device: DeviceInstanceId) -> usize {
         self.devices
             .get(&device)
-            .map_or(0, |state| state.held_unmapped.len())
+            .map_or(0, |state| state.held.len())
     }
 }
