@@ -6,7 +6,7 @@
 //! Display-owned lifecycle for one session-acquired DRM device.
 
 use aurea_drm::DrmDeviceIdentity;
-use aurea_kms::{DrmDeviceLifecycle, DrmDeviceLifecycleError, KmsGenerationAuthority, KmsGenerationError};
+use aurea_kms::{DrmDeviceLifecycle, DrmDeviceLifecycleError, KmsGenerationAuthority, KmsGenerationError, KmsManager, KmsPresentationError};
 use std::{error::Error, fmt};
 use aurea_drm::{DrmConnectorId, DrmCrtcId};
 use aurea_desktop_api::display::DisplayIdentityEvidence;
@@ -27,6 +27,7 @@ pub enum DisplayDeviceError {
     Lifecycle(DrmDeviceLifecycleError),
     Generation(KmsGenerationError),
     Output(DisplayOutputError),
+    Kms(KmsPresentationError),
 }
 
 impl fmt::Display for DisplayDeviceError {
@@ -38,6 +39,7 @@ impl fmt::Display for DisplayDeviceError {
             Self::Lifecycle(error) => write!(f, "DRM lifecycle error: {error}"),
             Self::Generation(error) => write!(f, "KMS generation error: {error:?}"),
             Self::Output(error) => write!(f, "Display output error: {error}"),
+            Self::Kms(error) => write!(f, "Display KMS service error: {error:?}"),
         }
     }
 }
@@ -50,25 +52,54 @@ pub struct DisplayDeviceRuntime {
     identity: DrmDeviceIdentity,
     lifecycle: DrmDeviceLifecycle,
     generations: KmsGenerationAuthority,
+    kms: KmsManager,
     state: DisplayDeviceState,
 }
 
 impl DisplayDeviceRuntime {
     pub fn new(identity: DrmDeviceIdentity) -> Self {
-        Self { identity, lifecycle: DrmDeviceLifecycle::new(), generations: KmsGenerationAuthority::new(), state: DisplayDeviceState::Closed }
+        Self { identity, lifecycle: DrmDeviceLifecycle::new(), generations: KmsGenerationAuthority::new(), kms: KmsManager::new(), state: DisplayDeviceState::Closed }
     }
     pub const fn identity(&self) -> DrmDeviceIdentity { self.identity }
     pub const fn state(&self) -> DisplayDeviceState { self.state }
     pub fn generations(&self) -> &KmsGenerationAuthority { &self.generations }
+    /// KMS presentation manager owned by this Display device runtime.
+    /// Access is restricted to the serialized Display/compositor owner thread.
+    pub fn kms_manager_mut(&mut self) -> &mut KmsManager { &mut self.kms }
     pub fn active_generation(&self) -> Option<u64> { self.generations.active_device_generation() }
 
     pub fn register_output(&mut self, registry: &mut DisplayOutputRegistry, connector: DrmConnectorId, crtc: DrmCrtcId, identity: DisplayIdentityEvidence) -> Result<DisplayOutput, DisplayDeviceError> {
         if !matches!(self.state, DisplayDeviceState::Active { .. }) { return Err(DisplayDeviceError::NotActive); }
-        registry.register(self.identity, connector, crtc, identity, &mut self.generations).map_err(DisplayDeviceError::Output)
+        let output = registry.register(
+            self.identity, connector, crtc, identity, &mut self.generations,
+        ).map_err(DisplayDeviceError::Output)?;
+        if let Err(error) = self.kms.register_output(
+            output.id().raw(),
+            output.generation(),
+            output.crtc().raw(),
+            None,
+            &self.generations,
+        ) {
+            let _ = registry.retire(output.id(), output.generation(), &mut self.generations);
+            return Err(DisplayDeviceError::Kms(error));
+        }
+        Ok(output)
     }
 
     pub fn retire_output(&mut self, registry: &mut DisplayOutputRegistry, id: DisplayOutputId, generation: u64) -> Result<DisplayOutput, DisplayDeviceError> {
         if !matches!(self.state, DisplayDeviceState::Active { .. }) { return Err(DisplayDeviceError::NotActive); }
+        let output = registry.get(id).cloned().ok_or(
+            DisplayDeviceError::Output(DisplayOutputError::UnknownOutput(id))
+        )?;
+        if output.generation() != generation {
+            return Err(DisplayDeviceError::Output(DisplayOutputError::GenerationMismatch {
+                expected: output.generation(),
+                actual: generation,
+            }));
+        }
+        self.kms.disconnect_after_scanout_disabled(
+            id.raw(), generation, &self.generations,
+        ).map_err(DisplayDeviceError::Kms)?;
         registry.retire(id, generation, &mut self.generations).map_err(DisplayDeviceError::Output)
     }
 
