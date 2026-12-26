@@ -9,4 +9,6 @@ mod runtime;
 mod source_registry;
 
 pub use runtime::WaylandCompositorService;
-pub use source_registry::{CompositorSourceId, CompositorSourceRegistryError};
+pub use source_registry::{
+    CompositorSourceControl, CompositorSourceId, CompositorSourceRegistryError,
+};
