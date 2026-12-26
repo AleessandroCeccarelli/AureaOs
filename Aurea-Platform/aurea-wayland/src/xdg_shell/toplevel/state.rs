@@ -115,6 +115,11 @@ impl XdgToplevelState {
         self.current_constraints = self.pending_constraints;
     }
 
+    /// XDG unmapping discards all role attributes and restores initial state.
+    pub(super) fn reset_after_unmap(&mut self) {
+        *self = Self::default();
+    }
+
     pub(super) fn title(&self) -> Option<&str> {
         self.title.as_deref()
     }
@@ -150,12 +155,22 @@ impl XdgToplevelCommitHook {
 
 impl crate::core::SurfaceCommitHook for XdgToplevelCommitHook {
     fn on_commit(&self, buffer: crate::core::SurfaceBufferCommit) {
+        let mut lifecycle = self.lifecycle.lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+
+        let was_mapped = lifecycle.phase() == XdgSurfacePhase::Mapped;
+        if was_mapped && buffer == crate::core::SurfaceBufferCommit::Detached {
+            if lifecycle.commit_null_buffer().is_ok() {
+                self.state.lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner)
+                    .reset_after_unmap();
+            }
+            return;
+        }
+
         self.state.lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
             .apply_pending_constraints();
-
-        let mut lifecycle = self.lifecycle.lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
 
         match (lifecycle.phase(), buffer) {
             (XdgSurfacePhase::AwaitingInitialCommit, crate::core::SurfaceBufferCommit::Detached)
@@ -163,9 +178,6 @@ impl crate::core::SurfaceCommitHook for XdgToplevelCommitHook {
             | (XdgSurfacePhase::UnmappedAwaitingInitialCommit, crate::core::SurfaceBufferCommit::Detached)
             | (XdgSurfacePhase::UnmappedAwaitingInitialCommit, crate::core::SurfaceBufferCommit::Unchanged) => {
                 let _ = lifecycle.commit_initial_without_buffer();
-            }
-            (XdgSurfacePhase::Mapped, crate::core::SurfaceBufferCommit::Detached) => {
-                let _ = lifecycle.commit_null_buffer();
             }
             (XdgSurfacePhase::AwaitingInitialBufferCommit, crate::core::SurfaceBufferCommit::Attached)
             | (XdgSurfacePhase::Mapped, crate::core::SurfaceBufferCommit::Attached)
