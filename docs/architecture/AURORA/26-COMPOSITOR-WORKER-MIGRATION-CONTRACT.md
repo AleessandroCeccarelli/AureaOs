@@ -48,6 +48,7 @@ The compositor must not depend on `aurea-session`, `aurea-display`, Shell or the
 The runtime exposes a controlled owner-thread API without returning a raw `LoopHandle`:
 
 - `register_source(source, callback)` inserts a concrete Calloop `EventSource` into the one existing loop and returns an opaque `CompositorSourceId`.
+- `source_control()` issues a cloneable, owner-thread-only `CompositorSourceControl`. A callback can capture this narrow capability to unregister another domain source during dispatch; it cannot transfer the capability to another thread.
 - `unregister_source(id)` removes exactly the registration owned by this runtime. Unknown or already removed identities are reported rather than silently accepted.
 - `registered_source_count()` reports the number of domain registrations still retained by the runtime.
 - The internal registry stores Calloop `RegistrationToken` values and runtime-local IDs; domain code never sees or fabricates those tokens.
