@@ -6,18 +6,31 @@
 //! Physical display identity evidence and conservative matching policy.
 
 use super::DisplayId;
+use std::fmt;
 
 /// Hardware evidence used to associate a runtime output with a physical display.
 ///
 /// The connector path scopes the observation to a hardware port. EDID fields
 /// distinguish models and, when trustworthy, individual units. This value is
 /// evidence only: callers must still detect duplicates before restoring state.
-#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[derive(Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct DisplayIdentityEvidence {
     connector_path: String,
     manufacturer: [u8; 3],
     product_code: u16,
     serial: Option<String>,
+}
+
+impl fmt::Debug for DisplayIdentityEvidence {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter
+            .debug_struct("DisplayIdentityEvidence")
+            .field("connector_path", &"[redacted]")
+            .field("manufacturer", &self.manufacturer)
+            .field("product_code", &self.product_code)
+            .field("has_unit_serial", &self.serial.is_some())
+            .finish()
+    }
 }
 
 impl DisplayIdentityEvidence {
