@@ -149,9 +149,10 @@ submission remains unresolved.
 ## 7. Required implementation sequence
 
 1. [KMS coordinator implemented] Replace the legacy CRTC-only coordinator path with a token-based coordinator that validates output lifecycle and generation authority before consuming a token. The coordinator still requires integration into the Display composition/event-loop owner.
-2. [partially integrated] Give the Display owner a per-device serialized
+2. [slot implemented] Give each DisplayDeviceRuntime one serialized
    transition slot tied to the active device generation. Per-device KmsManager
-   ownership exists; the transition slot and in-flight state machine remain.
+   ownership and the slot lifecycle are present; composition with resource
+   preparation, KMS submission and the event-loop owner remains outstanding.
 3. [implemented as a pure planner] Build the immutable route diff from the
    validated topology input and active Display route snapshot.
 4. Define prepared-resource ownership and exact rollback for pre-submit errors.
@@ -247,3 +248,35 @@ This is planning only. It allocates no output IDs, submits no atomic request,
 publishes no route, changes no generation and releases no framebuffer or
 client-buffer lease. The next implementation boundary is the per-device
 in-flight transition slot and immutable prepared-resource ownership.
+
+
+## 12. Per-device transition slot
+
+`aurea-display/src/transition_slot/` now contains a small, dedicated
+implementation split by responsibility:
+
+- `identity.rs`: immutable device identity, active device generation and
+  monotonically increasing per-slot sequence;
+- `state.rs`: the legal transition lifecycle states;
+- `record.rs`: immutable route plan and identity with owner-controlled state;
+- `slot.rs`: one-record admission, strict state progression, pre-submit abort,
+  fail-closed unresolved retention and explicit completed-record release;
+- `error.rs`: admission, identity and lifecycle errors.
+
+Every `DisplayDeviceRuntime` owns exactly one slot for its DRM device. Admission
+reads the active device generation from Display's generation authority; callers
+cannot supply or substitute a generation. A second plan is rejected while a
+record is present, including after KMS submission and while unresolved. The
+record remains present after `Completed` until the owner explicitly releases
+it, so completion cannot accidentally permit overlapping work before cleanup.
+
+Only `Prepared` can be aborted. Once `Submitted`, the slot can advance only
+through matching owner-confirmed phases, or become `Unresolved`; unresolved
+records remain retained and block device close. Device close also checks that
+the slot is idle.
+
+The slot owns no framebuffer, GBM, renderer, DRM descriptor or client-buffer
+lease. It currently serializes the immutable route plan and lifecycle record;
+resource preparation and concrete KMS/event-loop integration are the next
+separate implementation boundary. No topology publication or hardware
+presentation is enabled by this slot alone.
