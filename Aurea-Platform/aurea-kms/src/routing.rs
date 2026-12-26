@@ -233,14 +233,33 @@ pub fn allocate_connector_routes(
 
     // CRTC -> (clone group, mode). None group means exclusive ownership.
     let mut occupied: HashMap<DrmCrtcId, (Option<u64>, aurea_drm::DrmDisplayMode)> = HashMap::new();
+    let mut clone_routes: HashMap<u64, (DrmCrtcId, aurea_drm::DrmDisplayMode)> = HashMap::new();
     let mut assignments = Vec::with_capacity(ordered.len());
 
     for candidate in ordered {
+        let required_clone_route = candidate.clone_group
+            .and_then(|group| clone_routes.get(&group).copied());
+        if let Some((_, existing_mode)) = required_clone_route {
+            if existing_mode != candidate.mode {
+                assignments.push(KmsConnectorRouteAssignment {
+                    connector: candidate.connector,
+                    encoder_id: None,
+                    crtc: None,
+                });
+                continue;
+            }
+        }
+
         let mut choices = Vec::new();
         for encoder in &candidate.encoders {
             for crtc in &encoder.compatible_crtcs {
                 if !available.contains(crtc) {
                     continue;
+                }
+                if let Some((required_crtc, _)) = required_clone_route {
+                    if *crtc != required_crtc {
+                        continue;
+                    }
                 }
                 let current = candidate.current_crtc == Some(*crtc)
                     && encoder.current_crtc == Some(*crtc);
@@ -262,6 +281,9 @@ pub fn allocate_connector_routes(
 
         let (encoder_id, crtc) = if let Some((_, crtc, encoder_id)) = selected {
             occupied.entry(crtc).or_insert((candidate.clone_group, candidate.mode));
+            if let Some(group) = candidate.clone_group {
+                clone_routes.entry(group).or_insert((crtc, candidate.mode));
+            }
             (Some(encoder_id), Some(crtc))
         } else {
             (None, None)
