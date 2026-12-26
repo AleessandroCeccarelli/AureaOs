@@ -254,3 +254,10 @@ The protocol semantics driving this model are important:
 - Subsurfaces do not receive keyboard focus; destroying a parent unmaps its descendants.
 
 This is a state-model foundation only. It is not yet connected to `wl_subcompositor`/`wl_subsurface` request dispatch, the live `wl_surface.commit` path, destruction callbacks, or a committed surface-size provider. Consequently it does not yet produce `SurfaceTreeBounds`, and XDG effective window geometry remains unconnected to live tree bounds. The XDG global remains unpublished.
+
+
+#### Surface identity registration
+
+The native surface-tree manager is now owned by `WaylandCoreState`. Every successful `wl_compositor.create_surface` registers the newly initialized resource using its backend `WaylandSurfaceId` and server-assigned `WaylandClientId`. This establishes the identity registry needed for later `wl_subcompositor.get_subsurface` validation without using client-provided numeric object IDs.
+
+Registration currently happens at resource creation. Removal on `wl_surface.destroy` and client disconnect is not yet connected; until those reconciliation paths exist, this registry must not be treated as a complete live-resource registry. The `wl_subcompositor` global is not published.
