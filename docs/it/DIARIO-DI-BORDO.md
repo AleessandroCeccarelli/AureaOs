@@ -572,3 +572,36 @@ Il worker Shell è stato separato dal contratto concreto di creazione del compos
 **Stato:** codice e documentazione pubblicati su `main`; nessuna build, test, CI, ISO o verifica hardware eseguita. La compilazione non è dichiarata. Il blocco worker lifecycle core è implementato, ma la migrazione complessiva Desktop→worker resta aperta.
 
 **Prossimo passaggio:** definire ed esporre il confine pubblico Shell/Desktop per fornire l'entry closure concreta e migrare il trusted input-method fuori dal vecchio `CompositorService` senza interrompere il suo canale autenticato. Solo dopo si potrà ritirare il factory legacy e collegare il runtime nativo al Desktop.
+
+
+### Contratto endpoint Wayland privato per input method fidato — 26 dicembre 2026
+
+L'audit del percorso input method ha individuato un blocco concreto alla migrazione Desktop→worker: il client Shell esiste, ma il nuovo server Wayland nativo non implementa ancora i global richiesti dal client.
+
+**Fatti verificati**
+- `Aurea-Shell/aurea-shell/src/input_method.rs` crea una connessione Wayland direttamente dalla `UnixStream` ricevuta e non usa `WAYLAND_DISPLAY`.
+- Il client cerca un global `wl_seat`, si lega a `zwp_input_method_manager_v2` e crea l'oggetto input method.
+- Il client attende il roundtrip iniziale prima di segnalare la propria readiness; gestisce Active, Inactive e Unavailable e chiude/join il proprio worker in Drop.
+- `aurea-wayland/src/core.rs` implementa attualmente solo lo scaffold `wl_compositor`, `wl_surface` e `wl_region`. Non esiste un server-side `wl_seat` o `zwp_input_method_manager_v2` nel core attuale.
+- `aurea-wayland/Cargo.toml` non dichiara `wayland-protocols-misc`.
+- Quindi il vecchio trasferimento UnixStream non può essere semplicemente collegato al nuovo runtime senza prima implementare il lato server e le relative semantiche di focus/attivazione.
+
+**Contratto scritto**
+- Nuovo documento `docs/architecture/AUREA-WAYLAND-TRUSTED-INPUT-METHOD-ENDPOINT.md`.
+- Definiti ownership separata tra Wayland transport, Input/Seat, Text Input, Shell client e Desktop composition.
+- Definiti invarianti di sicurezza: capability one-shot, nessun fallback sul socket pubblico, nessuna autorizzazione basata soltanto sul nome del socket, cleanup su rollback/shutdown e nessun log di testo sensibile.
+- Definita la sequenza di lifecycle e i prerequisiti protocollo: `wl_seat`, `zwp_input_method_manager_v2`, `zwp_text_input_manager_v3`, focus generation e attivazione.
+- Le decisioni sul socket privato e sulla distribuzione dei proprietari protocollo restano aperte fino all'ispezione dell'XML pinned e delle API server generate. Non è stato creato alcun global fittizio né una connessione vuota.
+
+**Documenti collegati**
+- `docs/architecture/AURORA/26-COMPOSITOR-WORKER-MIGRATION-CONTRACT.md` aggiornato con il blocker.
+- `docs/architecture/AURORA/28-DESKTOP-COMPOSITION-MODULE-BOUNDARIES.md` aggiornato per impedire che il runtime Desktop-facing venga esposto prima della definizione del capability endpoint.
+
+**Commit**
+- `d16428cc34603775c0a0c3df8dd9e3d9838df89e` — contratto endpoint privato.
+- `cff13b5c51f18bbb6f5d1470f8bbfa5d9e2ad120` — blocker nel contratto worker.
+- `d6571b8bcf18beb388d2915dde648b2aaaacaef4` — checkpoint composizione aggiornato.
+
+**Stato:** documentazione e audit statico pubblicati su `main`. Nessun codice protocollo server è stato aggiunto perché mancano ancora l'ownership approvata di Seat/Text Input e la verifica delle API generate. Nessuna build, test, CI, ISO o verifica hardware eseguita.
+
+**Prossimo passaggio:** esaminare le versioni XML e le API server effettivamente pin-nate nel workspace per `wl_seat`, `zwp_text_input_manager_v3` e `zwp_input_method_manager_v2`; quindi assegnare i proprietari dei protocolli prima di scrivere il server.
