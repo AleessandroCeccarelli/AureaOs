@@ -95,8 +95,9 @@ impl KmsPresentationCoordinator {
     /// Registers a complete batch of previously inactive outputs.
     /// All identities and generation tuples are validated before the
     /// presentation map is mutated.
-    pub fn register_outputs_batch(
-        &mut self,
+    /// Validates a complete batch without changing presentation state.
+    pub fn validate_outputs_batch(
+        &self,
         outputs: &[(u128, u64, u32)],
         generations: &KmsGenerationAuthority,
     ) -> Result<(), KmsPresentationError> {
@@ -125,6 +126,18 @@ impl KmsPresentationCoordinator {
                 });
             }
         }
+        Ok(())
+    }
+
+    /// Registers a complete batch of previously inactive outputs.
+    /// All identities and generation tuples are validated before the
+    /// presentation map is mutated.
+    pub fn register_outputs_batch(
+        &mut self,
+        outputs: &[(u128, u64, u32)],
+        generations: &KmsGenerationAuthority,
+    ) -> Result<(), KmsPresentationError> {
+        self.validate_outputs_batch(outputs, generations)?;
 
         // All fallible validation is complete. Insertions below are the
         // single serialized owner-thread commit for this presentation batch.
