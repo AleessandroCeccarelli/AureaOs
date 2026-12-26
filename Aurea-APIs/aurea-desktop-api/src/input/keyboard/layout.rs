@@ -7,6 +7,9 @@
 
 use std::sync::mpsc::Receiver;
 
+use super::PhysicalKeyIdentity;
+use crate::input::DeviceInstanceId;
+
 /// A layout change queued for compositor-thread application.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct KeyboardLayoutChange {
@@ -229,7 +232,7 @@ pub enum KeyboardIdentificationPosition {
 /// A prompt shown by the identification assistant.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct KeyboardIdentificationPrompt {
-    pub device: super::super::InputDeviceId,
+    pub device: DeviceInstanceId,
     pub position: KeyboardIdentificationPosition,
 }
 
@@ -250,11 +253,14 @@ pub struct PhysicalKeyboardInfo {
     pub geometry: Option<KeyboardGeometry>,
 }
 
-/// One physical key observation. The code is transient and must not be persisted.
+/// One neutral physical-key observation used by the geometry assistant.
+///
+/// Unknown physical identities remain `None`; native key codes must be
+/// translated by the platform adapter before entering this contract.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct KeyboardKeyObservation {
     pub position: KeyboardIdentificationPosition,
-    pub evdev_key_code: u32,
+    pub physical_key: Option<PhysicalKeyIdentity>,
 }
 
 /// Platform adapter that classifies a transient physical-key observation.

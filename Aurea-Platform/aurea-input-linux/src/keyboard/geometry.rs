@@ -3,16 +3,16 @@
 // AureaOS — Linux Input Backend
 // Copyright (C) 2026 Alessandro Ceccarelli
 
-//! Linux evdev adapter for the guided keyboard geometry check.
+//! Linux evdev adapter for the hardware-neutral keyboard geometry contract.
 
 use aurea_desktop_api::input::keyboard::{
     KeyboardGeometry, KeyboardGeometryDetector, KeyboardIdentificationPosition,
     KeyboardKeyObservation,
 };
 
-/// Classifies the key immediately to the right of left Shift using Linux
-/// evdev key codes. This identifies ANSI versus ISO geometry only; it does
-/// not infer the printed language or select an XKB layout.
+/// Classifies the key immediately to the right of left Shift using a
+/// standardized physical HID identity. Native evdev values are translated
+/// before this contract is called.
 pub struct LinuxKeyboardGeometryDetector;
 
 impl KeyboardGeometryDetector for LinuxKeyboardGeometryDetector {
@@ -21,12 +21,13 @@ impl KeyboardGeometryDetector for LinuxKeyboardGeometryDetector {
             return KeyboardGeometry::Unknown;
         }
 
-        match observation.evdev_key_code {
-            // Linux KEY_Z: the expected key at this position on ANSI boards.
-            44 => KeyboardGeometry::Ansi,
-            // Linux KEY_102ND: the extra ISO key beside left Shift.
-            86 => KeyboardGeometry::Iso,
-            // JIS and non-standard layouts need a different guided sequence.
+        match observation.physical_key {
+            Some(identity) if identity.usage_page == 0x07 && identity.usage == 0x1d => {
+                KeyboardGeometry::Ansi
+            }
+            Some(identity) if identity.usage_page == 0x07 && identity.usage == 0x32 => {
+                KeyboardGeometry::Iso
+            }
             _ => KeyboardGeometry::Unknown,
         }
     }
@@ -35,38 +36,30 @@ impl KeyboardGeometryDetector for LinuxKeyboardGeometryDetector {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use aurea_desktop_api::input::keyboard::PhysicalKeyIdentity;
 
-    fn observation(code: u32) -> KeyboardKeyObservation {
+    fn observation(usage: Option<u16>) -> KeyboardKeyObservation {
         KeyboardKeyObservation {
             position: KeyboardIdentificationPosition::RightOfLeftShift,
-            evdev_key_code: code,
+            physical_key: usage.map(|usage| PhysicalKeyIdentity::new(0x07, usage).unwrap()),
         }
     }
 
     #[test]
     fn distinguishes_common_ansi_and_iso_key_positions() {
         let detector = LinuxKeyboardGeometryDetector;
-        assert_eq!(
-            detector.detect_geometry(observation(44)),
-            KeyboardGeometry::Ansi
-        );
-        assert_eq!(
-            detector.detect_geometry(observation(86)),
-            KeyboardGeometry::Iso
-        );
+        assert_eq!(detector.detect_geometry(observation(Some(0x1d))), KeyboardGeometry::Ansi);
+        assert_eq!(detector.detect_geometry(observation(Some(0x32))), KeyboardGeometry::Iso);
     }
 
     #[test]
     fn unknown_and_non_matching_positions_are_not_guessed() {
         let detector = LinuxKeyboardGeometryDetector;
-        assert_eq!(
-            detector.detect_geometry(observation(0)),
-            KeyboardGeometry::Unknown
-        );
+        assert_eq!(detector.detect_geometry(observation(None)), KeyboardGeometry::Unknown);
         assert_eq!(
             detector.detect_geometry(KeyboardKeyObservation {
                 position: KeyboardIdentificationPosition::RightOfLeftShift,
-                evdev_key_code: 30,
+                physical_key: Some(PhysicalKeyIdentity::new(0x07, 0x04).unwrap()),
             }),
             KeyboardGeometry::Unknown
         );

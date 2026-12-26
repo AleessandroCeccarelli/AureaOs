@@ -13,9 +13,8 @@ mod absolute_device_outputs;
 mod event_clock;
 mod event_sequence;
 mod identity;
-mod keyboard_identification;
-mod keyboard_layout;
-mod keyboard_seat;
+mod keyboard;
+
 mod lifecycle;
 mod mouse;
 mod mouse_acceleration;
@@ -36,9 +35,10 @@ pub use aurea_desktop_api::input::touchscreen::{
 pub use event_clock::InputEventClock;
 pub use event_sequence::InputEventSequencer;
 pub use identity::{BackendInstanceId, DeviceInstanceId, DeviceRuntimeKey};
-pub use keyboard_identification::KeyboardIdentificationAssistant;
-pub use keyboard_layout::KeyboardLayoutService;
-pub use keyboard_seat::{KeyboardSeatKey, KeyboardSeatState, KeyboardTransition};
+pub use keyboard::{
+    KeyboardIdentificationAssistant, KeyboardLayoutService, KeyboardSeatKey, KeyboardSeatState,
+    KeyboardTransition,
+};
 pub use lifecycle::{DeviceLifecycleManager, DeviceLifecycleTransition};
 pub use mouse::MouseManager;
 pub use mouse_acceleration::{

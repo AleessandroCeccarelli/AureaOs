@@ -8,8 +8,10 @@
 use aurea_desktop_api::input::keyboard::{
     KeyboardGeometryDetector, KeyboardIdentificationOutcome, KeyboardIdentificationPosition,
     KeyboardIdentificationPresentation, KeyboardIdentificationPrompt, KeyboardIdentificationState,
-    KeyboardKeyObservation,
+    KeyboardKeyObservation, PhysicalKeyIdentity,
 };
+
+use aurea_desktop_api::input::DeviceInstanceId;
 
 /// One short-lived identification flow for a newly connected physical keyboard.
 ///
@@ -17,7 +19,7 @@ use aurea_desktop_api::input::keyboard::{
 /// transient and is never retained after classification.
 pub struct KeyboardIdentificationAssistant {
     state: KeyboardIdentificationState,
-    target_device: Option<aurea_desktop_api::input::InputDeviceId>,
+    target_device: Option<DeviceInstanceId>,
 }
 
 impl Default for KeyboardIdentificationAssistant {
@@ -37,7 +39,7 @@ impl KeyboardIdentificationAssistant {
     /// Starts (or restarts) the guided geometry check.
     pub fn begin(
         &mut self,
-        device: aurea_desktop_api::input::InputDeviceId,
+        device: DeviceInstanceId,
     ) -> KeyboardIdentificationState {
         self.target_device = Some(device);
         let prompt = KeyboardIdentificationPrompt {
@@ -54,8 +56,8 @@ impl KeyboardIdentificationAssistant {
     /// selected device can complete this identification attempt.
     pub fn observe_key(
         &mut self,
-        device: aurea_desktop_api::input::InputDeviceId,
-        evdev_key_code: u32,
+        device: DeviceInstanceId,
+        physical_key: Option<PhysicalKeyIdentity>,
         pressed: bool,
         detector: &dyn KeyboardGeometryDetector,
     ) -> Option<KeyboardIdentificationOutcome> {
@@ -68,7 +70,7 @@ impl KeyboardIdentificationAssistant {
 
         let observation = KeyboardKeyObservation {
             position: prompt.position,
-            evdev_key_code,
+            physical_key,
         };
         let geometry = detector.detect_geometry(observation);
         // An unrelated key must never be mistaken for the requested physical
@@ -89,7 +91,7 @@ impl KeyboardIdentificationAssistant {
     /// A removal for another device leaves the active prompt untouched.
     pub fn device_disconnected(
         &mut self,
-        device: aurea_desktop_api::input::InputDeviceId,
+        device: DeviceInstanceId,
     ) -> Option<KeyboardIdentificationOutcome> {
         if self.target_device != Some(device) {
             return None;
@@ -133,7 +135,12 @@ impl KeyboardIdentificationAssistant {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use aurea_desktop_api::input::keyboard::KeyboardGeometry;
+    use aurea_desktop_api::input::keyboard::{KeyboardGeometry, PhysicalKeyIdentity};
+    use aurea_desktop_api::input::{BackendInstanceId, DeviceInstanceId, DeviceRuntimeKey};
+
+    fn device(id: u64) -> DeviceInstanceId {
+        DeviceInstanceId::new(DeviceRuntimeKey::new(BackendInstanceId(1), id), 1)
+    }
 
     struct FixedDetector(KeyboardGeometry);
 
@@ -147,9 +154,9 @@ mod tests {
     fn prompts_for_the_discriminating_key_next_to_left_shift() {
         let mut assistant = KeyboardIdentificationAssistant::new();
         assert_eq!(
-            assistant.begin(aurea_desktop_api::input::InputDeviceId(7)),
+            assistant.begin(device(7)),
             KeyboardIdentificationState::AwaitingKey(KeyboardIdentificationPrompt {
-                device: aurea_desktop_api::input::InputDeviceId(7),
+                device: device(7),
                 position: KeyboardIdentificationPosition::RightOfLeftShift,
             })
         );
@@ -158,12 +165,12 @@ mod tests {
     #[test]
     fn ignores_key_release_until_the_requested_key_is_pressed() {
         let mut assistant = KeyboardIdentificationAssistant::new();
-        assistant.begin(aurea_desktop_api::input::InputDeviceId(7));
+        assistant.begin(device(7));
         let detector = FixedDetector(KeyboardGeometry::Iso);
         assert_eq!(
             assistant.observe_key(
-                aurea_desktop_api::input::InputDeviceId(7),
-                86,
+                device(7),
+                Some(PhysicalKeyIdentity::new(0x07, 0x32).unwrap()),
                 false,
                 &detector
             ),
@@ -175,8 +182,8 @@ mod tests {
         ));
         assert_eq!(
             assistant.observe_key(
-                aurea_desktop_api::input::InputDeviceId(7),
-                86,
+                device(7),
+                Some(PhysicalKeyIdentity::new(0x07, 0x32).unwrap()),
                 true,
                 &detector
             ),
@@ -189,11 +196,11 @@ mod tests {
     #[test]
     fn ignores_keys_from_a_different_keyboard() {
         let mut assistant = KeyboardIdentificationAssistant::new();
-        assistant.begin(aurea_desktop_api::input::InputDeviceId(7));
+        assistant.begin(device(7));
         assert_eq!(
             assistant.observe_key(
-                aurea_desktop_api::input::InputDeviceId(8),
-                86,
+                device(8),
+                Some(PhysicalKeyIdentity::new(0x07, 0x32).unwrap()),
                 true,
                 &FixedDetector(KeyboardGeometry::Iso)
             ),
@@ -208,11 +215,11 @@ mod tests {
     #[test]
     fn jis_geometry_requires_manual_selection() {
         let mut assistant = KeyboardIdentificationAssistant::new();
-        assistant.begin(aurea_desktop_api::input::InputDeviceId(7));
+        assistant.begin(device(7));
         assert_eq!(
             assistant.observe_key(
-                aurea_desktop_api::input::InputDeviceId(7),
-                0,
+                device(7),
+                None,
                 true,
                 &FixedDetector(KeyboardGeometry::Jis)
             ),
@@ -223,10 +230,10 @@ mod tests {
     #[test]
     fn keeps_waiting_when_the_pressed_key_does_not_identify_geometry() {
         let mut assistant = KeyboardIdentificationAssistant::new();
-        let device = aurea_desktop_api::input::InputDeviceId(7);
+        let device = device(7);
         assistant.begin(device);
         assert_eq!(
-            assistant.observe_key(device, 30, true, &FixedDetector(KeyboardGeometry::Unknown)),
+            assistant.observe_key(device, None, true, &FixedDetector(KeyboardGeometry::Unknown)),
             None
         );
         assert!(matches!(
@@ -238,9 +245,9 @@ mod tests {
     #[test]
     fn disconnecting_the_target_keyboard_cancels_identification() {
         let mut assistant = KeyboardIdentificationAssistant::new();
-        assistant.begin(aurea_desktop_api::input::InputDeviceId(7));
+        assistant.begin(device(7));
         assert_eq!(
-            assistant.device_disconnected(aurea_desktop_api::input::InputDeviceId(7)),
+            assistant.device_disconnected(device(7)),
             Some(KeyboardIdentificationOutcome::Cancelled)
         );
         assert_eq!(
@@ -252,9 +259,9 @@ mod tests {
     #[test]
     fn disconnecting_an_unrelated_keyboard_does_not_cancel_identification() {
         let mut assistant = KeyboardIdentificationAssistant::new();
-        assistant.begin(aurea_desktop_api::input::InputDeviceId(7));
+        assistant.begin(device(7));
         assert_eq!(
-            assistant.device_disconnected(aurea_desktop_api::input::InputDeviceId(8)),
+            assistant.device_disconnected(device(8)),
             None
         );
         assert!(matches!(
@@ -266,7 +273,7 @@ mod tests {
     #[test]
     fn exposes_popup_content_only_while_waiting_for_a_key() {
         let mut assistant = KeyboardIdentificationAssistant::new();
-        let device = aurea_desktop_api::input::InputDeviceId(11);
+        let device = device(11);
         assert!(assistant.presentation("USB Keyboard").is_none());
 
         assistant.begin(device);
@@ -285,14 +292,14 @@ mod tests {
     #[test]
     fn leaves_empty_device_label_for_localized_renderer_fallback() {
         let mut assistant = KeyboardIdentificationAssistant::new();
-        assistant.begin(aurea_desktop_api::input::InputDeviceId(12));
+        assistant.begin(device(12));
         assert_eq!(assistant.presentation("   ").unwrap().device_name, "");
     }
 
     #[test]
     fn cancellation_does_not_apply_a_layout() {
         let mut assistant = KeyboardIdentificationAssistant::new();
-        assistant.begin(aurea_desktop_api::input::InputDeviceId(7));
+        assistant.begin(device(7));
         assert_eq!(assistant.cancel(), KeyboardIdentificationOutcome::Cancelled);
         assert_eq!(
             assistant.state(),
