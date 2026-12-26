@@ -12,3 +12,4 @@ description = "AureaOS native compositor architecture root"
 license = "GPL-3.0-or-later"
 
 [dependencies]
+calloop = "=0.14.5"
