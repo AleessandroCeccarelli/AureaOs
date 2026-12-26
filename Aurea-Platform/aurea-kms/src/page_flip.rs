@@ -7,7 +7,7 @@
 
 use std::{collections::HashMap, time::Duration};
 
-use crate::KmsKernelEvent;
+use crate::{KmsKernelEvent, KmsSubmissionToken};
 
 /// A page-flip completion correlated to one AureaOS submission.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -111,7 +111,128 @@ impl KmsPageFlipRouter {
     pub fn pending_count(&self) -> usize { self.pending.len() }
 }
 
-#[cfg(test)]
+
+
+/// Immutable ownership record for one token-correlated atomic submission.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct KmsPendingSubmission {
+    pub token: KmsSubmissionToken,
+    pub device_generation: u64,
+    pub output_id: u128,
+    pub output_generation: u64,
+    pub crtc_id: u32,
+    pub submission_sequence: u64,
+}
+
+/// Completion produced only by an exact kernel-echoed submission token.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct KmsTokenPageFlipCompletion {
+    pub submission: KmsPendingSubmission,
+    pub kernel_frame_sequence: u32,
+    pub timestamp: Duration,
+}
+
+/// Errors from exact-token event correlation.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum KmsTokenRouteError {
+    ZeroToken,
+    DuplicateToken,
+    CrtcAlreadyPending { crtc_id: u32 },
+    UnknownToken,
+    CrtcMismatch { expected: u32, actual: u32 },
+    NotPageFlip,
+}
+
+/// Token-first router. The CRTC index is only an admission guard and a
+/// cross-check; it is never used to identify which submission an event retires.
+#[derive(Debug, Default)]
+pub struct KmsTokenPageFlipRouter {
+    pending: HashMap<KmsSubmissionToken, KmsPendingSubmission>,
+    by_crtc: HashMap<u32, KmsSubmissionToken>,
+}
+
+impl KmsTokenPageFlipRouter {
+    pub fn new() -> Self { Self::default() }
+
+    /// Registers ownership only after the token-bearing atomic ioctl succeeds.
+    pub fn register_submission(
+        &mut self,
+        submission: KmsPendingSubmission,
+    ) -> Result<(), KmsTokenRouteError> {
+        if submission.token.raw() == 0 {
+            return Err(KmsTokenRouteError::ZeroToken);
+        }
+        if self.pending.contains_key(&submission.token) {
+            return Err(KmsTokenRouteError::DuplicateToken);
+        }
+        if self.by_crtc.contains_key(&submission.crtc_id) {
+            return Err(KmsTokenRouteError::CrtcAlreadyPending {
+                crtc_id: submission.crtc_id,
+            });
+        }
+        self.by_crtc.insert(submission.crtc_id, submission.token);
+        self.pending.insert(submission.token, submission);
+        Ok(())
+    }
+
+    pub fn pending(&self, token: KmsSubmissionToken) -> Option<KmsPendingSubmission> {
+        self.pending.get(&token).copied()
+    }
+
+    /// A mismatch never consumes either index or the retained submission.
+    pub fn route(
+        &mut self,
+        event: KmsKernelEvent,
+    ) -> Result<Option<KmsTokenPageFlipCompletion>, KmsTokenRouteError> {
+        match event {
+            KmsKernelEvent::PageFlip {
+                user_data, crtc_id, frame_sequence, timestamp,
+            } => {
+                let token = KmsSubmissionToken::from_kernel_user_data(user_data)
+                    .ok_or(KmsTokenRouteError::ZeroToken)?;
+                let submission = self.pending.get(&token).copied()
+                    .ok_or(KmsTokenRouteError::UnknownToken)?;
+                if submission.crtc_id != crtc_id {
+                    return Err(KmsTokenRouteError::CrtcMismatch {
+                        expected: submission.crtc_id,
+                        actual: crtc_id,
+                    });
+                }
+                self.pending.remove(&token);
+                self.by_crtc.remove(&crtc_id);
+                Ok(Some(KmsTokenPageFlipCompletion {
+                    submission,
+                    kernel_frame_sequence: frame_sequence,
+                    timestamp,
+                }))
+            }
+            KmsKernelEvent::Vblank { .. } | KmsKernelEvent::Unknown { .. } => Ok(None),
+        }
+    }
+
+    /// Cancels only the exact token and CRTC pair after a confirmed teardown
+    /// boundary; it is not an event-completion substitute.
+    pub fn cancel_submission(
+        &mut self,
+        token: KmsSubmissionToken,
+        crtc_id: u32,
+    ) -> Result<KmsPendingSubmission, KmsTokenRouteError> {
+        let submission = self.pending.get(&token).copied()
+            .ok_or(KmsTokenRouteError::UnknownToken)?;
+        if submission.crtc_id != crtc_id {
+            return Err(KmsTokenRouteError::CrtcMismatch {
+                expected: submission.crtc_id,
+                actual: crtc_id,
+            });
+        }
+        self.pending.remove(&token);
+        self.by_crtc.remove(&crtc_id);
+        Ok(submission)
+    }
+
+    pub fn pending_count(&self) -> usize { self.pending.len() }
+}
+\n#[cfg(test)]
 mod tests {
     use super::*;
 
