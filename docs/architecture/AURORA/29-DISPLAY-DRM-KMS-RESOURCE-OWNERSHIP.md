@@ -399,3 +399,7 @@ validation is authorized by this contract.
 ## Presentation event identity
 
 KMS asynchronous completion must use the exact opaque kernel-echoed atomic `user_data` token, cross-checked against device and output generations. The current CRTC-only router is an incomplete intermediate implementation. See [KMS Presentation Event Identity](../AUREA-KMS-PRESENTATION-EVENT-IDENTITY.md).
+
+## 9. KMS generation ownership
+
+The normative Display ownership and activation/retirement boundary for device and logical-output generations is defined in [Display Ownership of KMS Device and Output Generations](../AUREA-DISPLAY-KMS-GENERATION-OWNERSHIP.md).
