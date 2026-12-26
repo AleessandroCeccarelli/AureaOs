@@ -25,7 +25,7 @@ mod touchpad_settings;
 mod xkb_catalogue;
 mod xkb_layout;
 
-pub use backend::LinuxInputBackend;
+pub use backend::{LinuxInputBackend, LinuxInputShutdownError};
 pub use device_registry::LinuxInputDeviceRegistry;
 pub use discovery::{describe, device_node_path, id_for, keyboard_persistent_identity};
 pub use ingress::{LinuxInputIngress, LinuxInputMessage};
