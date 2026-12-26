@@ -8,10 +8,11 @@
 use super::items::DropdownEntry;
 use super::layout::{DropdownLayout, SEPARATOR_HEIGHT};
 use crate::TerminalPalette;
-use crate::chrome::{Canvas, flatten, paint_card};
+use crate::chrome::{Canvas, ChromeIcon, IconCache, draw_icon, flatten, paint_card};
 use crate::font_backend::UiFont;
 
 const ROW_INSET: u32 = 6;
+const CHECK_PX: u32 = 16;
 
 fn rgb(color: crate::Color) -> (u8, u8, u8) {
     (color.red, color.green, color.blue)
@@ -24,7 +25,7 @@ pub fn paint_dropdown(
     layout: &DropdownLayout,
     entries: &[DropdownEntry],
     hovered: Option<usize>,
-    font: &mut UiFont,
+    (font, icons): (&mut UiFont, &mut IconCache),
 ) {
     let mut canvas = Canvas::new(bytes, width, scale);
     paint_card(
@@ -45,7 +46,10 @@ pub fn paint_dropdown(
                 );
             }
             DropdownEntry::Item {
-                label, shortcut, ..
+                label,
+                shortcut,
+                checked,
+                ..
             } => {
                 if hovered == Some(index) {
                     canvas.fill_rounded(
@@ -70,6 +74,20 @@ pub fn paint_dropdown(
                     label,
                     rgb(palette.text_primary),
                 );
+                if *checked {
+                    let side = CHECK_PX;
+                    draw_icon(
+                        &mut canvas,
+                        icons,
+                        ChromeIcon::Check,
+                        side,
+                        (
+                            layout.x + layout.width - 18 - side,
+                            top + (height.saturating_sub(side)) / 2,
+                        ),
+                        palette.text_primary,
+                    );
+                }
                 if let Some(hint) = shortcut {
                     let right = (layout.x + layout.width - 18) as f32 - font.measure(hint);
                     font.draw(

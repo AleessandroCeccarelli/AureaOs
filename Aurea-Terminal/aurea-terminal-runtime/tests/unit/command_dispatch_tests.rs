@@ -88,6 +88,12 @@ fn frontend_and_window_commands_are_handed_back() {
             C::ToggleReadOnly,
             super::TerminalFrontendCommand::ToggleReadOnly,
         ),
+        (C::RenameTab, super::TerminalFrontendCommand::RenameTab),
+        (
+            C::ShowShortcuts,
+            super::TerminalFrontendCommand::ShowShortcuts,
+        ),
+        (C::ShowAbout, super::TerminalFrontendCommand::ShowAbout),
     ] {
         assert_eq!(run(command, &mut state), Effect::Frontend(frontend));
     }

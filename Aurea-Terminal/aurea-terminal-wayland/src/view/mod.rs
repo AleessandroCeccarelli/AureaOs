@@ -95,6 +95,8 @@ pub struct TerminalView {
     rows: u16,
     drag: SelectionDrag,
     clicks: ClickTracker,
+    /// Double click on a tab renames it.
+    tab_clicks: ClickTracker,
     wheel: WheelAccumulator,
     modifiers: KeyModifiers,
     pointer: (f64, f64),
@@ -156,6 +158,7 @@ impl TerminalView {
             rows: size.rows(),
             drag: SelectionDrag::default(),
             clicks: ClickTracker::default(),
+            tab_clicks: ClickTracker::default(),
             wheel: WheelAccumulator::default(),
             modifiers: KeyModifiers::default(),
             pointer: (0.0, 0.0),
@@ -293,6 +296,7 @@ impl TerminalView {
 
     /// Render the current frame as ARGB8888 bytes.
     pub fn paint(&mut self) -> Option<Vec<u8>> {
+        self.prune_custom_titles();
         let snapshot = self.app.active_render_snapshot()?;
         let viewport = self.render_viewport(snapshot.total_rows());
         let selection = self

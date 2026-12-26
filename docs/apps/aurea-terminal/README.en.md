@@ -95,7 +95,9 @@ The `aurea-terminal-wayland` crate is the native Wayland client (application id 
 
 - **Menus** open as dropdowns under the menu row, show shortcut hints read from the live shortcut map, and close with Esc or an outside click.
 - **Command palette** (`Ctrl+Shift+P`): fuzzy search over the semantic command catalog.
-- **Find** (`Ctrl+Shift+F`): highlights every match in the output and scrollback, with a counter and next/previous navigation.
+- **Find** (`Ctrl+Shift+F`): highlights every match in the output and scrollback, with a counter and next/previous navigation. Three options sit in the bar: match case (`Alt+C`), whole word (`Alt+W`) and regular expression (`Alt+R`); an invalid regular expression turns the counter into the theme's critical color. `F3` / `Shift+F3` jump to the next or previous match even with the bar closed; the last query and options are remembered.
+- **Rename tab** (Tabs ▸ Rename tab, or double click on the tab): the chosen name wins over the title the program sets; an empty name restores it. Names live as long as the tab does.
+- **Help.** The Help menu opens the palette, a window listing **every shortcut** (read from the live map, scrolls with Up/Down) and the **About** card. Two-state items such as Read-only show a check mark.
 - **Preferences panel** (`Ctrl+,` or File ▸ Preferences): font size, cursor style, cursor blink, copy-on-select, confirmation before closing a running process. It is keyboard driven (Up/Down, Enter to change, Shift+Enter to go back, Esc to close) and edits the shared preference model; every change is saved to `$XDG_CONFIG_HOME/aureaos/terminal.conf` (atomic write) and restored at the next start.
 - **Selection and scrollback.** Selection is highlighted; dragging past the top or bottom edge scrolls, so a selection can span far more than one screen. Copy and paste use only the standard Wayland data-device path owned by the system Clipboard: the Terminal is just a client of it.
 - **Password prompts.** While the shell waits for a password with echo off, one white asterisk (the terminal text color) per typed character is drawn.
@@ -113,7 +115,7 @@ The `aurea-terminal-wayland` crate is the native Wayland client (application id 
 | New tab / Close tab | `Ctrl+Shift+T` / `Ctrl+Shift+W` |
 | Next / previous tab | `Ctrl+Tab` / `Ctrl+Shift+Tab` |
 | Copy / Paste | `Ctrl+C` (selection) or `Ctrl+Insert` / `Ctrl+V` or `Shift+Insert`; `Ctrl+Shift+C` / `Ctrl+Shift+V` also work |
-| Find | `Ctrl+Shift+F` |
+| Find / next / previous | `Ctrl+Shift+F` / `F3` / `Shift+F3` |
 | Command palette | `Ctrl+Shift+P` |
 | Preferences | `Ctrl+,` |
 | Previous / next prompt | `Ctrl+Shift+Up` / `Ctrl+Shift+Down` |

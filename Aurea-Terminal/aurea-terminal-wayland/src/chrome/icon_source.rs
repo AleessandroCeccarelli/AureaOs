@@ -19,6 +19,7 @@ pub enum ChromeIcon {
     Minimize,
     Maximize,
     Restore,
+    Check,
 }
 
 impl ChromeIcon {
@@ -41,6 +42,9 @@ impl ChromeIcon {
             ),
             Self::Restore => include_str!(
                 "../../../../Aurea-Design/symbols/source/fluent-ui/Window/SVG/ic_fluent_window_24_regular.svg"
+            ),
+            Self::Check => include_str!(
+                "../../../../Aurea-Design/symbols/source/fluent-ui/Checkmark/SVG/ic_fluent_checkmark_24_regular.svg"
             ),
             Self::Terminal => include_str!(
                 "../../../../Aurea-Design/icons/source/applications/aurea-terminal-icon.svg"

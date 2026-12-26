@@ -54,15 +54,34 @@ pub fn shortcut_rows(map: &TerminalShortcutMap) -> Vec<ShortcutRow> {
     rows
 }
 
-/// Scroll position of the reference card.
+/// The reference card: the rows as they were when it opened, and the scroll position.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct ShortcutsState {
+    rows: Vec<ShortcutRow>,
     first: usize,
 }
 
 impl ShortcutsState {
+    /// Snapshot of the shortcuts currently in force.
+    pub fn new(map: &TerminalShortcutMap) -> Self {
+        Self {
+            rows: shortcut_rows(map),
+            first: 0,
+        }
+    }
+
+    pub fn rows(&self) -> &[ShortcutRow] {
+        &self.rows
+    }
+
     pub fn first(&self) -> usize {
         self.first
+    }
+
+    /// Scroll by `delta` rows (negative is up).
+    pub fn scroll_by(&mut self, delta: isize) {
+        let total = self.rows.len();
+        self.scroll(delta, total, SHORTCUT_ROWS_SHOWN);
     }
 
     /// Move the window of visible rows by `delta`, staying inside `total`.

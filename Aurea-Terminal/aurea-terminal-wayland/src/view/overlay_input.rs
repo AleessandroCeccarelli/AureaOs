@@ -10,10 +10,7 @@ use aurea_terminal_core::{KeyCode, KeyModifiers};
 use aurea_terminal_screen::SearchMatch;
 
 use super::{HostRequest, TerminalView};
-use crate::overlay::{
-    FindState, Overlay, OverlayKey, PaletteState, PreferencesState, RenameState,
-    SHORTCUT_ROWS_SHOWN, shortcut_rows,
-};
+use crate::overlay::{FindState, Overlay, OverlayKey, PaletteState, PreferencesState, RenameState};
 
 /// Map a translated key to what an overlay understands.
 pub(super) fn overlay_key(code: &KeyCode, modifiers: KeyModifiers) -> Option<OverlayKey> {
@@ -126,14 +123,9 @@ impl TerminalView {
 
     /// Keys of the read-only cards (shortcuts, about).
     fn info_key(&mut self, key: OverlayKey) {
-        let total = shortcut_rows(self.app.shortcuts()).len();
         match (&mut self.overlay, key) {
-            (Overlay::Shortcuts(state), OverlayKey::Up) => {
-                state.scroll(-1, total, SHORTCUT_ROWS_SHOWN);
-            }
-            (Overlay::Shortcuts(state), OverlayKey::Down) => {
-                state.scroll(1, total, SHORTCUT_ROWS_SHOWN);
-            }
+            (Overlay::Shortcuts(state), OverlayKey::Up) => state.scroll_by(-1),
+            (Overlay::Shortcuts(state), OverlayKey::Down) => state.scroll_by(1),
             (_, OverlayKey::Escape | OverlayKey::Enter) => self.close_overlay(),
             _ => {}
         }

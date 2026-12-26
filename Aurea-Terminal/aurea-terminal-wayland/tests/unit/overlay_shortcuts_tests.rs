@@ -21,3 +21,13 @@ fn scrolling_stays_inside_the_list() {
     state.scroll(1, 5, 12);
     assert_eq!(state.first(), 0);
 }
+
+#[test]
+fn the_card_keeps_the_rows_it_opened_with_and_scrolls() {
+    let mut state = ShortcutsState::new(&TerminalShortcutMap::default());
+    assert!(state.rows().len() > SHORTCUT_ROWS_SHOWN);
+    state.scroll_by(2);
+    assert_eq!(state.first(), 2);
+    state.scroll_by(-5);
+    assert_eq!(state.first(), 0);
+}

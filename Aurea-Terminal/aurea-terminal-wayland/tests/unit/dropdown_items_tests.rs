@@ -70,3 +70,33 @@ fn the_window_and_tab_commands_are_in_the_expected_menus() {
     assert!(has(MenuGroup::View, TerminalCommand::ResetTerminal));
     assert!(has(MenuGroup::Tabs, TerminalCommand::CloseOtherTabs));
 }
+
+#[test]
+fn mark_checked_marks_only_the_matching_command() {
+    let map = TerminalShortcutMap::default();
+    let mut entries = entries_for(MenuGroup::View, &map);
+    assert!(
+        entries
+            .iter()
+            .all(|entry| !matches!(entry, DropdownEntry::Item { checked: true, .. }))
+    );
+    super::mark_checked(&mut entries, TerminalCommand::ToggleReadOnly, true);
+    let checked: Vec<_> = entries
+        .iter()
+        .filter_map(|entry| match entry {
+            DropdownEntry::Item {
+                action: DropdownAction::Command(command),
+                checked: true,
+                ..
+            } => Some(*command),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(checked, vec![TerminalCommand::ToggleReadOnly]);
+    super::mark_checked(&mut entries, TerminalCommand::ToggleReadOnly, false);
+    assert!(
+        entries
+            .iter()
+            .all(|entry| !matches!(entry, DropdownEntry::Item { checked: true, .. }))
+    );
+}

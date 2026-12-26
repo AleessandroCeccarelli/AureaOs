@@ -105,7 +105,7 @@ impl Painter {
                 layout,
                 entries,
                 hovered,
-                font,
+                (font, &mut self.icons),
             );
         }
     }

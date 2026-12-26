@@ -330,18 +330,32 @@ fn preferences_card(ctx: &mut Ctx<'_>, state: &PreferencesState, width: u32) {
 fn rename_card(ctx: &mut Ctx<'_>, state: &RenameState, width: u32) {
     let card_w = 480.min(width.saturating_sub(32));
     let (x, y) = ((width.saturating_sub(card_w)) / 2, CHROME_HEIGHT + 20);
-    card(ctx, (x, y, card_w, INPUT_HEIGHT + 8));
+    let card_h = TITLE_HEIGHT + 1 + INPUT_HEIGHT + FOOTER_HEIGHT;
+    card(ctx, (x, y, card_w, card_h));
+    let screen_width = ctx.canvas.width;
+    let baseline = text_baseline(ctx, y, TITLE_HEIGHT);
+    let primary = rgb(ctx.palette.text_primary);
+    ctx.font.draw(
+        ctx.canvas.bytes,
+        screen_width,
+        ((x + 24) as f32, baseline),
+        text(T::RenameTab),
+        primary,
+    );
+    let divider = flatten(ctx.palette.border, ctx.palette.tab_active);
+    ctx.canvas
+        .fill(x + 1, y + TITLE_HEIGHT, card_w - 2, 1, divider);
     input_line(
         ctx,
-        (x + 24, y + 4, INPUT_HEIGHT),
+        (x + 24, y + TITLE_HEIGHT + 1, INPUT_HEIGHT),
         state.text(),
         text(T::RenameTabPrompt),
     );
+    close_footer(ctx, (x, y + card_h - FOOTER_HEIGHT, card_w), divider);
 }
 
 fn shortcuts_card(ctx: &mut Ctx<'_>, state: &ShortcutsState, width: u32) {
-    let rows: Vec<ShortcutRow> =
-        crate::overlay::shortcut_rows(&aurea_terminal_runtime::TerminalShortcutMap::default());
+    let rows: &[ShortcutRow] = state.rows();
     let shown = SHORTCUT_ROWS_SHOWN.min(rows.len());
     let card_w = 560.min(width.saturating_sub(32));
     let card_h = TITLE_HEIGHT + 1 + shown as u32 * ROW_HEIGHT + 12 + FOOTER_HEIGHT;

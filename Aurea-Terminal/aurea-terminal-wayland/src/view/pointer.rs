@@ -149,7 +149,7 @@ impl TerminalView {
         }
         if y < f64::from(self.painter.strip_height()) {
             if pressed && button == TerminalMouseButton::Left {
-                self.click_chrome(x, y);
+                self.click_chrome(x, y, time_ms);
             }
             return;
         }

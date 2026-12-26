@@ -14,7 +14,7 @@ mod paint;
 mod shortcut_text;
 
 pub use context_items::context_entries;
-pub use items::{DropdownAction, DropdownEntry, entries_for};
+pub use items::{DropdownAction, DropdownEntry, entries_for, mark_checked};
 pub use layout::DropdownLayout;
 pub use paint::paint_dropdown;
 pub use shortcut_text::chord_text;

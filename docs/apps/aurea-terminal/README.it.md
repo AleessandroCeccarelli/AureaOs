@@ -95,7 +95,9 @@ Il crate `aurea-terminal-wayland` è il client Wayland nativo (application id `o
 
 - **Menu** a tendina sotto la riga menu, con i suggerimenti delle scorciatoie letti dalla mappa reale; si chiudono con Esc o con un clic fuori.
 - **Palette comandi** (`Ctrl+Shift+P`): ricerca fuzzy sul catalogo semantico dei comandi.
-- **Cerca** (`Ctrl+Shift+F`): evidenzia ogni corrispondenza nell'output e nello scrollback, con contatore e navigazione avanti/indietro.
+- **Cerca** (`Ctrl+Shift+F`): evidenzia ogni corrispondenza nell'output e nello scrollback, con contatore e navigazione avanti/indietro. Tre opzioni nella barra: maiuscole/minuscole (`Alt+C`), parola intera (`Alt+W`) ed espressione regolare (`Alt+R`); una regex non valida colora il contatore con il colore critico del tema. `F3` / `Maiusc+F3` passano alla corrispondenza successiva o precedente anche a barra chiusa; l'ultima ricerca e le opzioni vengono ricordate.
+- **Rinomina scheda** (Schede ▸ Rename tab, oppure doppio clic sulla scheda): il nome scelto ha la precedenza sul titolo impostato dal programma; un nome vuoto lo ripristina. I nomi vivono finché la scheda esiste.
+- **Aiuto.** Il menu Aiuto apre la palette, la finestra con **tutte le scorciatoie** (lette dalla mappa attiva, scorre con Su/Giù) e la scheda **Informazioni su**. Voci a due stati, come Sola lettura, mostrano un segno di spunta.
 - **Pannello Preferenze** (`Ctrl+,` oppure File ▸ Preferences): dimensione font, stile e lampeggio del cursore, copia alla selezione, conferma prima di chiudere un processo in esecuzione. Si usa da tastiera (Su/Giù, Invio per cambiare, Maiusc+Invio per tornare indietro, Esc per chiudere) e modifica il modello di preferenze condiviso; ogni modifica è salvata in `$XDG_CONFIG_HOME/aureaos/terminal.conf` (scrittura atomica) e ripristinata all'avvio successivo.
 - **Selezione e scrollback.** La selezione è evidenziata; trascinando oltre il bordo superiore o inferiore la vista scorre, così una selezione può coprire molto più di una schermata. Copia e incolla usano solo il percorso Wayland standard (data-device) gestito dalla Clipboard di sistema: il Terminale ne è soltanto un client.
 - **Password.** Quando la shell attende una password senza eco, viene disegnato un asterisco bianco (colore del testo del terminale) per ogni carattere digitato.
@@ -113,7 +115,7 @@ Il crate `aurea-terminal-wayland` è il client Wayland nativo (application id `o
 | Nuova scheda / Chiudi scheda | `Ctrl+Shift+T` / `Ctrl+Shift+W` |
 | Scheda successiva / precedente | `Ctrl+Tab` / `Ctrl+Shift+Tab` |
 | Copia / Incolla | `Ctrl+C` (selezione) o `Ctrl+Insert` / `Ctrl+V` o `Shift+Insert`; valgono anche `Ctrl+Shift+C` / `Ctrl+Shift+V` |
-| Cerca | `Ctrl+Shift+F` |
+| Cerca / avanti / indietro | `Ctrl+Shift+F` / `F3` / `Maiusc+F3` |
 | Palette comandi | `Ctrl+Shift+P` |
 | Preferenze | `Ctrl+,` |
 | Prompt precedente / successivo | `Ctrl+Shift+Su` / `Ctrl+Shift+Giù` |

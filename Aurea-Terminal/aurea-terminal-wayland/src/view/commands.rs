@@ -51,7 +51,7 @@ impl TerminalView {
                     HostRequest::None
                 }
                 TerminalFrontendCommand::ShowShortcuts => {
-                    self.overlay = Overlay::Shortcuts(ShortcutsState::default());
+                    self.overlay = Overlay::Shortcuts(ShortcutsState::new(self.app.shortcuts()));
                     HostRequest::None
                 }
                 TerminalFrontendCommand::ShowAbout => {

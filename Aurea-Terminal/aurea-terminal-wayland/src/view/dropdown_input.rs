@@ -10,7 +10,7 @@ use crate::MenuGroup;
 use crate::chrome::{CHROME_ROW_PX, MenuHit};
 use crate::dropdown::{
     DropdownAction, DropdownEntry, DropdownLayout, DropdownSource, DropdownState, context_entries,
-    entries_for,
+    entries_for, mark_checked,
 };
 
 impl TerminalView {
@@ -26,10 +26,13 @@ impl TerminalView {
                     .iter()
                     .find(|item| item.0 == group)?
                     .1;
-                (
-                    entries_for(group, self.app.shortcuts()),
-                    (left as u32, CHROME_ROW_PX - 4),
-                )
+                let mut entries = entries_for(group, self.app.shortcuts());
+                mark_checked(
+                    &mut entries,
+                    aurea_terminal_runtime::TerminalCommand::ToggleReadOnly,
+                    self.read_only,
+                );
+                (entries, (left as u32, CHROME_ROW_PX - 4))
             }
             DropdownSource::Context { x, y } => (
                 context_entries(self.has_selection(), self.app.shortcuts()),

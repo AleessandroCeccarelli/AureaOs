@@ -28,6 +28,8 @@ pub enum DropdownEntry {
         label: &'static str,
         action: DropdownAction,
         shortcut: Option<String>,
+        /// Drawn with a check mark: the setting behind the item is on.
+        checked: bool,
     },
     Separator,
 }
@@ -56,6 +58,22 @@ pub(super) fn command_entry(
                 .find(|binding| binding.command == command)
                 .map(|binding| chord_text(&binding.chord)),
         },
+        checked: false,
+    }
+}
+
+/// Mark the item that runs `command` as checked (or not).
+pub fn mark_checked(entries: &mut [DropdownEntry], command: TerminalCommand, on: bool) {
+    for entry in entries {
+        if let DropdownEntry::Item {
+            action: DropdownAction::Command(candidate),
+            checked,
+            ..
+        } = entry
+            && *candidate == command
+        {
+            *checked = on;
+        }
     }
 }
 
@@ -75,6 +93,7 @@ pub fn entries_for(group: MenuGroup, shortcuts: &TerminalShortcutMap) -> Vec<Dro
                 label: text(T::Preferences),
                 action: DropdownAction::OpenPreferences,
                 shortcut: Some(PREFERENCES_HINT.into()),
+                checked: false,
             },
             separator(),
             command(text(T::QuitTerminal), C::Quit),
@@ -95,11 +114,13 @@ pub fn entries_for(group: MenuGroup, shortcuts: &TerminalShortcutMap) -> Vec<Dro
                 label: text(T::PreviousPrompt),
                 action: DropdownAction::JumpPrompt(false),
                 shortcut: Some("Ctrl+Shift+Up".into()),
+                checked: false,
             },
             DropdownEntry::Item {
                 label: text(T::NextPrompt),
                 action: DropdownAction::JumpPrompt(true),
                 shortcut: Some("Ctrl+Shift+Down".into()),
+                checked: false,
             },
             command(text(T::ScrollToTop), C::ScrollToTop),
             command(text(T::ScrollToBottom), C::ScrollToBottom),
@@ -126,6 +147,7 @@ pub fn entries_for(group: MenuGroup, shortcuts: &TerminalShortcutMap) -> Vec<Dro
                 label: text(T::CommandPalette),
                 action: DropdownAction::OpenPalette,
                 shortcut: Some(PALETTE_HINT.into()),
+                checked: false,
             },
             command(text(T::ShowShortcuts), C::ShowShortcuts),
             separator(),

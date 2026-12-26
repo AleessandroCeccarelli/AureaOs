@@ -480,3 +480,59 @@ fn touchpad_and_wheel_scroll_the_history() {
     view.pointer_axis(0.0, 120);
     assert!(rows_from_bottom(&view) < after_wheel);
 }
+
+fn tab_titles(view: &TerminalView) -> Vec<String> {
+    view.tab_specs().into_iter().map(|tab| tab.title).collect()
+}
+
+#[test]
+fn renaming_a_tab_sets_clears_and_forgets_its_name() {
+    let Some(mut view) = view() else { return };
+    view.open_rename();
+    assert!(view.overlay_open());
+    type_text(&mut view, "  build  ");
+    view.key_pressed(Keysym::Return, None);
+    assert!(!view.overlay_open());
+    assert_eq!(tab_titles(&view), vec!["build".to_string()]);
+
+    // An empty name goes back to the program's title.
+    view.open_rename();
+    for _ in 0..5 {
+        view.key_pressed(Keysym::BackSpace, None);
+    }
+    view.key_pressed(Keysym::Return, None);
+    assert_ne!(tab_titles(&view), vec!["build".to_string()]);
+    assert!(view.custom_titles.is_empty());
+
+    // Escape leaves the name alone; a closed tab's name is forgotten.
+    view.open_rename();
+    type_text(&mut view, "keep");
+    view.key_pressed(Keysym::Return, None);
+    view.app.new_tab().expect("second tab");
+    view.open_rename();
+    type_text(&mut view, "temp");
+    view.key_pressed(Keysym::Escape, None);
+    assert_eq!(view.custom_titles.len(), 1);
+    let second = view.app.active_session_id().expect("active");
+    view.app.close_tab(second).expect("close");
+    view.paint();
+    assert_eq!(view.custom_titles.len(), 1);
+}
+
+#[test]
+fn shortcuts_and_about_cards_open_and_close_with_escape() {
+    let Some(mut view) = view() else { return };
+    for overlay in [
+        crate::overlay::Overlay::Shortcuts(crate::overlay::ShortcutsState::new(
+            view.app.shortcuts(),
+        )),
+        crate::overlay::Overlay::About,
+    ] {
+        view.overlay = overlay;
+        assert!(view.paint().is_some());
+        view.key_pressed(Keysym::Down, None);
+        assert!(view.overlay_open());
+        view.key_pressed(Keysym::Escape, None);
+        assert!(!view.overlay_open());
+    }
+}
