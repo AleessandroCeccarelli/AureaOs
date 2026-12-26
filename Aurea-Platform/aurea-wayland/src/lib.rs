@@ -9,15 +9,15 @@
 //! deliberately contains no compositor framework dependency.
 
 mod client_access;
-pub use client_access::WaylandClientId;
 mod core;
 mod server;
 mod seat;
 mod socket;
 
+pub use client_access::WaylandClientId;
 pub use core::{
     AUREA_WL_COMPOSITOR_VERSION, CompositorObjectData, RegionObjectData, RegionOperation,
-    SurfaceObjectData, SurfaceProtocolState, WaylandCoreState,
+    SurfaceObjectData, SurfaceProtocolState, WaylandCoreState, WaylandSurfaceId,
 };
 pub use server::WaylandServer;
 pub use socket::{MAX_WAYLAND_CLIENTS, validate_socket_name};
