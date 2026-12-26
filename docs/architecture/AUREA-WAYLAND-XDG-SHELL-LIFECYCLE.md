@@ -167,9 +167,10 @@ The initial transport identity layer is present:
 - `WaylandServer::drain_disconnected_clients` exposes those events without allowing backend callbacks to mutate compositor policy state.
 - `core/surface.rs` defines `WaylandSurfaceId` from the backend `ObjectId` and stores the owning `WaylandClientId` in `SurfaceObjectData`.
 - `core/surface/role.rs` defines explicit role categories; `SurfaceObjectData::assign_role` enforces one-time assignment and never silently clears or replaces an existing role.
+- `xdg_shell/role.rs`, `lifecycle.rs` and `configure.rs` define the initial pure state primitives: XDG toplevel/popup role, initial map/unmap lifecycle, and per-surface configure serial acknowledgement ordering. They are not yet connected to protocol dispatch.
 - Surface and region user data use `Arc<Mutex<...>>`, matching the thread-safe user-data contract required by wayland-server.
 
-This is identity and role-exclusivity groundwork only. There is not yet an XDG resource registry, configure queue, client-wide object reconciliation, or compositor Windowing adapter. No XDG global is published.
+This is identity, role-exclusivity and XDG state-machine groundwork only. The configure queue and initial lifecycle types exist but are not yet connected to client requests or resource registries. There is not yet an XDG resource registry, client-wide object reconciliation, or compositor Windowing adapter. No XDG global is published.
 
 ## 10. Validation boundary
 
