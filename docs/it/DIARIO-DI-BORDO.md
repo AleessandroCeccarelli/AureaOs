@@ -233,3 +233,23 @@ I quattro file interessati sono stati riletti da `main` dopo la scrittura e la p
 **Non ancora integrato end-to-end:** allocazione concreta delle risorse di transizione per ogni route (buffer GBM, framebuffer KMS, import/lease del renderer) e assemblaggio completo nel percorso del compositor/event loop. La registrazione logica degli output non equivale a un modeset o a uno scanout attivo.
 
 **Prossimo lavoro:** collegare la preparazione delle risorse fisiche GBM/framebuffer alle transizioni Display, riutilizzando i manager e i guard già esistenti. La fase Prepare dovrà mantenere ownership completa delle risorse nuove, validare la corrispondenza uno-a-uno con le route target e poter essere abortita senza toccare lo scanout corrente. Nessuna submission KMS o attivazione scanout finché l'intera catena di ownership, conferma, pubblicazione e retirement non sarà completata e revisionata.
+
+
+### Integrazione delle risorse GBM/KMS nella Prepare — 26 dicembre 2026
+
+Ulteriore avanzamento sul blocco DRM/KMS:
+
+- `DisplayPreparedResources::from_kms_framebuffers` associa i framebuffer GBM/KMS già allocati alle route di aggiunta/riconfigurazione del piano immutabile. Riutilizza la validazione completa già esistente: una risorsa per ogni route attesa, nessuna risorsa inattesa o duplicata e corrispondenza esatta dei metadati di route.
+- `DisplayDeviceRuntime::mark_transition_kms_framebuffers_prepared` trasferisce il bundle validato nello slot della transizione per-device, delegando anche il controllo di identità e piano allo slot esistente.
+- Gli errori di validazione delle risorse preparate sono ora rappresentati esplicitamente in `DisplayDeviceError`.
+- La sezione 25 della specifica Display/KMS descrive questo confine e chiarisce che il percorso copre soltanto il framebuffer: gli import/lease del renderer non sono ancora integrati.
+
+Commit:
+- `93909018432b359cac6709dd7bbada2f35857429` — costruzione del bundle validato da framebuffer GBM/KMS.
+- `7bf81fa01a4a61dc5e3552eb9c4d64b350fcd350` — errore esplicito nel runtime Display.
+- `448b72e68b71e2c98896dad7ca6627bf5752d99f` — trasferimento nel transition slot per-device.
+- `e2e05363f6c5d334d313058f09c00dc87918fed4` — documentazione sezione 25.
+
+Il percorso riceve framebuffer già allocati e registrati tramite il manager KMS esistente: non introduce un secondo allocator, non effettua modeset, non invia richieste atomiche e non modifica lo scanout corrente. Nessuna build, test, CI, ISO o prova hardware è stata eseguita.
+
+Prossimo punto: verificare e progettare l'integrazione dei renderer import/lease nello stesso pacchetto opaco di risorse, mantenendo ownership e teardown separati e senza introdurre dipendenze premature fra Display, KMS e renderer.
