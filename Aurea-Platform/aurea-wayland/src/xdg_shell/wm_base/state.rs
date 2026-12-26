@@ -5,11 +5,6 @@
 
 //! Client-scoped state shared by one xdg_wm_base and its child surfaces.
 
-use std::sync::{
-    Arc,
-    atomic::{AtomicUsize, Ordering},
-};
-
 use crate::client_access::WaylandClientId;
 
 use super::{children::WmBaseChildTracker, ping::WmBasePingTracker};
