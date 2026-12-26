@@ -5,11 +5,7 @@
 
 //! Owner-thread registration and teardown of non-Wayland Calloop sources.
 
-use std::{
-    cell::RefCell,
-    collections::HashMap,
-    rc::Rc,
-};
+use std::{cell::RefCell, collections::HashMap, rc::Rc};
 
 use calloop::{EventSource, LoopHandle, RegistrationToken};
 
@@ -135,12 +131,15 @@ impl SourceRegistry {
         let tokens = {
             let mut state = self.state.borrow_mut();
             state.closed = true;
-            state.registrations.drain().map(|(_, token)| token).collect::<Vec<_>>()
+            state
+                .registrations
+                .drain()
+                .map(|(_, token)| token)
+                .collect::<Vec<_>>()
         };
 
         for token in tokens {
             handle.remove(token);
         }
     }
-
 }
