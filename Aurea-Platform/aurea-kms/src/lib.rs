@@ -13,6 +13,7 @@ mod atomic_properties;
 mod device_lifecycle;
 mod gbm;
 mod linux_atomic;
+mod linux_atomic_uapi;
 mod linux_device;
 mod linux_events;
 mod linux_framebuffer;
@@ -35,6 +36,7 @@ pub use linux_atomic::{
     build_atomic_request, build_modeset_writes, commit_atomic_request, property_handle_from_id, property_write, test_atomic_request,
     validate_atomic_request,
 };
+pub use linux_atomic_uapi::submit_atomic_request_with_token;
 pub use linux_device::LinuxDrmDevice;
 pub use gbm::{GbmDeviceManager, GbmDeviceManagerError};
 pub use linux_framebuffer::{KmsFramebuffer, KmsPlanarFramebuffer};
