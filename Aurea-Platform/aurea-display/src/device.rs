@@ -19,6 +19,14 @@ pub enum DisplayDeviceState {
     Closing { generation: u64 },
 }
 
+/// Output retirement result. Framebuffer IDs remain visible to the Display
+/// owner so their concrete guards can be retired only after confirmed detach.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DisplayRetiredOutput {
+    pub output: DisplayOutput,
+    pub framebuffers: Vec<aurea_drm::DrmFramebufferId>,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum DisplayDeviceError {
     AlreadyActive,
@@ -86,7 +94,7 @@ impl DisplayDeviceRuntime {
         Ok(output)
     }
 
-    pub fn retire_output(&mut self, registry: &mut DisplayOutputRegistry, id: DisplayOutputId, generation: u64) -> Result<DisplayOutput, DisplayDeviceError> {
+    pub fn retire_output(&mut self, registry: &mut DisplayOutputRegistry, id: DisplayOutputId, generation: u64) -> Result<DisplayRetiredOutput, DisplayDeviceError> {
         if !matches!(self.state, DisplayDeviceState::Active { .. }) { return Err(DisplayDeviceError::NotActive); }
         let output = registry.get(id).cloned().ok_or(
             DisplayDeviceError::Output(DisplayOutputError::UnknownOutput(id))
@@ -97,10 +105,12 @@ impl DisplayDeviceRuntime {
                 actual: generation,
             }));
         }
-        self.kms.disconnect_after_scanout_disabled(
+        let framebuffers = self.kms.disconnect_after_scanout_disabled(
             id.raw(), generation, &self.generations,
         ).map_err(DisplayDeviceError::Kms)?;
-        registry.retire(id, generation, &mut self.generations).map_err(DisplayDeviceError::Output)
+        let output = registry.retire(id, generation, &mut self.generations)
+            .map_err(DisplayDeviceError::Output)?;
+        Ok(DisplayRetiredOutput { output, framebuffers })
     }
 
     /// Call only after Aurea Session supplied the descriptor and Display
