@@ -11,8 +11,8 @@
 
 use drm::control::{self, Device as ControlDevice, Mode, ModeFlags};
 use aurea_drm::{
-    DrmConnectorId, DrmConnectorResources, DrmConnectorStatus, DrmCrtcId,
-    DrmDisplayMode, DrmPlaneId, DrmResourceSnapshot,
+    parse_edid_identity, DrmConnectorId, DrmConnectorResources, DrmConnectorStatus, DrmCrtcId,
+    DrmDisplayMode, DrmPlaneId, DrmResourceSnapshot, EdidIdentity, EdidIdentityError,
 };
 
 /// Errors returned while reading a kernel DRM resource snapshot.
@@ -101,6 +101,51 @@ pub fn scan_resources<D: ControlDevice>(device: &D) -> Result<DrmResourceSnapsho
     let crtcs = resources.crtcs().iter().map(|handle| DrmCrtcId::new(u32::from(*handle))).collect();
     let planes = plane_handles.into_iter().map(|handle| DrmPlaneId::new(u32::from(handle))).collect();
     Ok(DrmResourceSnapshot::new(connectors, crtcs, planes))
+}
+
+
+/// Failure while obtaining validated identity from one connector's EDID blob.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum DrmConnectorEdidError {
+    PropertyScan(DrmPropertyScanError),
+    MissingProperty,
+    InvalidBlobId,
+    BlobRead(String),
+    InvalidEdid(EdidIdentityError),
+}
+
+impl std::fmt::Display for DrmConnectorEdidError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::PropertyScan(error) => write!(f, "{error}"),
+            Self::MissingProperty => f.write_str("DRM connector does not expose EDID"),
+            Self::InvalidBlobId => f.write_str("DRM connector EDID property contains an invalid blob ID"),
+            Self::BlobRead(message) => write!(f, "DRM connector EDID blob read failed: {message}"),
+            Self::InvalidEdid(error) => write!(f, "DRM connector EDID is invalid: {error:?}"),
+        }
+    }
+}
+impl std::error::Error for DrmConnectorEdidError {}
+
+/// Reads and validates the EDID identity blob for one connector.
+///
+/// The connector path is intentionally not synthesized here: it is a separate
+/// sysfs observation and must be joined by the caller using this connector ID.
+pub fn scan_connector_edid_identity<D: ControlDevice>(
+    device: &D,
+    connector: drm::control::connector::Handle,
+) -> Result<EdidIdentity, DrmConnectorEdidError> {
+    let connector_id = u32::from(connector);
+    let properties = scan_object_properties(device, connector, connector_id)
+        .map_err(DrmConnectorEdidError::PropertyScan)?;
+    let property = properties.iter().find(|property| property.name == "EDID")
+        .ok_or(DrmConnectorEdidError::MissingProperty)?;
+    if property.id == 0 || property.current_value == 0 {
+        return Err(DrmConnectorEdidError::InvalidBlobId);
+    }
+    let bytes = device.get_property_blob(property.current_value)
+        .map_err(|error| DrmConnectorEdidError::BlobRead(error.to_string()))?;
+    parse_edid_identity(&bytes).map_err(DrmConnectorEdidError::InvalidEdid)
 }
 
 /// DRM object class whose properties are being inspected.
