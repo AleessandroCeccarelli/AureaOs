@@ -333,3 +333,25 @@ Before replacing the state, the processor snapshots the old XKB state's locked C
 This operation is intentionally a boundary primitive, not a complete layout-change scheduler. The owner of `KeyboardLayoutService` must compile the requested keymap, wait until the logical seat has no held keys, invoke replacement, and only then acknowledge the corresponding request. A rejected replacement must leave the previous XKB state and active layout unchanged.
 
 Suspend/resume follows the same safety rule: stop accepting key samples, reconcile/disconnect device generations so the logical seat has no held keys, rebuild the XKB state from the selected layout, restore supported lock state, then resume ingress. This document does not claim that suspend/resume wiring is implemented yet.
+
+
+## 23. Event-driven keyboard layout runtime
+
+The Linux adapter now provides `LinuxKeyboardLayoutRuntime` as a separate coordinator between `KeyboardLayoutManager` and `LinuxKeyboardEventProcessor`. It subscribes to layout requests and is polled by the same serial event-loop owner that consumes ordered input envelopes. It does not own libinput, Calloop dispatch, the XKB state machine or user preference storage.
+
+The runtime contract is:
+
+1. Subscribe to the layout service before accepting user selections.
+2. Drain available `KeyboardLayoutChange` notifications without blocking and retain them in request order.
+3. Consider only the head request. Later requests cannot overtake it.
+4. If the logical seat still has held keys, leave the active keymap untouched and return to the event loop. Do not sleep, spin or block waiting for releases.
+5. Once the seat is quiescent, compile the requested layout from the installed XKB data and convert it into a stateful XKB instance.
+6. Ask `LinuxKeyboardEventProcessor` to replace the keymap. The processor remains the authority for the quiescent-seat guard and lock-state continuity.
+7. Acknowledge the exact request ID with success only after replacement succeeds. Compilation or replacement failure is acknowledged as `BackendFailure`; the previous active keymap remains authoritative.
+8. Remove the request from the runtime queue only after the service accepts its acknowledgement.
+
+The event-loop owner must call `poll` after processing each ordered input envelope and whenever it wakes for other work. This makes the last key release a natural opportunity to apply a pending layout, without introducing a second thread or a blocking wait.
+
+Requests are processed FIFO. This preserves the service's ordered acknowledgement semantics when a user changes their selection several times while keys are held: each accepted request is applied and acknowledged in order, and the final acknowledged selection is the final active selection. A request failure does not silently become success and does not mutate the active selection.
+
+The runtime is an integration component, not yet a claim that Shell settings, persistence, the Linux ingress event loop or suspend/resume are wired to it. The caller must keep input consumption and runtime polling on the same serialized processor owner. No build, test or CI validation is claimed for this implementation slice.
