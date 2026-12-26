@@ -206,9 +206,11 @@ impl SurfaceTreeManager {
     pub(super) fn record_subsurface_commit(
         &mut self, child: &WaylandSurfaceId, parent_sync: bool,
     ) -> Result<bool, SurfaceTreeError> {
-        let relation = self.relations.get_mut(child)
-            .or_else(|| self.pending_relations.get_mut(child))
-            .ok_or(SurfaceTreeError::UnknownSurface)?;
+        let relation = if self.relations.contains_key(child) {
+            self.relations.get_mut(child)
+        } else {
+            self.pending_relations.get_mut(child)
+        }.ok_or(SurfaceTreeError::UnknownSurface)?;
         let synchronized = relation.effectively_synchronized(parent_sync);
         if synchronized { relation.has_cached_surface_commit = true; }
         Ok(synchronized)
