@@ -18,7 +18,7 @@ use crate::DisplayTransitionIdentity;
 /// plan, and no entry is permitted for unchanged routes or removals. The
 /// resource value is opaque to Display; its concrete owner defines creation,
 /// synchronization and destruction semantics.
-#[derive(Debug)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DisplayPreparedResources<R> {
     identity: DisplayTransitionIdentity,
     resources: Vec<DisplayPreparedOutputResource<R>>,
