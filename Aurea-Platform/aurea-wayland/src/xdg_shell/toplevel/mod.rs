@@ -6,3 +6,5 @@
 //! xdg_toplevel role subdomain.
 
 mod resource;
+
+pub(super) use resource::XdgToplevelObjectData;
