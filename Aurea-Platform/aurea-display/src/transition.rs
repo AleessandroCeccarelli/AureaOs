@@ -134,7 +134,13 @@ impl DisplayRouteTransitionPlan {
         };
         let mut target_output_ids = HashSet::new();
         let mut target_routes = Vec::new();
-        let mut target_unit_keys: HashMap<String, (DrmDeviceIdentity, DrmConnectorId)> = HashMap::new();
+        let mut target_unit_key_counts: HashMap<String, usize> = HashMap::new();
+        for observation in &input.observation.connectors {
+            if observation.status != aurea_drm::DrmConnectorStatus::Connected { continue; }
+            if let Some(key) = observation.identity.as_ref().and_then(|identity| identity.persistent_unit_key()) {
+                *target_unit_key_counts.entry(key).or_default() += 1;
+            }
+        }
 
         for observation in input.observation.connectors.iter().filter(|item| {
             item.status == aurea_drm::DrmConnectorStatus::Connected
@@ -145,14 +151,14 @@ impl DisplayRouteTransitionPlan {
             let Some(identity) = observation.identity.clone() else {
                 continue;
             };
-            if let Some(unit_key) = identity.persistent_unit_key() {
-                if target_unit_keys.insert(unit_key, (observation.device, observation.connector)).is_some() {
-                    plan.unresolved.push(UnresolvedDisplayConnector::IdentityAmbiguous {
-                        device: observation.device,
-                        connector: observation.connector,
-                    });
-                    continue;
-                }
+            if identity.persistent_unit_key().is_some_and(|key| {
+                target_unit_key_counts.get(&key).copied().unwrap_or(0) > 1
+            }) {
+                plan.unresolved.push(UnresolvedDisplayConnector::IdentityAmbiguous {
+                    device: observation.device,
+                    connector: observation.connector,
+                });
+                continue;
             }
 
             let existing_id = match registry.resolve_physical_identity(&identity) {
