@@ -11,10 +11,13 @@
 //! to the service; this client only submits requests and never blocks the
 //! caller for longer than [`CALL_TIMEOUT`].
 
+mod events;
+mod listener;
 mod provider;
 mod translate;
 mod worker;
 
+pub use events::{CloseReason, NotificationEvent};
 pub use provider::FreedesktopNotificationProvider;
 
 use std::time::Duration;

@@ -159,3 +159,79 @@ fn reports_unavailable_when_no_bus_is_reachable() {
         NotificationError::Unavailable
     );
 }
+
+#[test]
+fn reports_actions_and_closings_of_its_own_notifications_only() {
+    use aurea_notification_client::{CloseReason, NotificationEvent};
+    use std::time::Duration;
+
+    let Some(bus) = private_bus() else {
+        eprintln!("dbus-daemon not installed; skipping");
+        return;
+    };
+    let seen = Arc::new(Mutex::new(Seen::default()));
+    let service = Builder::address(bus.address.as_str())
+        .unwrap()
+        .name("org.freedesktop.Notifications")
+        .unwrap()
+        .serve_at("/org/freedesktop/Notifications", FakeService(seen))
+        .unwrap()
+        .build()
+        .unwrap();
+
+    let provider = FreedesktopNotificationProvider::on_address("Aurea Terminal", &bus.address);
+    let events = provider.events().expect("first call gives the stream");
+    assert!(provider.events().is_none(), "there is one stream");
+
+    let id = provider
+        .publish(request("Done", NotificationUrgency::Normal))
+        .unwrap();
+    assert_eq!(id.as_str(), "42");
+
+    // A signal about somebody else's notification is ignored.
+    service
+        .emit_signal(
+            None::<&str>,
+            "/org/freedesktop/Notifications",
+            "org.freedesktop.Notifications",
+            "ActionInvoked",
+            &(7_u32, "open"),
+        )
+        .unwrap();
+    service
+        .emit_signal(
+            None::<&str>,
+            "/org/freedesktop/Notifications",
+            "org.freedesktop.Notifications",
+            "ActionInvoked",
+            &(42_u32, "open"),
+        )
+        .unwrap();
+    service
+        .emit_signal(
+            None::<&str>,
+            "/org/freedesktop/Notifications",
+            "org.freedesktop.Notifications",
+            "NotificationClosed",
+            &(42_u32, 2_u32),
+        )
+        .unwrap();
+
+    let first = events.recv_timeout(Duration::from_secs(5)).expect("action");
+    assert_eq!(
+        first,
+        NotificationEvent::ActionInvoked {
+            id: id.clone(),
+            action_id: "open".into()
+        }
+    );
+    let second = events.recv_timeout(Duration::from_secs(5)).expect("closed");
+    assert_eq!(
+        second,
+        NotificationEvent::Closed {
+            id,
+            reason: CloseReason::DismissedByUser
+        }
+    );
+    assert!(events.recv_timeout(Duration::from_millis(300)).is_err());
+}

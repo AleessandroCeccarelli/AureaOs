@@ -14,10 +14,11 @@ use zbus::blocking::Connection;
 use zbus::blocking::connection::Builder;
 use zbus::zvariant::Value;
 
+use crate::listener::OwnIds;
 use crate::translate::{error_for_name, flatten_actions, urgency_byte};
 
 const DEST: &str = "org.freedesktop.Notifications";
-const PATH: &str = "/org/freedesktop/Notifications";
+pub(crate) const PATH: &str = "/org/freedesktop/Notifications";
 
 pub(crate) enum Job {
     Publish {
@@ -37,23 +38,23 @@ pub(crate) enum BusTarget {
     Address(String),
 }
 
-pub(crate) fn spawn(app_name: String, target: BusTarget) -> Sender<Job> {
+pub(crate) fn spawn(app_name: String, target: BusTarget, own: OwnIds) -> Sender<Job> {
     let (sender, receiver) = channel();
     thread::Builder::new()
         .name("aurea-notification-client".to_owned())
-        .spawn(move || run(&app_name, &target, &receiver))
+        .spawn(move || run(&app_name, &target, &own, &receiver))
         .ok();
     sender
 }
 
-fn connect(target: &BusTarget) -> Option<Connection> {
+pub(crate) fn connect(target: &BusTarget) -> Option<Connection> {
     match target {
         BusTarget::Session => Connection::session().ok(),
         BusTarget::Address(address) => Builder::address(address.as_str()).ok()?.build().ok(),
     }
 }
 
-fn run(app_name: &str, target: &BusTarget, jobs: &Receiver<Job>) {
+fn run(app_name: &str, target: &BusTarget, own: &OwnIds, jobs: &Receiver<Job>) {
     let mut connection: Option<Connection> = None;
     while let Ok(job) = jobs.recv() {
         // Connect lazily and retry on the next job after a failure, so an
@@ -62,7 +63,7 @@ fn run(app_name: &str, target: &BusTarget, jobs: &Receiver<Job>) {
             connection = connect(target);
         }
         let result = match &connection {
-            Some(bus) => handle(bus, app_name, job),
+            Some(bus) => handle(bus, app_name, own, job),
             None => {
                 fail(job);
                 continue;
@@ -86,7 +87,7 @@ fn fail(job: Job) {
 }
 
 /// Returns `Err` only when the connection itself looks broken.
-fn handle(bus: &Connection, app_name: &str, job: Job) -> Result<(), ()> {
+fn handle(bus: &Connection, app_name: &str, own: &OwnIds, job: Job) -> Result<(), ()> {
     match job {
         Job::Publish { request, reply } => {
             let mut hints: HashMap<&str, Value<'_>> = HashMap::new();
@@ -109,7 +110,12 @@ fn handle(bus: &Connection, app_name: &str, job: Job) -> Result<(), ()> {
             );
             let (answer, broken) = match outcome {
                 Ok(message) => match message.body().deserialize::<u32>() {
-                    Ok(number) => (Ok(number), false),
+                    Ok(number) => {
+                        own.lock()
+                            .unwrap_or_else(std::sync::PoisonError::into_inner)
+                            .insert(number);
+                        (Ok(number), false)
+                    }
                     Err(_) => (Err(NotificationError::Unavailable), false),
                 },
                 Err(error) => classify(&error),

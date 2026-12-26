@@ -157,7 +157,7 @@ inspection of their manifests shows the following direct dependency edges:
 | `aurea-color` | `aurea-desktop-api`, `lcms2`, `sha2` | Domain implementation includes color-management mechanism dependencies; public ICC/profile value contracts need clear ownership. |
 | `aurea-desktop-api` | `unicode-segmentation`, `aurea-capture`, `serde`, `zeroize` | The dependency on the capture crate is the clearest potential contract-direction inversion and requires type-level tracing. |
 | `aurea-font-services` | none | Renderer-independent service package is currently dependency-light. |
-| `aurea-notification-client` | `aurea-desktop-api`, `zbus` | Freedesktop notification client/transport binding. |
+| `aurea-notification-client` | `aurea-desktop-api`, `zbus` | Freedesktop notification client/transport binding. Besides publish/dismiss it can deliver `ActionInvoked` and `NotificationClosed` for the notifications it published (`events()`, on its own bus connection; signals about other applications' notifications are dropped). |
 | `aurea-notifications` | `aurea-desktop-api` | Notification domain implementation depends on the transitional contract container. |
 | `aurea-power-manager` | `aurea-desktop-api`, `zbus` | Power implementation and D-Bus adapter are currently in one package boundary; inspect whether separation is justified by lifecycle/security rather than split mechanically. |
 | `aurea-push` | `serde_json`, `ureq` (optional, feature `ntfy`, on by default) | Registrations, endpoints, manager and the `PushTransport` contract need neither dependency; the ntfy event parser and HTTP stream transport sit behind the `ntfy` feature, so the policy core builds without any network or JSON dependency. Moving the provider into its own crate remains open. |

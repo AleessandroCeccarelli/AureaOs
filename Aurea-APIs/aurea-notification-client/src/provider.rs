@@ -5,19 +5,25 @@
 
 //! The `NotificationProvider` applications are given by their host.
 
-use std::sync::Mutex;
-use std::sync::mpsc::{Sender, channel};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::mpsc::{Receiver, Sender, channel};
+use std::sync::{Arc, Mutex};
 
 use aurea_desktop_api::notifications::{
     NotificationError, NotificationId, NotificationProvider, NotificationRequest,
 };
 
 use crate::CALL_TIMEOUT;
+use crate::events::NotificationEvent;
+use crate::listener::{self, OwnIds};
 use crate::worker::{BusTarget, Job, spawn};
 
 /// Sends notifications to the system service over the session bus.
 pub struct FreedesktopNotificationProvider {
     jobs: Mutex<Sender<Job>>,
+    target: BusTarget,
+    own: OwnIds,
+    listening: AtomicBool,
 }
 
 impl FreedesktopNotificationProvider {
@@ -33,9 +39,23 @@ impl FreedesktopNotificationProvider {
     }
 
     fn with_target(app_name: String, target: BusTarget) -> Self {
+        let own = OwnIds::default();
         Self {
-            jobs: Mutex::new(spawn(app_name, target)),
+            jobs: Mutex::new(spawn(app_name, target.clone(), Arc::clone(&own))),
+            target,
+            own,
+            listening: AtomicBool::new(false),
         }
+    }
+
+    /// The service's answers about notifications this provider published:
+    /// action choices and closings. Opens a second bus connection on the
+    /// first call; later calls return `None` because there is one stream.
+    pub fn events(&self) -> Option<Receiver<NotificationEvent>> {
+        if self.listening.swap(true, Ordering::SeqCst) {
+            return None;
+        }
+        Some(listener::start(self.target.clone(), Arc::clone(&self.own)))
     }
 
     fn submit(&self, job: Job) -> Result<(), NotificationError> {
