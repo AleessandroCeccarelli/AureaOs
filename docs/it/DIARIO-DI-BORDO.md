@@ -360,3 +360,40 @@ Commit:
 - `41f7608b69af3880e5278e034cce1b21f44aa00f` — ownership Session.
 
 Nessuna build, test, CI, ISO o verifica hardware eseguita.
+
+
+### Verifica della sorgente Session e del punto d'innesto compositor — 26 dicembre 2026
+
+La rilettura dei sorgenti su `main` ha individuato una primitiva già disponibile e un blocker d'integrazione che impedisce di aggiungere in sicurezza il coordinatore al percorso runtime.
+
+**Primitiva Session già implementata**
+- `AureaSession::event_fd()` espone un borrow del descriptor libseat.
+- `AureaSession::create_event_source()` duplica il descriptor con `try_clone_to_owned()` e crea `calloop::generic::Generic<OwnedFd>` in modalità READ/Level.
+- `AureaSession::dispatch()` esegue `Seat::dispatch(0)`, raccoglie gli eventi accodati dal callback e restituisce le transizioni. Non prende un timeout come argomento.
+- `acknowledge_disable()` resta separata e richiede una transizione Disable pendente.
+- Il crate Session dipende già da Calloop 0.14.5. Non serve introdurre una seconda API per duplicare il descriptor né una dipendenza nuova per questo passaggio.
+
+**Punto d'innesto compositor non dimostrato**
+- `aurea-compositor/src/lib.rs` esporta soltanto `event_loop` e `wayland`.
+- `aurea-compositor/src/event_loop.rs` definisce `CompositorEventLoop<T>`, con handle owner-thread e dispatch, ma il repository search non trova un suo costruttore utilizzato nel percorso runtime.
+- `aurea-compositor/src/wayland.rs` mostra il modello corretto di registrazione Calloop: descriptor duplicati, token conservati e rimozione esplicita con `unregister`.
+- `components/aurea-desktop/src/compositor_factory.rs` importa `aurea_compositor::service::WaylandCompositorFactory`, ma il modulo `service` non è esportato dal `lib.rs` corrente e il percorso `src/service.rs` non esiste. La ricerca del simbolo non ha individuato una definizione concreta nel codice indicizzato.
+- Il worker Shell crea il servizio tramite `CompositorFactory::create` e successivamente chiama `CompositorService::run`; non espone direttamente il loop Calloop al composition root Desktop.
+
+**Decisione**
+Non creare ancora `SessionEventSources`, il coordinatore o dipendenze Desktop→Session sulla base di un loop non raggiungibile nel percorso effettivo. Il passo necessario è ricostruire e rendere coerente il servizio compositor concreto: deve possedere il singolo `CompositorEventLoop`, consentire al composition root sul worker di registrare sorgenti di dominio sullo stesso loop e garantire il teardown esplicito delle registration token prima del rilascio dei descriptor. La sorgente Session già esistente sarà riutilizzata; il callback dovrà chiamare `dispatch()`, rilasciare ogni borrow Session e solo dopo inoltrare gli eventi al coordinatore.
+
+File riletti:
+- `Aurea-Platform/aurea-session/src/session.rs`
+- `Aurea-Platform/aurea-session/src/lib.rs`
+- `Aurea-Platform/aurea-session/Cargo.toml`
+- `Aurea-Platform/aurea-compositor/src/lib.rs`
+- `Aurea-Platform/aurea-compositor/src/event_loop.rs`
+- `Aurea-Platform/aurea-compositor/src/wayland.rs`
+- `Aurea-Platform/aurea-compositor/Cargo.toml`
+- `Aurea-Shell/aurea-shell/src/app/compositor_worker.rs`
+- `Aurea-Shell/aurea-shell/src/app.rs`
+- `components/aurea-desktop/Cargo.toml`
+- `components/aurea-desktop/src/compositor_factory.rs`
+
+Nessuna build, test, CI, ISO o verifica hardware eseguita. Questa è una verifica statica dei sorgenti e delle definizioni presenti su `main`.
