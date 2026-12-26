@@ -133,7 +133,7 @@ Responsibilities:
 | `session/coordinator/enable_recovery.rs` | Coordinate fresh resource reacquisition after Enable |
 | `session/coordinator/outcomes.rs` | Preserve aggregate participant and registration cleanup outcomes |
 
-The compositor event-loop owner is `aurea-compositor::event_loop::CompositorEventLoop<T>`, backed by Calloop 0.14.5. `WaylandCompositorService` now assembles this loop with `WaylandServer<WaylandCoreState>`, persistent protocol state and explicit Wayland source tokens. The service is created and dispatched on the compositor worker thread. Its current public surface does not yet let the Desktop composition root attach Session or Display sources; that registration boundary must be established during the factory/worker migration. The session owner and coordinator remain composition-owned objects created on the same thread; domain adapters must register their own sources through the same loop, not through another loop.
+The compositor event-loop owner is `aurea-compositor::event_loop::CompositorEventLoop<T>`, backed by Calloop 0.14.5. `WaylandCompositorService` assembles this loop with `WaylandServer<WaylandCoreState>`, persistent protocol state and explicit Wayland source tokens. It now exposes `register_source`, `unregister_source` and `registered_source_count` through an opaque runtime-local identity; the raw `LoopHandle` and `RegistrationToken` remain private. All remaining domain registrations are removed before Wayland registrations on normal exit, dispatch failure or service drop. The service is created and dispatched on the compositor worker thread. The session owner and coordinator remain composition-owned objects created on the same thread; domain adapters register their own sources through this seam, not through another loop.
 
 ## 4. Domain source ownership
 
@@ -214,14 +214,14 @@ The following implementation sequence governs the remaining composition work:
    must collect participant outcomes before calling it. Verify the selected
    libseat backend's deadline and forced-revocation semantics before defining
    bounded timing.
-2. [Owner-thread runtime implemented; composition access pending] Use the
-   existing compositor worker and `WaylandCompositorService` as the single
-   owner-thread runtime. Reconcile the legacy Shell factory/worker contract
-   so the Desktop composition root can own this runtime and attach domain
-   readiness sources to its one Calloop loop. Dispatch Aurea Session under a
-   brief mutable borrow, release that borrow, then run participant callbacks;
-   this preserves the libinput close reentrancy constraint. The composition
-   coordinator itself remains unimplemented.
+2. [Runtime source-registration seam implemented; worker migration pending]
+   Use the existing compositor worker and `WaylandCompositorService` as the
+   single owner-thread runtime. Reconcile the legacy Shell factory/worker
+   contract so the Desktop composition root can own this runtime and attach
+   domain readiness sources through its opaque registration API. Dispatch
+   Aurea Session under a brief mutable borrow, release that borrow, then run
+   participant callbacks; this preserves the libinput close reentrancy
+   constraint. The composition coordinator itself remains unimplemented.
 3. Approve participant outcome and partial-close reporting semantics using
    documents 20 and 27; do not treat a dropped token or removed map entry as
    proof of successful release.
