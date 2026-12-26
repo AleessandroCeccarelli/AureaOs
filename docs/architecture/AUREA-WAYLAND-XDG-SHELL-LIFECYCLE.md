@@ -274,3 +274,19 @@ The surface-tree manager now exposes three distinct cleanup operations:
 The `wl_surface.destroy` dispatch now calls `remove_surface` using the backend `WaylandSurfaceId`. `WaylandCoreState::reconcile_client_disconnect` provides the owner-thread cleanup entry point after the server disconnect queue has been drained. Both paths are idempotent.
 
 Important boundary: this is protocol-state reconciliation, not yet full subsurface resource dispatch. The child surface remains a distinct protocol resource when its parent is destroyed; the relationship is detached. Role-slot semantics still prohibit reusing that same `wl_surface` for an unrelated role. The implementation does not yet track mapped visibility or buffer-use leases, and it does not claim to perform renderer/KMS cleanup. Those belong to their separate lifecycle owners. The `wl_subcompositor` global remains unpublished.
+
+
+#### Native subcompositor dispatch groundwork
+
+The protocol resource module now exists at `core/subcompositor.rs`:
+
+- `SubcompositorObjectData` owns the client-bound `wl_subcompositor` resource boundary.
+- `SubsurfaceObjectData` retains the exact child and parent backend surface identities.
+- `GlobalDispatch<WlSubcompositor>` initializes bound resources.
+- `Dispatch<WlSubcompositor>` handles `get_subsurface` with same-client checks, role checks, duplicate-parent/cycle validation and protocol error mapping.
+- `Dispatch<WlSubsurface>` handles role destruction, position staging, sibling/parent stacking requests and sync/desync mode changes.
+- Protocol errors are scoped to `wl_subcompositor.bad_surface`, `wl_subcompositor.bad_parent` and `wl_subsurface.bad_surface`.
+
+The module is registered in `core/mod.rs`, but the global is deliberately not created in `WaylandCoreState::initialize`. This is intentional: the current manager still attaches a new relationship immediately, whereas the protocol requires the relationship itself to become effective on the parent's next commit. Publishing the global before that commit-boundary behavior and the full inert-resource/destruction semantics are implemented would expose incorrect protocol behavior.
+
+This dispatch is therefore groundwork only, not a publishable `wl_subcompositor`. Position and stacking are staged, but parent-commit application of the newly-created relationship, surface commit caching/application, inert `wl_subsurface` behavior after either endpoint dies, and complete client teardown of role resources remain open.
