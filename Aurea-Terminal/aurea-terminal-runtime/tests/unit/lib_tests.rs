@@ -185,3 +185,39 @@ fn default_poll_budget_is_bounded() {
     let size = TerminalSize::new(24, 80, 0, 0).unwrap();
     assert_eq!(size.rows(), 24);
 }
+
+#[test]
+fn a_tab_can_start_in_a_given_directory_and_report_its_directory() {
+    let size = TerminalSize::new(8, 80, 800, 128).unwrap();
+    let directory = std::fs::canonicalize("/tmp").unwrap();
+    let mut runtime =
+        TerminalRuntime::spawn_configured_in(size, 16, Some(directory.as_path())).unwrap();
+    let reported = runtime
+        .working_directory()
+        .and_then(|path| std::fs::canonicalize(path).ok());
+    assert_eq!(reported, Some(directory));
+    runtime.close().unwrap();
+}
+
+#[test]
+fn resetting_the_screen_clears_text_modes_and_history() {
+    let size = TerminalSize::new(4, 20, 200, 64).unwrap();
+    let mut runtime = TerminalRuntime::spawn(Path::new("/bin/sh"), size, 16).unwrap();
+    runtime
+        .send_input(b"printf 'BEFORE_RESET\\n'; printf '\\033[?2004h'\n")
+        .unwrap();
+    for _ in 0..200 {
+        runtime.poll_pending().unwrap();
+        if runtime.screen().export_text().contains("BEFORE_RESET")
+            && runtime.screen().bracketed_paste_mode()
+        {
+            break;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(5));
+    }
+    assert!(runtime.screen().bracketed_paste_mode());
+    runtime.reset_screen();
+    assert!(!runtime.screen().bracketed_paste_mode());
+    assert!(!runtime.screen().export_text().contains("BEFORE_RESET"));
+    runtime.close().unwrap();
+}

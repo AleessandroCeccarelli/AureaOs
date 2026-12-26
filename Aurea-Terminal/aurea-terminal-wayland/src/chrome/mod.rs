@@ -14,6 +14,7 @@
 //! opaque), `icon_source` / `icon_raster` / `icon_paint` (Fluent symbols and
 //! the Terminal icon from SVG) and `chrome_paint` (draws the whole chrome).
 
+mod badge;
 mod canvas;
 mod caption;
 mod caption_paint;
@@ -29,6 +30,7 @@ mod menu_layout;
 mod resize_edge;
 mod tab_layout;
 
+pub use badge::paint_badge;
 pub use canvas::Canvas;
 pub use caption::{CAPTION_BUTTON_WIDTH, CaptionButton, CaptionLayout};
 pub use caption_paint::{CaptionInteraction, paint_caption};

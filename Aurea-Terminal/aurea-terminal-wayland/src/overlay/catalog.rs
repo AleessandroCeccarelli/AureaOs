@@ -31,6 +31,18 @@ fn label(command: TerminalCommand) -> &'static str {
         TerminalCommand::DecreaseFontSize => text(T::DecreaseFontSize),
         TerminalCommand::ResetFontSize => text(T::ResetFontSize),
         TerminalCommand::ToggleFullscreen => text(T::ToggleFullscreen),
+        TerminalCommand::NewWindow => text(T::NewWindow),
+        TerminalCommand::DuplicateTab => text(T::DuplicateTab),
+        TerminalCommand::Quit => text(T::QuitTerminal),
+        TerminalCommand::SelectAll => text(T::SelectAll),
+        TerminalCommand::ScrollToTop => text(T::ScrollToTop),
+        TerminalCommand::ScrollToBottom => text(T::ScrollToBottom),
+        TerminalCommand::ResetTerminal => text(T::ResetTerminal),
+        TerminalCommand::ToggleReadOnly => text(T::ToggleReadOnly),
+        TerminalCommand::MoveTabLeft => text(T::MoveTabLeft),
+        TerminalCommand::MoveTabRight => text(T::MoveTabRight),
+        TerminalCommand::CloseOtherTabs => text(T::CloseOtherTabs),
+        TerminalCommand::CloseTabsToRight => text(T::CloseTabsToRight),
     }
 }
 
@@ -39,6 +51,7 @@ fn group(group: TerminalMenuGroup) -> &'static str {
         TerminalMenuGroup::File => text(T::MenuFile),
         TerminalMenuGroup::Edit => text(T::MenuEdit),
         TerminalMenuGroup::View => text(T::MenuView),
+        TerminalMenuGroup::Tabs => text(T::MenuTabs),
         TerminalMenuGroup::Search => text(T::MenuSearch),
     }
 }

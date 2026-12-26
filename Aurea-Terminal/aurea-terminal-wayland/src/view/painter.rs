@@ -14,7 +14,7 @@ use super::geometry::{CONTENT_PAD_X, CONTENT_PAD_Y, content_area, points_to_pixe
 use super::scrollbar::paint_scrollbar;
 use crate::chrome::{
     CHROME_FONT_PX, CHROME_HEIGHT, CaptionInteraction, IconCache, MenuLayout, TabLayout, TabSpec,
-    paint_caption, paint_chrome,
+    paint_badge, paint_caption, paint_chrome,
 };
 use crate::font_backend::{CellMetrics, FontBackend, FontBackendConfig, FontBackendError, UiFont};
 use crate::{
@@ -130,6 +130,20 @@ impl Painter {
     /// Highlight search matches in the next frames.
     pub fn set_search(&mut self, matches: Vec<SearchMatch>, current: Option<usize>) {
         self.pipeline.set_search(matches, current);
+    }
+
+    /// Draw a text pill over the content, top-right corner at `corner` (logical).
+    pub fn paint_badge(&mut self, bytes: &mut [u8], width: u32, text: &str, corner: (u32, u32)) {
+        if let Some(font) = self.ui_font.as_mut() {
+            paint_badge(
+                bytes,
+                (width, self.scale),
+                self.pipeline.palette(),
+                font,
+                text,
+                corner,
+            );
+        }
     }
 
     /// Draw the window controls over a finished frame.

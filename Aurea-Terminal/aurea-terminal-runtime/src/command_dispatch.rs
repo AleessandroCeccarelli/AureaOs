@@ -22,6 +22,11 @@ pub enum TerminalFrontendCommand {
     Paste,
     Find,
     ToggleFullscreen,
+    NewWindow,
+    SelectAll,
+    ScrollToTop,
+    ScrollToBottom,
+    ToggleReadOnly,
 }
 
 /// Concrete result of dispatching one semantic command.
@@ -31,6 +36,8 @@ pub enum TerminalCommandEffect {
     TabActivated(TerminalSessionId),
     /// Retained history was cleared; the visible grid remains unchanged.
     ScrollbackCleared(TerminalSessionId),
+    /// The emulator state of a tab was reset.
+    ScreenReset(TerminalSessionId),
     /// Shared application preferences changed and should be persisted by the frontend.
     PreferencesChanged,
     /// The final tab was closed; the frontend should close its application window.
@@ -133,7 +140,41 @@ impl TerminalCommandDispatcher {
                 TerminalCommandEffect::PreferencesChanged
             }
             C::ToggleFullscreen => TerminalCommandEffect::Frontend(F::ToggleFullscreen),
+            C::NewWindow => TerminalCommandEffect::Frontend(F::NewWindow),
+            C::SelectAll => TerminalCommandEffect::Frontend(F::SelectAll),
+            C::ScrollToTop => TerminalCommandEffect::Frontend(F::ScrollToTop),
+            C::ScrollToBottom => TerminalCommandEffect::Frontend(F::ScrollToBottom),
+            C::ToggleReadOnly => TerminalCommandEffect::Frontend(F::ToggleReadOnly),
+            C::Quit => TerminalCommandEffect::CloseWindow,
+            C::DuplicateTab => {
+                let id = sessions.spawn_duplicate(size, preferences)?;
+                TerminalCommandEffect::TabActivated(id)
+            }
+            C::ResetTerminal => sessions
+                .reset_active()
+                .map(TerminalCommandEffect::ScreenReset)
+                .unwrap_or(TerminalCommandEffect::NoActiveTab),
+            C::MoveTabLeft | C::MoveTabRight => {
+                sessions.move_active(command == C::MoveTabRight);
+                match sessions.active_id() {
+                    Some(id) => TerminalCommandEffect::TabActivated(id),
+                    None => TerminalCommandEffect::NoActiveTab,
+                }
+            }
+            C::CloseOtherTabs | C::CloseTabsToRight => {
+                for id in sessions.other_ids(command == C::CloseTabsToRight) {
+                    sessions.close(id)?;
+                }
+                match sessions.active_id() {
+                    Some(id) => TerminalCommandEffect::TabActivated(id),
+                    None => TerminalCommandEffect::NoActiveTab,
+                }
+            }
         };
         Ok(effect)
     }
 }
+
+#[cfg(test)]
+#[path = "../tests/unit/command_dispatch_tests.rs"]
+mod tests;

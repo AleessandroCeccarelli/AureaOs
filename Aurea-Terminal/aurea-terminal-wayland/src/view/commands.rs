@@ -32,7 +32,28 @@ impl TerminalView {
                     self.open_find();
                     HostRequest::None
                 }
+                TerminalFrontendCommand::NewWindow => HostRequest::NewWindow,
+                TerminalFrontendCommand::SelectAll => {
+                    self.select_all();
+                    HostRequest::None
+                }
+                TerminalFrontendCommand::ScrollToTop => {
+                    self.scroll_to_end(true);
+                    HostRequest::None
+                }
+                TerminalFrontendCommand::ScrollToBottom => {
+                    self.scroll_to_end(false);
+                    HostRequest::None
+                }
+                TerminalFrontendCommand::ToggleReadOnly => {
+                    self.toggle_read_only();
+                    HostRequest::None
+                }
             },
+            TerminalCommandEffect::ScreenReset(_) => {
+                self.app.set_selection(None);
+                HostRequest::None
+            }
             TerminalCommandEffect::TabActivated(_)
             | TerminalCommandEffect::ScrollbackCleared(_)
             | TerminalCommandEffect::NoActiveTab => HostRequest::None,
@@ -55,6 +76,9 @@ impl TerminalView {
 
     /// Request paste through the standard Wayland data-device.
     pub(super) fn start_paste(&mut self) {
+        if self.read_only {
+            return;
+        }
         if !self.request_wayland_paste() {
             self.status = Some(
                 "paste: a clipboard transfer is already in progress or no terminal tab is active"

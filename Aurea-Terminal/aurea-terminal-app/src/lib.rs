@@ -143,6 +143,11 @@ impl AureaTerminalApplication {
     pub fn preferences_mut(&mut self) -> &mut TerminalPreferences {
         &mut self.preferences
     }
+    /// Current directory of the active tab's shell, when known.
+    pub fn active_working_directory(&self) -> Option<std::path::PathBuf> {
+        self.sessions.active()?.working_directory()
+    }
+
     pub fn active_session_id(&self) -> Option<TerminalSessionId> {
         self.sessions.active_id()
     }

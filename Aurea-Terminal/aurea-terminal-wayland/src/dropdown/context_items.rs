@@ -19,6 +19,7 @@ pub fn context_entries(has_selection: bool, shortcuts: &TerminalShortcutMap) -> 
         entries.push(command_entry(shortcuts, text(T::Copy), C::Copy));
     }
     entries.push(command_entry(shortcuts, text(T::Paste), C::Paste));
+    entries.push(command_entry(shortcuts, text(T::SelectAll), C::SelectAll));
     entries.push(DropdownEntry::Separator);
     entries.push(command_entry(shortcuts, text(T::FindInOutput), C::Find));
     entries.push(command_entry(

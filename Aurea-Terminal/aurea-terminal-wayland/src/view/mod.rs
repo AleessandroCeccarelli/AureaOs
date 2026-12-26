@@ -16,6 +16,7 @@ mod copy_chord;
 mod cursor;
 mod drag;
 mod dropdown_input;
+mod frontend_actions;
 mod geometry;
 mod keys;
 mod link_hover;
@@ -53,6 +54,8 @@ pub enum HostRequest {
     None,
     ToggleFullscreen,
     Close,
+    /// Open another Terminal window.
+    NewWindow,
     Minimize,
     ToggleMaximize,
     /// Start an interactive move (the window is dragged by empty chrome).
@@ -103,6 +106,7 @@ pub struct TerminalView {
     overlay: Overlay,
     dropdown: Option<DropdownState>,
     pending_request: HostRequest,
+    read_only: bool,
     frame: FrameState,
     caption_hover: Option<CaptionButton>,
     caption_pressed: Option<CaptionButton>,
@@ -160,6 +164,7 @@ impl TerminalView {
             overlay: Overlay::None,
             dropdown: None,
             pending_request: HostRequest::None,
+            read_only: false,
             frame: FrameState::default(),
             caption_hover: None,
             caption_pressed: None,
@@ -331,6 +336,7 @@ impl TerminalView {
                         state.hovered,
                     );
                 }
+                self.paint_read_only_mark(&mut bytes);
                 self.paint_window_frame(&mut bytes);
                 Some(bytes)
             }

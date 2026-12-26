@@ -66,7 +66,7 @@ impl TerminalView {
 
     /// Shift lets the user select text even while an application tracks the mouse.
     fn application_owns_pointer(&self) -> bool {
-        self.app.mouse_reporting_active() && !self.modifiers.shift
+        self.app.mouse_reporting_active() && !self.modifiers.shift && !self.read_only
     }
 
     fn report_mouse(

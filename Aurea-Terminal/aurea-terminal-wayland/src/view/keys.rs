@@ -72,6 +72,7 @@ impl TerminalView {
         self.track_password(&input);
         match input {
             KeyInput::Ignore => HostRequest::None,
+            KeyInput::Text(_) if self.read_only => HostRequest::None,
             KeyInput::Text(text) => {
                 self.snap_to_bottom();
                 if let Err(error) = self.app.send_text(&text) {
@@ -90,6 +91,9 @@ impl TerminalView {
                         self.status = Some(format!("{error}"));
                         return HostRequest::None;
                     }
+                }
+                if self.read_only {
+                    return HostRequest::None;
                 }
                 self.snap_to_bottom();
                 if let Err(error) = self.app.send_key(&code, modifiers) {

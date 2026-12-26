@@ -30,7 +30,11 @@ fn hit_testing_finds_items_but_not_separators_or_outside() {
         layout.item_at(&entries, 40.0, copy_top as f32 + 5.0),
         Some(0)
     );
-    let separator = layout.rows[2];
+    let index = entries
+        .iter()
+        .position(|entry| matches!(entry, crate::dropdown::DropdownEntry::Separator))
+        .unwrap();
+    let separator = layout.rows[index];
     assert_eq!(
         layout.item_at(&entries, 40.0, separator.0 as f32 + 2.0),
         None

@@ -66,6 +66,9 @@ pub fn entries_for(group: MenuGroup, shortcuts: &TerminalShortcutMap) -> Vec<Dro
     match group {
         MenuGroup::File => vec![
             command(text(T::NewTab), C::NewTab),
+            command(text(T::NewWindow), C::NewWindow),
+            command(text(T::DuplicateTab), C::DuplicateTab),
+            separator(),
             command(text(T::CloseTab), C::CloseTab),
             separator(),
             DropdownEntry::Item {
@@ -73,10 +76,13 @@ pub fn entries_for(group: MenuGroup, shortcuts: &TerminalShortcutMap) -> Vec<Dro
                 action: DropdownAction::OpenPreferences,
                 shortcut: Some(PREFERENCES_HINT.into()),
             },
+            separator(),
+            command(text(T::QuitTerminal), C::Quit),
         ],
         MenuGroup::Edit => vec![
             command(text(T::Copy), C::Copy),
             command(text(T::Paste), C::Paste),
+            command(text(T::SelectAll), C::SelectAll),
             separator(),
             command(text(T::FindInOutput), C::Find),
         ],
@@ -95,13 +101,24 @@ pub fn entries_for(group: MenuGroup, shortcuts: &TerminalShortcutMap) -> Vec<Dro
                 action: DropdownAction::JumpPrompt(true),
                 shortcut: Some("Ctrl+Shift+Down".into()),
             },
+            command(text(T::ScrollToTop), C::ScrollToTop),
+            command(text(T::ScrollToBottom), C::ScrollToBottom),
             separator(),
             command(text(T::ClearScrollback), C::ClearScrollback),
+            command(text(T::ResetTerminal), C::ResetTerminal),
+            command(text(T::ToggleReadOnly), C::ToggleReadOnly),
+            separator(),
             command(text(T::ToggleFullscreen), C::ToggleFullscreen),
         ],
         MenuGroup::Tabs => vec![
             command(text(T::NextTab), C::NextTab),
             command(text(T::PreviousTab), C::PreviousTab),
+            separator(),
+            command(text(T::MoveTabLeft), C::MoveTabLeft),
+            command(text(T::MoveTabRight), C::MoveTabRight),
+            separator(),
+            command(text(T::CloseOtherTabs), C::CloseOtherTabs),
+            command(text(T::CloseTabsToRight), C::CloseTabsToRight),
         ],
         MenuGroup::Help => vec![DropdownEntry::Item {
             label: text(T::CommandPalette),

@@ -160,3 +160,39 @@ fn windows_clipboard_chords_resolve_alongside_the_linux_aliases() {
         Some(TerminalCommand::Copy)
     );
 }
+
+#[test]
+fn every_catalog_command_has_a_unique_label_key_and_group() {
+    let mut keys: Vec<_> = TERMINAL_COMMANDS.iter().map(|d| d.label_key).collect();
+    keys.sort_unstable();
+    keys.dedup();
+    assert_eq!(keys.len(), TERMINAL_COMMANDS.len());
+    let mut commands: Vec<_> = TERMINAL_COMMANDS.iter().map(|d| d.command).collect();
+    commands.dedup();
+    assert_eq!(commands.len(), TERMINAL_COMMANDS.len());
+}
+
+#[test]
+fn the_new_window_and_tab_chords_resolve() {
+    let map = TerminalShortcutMap::default();
+    let shift = KeyModifiers {
+        shift: true,
+        ..KeyModifiers::default()
+    };
+    assert_eq!(
+        map.resolve(&KeyCode::Character("n".into()), ctrl_shift()),
+        Some(TerminalCommand::NewWindow)
+    );
+    assert_eq!(
+        map.resolve(&KeyCode::PageUp, ctrl_shift()),
+        Some(TerminalCommand::MoveTabLeft)
+    );
+    assert_eq!(
+        map.resolve(&KeyCode::Home, shift),
+        Some(TerminalCommand::ScrollToTop)
+    );
+    assert_eq!(
+        map.resolve(&KeyCode::Character("a".into()), ctrl_shift()),
+        Some(TerminalCommand::SelectAll)
+    );
+}

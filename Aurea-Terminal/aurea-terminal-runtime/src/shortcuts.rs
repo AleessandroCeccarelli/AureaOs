@@ -26,6 +26,18 @@ pub enum TerminalCommand {
     DecreaseFontSize,
     ResetFontSize,
     ToggleFullscreen,
+    NewWindow,
+    DuplicateTab,
+    Quit,
+    SelectAll,
+    ScrollToTop,
+    ScrollToBottom,
+    ResetTerminal,
+    ToggleReadOnly,
+    MoveTabLeft,
+    MoveTabRight,
+    CloseOtherTabs,
+    CloseTabsToRight,
 }
 
 /// Stable menu grouping for frontend presentation.
@@ -34,6 +46,7 @@ pub enum TerminalMenuGroup {
     File,
     Edit,
     View,
+    Tabs,
     Search,
 }
 
@@ -47,7 +60,7 @@ pub struct TerminalCommandDescriptor {
 }
 
 /// Canonical command catalog. Labels are localization keys, not hard-coded UI.
-pub const TERMINAL_COMMANDS: [TerminalCommandDescriptor; 12] = [
+pub const TERMINAL_COMMANDS: [TerminalCommandDescriptor; 24] = [
     TerminalCommandDescriptor {
         command: TerminalCommand::NewTab,
         group: TerminalMenuGroup::File,
@@ -62,13 +75,13 @@ pub const TERMINAL_COMMANDS: [TerminalCommandDescriptor; 12] = [
     },
     TerminalCommandDescriptor {
         command: TerminalCommand::NextTab,
-        group: TerminalMenuGroup::File,
+        group: TerminalMenuGroup::Tabs,
         label_key: "terminal.command.next_tab",
         description_key: "terminal.command.next_tab.description",
     },
     TerminalCommandDescriptor {
         command: TerminalCommand::PreviousTab,
-        group: TerminalMenuGroup::File,
+        group: TerminalMenuGroup::Tabs,
         label_key: "terminal.command.previous_tab",
         description_key: "terminal.command.previous_tab.description",
     },
@@ -119,6 +132,78 @@ pub const TERMINAL_COMMANDS: [TerminalCommandDescriptor; 12] = [
         group: TerminalMenuGroup::View,
         label_key: "terminal.command.toggle_fullscreen",
         description_key: "terminal.command.toggle_fullscreen.description",
+    },
+    TerminalCommandDescriptor {
+        command: TerminalCommand::NewWindow,
+        group: TerminalMenuGroup::File,
+        label_key: "terminal.command.new_window",
+        description_key: "terminal.command.new_window.description",
+    },
+    TerminalCommandDescriptor {
+        command: TerminalCommand::DuplicateTab,
+        group: TerminalMenuGroup::File,
+        label_key: "terminal.command.duplicate_tab",
+        description_key: "terminal.command.duplicate_tab.description",
+    },
+    TerminalCommandDescriptor {
+        command: TerminalCommand::Quit,
+        group: TerminalMenuGroup::File,
+        label_key: "terminal.command.quit",
+        description_key: "terminal.command.quit.description",
+    },
+    TerminalCommandDescriptor {
+        command: TerminalCommand::SelectAll,
+        group: TerminalMenuGroup::Edit,
+        label_key: "terminal.command.select_all",
+        description_key: "terminal.command.select_all.description",
+    },
+    TerminalCommandDescriptor {
+        command: TerminalCommand::ScrollToTop,
+        group: TerminalMenuGroup::View,
+        label_key: "terminal.command.scroll_to_top",
+        description_key: "terminal.command.scroll_to_top.description",
+    },
+    TerminalCommandDescriptor {
+        command: TerminalCommand::ScrollToBottom,
+        group: TerminalMenuGroup::View,
+        label_key: "terminal.command.scroll_to_bottom",
+        description_key: "terminal.command.scroll_to_bottom.description",
+    },
+    TerminalCommandDescriptor {
+        command: TerminalCommand::ResetTerminal,
+        group: TerminalMenuGroup::View,
+        label_key: "terminal.command.reset_terminal",
+        description_key: "terminal.command.reset_terminal.description",
+    },
+    TerminalCommandDescriptor {
+        command: TerminalCommand::ToggleReadOnly,
+        group: TerminalMenuGroup::View,
+        label_key: "terminal.command.toggle_read_only",
+        description_key: "terminal.command.toggle_read_only.description",
+    },
+    TerminalCommandDescriptor {
+        command: TerminalCommand::MoveTabLeft,
+        group: TerminalMenuGroup::Tabs,
+        label_key: "terminal.command.move_tab_left",
+        description_key: "terminal.command.move_tab_left.description",
+    },
+    TerminalCommandDescriptor {
+        command: TerminalCommand::MoveTabRight,
+        group: TerminalMenuGroup::Tabs,
+        label_key: "terminal.command.move_tab_right",
+        description_key: "terminal.command.move_tab_right.description",
+    },
+    TerminalCommandDescriptor {
+        command: TerminalCommand::CloseOtherTabs,
+        group: TerminalMenuGroup::Tabs,
+        label_key: "terminal.command.close_other_tabs",
+        description_key: "terminal.command.close_other_tabs.description",
+    },
+    TerminalCommandDescriptor {
+        command: TerminalCommand::CloseTabsToRight,
+        group: TerminalMenuGroup::Tabs,
+        label_key: "terminal.command.close_tabs_to_right",
+        description_key: "terminal.command.close_tabs_to_right.description",
     },
 ];
 
@@ -192,6 +277,13 @@ impl Default for TerminalShortcutMap {
                 KeyCode::Function(11),
                 KeyModifiers::default(),
             ),
+            (C::NewWindow, Ch("n".into()), ctrl_shift(true)),
+            (C::Quit, Ch("q".into()), ctrl_shift(true)),
+            (C::SelectAll, Ch("a".into()), ctrl_shift(true)),
+            (C::ScrollToTop, KeyCode::Home, shift_only()),
+            (C::ScrollToBottom, KeyCode::End, shift_only()),
+            (C::MoveTabLeft, KeyCode::PageUp, ctrl_shift(true)),
+            (C::MoveTabRight, KeyCode::PageDown, ctrl_shift(true)),
         ]
         .into_iter()
         .map(|(command, key, modifiers)| TerminalShortcutBinding {

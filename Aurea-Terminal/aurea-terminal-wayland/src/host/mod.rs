@@ -14,6 +14,7 @@ mod globals;
 mod key_repeat;
 mod keyboard;
 mod keymap;
+mod new_window;
 mod output;
 mod pointer;
 mod preferences_store;

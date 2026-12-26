@@ -180,10 +180,40 @@ impl TerminalRuntime {
         Self::spawn_inner(Some(shell), size, scrollback_lines)
     }
 
+    /// Start the login shell in `directory` (a duplicated tab keeps its place).
+    pub fn spawn_configured_in(
+        size: TerminalSize,
+        scrollback_lines: usize,
+        directory: Option<&Path>,
+    ) -> Result<Self, TerminalRuntimeError> {
+        Self::spawn_inner_in(None, size, scrollback_lines, directory)
+    }
+
+    /// Reset modes, screen and retained history, like the VT `RIS` sequence.
+    pub fn reset_screen(&mut self) {
+        self.screen.reset();
+        self.screen.clear_scrollback();
+        self.screen_revision = self.screen_revision.wrapping_add(1);
+    }
+
+    /// Current directory of the shell, when the system can tell.
+    pub fn working_directory(&self) -> Option<std::path::PathBuf> {
+        self.session.working_directory()
+    }
+
     fn spawn_inner(
         shell: Option<&Path>,
         size: TerminalSize,
         scrollback_lines: usize,
+    ) -> Result<Self, TerminalRuntimeError> {
+        Self::spawn_inner_in(shell, size, scrollback_lines, None)
+    }
+
+    fn spawn_inner_in(
+        shell: Option<&Path>,
+        size: TerminalSize,
+        scrollback_lines: usize,
+        directory: Option<&Path>,
     ) -> Result<Self, TerminalRuntimeError> {
         let screen = TerminalScreen::new(
             usize::from(size.rows()),
@@ -191,8 +221,8 @@ impl TerminalRuntime {
             scrollback_lines,
         )?;
         let session = match shell {
-            Some(path) => TerminalSession::spawn(path, size)?,
-            None => TerminalSession::spawn_configured(size)?,
+            Some(path) => TerminalSession::spawn_in(path, size, directory)?,
+            None => TerminalSession::spawn_configured_in(size, directory)?,
         };
         let history = SessionHistory::default();
         let mut completion = CompletionEngine::new();

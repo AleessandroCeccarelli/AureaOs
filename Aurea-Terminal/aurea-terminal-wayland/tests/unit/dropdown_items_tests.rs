@@ -38,3 +38,35 @@ fn every_terminal_command_is_reachable_from_some_menu() {
         );
     }
 }
+
+#[test]
+fn no_menu_starts_or_ends_with_a_separator_or_repeats_one() {
+    let map = TerminalShortcutMap::default();
+    for group in MenuGroup::ORDERED {
+        let entries = entries_for(group, &map);
+        assert!(!matches!(entries.first(), Some(DropdownEntry::Separator)));
+        assert!(!matches!(entries.last(), Some(DropdownEntry::Separator)));
+        for pair in entries.windows(2) {
+            assert!(
+                !(matches!(pair[0], DropdownEntry::Separator)
+                    && matches!(pair[1], DropdownEntry::Separator)),
+                "{group:?} has two separators in a row"
+            );
+        }
+    }
+}
+
+#[test]
+fn the_window_and_tab_commands_are_in_the_expected_menus() {
+    let map = TerminalShortcutMap::default();
+    let has = |group, wanted: TerminalCommand| {
+        entries_for(group, &map).iter().any(|entry| {
+            matches!(entry, DropdownEntry::Item { action: DropdownAction::Command(c), .. } if *c == wanted)
+        })
+    };
+    assert!(has(MenuGroup::File, TerminalCommand::NewWindow));
+    assert!(has(MenuGroup::File, TerminalCommand::Quit));
+    assert!(has(MenuGroup::Edit, TerminalCommand::SelectAll));
+    assert!(has(MenuGroup::View, TerminalCommand::ResetTerminal));
+    assert!(has(MenuGroup::Tabs, TerminalCommand::CloseOtherTabs));
+}

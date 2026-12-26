@@ -120,6 +120,22 @@ impl TerminalSessionManager {
         self.insert(runtime)
     }
 
+    /// Start a tab in the working directory of the active tab.
+    pub fn spawn_duplicate(
+        &mut self,
+        size: TerminalSize,
+        preferences: &TerminalPreferences,
+    ) -> Result<TerminalSessionId, TerminalSessionManagerError> {
+        self.ensure_capacity()?;
+        let directory = self.active().and_then(TerminalRuntime::working_directory);
+        let runtime = TerminalRuntime::spawn_configured_in(
+            size,
+            preferences.scrollback_lines(),
+            directory.as_deref(),
+        )?;
+        self.insert(runtime)
+    }
+
     /// Start a tab using the shared application preferences.
     ///
     /// The scrollback budget is captured when the tab is created; changing
@@ -194,6 +210,50 @@ impl TerminalSessionManager {
         let destination = destination.min(self.tabs.len());
         self.tabs.insert(destination, tab);
         Ok(())
+    }
+
+    /// Reset the emulator state of the active tab (modes, screen, history).
+    pub fn reset_active(&mut self) -> Option<TerminalSessionId> {
+        let id = self.active?;
+        self.get_mut(id)?.reset_screen();
+        Some(id)
+    }
+
+    /// Move the active tab one position left or right; false at either end.
+    pub fn move_active(&mut self, forward: bool) -> bool {
+        let Some(id) = self.active else { return false };
+        let Some(position) = self.tabs.iter().position(|tab| tab.id == id) else {
+            return false;
+        };
+        let destination = if forward {
+            position + 1
+        } else {
+            match position.checked_sub(1) {
+                Some(value) => value,
+                None => return false,
+            }
+        };
+        if destination >= self.tabs.len() {
+            return false;
+        }
+        self.tabs.swap(position, destination);
+        true
+    }
+
+    /// Ids of the tabs other than the active one (`right_only`: only those after it).
+    pub fn other_ids(&self, right_only: bool) -> Vec<TerminalSessionId> {
+        let Some(active) = self.active else {
+            return Vec::new();
+        };
+        let position = self.tabs.iter().position(|tab| tab.id == active);
+        self.tabs
+            .iter()
+            .enumerate()
+            .filter(|(index, tab)| {
+                tab.id != active && (!right_only || position.is_some_and(|at| *index > at))
+            })
+            .map(|(_, tab)| tab.id)
+            .collect()
     }
 
     /// Change the selected tab. Returns an error instead of silently

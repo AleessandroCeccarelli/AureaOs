@@ -47,8 +47,26 @@ pub struct TerminalSession {
 }
 
 impl TerminalSession {
+    /// Process id of the shell, while it runs.
+    pub fn process_id(&self) -> Option<u32> {
+        self.child.as_ref().map(Child::id)
+    }
+
+    /// Current directory of the shell, read from `/proc`.
+    pub fn working_directory(&self) -> Option<std::path::PathBuf> {
+        std::fs::read_link(format!("/proc/{}/cwd", self.process_id()?)).ok()
+    }
+
     /// Start the configured login shell, falling back to /bin/bash and /bin/sh.
     pub fn spawn_configured(size: TerminalSize) -> SessionResult<Self> {
+        Self::spawn_configured_in(size, None)
+    }
+
+    /// Like [`Self::spawn_configured`], starting in `directory` when given.
+    pub fn spawn_configured_in(
+        size: TerminalSize,
+        directory: Option<&Path>,
+    ) -> SessionResult<Self> {
         let shell = std::env::var_os("SHELL")
             .filter(|value| !value.is_empty())
             .map(std::path::PathBuf::from)
@@ -61,12 +79,22 @@ impl TerminalSession {
                     .map(Path::to_path_buf)
             })
             .ok_or(SessionError::InvalidShell)?;
-        Self::spawn(&shell, size)
+        Self::spawn_in(&shell, size, directory)
     }
 
     /// Start a specific executable as a login shell. Primarily useful for
     /// deterministic integration and session tests.
     pub fn spawn(shell: &Path, size: TerminalSize) -> SessionResult<Self> {
+        Self::spawn_in(shell, size, None)
+    }
+
+    /// Like [`Self::spawn`], starting in `directory` when given. A directory
+    /// that no longer exists is ignored so a duplicated tab still opens.
+    pub fn spawn_in(
+        shell: &Path,
+        size: TerminalSize,
+        directory: Option<&Path>,
+    ) -> SessionResult<Self> {
         if !is_executable_file(shell) {
             return Err(SessionError::InvalidShell);
         }
@@ -92,6 +120,9 @@ impl TerminalSession {
             .stdin(Stdio::from(slave_stdin))
             .stdout(Stdio::from(slave_stdout))
             .stderr(Stdio::from(slave_stderr));
+        if let Some(directory) = directory.filter(|path| path.is_dir()) {
+            command.current_dir(directory);
+        }
 
         // SAFETY: the pre-exec closure performs only async-signal-safe libc
         // calls before exec. The slave descriptor remains open in the child.

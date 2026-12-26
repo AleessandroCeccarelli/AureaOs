@@ -163,6 +163,12 @@ impl TerminalWindow {
                 self.fullscreen = !self.fullscreen;
                 self.window.set_fullscreen(self.fullscreen);
             }
+            HostRequest::NewWindow => {
+                if let Err(error) = super::new_window::open(self.view.active_working_directory()) {
+                    self.view
+                        .set_external_clipboard_error(format!("new window: {error}"));
+                }
+            }
             HostRequest::Minimize => self.window.set_minimized(),
             HostRequest::ToggleMaximize => {
                 self.window.set_maximized(!self.window.states.maximized);
