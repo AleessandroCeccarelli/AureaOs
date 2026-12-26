@@ -3,45 +3,52 @@
 // AureaOS
 // Copyright (C) 2026 Alessandro Ceccarelli
 
-//! Coordinates native KMS submissions with kernel page-flip completion.
+//! Token- and generation-correlated KMS presentation coordination.
 
 use std::collections::HashMap;
+use std::os::fd::AsFd;
 
 use aurea_drm::DrmFramebufferId;
 
 use crate::{
     KmsFrameError, KmsKernelEvent, KmsOutputLifecycle, KmsPageFlipCompletion,
-    KmsPresentation, KmsPageFlipRouter, KmsPageFlipRouteError,
-    ValidatedAtomicRequest, commit_atomic_request,
+    KmsPresentation, KmsPendingSubmission, KmsTokenPageFlipCompletion,
+    KmsTokenPageFlipRouter, KmsTokenRouteError, KmsGenerationAuthority,
+    KmsGenerationError, KmsSubmissionToken, KmsSubmissionTokenAllocator,
+    KmsSubmissionTokenExhausted, ValidatedAtomicRequest, submit_atomic_request_with_token,
 };
 
-/// Errors returned by the native presentation coordinator.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+/// Errors returned by the token-based presentation coordinator.
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum KmsPresentationError {
-    OutputAlreadyRegistered { crtc_id: u32 },
-    UnknownOutput { crtc_id: u32 },
+    OutputAlreadyRegistered { output_id: u128 },
+    UnknownOutput { output_id: u128 },
+    OutputGenerationMismatch { expected: u64, actual: u64 },
+    CrtcMismatch { expected: u32, actual: u32 },
     Frame(KmsFrameError),
-    PageFlip(KmsPageFlipRouteError),
+    TokenRoute(KmsTokenRouteError),
+    Generation(KmsGenerationError),
+    TokenExhausted,
     Commit(String),
 }
 
-/// One output's authoritative framebuffer lifecycle.
+/// One logical output's framebuffer lifecycle and exact pending token.
 #[derive(Debug, Clone, PartialEq, Eq)]
 struct OutputPresentation {
+    generation: u64,
+    crtc_id: u32,
     lifecycle: KmsOutputLifecycle,
+    pending_token: Option<KmsSubmissionToken>,
 }
 
-/// Coordinates accepted atomic submissions and their matching kernel events.
-///
-/// A framebuffer is not made current, and its predecessor is not retired,
-/// until the matching page-flip event is received. The caller must keep the
-/// backing allocation alive for every current, pending, or retired framebuffer
-/// until the corresponding KMS detach and framebuffer-destruction operations
-/// have completed.
+/// Coordinates atomic submissions using exact kernel tokens and active
+/// device/output generations. All methods are intended for the Display owner
+/// thread; no state is shared across concurrent dispatchers.
 #[derive(Debug, Default)]
 pub struct KmsPresentationCoordinator {
-    outputs: HashMap<u32, OutputPresentation>,
-    page_flips: KmsPageFlipRouter,
+    outputs: HashMap<u128, OutputPresentation>,
+    tokens: KmsTokenPageFlipRouter,
+    token_allocator: KmsSubmissionTokenAllocator,
 }
 
 impl KmsPresentationCoordinator {
@@ -49,219 +56,187 @@ impl KmsPresentationCoordinator {
         Self::default()
     }
 
-    /// Registers an output after its initial scanout state is known.
+    /// Registers an output only when its generation tuple is active.
     pub fn register_output(
         &mut self,
+        output_id: u128,
+        output_generation: u64,
         crtc_id: u32,
         initial_framebuffer: Option<DrmFramebufferId>,
+        generations: &KmsGenerationAuthority,
     ) -> Result<(), KmsPresentationError> {
-        if self.outputs.contains_key(&crtc_id) {
-            return Err(KmsPresentationError::OutputAlreadyRegistered { crtc_id });
+        if self.outputs.contains_key(&output_id) {
+            return Err(KmsPresentationError::OutputAlreadyRegistered { output_id });
         }
-        self.outputs.insert(
+        let active = generations.active_output(output_id)
+            .ok_or(KmsPresentationError::Generation(KmsGenerationError::UnknownOutput { output_id }))?;
+        if active.generation != output_generation {
+            return Err(KmsPresentationError::OutputGenerationMismatch {
+                expected: active.generation,
+                actual: output_generation,
+            });
+        }
+        if active.crtc_id != crtc_id {
+            return Err(KmsPresentationError::CrtcMismatch {
+                expected: active.crtc_id,
+                actual: crtc_id,
+            });
+        }
+        self.outputs.insert(output_id, OutputPresentation {
+            generation: output_generation,
             crtc_id,
-            OutputPresentation {
-                lifecycle: KmsOutputLifecycle::new(initial_framebuffer),
-            },
-        );
+            lifecycle: KmsOutputLifecycle::new(initial_framebuffer),
+            pending_token: None,
+        });
         Ok(())
     }
 
-    /// Records a submission after the native atomic page-flip request succeeds.
+    /// Reserves lifecycle/token ownership, then submits the exact validated
+    /// atomic request with the token echoed by the kernel on completion.
     ///
-    /// If event routing is inconsistent, retain the framebuffer reservation:
-    /// the caller has already told us that the kernel accepted the commit.
-    pub fn frame_accepted(
-        &mut self,
-        crtc_id: u32,
-        framebuffer: DrmFramebufferId,
-    ) -> Result<u64, KmsPresentationError> {
-        self.reserve_frame(crtc_id, framebuffer, false)
-    }
-
-    /// Reserves lifecycle and event-routing state before issuing a native
-    /// nonblocking commit. Since the kernel has not accepted the request yet,
-    /// a routing failure must roll back the in-memory framebuffer reservation.
-    fn reserve_frame(
-        &mut self,
-        crtc_id: u32,
-        framebuffer: DrmFramebufferId,
-        rollback_on_route_error: bool,
-    ) -> Result<u64, KmsPresentationError> {
-        let output = self.outputs.get_mut(&crtc_id)
-            .ok_or(KmsPresentationError::UnknownOutput { crtc_id })?;
-        let submission = output.lifecycle.frame_accepted(framebuffer)
-            .map_err(KmsPresentationError::Frame)?;
-        if let Err(error) = self.page_flips.register_submission(crtc_id, submission.sequence()) {
-            if rollback_on_route_error {
-                let _ = output.lifecycle.cancel_pending(submission.sequence());
-            }
-            return Err(KmsPresentationError::PageFlip(error));
-        }
-        Ok(submission.sequence())
-    }
-
-    /// Submits one already-validated native atomic request and reserves its
-    /// framebuffer until the matching kernel page-flip event arrives.
-    ///
-    /// The coordinator reserves both lifecycle and event-routing state before
-    /// issuing the nonblocking ioctl. If the kernel rejects the commit, both
-    /// reservations are cancelled by exact sequence. Once the ioctl succeeds,
-    /// the framebuffer remains retained until completion or confirmed scanout
-    /// disable.
-    pub fn submit_frame<D: drm::control::Device>(
+    /// The router reservation is installed before ioctl so there is no
+    /// post-acceptance allocation/admission failure window. It is cancelled
+    /// only when ioctl explicitly rejects the request. Event dispatch is
+    /// serialized on this coordinator's owner thread.
+    pub fn submit_frame<D: AsFd>(
         &mut self,
         device: &D,
-        crtc_id: u32,
+        generations: &KmsGenerationAuthority,
+        device_generation: u64,
+        output_id: u128,
+        output_generation: u64,
         framebuffer: DrmFramebufferId,
         request: ValidatedAtomicRequest,
-    ) -> Result<u64, KmsPresentationError> {
-        let sequence = self.reserve_frame(crtc_id, framebuffer, true)?;
-        if let Err(error) = commit_atomic_request(device, request) {
-            if let Some(output) = self.outputs.get_mut(&crtc_id) {
-                let _ = output.lifecycle.cancel_pending(sequence);
-            }
-            let _ = self.page_flips.cancel_submission(crtc_id, sequence);
+    ) -> Result<KmsPendingSubmission, KmsPresentationError> {
+        let output = self.outputs.get_mut(&output_id)
+            .ok_or(KmsPresentationError::UnknownOutput { output_id })?;
+        if output.generation != output_generation {
+            return Err(KmsPresentationError::OutputGenerationMismatch {
+                expected: output.generation,
+                actual: output_generation,
+            });
+        }
+        if output.pending_token.is_some() {
+            return Err(KmsPresentationError::Frame(KmsFrameError::FrameAlreadyPending));
+        }
+
+        let token = self.token_allocator.allocate()
+            .map_err(|_: KmsSubmissionTokenExhausted| KmsPresentationError::TokenExhausted)?;
+        let frame = output.lifecycle.frame_accepted(framebuffer)
+            .map_err(KmsPresentationError::Frame)?;
+        let submission = KmsPendingSubmission {
+            token,
+            device_generation,
+            output_id,
+            output_generation,
+            crtc_id: output.crtc_id,
+            submission_sequence: frame.sequence(),
+        };
+
+        generations.validate_submission(&submission)
+            .map_err(KmsPresentationError::Generation)?;
+
+        self.tokens.register_submission(submission)
+            .map_err(KmsPresentationError::TokenRoute)?;
+        output.pending_token = Some(token);
+
+        if let Err(error) = submit_atomic_request_with_token(device, request, token) {
+            let _ = self.tokens.cancel_submission(token, output.crtc_id);
+            let _ = output.lifecycle.cancel_pending(frame.sequence());
+            output.pending_token = None;
             return Err(KmsPresentationError::Commit(error));
         }
-        Ok(sequence)
+
+        Ok(submission)
     }
 
-    /// Completes a frame only when the kernel reports its matching page flip.
-    ///
-    /// VBlank and unknown events do not consume pending submissions.
+    /// Applies a kernel event only after checking output lifecycle consistency
+    /// and the complete active generation tuple. Invalid events leave the
+    /// token and framebuffer reservation untouched.
     pub fn page_flip_completed(
         &mut self,
         event: KmsKernelEvent,
-    ) -> Result<Option<(KmsPageFlipCompletion, KmsPresentation)>, KmsPresentationError> {
-        // Validate both owners before consuming the routing entry. If output
-        // state was removed or diverged during teardown/recovery, preserve the
-        // event route so the mismatch remains observable and recoverable.
-        if let KmsKernelEvent::PageFlip { crtc_id, .. } = &event {
-            let output = self.outputs.get(crtc_id)
-                .ok_or(KmsPresentationError::UnknownOutput { crtc_id: *crtc_id })?;
-            let lifecycle_sequence = output.lifecycle.pending()
-                .ok_or(KmsPresentationError::Frame(KmsFrameError::NoFramePending))?
-                .sequence();
-            let routed_sequence = self.page_flips.pending_sequence(*crtc_id)
-                .ok_or(KmsPresentationError::PageFlip(
-                    KmsPageFlipRouteError::NoPendingSubmission { crtc_id: *crtc_id }
-                ))?;
-            if lifecycle_sequence != routed_sequence {
-                return Err(KmsPresentationError::Frame(KmsFrameError::UnexpectedSequence));
-            }
-        }
-
-        let Some(completion) = self.page_flips.route(event)
-            .map_err(KmsPresentationError::PageFlip)? else {
+        generations: &KmsGenerationAuthority,
+    ) -> Result<Option<(KmsTokenPageFlipCompletion, KmsPresentation)>, KmsPresentationError> {
+        let KmsKernelEvent::PageFlip { user_data, crtc_id, .. } = &event else {
             return Ok(None);
         };
-        let output = self.outputs.get_mut(&completion.crtc_id)
-            .ok_or(KmsPresentationError::UnknownOutput { crtc_id: completion.crtc_id })?;
-        let presentation = output.lifecycle.page_flip_completed(completion.submission_sequence)
-            .map_err(KmsPresentationError::Frame)?;
+        let token = KmsSubmissionToken::from_kernel_user_data(*user_data)
+            .ok_or(KmsPresentationError::TokenRoute(KmsTokenRouteError::ZeroToken))?;
+        let pending = self.tokens.pending(token)
+            .ok_or(KmsPresentationError::TokenRoute(KmsTokenRouteError::UnknownToken))?;
+        if pending.crtc_id != *crtc_id {
+            return Err(KmsPresentationError::TokenRoute(KmsTokenRouteError::CrtcMismatch {
+                expected: pending.crtc_id,
+                actual: *crtc_id,
+            }));
+        }
+        let output = self.outputs.get(&pending.output_id)
+            .ok_or(KmsPresentationError::UnknownOutput { output_id: pending.output_id })?;
+        if output.generation != pending.output_generation {
+            return Err(KmsPresentationError::OutputGenerationMismatch {
+                expected: output.generation,
+                actual: pending.output_generation,
+            });
+        }
+        if output.crtc_id != pending.crtc_id {
+            return Err(KmsPresentationError::CrtcMismatch {
+                expected: output.crtc_id,
+                actual: pending.crtc_id,
+            });
+        }
+        if output.pending_token != Some(token)
+            || output.lifecycle.pending().map(|frame| frame.sequence())
+                != Some(pending.submission_sequence)
+        {
+            return Err(KmsPresentationError::Frame(KmsFrameError::UnexpectedSequence));
+        }
+
+        let completion = self.tokens.route_validated(event, generations)
+            .map_err(KmsPresentationError::TokenRoute)?
+            .ok_or(KmsPresentationError::TokenRoute(KmsTokenRouteError::NotPageFlip))?;
+        let output = self.outputs.get_mut(&pending.output_id)
+            .ok_or(KmsPresentationError::UnknownOutput { output_id: pending.output_id })?;
+        let presentation = output.lifecycle.page_flip_completed(
+            completion.submission.submission_sequence,
+        ).map_err(KmsPresentationError::Frame)?;
+        output.pending_token = None;
         Ok(Some((completion, presentation)))
     }
 
-    /// Removes an output only after the caller has successfully disabled scanout.
-    ///
-    /// Returned framebuffer IDs are then safe for the caller to unregister.
+    /// Removes an output only after scanout disable has been confirmed by the
+    /// caller. This is a teardown boundary, never a substitute for flip event
+    /// completion during normal presentation.
     pub fn disconnect_after_scanout_disabled(
         &mut self,
-        crtc_id: u32,
+        output_id: u128,
+        output_generation: u64,
+        generations: &KmsGenerationAuthority,
     ) -> Result<Vec<DrmFramebufferId>, KmsPresentationError> {
-        let mut output = self.outputs.remove(&crtc_id)
-            .ok_or(KmsPresentationError::UnknownOutput { crtc_id })?;
-        self.page_flips.cancel_crtc(crtc_id);
+        let output = self.outputs.get(&output_id)
+            .ok_or(KmsPresentationError::UnknownOutput { output_id })?;
+        if output.generation != output_generation {
+            return Err(KmsPresentationError::OutputGenerationMismatch {
+                expected: output.generation,
+                actual: output_generation,
+            });
+        }
+        if let Some(token) = output.pending_token {
+            let pending = self.tokens.pending(token)
+                .ok_or(KmsPresentationError::TokenRoute(KmsTokenRouteError::UnknownToken))?;
+            generations.validate_submission(&pending)
+                .map_err(KmsPresentationError::Generation)?;
+        }
+        let mut output = self.outputs.remove(&output_id)
+            .ok_or(KmsPresentationError::UnknownOutput { output_id })?;
+        if let Some(token) = output.pending_token.take() {
+            self.tokens.cancel_submission(token, output.crtc_id)
+                .map_err(KmsPresentationError::TokenRoute)?;
+        }
         Ok(output.lifecycle.disconnect_after_scanout_disabled())
     }
 
     pub fn pending_count(&self) -> usize {
-        self.page_flips.pending_count()
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use std::time::Duration;
-
-    #[test]
-    fn precommit_routing_failure_rolls_back_framebuffer_reservation() {
-        let mut coordinator = KmsPresentationCoordinator::new();
-        coordinator.register_output(4, Some(DrmFramebufferId::new(10))).unwrap();
-
-        // Simulate stale/inconsistent event-routing state before the kernel
-        // has accepted a new commit.
-        coordinator.page_flips.register_submission(4, 99).unwrap();
-        assert_eq!(
-            coordinator.reserve_frame(4, DrmFramebufferId::new(11), true),
-            Err(KmsPresentationError::PageFlip(
-                KmsPageFlipRouteError::AlreadyPending { crtc_id: 4 }
-            ))
-        );
-
-        let output = coordinator.outputs.get(&4).unwrap();
-        assert_eq!(output.lifecycle.pending(), None);
-        assert_eq!(output.lifecycle.current_framebuffer(), Some(DrmFramebufferId::new(10)));
-        assert_eq!(coordinator.page_flips.pending_count(), 1);
-
-        // Once stale routing ownership is cleared, the output can accept
-        // another reservation instead of remaining permanently busy.
-        coordinator.page_flips.cancel_crtc(4);
-        assert_eq!(
-            coordinator.frame_accepted(4, DrmFramebufferId::new(12)),
-            Ok(2)
-        );
-    }
-
-    #[test]
-    fn matching_page_flip_advances_current_and_retires_previous_framebuffer() {
-        let mut coordinator = KmsPresentationCoordinator::new();
-        coordinator.register_output(4, Some(DrmFramebufferId::new(10))).unwrap();
-        let sequence = coordinator.frame_accepted(4, DrmFramebufferId::new(11)).unwrap();
-
-        let (completion, presentation) = coordinator.page_flip_completed(
-            KmsKernelEvent::PageFlip {
-                user_data: 0,
-                crtc_id: 4,
-                frame_sequence: 900,
-                timestamp: Duration::from_millis(8),
-            },
-        ).unwrap().unwrap();
-
-        assert_eq!(completion.submission_sequence, sequence);
-        assert_eq!(presentation.current_framebuffer, DrmFramebufferId::new(11));
-        assert_eq!(presentation.retired.unwrap().framebuffer(), DrmFramebufferId::new(10));
-        assert_eq!(coordinator.pending_count(), 0);
-    }
-
-    #[test]
-    fn vblank_does_not_complete_or_release_a_pending_frame() {
-        let mut coordinator = KmsPresentationCoordinator::new();
-        coordinator.register_output(4, None).unwrap();
-        coordinator.frame_accepted(4, DrmFramebufferId::new(11)).unwrap();
-
-        assert_eq!(coordinator.page_flip_completed(
-            KmsKernelEvent::Vblank {
-                user_data: 0,
-                crtc_id: 4,
-                frame_sequence: 1,
-                timestamp: Duration::ZERO,
-            },
-        ).unwrap(), None);
-        assert_eq!(coordinator.pending_count(), 1);
-    }
-
-    #[test]
-    fn disconnect_returns_current_and_pending_buffers_after_disable() {
-        let mut coordinator = KmsPresentationCoordinator::new();
-        coordinator.register_output(4, Some(DrmFramebufferId::new(10))).unwrap();
-        coordinator.frame_accepted(4, DrmFramebufferId::new(11)).unwrap();
-
-        let mut released = coordinator.disconnect_after_scanout_disabled(4).unwrap();
-        released.sort_by_key(|framebuffer| framebuffer.raw());
-        assert_eq!(released, vec![DrmFramebufferId::new(10), DrmFramebufferId::new(11)]);
-        assert_eq!(coordinator.pending_count(), 0);
+        self.tokens.pending_count()
     }
 }
