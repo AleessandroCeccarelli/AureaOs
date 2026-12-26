@@ -9,6 +9,7 @@ mod compositor;
 mod manager;
 mod region;
 mod surface;
+mod surface_tree;
 
 pub use compositor::CompositorObjectData;
 pub use manager::WaylandCoreState;
