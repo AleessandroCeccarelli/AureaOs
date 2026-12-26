@@ -45,6 +45,12 @@ impl<R> DisplayTransitionSlot<R> {
         generations: &KmsGenerationAuthority,
         plan: DisplayRouteTransitionPlan,
     ) -> Result<DisplayTransitionIdentity, DisplayTransitionSlotError> {
+        if plan.device_scope() != Some(self.device) {
+            return Err(DisplayTransitionSlotError::PlanDeviceMismatch {
+                expected: self.device,
+                actual: plan.device_scope(),
+            });
+        }
         if let Some(active) = self.active.as_ref() {
             return Err(DisplayTransitionSlotError::Busy(active.identity()));
         }
