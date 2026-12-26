@@ -6,7 +6,7 @@
 
 ## Current state
 
-`Aurea-Platform/aurea-compositor` owns `CompositorEventLoop<T>`, the owner-thread Calloop dispatch loop. `Aurea-Platform/aurea-wayland` owns `WaylandServer<State>`, the native Wayland `Display` and listening socket, including descriptor access, client acceptance, protocol dispatch and client flushing. The compositor-to-Wayland event-source registration and protocol globals are the next integration layer. Window policy, input policy, session ownership and rendering are not implemented by these transport modules.
+`Aurea-Platform/aurea-compositor` owns `CompositorEventLoop<T>`, the owner-thread Calloop dispatch loop. `Aurea-Platform/aurea-wayland` owns `WaylandServer<State>`, the native Wayland `Display` and listening socket, including descriptor access, client acceptance, protocol dispatch and client flushing. `aurea-compositor::wayland::WaylandEventSources` registers duplicated listener and display descriptors on the compositor loop, accepts queued clients, dispatches requests and flushes outgoing events on the owner thread. Protocol globals and surface objects are the next layer. Window policy, input policy, session ownership and rendering are not implemented by these transport modules.
 
 ## Target responsibility
 
