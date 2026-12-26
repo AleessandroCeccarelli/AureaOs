@@ -86,11 +86,10 @@ pub struct KeyboardLayoutSuggestion {
     pub source: KeyboardLayoutHintSource,
 }
 
-/// User-selected input source and optional device override.
+/// User-selected layout for the logical keyboard seat.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct KeyboardLayoutSelection {
     pub active: KeyboardLayoutId,
-    pub device_override: Option<(super::super::InputDeviceId, KeyboardLayoutId)>,
 }
 
 /// Immutable keyboard-layout data prepared for the System Settings renderer.

@@ -148,8 +148,7 @@ The current Linux Input adapter's session-mediated descriptor and registration l
 
 ## 7. Open decisions — do not guess
 
-- Whether keyboard layouts are per seat, per physical keyboard, or support both with an explicit policy.
-- Whether a keyboard-specific layout override is part of the existing `KeyboardLayoutSelection.device_override` contract and how it is persisted.
+- Per-device keyboard layouts are outside the first implementation: one layout is authoritative for the logical keyboard seat. Revisit only with a separately designed per-device XKB and modifier-ownership model.
 - The canonical AureaOS physical key identifier and mapping provenance.
 - The owner of lock/modifier state and how state is reconciled after device loss.
 - How media/system keys are represented when the backend or hardware does not expose a standard mapping.

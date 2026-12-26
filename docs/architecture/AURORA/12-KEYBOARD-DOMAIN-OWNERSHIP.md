@@ -2,7 +2,7 @@
 
 # Keyboard Domain Ownership and Boundary Audit
 
-**Status:** architecture audit; no runtime wiring or API migration is claimed.
+**Status:** architecture audit with initial contract corrections applied; runtime event wiring is not claimed.
 **Scope:** shared keyboard contracts, hardware-neutral Input services and Linux keyboard adapter.
 **Reviewed revision:** `d0565e13636467809fdc6dbf05b183964cdd1263`.
 
@@ -36,7 +36,7 @@ The Linux directory is an adapter for the Keyboard domain, not a second independ
 | Layout picker and identification UI | Shell / Human Interfaces | Presentation only |
 | Session, libinput and Calloop lifecycle | Input platform/session lifecycle | Must coordinate Keyboard, not own its policy |
 
-## 3. Audit findings requiring correction
+## 3. Audit findings and dispositions
 
 ### 3.1 Native evdev type leaks through the shared API
 
@@ -44,7 +44,7 @@ The current public `KeyboardKeyObservation` contains `evdev_key_code: u32`, and 
 
 The Linux geometry detector currently compares evdev values 44 and 86 to distinguish ANSI and ISO. That mapping belongs in the Linux adapter. The shared observation should carry a neutral physical-key identity (or an explicitly unknown value), not an evdev number.
 
-**Required correction:** change the shared observation/detector contract to use `PhysicalKeyIdentity`; translate evdev to HID inside the Linux adapter before calling it. Keep unknown mappings unknown. Do not infer JIS from an unsupported key.
+**Disposition:** corrected. `KeyboardKeyObservation` now carries `Option<PhysicalKeyIdentity>`. The neutral assistant accepts only that identity; evdev translation remains outside the shared API. Unknown identities remain unknown.
 
 ### 3.2 Identification lifecycle uses reusable device identity
 
@@ -52,13 +52,13 @@ The neutral `KeyboardIdentificationAssistant` and public identification prompt c
 
 A delayed event or disconnect from an old device generation must not complete or cancel identification for a reconnected device that reuses the same runtime ID.
 
-**Required correction:** before wiring identification into live ingress, decide and adopt generation-scoped identity for the active identification target. Keep UI-facing persistent/profile identity separate from connection-generation identity.
+**Disposition:** corrected. The active prompt and assistant now use `DeviceInstanceId`; a stale disconnect from a previous generation cannot cancel a newer identification flow. Persistent device/profile identity remains separate.
 
-### 3.3 Layout override is declared but policy is unresolved
+### 3.3 Layout policy: seat-wide for the first implementation
 
-`KeyboardLayoutSelection` exposes `device_override`, while the Linux runtime currently operates one XKB state for one logical seat. The field is not evidence that per-device layout behavior exists.
+The logical seat owns one XKB state and one modifier state. The selected layout therefore applies to every physical keyboard attached to that seat. A per-device override would be misleading without independent per-device XKB state and explicit modifier/event arbitration.
 
-**Required correction:** explicitly decide seat-wide versus per-device layout policy, persistence, precedence and behavior when keyboards with different overrides are attached. Until then, do not implement or advertise per-device overrides.
+**Disposition:** corrected. `KeyboardLayoutSelection` now contains only the active seat layout. Per-device layouts are deferred as a future architecture extension, not exposed as a dormant API field.
 
 ### 3.4 Keyboard manager is not yet a defined aggregate
 
@@ -99,11 +99,8 @@ It must not duplicate state already owned by the services listed in section 2. S
 
 ## 6. Ordered remediation
 
-1. Remove evdev from the shared geometry-identification contract; keep translation in Linux.
-2. Make identification target lifecycle generation-safe.
-3. Resolve seat-wide versus per-device layout semantics; then align the API with the chosen policy.
-4. Define the aggregate Keyboard manager contract and ownership before implementing it.
-5. Wire the Linux processor and layout runtime to the real ordered input consumer only after the above contracts are stable.
-6. Only after Keyboard is closed, return to the Session Lifecycle Manager and coordinate its explicit suspend/resume hooks.
+1. Define the aggregate Keyboard manager contract and ownership before implementing it.
+2. Wire the Linux processor and layout runtime to the real ordered input consumer only after the manager and event-delivery boundaries are stable.
+3. Only after Keyboard is closed, return to the Session Lifecycle Manager and coordinate its explicit suspend/resume hooks.
 
 No build, tests, CI or hardware validation are claimed by this audit.

@@ -107,8 +107,7 @@ Repeat is not a second physical key-down. It is a repeated logical action associ
 - Each physical keyboard has independent device lifecycle and held-key ownership.
 - The logical seat aggregates keys across attached keyboards. A key remains logically held until its final physical holder releases it or is disconnected.
 - Device removal must synthesize releases only for keys still logically held after removing that device; the existing `KeyboardSeatState` behavior is the starting point.
-- Layout selection policy must explicitly support the product decision between one seat-wide layout and per-device overrides. The existing `KeyboardLayoutSelection.device_override` field suggests an override, but precedence, persistence and UI semantics are not yet established.
-- The active keymap is associated with a keyboard interpretation context. Do not accidentally apply one keyboard's per-device override to another keyboard.
+- The first implementation uses one seat-wide layout and one seat XKB state. Per-device overrides are excluded until independent per-device XKB state, modifier ownership and cross-keyboard arbitration are designed.
 - A keymap change while keys are held needs a defined boundary: release/reconcile old logical state, install the new keymap, restore supported lock state, then resume interpretation. Never reinterpret an already-held physical key silently under a new layout.
 - Session suspend/resume and hot-unplug must clear stale pressed state and re-query/reconcile lock state where supported.
 
@@ -212,7 +211,7 @@ This is a contract-only slice: the legacy `InputEvent::KeyboardKey { key_code }`
 
 - Whether the HID Usage Tables namespace needs an explicit version field in the public value.
 - Whether a fallback physical-position namespace is required for keys without a HID usage mapping.
-- Per-seat versus per-device default layout policy and persistence behavior.
+- Per-device layout support is a future extension and requires independent XKB state, modifier ownership and event arbitration; it is not part of the current contract.
 - Whether modifier snapshots are emitted on every key transition or as a separate state-change event with a revision.
 - Which semantic media/system key set is included in the first contract version.
 - How text-input compose/IME state is correlated with the originating physical key event.
@@ -287,7 +286,7 @@ This means two physical keyboards holding the same standardized HID key produce 
 
 On device removal, the consumer first obtains the registry's (evdev keycode, KeyboardSeatKey) pairs, then removes that device from KeyboardSeatState. Only identities returned as final logical releases are sent to the seat XKB state as releases. The registry and device generation are then retired. This order prevents a disconnected keyboard from leaving a logical key or modifier stuck, and prevents a non-final owner removal from releasing a key still held by another keyboard.
 
-The seat XKB state is not one XKB instance per physical device. It is the authority for logical interpretation under the active seat keymap. Per-device XKB state and layout overrides are not part of this first integration because their interaction with seat-wide modifiers, duplicate physical keys and layout changes has not yet been specified. The existing device_override API field must not be interpreted as proof that this runtime policy already exists.
+The seat XKB state is not one XKB instance per physical device. It is the authority for logical interpretation under the active seat keymap. The first implementation is explicitly seat-wide: all physical keyboards attached to the logical seat share the selected layout and modifier state. Per-device XKB state and layout overrides are excluded because they would require a separate model for modifier ownership, duplicate physical keys, event arbitration and layout changes.
 
 The initial coordinator must own or exclusively coordinate the registry, seat state and XKB state on the same ordered input-consumer execution context. It must not be placed in the legacy normalizer, and it must not create a second authoritative event stream alongside InputEvent::KeyboardKey.
 

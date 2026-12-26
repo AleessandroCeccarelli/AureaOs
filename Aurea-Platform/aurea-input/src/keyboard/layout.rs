@@ -59,10 +59,7 @@ impl KeyboardLayoutService {
         Ok(Self {
             layouts,
             state: Mutex::new(LayoutState {
-                selection: KeyboardLayoutSelection {
-                    active: initial,
-                    device_override: None,
-                },
+                selection: KeyboardLayoutSelection { active: initial },
                 subscribers: Vec::new(),
                 result_subscribers: Vec::new(),
                 pending: BTreeMap::new(),
@@ -110,7 +107,6 @@ impl KeyboardLayoutManager for KeyboardLayoutService {
             .map(|state| state.selection.clone())
             .unwrap_or_else(|_| KeyboardLayoutSelection {
                 active: self.layouts[0].id.clone(),
-                device_override: None,
             })
     }
 
