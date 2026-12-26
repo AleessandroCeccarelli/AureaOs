@@ -136,20 +136,41 @@ impl XdgToplevelState {
 #[derive(Debug)]
 pub(super) struct XdgToplevelCommitHook {
     state: std::sync::Arc<std::sync::Mutex<XdgToplevelState>>,
+    lifecycle: std::sync::Arc<std::sync::Mutex<XdgSurfaceLifecycle>>,
 }
 
 impl XdgToplevelCommitHook {
     pub(super) fn new(
         state: std::sync::Arc<std::sync::Mutex<XdgToplevelState>>,
+        lifecycle: std::sync::Arc<std::sync::Mutex<XdgSurfaceLifecycle>>,
     ) -> Self {
-        Self { state }
+        Self { state, lifecycle }
     }
 }
 
 impl crate::core::SurfaceCommitHook for XdgToplevelCommitHook {
-    fn on_commit(&self) {
+    fn on_commit(&self, buffer: crate::core::SurfaceBufferCommit) {
         self.state.lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
             .apply_pending_constraints();
+
+        let mut lifecycle = self.lifecycle.lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+
+        match (lifecycle.phase(), buffer) {
+            (XdgSurfacePhase::AwaitingInitialCommit, crate::core::SurfaceBufferCommit::Detached)
+            | (XdgSurfacePhase::AwaitingInitialCommit, crate::core::SurfaceBufferCommit::Unchanged) => {
+                let _ = lifecycle.commit_initial_without_buffer();
+            }
+            (XdgSurfacePhase::Mapped, crate::core::SurfaceBufferCommit::Detached) => {
+                let _ = lifecycle.commit_null_buffer();
+            }
+            (XdgSurfacePhase::AwaitingInitialBufferCommit, crate::core::SurfaceBufferCommit::Attached)
+            | (XdgSurfacePhase::Mapped, crate::core::SurfaceBufferCommit::Attached)
+            | (XdgSurfacePhase::Mapped, crate::core::SurfaceBufferCommit::Unchanged) => {
+                let _ = lifecycle.commit_buffer();
+            }
+            _ => {}
+        }
     }
 }
