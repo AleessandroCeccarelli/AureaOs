@@ -2,7 +2,7 @@
 
 # Trusted Wayland Input Method Endpoint — Ownership and Migration Contract
 
-**Status:** source-backed architecture contract. The Shell client exists; the native Wayland server-side protocol endpoint is not implemented. This document does not claim that a private endpoint or input-method global is currently available.
+**Status:** source-backed architecture contract. The Shell private input-method-v2 client exists for compatibility, but the native Wayland server-side protocol endpoint is not implemented. The modern bounded text-insertion channel exists, but its production receiver is not connected.
 
 ## 1. Purpose
 
@@ -27,9 +27,9 @@ The endpoint is a protocol transport boundary, not a generic IPC channel and not
 
 The current Shell startup path receives this optional stream before compositor readiness, starts the Shell runtime, releases the compositor start gate, and only then starts the private client so its initial registry roundtrip can be dispatched.
 
-### Shared legacy handoff
+### Current transitional handoff
 
-The transitional `CompositorService::take_trusted_input_method_connection()` transfers an optional UnixStream exactly once. `app.rs` currently receives it through a one-shot channel before announcing readiness. This is the current transport handoff, not the desired final ownership API.
+The transitional `CompositorService::take_trusted_input_method_connection()` transfers an optional UnixStream exactly once. `app.rs` receives it through a one-shot channel before announcing readiness, then starts the Shell `InputMethodClient`. This is a compatibility path, not the desired final ownership API. The Shell helper `commit_text_from_input_panel` has no repository call sites; the Emoji Picker uses the separate bounded text-insertion controller instead.
 
 ### Native Wayland server
 
