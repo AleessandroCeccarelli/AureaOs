@@ -243,7 +243,7 @@ The Linux adapter now provides `to_aurea_keyboard_event`, which combines the alr
 
 `KeyboardSeatState` now keys physical ownership by `DeviceInstanceId` rather than the reusable session-scoped `InputDeviceId`. This aligns seat ownership with the connection lineage already attached to `InputEventEnvelope`: a reconnect creates a distinct owner, and a delayed event from an older generation cannot release or mutate the replacement device's held keys.
 
-The existing multi-keyboard aggregation, repeat classification, unmatched-release handling and deterministic disconnect-release behavior are retained. The seat still stores opaque `u32` provider key tokens at this transitional boundary; replacing those Linux-shaped tokens with the finalized neutral physical-key ownership token remains separate from this lifecycle correction. The Linux normalizer and event delivery path have not yet been migrated.
+The existing multi-keyboard aggregation, repeat classification, unmatched-release handling and deterministic disconnect-release behavior are retained. The subsequent neutral-key ownership refinement is documented in section 17. The Linux normalizer and event delivery path have not yet been migrated.
 
 
 ## 17. Neutral physical-key ownership in the seat
