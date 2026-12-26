@@ -19,6 +19,7 @@ mod linux_device;
 mod linux_events;
 mod linux_framebuffer;
 mod linux_resources;
+mod linux_sysfs;
 mod linux_mode_blob;
 mod output;
 mod presentation;
@@ -39,6 +40,7 @@ pub use linux_atomic::{
 };
 pub use linux_atomic_uapi::submit_atomic_request_with_token;
 pub use linux_device::LinuxDrmDevice;
+pub use linux_sysfs::{DrmConnectorSysfsError, DrmConnectorSysfsPath, scan_connector_sysfs_path};
 pub use gbm::{GbmDeviceManager, GbmDeviceManagerError};
 pub use generation::{KmsActiveOutputGeneration, KmsGenerationAuthority, KmsGenerationError};
 pub use linux_framebuffer::{KmsFramebuffer, KmsPlanarFramebuffer};
