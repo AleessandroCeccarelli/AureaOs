@@ -91,6 +91,9 @@ impl LinuxKeyboardEventProcessor {
                 key_code,
                 state,
             }) => {
+                if self.suspended {
+                    return Ok(Vec::new());
+                }
                 if !self.active_devices.contains(&device) {
                     return Err(LinuxKeyboardEventProcessorError::DeviceNotActive);
                 }
