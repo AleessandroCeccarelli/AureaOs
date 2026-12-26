@@ -109,7 +109,7 @@ impl Dispatch<XdgPositioner, PositionerObjectData> for crate::core::WaylandCoreS
             }
             xdg_positioner::Request::SetConstraintAdjustment {
                 constraint_adjustment,
-            } => data.update(|state| state.set_adjustments(constraint_adjustment)),
+            } => data.update(|state| state.set_adjustments(constraint_adjustment.bits())),
             xdg_positioner::Request::SetOffset { x, y } => data.update(|state| {
                 state.set_offset(x, y);
                 Ok(())
