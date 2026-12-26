@@ -11,6 +11,7 @@ use std::{error::Error, fmt};
 use aurea_drm::{DrmConnectorId, DrmCrtcId};
 use aurea_desktop_api::display::DisplayIdentityEvidence;
 use crate::{DisplayOutput, DisplayOutputError, DisplayOutputId, DisplayOutputRegistry, DisplayOutputRoute};
+use crate::{DisplayTransitionSlot, DisplayTransitionSlotError};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DisplayDeviceState {
@@ -37,6 +38,7 @@ pub enum DisplayDeviceError {
     Output(DisplayOutputError),
     Kms(KmsPresentationError),
     KmsOutputsStillActive(usize),
+    TransitionSlot(DisplayTransitionSlotError),
 }
 
 impl fmt::Display for DisplayDeviceError {
@@ -50,6 +52,7 @@ impl fmt::Display for DisplayDeviceError {
             Self::Output(error) => write!(f, "Display output error: {error}"),
             Self::Kms(error) => write!(f, "Display KMS service error: {error:?}"),
             Self::KmsOutputsStillActive(count) => write!(f, "Display device still owns {count} KMS outputs"),
+            Self::TransitionSlot(error) => write!(f, "Display transition slot error: {error}"),
         }
     }
 }
@@ -63,12 +66,13 @@ pub struct DisplayDeviceRuntime {
     lifecycle: DrmDeviceLifecycle,
     generations: KmsGenerationAuthority,
     kms: KmsManager,
+    transition_slot: DisplayTransitionSlot,
     state: DisplayDeviceState,
 }
 
 impl DisplayDeviceRuntime {
     pub fn new(identity: DrmDeviceIdentity) -> Self {
-        Self { identity, lifecycle: DrmDeviceLifecycle::new(), generations: KmsGenerationAuthority::new(), kms: KmsManager::new(), state: DisplayDeviceState::Closed }
+        Self { identity, lifecycle: DrmDeviceLifecycle::new(), generations: KmsGenerationAuthority::new(), kms: KmsManager::new(), transition_slot: DisplayTransitionSlot::new(identity), state: DisplayDeviceState::Closed }
     }
     pub const fn identity(&self) -> DrmDeviceIdentity { self.identity }
     pub const fn state(&self) -> DisplayDeviceState { self.state }
@@ -76,6 +80,9 @@ impl DisplayDeviceRuntime {
     /// KMS presentation manager owned by this Display device runtime.
     /// Access is restricted to the serialized Display/compositor owner thread.
     pub fn kms_manager_mut(&mut self) -> &mut KmsManager { &mut self.kms }
+    /// Per-device serialized route-transition slot. Access is confined to the Display owner thread.
+    pub fn transition_slot(&self) -> &DisplayTransitionSlot { &self.transition_slot }
+    pub fn transition_slot_mut(&mut self) -> &mut DisplayTransitionSlot { &mut self.transition_slot }
     pub fn active_generation(&self) -> Option<u64> { self.generations.active_device_generation() }
 
     pub fn register_output(&mut self, registry: &mut DisplayOutputRegistry, connector: DrmConnectorId, crtc: DrmCrtcId, identity: DisplayIdentityEvidence) -> Result<DisplayOutput, DisplayDeviceError> {
@@ -149,6 +156,13 @@ impl DisplayDeviceRuntime {
             DisplayDeviceState::Active { generation } => generation,
             _ => return Err(DisplayDeviceError::NotActive),
         };
+        if !self.transition_slot.is_idle() {
+            return Err(DisplayDeviceError::TransitionSlot(
+                self.transition_slot.active().map(|record| {
+                    DisplayTransitionSlotError::Busy(record.identity())
+                }).unwrap_or(DisplayTransitionSlotError::NoActiveTransition)
+            ));
+        }
         if self.generations.active_output_count() != 0 {
             return Err(DisplayDeviceError::Generation(KmsGenerationError::OutputsStillActive));
         }
