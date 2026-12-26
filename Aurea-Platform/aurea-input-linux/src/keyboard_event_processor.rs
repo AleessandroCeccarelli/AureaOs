@@ -55,7 +55,7 @@ impl LinuxKeyboardEventProcessor {
         envelope: InputEventEnvelope<LinuxInputMessage>,
         removal_timestamp: InputEventTimestampMicros,
     ) -> Result<Vec<InputEventEnvelope<KeyboardEvent>>, LinuxKeyboardEventProcessorError> {
-        let (device, _sequence, _frame, message) = envelope.into_parts();
+        let (device, sequence, frame, message) = envelope.into_parts();
         match message {
             LinuxInputMessage::DeviceAdded { .. } => {
                 self.active_devices.insert(device);
@@ -70,7 +70,7 @@ impl LinuxKeyboardEventProcessor {
                     actions,
                     device,
                     sequence,
-                    None,
+                    frame,
                     removal_timestamp,
                     InputButtonState::Released,
                     false,
