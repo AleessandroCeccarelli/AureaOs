@@ -8,7 +8,7 @@ use aurea_drm::{
     parse_edid_identity, DrmConnectorId, DrmConnectorResources, DrmConnectorStatus, DrmCrtcId,
     DrmDisplayMode, DrmPlaneId, DrmResourceSnapshot, EdidIdentity, EdidIdentityError,
 };
-use crate::DrmPropertyDescriptor;
+use super::properties::{DrmPropertyScanError, scan_object_properties};
 /// One DRM plane's basic scanout capability, as reported by GETPLANE.
 ///
 /// This list contains pixel formats only. It does not imply support for any
@@ -269,7 +269,7 @@ pub fn scan_plane_capabilities<D: ControlDevice>(
                 message: error.to_string(),
             }),
         };
-        capabilities.push(super::routing::PlaneScanoutCapabilities {
+        capabilities.push(crate::routing::PlaneScanoutCapabilities {
             plane_id: aurea_drm::DrmPlaneId::new(plane_id),
             possible_crtcs_mask: info.possible_crtcs().0,
             formats,
