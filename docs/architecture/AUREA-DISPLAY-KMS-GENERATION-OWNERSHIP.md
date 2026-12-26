@@ -61,9 +61,11 @@ Generation mutation is exposed through `DisplayDeviceRuntime`, not by
 exporting mutable access to the authority.
 
 This is the ownership and identity foundation only. It does not yet own the
-session descriptor, scan DRM inventory, select connector/CRTC assignments,
-manage multi-device topology, disable scanout, own framebuffer guards, or
-integrate the token presentation coordinator.
+session descriptor, reconcile existing DRM resource snapshots into a
+multi-device logical topology, select and commit connector/CRTC assignments,
+disable scanout, own framebuffer guards, or integrate the token presentation
+coordinator. DRM kernel scanning already exists in `aurea-kms`; the resulting
+observations use the data-only contracts in `aurea-drm`.
 
 ## 3. Identity model
 
@@ -187,8 +189,10 @@ progress.
    output IDs with connector/CRTC assignments.
 2. [Foundation implemented] Gate device close on retired output generations;
    restrict generation mutation to the Display device owner.
-3. Implement Display-owned DRM inventory scanning and connector-to-logical-
-   output reconciliation, including multi-device topology.
+3. Integrate the existing `aurea-kms` DRM resource scan with the
+   `aurea-drm` data-only snapshot types; implement Display-owned
+   connector-to-logical-output topology reconciliation across multiple DRM
+   devices. Display must consume observations, not perform kernel scanning.
 4. Connect the session descriptor owner and concrete DRM/KMS/GBM resource
    owners under one serialized Display lifecycle.
 5. Connect activation and retirement only at the exact boundaries in section
