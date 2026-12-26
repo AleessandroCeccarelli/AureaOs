@@ -26,7 +26,8 @@ pub use output::{
 };
 
 pub use topology::{
-    DisplayConnectorObservation, DisplayDeviceResourceObservation, DisplayTopologyError, DisplayTopologyObservation,
+    DisplayConnectorObservation, DisplayDeviceKmsAllocation, DisplayDeviceResourceObservation,
+    DisplayKmsRouteObservation, DisplayTopologyError, DisplayTopologyInput, DisplayTopologyObservation,
     DisplayTopologyPlan, MissingDisplayOutput, NewDisplayOutput, RetainedDisplayOutput,
     UnresolvedDisplayConnector,
 };
