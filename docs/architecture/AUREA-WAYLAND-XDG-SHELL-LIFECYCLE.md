@@ -290,3 +290,11 @@ The protocol resource module now exists at `core/subcompositor.rs`:
 The module is registered in `core/mod.rs`, but the global is deliberately not created in `WaylandCoreState::initialize`. This is intentional: the current manager still attaches a new relationship immediately, whereas the protocol requires the relationship itself to become effective on the parent's next commit. Publishing the global before that commit-boundary behavior and the full inert-resource/destruction semantics are implemented would expose incorrect protocol behavior.
 
 This dispatch is therefore groundwork only, not a publishable `wl_subcompositor`. Position and stacking are staged, but parent-commit application of the newly-created relationship, surface commit caching/application, inert `wl_subsurface` behavior after either endpoint dies, and complete client teardown of role resources remain open.
+
+#### Transactional subsurface relationship activation
+
+The native surface-tree manager now keeps newly-created `wl_subsurface` relationships in a separate pending registry. `get_subsurface` reserves the child role and records the parent/child identity, but does not insert the child into the active parent stacking tree. The relationship becomes active only when the parent surface reaches its next `wl_surface.commit`.
+
+Requests received while the relationship is pending are retained against that pending relation: position and stacking remain parent-commit state, while sync/desync mode changes immediately. The parent commit first activates pending children in creation order, then applies pending position and stacking state. Duplicate pending or active parentage is rejected, and cycle checks traverse both active and pending ancestry.
+
+The `wl_surface.commit` dispatch now invokes the surface-tree parent-state boundary. The returned synchronized-descendant identity list is currently not consumed by a real content-update cache: `has_cached_surface_commit` remains bookkeeping only. Full atomic commit snapshots, mapped visibility, endpoint-destruction inert-resource behavior and client-wide resource reconciliation remain incomplete. Therefore the `wl_subcompositor` global remains unpublished.
