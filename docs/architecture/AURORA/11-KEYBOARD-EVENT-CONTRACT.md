@@ -323,3 +323,13 @@ The processor consumes InputEventEnvelope<LinuxInputMessage> in ingress order:
 Semantic output is returned as InputEventEnvelope<KeyboardEvent>, preserving the source generation, ingress sequence and frame lineage. For a disconnect-generated release, the removal envelope's lineage is retained. The processor does not publish to a channel or mutate the legacy normalizer; its owner controls delivery and migration cutover.
 
 The processor accepts an already-compiled XkbKeyboardState. Keymap selection, replacement and lock-state preservation remain owned by the keyboard-layout lifecycle and must be coordinated before runtime wiring. No default layout is silently chosen by this processor.
+
+## 22. Keymap replacement and lock-state continuity
+
+`LinuxKeyboardEventProcessor` now exposes a guarded keymap replacement operation. A replacement is accepted only when its compiled `KeyboardLayoutId` exactly matches the requested layout and the logical seat has no held keys. A pending layout request must therefore wait for the seat to become quiescent; the active keymap is never swapped underneath held keys.
+
+Before replacing the state, the processor snapshots the old XKB state's locked Caps Lock, Num Lock and Scroll Lock modifiers. It restores those semantic lock states into the replacement keymap before making the replacement authoritative. The lock mapping is resolved by modifier name in each compiled keymap rather than reusing raw modifier indices from the old keymap.
+
+This operation is intentionally a boundary primitive, not a complete layout-change scheduler. The owner of `KeyboardLayoutService` must compile the requested keymap, wait until the logical seat has no held keys, invoke replacement, and only then acknowledge the corresponding request. A rejected replacement must leave the previous XKB state and active layout unchanged.
+
+Suspend/resume follows the same safety rule: stop accepting key samples, reconcile/disconnect device generations so the logical seat has no held keys, rebuild the XKB state from the selected layout, restore supported lock state, then resume ingress. This document does not claim that suspend/resume wiring is implemented yet.
