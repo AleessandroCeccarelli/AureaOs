@@ -16,9 +16,13 @@ pub(super) use children::WmBaseChildLease;
 pub(super) use state::WmBaseObjectData;
 
 impl WmBaseObjectData {
-    /// Starts a ping on this exact client-bound wm_base resource.
-    pub(super) fn send_ping(&self, resource: &XdgWmBase) -> u32 {
-        self.pings.send_ping(resource)
+    /// Starts a ping using the display-wide serial allocator.
+    pub(super) fn send_ping(
+        &self,
+        resource: &XdgWmBase,
+        serial: u32,
+    ) -> bool {
+        self.pings.send_ping(resource, serial)
     }
 
     /// Acquires the lifetime token owned by one child xdg_surface resource.
