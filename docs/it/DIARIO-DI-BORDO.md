@@ -562,8 +562,10 @@ Il worker Shell è stato separato dal contratto concreto di creazione del compos
 - `b64d1866d4d4376198b02cf71fbaeb290e97d57b` — contesto lifecycle.
 - `9b53e783e32bf01c70395574cb79744301d4adf1` — runner runtime-independent.
 - `a440e08d08a03200ef7fb93ad05550d56ed56fd0` — integrazione adapter in Shell.
+- `f35470ed763bbbbe9d415ec155945769f4df8399` — start gate rispetta una richiesta shutdown già arrivata.
 - `efa6a68f8ed3ef32d583c6218323c4b39e469d0a` — contratto worker aggiornato.
 - `2210f5d9230668da3943218bad090c4aebe13e83` — confini composizione aggiornati.
+- `40209b9d059b29da1ceae9e4a43609f78f322060` — checkpoint composizione riallineato.
 
 **Stato:** codice e documentazione pubblicati su `main`; nessuna build, test, CI, ISO o verifica hardware eseguita. La compilazione non è dichiarata. Il blocco worker lifecycle core è implementato, ma la migrazione complessiva Desktop→worker resta aperta.
 
