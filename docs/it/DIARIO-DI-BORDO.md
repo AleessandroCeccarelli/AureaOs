@@ -698,3 +698,20 @@ La scelta evita di dichiarare tastiera o puntatore funzionanti prima che esistan
 **Prossimo vincolo tecnico:** completare il contratto semantico tastiera e la traduzione Input → Wayland; solo allora si potranno annunciare capability keyboard e creare risorse `wl_keyboard` con keymap, focus, serial e stato coerenti. La stessa regola vale per pointer e touch.
 
 Nessuna build, test, CI, ISO o verifica hardware eseguita.
+
+
+### Consolidamento dispatch wl_seat — 26 dicembre 2026
+
+Durante la ripresa del blocco tastiera è stata rilevata una duplicazione introdotta nella composizione precedente: `WaylandCoreState` conteneva due implementazioni concorrenti di `GlobalDispatch<WlSeat, ()>` e due di `Dispatch<WlSeat, SeatObjectData>`. La duplicazione è stata rimossa mantenendo una sola implementazione diretta sullo stato core del display. Il modulo `seat/` resta dedicato ai dati e alle costanti, senza un secondo proprietario del dispatch.
+
+La revisione statica ha inoltre confermato che:
+- `KeyboardSeatState` continua ad aggregare codici evdev opachi per dispositivo;
+- il contratto condiviso `KeyboardEvent` esiste, ma non è ancora popolato dal normalizzatore Linux;
+- il backend XKB espone attualmente un risultato con keysym, testo e modificatori effettivi, non ancora l'intero snapshot semantico richiesto;
+- non è presente una tabella verificata evdev → HID Usage nel percorso corrente.
+
+Non si introduce quindi una conversione approssimativa né si abilita la capability keyboard. Il prossimo sotto-blocco deve realizzare la mappatura fisica verificabile e la conversione XKB → contratto semantico, senza reinterpretare il vecchio `InputEvent::KeyboardKey`.
+
+Commit: `0a542a9f4762339403958ab51fde6c982a6d7dba`.
+
+Nessuna build, test o validazione eseguita.
