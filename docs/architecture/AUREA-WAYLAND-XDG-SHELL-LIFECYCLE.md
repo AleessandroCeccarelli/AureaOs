@@ -47,7 +47,14 @@ src/xdg_shell/
   wm_base.rs          xdg_wm_base bind, destroy, create_positioner and ping/pong request handling
   surface.rs          xdg_surface resource, wl_surface association and role binding
   toplevel.rs         xdg_toplevel resource and toplevel-specific protocol requests/events
-  positioner.rs      xdg_positioner value/resource validation and lifetime, without popup policy
+  positioner/
+    mod.rs            Positioner-domain exports
+    state.rs          Mutable values for one live positioner
+    geometry.rs       Size, anchor rectangle, offset and parent geometry values
+    anchor.rs         Validated anchor and gravity enums
+    adjustment.rs     Constraint-adjustment bit flags
+    snapshot.rs       Immutable values consumed by popup operations
+    errors.rs         Typed positioner validation failures
   configure.rs        Configure serial allocation, outstanding configure queue and ack validation
   lifecycle.rs        Explicit role/mapping lifecycle transitions and idempotent destruction
   errors.rs           Typed protocol-domain errors and conversion to protocol error codes
@@ -147,8 +154,9 @@ A stale configure acknowledgement, duplicate destruction, delayed callback or re
 2. Add server-assigned client lifecycle identity and stable surface identity/role slot to the existing Wayland resource ownership model.
 3. Define typed XDG role, configure and lifecycle state values without implementing request dispatch yet.
 4. Add the `xdg_shell/` module structure and manager ownership boundary.
-5. Implement `xdg_positioner` object validation and lifetime as a protocol value object, without popup policy.
-6. Implement `xdg_wm_base` bind, ping/pong and resource lifetime; keep global publication disabled while required baseline requests remain incomplete.
+5. Implement `xdg_positioner` value validation and immutable snapshot behavior, without popup placement policy.
+6. Implement the `xdg_positioner` Wayland resource dispatch and destructor lifetime.
+7. Implement `xdg_wm_base` bind, ping/pong and resource lifetime; keep global publication disabled while required baseline requests remain incomplete.
 7. Implement `xdg_surface` association, role uniqueness and configure serial handling.
 8. Implement `xdg_toplevel` role requests and initial configure handshake.
 9. Implement map/unmap/destroy/disconnect transitions.
@@ -168,9 +176,10 @@ The initial transport identity layer is present:
 - `core/surface.rs` defines `WaylandSurfaceId` from the backend `ObjectId` and stores the owning `WaylandClientId` in `SurfaceObjectData`.
 - `core/surface/role.rs` defines explicit role categories; `SurfaceObjectData::assign_role` enforces one-time assignment and never silently clears or replaces an existing role.
 - `xdg_shell/role.rs`, `lifecycle.rs` and `configure.rs` define the initial pure state primitives: XDG toplevel/popup role, initial map/unmap lifecycle, and per-surface configure serial acknowledgement ordering. They are not yet connected to protocol dispatch.
+- `xdg_shell/positioner/` defines typed size/rectangle/offset values, anchor and gravity decoding, the six protocol adjustment flags, typed validation errors, mutable positioner state and immutable snapshots. It deliberately contains no output work-area, monitor, placement or popup-stack policy. It is not yet connected to a Wayland resource or request dispatch.
 - Surface and region user data use `Arc<Mutex<...>>`, matching the thread-safe user-data contract required by wayland-server.
 
-This is identity, role-exclusivity and XDG state-machine groundwork only. The configure queue and initial lifecycle types exist but are not yet connected to client requests or resource registries. There is not yet an XDG resource registry, client-wide object reconciliation, or compositor Windowing adapter. No XDG global is published.
+This is identity, role-exclusivity and XDG value/state groundwork only. The configure queue, initial lifecycle types and positioner value model exist but are not yet connected to client requests or resource registries. Positioner snapshots preserve the exact values at consumption time, so later mutations cannot alter an already-consumed request. There is not yet an XDG resource registry, client-wide object reconciliation, or compositor Windowing adapter. No XDG global is published.
 
 ## 10. Validation boundary
 
