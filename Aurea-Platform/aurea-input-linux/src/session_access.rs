@@ -7,7 +7,7 @@
 
 use std::{
     cell::RefCell,
-    collections::HashMap,
+    collections::{hash_map::Entry, HashMap},
     os::fd::{AsRawFd, OwnedFd},
     path::Path,
     rc::Rc,
@@ -20,55 +20,139 @@ use super::{LinuxInputSession, session::LinuxInputError};
 /// libinput adapter retaining each session registration until libinput closes it.
 ///
 /// The Rc/RefCell is intentionally local to the compositor event-loop thread:
-/// the underlying seat session is not a cross-thread resource.
+/// the underlying seat session is not a cross-thread resource. If a close
+/// callback cannot borrow the session, its token is retained separately from
+/// the recyclable raw-FD lookup until a later owner-thread opportunity.
 pub struct AureaSessionInputAccess {
     session: Rc<RefCell<AureaSession>>,
     registrations: HashMap<i32, SessionDevice>,
+    pending_closes: Vec<SessionDevice>,
 }
 
 impl AureaSessionInputAccess {
     pub fn new(session: Rc<RefCell<AureaSession>>) -> Self {
-        Self { session, registrations: HashMap::new() }
+        Self {
+            session,
+            registrations: HashMap::new(),
+            pending_closes: Vec::new(),
+        }
+    }
+
+    /// Completes close callbacks deferred because AureaSession was borrowed.
+    ///
+    /// This is called before admitting another device open. It must run on the
+    /// session owner thread and outside any existing mutable session borrow.
+    fn flush_pending_closes(&mut self) -> Result<(), i32> {
+        if self.pending_closes.is_empty() {
+            return Ok(());
+        }
+
+        let mut session = self.session.try_borrow_mut().map_err(|_| libc::EBUSY)?;
+        let pending = std::mem::take(&mut self.pending_closes);
+        let mut first_error = None;
+
+        for registration in pending {
+            if let Err(error) = session.close_device(registration) {
+                tracing::error!(%error, "AureaOS could not complete a deferred libinput device close");
+                first_error.get_or_insert(libc::EIO);
+            }
+        }
+
+        match first_error {
+            Some(error) => Err(error),
+            None => Ok(()),
+        }
     }
 }
 
 impl LinuxInputSession for AureaSessionInputAccess {
     fn open_device(&mut self, path: &Path, _flags: i32) -> Result<OwnedFd, i32> {
+        // Never admit a new registration while an earlier close callback is
+        // still waiting for the session owner to process it.
+        self.flush_pending_closes()?;
+
         let registration = self.session.try_borrow_mut()
             .map_err(|_| libc::EBUSY)?
             .open_device(path)
             .map_err(|_| libc::EIO)?;
+
         let descriptor = match registration.try_clone_fd() {
             Ok(fd) => fd,
             Err(error) => {
                 let code = error.raw_os_error().unwrap_or(libc::EIO);
-                if let Ok(mut session) = self.session.try_borrow_mut() {
-                    let _ = session.close_device(registration);
+                match self.session.try_borrow_mut() {
+                    Ok(mut session) => {
+                        if let Err(close_error) = session.close_device(registration) {
+                            tracing::error!(%close_error, "AureaOS failed to roll back an Input descriptor duplication");
+                        }
+                    }
+                    Err(_) => {
+                        // Keep the registration token: dropping it here would
+                        // sever the adapter's only return path.
+                        self.pending_closes.push(registration);
+                    }
                 }
                 return Err(code);
             }
         };
+
         let key = descriptor.as_raw_fd();
-        if self.registrations.insert(key, registration).is_some() {
-            return Err(libc::EIO);
+        match self.registrations.entry(key) {
+            Entry::Vacant(entry) => {
+                entry.insert(registration);
+                Ok(descriptor)
+            }
+            Entry::Occupied(_) => {
+                // A raw FD collision must never replace the older token.
+                drop(descriptor);
+                match self.session.try_borrow_mut() {
+                    Ok(mut session) => {
+                        if let Err(error) = session.close_device(registration) {
+                            tracing::error!(%error, "AureaOS failed to close a registration after an FD-key collision");
+                        }
+                    }
+                    Err(_) => self.pending_closes.push(registration),
+                }
+                Err(libc::EIO)
+            }
         }
-        Ok(descriptor)
     }
 
     fn close_device(&mut self, fd: OwnedFd) {
         let key = fd.as_raw_fd();
         drop(fd);
+
         let Some(registration) = self.registrations.remove(&key) else {
             tracing::error!(fd = key, "libinput closed a descriptor without an AureaOS session registration");
             return;
         };
+
         match self.session.try_borrow_mut() {
             Ok(mut session) => {
                 if let Err(error) = session.close_device(registration) {
                     tracing::error!(%error, "AureaOS could not close a libinput session device");
                 }
             }
-            Err(_) => tracing::error!(fd = key, "AureaOS session was mutably borrowed while libinput closed a device"),
+            Err(_) => {
+                // The raw FD is already closed and may be reused. Do not put
+                // this token back in the FD-keyed map.
+                self.pending_closes.push(registration);
+                tracing::warn!(
+                    pending = self.pending_closes.len(),
+                    "AureaOS deferred a libinput close until the session owner is available",
+                );
+            }
+        }
+    }
+}
+
+impl Drop for AureaSessionInputAccess {
+    fn drop(&mut self) {
+        if !self.pending_closes.is_empty() {
+            tracing::error!(
+                pending = self.pending_closes.len(),
+                "Input adapter dropped with deferred session registrations; AureaSession must close its remaining registrations during owner-thread cleanup",
+            );
         }
     }
 }
