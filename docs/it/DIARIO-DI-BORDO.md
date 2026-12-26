@@ -397,3 +397,28 @@ File riletti:
 - `components/aurea-desktop/src/compositor_factory.rs`
 
 Nessuna build, test, CI, ISO o verifica hardware eseguita. Questa è una verifica statica dei sorgenti e delle definizioni presenti su `main`.
+
+### Primo servizio runtime Wayland del compositor — 26 dicembre 2026
+
+È stato aggiunto il primo assemblaggio runtime concreto delle primitive già presenti, mantenendo la separazione fra trasporto Wayland e coordinamento del compositor.
+
+**Codice aggiunto**
+- `aurea-compositor/src/service/mod.rs` esporta il servizio runtime senza aggiungere un file monolitico.
+- `aurea-compositor/src/service/runtime.rs` definisce `WaylandCompositorService`: possiede il singolo `CompositorEventLoop<WaylandCoreState>`, il `WaylandServer<WaylandCoreState>`, lo stato protocollo persistente e i token delle sorgenti.
+- `bind(socket_name)` crea il server Wayland, installa il global `wl_compositor` sul display e registra listener/display sul loop owner-thread riutilizzando `WaylandEventSources`.
+- `run_until` dispatcha il loop fino alla richiesta di arresto. Le registrazioni vengono rimosse esplicitamente prima del ritorno, anche quando il dispatch restituisce un errore.
+- `aurea-compositor/src/lib.rs` esporta il nuovo modulo `service`.
+- Il README e la specifica `AUREA-COMPOSITOR-MODULE-BOUNDARIES.md` descrivono il servizio e ne delimitano chiaramente la portata.
+
+**Confini non superati**
+Questo servizio è soltanto il primo runtime del trasporto: non implementa ancora il ciclo di vita buffer delle superfici, input/seat, Windowing, renderer, Display/DRM/KMS o composizione Aurea Session. Non sostituisce ancora il vecchio `WaylandCompositorFactory` atteso dal Desktop: quel riferimento e gli altri import legacy nel Desktop restano da migrare in una fase successiva, senza ricreare il vecchio mega-bundle `CompositorCreateInfo`.
+
+**Commit**
+- `e31b0648e661e13a3893e19d17e352b9d8803e6d` — modulo service.
+- `58ac2a00230d9554519ad88942e0a3e362177726` — runtime service.
+- `9f4636de01fad1d7b86c6d18876726b3b50a9847` — stato Wayland persistente fra dispatch.
+- `549640872f17b88966e59375ef2f1e3b7e3db81d` — export del modulo.
+- `b3beb7f185d65e5642a10f612d06ec03be63eeb1` — README aggiornato.
+- `87883563fb0cfe703811b55f97a9b7439d0e39ef` — confine architetturale aggiornato.
+
+Le modifiche sono state pubblicate su `main`. Non sono state eseguite build, test, CI, ISO o prove hardware; la correttezza di compilazione e runtime non è quindi dichiarata. Il prossimo blocco è definire il lifecycle del servizio e il suo contratto di composizione con Aurea Session, prima di collegare Shell o Display.
