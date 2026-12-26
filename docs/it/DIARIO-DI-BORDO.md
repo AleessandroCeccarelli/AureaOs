@@ -504,3 +504,32 @@ README compositor, `AUREA-COMPOSITOR-MODULE-BOUNDARIES.md`, `AURORA/26-COMPOSITO
 **Stato:** codice e documentazione pubblicati su `main`; rilettura statica e confronto con la documentazione Calloop 0.14.5 effettuati. Nessuna build, test, CI, ISO o prova hardware eseguita; la compilazione non è dichiarata.
 
 **Prossimo blocco:** migrare il lifecycle del worker Shell affinché costruisca il runtime concreto sul proprio thread e consenta alla composizione Desktop di eseguire il setup owner-thread prima della readiness, senza ricreare `CompositorCreateInfo` come nuovo mega-bundle e senza spostare Session/Display nel compositor.
+
+
+### Estensione del controllo sorgenti durante il dispatch — 26 dicembre 2026
+
+La prima forma del registry consentiva la registrazione e la rimozione attraverso metodi mutabili del servizio, ma non offriva a un callback già in esecuzione un modo per rimuovere un'altra sorgente durante il dispatch. Questo sarebbe stato insufficiente per la futura quiescenza Session dei partecipanti.
+
+È stato quindi aggiunto `CompositorSourceControl<State>`, capability clonabile e owner-thread:
+- contiene un handle Calloop non trasferibile tra thread e un riferimento condiviso al solo stato del registry;
+- non espone il raw `LoopHandle` né i `RegistrationToken`;
+- permette a un callback di registrare o rimuovere esplicitamente un'altra sorgente mentre il loop è in dispatch;
+- usa borrow controllati e restituisce `BorrowConflict` invece di provocare panic per un accesso reentrante;
+- resta chiuso dopo lo shutdown del runtime; le copie trattenute dai callback non possono riaprire il registry.
+
+`CompositorEventLoop::handle` espone internamente il lifetime statico già posseduto dall'EventLoop per permettere alla capability di conservare il riferimento owner-thread. La capability resta !Send/!Sync per le proprietà del LoopHandle e non costituisce un canale cross-thread.
+
+File e commit aggiuntivi:
+- `aurea-compositor/src/event_loop.rs` — `86147bff2fbe251ad743cbe1c4e897103b963ac6`.
+- `service/source_registry/registry.rs` — `07d3104fc94c667cc732ae05f53b0000a08f6e30`.
+- `service/source_registry/error.rs` — `47ce76ce6ee3a774ceb1deaef54d9cf5d41b5e71`.
+- `service/source_registry/mod.rs` — `c74e01ec593605b95952456fc573b2493666da1b`.
+- `service/runtime.rs` — `b31f7e6a592d950d71caa8344426333637840a4e`.
+- `service/mod.rs` — `dd933ca074e9ffd021ad8ce1a755ce0d8b556fb0`.
+- `service/source_registry/registry.rs` — rimozione accessor non usato, commit `489eed3e08754dad9890b57c5811d83959ce6efe`.
+- README — `2214874d273ebd69e5eae0c5cbdbb2bf0feaa0ab`.
+- confine compositor — `58535da0f7e954eacf40bb8368885e0688a7ab7e`.
+- contratto worker — `597e358ded1df927640c912a39d83d437b0fa3e8`.
+- confini composizione — `54b5b8b9a833b969e3e0803872da30b8f9d4855b`.
+
+Nessuna build o test è stata eseguita. La capability è stata aggiunta per rendere possibile la futura rimozione owner-thread dei partecipanti durante gli eventi Session; il collegamento al coordinatore e la verifica integrata restano nel blocco successivo.
