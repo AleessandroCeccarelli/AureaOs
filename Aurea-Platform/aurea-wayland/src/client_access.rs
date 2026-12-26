@@ -16,12 +16,3 @@ use wayland_server::backend::ClientData;
 pub(super) struct PublicClientData;
 
 impl ClientData for PublicClientData {}
-
-/// Data reserved for a compositor-created, private in-process client endpoint.
-///
-/// This marker must only be attached by the server's private provisioning
-/// path. It must never be selected from client-controlled protocol data.
-#[derive(Debug, Default)]
-pub(super) struct PrivateClientData;
-
-impl ClientData for PrivateClientData {}
