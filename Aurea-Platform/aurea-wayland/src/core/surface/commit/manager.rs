@@ -36,12 +36,7 @@ impl SurfaceCommitManager {
     /// Commits the captured delta. Synchronized commits advance only the
     /// private cached snapshot; independently applicable commits advance current.
     pub(super) fn commit(&mut self, synchronized: bool) -> bool {
-        let transaction = SurfaceCommitTransaction::new(
-            std::mem::replace(
-                &mut self.pending_buffer,
-                BufferAttachmentDelta::Unchanged,
-            ),
-        );
+        let transaction = SurfaceCommitTransaction::new(self.pending_buffer.clone());
         let base = if synchronized {
             self.synchronized_cached.as_ref().unwrap_or(&self.current)
         } else {
@@ -53,6 +48,7 @@ impl SurfaceCommitManager {
             return false;
         };
 
+        self.pending_buffer = BufferAttachmentDelta::Unchanged;
         if synchronized {
             self.synchronized_cached = Some(next);
         } else {
