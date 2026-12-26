@@ -29,6 +29,16 @@ pub struct DisplayOutputRoute {
     pub clone_group: Option<u64>,
 }
 
+/// Unpublished logical output description consumed by an atomic registry batch.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DisplayOutputRegistration {
+    pub device: DrmDeviceIdentity,
+    pub connector: DrmConnectorId,
+    pub crtc: DrmCrtcId,
+    pub identity: DisplayIdentityEvidence,
+    pub route: Option<DisplayOutputRoute>,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DisplayOutput {
     id: DisplayOutputId,
@@ -53,6 +63,7 @@ impl DisplayOutput {
 pub enum DisplayOutputError {
     IdentityExhausted,
     InvalidCloneGroup,
+    DuplicateConnector { device: DrmDeviceIdentity, connector: DrmConnectorId },
     OutputAlreadyActive(DisplayOutputId),
     UnknownOutput(DisplayOutputId),
     GenerationMismatch { expected: u64, actual: u64 },
@@ -63,6 +74,7 @@ impl fmt::Display for DisplayOutputError {
         match self {
             Self::IdentityExhausted => f.write_str("Display output identity space exhausted"),
             Self::InvalidCloneGroup => f.write_str("Display output clone group zero is reserved"),
+            Self::DuplicateConnector { device, connector } => write!(f, "Display connector {} is already assigned on device {device}", connector.raw()),
             Self::OutputAlreadyActive(id) => write!(f, "Display output is already active: {}", id.raw()),
             Self::UnknownOutput(id) => write!(f, "Unknown Display output: {}", id.raw()),
             Self::GenerationMismatch { expected, actual } => write!(f, "Output generation mismatch: expected {expected}, got {actual}"),
@@ -116,6 +128,72 @@ impl DisplayOutputRegistry {
         let output = DisplayOutput { id, device, connector, crtc, generation: active.generation, identity, route };
         self.outputs.insert(id, output);
         Ok(output)
+    }
+
+    /// Publishes a complete set of new logical outputs and their KMS
+    /// generations as one validated owner-thread mutation.
+    ///
+    /// IDs are allocated against a private allocator copy. The generation
+    /// authority validates the complete ID/CRTC batch before either allocator
+    /// state or the public output map is changed. Existing connector
+    /// assignments and duplicates inside the batch are rejected up front.
+    pub fn register_batch(
+        &mut self,
+        registrations: Vec<DisplayOutputRegistration>,
+        generations: &mut KmsGenerationAuthority,
+    ) -> Result<Vec<DisplayOutput>, DisplayOutputError> {
+        use std::collections::HashSet;
+
+        let mut seen_connectors = HashSet::with_capacity(registrations.len());
+        for registration in &registrations {
+            if registration.route.is_some_and(|route| route.clone_group == Some(0)) {
+                return Err(DisplayOutputError::InvalidCloneGroup);
+            }
+            let key = (registration.device, registration.connector);
+            if !seen_connectors.insert(key)
+                || self.outputs.values().any(|output| {
+                    output.device() == registration.device
+                        && output.connector() == registration.connector
+                })
+            {
+                return Err(DisplayOutputError::DuplicateConnector {
+                    device: registration.device,
+                    connector: registration.connector,
+                });
+            }
+        }
+
+        let mut staged_ids = self.ids;
+        let mut staged = Vec::with_capacity(registrations.len());
+        for registration in registrations {
+            let id = staged_ids.allocate()?;
+            staged.push((id, registration));
+        }
+
+        let generation_inputs = staged.iter()
+            .map(|(id, registration)| (id.raw(), registration.crtc.raw()))
+            .collect::<Vec<_>>();
+        let active = generations.register_outputs_batch(&generation_inputs)
+            .map_err(DisplayOutputError::Generation)?;
+
+        // The generation authority and staged ID allocator have committed.
+        // No fallible operation remains: publish every output record together.
+        let mut outputs = Vec::with_capacity(staged.len());
+        for ((id, registration), active_generation) in staged.into_iter().zip(active) {
+            let output = DisplayOutput {
+                id,
+                device: registration.device,
+                connector: registration.connector,
+                crtc: registration.crtc,
+                generation: active_generation.generation,
+                identity: registration.identity,
+                route: registration.route,
+            };
+            self.outputs.insert(id, output.clone());
+            outputs.push(output);
+        }
+        self.ids = staged_ids;
+        Ok(outputs)
     }
 
     /// Retire only after scanout is disabled and framebuffer/resource
