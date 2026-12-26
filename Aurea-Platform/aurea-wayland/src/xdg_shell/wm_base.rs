@@ -9,7 +9,6 @@
 //! than create_positioner remain unavailable until their protocol domains exist.
 
 use wayland_protocols::xdg::shell::server::{
-    xdg_positioner::XdgPositioner,
     xdg_wm_base::{self, XdgWmBase},
 };
 use wayland_server::{
@@ -58,7 +57,3 @@ impl Dispatch<XdgWmBase, WmBaseObjectData> for crate::core::WaylandCoreState {
         }
     }
 }
-
-/// Compile-time reference to the positioner interface type used by the
-/// wm_base factory. It does not publish an XDG global.
-const _: Option<XdgPositioner> = None;
