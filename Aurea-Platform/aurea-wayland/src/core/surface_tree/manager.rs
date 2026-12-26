@@ -97,9 +97,10 @@ impl SurfaceTreeManager {
         mode: SubsurfaceMode,
     ) -> Result<bool, SurfaceTreeError> {
         let relation = self.relations.get_mut(child).ok_or(SurfaceTreeError::UnknownSurface)?;
-        let was_desynchronized = relation.mode == SubsurfaceMode::Desynchronized;
+        let became_desynchronized = relation.mode == SubsurfaceMode::Synchronized
+            && mode == SubsurfaceMode::Desynchronized;
         relation.mode = mode;
-        Ok(was_desynchronized && mode == SubsurfaceMode::Desynchronized)
+        Ok(became_desynchronized)
     }
 
     pub(super) fn stage_stacking(
@@ -199,8 +200,8 @@ impl SurfaceTreeManager {
             ),
         };
         let insertion = match (reference_index, pending.above) {
-            (None, true) => 0,
-            (None, false) => siblings.len(),
+            (None, true) => siblings.len(),
+            (None, false) => 0,
             (Some(index), true) => index + 1,
             (Some(index), false) => index,
         };
