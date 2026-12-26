@@ -34,9 +34,9 @@ Keep the desktop composition modular. Each layer owns one category of responsibi
 
 ## 4. Important source/contract discrepancy
 
-The current `AureaSession::open()` callback acknowledges `SeatEvent::Disable` by calling `seat.disable()` inside the callback, then queues `SessionEvent::Pause`. This does not implement the quiescence-before-acknowledgement sequence specified by [Session Disable — Quiescence and Acknowledgement](18-SESSION-DISABLE-QUIESCENCE-ACKNOWLEDGEMENT.md) and [Session Coordinator — Dispatch and Failure Policy](20-SESSION-COORDINATOR-DISPATCH-AND-FAILURE-POLICY.md).
+The current `AureaSession::open()` callback translates `SeatEvent::Disable` into a queued `SessionEvent::Pause`; it does not call `seat.disable()` inside the callback. `AureaSession::dispatch()` collects the queued transition, marks the session inactive and sets `disable_pending`; `acknowledge_disable()` is a separate operation that the future composition coordinator must call after collecting participant outcomes.
 
-The architecture contract is a target constraint, not evidence that the current session implementation already satisfies it. This discrepancy must be resolved before claiming a production session coordinator.
+This is the deferred-acknowledgement primitive, not a production session coordinator. The owner-thread composition, participant inventory, bounded backend-specific failure policy and verified teardown outcomes are still missing. Keep the implementation and the target constraints in [Session Disable — Quiescence and Acknowledgement](18-SESSION-DISABLE-QUIESCENCE-ACKNOWLEDGEMENT.md) and [Session Coordinator — Dispatch and Failure Policy](20-SESSION-COORDINATOR-DISPATCH-AND-FAILURE-POLICY.md) distinct.
 
 ## 5. Modular document boundaries
 
@@ -80,3 +80,12 @@ exist. The next implementation block is the composition-owned Session/Display
 assembly and its explicit source-registration teardown contract; only then
 can a DRM Calloop adapter be wired without inventing a second owner or leaving
 an untracked duplicate descriptor.
+
+
+## 8. Wayland runtime status — 26 December 2026
+
+The compositor now exports `WaylandCompositorService`, which owns one `CompositorEventLoop<WaylandCoreState>`, the `WaylandServer`, persistent protocol state and the Wayland Calloop registration tokens. `run_until` dispatches that loop and explicitly unregisters the Wayland sources before returning. This establishes a concrete owner-thread runtime; it does not yet expose a composition-facing registration boundary for Session or Display sources.
+
+The current Desktop factory still imports `aurea_compositor::service::WaylandCompositorFactory` and legacy wallpaper types, while the compositor service module exports only `WaylandCompositorService`. Shell still constructs the compositor through `CompositorFactory::create(CompositorCreateInfo)` and dispatches it through `CompositorService::run`. Therefore the new runtime is not yet the service used by the running Desktop path, and the legacy aggregate contract must be migrated deliberately rather than renamed or recreated.
+
+The next implementation boundary is to reconcile the Desktop/Shell factory and worker contract with the concrete runtime, while keeping the event loop on the compositor worker. Only after the composition root can own the runtime and register owner-thread sources should it construct the single `AureaSession`, reuse `AureaSession::create_event_source()`, dispatch Session events, and coordinate participant outcomes. Do not add Session as a compositor dependency, a second event loop, or a second Seat owner.
