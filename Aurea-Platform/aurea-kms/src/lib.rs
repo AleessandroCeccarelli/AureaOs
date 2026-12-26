@@ -9,12 +9,12 @@
 //! Linux adapter executes requests against the DRM UAPI. No compositor
 //! framework or kernel resource handle is exposed here.
 
-mod atomic_properties;
+mod atomic;
 mod device_lifecycle;
 mod gbm;
 mod generation;
-mod linux_atomic;
-mod linux_atomic_uapi;
+
+
 mod linux_device;
 mod events;
 mod linux_framebuffer;
@@ -30,16 +30,17 @@ mod routing;
 mod transaction;
 
 
-pub use atomic_properties::{KmsAtomicPropertyError, resolve_atomic_property};
+pub use atomic::{KmsAtomicPropertyError, resolve_atomic_property};
 pub use device_lifecycle::{
     DrmDeviceLifecycle, DrmDeviceLifecycleError, DrmDevicePhase, DrmDeviceResource,
 };
-pub use linux_atomic::{
-    AureaAtomicRequest, DrmAtomicBuildError, DrmAtomicPropertyWrite, KmsModesetBuildError, KmsModesetProperties, ValidatedAtomicRequest,
-    build_atomic_request, build_modeset_writes, commit_atomic_request, property_handle_from_id, property_write, test_atomic_request,
+pub use atomic::{
+    AureaAtomicRequest, DrmAtomicBuildError, DrmAtomicPropertyWrite,
+    KmsModesetBuildError, KmsModesetProperties, ValidatedAtomicRequest,
+    build_atomic_request, build_modeset_writes, property_handle_from_id,
+    property_write, submit_atomic_request_with_token, test_atomic_request,
     validate_atomic_request,
 };
-pub use linux_atomic_uapi::submit_atomic_request_with_token;
 pub use linux_device::LinuxDrmDevice;
 pub use linux_sysfs::{DrmConnectorSysfsError, DrmConnectorSysfsPath, scan_connector_sysfs_path};
 pub use gbm::{GbmDeviceManager, GbmDeviceManagerError};
