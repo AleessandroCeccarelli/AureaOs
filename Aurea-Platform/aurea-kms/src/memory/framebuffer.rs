@@ -5,8 +5,40 @@
 
 //! DRM framebuffer registration and lifetime.
 
+use std::{error::Error, fmt};
+
 use drm::buffer::{Buffer, PlanarBuffer};
 use drm::control::{framebuffer, Device as ControlDevice, FbCmd2Flags};
+
+/// A failed explicit framebuffer destruction that retains the live guard.
+///
+/// The caller must keep this value (or recover its guard) until destruction
+/// succeeds or the device enters a separately documented fail-closed teardown.
+pub struct KmsFramebufferDestroyError<G> {
+    guard: G,
+    message: String,
+}
+
+impl<G> KmsFramebufferDestroyError<G> {
+    pub fn message(&self) -> &str { &self.message }
+    pub fn into_guard(self) -> G { self.guard }
+}
+
+impl<G> fmt::Debug for KmsFramebufferDestroyError<G> {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter.debug_struct("KmsFramebufferDestroyError")
+            .field("message", &self.message)
+            .finish_non_exhaustive()
+    }
+}
+
+impl<G> fmt::Display for KmsFramebufferDestroyError<G> {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter.write_str(&self.message)
+    }
+}
+
+impl<G> Error for KmsFramebufferDestroyError<G> {}
 
 /// A registered DRM framebuffer that keeps its backing buffer alive.
 ///
@@ -54,19 +86,23 @@ where
         self.backing.as_ref().expect("live KMS framebuffer must own its backing buffer")
     }
 
-    /// Destroys the framebuffer registration and returns the backing buffer.
-    ///
-    /// Call only after no active plane references the framebuffer. On failure,
-    /// Drop retries destruction while retaining the backing allocation.
-    pub fn destroy(mut self) -> Result<B, String> {
+    /// Destroys the registration and returns the backing buffer.
+    /// On failure, the returned error retains this guard and its allocation.
+    pub fn try_destroy(mut self) -> Result<B, KmsFramebufferDestroyError<Self>> {
         let handle = self.handle.take().expect("live KMS framebuffer must own its handle");
         match self.device.destroy_framebuffer(handle) {
             Ok(()) => Ok(self.backing.take().expect("live KMS framebuffer must own its backing buffer")),
             Err(error) => {
                 self.handle = Some(handle);
-                Err(error.to_string())
+                Err(KmsFramebufferDestroyError { guard: self, message: error.to_string() })
             }
         }
+    }
+
+    /// Compatibility convenience for callers that cannot retain a failed guard.
+    /// Prefer `try_destroy` in Display resource ownership paths.
+    pub fn destroy(self) -> Result<B, String> {
+        self.try_destroy().map_err(|error| error.message().to_owned())
     }
 }
 
@@ -143,16 +179,23 @@ where
         self.backing.as_ref().expect("live KMS planar framebuffer must own its backing buffer")
     }
 
-    /// Destroys the framebuffer registration and returns the planar allocation.
-    pub fn destroy(mut self) -> Result<B, String> {
+    /// Destroys the registration and returns the planar allocation.
+    /// On failure, the returned error retains this guard and its allocation.
+    pub fn try_destroy(mut self) -> Result<B, KmsFramebufferDestroyError<Self>> {
         let handle = self.handle.take().expect("live KMS planar framebuffer must own its handle");
         match self.device.destroy_framebuffer(handle) {
             Ok(()) => Ok(self.backing.take().expect("live KMS planar framebuffer must own its backing buffer")),
             Err(error) => {
                 self.handle = Some(handle);
-                Err(error.to_string())
+                Err(KmsFramebufferDestroyError { guard: self, message: error.to_string() })
             }
         }
+    }
+
+    /// Compatibility convenience for callers that cannot retain a failed guard.
+    /// Prefer `try_destroy` in Display resource ownership paths.
+    pub fn destroy(self) -> Result<B, String> {
+        self.try_destroy().map_err(|error| error.message().to_owned())
     }
 }
 
