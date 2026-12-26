@@ -6,7 +6,7 @@
 //! Display-owned lifecycle for one session-acquired DRM device.
 
 use aurea_drm::DrmDeviceIdentity;
-use aurea_kms::{DrmDeviceLifecycle, DrmDeviceLifecycleError, KmsGenerationAuthority, KmsGenerationError, KmsManager, KmsPresentationError};
+use aurea_kms::{DrmDeviceLifecycle, DrmDeviceLifecycleError, KmsGenerationAuthority, KmsGenerationError, KmsKernelEvent, KmsManager, KmsPresentation, KmsPresentationError, KmsTokenPageFlipCompletion};
 use std::{collections::HashMap, error::Error, fmt};
 use aurea_drm::{DrmConnectorId, DrmCrtcId};
 use aurea_desktop_api::display::DisplayIdentityEvidence;
@@ -119,6 +119,22 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
     /// KMS presentation manager owned by this Display device runtime.
     /// Access is restricted to the serialized Display/compositor owner thread.
     pub fn kms_manager_mut(&mut self) -> &mut KmsManager { &mut self.kms }
+
+    /// Dispatches one already-decoded DRM event through this device's KMS
+    /// coordinator and active generation authority. Call only on the serialized
+    /// Display/compositor owner thread while the device is active. Non-flip
+    /// events return `Ok(None)`; invalid or stale completions leave KMS pending
+    /// ownership unchanged and are returned as an error.
+    pub fn dispatch_kms_event(
+        &mut self,
+        event: KmsKernelEvent,
+    ) -> Result<Option<(KmsTokenPageFlipCompletion, KmsPresentation)>, DisplayDeviceError> {
+        if !matches!(self.state, DisplayDeviceState::Active { .. }) {
+            return Err(DisplayDeviceError::NotActive);
+        }
+        self.kms.page_flip_completed(event, &self.generations)
+            .map_err(DisplayDeviceError::Kms)
+    }
     /// Per-device serialized route-transition slot. Access is confined to the Display owner thread.
     pub fn transition_slot(&self) -> &DisplayTransitionSlot<R> { &self.transition_slot }
     /// Admits a plan using this runtime's own active generation authority.
