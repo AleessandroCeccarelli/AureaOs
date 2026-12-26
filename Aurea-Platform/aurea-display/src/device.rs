@@ -78,6 +78,9 @@ impl DisplayDeviceRuntime {
             DisplayDeviceState::Active { generation } => generation,
             _ => return Err(DisplayDeviceError::NotActive),
         };
+        if self.generations.active_output_count() != 0 {
+            return Err(DisplayDeviceError::Generation(KmsGenerationError::OutputsStillActive));
+        }
         self.lifecycle.begin_close().map_err(DisplayDeviceError::Lifecycle)?;
         self.state = DisplayDeviceState::Closing { generation };
         Ok(generation)
@@ -90,8 +93,8 @@ impl DisplayDeviceRuntime {
             DisplayDeviceState::Closing { generation } => generation,
             _ => return Err(DisplayDeviceError::NotActive),
         };
-        self.lifecycle.closed().map_err(DisplayDeviceError::Lifecycle)?;
         self.generations.deactivate_device(generation).map_err(DisplayDeviceError::Generation)?;
+        self.lifecycle.closed().map_err(DisplayDeviceError::Lifecycle)?;
         self.state = DisplayDeviceState::Closed;
         Ok(())
     }
