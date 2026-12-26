@@ -18,7 +18,7 @@ use aurea_drm::{
 use aurea_kms::{
     DrmConnectorRoutingObservation, DrmResourceScanError, DrmConnectorEdidError,
     DrmConnectorSysfsError, DrmConnectorSysfsPath, DrmConnectorRoutingScanError,
-    LinuxDrmDevice, scan_connector_edid_identity, scan_connector_routing,
+    LinuxDrmDevice, scan_connector_edid_identity, scan_connector_routing_with_crtcs,
     scan_connector_sysfs_path, scan_resources_with_connector_handles,
 };
 
@@ -63,16 +63,14 @@ pub struct DisplayDeviceDiscoverySnapshot {
 #[derive(Debug)]
 pub enum DisplayDeviceDiscoveryError {
     ResourceScan(DrmResourceScanError),
-    ConnectorEnumeration(String),
-    ConnectorInfo { connector: u32, message: String },
+    ConnectorMissingFromSnapshot { connector: u32 },
 }
 
 impl std::fmt::Display for DisplayDeviceDiscoveryError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             Self::ResourceScan(error) => write!(f, "DRM inventory scan failed: {error}"),
-            Self::ConnectorEnumeration(message) => write!(f, "DRM connector enumeration failed: {message}"),
-            Self::ConnectorInfo { connector, message } => write!(f, "DRM connector {connector} state query failed: {message}"),
+            Self::ConnectorMissingFromSnapshot { connector } => write!(f, "DRM connector {connector} handle is absent from its resource snapshot"),
         }
     }
 }
@@ -88,30 +86,24 @@ impl std::error::Error for DisplayDeviceDiscoveryError {}
 pub fn discover_display_device<F: AsFd>(
     device: &LinuxDrmDevice<F>,
 ) -> Result<DisplayDeviceDiscoverySnapshot, DisplayDeviceDiscoveryError> {
-    use drm::control::Device as ControlDevice;
-
     let scan = scan_resources_with_connector_handles(device)
         .map_err(DisplayDeviceDiscoveryError::ResourceScan)?;
 
     let mut connectors = Vec::with_capacity(scan.connector_handles.len());
     for handle in &scan.connector_handles {
         let connector_id = DrmConnectorId::new(u32::from(*handle));
-        let info = device.get_connector(*handle, false)
-            .map_err(|error| DisplayDeviceDiscoveryError::ConnectorInfo {
+        let status = scan.snapshot.connectors().iter()
+            .find(|item| item.connector() == connector_id)
+            .map(|item| item.status())
+            .ok_or(DisplayDeviceDiscoveryError::ConnectorMissingFromSnapshot {
                 connector: connector_id.raw(),
-                message: error.to_string(),
             })?;
-        let status = match info.state() {
-            drm::control::connector::State::Connected => DrmConnectorStatus::Connected,
-            drm::control::connector::State::Disconnected => DrmConnectorStatus::Disconnected,
-            _ => DrmConnectorStatus::Unknown,
-        };
 
         let edid = scan_connector_edid_identity(device, *handle)
             .map_err(|error: DrmConnectorEdidError| error.to_string());
         let sysfs_path = scan_connector_sysfs_path(device.identity(), connector_id)
             .map_err(|error: DrmConnectorSysfsError| error.to_string());
-        let routing = scan_connector_routing(device, *handle)
+        let routing = scan_connector_routing_with_crtcs(device, *handle, &scan.crtc_handles)
             .map_err(|error: DrmConnectorRoutingScanError| error.to_string());
 
         connectors.push(DisplayConnectorDiscovery {
