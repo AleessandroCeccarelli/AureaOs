@@ -673,3 +673,28 @@ Il marker privato e il provisioning `UnixStream::pair()` non sono stati aggiunti
 - `bf7b801e45aeeec93746d9af3870f79782ce19de` — riduzione del modulo alla superficie effettivamente usata.
 
 **Stato:** modifiche sorgente e documentazione pubblicate su `main`. Nessuna build, test, CI, ISO o verifica hardware eseguita.
+
+
+### Pubblicazione del global wl_seat — 26 dicembre 2026
+
+Aggiunto il primo oggetto Seat del protocollo core nel server Wayland nativo:
+
+- Nuovo modulo `Aurea-Platform/aurea-wayland/src/seat/` per costanti, dati risorsa e stato di pubblicazione.
+- `WaylandCoreState` crea il global `wl_seat` una sola volta sul display esistente.
+- Nome stabile iniziale: `aurea-seat-0`.
+- Versione pubblicata: 5, che comprende il request `release`; non vengono annunciate versioni con estensioni non implementate.
+- Il global annuncia intenzionalmente capability vuote. Richieste premature di pointer, keyboard o touch ricevono l'errore protocollo `missing_capability`.
+
+La scelta evita di dichiarare tastiera o puntatore funzionanti prima che esistano i rispettivi percorsi evento, keymap, focus e lifecycle risorse. `KeyboardSeatState` da solo non costituisce ancora un'implementazione server `wl_keyboard`.
+
+**Commit codice**
+- `b7275a005954023b8b4b674c695bb93f34da0374` — primo modulo Seat.
+- `b37708917ccac6554d3f1ce605be3a18b9df9e36` — stato Seat separato.
+- `996ec95827216612c5cd1dc7489f01f6725e6c8c` — prima composizione del global.
+- `2b0d36f000208b2f7dd0cc1f2c6d23d299afb021` — modulo esposto nel crate.
+- `13b8b8807b5a5dd4c638bd0118443d89b3da8a84` — stato Seat ridotto ai dati effettivamente posseduti.
+- `c5f453840df9e7ef805cb6782abb66a084d8f10b` — dispatch del global direttamente sullo stato core del Display.
+
+**Prossimo vincolo tecnico:** completare il contratto semantico tastiera e la traduzione Input → Wayland; solo allora si potranno annunciare capability keyboard e creare risorse `wl_keyboard` con keymap, focus, serial e stato coerenti. La stessa regola vale per pointer e touch.
+
+Nessuna build, test, CI, ISO o verifica hardware eseguita.
