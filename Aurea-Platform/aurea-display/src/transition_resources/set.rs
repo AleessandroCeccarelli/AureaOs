@@ -119,14 +119,41 @@ impl<R> DisplayPreparedResources<R> {
                 actual: self.identity,
             });
         }
-        let expected = Self::new(
-            identity,
-            plan,
-            self.resources.iter().map(|entry| {
-                DisplayPreparedOutputResource::new(entry.route, ())
-            }).collect(),
-        )?;
-        let _ = expected;
+        let mut expected: Vec<DisplayTargetRoute> = plan.additions.iter()
+            .map(|addition| addition.route)
+            .chain(plan.reconfigurations.iter().map(|change| change.route))
+            .collect();
+        expected.sort_by_key(|route| (route.device, route.connector));
+        if expected.len() != self.resources.len() {
+            if let Some(route) = expected.get(self.resources.len()) {
+                return Err(DisplayPreparedResourcesError::MissingResource {
+                    device: route.device,
+                    connector: route.connector,
+                });
+            }
+            if let Some(resource) = self.resources.get(expected.len()) {
+                return Err(DisplayPreparedResourcesError::UnexpectedResource {
+                    device: resource.route.device,
+                    connector: resource.route.connector,
+                });
+            }
+        }
+        for (expected_route, resource) in expected.iter().zip(self.resources.iter()) {
+            if expected_route.device != resource.route.device
+                || expected_route.connector != resource.route.connector
+            {
+                return Err(DisplayPreparedResourcesError::RouteMismatch {
+                    device: expected_route.device,
+                    connector: expected_route.connector,
+                });
+            }
+            if *expected_route != resource.route {
+                return Err(DisplayPreparedResourcesError::RouteMismatch {
+                    device: expected_route.device,
+                    connector: expected_route.connector,
+                });
+            }
+        }
         Ok(())
     }
-}
+}}
