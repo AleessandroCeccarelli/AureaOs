@@ -41,7 +41,7 @@ pub use linux_device::LinuxDrmDevice;
 pub use gbm::{GbmDeviceManager, GbmDeviceManagerError};
 pub use linux_framebuffer::{KmsFramebuffer, KmsPlanarFramebuffer};
 pub use linux_mode_blob::KmsModeBlob;
-pub use linux_events::{KmsKernelEvent, create_event_source, receive_kernel_events};
+pub use linux_events::{KmsEventDecodeError, KmsKernelEvent, create_event_source, decode_kernel_events, receive_kernel_events};
 pub use linux_resources::{
     DrmObjectKind, DrmPlaneCapabilityScanError, DrmPlaneFormatModifier, DrmPlaneFormatScanError, DrmPlaneFormatSupport, DrmPlaneModifierScanError, DrmPlaneModifierSupport, DrmPropertyDescriptor, DrmPropertyScanError, DrmResourceScanError,
     parse_in_formats_blob, scan_object_properties, scan_plane_capabilities, scan_plane_formats, scan_plane_modifiers, scan_resources,
