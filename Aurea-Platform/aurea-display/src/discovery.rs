@@ -19,7 +19,7 @@ use aurea_kms::{
     DrmConnectorRoutingObservation, DrmResourceScanError, DrmConnectorEdidError,
     DrmConnectorSysfsError, DrmConnectorSysfsPath, DrmConnectorRoutingScanError,
     LinuxDrmDevice, scan_connector_edid_identity, scan_connector_routing,
-    scan_connector_sysfs_path, scan_resources,
+    scan_connector_sysfs_path, scan_resources_with_connector_handles,
 };
 
 /// Connector-local observations collected during one device discovery pass.
@@ -88,15 +88,11 @@ impl std::error::Error for DisplayDeviceDiscoveryError {}
 pub fn discover_display_device<F: AsFd>(
     device: &LinuxDrmDevice<F>,
 ) -> Result<DisplayDeviceDiscoverySnapshot, DisplayDeviceDiscoveryError> {
-    use drm::control::Device as ControlDevice;
-
-    let resources = scan_resources(device)
+    let scan = scan_resources_with_connector_handles(device)
         .map_err(DisplayDeviceDiscoveryError::ResourceScan)?;
-    let handles = device.resource_handles()
-        .map_err(|error| DisplayDeviceDiscoveryError::ConnectorEnumeration(error.to_string()))?;
 
-    let mut connectors = Vec::with_capacity(handles.connectors().len());
-    for handle in handles.connectors() {
+    let mut connectors = Vec::with_capacity(scan.connector_handles.len());
+    for handle in &scan.connector_handles {
         let connector_id = DrmConnectorId::new(u32::from(*handle));
         let info = device.get_connector(*handle, false)
             .map_err(|error| DisplayDeviceDiscoveryError::ConnectorInfo {
@@ -128,7 +124,7 @@ pub fn discover_display_device<F: AsFd>(
 
     Ok(DisplayDeviceDiscoverySnapshot {
         device: device.identity(),
-        resources,
+        resources: scan.snapshot,
         connectors,
     })
 }
