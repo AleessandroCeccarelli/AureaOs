@@ -17,6 +17,8 @@
 
 use std::{cell::RefCell, rc::Rc};
 
+use crate::seat::{SeatProtocolState, initialize_seat_global};
+
 use wayland_server::{
     Client, DataInit, Dispatch, DisplayHandle, GlobalDispatch,
     protocol::{
@@ -89,6 +91,7 @@ pub enum RegionOperation {
 #[derive(Debug, Default)]
 pub struct WaylandCoreState {
     compositor_global_created: bool,
+    seat: SeatProtocolState,
 }
 
 impl WaylandCoreState {
@@ -99,6 +102,7 @@ impl WaylandCoreState {
         }
 
         display.create_global::<Self, WlCompositor, _>(AUREA_WL_COMPOSITOR_VERSION, ());
+        initialize_seat_global(&mut self.seat, display);
         self.compositor_global_created = true;
     }
 
@@ -207,5 +211,36 @@ impl Dispatch<WlRegion, RegionObjectData> for WaylandCoreState {
         if let Some(operation) = operation {
             data.operations.borrow_mut().push(operation);
         }
+    }
+}
+
+impl GlobalDispatch<wayland_server::protocol::wl_seat::WlSeat, ()> for WaylandCoreState {
+    fn bind(
+        state: &mut Self,
+        handle: &DisplayHandle,
+        client: &Client,
+        resource: wayland_server::New<wayland_server::protocol::wl_seat::WlSeat>,
+        global_data: &(),
+        data_init: &mut DataInit<'_, Self>,
+    ) {
+        <SeatProtocolState as GlobalDispatch<wayland_server::protocol::wl_seat::WlSeat, ()>>::bind(
+            &mut state.seat, handle, client, resource, global_data, data_init,
+        );
+    }
+}
+
+impl Dispatch<wayland_server::protocol::wl_seat::WlSeat, crate::seat::SeatObjectData> for WaylandCoreState {
+    fn request(
+        state: &mut Self,
+        client: &Client,
+        resource: &wayland_server::protocol::wl_seat::WlSeat,
+        request: wayland_server::protocol::wl_seat::Request,
+        data: &crate::seat::SeatObjectData,
+        display: &DisplayHandle,
+        data_init: &mut DataInit<'_, Self>,
+    ) {
+        <SeatProtocolState as Dispatch<wayland_server::protocol::wl_seat::WlSeat, crate::seat::SeatObjectData>>::request(
+            &mut state.seat, client, resource, request, data, display, data_init,
+        );
     }
 }
