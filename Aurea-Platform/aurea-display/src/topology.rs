@@ -75,8 +75,6 @@ impl DisplayTopologyObservation {
         snapshots: &[crate::DisplayDeviceDiscoverySnapshot],
         allocations: &[DisplayDeviceKmsAllocation],
     ) -> Result<DisplayTopologyInput, DisplayTopologyError> {
-        use std::collections::HashMap;
-
         let mut snapshots_by_device = HashMap::new();
         for snapshot in snapshots {
             if snapshots_by_device.insert(snapshot.device, snapshot).is_some() {
@@ -100,6 +98,38 @@ impl DisplayTopologyObservation {
 
         for snapshot in snapshots {
             observed_devices.push(snapshot.device);
+
+            let mut resource_connectors = HashSet::new();
+            for resource in snapshot.resources.connectors() {
+                if !resource_connectors.insert(resource.connector()) {
+                    return Err(DisplayTopologyError::DuplicateResourceConnector {
+                        device: snapshot.device,
+                        connector: resource.connector(),
+                    });
+                }
+            }
+            let mut discovery_connectors = HashSet::new();
+            for discovery in &snapshot.connectors {
+                if !discovery_connectors.insert(discovery.connector) {
+                    return Err(DisplayTopologyError::DuplicateDiscoveryConnector {
+                        device: snapshot.device,
+                        connector: discovery.connector,
+                    });
+                }
+                if !resource_connectors.contains(&discovery.connector) {
+                    return Err(DisplayTopologyError::DiscoveryConnectorMissingFromResources {
+                        device: snapshot.device,
+                        connector: discovery.connector,
+                    });
+                }
+            }
+            if let Some(connector) = resource_connectors.difference(&discovery_connectors).next() {
+                return Err(DisplayTopologyError::ResourceConnectorMissingFromDiscovery {
+                    device: snapshot.device,
+                    connector: *connector,
+                });
+            }
+
             let mut assignments = HashMap::new();
             let allocation = allocations_by_device.get(&snapshot.device).copied();
 
@@ -149,9 +179,33 @@ impl DisplayTopologyObservation {
                                 device: snapshot.device, connector,
                             });
                         }
-                        if assignment.encoder_id.is_none() {
+                        let Some(encoder_id) = assignment.encoder_id else {
                             return Err(DisplayTopologyError::KmsAssignmentUsesUnknownEncoder {
                                 device: snapshot.device, connector,
+                            });
+                        };
+                        let routing = discovery.routing.as_ref().map_err(|_| {
+                            DisplayTopologyError::KmsAssignmentRoutingUnavailable {
+                                device: snapshot.device,
+                                connector,
+                            }
+                        })?;
+                        if routing.connector_id != connector {
+                            return Err(DisplayTopologyError::KmsAssignmentRoutingConnectorMismatch {
+                                device: snapshot.device,
+                                connector,
+                            });
+                        }
+                        let encoder = routing.encoders.iter()
+                            .find(|item| item.encoder_id == encoder_id)
+                            .ok_or(DisplayTopologyError::KmsAssignmentUsesUnknownEncoder {
+                                device: snapshot.device,
+                                connector,
+                            })?;
+                        if !encoder.compatible_crtcs.contains(&crtc) {
+                            return Err(DisplayTopologyError::KmsAssignmentUsesIncompatibleCrtc {
+                                device: snapshot.device,
+                                connector,
                             });
                         }
                         if assignment.clone_group == Some(0) {
@@ -186,11 +240,6 @@ impl DisplayTopologyObservation {
                         if let Some(group) = assignment.clone_group {
                             clone_groups.entry(group).or_insert((crtc, assignment.mode));
                         }
-                        let Some(encoder_id) = assignment.encoder_id else {
-                            return Err(DisplayTopologyError::KmsAssignmentUsesUnknownEncoder {
-                                device: snapshot.device, connector,
-                            });
-                        };
                         routes.push(DisplayKmsRouteObservation {
                             device: snapshot.device,
                             connector,
@@ -355,6 +404,13 @@ pub enum DisplayTopologyError {
     EvidenceForUnknownConnector { device: DrmDeviceIdentity, connector: DrmConnectorId },
     AssignmentForUnknownConnector { device: DrmDeviceIdentity, connector: DrmConnectorId },
     AssignmentForDisconnectedConnector { device: DrmDeviceIdentity, connector: DrmConnectorId },
+    DuplicateDiscoveryConnector { device: DrmDeviceIdentity, connector: DrmConnectorId },
+    DuplicateResourceConnector { device: DrmDeviceIdentity, connector: DrmConnectorId },
+    DiscoveryConnectorMissingFromResources { device: DrmDeviceIdentity, connector: DrmConnectorId },
+    ResourceConnectorMissingFromDiscovery { device: DrmDeviceIdentity, connector: DrmConnectorId },
+    KmsAssignmentRoutingUnavailable { device: DrmDeviceIdentity, connector: DrmConnectorId },
+    KmsAssignmentRoutingConnectorMismatch { device: DrmDeviceIdentity, connector: DrmConnectorId },
+    KmsAssignmentUsesIncompatibleCrtc { device: DrmDeviceIdentity, connector: DrmConnectorId },
     DuplicateKmsAllocation(DrmDeviceIdentity),
     KmsAllocationForUnknownDevice(DrmDeviceIdentity),
     DuplicateKmsConnectorAssignment { device: DrmDeviceIdentity, connector: DrmConnectorId },
