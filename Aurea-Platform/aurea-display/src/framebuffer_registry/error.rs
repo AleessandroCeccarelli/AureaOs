@@ -39,3 +39,22 @@ impl fmt::Display for DisplayFramebufferRegistryError {
 }
 
 impl Error for DisplayFramebufferRegistryError {}
+
+/// A retirement operation either failed validation or retained a guard after
+/// its explicit destruction operation failed.
+#[derive(Debug)]
+pub enum DisplayFramebufferRetirementError<E> {
+    Validation(DisplayFramebufferRegistryError),
+    Destruction { framebuffer: DrmFramebufferId, error: E },
+}
+
+impl<E: fmt::Display> fmt::Display for DisplayFramebufferRetirementError<E> {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Validation(error) => write!(formatter, "framebuffer retirement rejected: {error}"),
+            Self::Destruction { framebuffer, error } => write!(formatter, "failed to destroy retired framebuffer {framebuffer:?}: {error}"),
+        }
+    }
+}
+
+impl<E: Error + 'static> Error for DisplayFramebufferRetirementError<E> {}
