@@ -60,12 +60,25 @@ remain ambiguous. Connector paths are retained as observation evidence but
 are not used to turn model-only or duplicate unit identities into a persistent
 match. A monitor without trustworthy serial evidence remains session-scoped.
 
-This is still not the complete topology reconciler. It does not yet consume a
-full multi-device discovery snapshot, choose connector/CRTC assignments,
-preserve logical outputs through hotplug, or retire outputs. In particular,
-a disconnected observation must never remove an output from the active
-registry until the KMS scanout/resource retirement boundary in section 4 has
-been satisfied.
+The first pure topology planner now consumes a complete multi-device
+observation set. It validates duplicate device/connector observations and
+requires every active device to be represented, including devices with zero
+connectors. It classifies connected observations as retained physical outputs,
+new outputs, or unresolved identity/routing cases, and reports absent outputs
+as retirement candidates only. It never mutates the registry or KMS.
+
+The planner deliberately receives a CRTC assignment selected by the KMS
+routing policy; it does not guess encoder compatibility or choose a CRTC from
+connector IDs. Multiple connectors may share a CRTC because clone/mirror
+configurations are valid. A matched output without a current CRTC assignment
+remains present and unresolved, not disconnected. A changed connector/device/
+CRTC assignment is surfaced as a retained physical-output candidate for a
+later serialized rebind operation.
+
+The planner does not yet apply plans, perform connector/CRTC modesets, preserve
+outputs across device removal, or execute safe retirement. A missing output is
+only a candidate: the active registry entry and all KMS resources remain owned
+until the scanout/resource retirement boundary in section 4 is satisfied.
 
 Source-level unit cases now cover unique serial resolution, duplicate serial
 ambiguity across separate DRM devices, and model-only identity requiring
@@ -216,10 +229,7 @@ progress.
    and resolve serial-qualified identities across the domain-wide output registry.
 2. [Foundation implemented] Gate device close on retired output generations;
    restrict generation mutation to the Display device owner.
-3. Integrate the existing `aurea-kms` DRM resource scan with the
-   `aurea-drm` data-only snapshot types; implement Display-owned
-   connector-to-logical-output topology reconciliation across multiple DRM
-   devices. Display must consume observations, not perform kernel scanning.
+3. [Planner implemented] Consume complete multi-device connector observations in a pure Display topology planner. The planner classifies retained/new/missing/unresolved outputs without mutating KMS or the active registry. Next: connect the existing `aurea-kms` scan and EDID evidence path to produce these observations, then implement serialized plan application and safe rebind/retirement.
 4. Connect the session descriptor owner and concrete DRM/KMS/GBM resource
    owners under one serialized Display lifecycle.
 5. Connect activation and retirement only at the exact boundaries in section
