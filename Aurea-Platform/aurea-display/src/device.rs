@@ -165,6 +165,23 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
         self.framebuffers.insert(self.identity, outputs, output, generation, framebuffer, guard)
     }
 
+    /// Atomically registers a prepared batch after its output identities and
+    /// generations have become active. Validation failure returns every guard
+    /// to the caller and leaves the registry unchanged.
+    pub fn register_framebuffer_guards_batch(
+        &mut self,
+        outputs: &DisplayOutputRegistry,
+        entries: Vec<(DisplayOutputId, u64, aurea_drm::DrmFramebufferId, G)>,
+    ) -> Result<(), (DisplayFramebufferRegistryError, Vec<G>)> {
+        if !matches!(self.state, DisplayDeviceState::Active { .. }) {
+            return Err((
+                DisplayFramebufferRegistryError::DeviceNotActive,
+                entries.into_iter().map(|(_, _, _, guard)| guard).collect(),
+            ));
+        }
+        self.framebuffers.insert_batch(self.identity, outputs, entries)
+    }
+
     /// Retires concrete guards only after the caller has received the exact
     /// framebuffer IDs from a confirmed KMS scanout-detach operation.
     ///
