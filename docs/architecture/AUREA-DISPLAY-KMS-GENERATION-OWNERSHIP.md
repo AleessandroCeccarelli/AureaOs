@@ -1,0 +1,190 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+
+# Display Ownership of KMS Device and Output Generations
+
+**Status:** normative integration contract. This document fixes the ownership
+boundary for connecting the standalone KMS generation authority to the future
+Display domain service. It does not claim that Display exists or that the
+production presentation path is integrated. No build, test, CI, ISO or hardware
+validation was performed or authorized.
+
+## 1. Decision
+
+The future **Display domain service is the sole runtime owner** of one
+`KmsGenerationAuthority` for each active DRM-device lifecycle it manages.
+The authority remains implemented in `aurea-kms`; Display owns and drives it.
+Neither the compositor, Aurea DRM inventory, Aurea Session, nor the desktop
+composition root owns this authority.
+
+The authority is not a second device registry. It records only the active
+device generation and active logical-output generations needed to validate
+presentation events.
+
+## 2. Source-backed boundaries
+
+The current repository has no `aurea-display` crate or complete Display
+service. The compositor crate is a reconstruction boundary, not the Display
+owner.
+
+Current source responsibilities are:
+
+- `DrmDeviceLifecycle` in `aurea-kms` owns the device lifecycle phase,
+  dependent-resource accounting and monotonically increasing successful-open
+  generation. It owns no descriptor or kernel handle.
+- `LinuxDrmDevice` wraps a descriptor supplied by Aurea Session and exposes
+  the stable `DrmDeviceIdentity`; it never opens a device node.
+- `aurea-drm` owns typed kernel object IDs and data-only resource snapshots.
+  `DrmCrtcId` is a kernel CRTC identifier, not a logical monitor identity.
+- `KmsGenerationAuthority` owns no descriptors, DRM objects, outputs or
+  resources. It validates generation tuples.
+- `KmsPresentationCoordinator` currently keys outputs by raw CRTC ID and
+  uses the legacy CRTC-only page-flip router and drm-rs commit path. It is not
+  yet integrated with the token ioctl, raw token decoder or generation
+  authority.
+
+Consequently, do not wire generation state into the current coordinator by
+using `DrmCrtcId` as `output_id`. A CRTC can be reassigned and is not the
+stable identity of a logical monitor/output.
+
+## 3. Identity model
+
+Display must distinguish:
+
+1. **DRM device identity** — stable kernel identity from
+   `DrmDeviceIdentity`.
+2. **Device activation generation** — the exact nonzero generation returned
+   by `DrmDeviceLifecycle::open()` for that successful activation.
+3. **Logical output identity** — a Display-owned stable identity for the
+   logical monitor/output; it is not a connector ID or CRTC ID.
+4. **Output activation generation** — allocated by
+   `KmsGenerationAuthority::register_output` for each new incarnation of
+   that logical output.
+5. **CRTC assignment** — the current kernel `DrmCrtcId` raw value bound to
+   that output generation; it may change on reconfiguration.
+6. **Submission token** — the unique opaque kernel-echoed token identifying
+   one accepted atomic commit.
+
+The existing authority currently accepts `u128` for logical output identity
+and `u32` for CRTC ID. The Display implementation must choose and document
+its stable logical identity type before integration; it must not silently
+derive identity from a transient kernel object number.
+
+## 4. Activation and retirement boundaries
+
+### Device activation
+
+Display may call `activate_device(generation)` only after:
+- Aurea Session has supplied the DRM descriptor and matching registration
+  token;
+- the descriptor has been wrapped as the active `LinuxDrmDevice`;
+- `DrmDeviceLifecycle::open()` has succeeded and returned that exact
+  generation;
+- the old device lifecycle has crossed its fully drained close boundary.
+
+Activation must not be based only on discovery, inventory scan, or a
+descriptor candidate.
+
+### Output activation
+
+Display may call `register_output(logical_output_id, crtc_id)` only after
+the current device generation is active and Display has committed to the
+logical output/CRTC assignment for that incarnation. The resulting output
+generation must be copied into every KMS pending-submission record for that
+output.
+
+A connector observation or CRTC discovery alone does not activate a logical
+output.
+
+### Output retirement
+
+Display must stop admission for the exact output generation, establish
+successful scanout disable or resolve all accepted submissions, retire
+framebuffer guards only after successful framebuffer destruction and release
+all dependent leases before calling `retire_output(logical_output_id,
+generation)`.
+
+Removing an output from a topology map, receiving a disconnect observation,
+or dropping its coordinator entry is not a retirement boundary.
+
+### Device deactivation
+
+Display may call `deactivate_device(generation)` only after:
+- all output generations have been retired;
+- all token-pending submissions and old event-stream ownership have been
+  resolved at the documented teardown boundary;
+- renderer, GBM, framebuffer, event-source and other device-dependent
+  resources have been released or explicitly retained as unresolved failure;
+- `DrmDeviceLifecycle::begin_close()` has accepted the empty resource ledger;
+- the session-derived DRM descriptor has been closed and the lifecycle has
+  reached its completed close boundary.
+
+If any close outcome is uncertain, do not deactivate the generation or permit
+a new activation to alias it.
+
+## 5. Event validation and coordinator integration
+
+A token page-flip event may advance presentation only after all of the
+following have been validated together:
+
+- nonzero exact `user_data` submission token;
+- matching CRTC ID;
+- matching active device generation;
+- matching logical output identity and output generation;
+- matching output lifecycle and pending submission;
+- retained framebuffer/resource leases still owned by the relevant domains.
+
+The existing `route_validated` primitive validates the pending record against
+`KmsGenerationAuthority`, but it is not the production coordinator path.
+The future integration must make the generation authority and token router
+part of the same Display-owned presentation transaction. It must not consume
+a token before output lifecycle consistency has been checked.
+
+The token-bearing atomic ioctl, raw event decoder, token router, active
+generation authority and framebuffer-guard registry must be integrated as one
+coherent path. Do not mix the legacy CRTC-only router with token-based
+submission or completion.
+
+## 6. Failure policy
+
+- Failed device activation must not leave an active generation.
+- Failed output registration must not publish the output as presentable.
+- Failed scanout disable must preserve output generation and all potentially
+  scanned-out backing allocations.
+- Unknown, duplicate, stale-generation or CRTC-mismatched events must not
+  mutate presentation state or release leases.
+- Failed framebuffer destruction must retain its backing allocation and
+  prevent output/device retirement from being reported as clean.
+- Failed device close must preserve the unresolved lifecycle state and prevent
+  a new activation from being treated as a continuation of the old one.
+
+No fallback may synthesize a completion, silently cancel an accepted commit,
+reuse a CRTC as logical identity, or clear pending state merely to permit
+progress.
+
+## 7. Implementation order
+
+1. Create the Display domain service and its explicit device/output ownership
+   model; do not put it in the compositor or composition root.
+2. Define a stable logical output identity and its mapping to current
+   connector/CRTC observations.
+3. Make Display own `DrmDeviceLifecycle`, `KmsGenerationAuthority` and the
+   concrete DRM/KMS/GBM resource owners under one serialized lifecycle.
+4. Connect activation and retirement only at the exact boundaries in section
+   4.
+5. Replace the coordinator's CRTC-only route with token-based submission and
+   validated completion, preserving output lifecycle consistency.
+6. Connect completion and scanout-disable outcomes to concrete framebuffer
+   guards and retained buffer leases.
+7. Only after source review of the complete chain may the next integration
+   boundary be considered.
+
+This contract does not authorize hardware testing. The real-monitor path
+remains disabled until the complete token, generation, framebuffer and
+buffer-lease chain is integrated and reviewed.
+
+## 8. Related contracts
+
+- [Display DRM/KMS Resource Ownership and Teardown](AURORA/29-DISPLAY-DRM-KMS-RESOURCE-OWNERSHIP.md)
+- [KMS Presentation Event Identity](AUREA-KMS-PRESENTATION-EVENT-IDENTITY.md)
+- [Wayland Surface to KMS Handoff](AUREA-WAYLAND-SURFACE-TO-KMS-HANDOFF.md)
+- [Native Scene and Display Presentation](AUREA-NATIVE-SCENE-AND-DISPLAY-PRESENTATION.md)
