@@ -9,3 +9,4 @@ license = "GPL-3.0-or-later"
 [dependencies]
 aurea-drm = { path = "../aurea-drm" }
 aurea-kms = { path = "../aurea-kms" }
+aurea-desktop-api = { path = "../../Aurea-APIs/aurea-desktop-api" }
