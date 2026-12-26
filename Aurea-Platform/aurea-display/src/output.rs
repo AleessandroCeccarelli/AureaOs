@@ -68,6 +68,7 @@ pub enum DisplayOutputError {
     OutputAlreadyActive(DisplayOutputId),
     UnknownOutput(DisplayOutputId),
     GenerationMismatch { expected: u64, actual: u64 },
+    PreparedBatchStale,
     Generation(KmsGenerationError),
 }
 impl fmt::Display for DisplayOutputError {
@@ -80,6 +81,7 @@ impl fmt::Display for DisplayOutputError {
             Self::OutputAlreadyActive(id) => write!(f, "Display output is already active: {}", id.raw()),
             Self::UnknownOutput(id) => write!(f, "Unknown Display output: {}", id.raw()),
             Self::GenerationMismatch { expected, actual } => write!(f, "Output generation mismatch: expected {expected}, got {actual}"),
+            Self::PreparedBatchStale => f.write_str("Prepared Display output batch is stale"),
             Self::Generation(error) => write!(f, "KMS generation error: {error:?}"),
         }
     }
@@ -105,6 +107,16 @@ impl DisplayOutputIdAllocator {
 pub struct DisplayOutputRegistry {
     ids: DisplayOutputIdAllocator,
     outputs: HashMap<DisplayOutputId, DisplayOutput>,
+    revision: u64,
+}
+
+/// Validated, unpublished output registrations. The staged allocator and
+/// registry revision prevent IDs from being consumed by an aborted/stale plan.
+#[derive(Debug)]
+pub struct DisplayPreparedOutputBatch {
+    base_revision: u64,
+    staged_ids: DisplayOutputIdAllocator,
+    entries: Vec<(DisplayOutputId, DisplayOutputRegistration)>,
 }
 impl DisplayOutputRegistry {
     pub fn new() -> Self { Self::default() }
@@ -132,77 +144,87 @@ impl DisplayOutputRegistry {
         Ok(output)
     }
 
-    /// Publishes a complete set of new logical outputs and their KMS
-    /// generations as one validated owner-thread mutation.
-    ///
-    /// IDs are allocated against a private allocator copy. The generation
-    /// authority validates the complete ID/CRTC batch before either allocator
-    /// state or the public output map is changed. Existing connector
-    /// assignments and duplicates inside the batch are rejected up front.
-    pub fn register_batch(
-        &mut self,
+    /// Validates registrations and reserves logical IDs privately. No public
+    /// registry or generation state is mutated by preparation.
+    pub fn prepare_batch(
+        &self,
         expected_device: DrmDeviceIdentity,
         registrations: Vec<DisplayOutputRegistration>,
-        generations: &mut KmsGenerationAuthority,
-    ) -> Result<Vec<DisplayOutput>, DisplayOutputError> {
+    ) -> Result<DisplayPreparedOutputBatch, DisplayOutputError> {
         use std::collections::HashSet;
-
         let mut seen_connectors = HashSet::with_capacity(registrations.len());
         for registration in &registrations {
             if registration.device != expected_device {
                 return Err(DisplayOutputError::RegistrationDeviceMismatch {
-                    expected: expected_device,
-                    actual: registration.device,
+                    expected: expected_device, actual: registration.device,
                 });
             }
             if registration.route.is_some_and(|route| route.clone_group == Some(0)) {
                 return Err(DisplayOutputError::InvalidCloneGroup);
             }
             let key = (registration.device, registration.connector);
-            if !seen_connectors.insert(key)
-                || self.outputs.values().any(|output| {
-                    output.device() == registration.device
-                        && output.connector() == registration.connector
-                })
-            {
+            if !seen_connectors.insert(key) || self.outputs.values().any(|output| {
+                output.device() == registration.device
+                    && output.connector() == registration.connector
+            }) {
                 return Err(DisplayOutputError::DuplicateConnector {
-                    device: registration.device,
-                    connector: registration.connector,
+                    device: registration.device, connector: registration.connector,
                 });
             }
         }
-
         let mut staged_ids = self.ids;
-        let mut staged = Vec::with_capacity(registrations.len());
+        let mut entries = Vec::with_capacity(registrations.len());
         for registration in registrations {
-            let id = staged_ids.allocate()?;
-            staged.push((id, registration));
+            entries.push((staged_ids.allocate()?, registration));
         }
+        Ok(DisplayPreparedOutputBatch {
+            base_revision: self.revision,
+            staged_ids,
+            entries,
+        })
+    }
 
-        let generation_inputs = staged.iter()
+    /// Commits a prepared batch after rechecking its registry revision.
+    /// Generation authority validation remains all-or-nothing; publication
+    /// follows only after generation registration succeeds.
+    pub fn commit_prepared_batch(
+        &mut self,
+        prepared: DisplayPreparedOutputBatch,
+        generations: &mut KmsGenerationAuthority,
+    ) -> Result<Vec<DisplayOutput>, DisplayOutputError> {
+        if prepared.base_revision != self.revision {
+            return Err(DisplayOutputError::PreparedBatchStale);
+        }
+        let generation_inputs = prepared.entries.iter()
             .map(|(id, registration)| (id.raw(), registration.crtc.raw()))
             .collect::<Vec<_>>();
         let active = generations.register_outputs_batch(&generation_inputs)
             .map_err(DisplayOutputError::Generation)?;
-
-        // The generation authority and staged ID allocator have committed.
-        // No fallible operation remains: publish every output record together.
-        let mut outputs = Vec::with_capacity(staged.len());
-        for ((id, registration), active_generation) in staged.into_iter().zip(active) {
+        let mut outputs = Vec::with_capacity(prepared.entries.len());
+        for ((id, registration), active_generation) in prepared.entries.into_iter().zip(active) {
             let output = DisplayOutput {
-                id,
-                device: registration.device,
-                connector: registration.connector,
-                crtc: registration.crtc,
-                generation: active_generation.generation,
-                identity: registration.identity,
-                route: registration.route,
+                id, device: registration.device, connector: registration.connector,
+                crtc: registration.crtc, generation: active_generation.generation,
+                identity: registration.identity, route: registration.route,
             };
             self.outputs.insert(id, output.clone());
             outputs.push(output);
         }
-        self.ids = staged_ids;
+        self.ids = prepared.staged_ids;
+        self.revision = self.revision.wrapping_add(1);
         Ok(outputs)
+    }
+
+    /// Compatibility convenience for callers that do not need an explicit
+    /// preparation boundary.
+    pub fn register_batch(
+        &mut self,
+        expected_device: DrmDeviceIdentity,
+        registrations: Vec<DisplayOutputRegistration>,
+        generations: &mut KmsGenerationAuthority,
+    ) -> Result<Vec<DisplayOutput>, DisplayOutputError> {
+        let prepared = self.prepare_batch(expected_device, registrations)?;
+        self.commit_prepared_batch(prepared, generations)
     }
 
     /// Retire only after scanout is disabled and framebuffer/resource
@@ -214,6 +236,7 @@ impl DisplayOutputRegistry {
         }
         generations.retire_output(id.raw(), generation).map_err(DisplayOutputError::Generation)?;
         self.outputs.remove(&id);
+        self.revision = self.revision.wrapping_add(1);
         Ok(output)
     }
 
