@@ -605,3 +605,37 @@ L'audit del percorso input method ha individuato un blocco concreto alla migrazi
 **Stato:** documentazione e audit statico pubblicati su `main`. Nessun codice protocollo server è stato aggiunto perché mancano ancora l'ownership approvata di Seat/Text Input e la verifica delle API generate. Nessuna build, test, CI, ISO o verifica hardware eseguita.
 
 **Prossimo passaggio:** esaminare le versioni XML e le API server effettivamente pin-nate nel workspace per `wl_seat`, `zwp_text_input_manager_v3` e `zwp_input_method_manager_v2`; quindi assegnare i proprietari dei protocolli prima di scrivere il server.
+
+
+### Verifica API Wayland pinned e scelta del canale capability privato — 26 dicembre 2026
+
+La ricerca sulle API effettivamente pin-nate ha ristretto la soluzione del canale input method fidato, evitando un secondo socket Wayland o un secondo event loop.
+
+**API verificate nelle versioni del workspace**
+- `wayland-server 0.31.14`: `DisplayHandle::insert_client(UnixStream, Arc<dyn ClientData>)) inserisce un client direttamente nel display esistente e associa dati client tipizzati.
+- `wayland-server 0.31.14`: `GlobalDispatch::can_view(Client, global_data)` controlla se un global viene annunciato al client; se restituisce false, il client non può vederlo né bindarlo.
+- `Client::get_data::<T>()` permette di verificare il tipo dei dati associati al client; `ClientData` offre callback di lifecycle predefinite.
+- `wayland-protocols-misc 0.3.12` contiene le API server per `zwp_input_method_v2` con feature `server`.
+- `wayland-protocols 0.32.13` contiene le API server `wp::text_input::zv3` con feature `server` e `unstable`.
+- `wl_seat` appartiene al protocollo core fornito da `wayland-server`.
+
+**Direzione preferita**
+- Creare `UnixStream::pair()` sul compositor owner thread.
+- Inserire l'estremità server nel display Wayland esistente con `DisplayHandle::insert_client` e un marker interno dedicato che implementa `ClientData`.
+- Consegnare soltanto l'altra estremità a Shell tramite la capability one-shot.
+- Limitare l'annuncio di `zwp_input_method_manager_v2` usando `GlobalDispatch::can_view` e il marker interno.
+- I client normali continuano a ricevere i normali dati client e non possono vedere o bindare il global privilegiato.
+- Nessun secondo display, socket filesystem o event loop.
+
+Il marker è creato soltanto dal percorso interno di provisioning, mai da dati protocollo del client. Non si usa PID/UID come sostituto della capability. Il global `wl_seat` può restare pubblico; il manager input method è il global privilegiato.
+
+**Nota di completezza:** il manager v2 da solo non completa il flusso di testo. Il server dovrà anche implementare text-input-v3, focus e attivazione coerenti con il Seat e il Windowing. Shell può creare il proprio oggetto input-method in stato inizialmente inattivo; l'attivazione deve avvenire solo per un text input valido e focalizzato.
+
+**Commit**
+- `e965f4edaa7ca057446c082b73313cd642959cdb` — design client privato aggiornato con API pinned.
+- `10c012593a2d6d16cda32b1ebb5c0550e1a16cdf` — contratto endpoint aggiornato.
+- `01e01f9f90f58f9aecd7ce2a3de0bd6187f30740` — contratto worker aggiornato.
+
+Le API sono state consultate nelle documentazioni versionate di `wayland-server 0.31.14`, `wayland-protocols-misc 0.3.12` e `wayland-protocols 0.32.13`. Il codice non è ancora stato implementato né compilato. Nessun test/CI/ISO/hardware test eseguito.
+
+**Prossimo passaggio:** ricontrollare nel repository la ownership attuale di Seat/Input/Windowing e poi implementare il marker client privato, il filtro del global e la registrazione del client sul display esistente in moduli piccoli. Il server input-method e text-input verrà collegato solo quando il proprietario di focus/attivazione sarà esplicito.
