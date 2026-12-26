@@ -25,6 +25,8 @@ pub enum LinuxKeyboardLayoutRuntimeError {
     ServiceDisconnected,
     AcknowledgementFailed,
     Processor(LinuxKeyboardEventProcessorError),
+    ProcessorSuspended,
+    ResumeKeymapUnavailable,
 }
 
 /// Coordinates queued layout requests with the seat's ordered keyboard processor.
@@ -60,7 +62,7 @@ impl LinuxKeyboardLayoutRuntime {
         &mut self,
         processor: &mut LinuxKeyboardEventProcessor,
     ) -> Result<usize, LinuxKeyboardLayoutRuntimeError> {
-        loop {
+        if processor.is_suspended() {\n            return Err(LinuxKeyboardLayoutRuntimeError::ProcessorSuspended);\n        }\n\n        loop {
             match self.changes.try_recv() {
                 Ok(change) => self.pending.push_back(change),
                 Err(TryRecvError::Empty) => break,
@@ -103,6 +105,33 @@ impl LinuxKeyboardLayoutRuntime {
         }
 
         Ok(completed)
+    }
+
+    /// Quiesces the processor before the platform suspends the input backend.
+    pub fn suspend(
+        &mut self,
+        processor: &mut LinuxKeyboardEventProcessor,
+    ) -> Result<usize, LinuxKeyboardLayoutRuntimeError> {
+        processor
+            .suspend()
+            .map_err(LinuxKeyboardLayoutRuntimeError::Processor)
+    }
+
+    /// Rebuilds the currently confirmed keymap and resumes keyboard processing.
+    ///
+    /// Queued user layout requests remain queued and are applied by the next
+    /// poll after resume, preserving their original FIFO order.
+    pub fn resume(
+        &mut self,
+        processor: &mut LinuxKeyboardEventProcessor,
+    ) -> Result<(), LinuxKeyboardLayoutRuntimeError> {
+        let active = processor.active_layout().clone();
+        let replacement = compile_xkb_keymap(&active)
+            .and_then(|keymap| keymap.into_state())
+            .map_err(|_| LinuxKeyboardLayoutRuntimeError::ResumeKeymapUnavailable)?;
+        processor
+            .resume(replacement)
+            .map_err(LinuxKeyboardLayoutRuntimeError::Processor)
     }
 
     /// Number of requests received but not yet acknowledged.
