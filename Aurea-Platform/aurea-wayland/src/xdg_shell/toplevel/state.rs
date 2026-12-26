@@ -131,3 +131,25 @@ impl XdgToplevelState {
         self.pending_constraints
     }
 }
+
+/// Advances xdg_toplevel's double-buffered hints at the surface commit edge.
+#[derive(Debug)]
+pub(super) struct XdgToplevelCommitHook {
+    state: std::sync::Arc<std::sync::Mutex<XdgToplevelState>>,
+}
+
+impl XdgToplevelCommitHook {
+    pub(super) fn new(
+        state: std::sync::Arc<std::sync::Mutex<XdgToplevelState>>,
+    ) -> Self {
+        Self { state }
+    }
+}
+
+impl crate::core::SurfaceCommitHook for XdgToplevelCommitHook {
+    fn on_commit(&self) {
+        self.state.lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .apply_pending_constraints();
+    }
+}
