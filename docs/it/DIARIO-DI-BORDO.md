@@ -715,3 +715,18 @@ Non si introduce quindi una conversione approssimativa né si abilita la capabil
 Commit: `0a542a9f4762339403958ab51fde6c982a6d7dba`.
 
 Nessuna build, test o validazione eseguita.
+
+
+---
+
+## Integrazione dei servizi nativi — 26 dicembre 2026
+
+È stata avviata la ricomposizione dei servizi AureaOS esistenti, con priorità alla conservazione delle implementazioni valide e alla rimozione dei residui contrattuali del vecchio compositor.
+
+- Corretto il confine di visibilità di `SeatProtocolState`: lo stato di pubblicazione del global `wl_seat` resta privato al modulo Seat; `core.rs` usa ora i metodi circoscritti `is_global_created()` e `mark_global_created()`.
+- Creato `docs/architecture/AURORA/29-SERVICE-INTEGRATION-MATRIX.md`, con ownership verificata, collegamenti esistenti, gap reali e sequenza d'integrazione per Wayland, Session, Display, Input, Windowing, Media, Clipboard, Notifications, OSD e Capture.
+- Confermato tramite ricerca delle sorgenti che non risultano riferimenti residui denominati Smithay/`smithay`. Il lavoro necessario non è reintrodurre un backend legacy: è collegare il runtime Wayland nativo ai servizi AureaOS e ritirare progressivamente i contratti compositore transitori.
+- Confermato che `AuroraRuntime` richiede servizi `Send + Sync` con lifecycle sincrono: non deve possedere né trasferire `AureaSession`, che resta vincolata al thread proprietario.
+- Confermato che il global `wl_seat` nativo continua intenzionalmente a pubblicare capacità vuote. Nessuna tastiera, mouse, touch o tablet viene dichiarata disponibile prima del collegamento reale dei rispettivi eventi e risorse Wayland.
+
+**Stato:** integrazione complessiva non completata. Nessuna build, test, CI, ISO o prova hardware eseguita. Il prossimo blocco è la composizione owner-thread di Wayland + Aurea Session + Display/Input event sources, senza spostare ownership o creare un bus globale.
