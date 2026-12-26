@@ -79,7 +79,7 @@ pub struct DisplayOutputRegistry {
 impl DisplayOutputRegistry {
     pub fn new() -> Self { Self::default() }
 
-    pub fn register(&mut self, device: DrmDeviceIdentity, connector: DrmConnectorId, crtc: DrmCrtcId, generations: &mut KmsGenerationAuthority) -> Result<DisplayOutput, DisplayOutputError> {
+    pub(crate) fn register(&mut self, device: DrmDeviceIdentity, connector: DrmConnectorId, crtc: DrmCrtcId, generations: &mut KmsGenerationAuthority) -> Result<DisplayOutput, DisplayOutputError> {
         let id = self.ids.allocate()?;
         let active: KmsActiveOutputGeneration = generations.register_output(id.raw(), crtc.raw()).map_err(DisplayOutputError::Generation)?;
         let output = DisplayOutput { id, device, connector, crtc, generation: active.generation };
@@ -89,7 +89,7 @@ impl DisplayOutputRegistry {
 
     /// Retire only after scanout is disabled and framebuffer/resource
     /// ownership has been resolved by the caller.
-    pub fn retire(&mut self, id: DisplayOutputId, generation: u64, generations: &mut KmsGenerationAuthority) -> Result<DisplayOutput, DisplayOutputError> {
+    pub(crate) fn retire(&mut self, id: DisplayOutputId, generation: u64, generations: &mut KmsGenerationAuthority) -> Result<DisplayOutput, DisplayOutputError> {
         let output = self.outputs.get(&id).copied().ok_or(DisplayOutputError::UnknownOutput(id))?;
         if output.generation != generation {
             return Err(DisplayOutputError::GenerationMismatch { expected: output.generation, actual: generation });
