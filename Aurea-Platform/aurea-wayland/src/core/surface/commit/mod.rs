@@ -11,6 +11,6 @@ mod snapshot;
 mod transaction;
 
 pub(super) use attachment::BufferAttachmentDelta;
-pub(super) use manager::SurfaceCommitManager;
+pub(super) use manager::{SurfaceCommitBufferChange, SurfaceCommitManager};
 pub(super) use snapshot::SurfaceCommitSnapshot;
 pub(super) use transaction::SurfaceCommitTransaction;
