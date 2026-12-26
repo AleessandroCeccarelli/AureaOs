@@ -72,6 +72,75 @@ impl<G> DisplayFramebufferRegistry<G> {
         Ok(())
     }
 
+    /// Atomically retains a complete batch of guards for active output
+    /// generations. Every output and framebuffer key is validated before the
+    /// registry is mutated. On rejection, every original guard is returned.
+    pub fn insert_batch(
+        &mut self,
+        expected_device: DrmDeviceIdentity,
+        outputs: &DisplayOutputRegistry,
+        entries: Vec<(DisplayOutputId, u64, DrmFramebufferId, G)>,
+    ) -> Result<(), (DisplayFramebufferRegistryError, Vec<G>)> {
+        let mut keys = HashSet::with_capacity(entries.len());
+        for (output, generation, framebuffer, _) in &entries {
+            let Some(active) = outputs.get(*output) else {
+                return Err((
+                    DisplayFramebufferRegistryError::UnknownOutput(*output),
+                    entries.into_iter().map(|(_, _, _, guard)| guard).collect(),
+                ));
+            };
+            if active.generation() != *generation {
+                return Err((
+                    DisplayFramebufferRegistryError::OutputGenerationMismatch {
+                        expected: active.generation(),
+                        actual: *generation,
+                    },
+                    entries.into_iter().map(|(_, _, _, guard)| guard).collect(),
+                ));
+            }
+            if active.device() != expected_device {
+                return Err((
+                    DisplayFramebufferRegistryError::OutputDeviceMismatch {
+                        expected: expected_device,
+                        actual: active.device(),
+                    },
+                    entries.into_iter().map(|(_, _, _, guard)| guard).collect(),
+                ));
+            }
+            let key = DisplayFramebufferKey {
+                device: expected_device,
+                framebuffer: *framebuffer,
+            };
+            if self.records.contains_key(&key) || !keys.insert(key) {
+                return Err((
+                    DisplayFramebufferRegistryError::DuplicateFramebuffer {
+                        device: expected_device,
+                        framebuffer: *framebuffer,
+                    },
+                    entries.into_iter().map(|(_, _, _, guard)| guard).collect(),
+                ));
+            }
+        }
+
+        for (output, generation, framebuffer, guard) in entries {
+            let key = DisplayFramebufferKey {
+                device: expected_device,
+                framebuffer,
+            };
+            self.records.insert(
+                key,
+                DisplayFramebufferRecord::new(
+                    expected_device,
+                    framebuffer,
+                    output,
+                    generation,
+                    guard,
+                ),
+            );
+        }
+        Ok(())
+    }
+
     /// Destroys guards only after KMS has reported their scanout detachment.
     ///
     /// All IDs are validated before the first guard is removed. If destruction
