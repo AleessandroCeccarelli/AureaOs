@@ -201,6 +201,37 @@ disable scanout, own framebuffer guards, or integrate the token presentation
 coordinator. DRM kernel scanning already exists in `aurea-kms`; the resulting
 observations use the data-only contracts in `aurea-drm`.
 
+### 2.3 Deterministic CRTC allocation policy
+
+KMS now exposes `allocate_connector_routes`, a pure multi-output allocation
+policy. It consumes the connector's complete encoder observations, the CRTC
+inventory captured by discovery, the current assignment, a selected display
+mode and an optional explicit clone-group identifier. It returns a sorted
+per-connector result containing the selected encoder and CRTC, or an
+unassigned result when no valid allocation exists. It performs no ioctl and
+does not publish a route.
+
+The policy preserves a still-compatible current route where possible,
+resolves ties by connector ID, CRTC ID and encoder ID, and prevents accidental
+CRTC reuse. Sharing is permitted only when the caller explicitly supplies the
+same clone-group ID and all members request the same timing. Every member of a
+clone group is constrained to the group's one selected CRTC; a second member
+cannot silently remain on a different previous CRTC. No clone/mirror mode is
+inferred from connector topology alone.
+
+`DisplayConnectorDiscovery::route_candidate` is the adapter from the
+discovery record to a KMS allocation candidate. It requires a connected
+connector and a successful routing observation. The caller must supply the
+mode and clone-group decision; conflicting current CRTC observations remain
+unresolved rather than being guessed.
+
+This is the allocation-policy boundary, not yet full clone presentation
+integration. The current `KmsOutputRouteRegistry` still enforces exclusive
+CRTC ownership and must be evolved with an explicit clone-group ownership
+contract before a shared-CRTC plan can be committed and published. The
+Display topology adapter must also receive the allocation results as one
+validated set before any serialized KMS transaction begins.
+
 ## 3. Identity model
 
 Display must distinguish:
