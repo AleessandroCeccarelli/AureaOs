@@ -394,3 +394,8 @@ resource supervisor to avoid deciding these domain boundaries.
 
 No implementation API, source-code change, build, test, CI, ISO or hardware
 validation is authorized by this contract.
+
+
+## Presentation event identity
+
+KMS asynchronous completion must use the exact opaque kernel-echoed atomic `user_data` token, cross-checked against device and output generations. The current CRTC-only router is an incomplete intermediate implementation. See [KMS Presentation Event Identity](../AUREA-KMS-PRESENTATION-EVENT-IDENTITY.md).
