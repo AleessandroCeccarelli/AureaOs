@@ -82,6 +82,8 @@ pub enum DisplayRouteTransitionError {
     CloneGroupConflict { device: DrmDeviceIdentity, group: u64 },
     InvalidCloneGroup { device: DrmDeviceIdentity, connector: DrmConnectorId },
     MissingRouteForRetainedOutput(DisplayOutputId),
+    RouteForUnknownObservation { device: DrmDeviceIdentity, connector: DrmConnectorId },
+    RouteForUnassignedConnector { device: DrmDeviceIdentity, connector: DrmConnectorId },
 }
 
 impl DisplayRouteTransitionPlan {
@@ -100,6 +102,20 @@ impl DisplayRouteTransitionPlan {
 
         let mut routes_by_connector = HashMap::new();
         for route in &input.routes {
+            let observation = input.observation.connectors.iter().find(|item| {
+                item.device == route.device && item.connector == route.connector
+            }).ok_or(DisplayRouteTransitionError::RouteForUnknownObservation {
+                device: route.device,
+                connector: route.connector,
+            })?;
+            if observation.status != aurea_drm::DrmConnectorStatus::Connected
+                || observation.assigned_crtc != Some(route.crtc)
+            {
+                return Err(DisplayRouteTransitionError::RouteForUnassignedConnector {
+                    device: route.device,
+                    connector: route.connector,
+                });
+            }
             if routes_by_connector.insert((route.device, route.connector), *route).is_some() {
                 return Err(DisplayRouteTransitionError::DuplicateTargetConnector {
                     device: route.device,
@@ -186,6 +202,26 @@ impl DisplayRouteTransitionPlan {
             target_routes.push(target);
         }
 
+        // Unresolved active outputs keep their current route reserved. A
+        // planner must not allocate their CRTC to another connector merely
+        // because the current observation cannot safely identify them.
+        for output in registry.iter() {
+            if target_output_ids.contains(&output.id())
+                || plan.removals.iter().any(|(id, _)| *id == output.id())
+            {
+                continue;
+            }
+            if let Some(active_route) = output.route() {
+                target_routes.push(DisplayTargetRoute {
+                    device: output.device(),
+                    connector: output.connector(),
+                    encoder_id: active_route.encoder_id,
+                    crtc: output.crtc(),
+                    mode: active_route.mode,
+                    clone_group: active_route.clone_group,
+                });
+            }
+        }
         Self::validate_target_routes(&target_routes)?;
         plan.unchanged.sort_by_key(|item| item.output);
         plan.additions.sort_by_key(|item| (item.route.device, item.route.connector));
