@@ -12,13 +12,19 @@ A CRTC ID, frame counter, timestamp, userspace sequence or output generation is 
 
 The current AureaOS implementation does not yet preserve this token end-to-end. Therefore it is not ready for robust asynchronous presentation across output teardown/recreation and device lifecycle transitions.
 
-## 2. Verified Linux UAPI semantics
+## 2. Implemented token primitive
+
+The KMS crate now exposes `KmsSubmissionToken`, `KmsSubmissionTokenAllocator` and `KmsSubmissionTokenExhausted` from `Aurea-Platform/aurea-kms`.
+
+The token is a nonzero 64-bit value with a private representation. The allocator starts at one, issues each value at most once, and permanently returns an exhaustion error after issuing `u64::MAX`; it never wraps. The event boundary can reconstruct a token from the full kernel `user_data` value, while rejecting zero. This primitive does not yet submit an ioctl, register pending ownership or complete a frame.
+
+## 3. Verified Linux UAPI semantics
 
 The Linux UAPI defines `struct drm_mode_atomic` with a 64-bit `user_data` field. When an atomic commit requests `DRM_MODE_PAGE_FLIP_EVENT`, the kernel returns a `struct drm_event_vblank` in the `DRM_EVENT_FLIP_COMPLETE` event. That event contains the original `user_data`, timestamp, frame sequence and CRTC ID.
 
 For atomic commits, the kernel documentation specifies one event per CRTC included in the commit when `DRM_MODE_PAGE_FLIP_EVENT` is requested. The event is associated with the submitted commit; the returned token is the reliable userspace correlation key.
 
-## 3. Verified drm-rs 0.14.1 limitation
+## 4. Verified drm-rs 0.14.1 limitation
 
 The workspace pins `drm = 0.14.1`.
 
@@ -28,7 +34,7 @@ The inspected `PageFlipEvent` contains only frame sequence, duration and CRTC ha
 
 The current `KmsPageFlipRouter` consequently correlates by CRTC and its own pending sequence. That is not equivalent to exact kernel-confirmed submission identity.
 
-## 4. Native Rust adapter requirement
+## 5. Native Rust adapter requirement
 
 AureaOS must own a small, auditable Rust adapter for the exact Linux DRM UAPI operations that require the full event token.
 
@@ -47,7 +53,7 @@ The adapter must:
 
 This is a Rust UAPI adapter, not a C/C++ bridge and not a compositor framework. Reuse existing Rust DRM property/resource types where possible; isolate only the missing event-token and ioctl semantics.
 
-## 5. Token and generation model
+## 6. Token and generation model
 
 Use distinct identities for distinct purposes:
 
@@ -69,7 +75,7 @@ Unknown, duplicate, stale, cross-output or mismatched events must not retire a f
 
 Tokens must not be reused while any pending record or event from the corresponding device event stream could still exist. A monotonically increasing 64-bit allocator must fail closed on exhaustion rather than wrap and alias an earlier token.
 
-## 6. Output removal and device reactivation
+## 7. Output removal and device reactivation
 
 Output removal is not proof that its pending page-flip event has disappeared. Removing an output route must not erase the pending submission record or release its framebuffer lease.
 
@@ -84,15 +90,15 @@ The Display/KMS teardown sequence must:
 
 A device generation changes only after the previous device lifecycle has completed resource teardown and the descriptor has been closed. The existing `DrmDeviceLifecycle` resource counts are a gate for device close; they do not themselves prove that an individual page flip completed.
 
-## 7. Relationship to framebuffer ownership
+## 8. Relationship to framebuffer ownership
 
 The event token identifies the presentation completion. It does not itself destroy a framebuffer.
 
 After a matching completion, KMS may identify a prior framebuffer as no longer scanned out. Display still owns the concrete `KmsFramebuffer` or `KmsPlanarFramebuffer` guard and must successfully destroy the DRM framebuffer registration before returning the backing allocation. Renderer and Wayland buffer-use leases are independent and must also be complete before client release.
 
-## 8. Required implementation sequence
+## 9. Required implementation sequence
 
-1. Introduce the opaque submission-token type and non-wrapping allocator.
+1. [Implemented] Introduce the opaque submission-token type and non-wrapping allocator.
 2. Implement and review the Rust atomic ioctl path that writes `user_data`.
 3. Implement and review a bounded, validated raw DRM event decoder that preserves `user_data`.
 4. Replace CRTC-only event correlation with token-based lookup and cross-checks.
@@ -102,7 +108,7 @@ After a matching completion, KMS may identify a prior framebuffer as no longer s
 
 Do not enable asynchronous production presentation until all seven steps are implemented and reviewed. No real-monitor testing is authorized by this architecture document.
 
-## 9. Related contracts
+## 10. Related contracts
 
 - [Wayland Surface Lifecycle and Buffer Ownership](AUREA-WAYLAND-SURFACE-LIFECYCLE-AND-BUFFER-OWNERSHIP.md)
 - [Wayland Surface to KMS Handoff](AUREA-WAYLAND-SURFACE-TO-KMS-HANDOFF.md)
