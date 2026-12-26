@@ -171,11 +171,11 @@ A stale configure acknowledgement, duplicate destruction, delayed callback or re
 6. Implement the `xdg_positioner` Wayland resource dispatch and destructor lifetime.
 7. Connect `xdg_wm_base.create_positioner` to the resource initializer and client-owned resource lifecycle.
 8. Implement tracked ping/pong and child-resource accounting for `xdg_wm_base`; keep global publication disabled while required baseline requests remain incomplete.
-8. Implement `xdg_surface` association, role uniqueness and configure serial handling.
-9. Implement `xdg_toplevel` role requests and initial configure handshake.
-10. Implement map/unmap/destroy/disconnect transitions.
-11. Implement popup role lifecycle as a separate milestone; only after the complete advertised baseline is supported may the global be published.
-12. Add the compositor-owned Windowing identity adapter and focus projection.
+9. Implement `xdg_surface` association, role uniqueness and configure serial handling.
+10. Implement `xdg_toplevel` role requests and initial configure handshake.
+11. Implement map/unmap/destroy/disconnect transitions.
+12. Implement popup role lifecycle as a separate milestone; only after the complete advertised baseline is supported may the global be published.
+13. Add the compositor-owned Windowing identity adapter and focus projection.
 
 Do not add buffer import, renderer integration, KMS presentation or direct scanout as part of XDG Shell. Do not advertise keyboard/pointer capabilities until the corresponding input event paths exist.
 
@@ -191,10 +191,10 @@ The initial transport identity layer is present:
 - `core/surface/role.rs` defines explicit role categories; `SurfaceObjectData::assign_role` enforces one-time assignment and never silently clears or replaces an existing role.
 - `xdg_shell/role.rs`, `lifecycle.rs` and `configure.rs` define the initial pure state primitives: XDG toplevel/popup role, initial map/unmap lifecycle, and per-surface configure serial acknowledgement ordering. They are not yet connected to protocol dispatch.
 - `xdg_shell/positioner/` defines typed size/rectangle/offset values, anchor and gravity decoding, the six protocol adjustment flags, typed validation errors, mutable positioner state and immutable snapshots. `positioner/resource.rs` attaches this state to a client-created `XdgPositioner` and dispatches its setters, reporting invalid input through the protocol error.
-- `xdg_shell/wm_base.rs` implements the generated server `GlobalDispatch` bind path and `Dispatch` request path for `XdgWmBase`. `create_positioner` initializes a `PositionerObjectData` resource through `DataInit`; the remaining `wm_base` requests are intentionally inactive. The XDG global is not created or published.
+- `xdg_shell/wm_base/` contains client-scoped `WmBaseObjectData`, ping serial tracking, child-surface lifetime leases and request dispatch. `create_positioner` initializes a `PositionerObjectData` through `DataInit`; `pong` consumes only a matching outstanding ping; `destroy` reports `defunct_surfaces` while child `xdg_surface` leases remain. `get_xdg_surface` remains inactive and the XDG global is not created or published.
 - Surface and region user data use `Arc<Mutex<...>>`, matching the thread-safe user-data contract required by wayland-server.
 
-This is identity, role-exclusivity and XDG value/state groundwork only. The configure queue and initial lifecycle types are not yet connected to client requests or resource registries. Positioner setter requests now have a resource-level dispatch implementation, and `xdg_wm_base.create_positioner` initializes that resource. The XDG global remains unpublished; ping/pong, xdg_surface creation and child-resource accounting are not yet implemented. Positioner snapshots preserve the exact values at consumption time, so later mutations cannot alter an already-consumed request. There is not yet an XDG resource registry, client-wide object reconciliation, or compositor Windowing adapter. No XDG global is published.
+This remains protocol groundwork, not a publishable XDG Shell implementation. The configure queue and initial lifecycle types are not yet connected to `wl_surface.commit` or an XDG resource registry. Positioner setter requests are dispatched, and `xdg_wm_base.create_positioner` initializes that resource. `wm_base` now tracks server-issued ping serials per bound resource and consumes matching pongs; unknown or duplicate pongs leave state unchanged. A child-surface lease increments the originating `wm_base` child count and decrements it exactly once when dropped; destroying that `wm_base` while the count is nonzero posts `defunct_surfaces`. The future `xdg_surface` resource must retain the lease for its entire protocol lifetime. `get_xdg_surface` is still inactive, ping scheduling has no caller yet, and no XDG global is published. Positioner snapshots preserve the exact values at consumption time. There is not yet an XDG resource registry, client-wide object reconciliation, or compositor Windowing adapter.
 
 ## 10. Validation boundary
 
