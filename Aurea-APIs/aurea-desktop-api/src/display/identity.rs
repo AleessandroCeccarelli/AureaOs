@@ -179,6 +179,17 @@ mod tests {
     }
 
     #[test]
+    fn debug_output_redacts_connector_path_and_unit_serial() {
+        let evidence = evidence(Some("PRIVATE-SERIAL-8472"), "/sys/devices/private-port");
+        let debug = format!("{evidence:?}");
+
+        assert!(!debug.contains("PRIVATE-SERIAL-8472"));
+        assert!(!debug.contains("/sys/devices/private-port"));
+        assert!(debug.contains("[redacted]"));
+        assert!(debug.contains("has_unit_serial"));
+    }
+
+    #[test]
     fn resolver_rejects_duplicate_unit_serials() {
         let remembered = evidence(Some("UNIT-01"), "/sys/gpu0#DP-1");
         let current = vec![
