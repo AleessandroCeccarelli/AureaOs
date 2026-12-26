@@ -17,9 +17,10 @@ use super::{
 
 /// Serializes topology transitions for one DRM device incarnation.
 ///
-/// The slot is confined to the Display/compositor owner thread. It never owns
-/// DRM descriptors, framebuffer allocations, renderer imports or client
-/// buffer leases; the record contains only an immutable route plan.
+/// The slot is confined to the Display/compositor owner thread. It owns the
+/// immutable route plan and the opaque prepared-resource bundle supplied by
+/// the concrete resource owner. DRM descriptors and session registrations
+/// remain outside the slot.
 #[derive(Debug)]
 pub struct DisplayTransitionSlot<R = ()> {
     device: DrmDeviceIdentity,
@@ -85,7 +86,7 @@ impl<R> DisplayTransitionSlot<R> {
     pub fn abort_unsubmitted(
         &mut self,
         identity: DisplayTransitionIdentity,
-    ) -> Result<DisplayTransitionRecord, DisplayTransitionSlotError> {
+    ) -> Result<DisplayTransitionRecord<R>, DisplayTransitionSlotError> {
         let active = self.active.as_ref().ok_or(DisplayTransitionSlotError::NoActiveTransition)?;
         Self::validate_identity(active, identity)?;
         if !matches!(active.state(), DisplayTransitionState::Planned | DisplayTransitionState::Prepared) {
