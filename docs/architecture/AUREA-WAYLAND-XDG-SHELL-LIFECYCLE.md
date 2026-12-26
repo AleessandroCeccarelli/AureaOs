@@ -302,3 +302,11 @@ The `wl_surface.commit` dispatch now invokes the surface-tree parent-state bound
 #### Inert subsurface resource guard
 
 Each `wl_subsurface` dispatch now checks that its exact child/parent identity pair still exists in the active or pending relationship registry. If either endpoint cleanup removed that relation, non-destructor requests are ignored and the destructor remains accepted. This prevents stale role resources from mutating a later relationship that happens to reuse a surface-level role slot. The guard is identity-based; it does not yet provide mapped-state transitions or a buffer/content-update cache.
+
+#### Inherited synchronization resolution
+
+The surface-tree manager now resolves effective synchronization by walking from a child through its complete parent ancestry. A surface is effectively synchronized when its own relation is synchronized or any ancestor relation imposes synchronization; a root surface has no inherited synchronization.
+
+The `wl_surface.commit` path distinguishes subsurface commits from root/independently applicable commits. An effectively synchronized subsurface commit is recorded as pending and does not trigger application of its descendant tree. A desynchronized subsurface commit whose ancestry does not impose synchronization may advance its own parent-owned state boundary. A parent commit applies its pending child relationships and traverses descendants in bottom-to-top tree order, releasing the current boolean cached-commit markers for effectively synchronized descendants.
+
+This is still not an atomic content commit implementation. The markers do not retain attach offsets, buffer references, damage, regions, callbacks or other pending surface state, and the returned descendant list is not yet consumed by a renderer/content-state owner. The transition from synchronized to desynchronized also still needs an explicit flush path for a cached commit when no ancestor continues to impose synchronization. The global remains unpublished.
