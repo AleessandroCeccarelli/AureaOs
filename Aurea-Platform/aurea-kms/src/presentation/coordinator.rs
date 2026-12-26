@@ -174,6 +174,38 @@ impl KmsPresentationCoordinator {
         Ok(())
     }
 
+    /// Rolls back only newly registered outputs that have never entered
+    /// presentation: no pending token and no current scanout framebuffer.
+    pub fn rollback_unpresented_outputs_batch(
+        &mut self,
+        outputs: &[(u128, u64)],
+    ) -> Result<(), KmsPresentationError> {
+        let mut seen = HashSet::with_capacity(outputs.len());
+        for (output_id, generation) in outputs.iter().copied() {
+            if !seen.insert(output_id) {
+                return Err(KmsPresentationError::DuplicateOutputInBatch { output_id });
+            }
+            let output = self.outputs.get(&output_id)
+                .ok_or(KmsPresentationError::UnknownOutput { output_id })?;
+            if output.generation != generation {
+                return Err(KmsPresentationError::OutputGenerationMismatch {
+                    expected: output.generation, actual: generation,
+                });
+            }
+            if output.pending_token.is_some()
+                || output.lifecycle.pending().is_some()
+                || output.lifecycle.current_framebuffer().is_some()
+                || output.lifecycle.is_disconnected()
+            {
+                return Err(KmsPresentationError::Frame(KmsFrameError::FrameAlreadyPending));
+            }
+        }
+        for (output_id, _) in outputs.iter().copied() {
+            self.outputs.remove(&output_id);
+        }
+        Ok(())
+    }
+
     /// Reserves lifecycle/token ownership, then submits the exact validated
     /// atomic request with the token echoed by the kernel on completion.
     ///
