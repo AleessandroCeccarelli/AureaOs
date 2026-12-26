@@ -26,6 +26,7 @@ use crate::{
 pub struct WaylandCompositorService {
     event_loop: CompositorEventLoop<WaylandCoreState>,
     server: Rc<RefCell<WaylandServer<WaylandCoreState>>>,
+    state: WaylandCoreState,
     event_sources: Option<WaylandEventSources>,
 }
 
@@ -49,6 +50,7 @@ impl WaylandCompositorService {
         Ok(Self {
             event_loop,
             server,
+            state,
             event_sources: Some(event_sources),
         })
     }
@@ -75,7 +77,7 @@ impl WaylandCompositorService {
 
             if let Err(error) = self.event_loop.dispatch(
                 Duration::from_millis(50),
-                &mut WaylandCoreState::default(),
+                &mut self.state,
             ) {
                 break Err(io::Error::other(format!(
                     "compositor event-loop dispatch failed: {error}"
