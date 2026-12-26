@@ -30,7 +30,7 @@ pub use framebuffer_registry::{
 pub use discovery::{DisplayConnectorDiscovery, DisplayDeviceDiscoveryError, DisplayDeviceDiscoverySnapshot, discover_display_device};
 pub use output::{
     DisplayOutput, DisplayOutputError, DisplayOutputId, DisplayOutputIdAllocator,
-    DisplayOutputRegistry, DisplayOutputRoute,
+    DisplayOutputRegistry, DisplayOutputRegistration, DisplayOutputRoute,
 };
 
 pub use topology::{
