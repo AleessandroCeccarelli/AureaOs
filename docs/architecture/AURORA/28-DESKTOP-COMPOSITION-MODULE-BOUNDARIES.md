@@ -2,11 +2,7 @@
 
 # Desktop Composition — Module Boundaries and Manager Ownership
 
-**Status:** proposed source-layout decision for review. This document narrows
-the module-boundary question left open by documents 17, 21 and 25. It does
-not define Rust traits, public APIs, callback signatures, event-loop topology
-or a concrete participant-storage representation. No implementation,
-build, test, CI, ISO or hardware validation is authorized by this proposal.
+**Status:** source-layout contract for the desktop composition boundary. The native compositor event-loop owner is selected and its initial implementation exists. Coordinator APIs and participant storage remain future implementation decisions. No build, test, CI, ISO or hardware validation was performed.
 
 ## 1. Purpose
 
@@ -68,9 +64,7 @@ Its responsibilities are limited to:
 - allow Enable recovery attempts without declaring every domain ready;
 - preserve failed or uncertain cleanup outcomes for composition reporting.
 
-The exact participant interface, registration representation and
-owner-thread dispatch implementation remain open until the concrete event-loop
-owner and first consumers are selected.
+The participant interface and registration representation remain open. Owner-thread dispatch belongs to `aurea-compositor::event_loop::CompositorEventLoop<T>`; the composition root will attach AureaSession and the coordinator to that loop on the compositor worker thread.
 
 ### 2.3 Domain managers
 
@@ -139,9 +133,7 @@ Responsibilities:
 | `session/coordinator/enable_recovery.rs` | Coordinate fresh resource reacquisition after Enable |
 | `session/coordinator/outcomes.rs` | Preserve aggregate participant and registration cleanup outcomes |
 
-The event-loop framework and its module layout are deliberately not selected
-here. The session owner and coordinator must integrate with the event-loop
-owner chosen after the native compositor's real threading model is established.
+The compositor event-loop owner is `aurea-compositor::event_loop::CompositorEventLoop<T>`, backed by Calloop 0.14.5. It is constructed and dispatched on the compositor worker thread. The session owner and coordinator are composition-owned objects created on that same thread; domain adapters register their own sources through the loop handle.
 
 ## 4. Domain source ownership
 
@@ -213,8 +205,7 @@ Rules:
 
 ## 7. Required implementation order
 
-This module map does not authorize implementation yet. The following
-source-backed decisions must be completed first:
+The following implementation sequence governs the remaining composition work:
 
 1. Integrate and preserve the deferred Disable acknowledgement now exposed by
    Aurea Session. The callback only queues the transition; the future
@@ -228,16 +219,16 @@ source-backed decisions must be completed first:
    proof of successful release.
 4. Complete the concrete Display/DRM resource graph and descriptor teardown
    contract. Display, not the composition root, owns its DRM/KMS resources.
-5. Restore the native compositor server and its concrete event-loop
-   ownership boundary. The current Shell worker owns the thread that will
-   create and dispatch the compositor, but the current compositor crate does
-   not yet expose an active event loop or a source-registration point.
-6. Select the Aurea Session owner only after that event-loop boundary exists;
-   keep the non-Send Seat on the same thread and do not add a competing
-   composition-owned loop or speculative cross-thread proxy.
-7. Approve this module/file responsibility map.
-8. Implement one boundary at a time, keeping each manager within its domain
-   and using AURORA Runtime only for generic service lifecycle.
+5. Complete the native Wayland server lifecycle on top of the compositor-owned
+   event loop, keeping protocol resources at the Wayland adapter boundary.
+6. Construct the single AureaSession and session coordinator on the same
+   compositor worker thread, then register the libseat readiness source
+   through the compositor loop handle. The Seat never crosses threads.
+7. Implement participant registration and Disable quiescence outcomes, then
+   connect Input and Display teardown through their domain-owned adapters.
+8. Complete composition startup, rollback and shutdown one boundary at a time,
+   keeping each manager within its domain and using AURORA Runtime only for
+   generic service lifecycle.
 
 Do not run build, test, CI, ISO or hardware campaigns during this architecture
 reconstruction stage.
@@ -257,5 +248,4 @@ reconstruction stage.
 - [Aurea Session — Device Release, Revocation and Partial-Failure Contract](27-SESSION-DEVICE-RELEASE-REVOCATION-FAILURE.md)
 - [Display — DRM/KMS Resource Ownership and Teardown](29-DISPLAY-DRM-KMS-RESOURCE-OWNERSHIP.md)
 
-No implementation API, source-code change, build, test, CI, ISO or hardware
-validation is authorized by this proposal.
+No build, test, CI, ISO or hardware validation was performed.
