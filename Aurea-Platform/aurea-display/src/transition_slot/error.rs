@@ -9,6 +9,7 @@ use std::{error::Error, fmt};
 
 use super::{DisplayTransitionIdentity, DisplayTransitionState};
 use crate::DisplayPreparedResourcesError;
+use aurea_drm::DrmDeviceIdentity;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DisplayTransitionSlotError {
@@ -16,6 +17,7 @@ pub enum DisplayTransitionSlotError {
     SequenceExhausted,
     NoActiveTransition,
     DeviceNotActive,
+    PlanDeviceMismatch { expected: DrmDeviceIdentity, actual: Option<DrmDeviceIdentity> },
     PreparedResources(DisplayPreparedResourcesError),
     StaleIdentity,
     InvalidState {
@@ -39,6 +41,7 @@ impl fmt::Display for DisplayTransitionSlotError {
             Self::SequenceExhausted => formatter.write_str("device transition sequence exhausted"),
             Self::NoActiveTransition => formatter.write_str("device transition slot is empty"),
             Self::DeviceNotActive => formatter.write_str("cannot prepare a transition for an inactive device"),
+            Self::PlanDeviceMismatch { expected, actual } => write!(formatter, "transition plan is not scoped to device {expected}; received scope {actual:?}"),
             Self::PreparedResources(error) => write!(formatter, "prepared transition resources rejected: {error}"),
             Self::StaleIdentity => formatter.write_str("transition identity does not match the active slot"),
             Self::InvalidState { current, requested } => write!(
