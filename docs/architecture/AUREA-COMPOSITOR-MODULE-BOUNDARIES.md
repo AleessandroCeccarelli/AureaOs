@@ -2,13 +2,11 @@
 
 # AureaOS Compositor — Reconstruction Boundary
 
-**Status:** target architecture guide. The former compositor implementation was removed on 25 December 2026. This document does not describe current source modules.
+**Status:** active reconstruction contract. The former compositor implementation was removed on 25 December 2026. Native event-loop ownership and the Wayland transport boundary have now been reintroduced as AureaOS-owned Rust modules.
 
 ## Current state
 
-`Aurea-Platform/aurea-compositor` is an empty crate boundary with no implementation dependencies. It does not provide a Wayland server runtime, window manager integration, scene renderer or display presenter.
-
-The compositor will be reconstructed only after the repository inventory and service ownership review described in the root roadmap.
+`Aurea-Platform/aurea-compositor` owns `CompositorEventLoop<T>`, the owner-thread Calloop dispatch loop. `Aurea-Platform/aurea-wayland` owns `WaylandServer<State>`, the native Wayland `Display` and listening socket, including descriptor access, client acceptance, protocol dispatch and client flushing. The compositor-to-Wayland event-source registration and protocol globals are the next integration layer. Window policy, input policy, session ownership and rendering are not implemented by these transport modules.
 
 ## Target responsibility
 
@@ -26,11 +24,11 @@ The compositor is a focused coordinator. It must not become the owner of policy 
 | Shell, Dock, Launcher, panels and desktop interaction | `aurea-shell` |
 | Shared technology-neutral contracts | `aurea-desktop-api` |
 
-This table records intended ownership boundaries, not a claim that the complete production integration already exists.
+This table records authoritative ownership boundaries; the current-state section distinguishes implemented transport foundations from integration still to be completed.
 
 ## Reconstruction principles
 
-1. Inventory existing service APIs and consumers before writing compositor code.
+1. Preserve the existing service ownership contracts while integrating their event sources into the compositor-owned loop.
 2. Define one owner for every state object and resource lifecycle.
 3. Keep Wayland protocol resources separate from window policy and rendering.
 4. Keep renderer-neutral scene meaning separate from GPU and KMS handles.
