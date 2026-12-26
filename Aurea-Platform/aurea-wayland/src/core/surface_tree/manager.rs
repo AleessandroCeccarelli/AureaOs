@@ -233,13 +233,20 @@ impl SurfaceTreeManager {
         self.surfaces.get(parent).map(|node| node.children_bottom_to_top.as_slice())
     }
 
+    /// Removes one surface identity and detaches its direct children.
+    ///
+    /// Child wl_surface resources remain independently alive, but their
+    /// subsurface relationship is invalidated and their content is hidden
+    /// until a new valid role lifecycle is established.
     pub(super) fn remove_surface(&mut self, id: &WaylandSurfaceId) {
         let Some(node) = self.surfaces.remove(id) else { return };
+
         if let Some(parent) = node.parent {
             if let Some(parent_node) = self.surfaces.get_mut(&parent) {
                 parent_node.children_bottom_to_top.retain(|child| child != id);
             }
         }
+
         for child in node.children_bottom_to_top {
             if let Some(child_node) = self.surfaces.get_mut(&child) {
                 child_node.parent = None;
@@ -247,5 +254,33 @@ impl SurfaceTreeManager {
             self.relations.remove(&child);
         }
         self.relations.remove(id);
+    }
+
+    /// Removes every surface owned by a disconnected client.
+    ///
+    /// Relationships cannot cross client boundaries, so deleting the
+    /// client's nodes also removes every relation involving that client.
+    pub(super) fn remove_client(&mut self, client: &WaylandClientId) -> usize {
+        let removed: Vec<_> = self.surfaces.iter()
+            .filter_map(|(id, node)| (&node.client == client).then_some(id.clone()))
+            .collect();
+
+        for id in &removed {
+            self.remove_surface(id);
+        }
+
+        removed.len()
+    }
+
+    /// Removes the subsurface role association while retaining the wl_surface.
+    pub(super) fn remove_subsurface(&mut self, child: &WaylandSurfaceId) -> bool {
+        let Some(relation) = self.relations.remove(child) else { return false };
+        if let Some(parent) = self.surfaces.get_mut(&relation.parent) {
+            parent.children_bottom_to_top.retain(|surface| surface != child);
+        }
+        if let Some(node) = self.surfaces.get_mut(child) {
+            node.parent = None;
+        }
+        true
     }
 }
