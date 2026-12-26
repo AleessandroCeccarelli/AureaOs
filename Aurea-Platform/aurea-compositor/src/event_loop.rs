@@ -32,7 +32,7 @@ impl<T: 'static> CompositorEventLoop<T> {
 
     /// Returns the owner-thread handle used by domain adapters to register
     /// and remove their own readiness sources.
-    pub fn handle(&self) -> LoopHandle<'_, T> {
+    pub fn handle(&self) -> LoopHandle<'static, T> {
         self.event_loop.handle()
     }
 
