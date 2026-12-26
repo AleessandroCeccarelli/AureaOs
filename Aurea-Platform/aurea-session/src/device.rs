@@ -46,13 +46,6 @@ impl SessionDevice {
     pub fn as_fd(&self) -> BorrowedFd<'_> {
         self.descriptor.as_fd()
     }
-
-impl AsFd for SessionDevice {
-    fn as_fd(&self) -> BorrowedFd<'_> {
-        self.descriptor.as_fd()
-    }
-}
-
     /// Duplicates the descriptor for a session-owned consumer such as libinput.
     pub fn try_clone_fd(&self) -> std::io::Result<OwnedFd> {
         self.descriptor.try_clone()
@@ -64,6 +57,12 @@ impl AsFd for SessionDevice {
     /// discards the registration token required by AureaSession::close_device.
     pub fn into_fd(self) -> OwnedFd {
         self.descriptor
+    }
+}
+
+impl AsFd for SessionDevice {
+    fn as_fd(&self) -> BorrowedFd<'_> {
+        self.descriptor.as_fd()
     }
 }
 
