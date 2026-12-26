@@ -1,0 +1,91 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// AureaOS — Wayland Services
+// Copyright (C) 2026 Alessandro Ceccarelli
+
+//! Native Wayland display and listening-socket ownership.
+
+use std::{
+    io,
+    os::fd::{AsFd, OwnedFd},
+    sync::Arc,
+};
+
+use wayland_server::{Display, DisplayHandle, ListeningSocket};
+
+/// Owns the Wayland protocol display and its client listening socket.
+///
+/// This type owns protocol transport only. Compositor policy, globals,
+/// surfaces, windows and rendering remain with their AureaOS domain owners.
+pub struct WaylandServer<State: 'static> {
+    display: Display<State>,
+    listening_socket: ListeningSocket,
+}
+
+impl<State: 'static> WaylandServer<State> {
+    /// Creates a server bound to a validated socket name in XDG_RUNTIME_DIR.
+    pub fn bind(socket_name: &str) -> io::Result<Self> {
+        validate_socket_name(socket_name)?;
+        let listening_socket = ListeningSocket::bind(socket_name)
+            .map_err(io::Error::other)?;
+        Self::with_socket(listening_socket)
+    }
+
+    /// Creates a server using the first available AureaOS Wayland socket name.
+    pub fn bind_auto(basename: &str, range: impl IntoIterator<Item = usize>) -> io::Result<Self> {
+        validate_socket_name(basename)?;
+        let listening_socket = ListeningSocket::bind_auto(basename, range)
+            .map_err(io::Error::other)?;
+        Self::with_socket(listening_socket)
+    }
+
+    fn with_socket(listening_socket: ListeningSocket) -> io::Result<Self> {
+        let display = Display::new().map_err(io::Error::other)?;
+        Ok(Self {
+            display,
+            listening_socket,
+        })
+    }
+
+    /// Returns the bound socket basename when the socket was created by name.
+    pub fn socket_name(&self) -> Option<&std::ffi::OsStr> {
+        self.listening_socket.socket_name()
+    }
+
+    /// Returns a duplicated descriptor for registering client connections
+    /// with the compositor-owned event loop.
+    pub fn listener_poll_fd(&self) -> io::Result<OwnedFd> {
+        self.listening_socket
+            .as_fd()
+            .try_clone_to_owned()
+    }
+
+    /// Returns a duplicated descriptor for registering Wayland client traffic
+    /// with the compositor-owned event loop.
+    pub fn display_poll_fd(&self) -> io::Result<OwnedFd> {
+        self.display.as_fd().try_clone_to_owned()
+    }
+
+    /// Accepts every connection currently queued by the listening socket.
+    /// The caller invokes this only after the listener descriptor is readable.
+    pub fn accept_pending(&mut self) -> io::Result<usize> {
+        let mut accepted = 0;
+        let mut display_handle: DisplayHandle = self.display.handle();
+        while let Some(stream) = self.listening_socket.accept()? {
+            display_handle.insert_client(stream, Arc::new(()))?;
+            accepted += 1;
+        }
+        Ok(accepted)
+    }
+
+    /// Dispatches all currently pending client protocol requests.
+    /// The caller invokes this only after the display descriptor is readable.
+    pub fn dispatch_clients(&mut self, state: &mut State) -> io::Result<usize> {
+        self.display.dispatch_clients(state)
+    }
+
+    /// Flushes pending protocol events to connected clients.
+    pub fn flush_clients(&mut self) -> io::Result<()> {
+        self.display.flush_clients()
+    }
+}
