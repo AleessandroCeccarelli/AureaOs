@@ -13,6 +13,6 @@ mod surface;
 pub use compositor::CompositorObjectData;
 pub use manager::WaylandCoreState;
 pub use region::{RegionObjectData, RegionOperation};
-pub use surface::{SurfaceObjectData, SurfaceProtocolState};
+pub use surface::{SurfaceObjectData, SurfaceProtocolState, WaylandSurfaceId};
 
 pub const AUREA_WL_COMPOSITOR_VERSION: u32 = 4;
