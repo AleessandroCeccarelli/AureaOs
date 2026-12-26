@@ -3,7 +3,7 @@
 # AureaOS Keyboard Event Contract
 
 **Date:** 25 December 2026  
-**Status:** first public Rust semantic types and a conservative Linux evdev-to-HID identity mapper are implemented; normalized event integration and runtime delivery remain pending.
+**Status:** public semantic types, generation-scoped physical-key ownership, Linux key registry, seat router and ordered XKB event processor are implemented. The processor is not yet wired to runtime event delivery; keymap replacement now has a quiescent-seat guard and preserves Caps Lock, Num Lock and Scroll Lock.
 
 ## 1. Purpose
 
