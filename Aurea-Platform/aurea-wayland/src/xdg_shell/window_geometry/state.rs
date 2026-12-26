@@ -9,4 +9,5 @@
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum WindowGeometryError {
     InvalidSize,
+    EmptyEffectiveGeometry,
 }
