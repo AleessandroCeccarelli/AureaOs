@@ -462,3 +462,45 @@ Completata la ricostruzione statica del percorso Desktop → Shell → worker �
 - la rimozione dei contratti legacy solo dopo la scomparsa di tutti i consumer.
 
 Aggiornata anche `28-DESKTOP-COMPOSITION-MODULE-BOUNDARIES.md` con il collegamento e il prossimo confine d'implementazione. Nessun codice runtime è stato cambiato in questo blocco: prima di implementare la registration API occorre verificare esattamente i vincoli generici di Calloop 0.14.5, inclusi callback, token, rimozione e gestione degli errori. Nessuna build, test, CI, ISO o verifica hardware eseguita.
+
+
+### Registro delle sorgenti Calloop del runtime compositor — 26 dicembre 2026
+
+Implementato il seam owner-thread per registrare sorgenti di dominio sul singolo loop Calloop di `WaylandCompositorService`, senza esporre il raw `LoopHandle`, trasferire token Calloop ai domini o aggiungere dipendenze Session/Display al compositor.
+
+**Struttura modulare**
+- `service/source_registry/id.rs`: identità opaca `CompositorSourceId`, locale al runtime.
+- `service/source_registry/error.rs`: errori per registry chiuso, esaurimento identità, inserimento fallito e ID sconosciuto.
+- `service/source_registry/registry.rs`: manager interno che associa ID opachi ai `RegistrationToken`, registra sorgenti concrete, rimuove singole registrazioni e chiude/rimuove quelle residue.
+- `service/source_registry/mod.rs`: confine del modulo ed export dei soli tipi pubblici necessari.
+
+**Runtime**
+- `register_source(source, callback)` inserisce una sorgente Calloop sul loop esistente e restituisce `CompositorSourceId`.
+- `unregister_source(id)` rimuove la registrazione esatta; ID sconosciuti o già rimossi producono errore.
+- `registered_source_count()` espone il numero di sorgenti di dominio ancora registrate.
+- `run_until` chiude il registry e rimuove tutte le sorgenti di dominio prima delle sorgenti listener/display Wayland, sia in uscita normale sia in caso di errore di dispatch.
+- `Drop` esegue lo stesso ordine di cleanup anche se il servizio viene abbandonato prima di `run_until`.
+- Dopo la chiusura non sono ammesse nuove registrazioni.
+- Il registry possiede i token Calloop; i domini mantengono ownership e teardown dei propri dispositivi e descriptor. La rimozione di una sorgente non equivale alla chiusura del dispositivo.
+
+**Contratto Calloop 0.14.5**
+La API è stata confrontata con la documentazione della versione esatta bloccata dal manifest: `LoopHandle::insert_source` accetta un `EventSource` concreto e una callback, e restituisce un `RegistrationToken` rimuovibile con `remove`. Il valore di ritorno della callback dipende dalla sorgente; `Generic` usa `Result<PostAction, E>` e inoltra l'errore nel risultato del dispatch. Non viene promessa una semantica d'errore universale per ogni `EventSource`.
+
+**Documentazione allineata**
+README compositor, `AUREA-COMPOSITOR-MODULE-BOUNDARIES.md`, `AURORA/26-COMPOSITOR-WORKER-MIGRATION-CONTRACT.md` e `AURORA/28-DESKTOP-COMPOSITION-MODULE-BOUNDARIES.md` sono stati aggiornati.
+
+**Commit principali**
+- `dda22f342a101828ec854e4dcc591ba267598e1c` — identità sorgente.
+- `6c9ead74461a09d6b0bf5bd4f403b9b92e8dc04e` — errori registry.
+- `e0a377459c58ec5123f14622f31a32438c568b8d` — manager sorgenti.
+- `d05acd09c97fb8a5d4d472829d53a191efbd3ee4` — modulo registry.
+- `03692a420fe925f02adee767c3ece26da13f362b` — integrazione runtime e cleanup.
+- `f7c59de2cc5dbe20afa2f1b75ab5e469fc39063c` — export API.
+- `a17d7967c3146a43c170e0aee0420e3eec9e1d00` — README.
+- `76cfb0fdc3e8a6e4f1acda4cdddee0bac7593cde` — confine compositor.
+- `e49e3a0fff95a746d36fbcf71b7a19946850692b` — contratto worker.
+- `e90330ade776f3db7320cb4f3554da7621b3ef2d` — confini composizione.
+
+**Stato:** codice e documentazione pubblicati su `main`; rilettura statica e confronto con la documentazione Calloop 0.14.5 effettuati. Nessuna build, test, CI, ISO o prova hardware eseguita; la compilazione non è dichiarata.
+
+**Prossimo blocco:** migrare il lifecycle del worker Shell affinché costruisca il runtime concreto sul proprio thread e consenta alla composizione Desktop di eseguire il setup owner-thread prima della readiness, senza ricreare `CompositorCreateInfo` come nuovo mega-bundle e senza spostare Session/Display nel compositor.
