@@ -6,5 +6,7 @@
 //! Native Wayland compositor service lifecycle.
 
 mod runtime;
+mod source_registry;
 
 pub use runtime::WaylandCompositorService;
+pub use source_registry::{CompositorSourceId, CompositorSourceRegistryError};
