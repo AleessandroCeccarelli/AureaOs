@@ -73,6 +73,15 @@ impl KmsManager {
         self.presentation.register_outputs_batch(outputs, generations)
     }
 
+    /// Removes a just-registered batch only while every output is still
+    /// unpresented and owns no framebuffer or pending token.
+    pub fn rollback_unpresented_outputs_batch(
+        &mut self,
+        outputs: &[(u128, u64)],
+    ) -> Result<(), KmsPresentationError> {
+        self.presentation.rollback_unpresented_outputs_batch(outputs)
+    }
+
     pub fn submit_frame<D: AsFd>(
         &mut self,
         device: &D,
