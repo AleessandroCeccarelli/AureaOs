@@ -25,7 +25,7 @@ pub enum SurfaceBufferCommit {
 
 /// Role-specific protocol state that advances at a wl_surface commit.
 pub trait SurfaceCommitHook: std::fmt::Debug + Send + Sync {
-    fn on_commit(&self, buffer: SurfaceBufferCommit);
+    fn on_commit(&self, buffer: SurfaceBufferCommit, next_serial: &mut dyn FnMut() -> u32);
 }
 
 mod role;
@@ -164,7 +164,7 @@ pub struct SurfaceProtocolState {
 
 impl Dispatch<WlSurface, SurfaceObjectData> for super::WaylandCoreState {
     fn request(
-        _state: &mut Self,
+        state: &mut Self,
         _client: &Client,
         _resource: &WlSurface,
         request: wl_surface::Request,
@@ -206,7 +206,7 @@ impl Dispatch<WlSurface, SurfaceObjectData> for super::WaylandCoreState {
                     .unwrap_or_else(std::sync::PoisonError::into_inner)
                     .clone();
                 if let Some(hook) = hook {
-                    hook.on_commit(change);
+                    hook.on_commit(change, &mut || state.next_protocol_serial());
                 }
             }
             wl_surface::Request::Destroy => {
