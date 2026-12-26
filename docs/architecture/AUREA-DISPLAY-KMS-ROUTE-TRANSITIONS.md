@@ -646,3 +646,29 @@ The batch accepts only new logical IDs. It cannot replace an active output
 generation or solve reconfiguration while the old scanout is still retained.
 That requires a separate incarnation model; this API must not be used as a
 shortcut for reconfiguration.
+
+
+## 21. Atomic KMS presentation registration boundary
+
+`KmsPresentationCoordinator::register_outputs_batch` and its
+`KmsManager` facade now accept a complete set of
+(output ID, output generation, CRTC) tuples. The coordinator first checks
+duplicate IDs, already-registered presentation outputs, active generation
+existence, exact generation equality and exact CRTC equality. Only after the
+whole batch passes does it insert the presentation lifecycle records.
+
+The non-mutating `validate_outputs_batch` method exposes the same preflight
+checks without changing KMS presentation state. Both operations are confined
+to the serialized owner thread. Empty batches are valid no-ops; no initial
+framebuffer is assumed or fabricated.
+
+This closes the KMS-local partial-registration gap, but it does not yet make
+the cross-owner Display + generation-authority + KMS operation atomic. Display
+currently allocates logical IDs and commits generation records inside its
+registry operation, so KMS preflight cannot safely be performed against the
+future IDs until Display exposes a staged registration transaction. Do not
+call the two batch APIs sequentially and describe the result as one atomic
+cross-service commit. The next integration step must stage IDs and generation
+tuples first, preflight KMS against that exact staged batch, and then perform
+a no-fail serialized commit across the three owners, or introduce a rollback
+record that retains every prior state.
