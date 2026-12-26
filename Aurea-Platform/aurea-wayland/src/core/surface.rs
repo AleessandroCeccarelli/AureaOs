@@ -179,10 +179,10 @@ impl Dispatch<WlSurface, SurfaceObjectData> for super::WaylandCoreState {
                     Some(buffer.is_some());
             }
             wl_surface::Request::Commit => {
-                let mut state = data.state.lock()
+                let mut surface_state = data.state.lock()
                     .unwrap_or_else(std::sync::PoisonError::into_inner);
-                state.commit_count = state.commit_count.saturating_add(1);
-                drop(state);
+                surface_state.commit_count = surface_state.commit_count.saturating_add(1);
+                drop(surface_state);
 
                 let pending = data.pending_buffer.lock()
                     .unwrap_or_else(std::sync::PoisonError::into_inner)
