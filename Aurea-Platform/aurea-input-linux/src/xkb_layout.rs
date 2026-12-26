@@ -292,9 +292,6 @@ impl XkbKeyboardState {
     /// The name is resolved by XKB against the currently compiled keymap,
     /// so the result remains correct for layouts with different modifier maps.
     pub fn modifier_active(&self, name: &str) -> bool {
-        let Ok(name) = CString::new(name) else {
-            return false;
-        };
         self.modifier_active_in_component(name, XKB_STATE_MODS_EFFECTIVE)
     }
 
@@ -329,10 +326,22 @@ impl XkbKeyboardState {
             scroll_lock: self.modifier_active_in_component("ScrollLock", component),
         };
         KeyboardModifierState {
-            depressed: convert(self.modifier_snapshot_for_component(XKB_STATE_MODS_DEPRESSED), XKB_STATE_MODS_DEPRESSED),
-            latched: convert(self.modifier_snapshot_for_component(XKB_STATE_MODS_LATCHED), XKB_STATE_MODS_LATCHED),
-            locked: convert(self.modifier_snapshot_for_component(XKB_STATE_MODS_LOCKED), XKB_STATE_MODS_LOCKED),
-            effective: convert(self.modifier_snapshot_for_component(XKB_STATE_MODS_EFFECTIVE), XKB_STATE_MODS_EFFECTIVE),
+            depressed: convert(
+                self.modifier_snapshot_for_component(XKB_STATE_MODS_DEPRESSED),
+                XKB_STATE_MODS_DEPRESSED,
+            ),
+            latched: convert(
+                self.modifier_snapshot_for_component(XKB_STATE_MODS_LATCHED),
+                XKB_STATE_MODS_LATCHED,
+            ),
+            locked: convert(
+                self.modifier_snapshot_for_component(XKB_STATE_MODS_LOCKED),
+                XKB_STATE_MODS_LOCKED,
+            ),
+            effective: convert(
+                self.modifier_snapshot_for_component(XKB_STATE_MODS_EFFECTIVE),
+                XKB_STATE_MODS_EFFECTIVE,
+            ),
         }
     }
 

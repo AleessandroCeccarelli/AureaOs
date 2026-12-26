@@ -15,6 +15,7 @@ use crate::keysym_to_unicode;
 /// returned as the public key identity. Unknown keysyms remain unclassified.
 pub fn keyboard_key_meaning_from_keysym(keysym: u32) -> Option<KeyboardKeyMeaning> {
     let meaning = match keysym {
+        0x20 => KeyboardKeyMeaning::Space,
         0xff08 => KeyboardKeyMeaning::Backspace,
         0xff09 => KeyboardKeyMeaning::Tab,
         0xff0d => KeyboardKeyMeaning::Enter,
@@ -38,7 +39,7 @@ pub fn keyboard_key_meaning_from_keysym(keysym: u32) -> Option<KeyboardKeyMeanin
         0xff8d => KeyboardKeyMeaning::KeypadEnter,
         0xffaa => KeyboardKeyMeaning::KeypadMultiply,
         0xffab => KeyboardKeyMeaning::KeypadAdd,
-        0xffac | 0xffae => KeyboardKeyMeaning::KeypadDecimal,
+        0xffae => KeyboardKeyMeaning::KeypadDecimal,
         0xffad => KeyboardKeyMeaning::KeypadSubtract,
         0xffaf => KeyboardKeyMeaning::KeypadDivide,
         0xffbd => KeyboardKeyMeaning::KeypadEqual,
