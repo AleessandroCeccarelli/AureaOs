@@ -298,3 +298,7 @@ The native surface-tree manager now keeps newly-created `wl_subsurface` relation
 Requests received while the relationship is pending are retained against that pending relation: position and stacking remain parent-commit state, while sync/desync mode changes immediately. The parent commit first activates pending children in creation order, then applies pending position and stacking state. Duplicate pending or active parentage is rejected, and cycle checks traverse both active and pending ancestry.
 
 The `wl_surface.commit` dispatch now invokes the surface-tree parent-state boundary. The returned synchronized-descendant identity list is currently not consumed by a real content-update cache: `has_cached_surface_commit` remains bookkeeping only. Full atomic commit snapshots, mapped visibility, endpoint-destruction inert-resource behavior and client-wide resource reconciliation remain incomplete. Therefore the `wl_subcompositor` global remains unpublished.
+
+#### Inert subsurface resource guard
+
+Each `wl_subsurface` dispatch now checks that its exact child/parent identity pair still exists in the active or pending relationship registry. If either endpoint cleanup removed that relation, non-destructor requests are ignored and the destructor remains accepted. This prevents stale role resources from mutating a later relationship that happens to reuse a surface-level role slot. The guard is identity-based; it does not yet provide mapped-state transitions or a buffer/content-update cache.
