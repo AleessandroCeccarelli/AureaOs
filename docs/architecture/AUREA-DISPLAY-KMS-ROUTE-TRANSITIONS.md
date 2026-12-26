@@ -723,3 +723,14 @@ This transaction is confined to the serialized Display owner thread. It
 registers logical output and presentation ownership only; it does not enable
 hardware scanout, allocate framebuffers, submit atomic requests or publish a
 new display mode. Those operations remain later lifecycle stages.
+
+
+## 24. Discovery/topology to transactional output registration
+
+`DisplayTopologyInput::registrations_for_device` converts only the `new_outputs` selected by a reconciled topology plan into unpublished `DisplayOutputRegistration` values for one DRM device. Each result must be backed by the exact connector observation retained in the topology input, including physical identity evidence, and by exactly one validated KMS route. The route's CRTC must match the observation's assigned CRTC; encoder, mode and clone-group metadata are copied from the validated route rather than inferred or reconstructed by the caller.
+
+`DisplayDeviceRuntime::register_topology_outputs_batch` is the per-device entry point. It derives that registration batch and delegates to the existing cross-owner transaction in `register_outputs_batch`. This preserves the single-device generation authority boundary while the shared Display output registry continues to span devices.
+
+Missing identity evidence, missing or duplicate routes, route/observation mismatches and observations not present in the topology input fail before publication. A device with no new outputs produces an empty no-op batch. Retained outputs, unresolved connectors and missing-output retirement candidates are deliberately not converted into registrations.
+
+This integration ends at logical output and KMS presentation registration. It performs no modeset, framebuffer allocation, atomic submission, scanout activation or retirement. Those remain distinct, later lifecycle phases.
