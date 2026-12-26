@@ -52,6 +52,30 @@ impl SurfaceObjectData {
         &self.client_id
     }
 
+    /// Claims the single live xdg_surface association for this wl_surface.
+    pub(crate) fn claim_xdg_surface(&self) -> bool {
+        let mut state = self
+            .state
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        if state.xdg_surface_associated || state.role.is_some() {
+            return false;
+        }
+        state.xdg_surface_associated = true;
+        true
+    }
+
+    /// Releases an unroled xdg_surface association when its resource dies.
+    pub(crate) fn release_unroled_xdg_surface(&self) {
+        let mut state = self
+            .state
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        if state.role.is_none() {
+            state.xdg_surface_associated = false;
+        }
+    }
+
     /// Assigns the surface's one-time protocol role.
     ///
     /// A role is never cleared or replaced during the lifetime of a wl_surface.
@@ -101,6 +125,8 @@ pub struct SurfaceProtocolState {
     pub destroy_requested: bool,
     /// The one-time protocol role assigned to this surface, if any.
     pub role: Option<SurfaceRoleKind>,
+    /// Whether a live xdg_surface resource currently references this surface.
+    pub xdg_surface_associated: bool,
 }
 
 impl Dispatch<WlSurface, SurfaceObjectData> for super::WaylandCoreState {
