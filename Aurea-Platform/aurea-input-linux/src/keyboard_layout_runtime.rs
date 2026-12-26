@@ -65,7 +65,8 @@ impl LinuxKeyboardLayoutRuntime {
         if processor.is_suspended() {
             return Err(LinuxKeyboardLayoutRuntimeError::ProcessorSuspended);
         }
-\n        loop {
+
+        loop {
             match self.changes.try_recv() {
                 Ok(change) => self.pending.push_back(change),
                 Err(TryRecvError::Empty) => break,
