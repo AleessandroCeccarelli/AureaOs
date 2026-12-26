@@ -17,9 +17,11 @@ submission, output publication, resource retirement or hardware presentation.
   token correlation, framebuffer registration and scanout completion evidence.
 - Aurea Session remains the authority that supplies and revokes DRM descriptors.
 - The compositor/event-loop owner serializes Display and KMS state mutation.
-- No transition object owns a DRM descriptor, framebuffer allocation, GBM
-  buffer, renderer import or client buffer lease. Those remain owned by their
-  respective domains and are referenced through explicit IDs/leases.
+- The transition slot owns an opaque prepared-resource package supplied by the
+  concrete resource owner. The package may retain GBM allocations, framebuffer
+  guards and renderer imports, but Display does not duplicate their internal
+  ownership or teardown policy. DRM descriptors and Session registrations
+  remain outside the transition record.
 
 There is one in-flight topology transition per DRM device generation. A later
 observation may be recorded as pending input, but it must not mutate or replace
@@ -58,26 +60,27 @@ candidates for that device.
 The transition is owner-thread confined and advances only through these
 states:
 
-1. **Prepared** — all input snapshots and generation tuples are captured;
-   route conflicts and required KMS property writes are validated; all
-   required framebuffer/plane resources are prepared and retained. No active
-   route is published and no old resource is released.
-2. **Submitted** — the exact validated atomic request is accepted by the
+1. **Planned** — immutable input snapshots, generation tuples and route diff
+   are captured. No replacement resource is yet claimed as prepared.
+2. **Prepared** — a complete resource package is retained for every addition
+   and reconfiguration. No active route is published and no old resource is
+   released.
+3. **Submitted** — the exact validated atomic request is accepted by the
    token-bearing nonblocking ioctl. The transition stores the returned
    submission token and immutable device/output generation identities.
-3. **Confirmed** — the matching kernel page-flip event has been decoded and
+4. **Confirmed** — the matching kernel page-flip event has been decoded and
    correlated by the exact nonzero token; CRTC, device generation, logical
    output identity and output generation all match the still-active authority.
    Confirmation is not inferred from ioctl success, a vblank, timeout, or
    event arrival for another token.
-4. **Published** — Display atomically publishes the new logical route set and
+5. **Published** — Display atomically publishes the new logical route set and
    corresponding output generations after confirmation. The route registry
    must be updated as one transaction, never one output at a time in a way
    visible to another dispatch.
-5. **Retiring** — superseded scanout and framebuffer resources are detached
+6. **Retiring** — superseded scanout and framebuffer resources are detached
    and destroyed only after their own KMS completion/disable boundaries and
    dependent leases have ended.
-6. **Completed** — all replaced/removed route records and dependent resources
+7. **Completed** — all replaced/removed route records and dependent resources
    have reached their documented retirement boundaries.
 
 A transition may fail before submission and release only resources proven never
@@ -155,7 +158,7 @@ submission remains unresolved.
    preparation, KMS submission and the event-loop owner remains outstanding.
 3. [implemented as a pure planner] Build the immutable route diff from the
    validated topology input and active Display route snapshot.
-4. Define prepared-resource ownership and exact rollback for pre-submit errors.
+4. [ownership container implemented] Define prepared-resource ownership and exact rollback for pre-submit errors. Concrete GBM/renderer allocation and framebuffer registration adapters remain outstanding.
 5. Submit the canonical validated atomic request with its unique token.
 6. Confirm only through the matching token event and active generation tuple.
 7. Publish the entire route snapshot atomically.
@@ -179,7 +182,8 @@ The repository currently contains:
   token-correlated submissions, framebuffer lifecycle prevalidation and active
   device/output generation checks;
 - a token router, generation authority, raw kernel-event decoder and
-  token-bearing atomic ioctl adapter.
+  token-bearing atomic ioctl adapter;
+- a generic, plan-validated prepared-resource bundle retained by the transition record.
 
 The coordinator is implemented at the KMS domain boundary but is not yet
 assembled into the Display composition/event-loop owner. Route diff planning,
@@ -273,15 +277,56 @@ it, so completion cannot accidentally permit overlapping work before cleanup.
 Only an unsubmitted `Planned` or `Prepared` record can be aborted. A plan
 enters the slot as `Planned`; it must not be marked `Prepared` until the
 resource-preparation owner has retained every replacement resource without
-mutating active resources. The resource bundle and this transition are not yet
-implemented, so the current slot intentionally cannot advance directly from
-`Planned` to `Submitted`. Once `Submitted`, the slot can advance only through
+mutating active resources. The resource bundle is now represented by `DisplayPreparedResources<R>`; the slot
+accepts it only after exact route/identity validation and then advances to
+`Prepared`. It cannot advance directly from `Planned` to `Submitted`. Once `Submitted`, the slot can advance only through
 matching owner-confirmed phases, or become `Unresolved`; unresolved records
 remain retained and block device close. Device close also checks that
 the slot is idle.
 
-The slot owns no framebuffer, GBM, renderer, DRM descriptor or client-buffer
-lease. It currently serializes the immutable route plan and lifecycle record;
-resource preparation and concrete KMS/event-loop integration are the next
-separate implementation boundary. No topology publication or hardware
-presentation is enabled by this slot alone.
+The slot owns the opaque `DisplayPreparedResources<R>` bundle supplied by the
+resource owner. The generic payload can retain concrete GBM/framebuffer/renderer
+resources without introducing a self-referential borrow of the DRM device into
+`DisplayDeviceRuntime`. The package must contain exactly one resource for each
+addition/reconfiguration target and none for unchanged routes/removals. The
+record returns ownership to the caller on pre-submit abort or completed release;
+callers remain responsible for concrete teardown/promotion policy. No actual
+GBM allocation, framebuffer registration, topology publication or hardware
+presentation is enabled by this ownership container alone.
+
+
+## 13. Prepared replacement resource ownership
+
+`aurea-display/src/transition_resources/` contains three small modules:
+
+- `resource.rs`: one opaque, owned resource package associated with a complete
+  `DisplayTargetRoute`;
+- `set.rs`: the complete resource set for one immutable transition identity;
+- `error.rs`: duplicate, missing, unexpected and mismatched route errors.
+
+`DisplayPreparedResources<R>::new` accepts ownership of the concrete resource
+packages. It validates a one-to-one match against all planned additions and
+reconfigurations, including device, connector, encoder, CRTC, mode and clone
+group. Unchanged routes and removals must not receive replacement resources.
+The type sorts entries deterministically and rejects duplicate routes.
+
+The transition record is generic over the concrete resource package type and
+retains the set. `DisplayTransitionSlot::mark_prepared` checks the exact
+transition identity and revalidates the resource set against the slot's own
+immutable plan before changing state from `Planned` to `Prepared`. Therefore
+`mark_submitted` cannot be reached by an admitted plan that has no retained
+prepared bundle.
+
+The generic package deliberately avoids importing GBM or borrowing
+`LinuxDrmDevice` into `DisplayDeviceRuntime`. KMS framebuffer guards borrow
+the DRM device, so the future concrete owner must keep the DRM device alive
+outside and longer than those guards. The package type can then own a domain
+resource aggregate whose internal fields enforce that lifetime, while the
+transition slot owns that aggregate by value.
+
+This is an ownership boundary, not a resource allocator. No GBM buffer is
+allocated and no framebuffer is registered by this module. The next step is
+to define the concrete per-output prepared package at the selected Graphics /
+KMS integration boundary, including the framebuffer registration identity and
+pre-submit rollback behavior. The old active package remains untouched until
+publication and retirement rules are implemented.
