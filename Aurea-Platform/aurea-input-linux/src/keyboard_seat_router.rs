@@ -83,14 +83,11 @@ impl LinuxKeyboardSeatRouter {
                     direction: XkbKeyDirection::Pressed,
                 })
             }
-            KeyboardTransition::Released => {
-                let original_code = self.xkb_keycodes.remove(&key)
-                    .unwrap_or(evdev_key_code);
-                Some(LinuxKeyboardXkbAction::Update {
+            KeyboardTransition::Released => self.xkb_keycodes.remove(&key)
+                .map(|original_code| LinuxKeyboardXkbAction::Update {
                     evdev_key_code: original_code,
                     direction: XkbKeyDirection::Released,
-                })
-            }
+                }),
             KeyboardTransition::Repeat => self.xkb_keycodes.get(&key).copied()
                 .map(|original_code| LinuxKeyboardXkbAction::ReadRepeat {
                     evdev_key_code: original_code,
