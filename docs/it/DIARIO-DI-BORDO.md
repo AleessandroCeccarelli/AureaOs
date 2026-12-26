@@ -825,3 +825,20 @@ Commit documento: c90c7f2923852ba05f7d56ecc4af2dff542b79cc.
 Completato il blocco Session/Display/Input, il percorso successivo sarà implementare il server data-device nativo e collegarlo al provider Clipboard esistente, senza modificare il percorso standard client né creare una seconda autorità. In seguito si collegheranno OSD, toast e centro notifiche a superfici Shell native usando i controller e i raster builder esistenti.
 
 Documento aggiornato: docs/architecture/AURORA/29-SERVICE-INTEGRATION-MATRIX.md.
+### Correzione della documentazione Clipboard e notifiche — 26 dicembre 2026
+
+Riallineati i documenti ai sorgenti correnti, eliminando affermazioni rimaste dal precedente backend compositor:
+- La guida Clipboard non dichiara più attivo un SelectionHandler legacy: il server data-device non è ancora presente nel nuovo runtime Wayland.
+- La guida Clipboard distingue il listener IPC, effettivamente avviato dalla Shell tramite ClipboardIpcSession, dal percorso di selezione Wayland nativo ancora da implementare.
+- Le guide notifiche in italiano e inglese distinguono il servizio e i controller Shell già collegati dalla presentazione su superfici Wayland native ancora mancante.
+- La matrice AURORA 29 ora registra separatamente Clipboard IPC, adapter client, server data-device, NotificationManager, OSD e rendering delle superfici.
+
+Commit documentazione:
+- 75f916886fb3bb0eca0f78d233a493475e718a06 — matrice di integrazione.
+- 35e20bdd40ebadb246067617eca7504b2b94c8e6 — diario ricognizione.
+- dfadcbb3de92c8c38588aea267f6dce2a8cf7e7f — correzione architettura Clipboard.
+- f109d74c415ff0becfb55e1180f3d65458e4ac09 — rimozione del paragrafo Clipboard obsoleto.
+- 6d461c45a2be66e9692a043b3402af8d5a6afa61 — stato notifiche inglese.
+- af87d8a78d31778f3fefc2c5166a79f109d2bf29 — stato notifiche italiano.
+
+Nessun codice Rust modificato e nessuna build, test, CI, ISO o verifica hardware eseguita.
