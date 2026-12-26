@@ -87,8 +87,8 @@ impl<R> DisplayTransitionSlot<R> {
         Ok(())
     }
 
-    /// Discards a plan only while it is still locally prepared. Once KMS has
-    /// accepted a request, this operation is no longer available.
+    /// Discards a Planned or Prepared transition before KMS accepts a request.
+    /// The returned record retains any prepared resources for explicit cleanup.
     pub fn abort_unsubmitted(
         &mut self,
         identity: DisplayTransitionIdentity,
