@@ -14,7 +14,7 @@ use wayland_server::{Client, DataInit, Dispatch, DisplayHandle, Resource};
 
 use crate::WaylandClientId;
 
-use super::lifecycle::{XdgSurfaceLifecycle, XdgSurfacePhase};
+use super::super::lifecycle::{XdgSurfaceLifecycle, XdgSurfacePhase};
 
 /// Data attached to one xdg_toplevel role object.
 #[derive(Clone, Debug)]
