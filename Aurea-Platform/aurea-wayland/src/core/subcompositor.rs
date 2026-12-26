@@ -139,6 +139,14 @@ impl Dispatch<WlSubsurface, SubsurfaceObjectData> for WaylandCoreState {
         _display: &DisplayHandle,
         _data_init: &mut DataInit<'_, Self>,
     ) {
+        // Per Wayland semantics, a wl_subsurface whose child surface or
+        // parent surface has gone away is inert. Its destructor remains valid.
+        if !matches!(&request, wl_subsurface::Request::Destroy)
+            && !state.surface_tree.is_subsurface_live(&data.child, &data.parent)
+        {
+            return;
+        }
+
         match request {
             wl_subsurface::Request::Destroy => {
                 state.surface_tree.remove_subsurface(&data.child);
