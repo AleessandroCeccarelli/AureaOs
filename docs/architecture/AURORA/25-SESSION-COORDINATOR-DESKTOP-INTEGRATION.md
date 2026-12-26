@@ -24,11 +24,11 @@ The current source on `main` establishes the following:
 - `libseat::Seat` is not `Send` or `Sync`. The current Input access adapter uses same-thread `Rc<RefCell<AureaSession>>` semantics.
 - `AureaSession::create_event_source()` can create a Calloop generic readiness source from a duplicated seat FD. The owner must still dispatch the session when that source becomes readable.
 - `AureaSession::dispatch()` calls `seat.dispatch(0)`, collects translated events and updates the session's active flag.
-- The current Disable callback in `AureaSession::open()` calls `seat.disable()` inside the callback and only then queues `SessionEvent::Pause`. This violates the quiescence-before-acknowledgement contract in documents 18 and 20.
+- The Disable callback in `AureaSession::open()` now performs bookkeeping only and queues `SessionEvent::Pause`. `dispatch()` marks the session inactive and blocks new opens; `AureaSession::acknowledge_disable()` performs the explicit libseat acknowledgement after the caller has quiesced participants. The composition-owned coordinator that guarantees this ordering is not implemented yet.
 - The production desktop manifest does not currently depend on `aurea-session` or `aurea-runtime`; its entry point does not open Aurea Session or construct AuroraRuntime.
 - The current Shell creates and owns a dedicated compositor worker. That worker creates and dispatches its compositor on its own thread. It is not thereby the approved Aurea Session owner.
 
-These are current-source observations, not proof of a functioning native desktop composition. The callback ordering is a blocker: the existing session implementation cannot be presented as satisfying the coordinator contract until that behavior is redesigned and reviewed.
+These are current-source observations, not proof of a functioning native desktop composition. The premature callback acknowledgement has been removed at the Session boundary, but the coordinator and participant integration remain absent; therefore end-to-end quiescence-before-acknowledgement is not yet guaranteed.
 
 ## 3. Ownership and dependency direction
 
@@ -106,7 +106,7 @@ Participant callbacks must run outside the mutable `RefCell` borrow used for dis
 
 The coordinator must not wait for work that requires the same blocked owner loop. Participant work is bounded against one verified deadline; a timeout is Failed, not success. If quiescence cannot be proven, fail closed as specified in document 20. Do not claim a graceful pause.
 
-The current callback implementation does not satisfy this sequence. A future implementation must reconcile the libseat callback's acknowledgement requirements with the participant boundary; it must not merely move the existing `seat.disable()` call to another location without proving callback and deadline semantics against the selected libseat version/backend.
+`AureaSession` now separates callback notification from acknowledgement: the callback queues Pause, and `acknowledge_disable()` is called explicitly after dispatch returns. The coordinator still must enforce participant outcomes before calling it. The selected libseat version/backend deadline and forced-revocation behavior must be verified before choosing bounded participant timing.
 
 ## 6. Enable and participant recovery
 
