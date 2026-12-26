@@ -46,10 +46,14 @@ impl WindowGeometryManager {
             return Ok(effective);
         }
 
-        if let Some(effective) = self.effective_current {
-            return Ok(effective);
+        if self.current.is_some() {
+            if let Some(effective) = self.effective_current {
+                return Ok(effective);
+            }
         }
 
+        // Without an explicit client geometry, protocol defaults follow the
+        // complete committed surface-tree bounds on every commit.
         let default_geometry = surface_bounds.as_geometry();
         self.effective_current = Some(default_geometry);
         Ok(default_geometry)
