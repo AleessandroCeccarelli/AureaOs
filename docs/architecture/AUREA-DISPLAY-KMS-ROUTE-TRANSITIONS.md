@@ -257,7 +257,7 @@ implementation split by responsibility:
 
 - `identity.rs`: immutable device identity, active device generation and
   monotonically increasing per-slot sequence;
-- `state.rs`: the legal transition lifecycle states;
+- `state.rs`: the legal transition lifecycle states, including the distinction between an admitted `Planned` record and a resource-complete `Prepared` record;
 - `record.rs`: immutable route plan and identity with owner-controlled state;
 - `slot.rs`: one-record admission, strict state progression, pre-submit abort,
   fail-closed unresolved retention and explicit completed-record release;
@@ -270,9 +270,14 @@ record is present, including after KMS submission and while unresolved. The
 record remains present after `Completed` until the owner explicitly releases
 it, so completion cannot accidentally permit overlapping work before cleanup.
 
-Only `Prepared` can be aborted. Once `Submitted`, the slot can advance only
-through matching owner-confirmed phases, or become `Unresolved`; unresolved
-records remain retained and block device close. Device close also checks that
+Only an unsubmitted `Planned` or `Prepared` record can be aborted. A plan
+enters the slot as `Planned`; it must not be marked `Prepared` until the
+resource-preparation owner has retained every replacement resource without
+mutating active resources. The resource bundle and this transition are not yet
+implemented, so the current slot intentionally cannot advance directly from
+`Planned` to `Submitted`. Once `Submitted`, the slot can advance only through
+matching owner-confirmed phases, or become `Unresolved`; unresolved records
+remain retained and block device close. Device close also checks that
 the slot is idle.
 
 The slot owns no framebuffer, GBM, renderer, DRM descriptor or client-buffer
