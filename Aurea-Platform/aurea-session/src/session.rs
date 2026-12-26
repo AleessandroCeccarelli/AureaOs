@@ -16,28 +16,24 @@ pub struct AureaSession {
     devices: HashMap<u64, Device>,
     next_device_id: u64,
     active: bool,
+    disable_pending: bool,
 }
 impl AureaSession {
     /// Opens a seat using the system-selected libseat backend.
     pub fn open() -> SessionResult<Self> {
         let (sender, events) = mpsc::channel();
-        let mut seat = Seat::open(move |seat, event| {
+        let mut seat = Seat::open(move |_seat, event| {
+            // The callback only records the transition. Domain consumers must
+            // quiesce after dispatch returns and before acknowledge_disable().
             let translated = match event {
                 SeatEvent::Enable => SessionEvent::Activate,
-                SeatEvent::Disable => {
-                    // libseat requires the disable event to be acknowledged promptly.
-                    if seat.disable().is_err() {
-                        let _ = sender.send(SessionEvent::Pause);
-                        return;
-                    }
-                    SessionEvent::Pause
-                }
+                SeatEvent::Disable => SessionEvent::Pause,
             };
             let _ = sender.send(translated);
         }).map_err(|e| SessionError::new("Unable to acquire system seat", e))?;
         let seat_name = seat.name().to_owned();
         seat.dispatch(0).map_err(|e| SessionError::new("Unable to dispatch initial seat state", e))?;
-        let mut this = Self { seat, seat_name, events, pending: VecDeque::new(), devices: HashMap::new(), next_device_id: 1, active: false };
+        let mut this = Self { seat, seat_name, events, pending: VecDeque::new(), devices: HashMap::new(), next_device_id: 1, active: false, disable_pending: false };
         this.collect_events();
         Ok(this)
     }
@@ -67,15 +63,44 @@ impl AureaSession {
     fn collect_events(&mut self) {
         loop {
             match self.events.try_recv() {
-                Ok(event) => { self.active = event == SessionEvent::Activate; self.pending.push_back(event); }
+                Ok(event) => {
+                    match event {
+                        SessionEvent::Activate if !self.disable_pending => self.active = true,
+                        SessionEvent::Pause => {
+                            self.active = false;
+                            self.disable_pending = true;
+                        }
+                        SessionEvent::Activate => {}
+                    }
+                    self.pending.push_back(event);
+                }
                 Err(TryRecvError::Empty | TryRecvError::Disconnected) => break,
             }
         }
     }
+    /// Acknowledges a pending libseat Disable after every session participant
+    /// has quiesced and released its registrations.
+    ///
+    /// This must be called outside the libseat callback and only after the
+    /// composition-owned session coordinator has collected successful
+    /// participant outcomes. A failed acknowledgement leaves the session
+    /// inactive and the transition pending.
+    pub fn acknowledge_disable(&mut self) -> SessionResult<()> {
+        if !self.disable_pending {
+            return Err(SessionError::policy("There is no pending session disable to acknowledge"));
+        }
+        self.seat.disable().map_err(|error| {
+            SessionError::new("Unable to acknowledge session disable", error)
+        })?;
+        self.disable_pending = false;
+        self.active = false;
+        Ok(())
+    }
+
     /// Opens a device through libseat and returns an owned descriptor duplicate.
     /// The original libseat device remains registered until close_device is called.
     pub fn open_device(&mut self, path: impl AsRef<Path>) -> SessionResult<SessionDevice> {
-        if !self.active { return Err(SessionError::policy("Cannot open a device while the session is inactive")); }
+        if !self.active || self.disable_pending { return Err(SessionError::policy("Cannot open a device while the session is inactive or disabling")); }
         let next_id = self.next_device_id.checked_add(1)
             .ok_or_else(|| SessionError::policy("Session device identity space exhausted"))?;
         let device = self.seat.open_device(&path).map_err(|error| {
