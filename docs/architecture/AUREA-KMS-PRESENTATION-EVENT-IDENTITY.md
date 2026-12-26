@@ -255,3 +255,41 @@ Do not enable asynchronous production presentation until all seven steps are imp
 ## 13. Display generation owner
 
 The Display-owned activation, output identity, retirement and deactivation contract for `KmsGenerationAuthority` is defined in [Display Ownership of KMS Device and Output Generations](AUREA-DISPLAY-KMS-GENERATION-OWNERSHIP.md).
+
+
+## 14. KMS service module ownership
+
+The KMS crate is organized by service domain rather than concentrating the
+presentation path in flat source files:
+
+```text
+aurea-kms/src/
+├── manager/
+│   ├── mod.rs
+│   └── kms.rs
+├── presentation/
+│   ├── mod.rs
+│   ├── coordinator.rs
+│   └── output.rs
+├── events/
+│   ├── mod.rs
+│   ├── kernel.rs
+│   ├── router.rs
+│   └── token.rs
+└── generation/
+    ├── mod.rs
+    └── authority.rs
+```
+
+`KmsManager` is the public service owner and delegates presentation
+operations to its internal presentation coordinator. The presentation module
+owns per-output frame sequencing and framebuffer lifecycle state. The events
+module owns kernel event decoding, token allocation and exact completion
+routing. The generation module defines the device/output generation authority
+contract; its live authority remains owned by Display and is supplied to KMS
+operations rather than being duplicated inside `KmsManager`.
+
+New KMS responsibilities must be added as focused modules under their domain
+folder and coordinated by the service manager. Do not grow a single
+`presentation.rs` or create a universal manager that takes ownership away
+from Display, Session, Renderer or Wayland.
