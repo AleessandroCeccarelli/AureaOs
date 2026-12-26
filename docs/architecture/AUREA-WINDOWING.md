@@ -68,6 +68,28 @@ areas or input focus to this service. Do not describe the desktop windowing
 path as integrated until that adapter exists and owns the protocol-resource
 mapping.
 
+
+## Focus authority and generation boundary
+
+WindowingService is the sole authority for the protocol-independent focused WindowId. The Wayland adapter owns the mapping from that identity to a live surface resource and the seat protocol focus. It must not maintain an independent policy-level focused-window value.
+
+A focus generation is required because a WindowId alone cannot distinguish two separate focus epochs on the same window. The generation belongs to the Windowing focus state and advances whenever the authoritative focused identity changes, including transitions to or from no focused window. It does not advance for a no-op focus request. The generation must never wrap or be silently reused; exhaustion must fail closed and be represented in the owning transition result before the counter is changed.
+
+Every operation that can change the focused identity must participate in the same transition path:
+
+- focus and clear_focus;
+- map_window when it assigns focus because none exists;
+- unmap_window, minimize_window and remove_window when they remove the focused window and select a replacement;
+- restore_window when it assigns focus;
+- switch_workspace, remove_workspace and move_to_workspace when they change the focused window;
+- workspace restoration, which establishes an initial no-focus state before windows are registered.
+
+The service should expose the focused identity and its generation together as one immutable snapshot. Consumers must not read them in separate calls and risk observing values from different transitions. Generation advancement must be centralized so no lifecycle method can update focused without updating the generation.
+
+The Windowing generation is not a text-input authorization token. aurea-wayland separately owns the active text-input-v3 resource identity and its generation. The compositor adapter combines the current Windowing focus generation with the current active text-input resource generation into TextTargetGeneration only when the user action is captured. At delivery it re-reads both authorities on the same compositor owner thread and compares the complete token before touching the target resource.
+
+A surface may contain multiple editable fields. Therefore the active text-input resource generation must advance when the active text-input object changes, even when the focused WindowId and surface remain unchanged. Deactivation, resource destruction, client disconnect, seat focus loss and replacement must invalidate the active text-input target. Neither a cached Shell availability value nor a surface identity alone is sufficient authorization.
+
 ## Ownership rules
 
 - Aurea Windowing is the sole owner of protocol-independent window identity,
