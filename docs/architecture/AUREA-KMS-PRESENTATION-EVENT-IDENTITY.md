@@ -2,7 +2,7 @@
 
 # KMS Presentation Event Identity
 
-**Status:** normative KMS architecture contract. Token-bearing atomic ioctl adapter, bounded raw event decoder and standalone exact-token router implemented; coordinator integration and active generation validation remain outstanding.
+**Status:** normative KMS architecture contract. Token-bearing atomic ioctl adapter, bounded raw event decoder, standalone exact-token router and active-generation validation primitive implemented; coordinator integration remains outstanding.
 
 ## 1. Decision
 
@@ -138,6 +138,16 @@ The router accepts a flip completion only when the echoed nonzero 64-bit `user_d
 
 This is a standalone state primitive, not yet the active coordinator path. It stores generation identity but does not independently know which device/output generations are currently active; Display/composition must supply and validate that authority before integration. The existing `KmsPresentationCoordinator` still uses the legacy CRTC-only router and drm-rs commit path. Production presentation therefore remains disabled.
 
+## 8.2 Active device and output generation authority
+
+`KmsGenerationAuthority` is implemented in `Aurea-Platform/aurea-kms/src/generation.rs`. It accepts a device generation only when no prior device generation is active and the new value is strictly greater than the last activated generation. Device deactivation is rejected while any logical output remains registered.
+
+Each logical output receives a monotonically increasing generation. Retiring an output requires its exact generation; stale retirement cannot remove a newer incarnation. Recreating the same logical output advances its generation rather than resetting it. The authority also records the active CRTC assignment.
+
+`KmsTokenPageFlipRouter::route_validated` now validates the pending record against this authority before consuming a flip completion. Device generation, output identity, output generation and CRTC must all match. A stale or mismatched generation leaves the token pending and cannot retire a framebuffer.
+
+This remains a standalone KMS state primitive. The production `KmsPresentationCoordinator` has not yet been switched to the token router, and Display/composition has not yet been wired to own and update `KmsGenerationAuthority`. The caller must only activate/deactivate generations at the real device-open and fully-drained device-close boundaries.
+
 ## 9. Output removal and device reactivation
 
 Output removal is not proof that its pending page-flip event has disappeared. Removing an output route must not erase the pending submission record or release its framebuffer lease.
@@ -166,7 +176,7 @@ After a matching completion, KMS may identify a prior framebuffer as no longer s
 3. [Implemented, not yet integrated] Implement the Rust atomic ioctl path that writes `user_data`, preserving the validated property-write representation.
 4. [Implemented, not yet integrated] Implement a bounded, validated raw DRM event decoder that preserves `user_data`.
 5. [Implemented as a standalone primitive, not integrated] Replace CRTC-only event correlation with token-based lookup and cross-checks.
-6. Add Display output-generation ownership and generation checks.
+6. [Implemented as a standalone KMS authority, not yet wired to Display] Add active device/output generation ownership and generation checks.
 7. Integrate exact completion and retirement with concrete framebuffer guards.
 8. Connect KMS completion leases to Wayland buffer-use records.
 
