@@ -25,6 +25,7 @@ use super::{
     configure::XdgConfigureManager,
     lifecycle::XdgSurfaceLifecycle,
     toplevel::{XdgToplevelCommitHook, XdgToplevelState},
+    window_geometry::{WindowGeometry, WindowGeometryManager},
 };
 
 /// User data attached to one xdg_surface resource.
@@ -36,6 +37,7 @@ pub(super) struct XdgSurfaceObjectData {
     _wm_base_lease: WmBaseChildLease,
     lifecycle: Arc<Mutex<XdgSurfaceLifecycle>>,
     configure: Arc<Mutex<XdgConfigureManager>>,
+    window_geometry: Arc<Mutex<WindowGeometryManager>>,
 }
 
 impl XdgSurfaceObjectData {
@@ -52,6 +54,7 @@ impl XdgSurfaceObjectData {
             _wm_base_lease: wm_base_lease,
             lifecycle: Arc::new(Mutex::new(XdgSurfaceLifecycle::default())),
             configure: Arc::new(Mutex::new(XdgConfigureManager::default())),
+            window_geometry: Arc::new(Mutex::new(WindowGeometryManager::default())),
         }
     }
 
@@ -69,6 +72,10 @@ impl XdgSurfaceObjectData {
 
     pub(super) fn configure(&self) -> Arc<Mutex<XdgConfigureManager>> {
         Arc::clone(&self.configure)
+    }
+
+    pub(super) fn window_geometry(&self) -> Arc<Mutex<WindowGeometryManager>> {
+        Arc::clone(&self.window_geometry)
     }
 }
 
@@ -150,6 +157,7 @@ impl Dispatch<XdgSurface, XdgSurfaceObjectData> for crate::core::WaylandCoreStat
                     data.configure(),
                     resource.clone(),
                     toplevel,
+                    data.window_geometry(),
                 ));
                 if !data.surface.install_commit_hook(commit_hook) {
                     resource.post_error(
@@ -187,11 +195,20 @@ impl Dispatch<XdgSurface, XdgSurfaceObjectData> for crate::core::WaylandCoreStat
                     );
                 }
             }
-            xdg_surface::Request::SetWindowGeometry { .. } => {
-                resource.post_error(
-                    xdg_surface::Error::NotConstructed as u32,
-                    "xdg_surface window geometry handling is not available yet",
-                );
+            xdg_surface::Request::SetWindowGeometry { x, y, width, height } => {
+                let geometry = match WindowGeometry::from_protocol(x, y, width, height) {
+                    Ok(geometry) => geometry,
+                    Err(super::window_geometry::WindowGeometryError::InvalidSize) => {
+                        resource.post_error(
+                            xdg_surface::Error::InvalidSize as u32,
+                            "window geometry width and height must be positive",
+                        );
+                        return;
+                    }
+                };
+                data.window_geometry.lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner)
+                    .stage(geometry);
             }
             _ => {}
         }
