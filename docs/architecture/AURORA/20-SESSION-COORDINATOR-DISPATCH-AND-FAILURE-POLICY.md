@@ -94,27 +94,43 @@ one of:
 A timeout is a Failed result, never implicit success. The coordinator must
 not use a generic "best effort completed" result as proof of quiescence.
 
-The exact time budget is intentionally not hardcoded here. The libseat
-acknowledgement deadline must be taken from the supported libseat contract
-and verified for the selected backend/version. The total coordinator budget
-must leave margin for dispatch and the acknowledgement call; participant
-budgets must therefore be allocated from one shared deadline, not added as
-independent full-duration waits.
+The pinned Rust dependency is `libseat = 0.2.4`. Its exact Disable callback
+source states that the event must be acknowledged with
+`libseat_disable_seat` **shortly after receipt** and that seat devices may be
+forcibly revoked if the recipient does not acknowledge in time. The public
+0.2.4 API documentation does not publish a numeric deadline or a portable
+backend-independent duration. `Seat::disable()` documents the postcondition
+that seat devices must not be used until Enable; `Seat::dispatch(0)` is
+non-blocking and therefore suitable for readiness callbacks.
 
-Until that value is verified, no numeric timeout may be invented in source
-or documentation.
+The selected backend is runtime-dependent (`LIBSEAT_BACKEND` may select one,
+otherwise libseat chooses the first successful backend). Consequently, a
+numeric participant budget cannot be inferred from the crate version alone.
+Do not invent a fixed millisecond timeout. Before enabling participant
+quiescence in production, document the supported backend set and inspect its
+actual acknowledgement/revocation behavior. The coordinator must nevertheless
+be bounded: no participant may block waiting on this owner loop, and the
+Disable path must not perform unbounded discovery, retries or I/O. Any
+backend-specific time budget must be derived from that backend's documented
+contract and leave time for event dispatch and the acknowledgement call.
 
 ## 5. Disable failure policy
 
-If any required participant returns Failed or exceeds its allotted budget:
+If any required participant returns Failed or exceeds its backend-derived
+budget:
 
-1. Keep the session in a failed/pause-pending safety state; reject all new
-   opens and all normal operations that require the seat.
+1. Keep the composition in a failed/pause-pending safety state; reject new
+   opens and normal operations that require the seat.
 2. Mark the failed participant and every resource whose state is uncertain
-   unavailable. Do not publish a successful graceful pause.
-3. Do not call `Seat::disable()` under the false claim that every consumer
-   has stopped using its devices.
-4. Do not continue normal desktop operation using the affected session.
+   unavailable. Never publish a successful graceful quiescence result.
+3. Apply an explicit backend-specific emergency policy for the mandatory
+   Disable acknowledgement. The public libseat contract requires prompt
+   acknowledgement and warns of forced revocation if it is missed; it does
+   not define a portable numeric grace period. Do not silently leave this
+   decision to an unbounded wait or claim that acknowledgement proves
+   participant teardown succeeded.
+4. Regardless of acknowledgement outcome, do not continue normal desktop
+   operation with the affected session or reuse old descriptors.
 5. Record private diagnostics and enter controlled session recovery or
    desktop shutdown.
 
@@ -214,6 +230,8 @@ contract and participant teardown requirements are reviewed together.
   https://docs.rs/libseat/0.2.4/libseat/struct.Seat.html
 - Rust libseat Disable callback implementation:
   https://docs.rs/libseat/0.2.4/src/libseat/ffi_seat_listener.rs.html
+- Rust libseat 0.2.4 `Seat::dispatch` and `Seat::disable` API:
+  https://docs.rs/libseat/0.2.4/libseat/struct.Seat.html
 
 No implementation or runtime validation was performed. No build, test, CI,
 ISO or hardware campaign is authorized by this document.
