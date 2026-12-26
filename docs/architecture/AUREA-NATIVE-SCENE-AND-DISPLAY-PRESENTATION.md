@@ -26,7 +26,7 @@ These are intended service boundaries. The next inventory must verify each curre
 
 The future scene description should express AureaOS meaning only: stable surface identity, layer order, geometry, output transform, scale, opacity, clipping and presentation roles. It must not expose renderer-specific element types, EGL contexts, GPU handles, DRM handles, framebuffer IDs or GBM objects through shared APIs.
 
-Committed Wayland buffer references and their lifetime must remain explicit. Surface traversal, subsurface ordering, popup relationships, damage and buffer-release behavior must follow the relevant Wayland protocol semantics.
+Committed Wayland buffer references and their lifetime must remain explicit. Surface traversal, subsurface ordering, popup relationships, damage and buffer-release behavior must follow the relevant Wayland protocol semantics. The detailed normative contract is [Wayland Surface Lifecycle and Buffer Ownership](AUREA-WAYLAND-SURFACE-LIFECYCLE-AND-BUFFER-OWNERSHIP.md). No renderer or presentation implementation may bypass that contract.
 
 ## Presentation lifecycle principles
 
