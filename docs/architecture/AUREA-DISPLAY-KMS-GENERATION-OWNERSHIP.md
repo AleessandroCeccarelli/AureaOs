@@ -84,6 +84,22 @@ outputs across device removal, or execute safe retirement. A missing output is
 only a candidate: the active registry entry and all KMS resources remain owned
 until the scanout/resource retirement boundary in section 4 is satisfied.
 
+A snapshot adapter now joins each completed `DrmResourceSnapshot` with
+connector-keyed identity evidence and CRTC assignments supplied by their
+respective owners. It produces one sorted, domain-wide observation and rejects
+evidence/assignments for connectors absent from the snapshot, assignments for
+disconnected connectors, and duplicate device scans. The adapter does not read
+EDID or select a CRTC.
+
+This is the integration seam, not yet the live discovery caller. The existing
+KMS `scan_resources` function returns connector inventory, modes and encoder
+IDs, but its snapshot does not contain connector sysfs paths, EDID bytes, or a
+selected CRTC assignment. The new Display adapter therefore requires the
+existing EDID/discovery owner and KMS routing owner to provide those values.
+No second EDID read or duplicate EDID parser is introduced here. The next
+source increment must identify and connect the authoritative discovery
+implementation, then assemble completed scans before reconciliation.
+
 Source-level unit cases now cover unique serial resolution, duplicate serial
 ambiguity across separate DRM devices, and model-only identity requiring
 manual review. They are authored but have not been executed.
@@ -233,7 +249,7 @@ progress.
    and resolve serial-qualified identities across the domain-wide output registry.
 2. [Foundation implemented] Gate device close on retired output generations;
    restrict generation mutation to the Display device owner.
-3. [Planner implemented] Consume complete multi-device connector observations in a pure Display topology planner. The planner classifies retained/new/missing/unresolved outputs without mutating KMS or the active registry. Next: connect the existing `aurea-kms` scan and EDID evidence path to produce these observations, then implement serialized plan application and safe rebind/retirement.
+3. [Planner implemented] Consume complete multi-device connector observations in a pure Display topology planner. The planner classifies retained/new/missing/unresolved outputs without mutating KMS or the active registry. Next: connect the existing `aurea-kms` scan, authoritative EDID evidence path and KMS routing result through the new snapshot adapter; then implement serialized plan application and safe rebind/retirement.
 4. Connect the session descriptor owner and concrete DRM/KMS/GBM resource
    owners under one serialized Display lifecycle.
 5. Connect activation and retirement only at the exact boundaries in section
