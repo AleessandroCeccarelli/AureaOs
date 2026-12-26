@@ -13,5 +13,5 @@ drm = "=0.14.1"
 # Direct access to the exact Linux DRM UAPI structures used by the token ioctl.
 drm-sys = "=0.8.0"
 # Rust-native ioctl boundary; pinned to the reviewed API generation.
-rustix = "=1.1.7"
+rustix = { version = "=1.1.7", features = ["fs"] }
 gbm = "=0.18.0"
