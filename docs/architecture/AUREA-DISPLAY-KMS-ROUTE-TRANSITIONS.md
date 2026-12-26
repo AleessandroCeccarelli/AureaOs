@@ -543,3 +543,38 @@ it must consume the complete prepared set, preserve all guards on partial
 promotion failure, and transfer ownership only after the full output
 publication preconditions are satisfied. No atomic submission or hardware
 presentation is enabled by this package alone.
+
+
+## 18. Atomic framebuffer guard promotion boundary
+
+The Display framebuffer registry now exposes `insert_batch`. It accepts a
+complete batch of (logical output, output generation, DRM framebuffer ID,
+guard) entries and validates the whole batch before inserting any record.
+
+Prevalidation checks, for every entry:
+
+- the logical output already exists in the active Display output registry;
+- the exact output generation matches;
+- the output belongs to the expected DRM device;
+- the framebuffer key is not already registered;
+- no two entries in the incoming batch reuse the same device/framebuffer key.
+
+Only after every entry passes does the registry transfer all guards into its
+strong ownership map. A validation error returns every original guard to the
+caller and leaves the registry unchanged. The per-device
+`DisplayDeviceRuntime::register_framebuffer_guards_batch` additionally
+rejects inactive devices and preserves the same all-guards-returned contract.
+
+This is the atomic ownership-transfer primitive, not yet the complete
+transition promotion manager. The caller must first establish the correct
+active output IDs and generations through the confirmed publication path.
+In particular, a prepared addition cannot be inserted while its output is
+still unpublished, and a reconfiguration cannot be associated with the old
+generation merely because its logical output ID is unchanged.
+
+The next manager must stage the full route-to-output mapping, validate all
+target output identities/generations and framebuffer IDs, and then invoke
+this batch operation as one owner-thread action. It must retain the returned
+guards on any rejection and must not mix old and new generations. KMS
+submission, publication and retirement sequencing remain separate phases;
+this primitive does not authorize hardware presentation.
