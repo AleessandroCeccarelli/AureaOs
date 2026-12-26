@@ -323,3 +323,32 @@ atomic/
 The former flat atomic source files have been removed. The crate root exposes
 the public atomic API through `atomic/mod.rs`; implementation details remain
 inside the domain folder.
+
+
+### DRM resource inventory domain
+
+Read-only DRM discovery and capability inspection now live in a dedicated
+resource domain:
+
+```text
+resources/
+├── mod.rs
+├── discovery.rs
+├── properties.rs
+├── routing.rs
+└── plane.rs
+```
+
+- `discovery.rs` captures connector, CRTC and plane inventories from the
+  current descriptor and preserves handles from that same resource scan.
+- `properties.rs` reads per-object property catalogs and connector EDID
+  identity blobs.
+- `routing.rs` records encoder-to-CRTC compatibility without selecting or
+  mutating a route.
+- `plane.rs` reads pixel formats and parses explicit IN_FORMATS
+  format/modifier capabilities.
+
+The domain is observational only. Route allocation remains in the routing
+policy module, and no resource scan performs a modeset, opens a DRM device,
+or changes kernel state. The previous monolithic `linux_resources.rs` has
+been removed; the public API is exported through `resources/mod.rs`.
