@@ -15,6 +15,11 @@ use wayland_server::{
 
 use crate::WaylandClientId;
 
+/// Role-specific protocol state that advances at a wl_surface commit.
+pub trait SurfaceCommitHook: std::fmt::Debug + Send + Sync {
+    fn on_commit(&self);
+}
+
 mod role;
 pub use role::{SurfaceRoleAssignmentError, SurfaceRoleKind};
 
@@ -37,6 +42,7 @@ impl WaylandSurfaceId {
 pub struct SurfaceObjectData {
     client_id: WaylandClientId,
     state: Arc<Mutex<SurfaceProtocolState>>,
+    commit_hook: Arc<Mutex<Option<Arc<dyn SurfaceCommitHook>>>>,
 }
 
 impl SurfaceObjectData {
@@ -44,12 +50,27 @@ impl SurfaceObjectData {
         Self {
             client_id,
             state: Arc::new(Mutex::new(SurfaceProtocolState::default())),
+            commit_hook: Arc::new(Mutex::new(None)),
         }
     }
 
     /// Returns the server-assigned owner identity for this surface.
     pub fn client_id(&self) -> &WaylandClientId {
         &self.client_id
+    }
+
+    /// Installs the role-owned commit hook exactly once.
+    pub(crate) fn install_commit_hook(
+        &self,
+        hook: Arc<dyn SurfaceCommitHook>,
+    ) -> bool {
+        let mut current = self.commit_hook.lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        if current.is_some() {
+            return false;
+        }
+        *current = Some(hook);
+        true
     }
 
     /// Claims the single live xdg_surface association for this wl_surface.
@@ -146,6 +167,13 @@ impl Dispatch<WlSurface, SurfaceObjectData> for super::WaylandCoreState {
                     .lock()
                     .unwrap_or_else(std::sync::PoisonError::into_inner);
                 state.commit_count = state.commit_count.saturating_add(1);
+                drop(state);
+                let hook = data.commit_hook.lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner)
+                    .clone();
+                if let Some(hook) = hook {
+                    hook.on_commit();
+                }
             }
             wl_surface::Request::Destroy => {
                 data.state
