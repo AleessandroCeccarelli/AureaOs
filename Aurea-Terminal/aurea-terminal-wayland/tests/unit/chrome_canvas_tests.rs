@@ -45,3 +45,14 @@ fn scaled_canvas_fill_covers_device_pixels() {
     assert_eq!(pixel(&bytes, 20, 5, 5), [9, 8, 7]);
     assert_eq!(pixel(&bytes, 20, 6, 6), [0, 0, 0]);
 }
+
+#[test]
+fn line_covers_its_path_and_not_far_pixels() {
+    let mut bytes = vec![0u8; 20 * 20 * 4];
+    let mut canvas = Canvas::new(&mut bytes, 20, 1);
+    canvas.line((2.0, 10.0), (18.0, 10.0), 2.0, Color::rgb(255, 255, 255));
+    let at = |x: usize, y: usize| bytes[(y * 20 + x) * 4 + 2];
+    assert_eq!(at(10, 10), 255);
+    assert_eq!(at(10, 3), 0);
+    assert_eq!(at(10, 17), 0);
+}

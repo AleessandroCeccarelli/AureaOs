@@ -4,7 +4,7 @@
 // Copyright (C) 2026 Alessandro Ceccarelli
 
 //! Typing feedback for password prompts: the shell echoes nothing, so Terminal
-//! draws one dot per typed character at the cursor. Nothing about the secret is
+//! draws one asterisk per typed character at the cursor. Nothing about the secret is
 //! stored besides how many characters were typed.
 
 use aurea_terminal_core::KeyCode;
@@ -35,6 +35,16 @@ pub(super) fn next_dot_count(dots: usize, input: &KeyInput) -> usize {
     }
 }
 
+/// Six-armed asterisk centered on `center`, `arm` logical pixels long.
+fn draw_asterisk(canvas: &mut Canvas<'_>, (cx, cy): (f32, f32), arm: f32, color: Color) {
+    let thickness = (arm * 0.34).max(1.2);
+    for degrees in [90.0_f32, 30.0, 150.0] {
+        let (sin, cos) = degrees.to_radians().sin_cos();
+        let (dx, dy) = (cos * arm, sin * arm);
+        canvas.line((cx - dx, cy - dy), (cx + dx, cy + dy), thickness, color);
+    }
+}
+
 impl TerminalView {
     pub(super) fn password_prompt_active(&self) -> bool {
         self.app
@@ -51,7 +61,7 @@ impl TerminalView {
         self.dirty = true;
     }
 
-    /// Dots to draw after the cursor cell `(column, row)` of the visible grid.
+    /// Asterisks to draw after the cursor cell `(column, row)` of the visible grid.
     pub(super) fn paint_password_dots(
         &self,
         bytes: &mut [u8],
@@ -76,7 +86,7 @@ impl TerminalView {
                 break;
             }
             let x = CONTENT_PAD_X as f32 + (column as f32 + 0.5) * cell_w;
-            canvas.circle((x, y), cell_w * 0.28, 0.0, color);
+            draw_asterisk(&mut canvas, (x, y), cell_w * 0.3, color);
         }
     }
 }

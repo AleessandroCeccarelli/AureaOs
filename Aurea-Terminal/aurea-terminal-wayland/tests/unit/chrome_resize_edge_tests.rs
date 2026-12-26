@@ -30,7 +30,8 @@ fn sides_and_corners_are_found() {
 fn a_corner_reaches_along_both_sides() {
     assert_eq!(edge_at((10.0, 2.0), SIZE, 6.0), Some(ResizeEdge::TopLeft));
     assert_eq!(edge_at((2.0, 10.0), SIZE, 6.0), Some(ResizeEdge::TopLeft));
-    assert_eq!(edge_at((20.0, 2.0), SIZE, 6.0), Some(ResizeEdge::Top));
+    assert_eq!(edge_at((20.0, 2.0), SIZE, 6.0), Some(ResizeEdge::TopLeft));
+    assert_eq!(edge_at((30.0, 2.0), SIZE, 6.0), Some(ResizeEdge::Top));
     assert_eq!(
         edge_at((790.0, 598.0), SIZE, 6.0),
         Some(ResizeEdge::BottomRight)

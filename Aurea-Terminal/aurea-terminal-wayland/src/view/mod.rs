@@ -320,8 +320,10 @@ impl TerminalView {
                     .cursor_history_row()
                     .checked_sub(viewport.first_row)
                 {
-                    let dot = self.painter.palette().text_primary;
-                    self.paint_password_dots(&mut bytes, (cursor.column, row), dot);
+                    // Same light foreground as terminal text: the chrome text color
+                    // is dark in the light theme and vanishes on the dark canvas.
+                    let mark = self.painter.palette().terminal_foreground;
+                    self.paint_password_dots(&mut bytes, (cursor.column, row), mark);
                     if cursor.visible {
                         let typed = if self.password_prompt_active() {
                             self.password_dots

@@ -450,3 +450,33 @@ fn saved_preferences_are_what_the_view_starts_with() {
     // Starting from saved values is not a change to save again.
     assert!(view.take_preference_change().is_none());
 }
+
+fn rows_from_bottom(view: &TerminalView) -> usize {
+    let id = view.app.active_session_id().expect("a tab");
+    view.app.viewport(id).expect("viewport").rows_from_bottom()
+}
+
+#[test]
+fn touchpad_and_wheel_scroll_the_history() {
+    let Some(mut view) = view() else { return };
+    type_text(&mut view, "seq 1 400");
+    view.key_pressed(Keysym::Return, None);
+    assert!(pump(&mut view, |view| {
+        view.app.active_total_rows().is_some_and(|rows| rows > 300)
+    }));
+    view.pointer_moved(300.0, 300.0);
+    assert_eq!(rows_from_bottom(&view), 0);
+    // Two-finger touchpad: continuous pixels, no wheel detents. Negative is up.
+    for _ in 0..10 {
+        view.pointer_axis(-12.0, 0);
+    }
+    let after_touchpad = rows_from_bottom(&view);
+    assert!(after_touchpad > 0, "touchpad scroll did not move the view");
+    // Wheel: one detent is three rows, plus whatever fraction the touchpad left over.
+    view.pointer_axis(0.0, -120);
+    let after_wheel = rows_from_bottom(&view);
+    assert!((after_touchpad + 3..=after_touchpad + 4).contains(&after_wheel));
+    // And back down.
+    view.pointer_axis(0.0, 120);
+    assert!(rows_from_bottom(&view) < after_wheel);
+}

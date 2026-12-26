@@ -7,7 +7,7 @@
 //! client-side frame is concerned.
 
 /// Thickness of the invisible resize border, in logical pixels.
-pub const RESIZE_BORDER: f64 = 6.0;
+pub const RESIZE_BORDER: f64 = 8.0;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct FrameState {

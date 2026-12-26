@@ -18,12 +18,13 @@ pub enum ResizeEdge {
 }
 
 /// The edge or corner at (`x`, `y`) of a `size` window, all logical pixels.
-/// `border` is the grab thickness; corners extend twice that along each side.
+/// `border` is the grab thickness; corners extend four times that along each
+/// side, so a corner is easy to hit with a touchpad.
 pub fn edge_at((x, y): (f64, f64), (width, height): (f64, f64), border: f64) -> Option<ResizeEdge> {
     if x < 0.0 || y < 0.0 || x >= width || y >= height {
         return None;
     }
-    let reach = border * 2.0;
+    let reach = border * 4.0;
     let left = x < border;
     let right = x >= width - border;
     let top = y < border;

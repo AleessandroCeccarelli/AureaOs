@@ -121,6 +121,32 @@ impl Canvas<'_> {
         }
     }
 
+    /// Anti-aliased line segment with round ends; positions and `thickness` in
+    /// logical pixels.
+    pub fn line(&mut self, from: (f32, f32), to: (f32, f32), thickness: f32, color: Color) {
+        let k = self.scale as f32;
+        let (a, b, half) = (
+            (from.0 * k, from.1 * k),
+            (to.0 * k, to.1 * k),
+            thickness * k / 2.0,
+        );
+        let x0 = (a.0.min(b.0) - half - 1.0).max(0.0) as u32;
+        let y0 = (a.1.min(b.1) - half - 1.0).max(0.0) as u32;
+        let x1 = (a.0.max(b.0) + half + 2.0) as u32;
+        let y1 = (a.1.max(b.1) + half + 2.0) as u32;
+        let (dx, dy) = (b.0 - a.0, b.1 - a.1);
+        let length_sq = (dx * dx + dy * dy).max(f32::EPSILON);
+        for y in y0..y1 {
+            for x in x0..x1 {
+                let (px, py) = (x as f32 + 0.5 - a.0, y as f32 + 0.5 - a.1);
+                let t = ((px * dx + py * dy) / length_sq).clamp(0.0, 1.0);
+                let distance = ((px - t * dx).powi(2) + (py - t * dy).powi(2)).sqrt();
+                let coverage = (half + 0.5 - distance).clamp(0.0, 1.0);
+                self.blend(x, y, color, (coverage * 255.0) as u32);
+            }
+        }
+    }
+
     /// Anti-aliased disc (`thickness` 0.0) or ring (logical pixels).
     pub fn circle(&mut self, center: (f32, f32), radius: f32, thickness: f32, color: Color) {
         let k = self.scale as f32;

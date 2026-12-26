@@ -9,7 +9,8 @@ use crate::Color;
 use crate::chrome::Canvas;
 
 const THUMB_WIDTH: u32 = 5;
-const EDGE_GAP: u32 = 4;
+/// Clear of the window's resize border on the right edge.
+const EDGE_GAP: u32 = 10;
 const MIN_THUMB: u32 = 28;
 
 /// Thumb rectangle `(y, height)` inside the track `(top, bottom)`, or `None`
