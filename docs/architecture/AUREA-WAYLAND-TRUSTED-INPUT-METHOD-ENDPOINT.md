@@ -96,16 +96,24 @@ No placeholder global, fake activation event or unconditional Active state is ac
 
 ## 7. Open architecture decisions
 
-The following decisions must be made from the pinned protocol and current server ownership graph before code is written:
+The pinned Rust protocol crates expose a more direct capability path than a second socket:
 
-- whether the private endpoint is a separate Wayland display/socket or a restricted connection on the existing display;
-- how the private socket name is generated, protected, cleaned up and recovered after stale filesystem entries;
-- how the endpoint proves that its client connection is the Shell capability recipient;
+- `wayland-server 0.31.14` provides `DisplayHandle::insert_client(UnixStream, Arc<dyn ClientData>)`, allowing the server to insert an already-connected client into the existing display with explicit per-client data.
+- The same version's `GlobalDispatch::can_view(client, global_data)` decides whether a global is advertised to a client; returning false hides the global and makes attempts to bind it fail as if it did not exist.
+- `wayland-protocols-misc 0.3.12` provides the server-side `zwp_input_method_v2` bindings when its `server` feature is enabled.
+- `wayland-protocols 0.32.13` provides server-side `wp::text_input::zv3` bindings behind `server` and `unstable`.
+- The current Wayland server accepts public clients using `Arc<()> ` as client data, so it has no typed distinction yet between ordinary accepted clients and an explicitly provisioned internal client.
+
+**Preferred direction for implementation:** retain the one existing Wayland Display and create a private `UnixStream::pair()`; insert the server end through `DisplayHandle::insert_client` with a dedicated, unforgeable in-process client-data marker; transfer only the peer end to Shell. Gate `zwp_input_method_manager_v2` advertisement with `GlobalDispatch::can_view` against that marker. Ordinary socket clients receive the ordinary client-data marker and cannot see or bind the privileged global. This avoids a second Display/event loop and makes the capability identity explicit in server-owned client data.
+
+This is a source-backed design direction, not implemented code. Before adopting it, verify the exact `ClientData` trait implementation requirements and ensure the private client is tagged before any registry request can be dispatched. The public `wl_seat` global may remain visible to ordinary clients; the privileged input-method manager must not.
+
+Remaining decisions:
 - which Input/Text Services owner supplies seat and focused text-input state;
 - how text-input-v3 client resources, focus changes and input-method activation are coordinated without placing policy in `aurea-compositor`;
 - how endpoint readiness and teardown outcomes are represented without recreating `CompositorCreateInfo`.
 
-The choice must preserve the existing one-shot capability model. Do not infer that a private socket name alone is an authorization mechanism.
+The one-shot capability model remains mandatory. A private socket name alone is not an authorization mechanism.
 
 ## 8. Required implementation order
 
