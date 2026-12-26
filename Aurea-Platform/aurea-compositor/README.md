@@ -10,6 +10,20 @@ Current Rust modules provide:
   and display descriptors.
 - `service`: `WaylandCompositorService`, which owns the Wayland server,
   protocol state, event loop and source registrations as one runtime unit.
+- `service/source_registry`: runtime-local opaque identities and explicit
+  registration/removal for domain-owned Calloop sources on that same loop.
+
+Domain adapters submit their concrete Calloop source and callback through
+`WaylandCompositorService::register_source`; they do not receive or retain a
+raw loop handle. The service removes all remaining domain registrations before
+removing the Wayland registrations and ending the runtime. Dropping the
+service performs the same cleanup. Registration is rejected after shutdown.
+
+Calloop 0.14.5's `LoopHandle::insert_source` accepts a concrete
+`EventSource` and callback; its `RegistrationToken` is retained internally.
+The public identity is a separate runtime-local value. Callback return and
+error behavior remains defined by the supplied EventSource (in particular,
+Calloop's `Generic` forwards callback errors into dispatch).
 
 The current service installs only the initial `wl_compositor` global and
 dispatches the native Wayland transport. It is not yet a production desktop
