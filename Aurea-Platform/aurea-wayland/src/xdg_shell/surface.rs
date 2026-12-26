@@ -30,7 +30,7 @@ pub(super) struct XdgSurfaceObjectData {
     surface: SurfaceObjectData,
     surface_id: crate::WaylandSurfaceId,
     _wm_base_lease: WmBaseChildLease,
-    lifecycle: std::sync::Mutex<XdgSurfaceLifecycle>,
+    lifecycle: Arc<Mutex<XdgSurfaceLifecycle>>,
 }
 
 impl XdgSurfaceObjectData {
@@ -45,7 +45,7 @@ impl XdgSurfaceObjectData {
             surface,
             surface_id,
             _wm_base_lease: wm_base_lease,
-            lifecycle: std::sync::Mutex::new(XdgSurfaceLifecycle::default()),
+            lifecycle: Arc::new(Mutex::new(XdgSurfaceLifecycle::default())),
         }
     }
 
@@ -55,6 +55,10 @@ impl XdgSurfaceObjectData {
 
     pub(super) fn surface(&self) -> &SurfaceObjectData {
         &self.surface
+    }
+
+    pub(super) fn lifecycle(&self) -> Arc<Mutex<XdgSurfaceLifecycle>> {
+        Arc::clone(&self.lifecycle)
     }
 }
 
@@ -84,9 +88,9 @@ impl Dispatch<XdgSurface, XdgSurfaceObjectData> for crate::core::WaylandCoreStat
 
         match request {
             xdg_surface::Request::Destroy => {
-                let lifecycle = data.lifecycle.lock()
+                let mut lifecycle = data.lifecycle.lock()
                     .unwrap_or_else(std::sync::PoisonError::into_inner);
-                if lifecycle.role().is_some() {
+                if lifecycle.destroy_surface().is_err() {
                     resource.post_error(
                         xdg_surface::Error::DefunctRoleObject as u32,
                         "xdg_surface destroyed before its role object",
@@ -96,12 +100,37 @@ impl Dispatch<XdgSurface, XdgSurfaceObjectData> for crate::core::WaylandCoreStat
                 drop(lifecycle);
                 resource.destroy();
             }
-            xdg_surface::Request::GetToplevel { id }
-            | xdg_surface::Request::GetPopup { id, .. } => {
+            xdg_surface::Request::GetToplevel { id } => {
+                let mut lifecycle = data.lifecycle.lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner);
+                if data.surface.assign_role(crate::SurfaceRoleKind::XdgToplevel).is_err() {
+                    resource.post_error(
+                        xdg_surface::Error::AlreadyConstructed as u32,
+                        "wl_surface already has a role",
+                    );
+                    return;
+                }
+                if lifecycle.assign_role(super::XdgSurfaceRole::Toplevel).is_err() {
+                    resource.post_error(
+                        xdg_surface::Error::AlreadyConstructed as u32,
+                        "xdg_surface role already assigned",
+                    );
+                    return;
+                }
+                drop(lifecycle);
+                data_init.init(
+                    id,
+                    super::toplevel::XdgToplevelObjectData::new(
+                        data.client_id.clone(),
+                        data.lifecycle(),
+                    ),
+                );
+            }
+            xdg_surface::Request::GetPopup { id, .. } => {
                 data_init.post_error(
                     id,
                     xdg_surface::Error::NotConstructed,
-                    "XDG role resources are not available in this implementation stage",
+                    "xdg_popup role is not implemented yet",
                 );
             }
             xdg_surface::Request::SetWindowGeometry { .. }
