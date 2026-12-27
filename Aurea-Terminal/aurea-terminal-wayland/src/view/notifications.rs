@@ -11,7 +11,7 @@ use std::time::Instant;
 use aurea_desktop_api::notifications::NotificationProvider;
 use aurea_terminal_runtime::{ShellEvent, TerminalSessionId};
 
-use super::TerminalView;
+use super::{HostRequest, TerminalView};
 use crate::notify::command_finished_request;
 
 impl TerminalView {
@@ -19,6 +19,38 @@ impl TerminalView {
     /// notification service is reachable.
     pub fn set_notification_provider(&mut self, provider: Arc<dyn NotificationProvider>) {
         self.notifier = Some(provider);
+    }
+
+    /// The service's answers about our notifications (clicks, closings).
+    pub fn set_notification_events(
+        &mut self,
+        events: std::sync::mpsc::Receiver<aurea_notification_client::NotificationEvent>,
+    ) {
+        self.notification_events = Some(events);
+    }
+
+    /// The `xdg-activation` token of the last notification click, once.
+    pub fn take_activation_token(&mut self) -> Option<String> {
+        self.activation_token.take()
+    }
+
+    /// A click on a notification shows its tab and asks the host to take focus.
+    pub(super) fn poll_notification_events(&mut self) {
+        let Some(events) = &self.notification_events else {
+            return;
+        };
+        let pending: Vec<_> = events.try_iter().collect();
+        for event in pending {
+            let Some(activation) = self.notification_links.handle(event) else {
+                continue;
+            };
+            if let Err(error) = self.app.activate_tab(activation.tab) {
+                self.status = Some(format!("notification: {error}"));
+            }
+            self.activation_token = activation.token;
+            self.pending_request = HostRequest::Activate;
+            self.dirty = true;
+        }
     }
 
     /// Whether the user is looking at tab `id` right now.
@@ -69,8 +101,9 @@ impl TerminalView {
         let Some(request) = command_finished_request(&title, report) else {
             return;
         };
-        if let Err(error) = notifier.publish(request) {
-            self.status = Some(format!("notification: {error:?}"));
+        match notifier.publish(request) {
+            Ok(notification) => self.notification_links.remember(notification, id),
+            Err(error) => self.status = Some(format!("notification: {error:?}")),
         }
     }
 }

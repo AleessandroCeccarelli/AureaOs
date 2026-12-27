@@ -74,11 +74,13 @@ pub enum TerminalText {
     RenameTabPrompt,
     AboutDescription,
     CloseHint,
+    /// Default action of a notification: bring the tab to the front.
+    ShowTab,
 }
 
 impl TerminalText {
     /// Every identifier, for catalog completeness checks.
-    pub const ALL: [Self; 60] = [
+    pub const ALL: [Self; 61] = [
         Self::MenuFile,
         Self::MenuEdit,
         Self::MenuView,
@@ -139,6 +141,7 @@ impl TerminalText {
         Self::RenameTabPrompt,
         Self::AboutDescription,
         Self::CloseHint,
+        Self::ShowTab,
     ];
 
     /// Resolves the text for `locale`. UK English shares US English wording;
@@ -575,6 +578,14 @@ impl TerminalText {
                 "Échap pour fermer",
                 "Esc para cerrar",
                 "Esc para fechar",
+            ],
+            Self::ShowTab => [
+                "Mostra la scheda",
+                "Show tab",
+                "Tab anzeigen",
+                "Afficher l'onglet",
+                "Mostrar pestaña",
+                "Mostrar separador",
             ],
         }
     }

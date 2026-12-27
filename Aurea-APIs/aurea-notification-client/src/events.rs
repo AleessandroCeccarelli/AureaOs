@@ -36,6 +36,11 @@ pub enum NotificationEvent {
         id: NotificationId,
         action_id: String,
     },
+    /// The presentation layer obtained an `xdg-activation` token for the
+    /// notification the user just chose (Desktop Notifications 1.3
+    /// `ActivationToken` signal). It arrives before the matching
+    /// `ActionInvoked`, and lets the application take focus.
+    ActivationToken { id: NotificationId, token: String },
     Closed {
         id: NotificationId,
         reason: CloseReason,

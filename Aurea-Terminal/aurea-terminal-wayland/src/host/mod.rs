@@ -6,6 +6,7 @@
 //! Native Wayland host: connects the display server to TerminalView.
 //! Clipboard uses only the standard Wayland data-device protocol.
 
+mod activation;
 mod clipboard;
 mod connection;
 mod cursor_shape;
@@ -64,9 +65,14 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
     ));
     // Long-running command notices go to the system service over the standard
     // session-bus interface; without a service they are silently dropped.
-    view.set_notification_provider(std::sync::Arc::new(
+    let notifications = std::sync::Arc::new(
         aurea_notification_client::FreedesktopNotificationProvider::session("Aurea Terminal"),
-    ));
+    );
+    // Clicks on those notices come back on the same bus and focus the tab.
+    if let Some(events) = notifications.events() {
+        view.set_notification_events(events);
+    }
+    view.set_notification_provider(notifications);
     let mut app = TerminalWindow::new(&globals, &qh, event_loop.handle(), view)?;
     let mut pump = connection::ConnectionPump::new(connection.clone(), event_queue);
     pump.watch(&event_loop.handle())?;

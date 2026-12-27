@@ -10,8 +10,10 @@
 //! history and Do Not Disturb belong to the system service. Files: `tracker`
 //! (which command ran how long), `message` (wording).
 
+mod links;
 mod message;
 mod tracker;
 
-pub use message::{command_finished_request, format_duration};
+pub use links::{Activation, MAX_TRACKED, NotificationLinks};
+pub use message::{SHOW_ACTION, command_finished_request, format_duration};
 pub use tracker::{CommandReport, LongCommandTracker};

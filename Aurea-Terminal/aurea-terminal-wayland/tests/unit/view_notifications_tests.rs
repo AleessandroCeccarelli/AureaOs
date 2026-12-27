@@ -60,3 +60,38 @@ fn unwatched_long_command_publishes_and_watched_one_does_not() {
     );
     assert_eq!(*recorder.titles.lock().unwrap(), ["Command failed"]);
 }
+
+#[test]
+fn clicking_a_notification_shows_its_tab_and_hands_the_token_to_the_host() {
+    use aurea_desktop_api::notifications::NotificationId;
+    use aurea_notification_client::NotificationEvent;
+
+    let Ok(mut view) = TerminalView::new(900, 540) else {
+        return;
+    };
+    let first = view.app.active_session_id().expect("first tab");
+    view.app.new_tab().expect("second tab");
+    assert_ne!(view.app.active_session_id(), Some(first));
+
+    let (sender, receiver) = std::sync::mpsc::channel();
+    view.set_notification_events(receiver);
+    let id = NotificationId::new("42").unwrap();
+    view.notification_links.remember(id.clone(), first);
+    sender
+        .send(NotificationEvent::ActivationToken {
+            id: id.clone(),
+            token: "tok".into(),
+        })
+        .unwrap();
+    sender
+        .send(NotificationEvent::ActionInvoked {
+            id,
+            action_id: "default".into(),
+        })
+        .unwrap();
+
+    assert_eq!(view.poll(), super::HostRequest::Activate);
+    assert_eq!(view.app.active_session_id(), Some(first));
+    assert_eq!(view.take_activation_token().as_deref(), Some("tok"));
+    assert_eq!(view.take_activation_token(), None);
+}

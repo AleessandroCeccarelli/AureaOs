@@ -227,6 +227,36 @@ impl NotificationManager {
         )
     }
 
+    /// The presentation layer got an activation token from the compositor for
+    /// the notification the user is about to act on. Call it before
+    /// [`Self::invoke_action`]; the owner receives it ahead of the action.
+    pub fn provide_activation_token(
+        &self,
+        id: &NotificationId,
+        token: &str,
+    ) -> NotificationActionResult {
+        if token.is_empty() {
+            return NotificationActionResult::Rejected;
+        }
+        {
+            let Ok(state) = self.lock() else {
+                return NotificationActionResult::Unavailable;
+            };
+            let Some(record) = state.history.iter().find(|record| &record.id == id) else {
+                return NotificationActionResult::Unavailable;
+            };
+            if !record.is_active() {
+                return NotificationActionResult::Rejected;
+            }
+        }
+        self.events
+            .emit(&NotificationLifecycleEvent::ActivationToken {
+                id: id.clone(),
+                token: token.to_owned(),
+            });
+        NotificationActionResult::Accepted
+    }
+
     /// The user chose `action_id` on `id` (called by the presentation layer).
     pub fn invoke_action(&self, id: &NotificationId, action_id: &str) -> NotificationActionResult {
         {

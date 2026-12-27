@@ -25,6 +25,7 @@ const REASON_DISMISSED: u32 = 2;
 pub(super) enum BusSignal {
     Closed { id: u32, reason: u32 },
     Action { id: u32, key: String },
+    Token { id: u32, token: String },
 }
 
 /// Pure translation of one lifecycle event; `None` for events with no signal.
@@ -54,6 +55,10 @@ pub(super) fn signal_for(
             id: ids.numeric(id)?,
             key: action_id.clone(),
         }),
+        NotificationLifecycleEvent::ActivationToken { id, token } => Some(BusSignal::Token {
+            id: ids.numeric(id)?,
+            token: token.clone(),
+        }),
         NotificationLifecycleEvent::Published { .. }
         | NotificationLifecycleEvent::HistoryCleared => None,
     }
@@ -77,6 +82,13 @@ pub(super) fn forward_events(
                 "NotificationClosed",
                 &(id, reason),
             ),
+            BusSignal::Token { id, token } => connection.emit_signal(
+                None::<&str>,
+                OBJECT_PATH,
+                INTERFACE,
+                "ActivationToken",
+                &(id, token),
+            ),
             BusSignal::Action { id, key } => connection.emit_signal(
                 None::<&str>,
                 OBJECT_PATH,
@@ -90,3 +102,7 @@ pub(super) fn forward_events(
         }
     }
 }
+
+#[cfg(test)]
+#[path = "../../tests/unit/notification_bus_signals_tests.rs"]
+mod tests;

@@ -51,6 +51,7 @@ pub struct TerminalWindow {
     clipboard_bind_error: Option<String>,
     pub(super) last_input_serial: Option<u32>,
     pub(super) link_cursor: super::cursor_shape::CursorShape,
+    activation: super::activation::Activation,
 }
 
 impl TerminalWindow {
@@ -102,6 +103,7 @@ impl TerminalWindow {
             clipboard_bind_error,
             last_input_serial: None,
             link_cursor: super::cursor_shape::CursorShape::bind(globals, qh),
+            activation: super::activation::Activation::bind(globals, qh),
         };
         app.bind_initial_globals(globals, qh);
         Ok(app)
@@ -158,6 +160,11 @@ impl TerminalWindow {
     pub fn apply(&mut self, request: HostRequest) {
         match request {
             HostRequest::None => {}
+            HostRequest::Activate => {
+                if let Some(token) = self.view.take_activation_token() {
+                    self.activation.activate(token, &self.window.surface);
+                }
+            }
             HostRequest::Close => self.exit = true,
             HostRequest::ToggleFullscreen => {
                 self.fullscreen = !self.fullscreen;

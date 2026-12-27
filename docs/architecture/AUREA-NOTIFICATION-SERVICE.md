@@ -43,7 +43,8 @@ The Shell owns one `NotificationManager` per session and exposes it on the sessi
 - **Mapping.** `Notify` is translated into a `NotificationRequest`: markup stripped, title ≤ 256 and body ≤ 2048 characters, at most 4 labeled actions, `urgency=2` downgraded to Normal for apps, category hint mapped only to Communication/Download/General, timeout mapped to a lifetime.
 - **Identity.** The sender is resolved from the bus connection through the Linux session-bus caller resolver of `aurea-security`; if it cannot be verified the call is served under a shared "unverified" identity with its own rate limit.
 - **Ids.** Numeric freedesktop ids are bound to their owner: only the owner can replace or close a notification.
-- **Signals.** `NotificationClosed` (1 expired, 2 dismissed) and `ActionInvoked` are emitted from lifecycle events.
+- **Signals.** `NotificationClosed` (1 expired, 2 dismissed), `ActionInvoked` and `ActivationToken` (Desktop Notifications 1.3) are emitted from lifecycle events.
+- **Click to focus.** A click on a notification body invokes the `default` action. Before it, the presentation layer asks the compositor for an `xdg_activation_v1` token and hands it to `NotificationManager::provide_activation_token`; the service emits `ActivationToken(id, token)` and then `ActionInvoked(id, "default")`. `aurea-notification-client` reports both as `NotificationEvent`s for the application's own notifications only, and Terminal answers by showing the tab and calling `xdg_activation_v1.activate`. Without a token (a presenter that has none yet, or a compositor without the protocol) only the tab changes and focus is left to the compositor. **Pending:** the shell's toast and center click path must request the token and call `provide_activation_token` before `invoke_action`.
 - **Capabilities.** `body` and `actions` only.
 
 ## Presentation

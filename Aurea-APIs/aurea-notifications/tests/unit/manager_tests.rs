@@ -222,3 +222,56 @@ fn center_lists_notifications_and_removal_works_once() {
     assert!(manager.center_entries().is_empty());
     assert!(manager.remove_from_center(&kept).is_err());
 }
+
+#[test]
+fn an_activation_token_reaches_subscribers_before_the_action_and_only_while_active() {
+    let (manager, _, _) = setup(5);
+    let events = manager.subscribe();
+    let action = NotificationAction::new("default", "Show").unwrap();
+    let request =
+        NotificationRequest::new("t", None, NotificationUrgency::Normal, vec![action]).unwrap();
+    let id = manager
+        .scoped(app("a", NotificationCategory::General))
+        .publish(request)
+        .unwrap();
+
+    assert_eq!(
+        manager.provide_activation_token(&id, ""),
+        NotificationActionResult::Rejected
+    );
+    assert_eq!(
+        manager.provide_activation_token(&id, "tok"),
+        NotificationActionResult::Accepted
+    );
+    assert_eq!(
+        manager.invoke_action(&id, "default"),
+        NotificationActionResult::Accepted
+    );
+    // A token after the action is too late.
+    assert_eq!(
+        manager.provide_activation_token(&id, "late"),
+        NotificationActionResult::Rejected
+    );
+    let ghost = NotificationId::new("nope").unwrap();
+    assert_eq!(
+        manager.provide_activation_token(&ghost, "tok"),
+        NotificationActionResult::Unavailable
+    );
+
+    let seen: Vec<_> = events.try_iter().collect();
+    let token_at = seen
+        .iter()
+        .position(|event| matches!(event, NotificationLifecycleEvent::ActivationToken { token, .. } if token == "tok"))
+        .expect("token event");
+    let action_at = seen
+        .iter()
+        .position(|event| matches!(event, NotificationLifecycleEvent::ActionInvoked { .. }))
+        .expect("action event");
+    assert!(token_at < action_at);
+    assert_eq!(
+        seen.iter()
+            .filter(|event| matches!(event, NotificationLifecycleEvent::ActivationToken { .. }))
+            .count(),
+        1
+    );
+}

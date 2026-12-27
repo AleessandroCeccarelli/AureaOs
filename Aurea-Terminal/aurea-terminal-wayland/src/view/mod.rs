@@ -62,6 +62,8 @@ pub enum HostRequest {
     Move,
     /// Start an interactive resize from a border or corner.
     Resize(ResizeEdge),
+    /// The user clicked a notification: take focus with the token the view holds.
+    Activate,
 }
 
 /// Why the view could not start or resize.
@@ -119,6 +121,11 @@ pub struct TerminalView {
     focused: bool,
     notifier: Option<std::sync::Arc<dyn aurea_desktop_api::notifications::NotificationProvider>>,
     long_commands: crate::notify::LongCommandTracker<TerminalSessionId>,
+    /// The service's answers about the notifications Terminal published.
+    notification_events:
+        Option<std::sync::mpsc::Receiver<aurea_notification_client::NotificationEvent>>,
+    notification_links: crate::notify::NotificationLinks<TerminalSessionId>,
+    activation_token: Option<String>,
     cursor_epoch: std::time::Instant,
     cursor_shown: bool,
     appearance: Option<appearance::AppearanceFeed>,
@@ -183,6 +190,9 @@ impl TerminalView {
             focused: true,
             notifier: None,
             long_commands: crate::notify::LongCommandTracker::default(),
+            notification_events: None,
+            notification_links: crate::notify::NotificationLinks::default(),
+            activation_token: None,
             cursor_epoch: std::time::Instant::now(),
             cursor_shown: true,
             appearance: None,
@@ -280,8 +290,10 @@ impl TerminalView {
                 Err(error) => self.status = Some(format!("{error}")),
             }
         }
+        self.poll_notification_events();
         for id in exited {
             self.long_commands.forget(id);
+            self.notification_links.forget_tab(id);
             let _ = self.app.close_tab(id);
             self.dirty = true;
         }

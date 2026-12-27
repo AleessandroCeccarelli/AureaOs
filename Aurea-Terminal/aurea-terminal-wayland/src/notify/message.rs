@@ -7,7 +7,9 @@
 
 use std::time::Duration;
 
-use aurea_desktop_api::notifications::{NotificationRequest, NotificationUrgency};
+use aurea_desktop_api::notifications::{
+    NotificationAction, NotificationRequest, NotificationUrgency,
+};
 use aurea_human_interfaces::localization::TerminalText as T;
 
 use super::CommandReport;
@@ -33,6 +35,9 @@ fn fill(template: &str, tab: &str, time: &str, code: Option<i32>) -> String {
     out.replace("{tab}", tab)
 }
 
+/// Action id the service reports when the user clicks the notification.
+pub const SHOW_ACTION: &str = "default";
+
 /// The notification for `report`; failures are more urgent than successes.
 pub fn command_finished_request(
     tab_title: &str,
@@ -51,7 +56,10 @@ pub fn command_finished_request(
             NotificationUrgency::Normal,
         ),
     };
-    NotificationRequest::new(title, Some(body), urgency, Vec::new())
+    // The "default" action is what a click on the notification body invokes
+    // (Desktop Notifications spec); it brings the tab to the front.
+    let show = NotificationAction::new(SHOW_ACTION, text(T::ShowTab))?;
+    NotificationRequest::new(title, Some(body), urgency, vec![show])
 }
 
 #[cfg(test)]

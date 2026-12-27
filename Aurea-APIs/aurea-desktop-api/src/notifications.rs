@@ -292,5 +292,13 @@ pub enum NotificationLifecycleEvent {
         id: NotificationId,
         action_id: String,
     },
+    /// The presentation layer obtained an `xdg-activation` token for `id`
+    /// just before the user's action. It is the one lifecycle event that
+    /// carries a credential, because the application it is meant for needs it
+    /// to take focus; it is single-use and compositors expire it quickly.
+    ActivationToken {
+        id: NotificationId,
+        token: String,
+    },
     HistoryCleared,
 }

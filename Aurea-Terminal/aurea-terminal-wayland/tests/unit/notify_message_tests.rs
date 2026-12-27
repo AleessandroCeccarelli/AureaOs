@@ -25,4 +25,7 @@ fn failure_is_more_urgent_than_success() {
     assert_eq!(bad.title(), "Command failed");
     assert_eq!(bad.urgency(), NotificationUrgency::Normal);
     assert!(bad.body().unwrap().contains("127"));
+    // A click on the notification runs the default action.
+    assert_eq!(bad.actions().len(), 1);
+    assert_eq!(bad.actions()[0].id(), "default");
 }

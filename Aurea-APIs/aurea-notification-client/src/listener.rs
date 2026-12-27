@@ -3,7 +3,7 @@
 // AureaOS — Notification Client
 // Copyright (C) 2026 Alessandro Ceccarelli
 
-//! Receives `ActionInvoked` and `NotificationClosed` for the notifications
+//! Receives `ActionInvoked`, `ActivationToken` and `NotificationClosed` for the notifications
 //! this client published, on a connection of its own so request/reply calls
 //! never wait behind signal traffic.
 //!
@@ -94,6 +94,16 @@ fn translate(message: &Message, own: &OwnIds) -> Option<NotificationEvent> {
             Some(NotificationEvent::ActionInvoked {
                 id: NotificationId::new(number.to_string())?,
                 action_id,
+            })
+        }
+        "ActivationToken" => {
+            let (number, token) = message.body().deserialize::<(u32, String)>().ok()?;
+            if !own.contains(&number) || token.is_empty() {
+                return None;
+            }
+            Some(NotificationEvent::ActivationToken {
+                id: NotificationId::new(number.to_string())?,
+                token,
             })
         }
         "NotificationClosed" => {

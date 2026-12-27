@@ -207,6 +207,19 @@ fn reports_actions_and_closings_of_its_own_notifications_only() {
             &(42_u32, "open"),
         )
         .unwrap();
+    // A token for somebody else's notification is ignored; ours is reported
+    // (and an empty one is not).
+    for (number, token) in [(7_u32, "other"), (42_u32, ""), (42_u32, "tok-1")] {
+        service
+            .emit_signal(
+                None::<&str>,
+                "/org/freedesktop/Notifications",
+                "org.freedesktop.Notifications",
+                "ActivationToken",
+                &(number, token),
+            )
+            .unwrap();
+    }
     service
         .emit_signal(
             None::<&str>,
@@ -223,6 +236,14 @@ fn reports_actions_and_closings_of_its_own_notifications_only() {
         NotificationEvent::ActionInvoked {
             id: id.clone(),
             action_id: "open".into()
+        }
+    );
+    let token = events.recv_timeout(Duration::from_secs(5)).expect("token");
+    assert_eq!(
+        token,
+        NotificationEvent::ActivationToken {
+            id: id.clone(),
+            token: "tok-1".into()
         }
     );
     let second = events.recv_timeout(Duration::from_secs(5)).expect("closed");
