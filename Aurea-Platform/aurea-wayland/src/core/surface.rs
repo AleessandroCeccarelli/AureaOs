@@ -221,14 +221,30 @@ impl Dispatch<WlSurface, SurfaceObjectData> for super::WaylandCoreState {
         _data_init: &mut DataInit<'_, Self>,
     ) {
         match request {
-            wl_surface::Request::Attach { buffer, .. } => {
-                let attachment = match buffer {
-                    Some(buffer) => BufferAttachmentDelta::Attach(buffer),
-                    None => BufferAttachmentDelta::Detach,
-                };
+            wl_surface::Request::Attach { buffer, x, y } => {
+                if resource.version() >= 5 && (x != 0 || y != 0) {
+                    resource.post_error(
+                        wl_surface::Error::InvalidOffset,
+                        "non-zero attach offsets are invalid for wl_surface version 5 or newer",
+                    );
+                    return;
+                }
+
+                let mut commits = data.commit_manager.lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner);
+                if let Some(buffer) = buffer {
+                    if resource.version() < 5 && (x != 0 || y != 0) {
+                        commits.stage_offset(x, y);
+                    }
+                    commits.stage_attachment(BufferAttachmentDelta::Attach(buffer));
+                } else {
+                    commits.stage_attachment(BufferAttachmentDelta::Detach);
+                }
+            }
+            wl_surface::Request::Offset { x, y } => {
                 data.commit_manager.lock()
                     .unwrap_or_else(std::sync::PoisonError::into_inner)
-                    .stage_attachment(attachment);
+                    .stage_offset(x, y);
             }
             wl_surface::Request::Commit => {
                 let mut surface_state = data.state.lock()
