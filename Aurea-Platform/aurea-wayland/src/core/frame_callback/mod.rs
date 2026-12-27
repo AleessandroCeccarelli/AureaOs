@@ -12,3 +12,7 @@ mod registration;
 pub(in crate::core) use batch::FrameCallbackBatch;
 pub(in crate::core) use manager::{FrameCallbackManager, MAX_PENDING_FRAME_CALLBACKS};
 pub(in crate::core) use registration::FrameCallbackRegistration;
+
+mod completion;
+pub use completion::FrameCompletion;
+pub(in crate::core) use completion::{FrameCompletionCoordinator, RejectedFrameCallbackBatch};
