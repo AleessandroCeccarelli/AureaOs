@@ -24,7 +24,7 @@ mod transition_resources;
 mod transition_slot;
 
 pub use aurea_kms::KmsPresentationTargetId;
-pub use active_mode::{DisplayActiveMode, DisplayActiveModeOwner, DisplayActiveModeOwnerError};
+pub use active_mode::{DisplayActiveMode, DisplayActiveModeOwner, DisplayActiveModeOwnerError, DisplayModeRetirementError};
 
 pub use device::{
     DisplayDeviceError, DisplayDeviceRuntime, DisplayDeviceState, DisplayRetiredOutput,
