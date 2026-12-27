@@ -279,3 +279,22 @@ The behavior follows the Linux DRM UAPI definition of
 `DRM_MODE_ATOMIC_NONBLOCK` and the atomic modeset documentation. It does not
 claim identical timing or failure behavior across all hardware; driver/kernel
 errors remain fail-closed. No tests or builds were run.
+
+## 12. Modular scanout-disable implementation
+
+The scanout-disable preparation module has been split into a dedicated
+directory instead of growing as a single source file:
+
+- `atomic/scanout_disable/types.rs`: immutable plan and validated-request types.
+- `atomic/scanout_disable/errors.rs`: preparation and validation errors.
+- `atomic/scanout_disable/builder.rs`: physical inventory checks and canonical writes.
+- `atomic/scanout_disable/validate.rs`: TEST_ONLY and prior-state validation.
+- `atomic/scanout_disable/mod.rs`: narrow module exports.
+- `atomic/scanout_disable_submit.rs`: separate blocking ioctl adapter.
+
+The former 371-line `scanout_disable.rs` has been removed. The largest file in
+this focused subsystem is now the builder at approximately 200 lines; the
+remaining responsibilities are isolated in small files. The normal atomic
+presentation adapter remains separate and unchanged.
+
+This is a structural refactor only; no tests or builds were run.
