@@ -6,6 +6,7 @@
 //! Core Wayland protocol domain, split by resource responsibility.
 
 mod compositor;
+mod frame_callback;
 mod manager;
 mod region;
 mod subcompositor;
