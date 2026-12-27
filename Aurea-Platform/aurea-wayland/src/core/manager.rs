@@ -55,6 +55,19 @@ impl WaylandCoreState {
         self.compositor_global_created
     }
 
+    /// Applies one cached surface snapshot and notifies its role owner.
+    ///
+    /// The role hook must observe a cached commit when synchronization is
+    /// removed; otherwise protocol lifecycle state would lag behind the
+    /// surface's newly applicable content state.
+    pub(super) fn apply_cached_surface(&mut self, surface: &crate::WaylandSurfaceId) {
+        if let Some((change, hook)) = self.surface_commits.apply_cached(surface) {
+            if let Some(hook) = hook {
+                hook.on_commit(change, &mut || self.next_protocol_serial());
+            }
+        }
+    }
+
     /// Promotes cached synchronized snapshots through the committed subtree.
     ///
     /// Each released child commit may itself activate pending subsurfaces, so
@@ -65,11 +78,7 @@ impl WaylandCoreState {
             Err(_) => return,
         };
         while let Some(surface) = pending.pop() {
-            if let Some((change, hook)) = self.surface_commits.apply_cached(&surface) {
-                if let Some(hook) = hook {
-                    hook.on_commit(change, &mut || self.next_protocol_serial());
-                }
-            }
+            self.apply_cached_surface(&surface);
             if let Ok(children) = self.surface_tree.apply_parent_state(&surface) {
                 // Reverse insertion preserves bottom-to-top processing order.
                 pending.extend(children.into_iter().rev());

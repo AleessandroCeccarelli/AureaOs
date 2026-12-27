@@ -203,7 +203,7 @@ impl Dispatch<WlSubsurface, SubsurfaceObjectData> for WaylandCoreState {
                     )
                     .unwrap_or(false);
                 if flush_child {
-                    let _ = state.surface_commits.apply_cached(&data.child);
+                    state.apply_cached_surface(&data.child);
                     state.release_cached_subtree(&data.child);
                 }
             }
