@@ -42,9 +42,14 @@ impl CompositorFactory for WaylandCompositorFactory {
             self.socket_binding.basename(),
             self.socket_binding.suffixes(),
         )?;
+        let display_name = runtime
+            .socket_name()
+            .filter(|name| !name.is_empty())
+            .ok_or_else(|| io::Error::other("Wayland runtime did not publish its bound socket name"))?;
 
         Ok(Box::new(NativeCompositorService {
             runtime,
+            display_name,
             _dependencies: dependencies,
         }))
     }
@@ -58,10 +63,15 @@ impl CompositorFactory for WaylandCompositorFactory {
 /// those domain features.
 struct NativeCompositorService {
     runtime: WaylandCompositorService,
+    display_name: String,
     _dependencies: CompositorCreateInfo,
 }
 
 impl CompositorService for NativeCompositorService {
+    fn display_name(&self) -> Option<String> {
+        Some(self.display_name.clone())
+    }
+
     fn run(&mut self, shutdown: &aurea_desktop_api::ShutdownSignal) -> io::Result<()> {
         self.runtime
             .run_until(|| shutdown.is_shutdown_requested())
