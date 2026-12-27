@@ -49,7 +49,7 @@ impl ValidatedScanoutDisableRequest {
         self.request.canonical_request().writes()
     }
 
-    pub(super) fn validated_request(&self) -> &ValidatedAtomicRequest {
+    pub(crate) fn validated_request(&self) -> &ValidatedAtomicRequest {
         &self.request
     }
 }
