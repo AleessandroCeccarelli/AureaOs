@@ -1134,3 +1134,14 @@ This queue contains only superseded modes. A currently active mode still require
 ### Amendment to sections 16–18
 
 The active-mode owner implementation now queues superseded entries internally; promotion no longer returns the previous owner to the caller. The earlier wording in sections 16 and 17 describing a returned previous owner is superseded by section 18. The public retirement operation is `DisplayDeviceRuntime::retire_pending_mode_blobs`; failed destruction restores the guard to the owner. The active-mode map remains keyed by physical CRTC, and currently active entries still require a separately evidenced detach before removal.
+
+
+## 19. Typed evidence for active CRTC mode retirement
+
+The Display scanout-disable result now carries a non-clonable `DisplayScanoutDetachEvidence`. It is minted only after the TEST_ONLY-validated blocking DRM atomic disable succeeds and KMS accepts the matching `disconnect_after_scanout_disabled` lifecycle transition. The evidence binds DRM identity and device generation, logical output ID and generation, presentation-target ID and generation, and the physical CRTC.
+
+`take_detached_active_mode` no longer accepts caller-supplied generation and CRTC scalars. It consumes this evidence, verifies it against the retained Display detach record and the active mode owner's device identity/generation, then removes the active CRTC mode owner. A caller cannot construct or clone the proof through the public API. If the proof is dropped, the active mode remains owned and normal device close stays blocked.
+
+Before issuing the disable, Display now rejects any other registered output on the same physical CRTC, not only members bearing the same clone-group label. This prevents a connector-local disable from detaching scanout still shared by another output. Clone presentation remains unsupported.
+
+The evidence authorizes removal from the active-mode map; the returned mode owner must still undergo explicit `try_destroy`. A failed destroy retains its mode-blob guard through the existing explicit error path. This change does not perform automatic destruction. No build, test, CI, ISO or hardware validation was performed.
