@@ -39,6 +39,9 @@ pub enum KmsModesetBuildError {
     SourceDimensionOverflow,
     PlaneIdentityMismatch,
     FramebufferIdentityMismatch,
+    ConnectorIdentityMismatch,
+    CrtcIdentityMismatch,
+    ModeIdentityMismatch,
 }
 
 /// Builds the connector, CRTC and primary-plane writes for a full modeset.
@@ -135,12 +138,24 @@ pub fn build_prepared_modeset_writes(
     crtc_handle: crtc::Handle,
     plane_handle: plane::Handle,
     framebuffer_handle: framebuffer::Handle,
+    expected_connector: DrmConnectorId,
+    expected_crtc: DrmCrtcId,
     expected_plane: DrmPlaneId,
     expected_framebuffer: DrmFramebufferId,
+    expected_mode: DrmDisplayMode,
     mode_blob_id: u64,
     mode: DrmDisplayMode,
     properties: KmsModesetProperties,
 ) -> Result<Vec<DrmAtomicPropertyWrite>, KmsModesetBuildError> {
+    if u32::from(connector_handle) != expected_connector.raw() {
+        return Err(KmsModesetBuildError::ConnectorIdentityMismatch);
+    }
+    if u32::from(crtc_handle) != expected_crtc.raw() {
+        return Err(KmsModesetBuildError::CrtcIdentityMismatch);
+    }
+    if mode != expected_mode {
+        return Err(KmsModesetBuildError::ModeIdentityMismatch);
+    }
     if u32::from(plane_handle) != expected_plane.raw() {
         return Err(KmsModesetBuildError::PlaneIdentityMismatch);
     }
