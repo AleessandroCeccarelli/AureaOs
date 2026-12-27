@@ -22,7 +22,7 @@ use crate::{
     KmsPresentationTargetId, KmsSubmissionToken, KmsSubmissionTokenAllocator, KmsSubmissionTokenExhausted,
     KmsTokenPageFlipCompletion, KmsTokenPageFlipRouter, KmsTokenRouteError,
     KmsMultiCrtcPageFlipProgress, KmsMultiCrtcPageFlipRouter, KmsMultiCrtcRouteError,
-    ValidatedAtomicRequest, submit_atomic_request_with_token,
+    KmsScanoutDisableCompletion, ValidatedAtomicRequest, submit_atomic_request_with_token,
 };
 
 /// Errors returned by the token-based presentation coordinator.
