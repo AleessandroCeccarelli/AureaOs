@@ -8,6 +8,6 @@
 mod authority;
 
 pub use authority::{
-    KmsActiveOutputGeneration, KmsActivePresentationTargetGeneration, KmsGenerationAuthority,
+    KmsActiveOutputGeneration, KmsGenerationAuthority,
     KmsGenerationError,
 };
