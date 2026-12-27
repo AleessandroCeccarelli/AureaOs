@@ -72,6 +72,35 @@ pub struct KmsCrtcStateChange {
     pub target_active: u64,
 }
 
+/// Previously observed mutable scanout bindings for one exact DRM plane.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct KmsPlaneStateBinding {
+    pub plane: DrmPlaneId,
+    pub framebuffer_property: PropertyHandle,
+    pub crtc_property: PropertyHandle,
+    pub previous_framebuffer: u64,
+    pub previous_crtc: u64,
+}
+
+/// Errors while comparing canonical plane scanout writes with the prior snapshot.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum KmsPlaneStateChangeError {
+    DuplicatePlane { plane_id: u32 },
+    DuplicatePropertyBinding { plane_id: u32 },
+    MultipleFramebufferWrites { plane_id: u32 },
+    MultipleCrtcWrites { plane_id: u32 },
+}
+
+/// One plane whose FB_ID or CRTC_ID differs from the observed prior state.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct KmsPlaneStateChange {
+    pub plane: DrmPlaneId,
+    pub previous_framebuffer: u64,
+    pub target_framebuffer: u64,
+    pub previous_crtc: u64,
+    pub target_crtc: u64,
+}
+
 /// An atomic request that passed a kernel TEST_ONLY validation.
 ///
 /// The token owns the exact request that was validated. The kernel still
@@ -163,6 +192,79 @@ impl ValidatedAtomicRequest {
         }
 
         changes.sort_by_key(|change| change.crtc);
+        Ok(changes)
+    }
+
+    /// Compares canonical plane FB_ID/CRTC_ID writes with a caller-supplied
+    /// snapshot from the same DRM descriptor incarnation.
+    ///
+    /// Zero target values are preserved: they represent explicit detach
+    /// writes, not missing data. This reports scanout binding changes only;
+    /// it does not determine page-flip event eligibility or buffer retirement.
+    pub fn changed_plane_states(
+        &self,
+        bindings: &[KmsPlaneStateBinding],
+    ) -> Result<Vec<KmsPlaneStateChange>, KmsPlaneStateChangeError> {
+        let mut seen_planes = std::collections::HashSet::with_capacity(bindings.len());
+        let mut changes = Vec::new();
+
+        for binding in bindings {
+            if !seen_planes.insert(binding.plane) {
+                return Err(KmsPlaneStateChangeError::DuplicatePlane {
+                    plane_id: binding.plane.raw(),
+                });
+            }
+            if binding.framebuffer_property == binding.crtc_property {
+                return Err(KmsPlaneStateChangeError::DuplicatePropertyBinding {
+                    plane_id: binding.plane.raw(),
+                });
+            }
+
+            let writes = self.canonical.writes();
+            let plane_writes = writes.iter().filter(|write| {
+                u32::from(write.object_id()) == binding.plane.raw()
+            });
+            let mut framebuffer_writes = plane_writes.clone().filter(|write| {
+                write.property() == binding.framebuffer_property
+            });
+            let mut crtc_writes = plane_writes.filter(|write| {
+                write.property() == binding.crtc_property
+            });
+
+            let framebuffer_write = framebuffer_writes.next();
+            if framebuffer_writes.next().is_some() {
+                return Err(KmsPlaneStateChangeError::MultipleFramebufferWrites {
+                    plane_id: binding.plane.raw(),
+                });
+            }
+            let crtc_write = crtc_writes.next();
+            if crtc_writes.next().is_some() {
+                return Err(KmsPlaneStateChangeError::MultipleCrtcWrites {
+                    plane_id: binding.plane.raw(),
+                });
+            }
+
+            let target_framebuffer = framebuffer_write
+                .map(|write| u64::from(write.value()))
+                .unwrap_or(binding.previous_framebuffer);
+            let target_crtc = crtc_write
+                .map(|write| u64::from(write.value()))
+                .unwrap_or(binding.previous_crtc);
+
+            if target_framebuffer != binding.previous_framebuffer
+                || target_crtc != binding.previous_crtc
+            {
+                changes.push(KmsPlaneStateChange {
+                    plane: binding.plane,
+                    previous_framebuffer: binding.previous_framebuffer,
+                    target_framebuffer,
+                    previous_crtc: binding.previous_crtc,
+                    target_crtc,
+                });
+            }
+        }
+
+        changes.sort_by_key(|change| change.plane);
         Ok(changes)
     }
 
