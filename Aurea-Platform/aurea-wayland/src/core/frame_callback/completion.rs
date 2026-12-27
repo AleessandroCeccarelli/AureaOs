@@ -5,7 +5,7 @@
 
 //! Generation-scoped frame completion identity and pending callback ownership.
 
-use std::collections::{HashMap, VecDeque};
+use std::collections::{HashMap, HashSet, VecDeque};
 
 use crate::core::surface::WaylandSurfaceId;
 
@@ -104,6 +104,8 @@ pub(in crate::core) struct RejectedFrameCallbackBatch(pub FrameCallbackBatch);
 pub(in crate::core) struct FrameCompletionCoordinator {
     pending: HashMap<FrameCompletion, FrameCallbackBatch>,
     ready: VecDeque<FrameSubmission>,
+    published: HashSet<FrameSubmission>,
+    cancelled: VecDeque<FrameSubmission>,
     per_client: HashMap<crate::WaylandClientId, usize>,
 }
 
@@ -132,7 +134,8 @@ impl FrameCompletionCoordinator {
             return Err(RejectedFrameCallbackBatch(batch));
         }
         *self.per_client.entry(owner).or_default() += batch.registrations().len();
-        self.ready.push_back(FrameSubmission::from_batch(&batch, presentation_generation));
+        let submission = FrameSubmission::from_batch(&batch, presentation_generation);
+        self.ready.push_back(submission);
         self.pending.insert(key, batch);
         Ok(())
     }
@@ -148,6 +151,10 @@ impl FrameCompletionCoordinator {
             0,
         );
         let batch = self.pending.remove(&key)?;
+        self.published.remove(&FrameSubmission::from_batch(
+            &batch,
+            completion.presentation_generation(),
+        ));
         self.ready.retain(|item| {
             item.surface() != completion.surface()
                 || item.callback_generation() != completion.callback_generation()
@@ -166,7 +173,14 @@ impl FrameCompletionCoordinator {
     }
 
     pub(in crate::core) fn take_ready_submissions(&mut self) -> Vec<FrameSubmission> {
-        self.ready.drain(..).collect()
+        let submissions = self.ready.drain(..).collect::<Vec<_>>();
+        self.published.extend(submissions.iter().cloned());
+        submissions
+    }
+
+    /// Returns cancellations for submissions already handed to the scheduler.
+    pub(in crate::core) fn take_cancellations(&mut self) -> Vec<FrameSubmission> {
+        self.cancelled.drain(..).collect()
     }
 
     pub(in crate::core) fn remove_surface(&mut self, surface: &WaylandSurfaceId) -> usize {
@@ -178,6 +192,10 @@ impl FrameCompletionCoordinator {
         let mut removed = 0;
         for key in &keys {
             if let Some(batch) = self.pending.remove(key) {
+                let submission = FrameSubmission::from_batch(&batch, key.presentation_generation());
+                if self.published.remove(&submission) {
+                    self.cancelled.push_back(submission);
+                }
                 if let Some(owner) = batch.registrations().first().map(|item| item.client().clone()) {
                     let count = self.per_client.get(&owner).copied().unwrap_or_default();
                     let remaining = count.saturating_sub(batch.registrations().len());
@@ -201,6 +219,10 @@ impl FrameCompletionCoordinator {
         let mut removed = 0;
         for key in &keys {
             if let Some(batch) = self.pending.remove(key) {
+                let submission = FrameSubmission::from_batch(&batch, key.presentation_generation());
+                if self.published.remove(&submission) {
+                    self.cancelled.push_back(submission);
+                }
                 removed += batch.registrations().len();
             }
         }
