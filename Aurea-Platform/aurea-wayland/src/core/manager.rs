@@ -22,7 +22,7 @@ use super::{
 
 use wayland_server::{
     Client, DataInit, Dispatch, DisplayHandle, GlobalDispatch, Resource,
-    protocol::{wl_compositor::WlCompositor, wl_display, wl_seat},
+    protocol::{wl_callback, wl_compositor::WlCompositor, wl_display, wl_seat},
 };
 
 /// State implementing AureaOS's initial Wayland core protocol boundary.
@@ -148,8 +148,15 @@ impl WaylandCoreState {
         let mut delivered = 0;
         for registration in batch.registrations() {
             if registration.resource().is_alive() {
-                let _ = registration.resource().done(completion.callback_data());
-                delivered += 1;
+                if registration
+                    .resource()
+                    .send_event(wl_callback::Event::Done {
+                        callback_data: completion.callback_data(),
+                    })
+                    .is_ok()
+                {
+                    delivered += 1;
+                }
             }
         }
         Ok(delivered)
