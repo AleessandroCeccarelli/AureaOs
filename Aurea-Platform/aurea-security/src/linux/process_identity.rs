@@ -26,6 +26,25 @@ const PROCFS_ROOT: &str = "/proc";
 const MAX_STAT_BYTES: u64 = 4 * 1024;
 const MAX_STATUS_BYTES: u64 = 16 * 1024;
 
+
+/// A process-instance identity pinned to the exact Linux task with a pidfd.
+pub struct ResolvedWaylandPeer {
+    peer: UnixPeerCredentials,
+    process_handle: OwnedFd,
+}
+
+impl ResolvedWaylandPeer {
+    /// Returns the corroborated kernel peer tuple.
+    pub fn peer_credentials(&self) -> UnixPeerCredentials {
+        self.peer
+    }
+
+    /// Fails if the exact process instance pinned during resolution has exited.
+    pub fn ensure_process_alive(&self) -> Result<(), ProcessIdentityError> {
+        ensure_pidfd_alive(&self.process_handle)
+    }
+}
+
 /// Resolves the current kernel-visible identity of a Linux process.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct LinuxProcessIdentityResolver;
@@ -60,6 +79,17 @@ impl LinuxProcessIdentityResolver {
         user_id: u32,
         group_id: u32,
     ) -> Result<UnixPeerCredentials, ProcessIdentityError> {
+        self.resolve_wayland_peer(process_id, user_id, group_id)
+            .map(|resolved| resolved.peer_credentials())
+    }
+
+    /// Resolves and retains a pidfd for the exact Wayland peer process instance.
+    pub fn resolve_wayland_peer(
+        &self,
+        process_id: u32,
+        user_id: u32,
+        group_id: u32,
+    ) -> Result<ResolvedWaylandPeer, ProcessIdentityError> {
         let (identity, ids, process_handle) = self.resolve_snapshot(process_id)?;
         if identity.uid() != user_id
             || identity.gid() != group_id
@@ -69,11 +99,14 @@ impl LinuxProcessIdentityResolver {
             return Err(ProcessIdentityError::AuditIdentityMismatch);
         }
         ensure_pidfd_alive(&process_handle)?;
-        Ok(UnixPeerCredentials {
-            process_id,
-            user_id,
-            group_id,
-            process_start_time: identity.process_start_time(),
+        Ok(ResolvedWaylandPeer {
+            peer: UnixPeerCredentials {
+                process_id,
+                user_id,
+                group_id,
+                process_start_time: identity.process_start_time(),
+            },
+            process_handle,
         })
     }
 
