@@ -20,6 +20,10 @@ pub struct KmsFramebufferDestroyError<G> {
 }
 
 impl<G> KmsFramebufferDestroyError<G> {
+    pub(crate) fn new(guard: G, message: String) -> Self {
+        Self { guard, message }
+    }
+
     pub fn message(&self) -> &str {
         &self.message
     }
