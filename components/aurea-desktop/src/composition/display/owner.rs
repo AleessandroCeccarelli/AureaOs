@@ -16,7 +16,7 @@ use aurea_compositor::service::{CompositorSourceControl, CompositorSourceId};
 use aurea_display::{DisplayDeviceRuntime, DisplayDeviceState};
 use aurea_drm::DrmDeviceIdentity;
 use aurea_kms::{
-    LinuxDrmDevice, create_event_source, receive_kernel_events,
+    GbmDeviceManager, LinuxDrmDevice, create_event_source, receive_kernel_events,
 };
 use aurea_session::SessionDevice;
 
@@ -34,6 +34,7 @@ pub(crate) struct DisplayDeviceOwner {
     identity: DrmDeviceIdentity,
     runtime: Rc<RefCell<DisplayDeviceRuntime>>,
     drm_device: Option<LinuxDrmDevice<OwnedFd>>,
+    gbm: Option<GbmDeviceManager>,
     session_device: Option<SessionDevice>,
     source_id: Option<CompositorSourceId>,
 }
@@ -73,6 +74,21 @@ impl DisplayDeviceOwner {
             );
         }
 
+        // GBM receives its own duplicate from the already admitted DRM
+        // descriptor. It never opens the card node or acquires Session access.
+        let mut gbm = GbmDeviceManager::new();
+        if let Err(error) = gbm.register(identity, &drm_device) {
+            return rollback_active_device(
+                session,
+                candidate_path,
+                session_device,
+                drm_device,
+                gbm,
+                Rc::new(RefCell::new(display_runtime)),
+                io::Error::other(format!("unable to initialize GBM device: {error}")),
+            );
+        }
+
         let source = match create_event_source(&drm_device) {
             Ok(source) => source,
             Err(error) => {
@@ -81,6 +97,7 @@ impl DisplayDeviceOwner {
                     candidate_path,
                     session_device,
                     drm_device,
+                    gbm,
                     Rc::new(RefCell::new(display_runtime)),
                     io::Error::other(format!("unable to create DRM event source: {error}")),
                 );
@@ -110,6 +127,7 @@ impl DisplayDeviceOwner {
                     candidate_path,
                     session_device,
                     drm_device,
+                    gbm,
                     runtime,
                     io::Error::other(format!("unable to register DRM event source: {error}")),
                 );
@@ -121,6 +139,7 @@ impl DisplayDeviceOwner {
             identity,
             runtime,
             drm_device: Some(drm_device),
+            gbm: Some(gbm),
             session_device: Some(session_device),
             source_id: Some(source_id),
         })
@@ -171,8 +190,20 @@ impl DisplayDeviceOwner {
             }
         }
 
-        // unregister_source removes the Calloop-owned duplicate. Drop the
-        // wrapper's duplicate before completing Display and closing Session.
+        // No framebuffer guards or pending presentation may remain when
+        // begin_close succeeds. GBM must be dropped before the DRM wrapper.
+        let mut gbm = self
+            .gbm
+            .take()
+            .ok_or_else(|| io::Error::other("Display device lost its GBM owner"))?;
+        if !gbm.remove(self.identity) {
+            self.gbm = Some(gbm);
+            return Err(io::Error::other("GBM device registration disappeared before Display teardown"));
+        }
+        drop(gbm);
+
+        // unregister_source removes the Calloop-owned duplicate. GBM and then
+        // the wrapper duplicate are gone before the original Session token.
         self.drm_device.take();
         self.runtime
             .try_borrow_mut()
@@ -211,6 +242,7 @@ fn rollback_active_device<T>(
     path: std::path::PathBuf,
     device: SessionDevice,
     drm_device: LinuxDrmDevice<OwnedFd>,
+    gbm: GbmDeviceManager,
     runtime: Rc<RefCell<DisplayDeviceRuntime>>,
     cause: io::Error,
 ) -> io::Result<T> {
@@ -226,6 +258,7 @@ fn rollback_active_device<T>(
         )));
     }
 
+    drop(gbm);
     drop(drm_device);
     runtime
         .try_borrow_mut()
