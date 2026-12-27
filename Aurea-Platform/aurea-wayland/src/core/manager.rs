@@ -12,7 +12,7 @@ use crate::{
 
 use super::{
     AUREA_WL_COMPOSITOR_VERSION, CompositorObjectData,
-    frame_callback::{FrameCallbackBatch, FrameCompletion, FrameCompletionCoordinator, FrameCompletionError},
+    frame_callback::{FrameCallbackBatch, FrameCompletion, FrameCompletionCoordinator, FrameCompletionError, FrameSubmission},
     surface::SurfaceCommitRegistry,
     surface_tree::SurfaceTreeManager,
 };
@@ -122,6 +122,14 @@ impl WaylandCoreState {
                 }
             }
         }
+    }
+
+
+    /// Drains applicable callback work items for the frame scheduling owner.
+    /// Each item identifies one exact surface generation; it is not itself a
+    /// completion and must only be acknowledged after real presentation.
+    pub fn take_frame_submissions(&mut self) -> Vec<FrameSubmission> {
+        self.frame_completions.take_ready_submissions()
     }
 
     /// Completes exactly one committed surface generation reported by the
