@@ -12,7 +12,7 @@ mod request;
 mod validation;
 
 pub use linux_uapi::submit_atomic_request_with_token;
-pub use modeset::{KmsModesetBuildError, KmsModesetProperties, build_modeset_writes};
+pub use modeset::{KmsModesetBuildError, KmsModesetProperties, build_modeset_writes, build_prepared_modeset_writes};
 pub use properties::{KmsAtomicPropertyError, resolve_atomic_property};
 pub use request::{
     AureaAtomicRequest, DrmAtomicBuildError, DrmAtomicPropertyWrite, build_atomic_request,
