@@ -15,7 +15,7 @@ use aurea_compositor::service::{
     CompositorSourceId,
     WaylandCompositorService,
 };
-use aurea_session::{AureaSession, SessionDevice};
+use aurea_session::{AureaSession, SessionDevice, SessionDeviceAccess};
 use std::path::Path;
 
 use super::coordinator::dispatch::dispatch_session_events;
@@ -61,11 +61,15 @@ impl SessionOwner {
     ///
     /// The returned descriptor token remains tied to this SessionOwner and
     /// must be returned through close_device before Session shutdown.
-    pub fn open_device(&self, path: impl AsRef<Path>) -> io::Result<SessionDevice> {
+    pub fn open_device(
+        &self,
+        path: impl AsRef<Path>,
+        access: SessionDeviceAccess,
+    ) -> io::Result<SessionDevice> {
         self.session
             .try_borrow_mut()
             .map_err(|_| io::Error::other("Aurea Session is already borrowed during device admission"))?
-            .open_device(path)
+            .open_device(path, access)
             .map_err(|error| io::Error::other(format!("unable to open session device: {error}")))
     }
 
