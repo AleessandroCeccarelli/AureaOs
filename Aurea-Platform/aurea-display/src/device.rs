@@ -20,7 +20,8 @@ use aurea_drm::{DrmConnectorId, DrmCrtcId};
 use aurea_kms::{
     DrmDeviceLifecycle, DrmDeviceLifecycleError, KmsFrameBatchEntry, KmsGenerationAuthority, KmsGenerationError,
     KmsKernelEvent, KmsManager, KmsPageFlipDispatch, KmsPendingSubmission, KmsPresentationError,
-    KmsPresentationTargetId, KmsSubmissionToken, ValidatedAtomicRequest,
+    KmsPresentationTargetId, KmsScanoutDisableCompletion, KmsSubmissionToken,
+    ValidatedAtomicRequest,
 };
 use std::{collections::HashMap, error::Error, fmt, os::fd::AsFd};
 
@@ -631,6 +632,7 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
         registry: &DisplayOutputRegistry,
         id: DisplayOutputId,
         generation: u64,
+        completion: KmsScanoutDisableCompletion,
     ) -> Result<DisplayScanoutDetachedOutput, DisplayDeviceError> {
         if !matches!(self.state, DisplayDeviceState::Active { .. }) {
             return Err(DisplayDeviceError::NotActive);
@@ -680,7 +682,7 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
 
         let framebuffers = self
             .kms
-            .disconnect_after_scanout_disabled(id.raw(), generation, &self.generations)
+            .disconnect_after_scanout_disabled(id.raw(), generation, completion, &self.generations)
             .map_err(DisplayDeviceError::Kms)?;
         self.detached_outputs.insert(
             id,
