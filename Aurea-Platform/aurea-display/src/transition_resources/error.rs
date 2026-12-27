@@ -36,6 +36,10 @@ pub enum DisplayPreparedResourcesError {
         device: DrmDeviceIdentity,
         connector: DrmConnectorId,
     },
+    ModeBlobAlreadyTransferred {
+        device: DrmDeviceIdentity,
+        connector: DrmConnectorId,
+    },
 }
 
 impl fmt::Display for DisplayPreparedResourcesError {
@@ -66,6 +70,10 @@ impl fmt::Display for DisplayPreparedResourcesError {
             Self::RouteMismatch { device, connector } => write!(
                 formatter,
                 "prepared resource route differs from plan for {device}/{connector:?}"
+            ),
+            Self::ModeBlobAlreadyTransferred { device, connector } => write!(
+                formatter,
+                "prepared route mode blob was already transferred for {device}/{connector:?}"
             ),
         }
     }
