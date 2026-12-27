@@ -8,9 +8,11 @@
 mod error;
 mod kms_framebuffer;
 mod resource;
+mod kms_route;
 mod set;
 
 pub use error::DisplayPreparedResourcesError;
 pub use kms_framebuffer::DisplayPreparedKmsFramebuffer;
 pub use resource::DisplayPreparedOutputResource;
+pub use kms_route::{DisplayPreparedKmsRouteError, DisplayPreparedKmsRouteResources};
 pub use set::DisplayPreparedResources;
