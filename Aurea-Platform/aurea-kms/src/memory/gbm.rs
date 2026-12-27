@@ -24,6 +24,9 @@ pub enum GbmDeviceManagerError {
     /// The requested pixel format is not a valid DRM fourcc.
     InvalidPixelFormat(u32),
 
+    /// The requested CRTC resource index cannot be represented by the plane mask.
+    InvalidCrtcIndex(u32),
+
     /// The selected plane cannot be used with the requested CRTC index.
     PlaneCrtcUnsupported {
         node: DrmDeviceIdentity,
@@ -68,6 +71,7 @@ impl fmt::Display for GbmDeviceManagerError {
             Self::InvalidPixelFormat(format) => {
                 write!(formatter, "Invalid DRM pixel format: {format:#x}")
             }
+            Self::InvalidCrtcIndex(index) => write!(formatter, "Invalid DRM CRTC resource index: {index}"),
             Self::PlaneCrtcUnsupported { node, plane, crtc_index } => write!(
                 formatter,
                 "DRM plane {plane} on device {node} cannot target CRTC index {crtc_index}"
@@ -245,6 +249,53 @@ impl GbmDeviceManager {
                 node,
                 message: error.to_string(),
             })
+    }
+
+    /// Returns every compatible plane candidate in caller-provided priority order.
+    ///
+    /// Reserved planes and planes that cannot target the requested CRTC are
+    /// skipped. A candidate is retained only when it supports either the
+    /// implicit layout or at least one exact explicit modifier. No plane is
+    /// selected here: the caller retains routing and reservation policy.
+    pub fn scanout_candidates(
+        &self,
+        node: DrmDeviceIdentity,
+        planes: &[crate::routing::PlaneScanoutCapabilities],
+        crtc_index: u32,
+        format_raw: u32,
+        usage: BufferObjectFlags,
+        reserved: &[aurea_drm::DrmPlaneId],
+    ) -> Result<Vec<super::GbmScanoutCompatibility>, GbmDeviceManagerError> {
+        if crtc_index >= u32::BITS {
+            return Err(GbmDeviceManagerError::InvalidCrtcIndex(crtc_index));
+        }
+        let device = self
+            .devices
+            .get(&node)
+            .ok_or(GbmDeviceManagerError::DeviceNotRegistered(node))?;
+
+        let mut candidates = Vec::new();
+        let mut seen = std::collections::HashSet::new();
+        for plane in planes {
+            if reserved.contains(&plane.plane_id)
+                || !seen.insert(plane.plane_id)
+                || plane.possible_crtcs_mask & (1_u32 << crtc_index) == 0
+            {
+                continue;
+            }
+            let compatibility = super::intersect_scanout_capabilities(
+                device,
+                node,
+                plane,
+                crtc_index,
+                format_raw,
+                usage,
+            )?;
+            if compatibility.implicit_supported || !compatibility.explicit_modifiers.is_empty() {
+                candidates.push(compatibility);
+            }
+        }
+        Ok(candidates)
     }
 
     /// Intersects one KMS plane's format/modifier declarations with this
