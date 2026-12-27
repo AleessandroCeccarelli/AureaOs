@@ -343,7 +343,18 @@ impl DisplayOutputRegistry {
         let active = generations
             .register_outputs_batch(&generation_inputs)
             .map_err(DisplayOutputError::Generation)?;
-        self.publish_prepared_batch(prepared, active)
+        let target_inputs = prepared.presentation_target_inputs();
+        let active_targets = match generations.register_presentation_targets_batch(&target_inputs) {
+            Ok(targets) => targets,
+            Err(error) => {
+                for output in &active {
+                    generations.retire_output(output.output_id, output.generation)
+                        .map_err(DisplayOutputError::Generation)?;
+                }
+                return Err(DisplayOutputError::Generation(error));
+            }
+        };
+        self.publish_prepared_batch(prepared, active, active_targets)
     }
 
     /// Publishes an already generation-committed batch. The caller must
