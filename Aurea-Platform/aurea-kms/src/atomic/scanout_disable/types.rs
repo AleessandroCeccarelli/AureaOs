@@ -8,8 +8,8 @@
 use aurea_drm::DrmCrtcId;
 use drm::control::{connector, crtc, plane};
 
-use super::request::DrmAtomicPropertyWrite;
-use super::validation::{KmsCrtcStateBinding, KmsPlaneStateBinding, ValidatedAtomicRequest};
+use super::super::request::DrmAtomicPropertyWrite;
+use super::super::validation::{KmsCrtcStateBinding, KmsPlaneStateBinding, ValidatedAtomicRequest};
 
 /// Typed connector and plane handles which the caller claims belong to a CRTC.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -26,9 +26,9 @@ pub struct KmsScanoutDisableObjects<'a> {
 /// authority associated with the snapshot.
 #[derive(Debug, Clone)]
 pub struct KmsScanoutDisablePlan {
-    writes: Vec<DrmAtomicPropertyWrite>,
-    crtc_binding: KmsCrtcStateBinding,
-    plane_bindings: Vec<KmsPlaneStateBinding>,
+    pub(super) writes: Vec<DrmAtomicPropertyWrite>,
+    pub(super) crtc_binding: KmsCrtcStateBinding,
+    pub(super) plane_bindings: Vec<KmsPlaneStateBinding>,
 }
 
 
@@ -36,8 +36,8 @@ pub struct KmsScanoutDisablePlan {
 /// dedicated blocking scanout-disable submission path.
 #[derive(Debug)]
 pub struct ValidatedScanoutDisableRequest {
-    request: ValidatedAtomicRequest,
-    crtc_id: DrmCrtcId,
+    pub(super) request: ValidatedAtomicRequest,
+    pub(super) crtc_id: DrmCrtcId,
 }
 
 impl ValidatedScanoutDisableRequest {
