@@ -5,14 +5,21 @@
 
 //! GBM allocation and DRM framebuffer registration for scanout resources.
 
-use std::{error::Error, fmt, os::fd::{AsFd, OwnedFd}};
+use std::{
+    error::Error,
+    fmt,
+    os::fd::{AsFd, OwnedFd},
+};
 
 use aurea_drm::DrmDeviceIdentity;
 use gbm::{BufferObject, BufferObjectFlags, Format, Modifier};
 
 use crate::{
     device::LinuxDrmDevice,
-    memory::{GbmDeviceManager, GbmDeviceManagerError, KmsOwnedPlanarFramebuffer, KmsPlanarFramebuffer},
+    memory::{
+        GbmDeviceManager, GbmDeviceManagerError, KmsOwnedPlanarFramebuffer,
+        KmsPlanarFramebuffer,
+    },
 };
 
 /// Failure while preparing a GBM-backed scanout framebuffer.
@@ -35,7 +42,9 @@ impl fmt::Display for KmsScanoutFramebufferError {
                 "GBM/DRM device identity mismatch: expected {expected}, got {actual}"
             ),
             Self::Allocation(error) => write!(formatter, "GBM allocation failed: {error}"),
-            Self::DescriptorClone(message) => write!(formatter, "DRM descriptor duplication failed: {message}"),
+            Self::DescriptorClone(message) => {
+                write!(formatter, "DRM descriptor duplication failed: {message}")
+            }
             Self::FramebufferRegistration(message) => {
                 write!(formatter, "DRM framebuffer registration failed: {message}")
             }
@@ -133,10 +142,13 @@ impl<'device, F: AsFd> KmsScanoutFramebufferAllocator<'device, F> {
         format: Format,
         usage: BufferObjectFlags,
     ) -> Result<KmsOwnedGbmScanoutFramebuffer, KmsScanoutFramebufferError> {
-        let backing = self.gbm
+        let backing = self
+            .gbm
             .allocate_buffer_object::<()>(self.identity, width, height, format, usage)
             .map_err(KmsScanoutFramebufferError::Allocation)?;
-        let device = self.drm.try_clone_owned()
+        let device = self
+            .drm
+            .try_clone_owned()
             .map_err(|error| KmsScanoutFramebufferError::DescriptorClone(error.to_string()))?;
         KmsOwnedPlanarFramebuffer::create(device, backing, false)
             .map_err(KmsScanoutFramebufferError::FramebufferRegistration)
@@ -151,14 +163,17 @@ impl<'device, F: AsFd> KmsScanoutFramebufferAllocator<'device, F> {
         modifiers: impl IntoIterator<Item = Modifier>,
         usage: BufferObjectFlags,
     ) -> Result<KmsOwnedGbmScanoutFramebuffer, KmsScanoutFramebufferError> {
-        let backing = self.gbm
+        let backing = self
+            .gbm
             .allocate_buffer_object_with_modifiers::<()>(
                 self.identity, width, height, format, modifiers, usage,
             )
             .map_err(KmsScanoutFramebufferError::Allocation)?;
         let use_modifiers = backing.modifier()
             .is_some_and(|modifier| !matches!(modifier, drm::buffer::DrmModifier::Invalid));
-        let device = self.drm.try_clone_owned()
+        let device = self
+            .drm
+            .try_clone_owned()
             .map_err(|error| KmsScanoutFramebufferError::DescriptorClone(error.to_string()))?;
         KmsOwnedPlanarFramebuffer::create(device, backing, use_modifiers)
             .map_err(KmsScanoutFramebufferError::FramebufferRegistration)
