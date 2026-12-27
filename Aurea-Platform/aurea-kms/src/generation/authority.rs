@@ -63,8 +63,8 @@ pub enum KmsGenerationError {
     },
     PresentationTargetAlreadyActive { target_id: u128 },
     DuplicatePresentationTargetInBatch { target_id: u128 },
+    PresentationTargetCrtcAlreadyOwned { crtc_id: u32 },
     PresentationTargetNotActive { target_id: u128 },
-    PresentationTargetGenerationNotMonotonic { target_id: u128 },
     PresentationTargetGenerationExhausted { target_id: u128 },
     PresentationTargetGenerationMismatch { target_id: u128, expected: u64, actual: u64 },
 }
@@ -249,6 +249,7 @@ impl KmsGenerationAuthority {
         }
 
         let mut seen = HashSet::with_capacity(targets.len());
+        let mut seen_crtcs = HashSet::with_capacity(targets.len());
         let mut prepared = Vec::with_capacity(targets.len());
         for (target_id, crtc_id) in targets.iter().copied() {
             let raw = target_id.raw();
@@ -261,6 +262,11 @@ impl KmsGenerationAuthority {
                 return Err(KmsGenerationError::PresentationTargetAlreadyActive {
                     target_id: raw,
                 });
+            }
+            if !seen_crtcs.insert(crtc_id)
+                || self.active_presentation_targets.values().any(|active| active.crtc_id == crtc_id)
+            {
+                return Err(KmsGenerationError::PresentationTargetCrtcAlreadyOwned { crtc_id });
             }
             let previous = self
                 .last_presentation_target_generations
