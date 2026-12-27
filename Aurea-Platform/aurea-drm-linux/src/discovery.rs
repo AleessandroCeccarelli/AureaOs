@@ -3,7 +3,7 @@
 // AureaOS
 // Copyright (C) 2026 Alessandro Ceccarelli
 
-use std::path::{Path, PathBuf};
+use std::{collections::HashSet, path::{Path, PathBuf}};
 
 use aurea_drm::DrmDeviceIdentity;
 use udev::{Device, Enumerator};
@@ -80,7 +80,8 @@ impl DrmCardDiscovery {
         }
 
         candidates.sort_by(|left, right| left.path.cmp(&right.path));
-        candidates.dedup_by_key(|candidate| candidate.identity);
+        let mut identities = HashSet::new();
+        candidates.retain(|candidate| identities.insert(candidate.identity));
         Ok(candidates)
     }
 }
