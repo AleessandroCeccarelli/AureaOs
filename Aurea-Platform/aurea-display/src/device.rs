@@ -36,10 +36,29 @@ pub enum DisplayDeviceState {
 
 /// Output retirement result. Framebuffer IDs remain visible to the Display
 /// owner so their concrete guards can be retired only after confirmed detach.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug)]
 pub struct DisplayScanoutDetachedOutput {
     pub output: DisplayOutput,
     pub framebuffers: Vec<aurea_drm::DrmFramebufferId>,
+    pub mode_detach: DisplayScanoutDetachEvidence,
+}
+
+/// Single-use proof that the blocking DRM disable and KMS lifecycle detach
+/// completed for this exact output and physical scanout target.
+#[derive(Debug)]
+pub struct DisplayScanoutDetachEvidence {
+    device: DrmDeviceIdentity,
+    device_generation: u64,
+    output: DisplayOutputId,
+    output_generation: u64,
+    target: KmsPresentationTargetId,
+    target_generation: u64,
+    crtc: DrmCrtcId,
+}
+
+impl DisplayScanoutDetachEvidence {
+    pub const fn output(&self) -> DisplayOutputId { self.output }
+    pub const fn crtc(&self) -> DrmCrtcId { self.crtc }
 }
 
 /// Output whose scanout is detached and whose framebuffer guards were
@@ -87,6 +106,7 @@ pub enum DisplayDeviceError {
     PreparedResources(crate::DisplayPreparedResourcesError),
     ActiveModeOwner(DisplayActiveModeOwnerError),
     ActiveModesStillOwned(usize),
+    DetachEvidenceMismatch,
     Topology(DisplayTopologyError),
 }
 
@@ -158,6 +178,7 @@ impl fmt::Display for DisplayDeviceError {
             }
             Self::ActiveModeOwner(error) => write!(f, "Display active mode ownership error: {error}"),
             Self::ActiveModesStillOwned(count) => write!(f, "Display device still owns {count} active CRTC mode blob(s)"),
+            Self::DetachEvidenceMismatch => f.write_str("scanout detach evidence does not match the retained output and active mode owner"),
             Self::Topology(error) => write!(f, "Display topology registration error: {error:?}"),
         }
     }
@@ -397,10 +418,25 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
     /// returned guard must be explicitly destroyed or retained on failure.
     pub fn take_detached_active_mode(
         &mut self,
-        device_generation: u64,
-        crtc: DrmCrtcId,
+        evidence: DisplayScanoutDetachEvidence,
     ) -> Result<DisplayActiveMode, DisplayDeviceError> {
-        self.active_modes.take_detached(self.identity, device_generation, crtc)
+        let detached = self.detached_outputs.get(&evidence.output)
+            .ok_or(DisplayDeviceError::OutputNotDetached(evidence.output))?;
+        if evidence.device != self.identity
+            || evidence.device_generation != self.active_generation().unwrap_or(0)
+            || detached.generation != evidence.output_generation
+            || detached.presentation_target != evidence.target
+            || detached.presentation_target_generation != evidence.target_generation
+            || !self.detached_outputs.contains_key(&evidence.output)
+        {
+            return Err(DisplayDeviceError::DetachEvidenceMismatch);
+        }
+        let active = self.active_modes.get(evidence.crtc)
+            .ok_or(DisplayDeviceError::ActiveModeOwner(DisplayActiveModeOwnerError::UnknownCrtc))?;
+        if active.device_generation() != evidence.device_generation {
+            return Err(DisplayDeviceError::DetachEvidenceMismatch);
+        }
+        self.active_modes.take_detached(self.identity, evidence.device_generation, evidence.crtc)
             .map_err(DisplayDeviceError::ActiveModeOwner)
     }
 
@@ -742,22 +778,11 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
         // published connector shares its explicit clone group and physical
         // CRTC. Until group-level presentation ownership is implemented,
         // refuse connector-local detach rather than disabling shared scanout.
-        if let Some(group) = output.route().and_then(|route| route.clone_group) {
-            let members = registry
-                .iter()
-                .filter(|member| {
-                    member.id() != id
-                        && member.device() == output.device()
-                        && member.crtc() == output.crtc()
-                        && member.route().and_then(|route| route.clone_group) == Some(group)
-                })
-                .count();
-            if members > 0 {
-                return Err(DisplayDeviceError::CloneGroupStillActive {
-                    output: id,
-                    members,
-                });
-            }
+        let shared_crtc_members = registry.iter()
+            .filter(|member| member.id() != id && member.device() == output.device() && member.crtc() == output.crtc())
+            .count();
+        if shared_crtc_members > 0 {
+            return Err(DisplayDeviceError::CloneGroupStillActive { output: id, members: shared_crtc_members });
         }
 
         self.kms
@@ -788,6 +813,15 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
             },
         );
         Ok(DisplayScanoutDetachedOutput {
+            mode_detach: DisplayScanoutDetachEvidence {
+                device: self.identity,
+                device_generation: active_generation,
+                output: id,
+                output_generation: generation,
+                target: output.presentation_target(),
+                target_generation: output.presentation_target_generation(),
+                crtc: output.crtc(),
+            },
             output,
             framebuffers,
         })
