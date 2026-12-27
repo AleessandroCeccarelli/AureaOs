@@ -1,0 +1,209 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// AureaOS — Desktop composition
+// Copyright (C) 2026 Alessandro Ceccarelli
+
+//! Owns one admitted DRM device and its compositor-loop event registration.
+
+use std::{
+    cell::RefCell,
+    io,
+    os::fd::OwnedFd,
+    rc::Rc,
+};
+
+use aurea_compositor::service::{CompositorSourceControl, CompositorSourceId};
+use aurea_display::{DisplayDeviceRuntime, DisplayDeviceState};
+use aurea_drm::DrmDeviceIdentity;
+use aurea_kms::{
+    LinuxDrmDevice, create_event_source, receive_kernel_events,
+};
+use aurea_session::SessionDevice;
+
+use super::super::session::SessionOwner;
+use super::AdmittedDrmDevice;
+
+/// Desktop composition owner for one Session-admitted DRM device.
+///
+/// The Calloop source, the descriptor used by the KMS wrapper, and the original
+/// Session token have deliberately distinct ownership. The source is removed
+/// first; the KMS descriptor duplicate is then dropped; only then is the
+/// original Session registration returned to Session.
+pub(crate) struct DisplayDeviceOwner {
+    candidate_path: std::path::PathBuf,
+    identity: DrmDeviceIdentity,
+    runtime: Rc<RefCell<DisplayDeviceRuntime>>,
+    drm_device: Option<LinuxDrmDevice<OwnedFd>>,
+    session_device: Option<SessionDevice>,
+    source_id: Option<CompositorSourceId>,
+}
+
+impl DisplayDeviceOwner {
+    /// Activates Display and registers the DRM event stream on the existing
+    /// compositor loop. No device node is opened here: the descriptor comes
+    /// exclusively from the prior Session admission.
+    pub(crate) fn register<State: 'static>(
+        admitted: AdmittedDrmDevice,
+        control: &CompositorSourceControl<State>,
+    ) -> io::Result<Self> {
+        let (candidate, identity, session_device) = admitted.into_parts();
+        let candidate_path = candidate.path().to_path_buf();
+        let descriptor = match session_device.try_clone_fd() {
+            Ok(descriptor) => descriptor,
+            Err(error) => {
+                return close_rejected_session_device(
+                    candidate_path,
+                    session_device,
+                    error,
+                );
+            }
+        };
+
+        let drm_device = LinuxDrmDevice::from_session_descriptor(descriptor, identity);
+        let mut display_runtime = DisplayDeviceRuntime::new(identity);
+        if let Err(error) = display_runtime.activate_after_session_open() {
+            drop(drm_device);
+            return close_rejected_session_device(
+                candidate_path,
+                session_device,
+                io::Error::other(format!("unable to activate Display device: {error}")),
+            );
+        }
+
+        let source = match create_event_source(&drm_device) {
+            Ok(source) => source,
+            Err(error) => {
+                drop(drm_device);
+                return close_rejected_session_device(
+                    candidate_path,
+                    session_device,
+                    io::Error::other(format!("unable to create DRM event source: {error}")),
+                );
+            }
+        };
+
+        let runtime = Rc::new(RefCell::new(display_runtime));
+        let callback_runtime = Rc::clone(&runtime);
+        let source_id = match control.register_source(source, move |event, descriptor, _| {
+            event?;
+            let events = receive_kernel_events(descriptor)
+                .map_err(io::Error::other)?;
+            let mut display = callback_runtime
+                .try_borrow_mut()
+                .map_err(|_| io::Error::other("Display device is already borrowed during KMS dispatch"))?;
+            for event in events {
+                display
+                    .dispatch_kms_event(event)
+                    .map_err(|error| io::Error::other(format!("Display rejected DRM event: {error}")))?;
+            }
+            Ok(calloop::PostAction::Continue)
+        }) {
+            Ok(source_id) => source_id,
+            Err(error) => {
+                let mut display = runtime
+                    .try_borrow_mut()
+                    .map_err(|_| io::Error::other("Display device is borrowed during source rollback"))?;
+                display
+                    .begin_close()
+                    .map_err(|close| io::Error::other(format!("unable to close Display after source registration failure: {close}")))?;
+                drop(display);
+                drop(runtime);
+                drop(drm_device);
+                let close_result = session_close_error(candidate_path, session_device, error);
+                return close_result;
+            }
+        };
+
+        Ok(Self {
+            candidate_path,
+            identity,
+            runtime,
+            drm_device: Some(drm_device),
+            session_device: Some(session_device),
+            source_id: Some(source_id),
+        })
+    }
+
+    pub(crate) const fn identity(&self) -> DrmDeviceIdentity {
+        self.identity
+    }
+
+    pub(crate) fn state(&self) -> io::Result<DisplayDeviceState> {
+        self.runtime
+            .try_borrow()
+            .map(|runtime| runtime.state())
+            .map_err(|_| io::Error::other("Display device is borrowed"))
+    }
+
+    /// Performs ordered teardown. If a step fails, the still-owned resources
+    /// remain in this owner so the caller can report the failure accurately.
+    pub(crate) fn shutdown<State: 'static>(
+        &mut self,
+        control: &CompositorSourceControl<State>,
+        session: &SessionOwner,
+    ) -> io::Result<()> {
+        if let Some(source_id) = self.source_id {
+            control
+                .unregister_source(source_id)
+                .map_err(|error| io::Error::other(format!(
+                    "unable to unregister DRM source for {}: {error}",
+                    self.candidate_path.display()
+                )))?;
+            self.source_id = None;
+        }
+
+        {
+            let mut runtime = self
+                .runtime
+                .try_borrow_mut()
+                .map_err(|_| io::Error::other("Display device is borrowed during shutdown"))?;
+            if runtime.state() == DisplayDeviceState::Active {
+                runtime
+                    .begin_close()
+                    .map_err(|error| io::Error::other(format!(
+                        "Display device {} still owns resources: {error}",
+                        self.identity
+                    )))?;
+            } else if !matches!(runtime.state(), DisplayDeviceState::Closing { .. }) {
+                return Err(io::Error::other("Display device is not active during shutdown"));
+            }
+        }
+
+        // unregister_source removes the Calloop-owned duplicate. Drop the
+        // wrapper's duplicate before completing Display and closing Session.
+        self.drm_device.take();
+        self.runtime
+            .try_borrow_mut()
+            .map_err(|_| io::Error::other("Display device is borrowed while completing shutdown"))?
+            .complete_close_after_descriptor_closed()
+            .map_err(|error| io::Error::other(format!("unable to complete Display device shutdown: {error}")))?;
+
+        let session_device = self
+            .session_device
+            .take()
+            .ok_or_else(|| io::Error::other("Display device lost its Session token"))?;
+        session.close_device(session_device)
+    }
+}
+
+fn close_rejected_session_device<T>(
+    path: std::path::PathBuf,
+    device: SessionDevice,
+    cause: io::Error,
+) -> io::Result<T> {
+    Err(session_close_error(path, device, cause))
+}
+
+fn session_close_error(
+    path: std::path::PathBuf,
+    device: SessionDevice,
+    cause: impl std::fmt::Display,
+) -> io::Error {
+    // This helper cannot close the token itself: the caller must use the
+    // issuing SessionOwner. It is intentionally not used for normal teardown.
+    let _ = device;
+    io::Error::other(format!(
+        "DRM device {} setup failed: {cause}; Session token requires owner rollback",
+        path.display()
+    ))
+}
