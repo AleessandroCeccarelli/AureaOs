@@ -713,7 +713,7 @@ as one undifferentiated integer:
 
 The libinput 1.19.2 API documentation confirms that the callback receives
 open(2) flags. The upstream Linux evdev implementation currently requests
-`O_RDWR | O_NONBLOCK | O_CLOEXEC`; this corroborates the three distinct
+`O_RDWR | O_NONBLOCK`; this corroborates the three distinct
 requirements but is not treated as proof of the exact flag set emitted by
 the repository's pinned libinput build in every code path.
 
@@ -845,8 +845,9 @@ above:
   claiming successful cleanup.
 - Desktop's SessionOwner and DRM admission now pass the typed
   `ReadWrite` requirement. The Linux Input adapter validates libinput's
-  requested `O_RDWR | O_NONBLOCK | O_CLOEXEC` contract at its provider
-  boundary before requesting the typed Session admission.
+  requested `O_RDWR | O_NONBLOCK` contract at its provider
+  boundary before requesting the typed Session admission. Session, not
+  libinput's request mask, owns the close-on-exec invariant.
 
 The device-admission implementation lives in
 `aurea-session/src/session/device_access.rs`; the core session lifecycle
