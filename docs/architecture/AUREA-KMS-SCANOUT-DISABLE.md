@@ -179,3 +179,24 @@ successful ordered teardown.
 No tests, builds, CI jobs, ISO creation or hardware validation are implied by
 this architecture document. They remain deferred until the migration block is
 complete and the repository is ready for validation.
+
+## 8. Physical scanout snapshot foundation
+
+`aurea-kms/src/resources/scanout_state.rs` now provides
+`scan_physical_scanout_state`. It enumerates connectors, CRTCs and every
+plane from one DRM resource query and records the current values and complete
+property descriptors for each object. The result is sorted by object ID and
+fails as a whole if an object query fails, a required state property is absent,
+or a required property name is ambiguous.
+
+The snapshot includes connector `CRTC_ID`, CRTC `MODE_ID`/`ACTIVE`, and
+plane `FB_ID`/`CRTC_ID`. It is read-only and does not cache typed property
+handles. It is an observation, not a reservation or proof that the state is
+unchanged at submission time. The later disable preparation must resolve
+mutable atomic property handles from these exact descriptors and retain the
+active device/target generation tuple. Kernel TEST_ONLY and commit-time
+validation remain mandatory.
+
+This foundation deliberately does not yet construct disable writes, submit an
+ioctl, choose a completion strategy, detach KMS lifecycle state or release any
+framebuffer. No tests or builds were run.
