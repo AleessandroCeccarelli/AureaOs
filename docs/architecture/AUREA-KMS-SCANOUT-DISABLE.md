@@ -342,13 +342,14 @@ then discover that KMS cannot safely detach the corresponding owner.
 
 The KMS manager exposes the blocking ioctl and the lifecycle preflight as
 separate narrow operations; it does not own Display's output registry or
-framebuffer guards. The Display entry point now requires the Session-derived `LinuxDrmDevice`
-wrapper and checks its recorded `DrmDeviceIdentity` against the active
-Display runtime before submission. The wrapper identity is supplied when the
-Session descriptor is wrapped; an independent kernel descriptor identity
-attestation and binding of the prepared snapshot/validated request to that
-same descriptor incarnation remain outstanding. This path is therefore an
-integration foundation, not a claim of production-ready teardown. No tests or builds were run.
+framebuffer guards. The Display entry point requires the Session-derived `LinuxDrmDevice`
+wrapper and checks its descriptor-derived `DrmDeviceIdentity` against the
+active Display runtime. The wrapper itself derives identity from descriptor
+metadata and rejects a mismatch with the admitted candidate. The snapshot,
+validated request and completion preserve that identity and the active device
+generation across the complete disable/detach path. This path remains an
+integration foundation until the remaining teardown/resource owners are
+connected; no claim of production-ready full-device shutdown is made. No tests or builds were run.
 
 ## 15. Descriptor identity and generation binding
 
