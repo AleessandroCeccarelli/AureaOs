@@ -6,10 +6,12 @@
 //! Error types for physical scanout disable preparation and validation.
 
 use super::super::validation::{KmsCrtcStateChangeError, KmsPlaneStateChangeError};
+use aurea_drm::DrmDeviceIdentity;
 
 /// Failure while converting a prepared disable plan into a TEST_ONLY-validated request.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum KmsScanoutDisableValidationError {
+    DeviceIdentityMismatch { expected: DrmDeviceIdentity, actual: DrmDeviceIdentity },
     RequestBuild(crate::DrmAtomicBuildError),
     KernelTestOnly(String),
     CrtcState(KmsCrtcStateChangeError),
@@ -21,6 +23,7 @@ pub enum KmsScanoutDisableValidationError {
 impl std::fmt::Display for KmsScanoutDisableValidationError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
+            Self::DeviceIdentityMismatch { expected, actual } => write!(f, "scanout disable plan belongs to {expected}, not {actual}"),
             Self::RequestBuild(error) => write!(f, "scanout disable request construction failed: {error}"),
             Self::KernelTestOnly(error) => write!(f, "DRM TEST_ONLY rejected scanout disable: {error}"),
             Self::CrtcState(error) => write!(f, "scanout disable CRTC state validation failed: {error:?}"),
