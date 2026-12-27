@@ -25,7 +25,7 @@ pub(super) fn run(
     entry: impl FnOnce(CompositorWorkerContext) -> io::Result<()> + Send + 'static,
     shutdown_signal: aurea_desktop_api::ShutdownSignal,
     event_bus: EventBus,
-    ready_sender: mpsc::SyncSender<()>,
+    ready_sender: mpsc::SyncSender<String>,
     start_receiver: mpsc::Receiver<()>,
 ) -> io::Result<()> {
     let context = CompositorWorkerContext::new(
