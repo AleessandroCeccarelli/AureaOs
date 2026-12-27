@@ -230,6 +230,13 @@ rule has been installed. The worker passes messages through the strict
 `lost_unique_sender` decoder and sends only exact unique-name loss events to
 the owner through a channel; it does not mutate registry or menu state.
 
+The listener uses a bounded 256-event owner-loss channel. If that queue fills,
+the worker stops rather than growing memory without limit; the receiver then
+becomes disconnected. The future session owner must treat unexpected receiver
+disconnection as a fail-closed condition and discard the complete sender/menu/
+invocation registry, since it can no longer prove that every owner-loss event
+was processed. Normal shutdown is distinguished by the owner initiating `stop()`.
+
 The listener owns a cloned connection for cancellation. `stop()` and `Drop`
 close that shared connection to wake the blocking iterator, then join the
 worker before returning. This keeps D-Bus signal waiting off the compositor
