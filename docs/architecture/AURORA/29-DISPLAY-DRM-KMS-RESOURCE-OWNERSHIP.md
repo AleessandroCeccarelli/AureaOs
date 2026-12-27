@@ -752,3 +752,73 @@ access-mode request, Session status policy and descriptor-local flags have
 different semantics and validation rules.
 
 No code, build, test, CI, ISO or hardware validation was performed.
+
+## 18. Common requirements of the current DRM and Linux Input consumers — 27 December 2026
+
+The current repository has two consumers of libseat-managed device nodes in
+this path:
+
+- Display admission opens a DRM card through `SessionOwner::open_device`
+  and validates the actual descriptor identity before admitting it.
+- Linux Input opens evdev nodes through `AureaSessionInputAccess`, retaining
+  the `SessionDevice` registration while libinput owns a duplicate.
+- Device Lighting's sysfs access is not a libseat device-node open and is
+  outside this descriptor policy.
+
+The two current libseat consumers share a compatible minimum descriptor
+contract:
+
+1. **Read/write access must be verified, not assumed.** libinput's
+   `open_restricted` callback receives `open(2)` flags. The libseat 0.2.4
+   Rust API does not accept those flags, so Aurea Session cannot select the
+   requested access mode through its current backend-neutral API. It must
+   inspect `O_ACCMODE` on the descriptor returned by libseat and reject
+   incompatible access rather than pretending to honor a request.
+2. **Nonblocking is required before publication.** Linux Input's provider
+   requests nonblocking operation, and the DRM event reader requires it to
+   prevent the compositor owner thread from blocking. Aurea Session must
+   establish `O_NONBLOCK` on the original libseat descriptor before
+   duplicating or publishing it. Because duplicates share the open-file
+   description, this is one shared property for the current DRM and Input
+   consumers, not a per-duplicate toggle.
+3. **Close-on-exec is a per-descriptor invariant.** Every descriptor handed
+   to a consumer must independently have close-on-exec enabled. This must
+   remain true for each clone and must not be confused with the shared
+   `O_NONBLOCK` status flag.
+
+The backend comparison remains important: the noop backend explicitly opens
+with `O_RDWR`, `O_CLOEXEC` and `O_NONBLOCK` (plus additional flags),
+while the logind backend duplicates the descriptor returned by
+`TakeDevice` with `F_DUPFD_CLOEXEC` and does not establish
+`O_NONBLOCK` at that duplication step. The application must therefore
+verify the actual descriptor it receives and enforce the shared status
+policy itself. This is not a claim that every supported backend currently
+returns the same initial flags.
+
+### Narrow Session API direction
+
+Do not forward libinput's raw `i32` flag mask into Aurea Session. The
+provider adapter should translate it into a typed access requirement and
+reject unsupported flag combinations at its boundary. Aurea Session should
+receive a narrow typed requirement containing the required access mode; the
+Session itself owns the shared nonblocking policy and close-on-exec
+invariant.
+
+For the current DRM and Input consumers, the required access mode is
+read/write and the shared status policy is nonblocking. A future consumer
+with different needs must declare those needs explicitly and be reviewed
+against the shared-open-file-description constraint before admission. No
+policy may be inferred from a pathname, device node name or discovery
+metadata.
+
+### Failure and rollback requirement
+
+After libseat has granted a device, every failed validation or flag
+configuration step must roll back through the matching libseat registration.
+If rollback fails, Aurea Session must retain an unresolved registration
+record exactly as it does for other close failures. It must not publish a
+`SessionDevice`, lose the only close handle, or report successful rollback.
+
+This is the chosen contract direction for the current consumers. The typed
+API and implementation are not yet present. No build, test, CI, ISO or
+hardware validation was performed.
