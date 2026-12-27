@@ -20,7 +20,7 @@ use aurea_drm::{DrmConnectorId, DrmCrtcId};
 use aurea_kms::{
     DrmDeviceLifecycle, DrmDeviceLifecycleError, KmsFrameBatchEntry, KmsGenerationAuthority, KmsGenerationError,
     KmsKernelEvent, KmsManager, KmsPageFlipDispatch, KmsPendingSubmission, KmsPresentationError,
-    KmsPresentationTargetId, KmsScanoutDisableCompletion, KmsSubmissionToken,
+    KmsPresentationTargetId, KmsSubmissionToken,
     ValidatedAtomicRequest, ValidatedScanoutDisableRequest,
 };
 use std::{collections::HashMap, error::Error, fmt, os::fd::AsFd};
@@ -688,6 +688,10 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
                 });
             }
         }
+
+        self.kms
+            .validate_scanout_disable(id.raw(), generation)
+            .map_err(DisplayDeviceError::Kms)?;
 
         let completion = self.kms
             .submit_scanout_disable_blocking(device, validated, active_generation)
