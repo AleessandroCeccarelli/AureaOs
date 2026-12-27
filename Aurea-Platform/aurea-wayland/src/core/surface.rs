@@ -10,7 +10,11 @@ use std::sync::{Arc, Mutex};
 use wayland_server::{
     Client, DataInit, Dispatch, DisplayHandle, Resource,
     backend::ObjectId,
-    protocol::{wl_callback::{self, WlCallback}, wl_display, wl_surface::{self, WlSurface}},
+    protocol::{
+        wl_callback::{self, WlCallback},
+        wl_display,
+        wl_surface::{self, WlSurface},
+    },
 };
 
 use super::RegionObjectData;
@@ -226,10 +230,8 @@ impl Dispatch<WlSurface, SurfaceObjectData> for super::WaylandCoreState {
         match request {
             wl_surface::Request::Frame { callback } => {
                 let callback = data_init.init(callback, ());
-                let registration = FrameCallbackRegistration::new(
-                    callback,
-                    data.client_id().clone(),
-                );
+                let registration =
+                    FrameCallbackRegistration::new(callback, data.client_id().clone());
                 let staged = data
                     .commit_manager
                     .lock()
