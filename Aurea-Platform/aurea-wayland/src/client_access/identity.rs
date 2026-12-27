@@ -21,14 +21,14 @@ impl WaylandClientId {
         Self(client.id())
     }
 
-    pub(super) fn from_backend(client_id: ClientId) -> Self {
+    pub(crate) fn from_backend(client_id: ClientId) -> Self {
         Self(client_id)
     }
 }
 
 
 use std::collections::HashMap;
-use wayland_server::{DisplayHandle, Resource};
+use wayland_server::DisplayHandle;
 
 /// Raw transport credentials for one server-assigned Wayland connection.
 /// These values are attribution inputs, never authenticated identity.
