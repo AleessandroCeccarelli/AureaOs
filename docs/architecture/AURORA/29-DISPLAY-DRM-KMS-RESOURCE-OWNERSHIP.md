@@ -79,9 +79,11 @@ The current aurea-kms crate contains several distinct responsibilities:
 | `transaction.rs` | Tracks mode-change confirmation and rollback progression |
 | `routing.rs` | Selects compatible CRTC/plane/format combinations |
 
-These modules are not proof of an integrated Display service. The compositor
-crate is currently an empty reconstruction boundary; there is no active
-compositor presentation path.
+The source tree now has a native Wayland transport/runtime and an owner-thread
+Calloop source registry in `aurea-compositor`. This is not a Display
+presentation path: no DRM source, KMS submission or rendered frame is currently
+composed into that runtime. The Display crate contains substantial domain
+state and lifecycle primitives, but it is not yet a complete live service.
 
 ### 2.4 GBM and framebuffer ownership facts
 
@@ -109,17 +111,30 @@ destruction are complete.
 
 ### 2.5 Missing integration
 
-The current repository does not yet contain a complete Display domain
-service or an active native compositor integration. In particular, the
-following are not claimed as complete:
-- Display-owned monitor identity, topology, layout and policy integration;
-- session-coordinator participant registration for Display;
-- full DRM/KMS device acquisition and release through one approved
-  composition-owned session authority;
-- integrated Calloop registration/removal for the DRM readiness source and its
-  composition-owned Display callback lifecycle;
+The current repository contains the Display domain's logical output identity,
+topology planning, per-device generation/runtime state, transition tracking
+and framebuffer-guard registry. It also contains a Desktop-owned Aurea Session
+owner whose libseat readiness source is registered on the compositor's
+existing Calloop loop. Desktop depends on `aurea-session` and
+`aurea-drm-linux`, but it does not yet depend on or construct
+`aurea-display`.
+
+The following integration remains incomplete:
+- a Display-owned live device/resource owner that binds the session-derived
+  descriptor to the KMS/GBM/framebuffer owners and their teardown outcomes;
+- session-coordinator participant registration and Display Disable/Enable
+  recovery (the current coordinator has an empty participant inventory and
+  acknowledges Pause on that empty-inventory path);
+- opening a discovered DRM candidate through Aurea Session, deriving identity
+  from the opened descriptor and rejecting any mismatch with discovery;
+- DRM readiness-source registration/removal and callback dispatch through the
+  existing compositor source registry;
 - a complete GBM/EGL renderer and its resource graph;
 - end-to-end output creation, hotplug, modeset, recovery and shutdown.
+
+The DRM discovery adapter is inventory-only: it does not open nodes or grant
+device access. The current composition has not yet connected its candidates
+to Session or Display.
 
 ## 3. Target ownership graph
 
@@ -152,11 +167,12 @@ Desktop composition root
 ```
 
 The graph describes responsibility, not a prescribed process or thread
-layout. The owner-thread event loop is now selected and implemented as
-`aurea-compositor::event_loop::CompositorEventLoop<T>`, created and dispatched
-on the compositor worker thread. `aurea-compositor::wayland::WaylandEventSources`
-provides a source-registration pattern, but no DRM adapter or composition root
-currently joins Display and Aurea Session to that loop.
+layout. `WaylandCompositorService` owns the compositor worker's single
+Calloop loop, Wayland server and opaque domain-source registry. Desktop creates
+the service on the worker thread and registers the Aurea Session source there.
+The same registration seam is available for a future Display DRM source, but
+Display, its session-derived descriptor and its teardown lifecycle are not
+yet joined to it.
 
 ### 3.1 Composition root
 
@@ -483,3 +499,44 @@ This section records the existing source capability and the missing
 composition binding. It does not authorize implementation of a standalone
 DRM adapter before the Session/Display participant and composition ownership
 boundary exists.
+
+
+## 13. Desktop Session integration and whole-project checkpoint — 27 December 2026
+
+The current `main` source has advanced beyond the earlier checkpoints:
+
+- `components/aurea-desktop/src/composition/worker_entry.rs` constructs
+  `WaylandCompositorService` on the Shell-owned compositor worker, registers
+  `SessionOwner`, dispatches the existing loop and closes Session only after
+  the runtime has removed registered domain sources.
+- `SessionOwner` owns one `AureaSession` behind owner-thread
+  `Rc<RefCell<_>>`, registers the libseat event source through
+  `WaylandCompositorService::register_source`, and performs final device
+  registration cleanup after the loop returns.
+- `coordinator/dispatch.rs` dispatches queued Session transitions outside
+  the callback. Its Pause path acknowledges Disable immediately because no
+  Display or Input participant is currently registered. This is safe only
+  while the participant inventory is genuinely empty; it is not the final
+  multi-domain coordinator.
+- `aurea-drm-linux` performs seat-scoped, read-only DRM card discovery and
+  deterministic primary-candidate selection. It does not open the node.
+- `DrmDeviceIdentity::from_fd` can derive canonical identity from the
+  descriptor returned by Session. The candidate identity must be compared
+  with that descriptor-derived identity before constructing the KMS adapter.
+- `LinuxDrmDevice<F>` wraps a Session-supplied descriptor and does not open
+  device nodes. `create_event_source` creates a duplicate readiness source;
+  the compositor source registry can explicitly remove its exact registration.
+- `DisplayDeviceRuntime` owns Display/KMS logical lifecycle and generation
+  state, but it does not own the concrete session descriptor, the Calloop
+  registration token or all provider resource guards as one live device owner.
+
+Therefore the next implementation boundary is not another discovery manager
+or another event loop. It is the modular Display live-device ownership layer
+and its composition seam: validated Session admission, concrete descriptor
+ownership, exact DRM source registration/removal, resource retirement and an
+explicit quiescence outcome returned to the Session coordinator.
+
+Do not register Display as a Pause participant until that layer can prove
+quiescence and report partial cleanup failures. Do not start Input composition
+before Display reaches that boundary. No build, test, CI, ISO or hardware
+validation was performed.
