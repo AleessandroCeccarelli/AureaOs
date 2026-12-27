@@ -315,7 +315,7 @@ impl ShellRuntime {
 
     /// Requests a live profile update for one connected mouse.
     pub fn set_pointer_settings(&self, device: InputDeviceId, settings: PointerSettings) -> bool {
-        self.pointing.pointer_settings.set(device, settings).is_ok()
+        self.pointer_settings.set(device, settings).is_ok()
     }
 
     /// Requests a live update to global desktop pointer behavior preferences.
@@ -329,30 +329,24 @@ impl ShellRuntime {
         workspace: usize,
         settings: WorkspaceTilingSettings,
     ) -> bool {
-        self.windowing
-            .tiling_settings
-            .set_workspace(workspace, settings)
+        self.tiling_settings.set_workspace(workspace, settings)
     }
 
     /// Returns the current tiling preferences for all workspaces.
     pub fn workspace_tiling_settings(&self) -> Vec<WorkspaceTilingSettings> {
-        self.windowing.tiling_settings.snapshot()
+        self.tiling_settings.snapshot()
     }
 
     /// Returns the independent Snap and per-workspace automatic-Tiling preferences.
     pub fn window_management_preferences(
         &self,
     ) -> aurea_desktop_api::window_management::WindowManagementPreferences {
-        self.windowing
-            .tiling_settings
-            .window_management()
-            .snapshot()
+        self.tiling_settings.window_management().snapshot()
     }
 
     /// Enables or disables explicit Snap placement helpers.
     pub fn set_snap_enabled(&self, enabled: bool) {
-        self.windowing
-            .tiling_settings
+        self.tiling_settings
             .window_management()
             .set_snap_enabled(enabled);
     }
@@ -360,8 +354,7 @@ impl ShellRuntime {
     /// Enables or disables automatic Tiling for one workspace without
     /// changing its stored layout mode, axis, ratio or gap.
     pub fn set_automatic_tiling_enabled(&self, workspace: usize, enabled: bool) -> bool {
-        self.windowing
-            .tiling_settings
+        self.tiling_settings
             .window_management()
             .set_automatic_tiling_enabled(workspace, enabled)
     }
