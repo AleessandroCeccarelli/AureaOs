@@ -95,7 +95,12 @@ impl WaylandCompositorService {
         })
     }
 
-    /// Returns a process identity only while its exact Wayland peer remains pinned and alive.\n    pub fn verified_peer_for(&self, client: &WaylandClientId) -> Option<UnixPeerCredentials> {\n        self.peer_identities.peer_for(client)\n    }\n\n    /// Returns the bound Wayland socket name, when available.
+    /// Returns a process identity only while its exact Wayland peer remains pinned and alive.
+    pub fn verified_peer_for(&self, client: &WaylandClientId) -> Option<UnixPeerCredentials> {
+        self.peer_identities.peer_for(client)
+    }
+
+    /// Returns the bound Wayland socket name, when available.
     pub fn socket_name(&self) -> Option<String> {
         self.server.try_borrow().ok().and_then(|server| {
             server
