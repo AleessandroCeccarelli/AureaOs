@@ -312,6 +312,10 @@ The `wl_surface.commit` path distinguishes subsurface commits from root/independ
 This is still not an atomic content commit implementation. The markers do not retain attach offsets, buffer references, damage, regions, callbacks or other pending surface state, and the returned descendant list is not yet consumed by a renderer/content-state owner. The transition from synchronized to desynchronized also still needs an explicit flush path for a cached commit when no ancestor continues to impose synchronization. The global remains unpublished.
 
 
+#### Synchronized commit release and desynchronization flush
+
+The owner-thread commit coordinator applies cached surface snapshots through one shared path. Applying a cached snapshot also invokes the surface's role-owned commit hook with the committed buffer transition and the display-wide serial allocator. This is required when a subsurface changes from effectively synchronized to independently applicable: the snapshot must reach both the committed surface state and the protocol role lifecycle. A subtree flush must process the child snapshot before recursively releasing cached descendants. Merely clearing the surface-tree cache marker or advancing the snapshot without notifying its role owner is insufficient.
+
 #### Double-buffered wl_region surface properties
 
 The core surface commit path now connects the client-owned `wl_region` resources to the two region properties on `wl_surface`:
