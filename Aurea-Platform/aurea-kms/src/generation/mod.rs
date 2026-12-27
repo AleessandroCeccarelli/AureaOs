@@ -7,4 +7,7 @@
 
 mod authority;
 
-pub use authority::{KmsActiveOutputGeneration, KmsGenerationAuthority, KmsGenerationError};
+pub use authority::{
+    KmsActiveOutputGeneration, KmsActivePresentationTargetGeneration, KmsGenerationAuthority,
+    KmsGenerationError,
+};
