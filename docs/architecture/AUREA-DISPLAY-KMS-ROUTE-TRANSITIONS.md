@@ -996,3 +996,20 @@ Within one validated per-device registration batch, connector registrations assi
 The registry exposes reverse membership lookup from a presentation target to its connector outputs. Retiring a connector retires its target generation only when it is the final registered member; removing one member does not retire a target still referenced by another. Target-generation validation precedes connector retirement, and batch publication/rollback retains exact generation identity.
 
 This is the Display identity and registry layer only. The existing registration path still rejects clone groups with multiple members because KMS frame submission, pending-event correlation, framebuffer ownership and retirement still use connector-backed output IDs. Those paths have not yet migrated to presentation-target IDs. The new mapping must not be interpreted as enabling clone presentation or as an end-to-end KMS integration. No build, test, CI, ISO or hardware validation was performed.
+
+## 13. Unique ownership of prepared resources
+
+The prepared-resource containers and transition record no longer require
+Clone, PartialEq or Eq on their concrete resource payload. A prepared
+resource is owned by one route entry and transferred into the per-device
+transition slot; it is not duplicated to satisfy a container trait bound.
+
+This is required for kernel objects with unique destruction ownership, such
+as KmsModeBlob. The KMS mode-blob guard also exposes diagnostic formatting
+without implementing cloning or value equality.
+
+This change establishes only the ownership-container contract. It does not
+yet make mode blobs part of the prepared route payload, retain the previous
+active mode blob, submit a modeset, or authorize destruction of a superseded
+blob. The active-mode owner and the confirmed replacement/retirement boundary
+remain explicit implementation work.
