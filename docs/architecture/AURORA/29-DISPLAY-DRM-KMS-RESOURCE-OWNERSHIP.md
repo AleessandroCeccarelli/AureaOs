@@ -608,3 +608,34 @@ integration remains blocked. This is a prerequisite within the Display
 ownership work, not a reason to create a second descriptor-opening path or
 an independent event loop. No build, test, CI, ISO or hardware validation
 was performed.
+
+### 15.1 Backend comparison
+
+The upstream backend implementations confirm that the flag cannot be assumed
+uniformly:
+
+- The libseat `noop` backend opens device nodes with `O_NONBLOCK`.
+- The logind backend receives a descriptor from `TakeDevice` and duplicates
+  it with `F_DUPFD_CLOEXEC`; that duplication does not request or establish
+  `O_NONBLOCK`.
+- The libseat Rust `Device` wrapper exposes the descriptor through `AsFd`
+  and does not document a nonblocking guarantee.
+
+Therefore the active backend can affect the initial status flags. The KMS
+reader cannot rely on the current Session API to provide a nonblocking DRM
+descriptor for every supported backend.
+
+The architectural direction is to make device status-flag policy explicit at
+the Aurea Session boundary, before any consumer duplicates are handed out.
+If Aurea Session establishes `O_NONBLOCK`, that is a deliberate property of
+the shared open-file description and must be part of the SessionDevice
+contract for every consumer of that device. The implementation must preserve
+all pre-existing status flags, report configuration failure as an admission
+failure, and never toggle the flag later from a KMS or Calloop duplicate.
+Before applying this policy globally, the Session device classes and their
+consumer expectations must be inventoried; if policies differ by device
+class, the class must be explicit in the Session admission request rather
+than inferred from a pathname.
+
+This is a design direction, not yet an implemented guarantee. No runtime
+backend behavior has been assumed or hardware-tested.
