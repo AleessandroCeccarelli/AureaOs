@@ -181,11 +181,11 @@ impl SurfaceTreeManager {
         }
 
         let mut applied = Vec::new();
-        self.collect_synchronized_commits(parent, false, &mut applied);
+        self.collect_cached_commits(parent, false, &mut applied);
         Ok(applied)
     }
 
-    fn collect_synchronized_commits(
+    fn collect_cached_commits(
         &mut self, parent: &WaylandSurfaceId, _parent_sync: bool,
         applied: &mut Vec<WaylandSurfaceId>,
     ) {
@@ -202,7 +202,7 @@ impl SurfaceTreeManager {
                     applied.push(child.clone());
                 }
             }
-            self.collect_synchronized_commits(&child, false, applied);
+            self.collect_cached_commits(&child, false, applied);
         }
     }
 
