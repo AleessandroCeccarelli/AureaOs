@@ -912,3 +912,11 @@ event-stream teardown. Returned submissions remain recovery records; the
 router itself does not authorize framebuffer destruction or old-route
 retirement. No tests were added or run, and no build, CI, ISO or hardware
 validation was performed.
+
+## 33. Canonical atomic write-set composition for route batches
+
+The KMS atomic request domain now exposes `merge_atomic_property_writes` for combining the per-route write groups produced by the existing prepared modeset builder. It sorts the combined writes by object/property identity, coalesces repeated writes only when object, property and value are identical, and rejects conflicting values for the same object property. This supports explicit clone members which legitimately repeat the same shared CRTC MODE_ID/ACTIVE state without weakening the canonical request's duplicate property invariant.
+
+The merged writes still pass through `build_atomic_request`, which retains its strict duplicate rejection and canonical representation. The merger does not infer route membership, choose CRTC event targets, or submit a commit. Callers must supply the complete route groups for one DRM device and preserve the plan's device/generation boundary.
+
+This is a write-set composition primitive, not a multi-output executor. It does not yet reserve all framebuffer lifecycles, validate the full expected CRTC event set against before/after topology, or submit and publish a device-wide transition. No tests were added or run, and no build, CI, ISO or hardware validation was performed.
