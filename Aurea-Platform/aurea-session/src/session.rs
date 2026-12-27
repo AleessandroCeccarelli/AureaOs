@@ -129,52 +129,7 @@ impl AureaSession {
         Ok(())
     }
 
-    /// Opens a device through libseat and returns an owned descriptor duplicate.
-    /// The original libseat device remains registered until close_device is called.
-    pub fn open_device(&mut self, path: impl AsRef<Path>) -> SessionResult<SessionDevice> {
-        if !self.active || self.disable_pending {
-            return Err(SessionError::policy(
-                "Cannot open a device while the session is inactive or disabling",
-            ));
-        }
-        let next_id = self
-            .next_device_id
-            .checked_add(1)
-            .ok_or_else(|| SessionError::policy("Session device identity space exhausted"))?;
-        let device = self
-            .seat
-            .open_device(&path)
-            .map_err(|error| SessionError::new("Unable to open session device", error))?;
-        let descriptor = match device.as_fd().try_clone_to_owned() {
-            Ok(descriptor) => descriptor,
-            Err(error) => {
-                let close_error = self.seat.close_device(device).err();
-                return Err(match close_error {
-                    Some(close_error) => {
-                        let id = self.next_device_id;
-                        self.next_device_id = next_id;
-                        self.devices.insert(id, DeviceRegistration::CloseFailed);
-                        SessionError::new(
-                            "Unable to duplicate session device descriptor; device rollback failed and its registration remains unresolved",
-                            format!("{error}; {close_error}"),
-                        )
-                    }
-                    None => {
-                        SessionError::new("Unable to duplicate session device descriptor", error)
-                    }
-                });
-            }
-        };
-        // Keep a stable registration ID separate from the recyclable raw FD.
-        let id = self.next_device_id;
-        self.next_device_id = next_id;
-        self.devices.insert(id, DeviceRegistration::Open(device));
-        Ok(SessionDevice::new(
-            crate::SessionDeviceId::new(id),
-            Rc::clone(&self.device_identity),
-            descriptor,
-        ))
-    }
+    // Device admission is implemented in the focused device_access module.
     /// Closes the libseat registration associated with an opened device.
     pub fn close_device(&mut self, device: SessionDevice) -> SessionResult<()> {
         if !device.belongs_to(&self.device_identity) {
