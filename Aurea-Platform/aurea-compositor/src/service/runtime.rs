@@ -165,7 +165,8 @@ impl WaylandCompositorService {
     /// exact Calloop source and release dependent resources in the required
     /// order. If the hook fails, the runtime still closes the registry and
     /// removes every remaining source; the error is returned to the caller.
-    /// Dispatch failures bypass the hook but still trigger forced source cleanup.
+    /// Dispatch and teardown errors are both preserved when both occur; forced
+    /// source cleanup always runs after the hook has had its opportunity.
     pub fn run_until_with_source_teardown(
         &mut self,
         mut shutdown_requested: impl FnMut() -> bool,
@@ -181,11 +182,7 @@ impl WaylandCompositorService {
 
         let dispatch_result = loop {
             if shutdown_requested() {
-                break before_source_teardown(&self.source_control()).map_err(|error| {
-                    io::Error::other(format!(
-                        "compositor domain teardown failed: {error}"
-                    ))
-                });
+                break Ok(());
             }
 
             if let Err(error) = self
@@ -203,6 +200,12 @@ impl WaylandCompositorService {
             self.peer_identities.remove_disconnected(disconnected);
         };
 
+        // Domain owners must get their teardown opportunity after both normal
+        // shutdown and dispatch failure, while the source registry is still open.
+        let teardown_result = before_source_teardown(&self.source_control()).map_err(|error| {
+            io::Error::other(format!("compositor domain teardown failed: {error}"))
+        });
+
         let handle = self.event_loop.handle();
         self.source_registry.close(&handle);
 
@@ -210,7 +213,14 @@ impl WaylandCompositorService {
             event_sources.unregister(&handle);
         }
 
-        dispatch_result
+        match (dispatch_result, teardown_result) {
+            (Ok(()), Ok(())) => Ok(()),
+            (Err(dispatch), Ok(())) => Err(dispatch),
+            (Ok(()), Err(teardown)) => Err(teardown),
+            (Err(dispatch), Err(teardown)) => Err(io::Error::other(format!(
+                "{dispatch}; domain teardown also failed: {teardown}"
+            ))),
+        }
     }
 }
 
