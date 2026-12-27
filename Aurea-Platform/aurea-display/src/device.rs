@@ -964,30 +964,30 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
 impl<G> DisplayDeviceRuntime<crate::DisplayPreparedKmsRouteResources, G> {
     /// Promotes the prepared mode blob for one route after the transition is
     /// Published. Its framebuffer remains in the transition record.
+    /// Errors retain a blob once ownership has been transferred out of the bundle.
     pub fn promote_prepared_route_mode(
         &mut self,
         identity: DisplayTransitionIdentity,
         route: crate::DisplayTargetRoute,
-    ) -> Result<Option<DisplayActiveMode>, (DisplayDeviceError, aurea_kms::KmsModeBlob)> {
-        let Some(record) = self.transition_slot.active_mut() else {
-            return Err((DisplayDeviceError::TransitionSlot(DisplayTransitionSlotError::NoActiveTransition),));
+    ) -> Result<Option<DisplayActiveMode>, (DisplayDeviceError, Option<aurea_kms::KmsModeBlob>)> {
+        let Some(record) = self.transition_slot.active() else {
+            return Err((DisplayDeviceError::TransitionSlot(DisplayTransitionSlotError::NoActiveTransition), None));
         };
         if record.identity() != identity {
-            return Err((DisplayDeviceError::TransitionSlot(DisplayTransitionSlotError::StaleIdentity),));
+            return Err((DisplayDeviceError::TransitionSlot(DisplayTransitionSlotError::StaleIdentity), None));
         }
         if record.state() != crate::DisplayTransitionState::Published {
             return Err((DisplayDeviceError::TransitionSlot(DisplayTransitionSlotError::InvalidState {
                 current: record.state(),
                 requested: crate::DisplayTransitionState::Published,
-            }),));
+            }), None));
         }
-        let resources = match record.prepared_resources_mut() {
-            Some(resources) => resources,
-            None => return Err((DisplayDeviceError::TransitionSlot(DisplayTransitionSlotError::NoActiveTransition),)),
+        let Some(resources) = self.transition_slot.active_mut().and_then(|record| record.prepared_resources_mut()) else {
+            return Err((DisplayDeviceError::TransitionSlot(DisplayTransitionSlotError::NoActiveTransition), None));
         };
         let blob = resources.take_mode_blob_for_route(route)
-            .map_err(|error| (DisplayDeviceError::PreparedResources(error),))?;
+            .map_err(|error| (DisplayDeviceError::PreparedResources(error), None))?;
         self.active_modes.replace_confirmed(identity, route.crtc, blob)
-            .map_err(|(error, blob)| (DisplayDeviceError::ActiveModeOwner(error), blob))
+            .map_err(|(error, blob)| (DisplayDeviceError::ActiveModeOwner(error), Some(blob)))
     }
 }
