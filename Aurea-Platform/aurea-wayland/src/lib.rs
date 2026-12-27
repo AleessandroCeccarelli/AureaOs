@@ -16,7 +16,7 @@ mod server;
 mod socket;
 pub(crate) mod xdg_shell;
 
-pub use client_access::WaylandClientId;
+pub use client_access::{WaylandClientId, WaylandPeerCredentials, WaylandClientLifecycle};
 pub use core::{
     AUREA_WL_COMPOSITOR_VERSION, CompositorObjectData, FrameCompletion, FrameCompletionError, FrameSubmission, RegionObjectData, RegionOperation,
     SurfaceObjectData, SurfaceProtocolState, SurfaceRoleAssignmentError, SurfaceRoleKind,
