@@ -13,7 +13,7 @@ use crate::{DisplayPreparedKmsFramebuffer, DisplayTargetRoute, DisplayTransition
 pub struct DisplayPreparedKmsRouteResources {
     route: DisplayTargetRoute,
     framebuffer: DisplayPreparedKmsFramebuffer,
-    mode_blob: KmsModeBlob,
+    mode_blob: Option<KmsModeBlob>,
 }
 
 impl DisplayPreparedKmsRouteResources {
@@ -34,7 +34,7 @@ impl DisplayPreparedKmsRouteResources {
         if mode_blob.device_generation() != identity.device_generation() {
             return Err((DisplayPreparedKmsRouteError::ModeBlobGenerationMismatch, framebuffer, mode_blob));
         }
-        Ok(Self { route, framebuffer, mode_blob })
+        Ok(Self { route, framebuffer, mode_blob: Some(mode_blob) })
     }
 
     pub const fn route(&self) -> DisplayTargetRoute {
@@ -45,11 +45,17 @@ impl DisplayPreparedKmsRouteResources {
         &self.framebuffer
     }
 
-    pub const fn mode_blob(&self) -> &KmsModeBlob {
-        &self.mode_blob
+    pub fn mode_blob(&self) -> Option<&KmsModeBlob> {
+        self.mode_blob.as_ref()
     }
 
-    pub fn into_parts(self) -> (DisplayTargetRoute, DisplayPreparedKmsFramebuffer, KmsModeBlob) {
+    /// Transfers only the mode blob; the framebuffer remains owned by this
+    /// prepared route resource until its independent retirement boundary.
+    pub fn take_mode_blob(&mut self) -> Option<KmsModeBlob> {
+        self.mode_blob.take()
+    }
+
+    pub fn into_parts(self) -> (DisplayTargetRoute, DisplayPreparedKmsFramebuffer, Option<KmsModeBlob>) {
         (self.route, self.framebuffer, self.mode_blob)
     }
 }
