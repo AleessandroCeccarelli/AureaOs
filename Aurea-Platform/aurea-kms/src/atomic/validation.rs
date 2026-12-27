@@ -5,7 +5,7 @@
 
 //! TEST_ONLY validation and immutable validated-request ownership.
 
-use aurea_drm::{DrmFramebufferId, DrmPlaneId};
+use aurea_drm::{DrmCrtcId, DrmFramebufferId, DrmPlaneId};
 use drm::control::{
     AtomicCommitFlags, Device as ControlDevice, atomic::AtomicModeReq,
     property::Handle as PropertyHandle,
@@ -40,6 +40,38 @@ pub enum KmsAtomicRequestBindingError {
     ScanoutFramebufferIdentityMismatch,
 }
 
+/// Previously observed mutable CRTC state properties for one exact CRTC.
+///
+/// Property handles must come from the current descriptor's CRTC property
+/// catalog. Values are the values observed before preparing this atomic request.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct KmsCrtcStateBinding {
+    pub crtc: DrmCrtcId,
+    pub mode_id_property: PropertyHandle,
+    pub active_property: PropertyHandle,
+    pub previous_mode_blob: u64,
+    pub previous_active: u64,
+}
+
+/// Errors while comparing canonical CRTC state writes with the prior snapshot.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum KmsCrtcStateChangeError {
+    DuplicateCrtc { crtc_id: u32 },
+    DuplicatePropertyBinding { crtc_id: u32 },
+    MultipleModeWrites { crtc_id: u32 },
+    MultipleActiveWrites { crtc_id: u32 },
+}
+
+/// One CRTC whose MODE_ID or ACTIVE value differs from the observed prior state.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct KmsCrtcStateChange {
+    pub crtc: DrmCrtcId,
+    pub previous_mode_blob: u64,
+    pub target_mode_blob: u64,
+    pub previous_active: u64,
+    pub target_active: u64,
+}
+
 /// An atomic request that passed a kernel TEST_ONLY validation.
 ///
 /// The token owns the exact request that was validated. The kernel still
@@ -59,6 +91,79 @@ impl ValidatedAtomicRequest {
     /// Returns the exact canonical property writes that passed TEST_ONLY.
     pub fn canonical_request(&self) -> &AureaAtomicRequest {
         &self.canonical
+    }
+
+    /// Compares the exact canonical CRTC MODE_ID/ACTIVE writes with a
+    /// caller-supplied snapshot from the same DRM descriptor incarnation.
+    ///
+    /// The result describes CRTC state changes only. It is not a prediction
+    /// of kernel page-flip event delivery and must not be used alone as the
+    /// expected event set for an atomic transaction.
+    pub fn changed_crtc_states(
+        &self,
+        bindings: &[KmsCrtcStateBinding],
+    ) -> Result<Vec<KmsCrtcStateChange>, KmsCrtcStateChangeError> {
+        let mut seen_crtcs = std::collections::HashSet::with_capacity(bindings.len());
+        let mut changes = Vec::new();
+
+        for binding in bindings {
+            if !seen_crtcs.insert(binding.crtc) {
+                return Err(KmsCrtcStateChangeError::DuplicateCrtc {
+                    crtc_id: binding.crtc.raw(),
+                });
+            }
+            if binding.mode_id_property == binding.active_property {
+                return Err(KmsCrtcStateChangeError::DuplicatePropertyBinding {
+                    crtc_id: binding.crtc.raw(),
+                });
+            }
+
+            let writes = self.canonical.writes();
+            let crtc_writes = writes.iter().filter(|write| {
+                u32::from(write.object_id()) == binding.crtc.raw()
+            });
+            let mut mode_values = crtc_writes.clone().filter(|write| {
+                write.property() == binding.mode_id_property
+            });
+            let mut active_values = crtc_writes.filter(|write| {
+                write.property() == binding.active_property
+            });
+
+            let mode_write = mode_values.next();
+            if mode_values.next().is_some() {
+                return Err(KmsCrtcStateChangeError::MultipleModeWrites {
+                    crtc_id: binding.crtc.raw(),
+                });
+            }
+            let active_write = active_values.next();
+            if active_values.next().is_some() {
+                return Err(KmsCrtcStateChangeError::MultipleActiveWrites {
+                    crtc_id: binding.crtc.raw(),
+                });
+            }
+
+            let target_mode_blob = mode_write
+                .map(|write| u64::from(write.value()))
+                .unwrap_or(binding.previous_mode_blob);
+            let target_active = active_write
+                .map(|write| u64::from(write.value()))
+                .unwrap_or(binding.previous_active);
+
+            if target_mode_blob != binding.previous_mode_blob
+                || target_active != binding.previous_active
+            {
+                changes.push(KmsCrtcStateChange {
+                    crtc: binding.crtc,
+                    previous_mode_blob: binding.previous_mode_blob,
+                    target_mode_blob,
+                    previous_active: binding.previous_active,
+                    target_active,
+                });
+            }
+        }
+
+        changes.sort_by_key(|change| change.crtc);
+        Ok(changes)
     }
 
     /// Proves that this request contains exactly one FB_ID write and that it
