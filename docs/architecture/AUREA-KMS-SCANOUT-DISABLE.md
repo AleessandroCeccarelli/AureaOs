@@ -200,3 +200,29 @@ validation remain mandatory.
 This foundation deliberately does not yet construct disable writes, submit an
 ioctl, choose a completion strategy, detach KMS lifecycle state or release any
 framebuffer. No tests or builds were run.
+
+## 9. Single-CRTC disable write preparation
+
+`aurea-kms/src/atomic/scanout_disable.rs` now provides
+`build_scanout_disable_plan`. The caller supplies the typed CRTC handle and
+the complete typed connector/plane handle sets it believes are attached to
+that physical target. The builder compares those exact IDs with the physical
+snapshot and rejects omitted, unrelated or duplicate handles and duplicate
+snapshot object identities.
+
+For the matched objects it resolves the exact mutable atomic property names
+from the snapshot catalogs and constructs only the detach writes:
+connector `CRTC_ID = 0`, each attached plane `FB_ID = 0` and
+`CRTC_ID = 0`, and CRTC `MODE_ID = 0` and `ACTIVE = 0`. It also returns
+the prior CRTC and plane bindings needed by the existing state-change
+validator. Property resolution rejects missing, duplicate, non-atomic and
+immutable properties.
+
+The result is a prepared write set only. It is not TEST_ONLY validated,
+submitted, completion-confirmed or connected to presentation lifecycle
+retirement. The caller must still prove that the typed handles and snapshot
+belong to the same live DRM descriptor incarnation and active device/target
+generation. The snapshot can become stale; kernel TEST_ONLY and commit-time
+validation remain required.
+
+No tests or builds were run.
