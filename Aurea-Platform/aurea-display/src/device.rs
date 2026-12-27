@@ -358,6 +358,16 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
         self.active_modes.get(crtc)
     }
 
+    /// Explicitly retires superseded mode blobs. Failed destruction restores
+    /// the guard to the per-device owner and keeps close blocked.
+    pub fn retire_pending_mode_blobs(&mut self) -> Result<usize, crate::DisplayModeRetirementError> {
+        self.active_modes.retire_pending()
+    }
+
+    pub fn pending_mode_retirement_count(&self) -> usize {
+        self.active_modes.pending_retirement_count()
+    }
+
     /// Promotes a new mode blob only after the matching transition is Published.
     /// The previous blob is returned to the caller for explicit retirement; it
     /// must remain alive until the kernel no longer references its MODE_ID.
@@ -366,7 +376,7 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
         identity: DisplayTransitionIdentity,
         crtc: DrmCrtcId,
         blob: aurea_kms::KmsModeBlob,
-    ) -> Result<Option<DisplayActiveMode>, (DisplayDeviceError, aurea_kms::KmsModeBlob)> {
+    ) -> Result<(), (DisplayDeviceError, aurea_kms::KmsModeBlob)> {
         let Some(record) = self.transition_slot.active() else {
             return Err((DisplayDeviceError::TransitionSlot(DisplayTransitionSlotError::NoActiveTransition), blob));
         };
