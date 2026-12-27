@@ -265,6 +265,14 @@ impl KmsMultiCrtcPageFlipRouter {
         self.pending.len()
     }
 
+    /// Returns whether a CRTC is still owned by an incomplete transaction.
+    ///
+    /// The CRTC remains reserved after its own flip event until every member
+    /// of the shared atomic transaction has completed.
+    pub fn is_crtc_pending(&self, crtc_id: u32) -> bool {
+        self.by_crtc.contains_key(&crtc_id)
+    }
+
     pub fn pending_crtc_count(&self) -> usize {
         self.by_crtc.len()
     }
