@@ -53,7 +53,13 @@ impl WaylandCoreState {
         self.compositor_global_created = true;
     }
 
-    /// Transfers raw transport credentials to the compositor security adapter.\n    /// These values are not authenticated identity.\n    pub fn take_peer_credentials(&mut self) -> Vec<crate::WaylandPeerCredentials> {\n        self.peer_credentials.drain()\n    }\n\n    /// Allocates a serial shared by all protocol domains on this display.
+    /// Transfers raw transport credentials to the compositor security adapter.
+    /// These values are not authenticated identity.
+    pub fn take_peer_credentials(&mut self) -> Vec<crate::WaylandPeerCredentials> {
+        self.peer_credentials.drain()
+    }
+
+    /// Allocates a serial shared by all protocol domains on this display.
     pub fn next_protocol_serial(&self) -> u32 {
         self.serials.next()
     }
@@ -180,7 +186,8 @@ impl WaylandCoreState {
     pub fn reconcile_client_disconnect(&mut self, client: &crate::WaylandClientId) -> usize {
         let removed = self.surface_tree.remove_client(client);
         self.surface_commits.remove_client(client);
-        self.frame_completions.remove_client(client);\n        self.peer_credentials.remove(client);
+        self.frame_completions.remove_client(client);
+        self.peer_credentials.remove(client);
         removed
     }
 }
@@ -194,7 +201,8 @@ impl GlobalDispatch<WlCompositor, ()> for WaylandCoreState {
         _global_data: &(),
         data_init: &mut DataInit<'_, Self>,
     ) {
-        state.peer_credentials.capture(client, handle);\n        data_init.init(resource, CompositorObjectData);
+        state.peer_credentials.capture(client, handle);
+        data_init.init(resource, CompositorObjectData);
     }
 }
 
