@@ -776,8 +776,11 @@ impl KmsPresentationCoordinator {
         Ok(target.lifecycle.disconnect_after_scanout_disabled())
     }
 
+    /// Counts every outstanding physical-CRTC reservation, including
+    /// members whose individual flip has completed but whose shared
+    /// multi-CRTC transaction is still awaiting its remaining events.
     pub fn pending_count(&self) -> usize {
-        self.tokens.pending_count()
+        self.tokens.pending_count() + self.multi_crtc_tokens.pending_crtc_count()
     }
 
     pub fn registered_output_count(&self) -> usize {
