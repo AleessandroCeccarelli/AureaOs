@@ -310,3 +310,17 @@ The surface-tree manager now resolves effective synchronization by walking from 
 The `wl_surface.commit` path distinguishes subsurface commits from root/independently applicable commits. An effectively synchronized subsurface commit is recorded as pending and does not trigger application of its descendant tree. A desynchronized subsurface commit whose ancestry does not impose synchronization may advance its own parent-owned state boundary. A parent commit applies its pending child relationships and traverses descendants in bottom-to-top tree order, releasing the current boolean cached-commit markers for effectively synchronized descendants.
 
 This is still not an atomic content commit implementation. The markers do not retain attach offsets, buffer references, damage, regions, callbacks or other pending surface state, and the returned descendant list is not yet consumed by a renderer/content-state owner. The transition from synchronized to desynchronized also still needs an explicit flush path for a cached commit when no ancestor continues to impose synchronization. The global remains unpublished.
+
+
+#### Double-buffered wl_region surface properties
+
+The core surface commit path now connects the client-owned `wl_region` resources to the two region properties on `wl_surface`:
+
+- `set_opaque_region` and `set_input_region` copy the ordered region operations when the request is received. Later mutations or destruction of the source `wl_region` cannot change the captured value.
+- The copied values remain pending until the next `wl_surface.commit`; they do not mutate the current committed snapshot early.
+- A null region is represented as an explicit reset to the protocol default. An empty, non-null region remains distinct from null.
+- Opaque and input region deltas are included in the same immutable surface commit snapshot as buffer attachment, offset and damage.
+- Synchronized subsurface commits retain these region values in the private cached snapshot and expose them only when the parent commit releases that snapshot.
+- Region resource state remains owned by the region domain. Surface commit state stores only immutable operation copies; it does not take ownership of or mutate the source region.
+
+This connects protocol state and commit timing only. Region evaluation, clipping to committed surface bounds, hit-testing, opaque coverage optimization and renderer policy remain downstream responsibilities and are not implemented by the Wayland region manager. The `wl_subcompositor` and XDG globals remain unpublished.
