@@ -6,6 +6,10 @@
 //! Descriptor-scoped observation of the physical DRM scanout state.
 
 use drm::control::Device as ControlDevice;
+use std::os::fd::AsFd;
+
+use aurea_drm::DrmDeviceIdentity;
+use crate::LinuxDrmDevice;
 
 use super::properties::{DrmPropertyDescriptor, DrmPropertyScanError, scan_object_properties};
 
@@ -42,6 +46,8 @@ pub struct DrmPlaneScanoutState {
 /// and rely on atomic TEST_ONLY plus commit-time kernel validation.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DrmScanoutStateSnapshot {
+    pub device_identity: DrmDeviceIdentity,
+    pub device_generation: u64,
     pub connectors: Vec<DrmConnectorScanoutState>,
     pub crtcs: Vec<DrmCrtcScanoutState>,
     pub planes: Vec<DrmPlaneScanoutState>,
@@ -95,8 +101,9 @@ fn required_value(
 /// The scan is deliberately all-or-nothing. A missing required state property
 /// or failed object query prevents callers from treating the inventory as a
 /// complete detach plan. Property handles are not cached or retained here.
-pub fn scan_physical_scanout_state<D: ControlDevice>(
-    device: &D,
+pub fn scan_physical_scanout_state<F: AsFd>(
+    device: &LinuxDrmDevice<F>,
+    device_generation: u64,
 ) -> Result<DrmScanoutStateSnapshot, DrmScanoutStateScanError> {
     let resources = device.resource_handles()
         .map_err(|error| DrmScanoutStateScanError::Resources(error.to_string()))?;
@@ -136,5 +143,11 @@ pub fn scan_physical_scanout_state<D: ControlDevice>(
     crtcs.sort_by_key(|state| state.object_id);
     planes.sort_by_key(|state| state.object_id);
 
-    Ok(DrmScanoutStateSnapshot { connectors, crtcs, planes })
+    Ok(DrmScanoutStateSnapshot {
+        device_identity: device.identity(),
+        device_generation,
+        connectors,
+        crtcs,
+        planes,
+    })
 }
