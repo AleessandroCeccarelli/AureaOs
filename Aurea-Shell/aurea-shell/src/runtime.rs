@@ -27,7 +27,6 @@ use std::{
 };
 
 use crate::dock_preferences_store::DockPreferencesStore;
-use crate::input_method::InputMethodClient;
 use crate::keyboard_layout_store::KeyboardLayoutStore;
 use crate::locale_preferences_store::LocalePreferencesStore;
 use aurea_clipboard::ClipboardService;
@@ -128,7 +127,6 @@ pub struct ShellRuntime {
     power_result_receiver: Option<Receiver<Result<PowerRequestSnapshot, PowerManagerError>>>,
     last_power_result: Option<Result<PowerRequestSnapshot, PowerManagerError>>,
     power_confirmation_in_progress: bool,
-    input_method_client: Option<InputMethodClient>,
     text_insertion_controller: Option<TextInsertionController>,
     pending_text_insertions: VecDeque<(String, Instant, TextInsertionResponse)>,
     text_services: TextServices,
@@ -610,7 +608,6 @@ impl ShellRuntime {
             power_result_receiver: None,
             last_power_result: None,
             power_confirmation_in_progress: false,
-            input_method_client: None,
             text_insertion_controller: None,
             pending_text_insertions: VecDeque::new(),
             text_services: TextServices::new(),
