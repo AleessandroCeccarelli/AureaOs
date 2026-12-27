@@ -11,6 +11,7 @@ use std::os::fd::AsFd;
 use aurea_drm::{DrmFramebufferId, DrmPlaneId};
 use drm::control::property::Handle as PropertyHandle;
 
+#[path = "target_state.rs"]
 mod target_state;
 
 use target_state::KmsTargetPresentationRegistry;
@@ -524,7 +525,7 @@ impl KmsPresentationCoordinator {
         if let Some(error) = submissions.iter()
             .find_map(|submission| generations.validate_submission(submission).err())
         {
-            rollback_frame_batch(&mut self.outputs, &submissions);
+            rollback_frame_batch(&mut self.outputs, &mut self.targets, &submissions);
             return Err(KmsPresentationError::Generation(error));
         }
         if let Err(error) = self.multi_crtc_tokens.register_transaction(&submissions, generations) {
