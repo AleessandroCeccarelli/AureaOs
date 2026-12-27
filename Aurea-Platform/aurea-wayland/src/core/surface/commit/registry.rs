@@ -7,14 +7,14 @@
 
 use std::{collections::HashMap, sync::{Arc, Mutex}};
 
-use crate::{WaylandClientId, core::surface::WaylandSurfaceId};
+use crate::{WaylandClientId, core::surface::{SurfaceBufferCommit, SurfaceCommitHook, WaylandSurfaceId}};
 
-use super::SurfaceCommitManager;
+use super::{SurfaceCommitBufferChange, SurfaceCommitManager};
 
 /// Owner-thread registry for per-surface commit state.
 #[derive(Clone, Debug, Default)]
 pub(super) struct SurfaceCommitRegistry {
-    managers: HashMap<WaylandSurfaceId, (WaylandClientId, Arc<Mutex<SurfaceCommitManager>>)>,
+    managers: HashMap<WaylandSurfaceId, (\n        WaylandClientId,\n        Arc<Mutex<SurfaceCommitManager>>,\n        Arc<Mutex<Option<Arc<dyn SurfaceCommitHook>>>>,\n    )>,
 }
 
 impl SurfaceCommitRegistry {
@@ -23,23 +23,34 @@ impl SurfaceCommitRegistry {
         id: WaylandSurfaceId,
         client: WaylandClientId,
         manager: Arc<Mutex<SurfaceCommitManager>>,
+        hook: Arc<Mutex<Option<Arc<dyn SurfaceCommitHook>>>>,
     ) -> bool {
         if self.managers.contains_key(&id) {
             return false;
         }
-        self.managers.insert(id, (client, manager));
+        self.managers.insert(id, (client, manager, hook));
         true
     }
 
     /// Applies a cached snapshot previously retained by a synchronized child.
     /// Missing entries are reported to the caller instead of silently ignored.
-    pub(super) fn apply_cached(&self, id: &WaylandSurfaceId) -> bool {
-        let Some((_, manager)) = self.managers.get(id) else {
-            return false;
-        };
-        manager.lock()
+    pub(super) fn apply_cached(
+        &self,
+        id: &WaylandSurfaceId,
+    ) -> Option<(SurfaceBufferCommit, Option<Arc<dyn SurfaceCommitHook>>)> {
+        let (_, manager, hook) = self.managers.get(id)?;
+        let change = manager.lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
-            .apply_synchronized_cached()
+            .apply_synchronized_cached()?;
+        let change = match change {
+            SurfaceCommitBufferChange::Attached => SurfaceBufferCommit::Attached,
+            SurfaceCommitBufferChange::Detached => SurfaceBufferCommit::Detached,
+            SurfaceCommitBufferChange::Unchanged => SurfaceBufferCommit::Unchanged,
+        };
+        let hook = hook.lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .clone();
+        Some((change, hook))
     }
 
     pub(super) fn remove(&mut self, id: &WaylandSurfaceId) -> bool {
@@ -48,7 +59,7 @@ impl SurfaceCommitRegistry {
 
     pub(super) fn remove_client(&mut self, client: &WaylandClientId) -> usize {
         let before = self.managers.len();
-        self.managers.retain(|_, (owner, _)| owner != client);
+        self.managers.retain(|_, (owner, _, _)| owner != client);
         before - self.managers.len()
     }
 
