@@ -566,6 +566,23 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
         self.register_outputs_batch(registry, registrations)
     }
 
+    /// Retires multi-CRTC event routes after the device event source has
+    /// been permanently unregistered and its event stream is quiescent.
+    ///
+    /// This does not disable scanout or release framebuffer guards. Every
+    /// affected output must still pass through confirmed scanout disable and
+    /// the normal framebuffer-retirement sequence.
+    pub fn cancel_multi_crtc_routes_after_event_stream_teardown(
+        &mut self,
+    ) -> Result<usize, DisplayDeviceError> {
+        if !matches!(self.state, DisplayDeviceState::Active { .. }) {
+            return Err(DisplayDeviceError::NotActive);
+        }
+        self.kms
+            .cancel_multi_crtc_routes_after_event_stream_teardown()
+            .map_err(DisplayDeviceError::Kms)
+    }
+
     /// Disables scanout for one output and retains the exact KMS-returned
     /// framebuffer identities until their concrete guards are destroyed.
     pub fn disable_output_scanout(
