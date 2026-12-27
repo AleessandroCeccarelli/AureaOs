@@ -74,7 +74,7 @@ The surface domain now has a dedicated `core/surface/commit/` module, split by r
 
 The per-surface manager is now connected to `wl_surface.attach` and `wl_surface.commit` for buffer attachment state. Each `SurfaceObjectData` owns its manager through shared user data. Attach requests stage a strong `WlBuffer` resource reference; null attachment stages an explicit detach; a commit builds the next immutable snapshot and advances either current state or the synchronized-cached snapshot according to the effective subsurface synchronization decision. A later pending attachment supersedes an earlier pending attachment without changing current state.
 
-This is still a deliberately narrow first transaction slice. Attach offsets, damage, regions, scale, transform, frame callbacks, presentation feedback and extension state are not yet captured. The surface-tree manager still returns cached descendant identities without applying their corresponding `SurfaceCommitManager` snapshots, and the `set_desync` release path is not yet connected. The current snapshot is not yet published to a renderer consumer. Backing-storage ownership, imported-image lifetime, renderer-use leases, release notification and KMS scanout ownership remain separate future work. The old boolean cache marker remains transitional bookkeeping and is not the authoritative content snapshot.
+This is still a deliberately narrow first transaction slice. Attach offsets, damage, regions, scale, transform, frame callbacks, presentation feedback and extension state are not yet captured. The surface-tree manager returns cached descendant identities and the core commit registry now promotes their corresponding `SurfaceCommitManager` snapshots at the parent boundary. An active `set_desync` transition also flushes the child snapshot and its cached descendants when no ancestor remains synchronized. The current snapshot is not yet published to a renderer consumer. Backing-storage ownership, imported-image lifetime, renderer-use leases, release notification and KMS scanout ownership remain separate future work. The old boolean cache marker remains transitional bookkeeping and is not the authoritative content snapshot.
 
 ## 4. Buffer attachment and lifetime
 
@@ -116,6 +116,14 @@ The Wayland buffer-release notification is a reuse signal to the client, not a g
 For a buffer copied or sampled by the renderer, release must wait until the renderer has completed every read of that buffer. For direct scanout, release must wait until the buffer is no longer being scanned out and the matching output transition/completion establishes safe retirement. If a buffer is used by more than one output or consumer, all relevant uses must complete.
 
 If the implementation cannot prove safe completion, it must retain the buffer-use record and report the unresolved condition. It must not send an early release merely to keep the client moving.
+
+### Surface commit registry and synchronized release
+
+A dedicated `SurfaceCommitRegistry` now maps each stable `WaylandSurfaceId` to the corresponding per-surface `SurfaceCommitManager`. The registry is owned by `WaylandCoreState`; the surface-tree manager remains responsible only for relationships, ordering and synchronization decisions. Each registry entry records its owning `WaylandClientId`, allowing client-disconnect reconciliation to remove the matching commit managers. Surface destruction unregisters that surface's manager.
+
+At an independently applicable parent commit, the surface tree returns cached descendant identities in bottom-to-top traversal order. The core dispatch resolves each identity through the registry and promotes that surface's synchronized snapshot to current state. The same release operation is used by an active subsurface's `set_desync` transition when its effective synchronization becomes false. If a desynchronized relation is still pending activation, its cached snapshot remains retained until the parent commit activates the relationship and crosses the parent boundary.
+
+This connects protocol snapshot promotion to the synchronization tree, but it does not yet publish snapshots to a renderer, create backing-storage or GPU/KMS leases, or emit buffer-release notifications. The surface tree still uses a boolean marker only to identify which child managers have a cached snapshot; the snapshot itself is owned by the per-surface commit manager.
 
 ## 5. Commit transaction
 
