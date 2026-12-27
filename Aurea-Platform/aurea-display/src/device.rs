@@ -72,6 +72,8 @@ pub enum DisplayDeviceError {
     OutputAlreadyDetached(DisplayOutputId),
     CloneGroupStillActive { output: DisplayOutputId, members: usize },
     CloneGroupPresentationUnsupported { group: u64 },
+    CloneGroupRouteConflict { group: u64 },
+    CrtcRouteOwnershipConflict { crtc: DrmCrtcId },
     OutputNotDetached(DisplayOutputId),
     OutputRetirementPending(usize),
     FramebufferRetirementIncomplete(DisplayOutputId),
@@ -105,6 +107,15 @@ impl fmt::Display for DisplayDeviceError {
             Self::FramebuffersStillOwned(count) => {
                 write!(f, "Display device still owns {count} framebuffer guards")
             }
+            Self::CloneGroupRouteConflict { group } => write!(
+                f,
+                "Display clone group {group} contains inconsistent CRTC or mode assignments"
+            ),
+            Self::CrtcRouteOwnershipConflict { crtc } => write!(
+                f,
+                "Display CRTC {} is shared by incompatible output routes",
+                crtc.raw()
+            ),
             Self::CloneGroupPresentationUnsupported { group } => write!(
                 f,
                 "Display clone group {group} cannot be registered until shared presentation ownership is available"
@@ -426,25 +437,45 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
             return Err(DisplayDeviceError::NotActive);
         }
 
-        // KMS currently allocates one presentation lifecycle per logical
-        // output. Reject only actual multi-connector clone groups; a route
-        // carrying a clone-group label but having one member remains a
-        // conventional single-output lifecycle.
-        let mut clone_members = HashMap::<(DrmCrtcId, u64), usize>::new();
-        for output in registry.iter().filter(|output| output.device() == self.identity) {
-            if let Some(group) = output.route().and_then(|route| route.clone_group) {
-                *clone_members.entry((output.crtc(), group)).or_default() += 1;
+        // Validate the complete current + incoming route ownership snapshot
+        // before any ID or generation is allocated. Clone-group IDs are
+        // device-scoped and must resolve to one CRTC and one mode; a CRTC may
+        // be shared only by the same explicit clone group and mode.
+        let mut clone_routes = HashMap::<u64, (DrmCrtcId, aurea_drm::DrmDisplayMode)>::new();
+        let mut crtc_routes = HashMap::<DrmCrtcId, (Option<u64>, aurea_drm::DrmDisplayMode)>::new();
+        let mut clone_members = HashMap::<u64, usize>::new();
+
+        for (crtc, route) in registry
+            .iter()
+            .filter(|output| output.device() == self.identity)
+            .filter_map(|output| output.route().map(|route| (output.crtc(), route)))
+            .chain(registrations.iter().filter(|item| item.device == self.identity)
+                .filter_map(|item| item.route.map(|route| (item.crtc, route)))
+            )
+        {
+            if let Some(group) = route.clone_group {
+                *clone_members.entry(group).or_default() += 1;
+                if clone_routes.insert(group, (crtc, route.mode))
+                    .is_some_and(|previous| previous != (crtc, route.mode))
+                {
+                    return Err(DisplayDeviceError::CloneGroupRouteConflict { group });
+                }
+            }
+            if crtc_routes.insert(crtc, (route.clone_group, route.mode))
+                .is_some_and(|previous| {
+                    previous.0 != route.clone_group || previous.1 != route.mode
+                })
+            {
+                return Err(DisplayDeviceError::CrtcRouteOwnershipConflict { crtc });
             }
         }
-        for registration in registrations.iter().filter(|item| item.device == self.identity) {
-            if let Some(group) = registration.route.and_then(|route| route.clone_group) {
-                *clone_members.entry((registration.crtc, group)).or_default() += 1;
-            }
-        }
-        if let Some((_, group)) = clone_members
+
+        // Even a coherent clone group is not admitted yet: KMS still owns one
+        // lifecycle per logical output. Do not duplicate scanout ownership.
+        if let Some(group) = clone_members
             .into_iter()
             .filter(|(_, members)| *members > 1)
-            .map(|((crtc, group), _)| (crtc, group))
+            .map(|(group, _)| group)
             .min()
         {
             return Err(DisplayDeviceError::CloneGroupPresentationUnsupported { group });
