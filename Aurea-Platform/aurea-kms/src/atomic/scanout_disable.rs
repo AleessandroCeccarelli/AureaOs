@@ -41,6 +41,28 @@ pub struct KmsScanoutDisablePlan {
 }
 
 
+/// A disable request that passed TEST_ONLY and is restricted to the
+/// dedicated blocking scanout-disable submission path.
+#[derive(Debug, Clone)]
+pub struct ValidatedScanoutDisableRequest {
+    request: ValidatedAtomicRequest,
+    crtc_id: DrmCrtcId,
+}
+
+impl ValidatedScanoutDisableRequest {
+    /// Physical CRTC whose scanout disable passed TEST_ONLY.
+    pub const fn crtc(&self) -> DrmCrtcId { self.crtc_id }
+
+    /// Canonical writes retained from the exact TEST_ONLY request.
+    pub fn writes(&self) -> &[DrmAtomicPropertyWrite] {
+        self.request.canonical_request().writes()
+    }
+
+    pub(super) fn validated_request(&self) -> &ValidatedAtomicRequest {
+        &self.request
+    }
+}
+
 impl KmsScanoutDisablePlan {
     /// Returns the immutable canonical writes prepared from the DRM snapshot.
     pub fn writes(&self) -> &[DrmAtomicPropertyWrite] { &self.writes }
@@ -82,7 +104,7 @@ impl std::error::Error for KmsScanoutDisableValidationError {}
 pub fn validate_scanout_disable_plan<D: ControlDevice>(
     device: &D,
     plan: &KmsScanoutDisablePlan,
-) -> Result<ValidatedAtomicRequest, KmsScanoutDisableValidationError> {
+) -> Result<ValidatedScanoutDisableRequest, KmsScanoutDisableValidationError> {
     let request = build_atomic_request(&plan.writes)
         .map_err(KmsScanoutDisableValidationError::RequestBuild)?;
     let validated = validate_atomic_request(device, &request, true)
@@ -105,7 +127,10 @@ pub fn validate_scanout_disable_plan<D: ControlDevice>(
             plane_id: change.plane.raw(),
         });
     }
-    Ok(validated)
+    Ok(ValidatedScanoutDisableRequest {
+        request: validated,
+        crtc_id: plan.crtc_binding.crtc,
+    })
 }
 
 /// Why a physical scanout disable write set could not be prepared.
