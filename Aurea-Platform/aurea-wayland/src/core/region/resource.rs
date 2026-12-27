@@ -1,0 +1,45 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// AureaOS — Wayland Services
+// Copyright (C) 2026 Alessandro Ceccarelli
+
+//! Client-owned wl_region resource data.
+
+use std::sync::{Arc, Mutex};
+
+use crate::WaylandClientId;
+
+use super::{RegionManager, RegionOperation};
+
+/// Data attached to each client-created wl_region.
+#[derive(Clone, Debug)]
+pub struct RegionObjectData {
+    client_id: WaylandClientId,
+    manager: Arc<Mutex<RegionManager>>,
+}
+
+impl RegionObjectData {
+    pub(super) fn new(client_id: WaylandClientId) -> Self {
+        Self {
+            client_id,
+            manager: Arc::new(Mutex::new(RegionManager::default())),
+        }
+    }
+
+    /// Returns the server-assigned owner identity for this region.
+    pub fn client_id(&self) -> &WaylandClientId {
+        &self.client_id
+    }
+
+    /// Returns an immutable copy of the ordered region operations.
+    pub fn snapshot(&self) -> Vec<RegionOperation> {
+        self.manager
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .snapshot()
+    }
+
+    pub(super) fn manager(&self) -> Arc<Mutex<RegionManager>> {
+        self.manager.clone()
+    }
+}
