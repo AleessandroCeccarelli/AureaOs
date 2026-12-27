@@ -31,7 +31,9 @@ pub use atomic::{
     KmsCrtcStateChangeError, KmsPlaneStateBinding, KmsPlaneStateChange,
     KmsPlaneStateChangeError, KmsModesetBuildError, KmsModesetProperties,
     ValidatedAtomicRequest, build_atomic_request, build_modeset_writes,
-    build_prepared_modeset_writes, merge_atomic_property_writes, property_handle_from_id,
+    build_prepared_modeset_writes, build_scanout_disable_plan,
+    KmsScanoutDisableBuildError, KmsScanoutDisableObjects, KmsScanoutDisablePlan,
+    merge_atomic_property_writes, property_handle_from_id,
     property_write,
     submit_atomic_request_with_token, test_atomic_request, validate_atomic_request,
 };
