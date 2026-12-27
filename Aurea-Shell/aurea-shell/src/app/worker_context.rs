@@ -5,7 +5,7 @@
 
 //! Startup and shutdown capabilities for the compositor owner thread.
 
-use std::{io, os::unix::net::UnixStream, sync::mpsc};
+use std::{io, sync::mpsc};
 
 use aurea_desktop_api::ShutdownSignal;
 
@@ -17,7 +17,6 @@ use aurea_desktop_api::ShutdownSignal;
 pub(super) struct CompositorWorkerContext {
     shutdown: ShutdownSignal,
     ready_sender: Option<mpsc::SyncSender<()>>,
-    trusted_connection_sender: Option<mpsc::SyncSender<Option<UnixStream>>>,
     start_receiver: mpsc::Receiver<()>,
 }
 
@@ -25,37 +24,21 @@ impl CompositorWorkerContext {
     pub(super) fn new(
         shutdown: ShutdownSignal,
         ready_sender: mpsc::SyncSender<()>,
-        trusted_connection_sender: mpsc::SyncSender<Option<UnixStream>>,
         start_receiver: mpsc::Receiver<()>,
     ) -> Self {
         Self {
             shutdown,
             ready_sender: Some(ready_sender),
-            trusted_connection_sender: Some(trusted_connection_sender),
             start_receiver,
         }
     }
 
-    /// Publishes an optional private input-method capability, then readiness.
-    ///
-    /// The capability is transferred before readiness so the Shell cannot
-    /// proceed while the one-shot handoff is incomplete.
-    pub(super) fn signal_ready(
-        &mut self,
-        trusted_connection: Option<UnixStream>,
-    ) -> io::Result<()> {
-        let trusted_sender = self
-            .trusted_connection_sender
-            .take()
-            .ok_or_else(|| io::Error::other("compositor readiness was already signalled"))?;
+    /// Publishes readiness after owner-thread setup is complete.
+    pub(super) fn signal_ready(&mut self) -> io::Result<()> {
         let ready_sender = self
             .ready_sender
             .take()
             .ok_or_else(|| io::Error::other("compositor readiness was already signalled"))?;
-
-        trusted_sender
-            .send(trusted_connection)
-            .map_err(|_| io::Error::other("Shell input-method receiver was dropped"))?;
         ready_sender
             .send(())
             .map_err(|_| io::Error::other("Shell startup was cancelled"))
