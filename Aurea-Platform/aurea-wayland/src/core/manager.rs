@@ -52,6 +52,24 @@ impl WaylandCoreState {
         self.compositor_global_created
     }
 
+    /// Promotes cached synchronized snapshots through the committed subtree.
+    ///
+    /// Each released child commit may itself activate pending subsurfaces, so
+    /// traversal continues recursively rather than stopping at one generation.
+    pub(super) fn release_cached_subtree(&mut self, root: &crate::WaylandSurfaceId) {
+        let mut pending = match self.surface_tree.apply_parent_state(root) {
+            Ok(children) => children,
+            Err(_) => return,
+        };
+        while let Some(surface) = pending.pop() {
+            let _ = self.surface_commits.apply_cached(&surface);
+            if let Ok(children) = self.surface_tree.apply_parent_state(&surface) {
+                // Reverse insertion preserves bottom-to-top processing order.
+                pending.extend(children.into_iter().rev());
+            }
+        }
+    }
+
     /// Reconciles all protocol-owned surface-tree state for a disconnected client.
     ///
     /// The compositor owner thread calls this after draining the server's
