@@ -117,6 +117,11 @@ impl ApplicationMenuSenderRegistry {
         Some(record.wayland_peer)
     }
 
+    /// Drops every sender record when lifecycle tracking becomes unreliable.
+    pub fn clear(&mut self) {
+        self.senders.clear();
+    }
+
     /// Removes records whose retained D-Bus process pins are no longer alive.
     pub fn reap_exited_processes(&mut self) {
         self.senders
