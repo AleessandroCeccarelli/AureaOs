@@ -440,3 +440,46 @@ around this missing ownership graph. The next prerequisite is the composition
 root and Session coordinator boundary, including the Display participant's
 quiescence result and explicit source removal before `AureaSession::close_device`.
 Only after that boundary exists should the DRM source adapter be implemented.
+
+## 12. Source-backed Calloop registration boundary — 27 December 2026
+
+The compositor runtime now exposes a narrow owner-thread source capability:
+
+- `WaylandCompositorService::register_source` registers a domain-owned
+  `calloop::EventSource` on the compositor's existing loop.
+- `CompositorSourceControl::unregister_source` removes one exact registration
+  by its opaque `CompositorSourceId`.
+- `SourceRegistry::close` closes admission and removes every remaining
+  registration during compositor-loop shutdown.
+
+This is sufficient infrastructure for explicit registration removal; it is
+not yet a Display lifecycle integration. The current Display runtime does not
+retain a `CompositorSourceId`, does not own a `CompositorSourceControl`, and
+cannot report whether its DRM source has been unregistered. The desktop
+composition root currently lacks dependencies on `aurea-session` and
+`aurea-display`, so it cannot yet assemble the session-backed Display owner
+and compositor source capability into one lifecycle.
+
+The eventual integration must preserve these separate conditions:
+
+1. Stop Display admission and reject new KMS submissions.
+2. Establish scanout disable or exact page-flip completion for every output;
+   removing a Calloop source is not proof of scanout disable.
+3. Remove the exact DRM source registration through the compositor's
+   owner-thread capability and prevent any further callback for the retired
+   device generation.
+4. Resolve or retain all pending event and framebuffer ownership; do not
+   infer that source removal has completed a page flip.
+5. Release Display's duplicated descriptor and close its Aurea Session
+   registration only after the Display resource owner confirms quiescence.
+
+The source identifier belongs to the Display activation that registered it
+and must not be reused across device generations. A registration failure,
+removal failure or unresolved KMS ownership keeps Display unavailable and
+prevents a successful Quiesced result. Do not add a second event loop, a
+boolean-only registration flag, or a parallel source registry inside Display.
+
+This section records the existing source capability and the missing
+composition binding. It does not authorize implementation of a standalone
+DRM adapter before the Session/Display participant and composition ownership
+boundary exists.
