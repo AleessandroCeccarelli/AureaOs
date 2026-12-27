@@ -8,7 +8,7 @@
 use std::sync::mpsc::{Receiver, TryRecvError};
 
 use aurea_desktop_api::{
-    application::{UnixPeerCredentials},
+    application::UnixPeerCredentials,
     desktop::ApplicationMenuBarController,
 };
 use aurea_security::LinuxSessionBusCallerResolver;
@@ -70,9 +70,7 @@ impl ApplicationMenuBusManager {
     /// Applies all queued owner-loss events. Any loss conservatively clears
     /// the active menu snapshot because ApplicationId alone cannot distinguish
     /// two live instances of the same application.
-    pub fn process_owner_losses(
-        &mut self,
-    ) -> Result<usize, ApplicationMenuLifecycleError> {
+    pub fn process_owner_losses(&mut self) -> Result<usize, ApplicationMenuLifecycleError> {
         if !self.lifecycle_healthy {
             return Err(ApplicationMenuLifecycleError::ListenerDisconnected);
         }
