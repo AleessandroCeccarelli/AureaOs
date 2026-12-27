@@ -6,7 +6,7 @@
 //! wl_compositor resource data and request handling.
 
 use wayland_server::{
-    Client, DataInit, DisplayHandle, Dispatch,
+    Client, DataInit, DisplayHandle, Dispatch, Resource,
     protocol::wl_compositor::{self, WlCompositor},
 };
 
