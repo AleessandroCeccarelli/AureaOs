@@ -18,6 +18,9 @@ use gbm::{BufferObject, BufferObjectFlags, Device as GbmDevice, Format, Modifier
 /// Errors returned by the GBM device manager.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum GbmDeviceManagerError {
+    /// The allocation request omitted GBM's explicit scanout usage flag.
+    MissingScanoutUsage,
+
     /// The requested pixel format is not a valid DRM fourcc.
     InvalidPixelFormat(u32),
 
@@ -59,6 +62,9 @@ pub enum GbmDeviceManagerError {
 impl fmt::Display for GbmDeviceManagerError {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
+            Self::MissingScanoutUsage => {
+                formatter.write_str("GBM scanout compatibility requires the SCANOUT usage flag")
+            }
             Self::InvalidPixelFormat(format) => {
                 write!(formatter, "Invalid DRM pixel format: {format:#x}")
             }
