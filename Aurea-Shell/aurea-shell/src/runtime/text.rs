@@ -29,44 +29,9 @@ impl ShellRuntime {
         self.emoji_recents_controller = Some(controller);
     }
 
-    /// Attaches the compositor-authorized input-method client to this Shell session.
-    pub(crate) fn attach_input_method_client(&mut self, client: InputMethodClient) {
-        self.input_method_client = Some(client);
-    }
-
-    /// Commits text selected by a native Shell input panel to the focused text input.
-    ///
-    /// The input-method protocol rejects this operation while no application
-    /// text input is active. The caller must not fall back to synthetic keys or
-    /// implicit clipboard insertion.
-    pub fn commit_text_from_input_panel(
-        &mut self,
-        request: &TextInsertionRequest,
-    ) -> TextInsertionOutcome {
-        let outcome = self
-            .input_method_client
-            .as_ref()
-            .map(|client| client.commit_text(request))
-            .unwrap_or(TextInsertionOutcome::Unavailable);
-        if outcome == TextInsertionOutcome::Accepted {
-            if let Err(error) = self.text_services.emoji().record_accepted(request.text()) {
-                eprintln!("AureaOS: unable to persist Emoji Picker recent item: {error}");
-            }
-            if let Some(controller) = &self.emoji_recents_controller {
-                controller.set_entries(self.text_services.emoji().recent());
-            }
-        }
-        outcome
-    }
-
     /// Returns recently inserted emoji, most recent first.
     pub fn recent_emojis(&self) -> Vec<String> {
         self.text_services.emoji().recent()
-    }
-
-    /// Stops the private protocol client before the compositor display is torn down.
-    pub(crate) fn stop_input_method_client(&mut self) {
-        self.input_method_client.take();
     }
 
     /// Publishes a validated Dock appearance and visibility policy.
