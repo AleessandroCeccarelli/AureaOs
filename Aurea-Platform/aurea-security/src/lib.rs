@@ -46,6 +46,7 @@ pub use linux::{
     LinuxAuditIngestor, LinuxAuditIngestorError, LinuxAuditSource, LinuxAuditSourceError,
     LinuxInstalledUnixApplicationResolver, LinuxMountInfoEntry, LinuxProcessApplicationEvidence,
     LinuxProcessIdentityResolver, LinuxSessionBusCallerResolver, LogindSessionProviderError,
+    ResolvedWaylandPeer,
     ResolvedSessionBusCaller,
     LogindUnixPeerSessionProvider, MAX_AUDIT_DATAGRAM_BYTES, MAX_AUDIT_RECORD_BYTES,
     MAX_PENDING_AUDIT_RECORDS, MAX_RECORDS_PER_AUDIT_EVENT, ParsedApplicationInstallManifest,
