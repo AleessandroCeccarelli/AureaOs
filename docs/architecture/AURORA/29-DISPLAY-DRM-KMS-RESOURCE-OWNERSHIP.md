@@ -978,3 +978,40 @@ This closes the self-referential lifetime gap only. It does not authorize
 modesetting, scanout submission or renderer imports, and it does not claim
 that active output retirement is implemented. No build, test, CI, ISO or
 hardware validation was run.
+
+
+## 24. Exact KMS-plane and GBM allocation intersection — 27 December 2026
+
+The existing `scan_plane_capabilities` remains the sole DRM inventory path
+for plane format and modifier declarations. It records the GETPLANE legacy
+format list separately from exact `(format, modifier)` pairs parsed from
+IN_FORMATS. A missing IN_FORMATS property yields no explicit modifier
+capabilities; malformed or unreadable data remains a scan error.
+
+`GbmDeviceManager::scanout_compatibility` now evaluates one plane against the
+already registered GBM device for the exact DRM identity, CRTC resource index,
+pixel format and requested GBM usage. It requires the SCANOUT usage flag,
+validates the pixel format as a GBM DRM fourcc, and rejects planes whose
+possible-CRTC mask excludes the requested CRTC index.
+
+The returned `GbmScanoutCompatibility` separates two distinct allocation
+paths:
+
+- implicit layout is available only when GETPLANE lists the format and GBM
+  accepts the exact format/usage combination;
+- explicit layouts are limited to exact IN_FORMATS pairs for that format
+  which GBM also reports as allocatable through
+  `format_modifier_plane_count`. Invalid and duplicate modifiers are omitted.
+
+The caller retains policy ownership: it may choose an implicit layout only
+when `implicit_supported` is true, or pass the returned explicit modifier
+set to the existing modifier-aware allocator. No modifier is inferred from
+the legacy GETPLANE format list, and an empty explicit set never authorizes
+implicit fallback.
+
+This is a capability-intersection primitive, not a format preference policy
+or scanout activation. The caller must still choose a plane using the existing
+`select_scanout_plane` CRTC/reservation rules and preserve the matching plane
+identity with the compatibility result. The current stage does not allocate
+buffers automatically, select display formats, submit atomic state or
+activate scanout. No build, test, CI, ISO or hardware validation was run.
