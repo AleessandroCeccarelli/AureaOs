@@ -639,3 +639,46 @@ than inferred from a pathname.
 
 This is a design direction, not yet an implemented guarantee. No runtime
 backend behavior has been assumed or hardware-tested.
+
+## 16. Distinguish descriptor status flags from provider open flags — 27 December 2026
+
+A whole-project review of the existing Linux Input adapter found a second,
+independent flag contract that must not be conflated with the DRM event
+reader's nonblocking requirement.
+
+The current source establishes:
+
+- `LinuxInputSession::open_device(path, flags)` receives the access flags
+  requested by libinput.
+- `AureaSessionInputAccess::open_device(path, _flags)` currently ignores
+  those requested flags and calls `AureaSession::open_device(path)`.
+- `AureaSession::open_device(path)` delegates to libseat's
+  `Seat::open_device`, whose current AureaOS wrapper does not accept a
+  caller-supplied access-mode argument.
+- The DRM event reader's `O_NONBLOCK` requirement concerns a file status
+  flag on the open-file description, not the libinput open-access request.
+
+These are not interchangeable settings. A generic Session flag parameter
+must not silently combine libinput access-mode requests with DRM event
+nonblocking policy.
+
+Before changing Session's public open contract, inventory each existing
+provider and its actual requirements. At minimum, keep separate:
+- provider-requested access mode (currently exposed by the libinput adapter);
+- descriptor status flags needed for safe event-loop reads (the DRM
+  nonblocking prerequisite);
+- descriptor-local flags such as close-on-exec, which have different
+  semantics from open-file-description status flags.
+
+The source review does not yet establish a correct way to honor libinput's
+requested access mode through every supported libseat backend. Nor does it
+establish a safe per-consumer way to change `O_NONBLOCK` on a shared open-file
+description. Do not paper over either gap by ignoring a request, mutating a
+duplicate in a provider adapter, or introducing a direct-open bypass.
+
+The next design step is a provider-by-provider Session admission contract
+that can either honor a requested mode at the authoritative open boundary or
+reject an unsupported request explicitly. The DRM status-flag policy must
+remain a separate, documented property. This section records the source
+findings; it does not authorize an API change or claim either issue fixed.
+No build, test, CI, ISO or hardware validation was performed.
