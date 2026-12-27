@@ -1015,3 +1015,19 @@ or scanout activation. The caller must still choose a plane using the existing
 identity with the compatibility result. The current stage does not allocate
 buffers automatically, select display formats, submit atomic state or
 activate scanout. No build, test, CI, ISO or hardware validation was run.
+
+
+## 25. Ordered compatible scanout candidates
+
+`GbmDeviceManager::scanout_candidates` enumerates compatible planes in the
+caller-provided priority order. It excludes reserved plane identities,
+duplicate plane identities and planes whose possible-CRTC mask excludes the
+requested CRTC resource index. Each retained entry contains the exact
+GBM/KMS format intersection from section 24.
+
+The method deliberately returns candidates rather than selecting one. Plane
+priority, primary/overlay role, existing route preservation and output policy
+remain with the routing/composition owner. An entry is useful only when its
+implicit layout is supported or its explicit modifier list is non-empty.
+No buffer allocation, plane reservation, KMS property mutation or scanout
+submission occurs during enumeration.
