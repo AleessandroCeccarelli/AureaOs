@@ -321,3 +321,27 @@ successful blocking disable. The evidence currently binds the CRTC and
 generation; descriptor-to-device identity binding remains part of the
 remaining integration work and must be completed before this path is treated
 as production-ready. No tests or builds were run.
+
+## 14. Display-owned blocking disable sequence
+
+The Display runtime now owns the ordered operation through one method:
+`disable_output_scanout(device, registry, output, generation, validated)`.
+It verifies the active device and output generations, checks that the
+validated physical CRTC is the output's CRTC, preserves the existing
+clone-group rejection, and asks KMS to preflight lifecycle ownership before
+issuing the blocking ioctl. Only the returned single-use completion is then
+passed to the KMS detach operation. The exact framebuffer IDs returned by
+that detach are retained in Display's detached-output record for the
+existing guarded destruction and generation-retirement sequence.
+
+The preflight rejects shared presentation targets, outstanding single-CRTC
+pending tokens, pending lifecycle frames, and incomplete multi-CRTC event
+reservations. The same conditions are rechecked at detach. This is
+intentionally fail-closed: Display will not disable hardware first and only
+then discover that KMS cannot safely detach the corresponding owner.
+
+The KMS manager exposes the blocking ioctl and the lifecycle preflight as
+separate narrow operations; it does not own Display's output registry or
+framebuffer guards. Descriptor-to-device identity binding is still
+outstanding, so this path remains an integration foundation rather than a
+claim of production-ready teardown. No tests or builds were run.
