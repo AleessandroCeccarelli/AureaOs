@@ -173,6 +173,24 @@ impl DisplayDeviceOwner {
             self.source_id = None;
         }
 
+        // The event stream is now permanently detached. Recover multi-CRTC
+        // routes before attempting logical device close; this does not disable
+        // scanout or release any framebuffer/lifecycle ownership.
+        {
+            let mut runtime = self
+                .runtime
+                .try_borrow_mut()
+                .map_err(|_| io::Error::other("Display device is borrowed during multi-CRTC teardown"))?;
+            if matches!(runtime.state(), DisplayDeviceState::Active { .. }) {
+                runtime
+                    .cancel_multi_crtc_routes_after_event_stream_teardown()
+                    .map_err(|error| io::Error::other(format!(
+                        "unable to recover multi-CRTC routes for {} after event teardown: {error}",
+                        self.candidate_path.display()
+                    )))?;
+            }
+        }
+
         {
             let mut runtime = self
                 .runtime
