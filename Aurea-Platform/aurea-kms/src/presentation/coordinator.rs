@@ -535,10 +535,8 @@ impl KmsPresentationCoordinator {
             return Err(KmsPresentationError::MultiCrtcRoute(error));
         }
         for submission in &submissions {
-            if let Some(output) = self.outputs.get_mut(&submission.output_id) {
-                if let Some(target) = self.targets.get_mut(submission.presentation_target) {
-                    target.pending_token = Some(token);
-                }
+            if let Some(target) = self.targets.get_mut(submission.presentation_target) {
+                target.pending_token = Some(token);
             }
         }
         Ok((token, submissions))
@@ -761,8 +759,7 @@ impl KmsPresentationCoordinator {
                 .cancel_submission(token, output.crtc_id)
                 .map_err(KmsPresentationError::TokenRoute)?;
         }
-        let output = self
-            .outputs
+        self.outputs
             .remove(&output_id)
             .ok_or(KmsPresentationError::UnknownOutput { output_id })?;
         let mut target = self.targets.remove(target_id).ok_or(
