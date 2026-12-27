@@ -703,10 +703,12 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
             &detached.framebuffers,
             destroy,
         )?;
-        self.detached_outputs
-            .get_mut(&output)
-            .expect("detached output state must remain present")
-            .framebuffers_destroyed = true;
+        let Some(detached) = self.detached_outputs.get_mut(&output) else {
+            return Err(DisplayFramebufferRetirementError::Validation(
+                DisplayFramebufferRegistryError::OutputNotDetached(output),
+            ));
+        };
+        detached.framebuffers_destroyed = true;
         Ok(())
     }
 
