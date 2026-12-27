@@ -537,7 +537,7 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
             }
         };
 
-        match registry.publish_prepared_batch(prepared, active.clone()) {
+        match registry.publish_prepared_batch(prepared, active.clone(), active_targets.clone()) {
             Ok(outputs) => Ok(outputs),
             Err(error) => {
                 let rollback_inputs = active
