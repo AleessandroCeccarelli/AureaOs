@@ -878,8 +878,9 @@ error preserves both failure descriptions; forced source cleanup still runs.
 This closes an important composition gap: a Display owner can now explicitly
 remove its DRM readiness source before releasing the DRM descriptor and
 returning the SessionDevice token. Global registry cleanup remains a final
-safety net, not a substitute for domain teardown. The Display owner and its
-actual DRM source are not yet assembled by this change.
+safety net, not a substitute for domain teardown. At this stage the owner and
+DRM source were not yet assembled; their subsequent Desktop integration is
+defined in section 21.
 
 Source-only change. No build, test, CI, ISO or hardware validation was run.
 
