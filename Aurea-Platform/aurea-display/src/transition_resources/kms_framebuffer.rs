@@ -66,6 +66,14 @@ impl DisplayPreparedKmsFramebuffer {
         Self { plane, framebuffer, guard }
     }
 
+    pub(crate) fn from_parts(
+        plane: aurea_drm::DrmPlaneId,
+        framebuffer: DrmFramebufferId,
+        guard: KmsOwnedGbmScanoutFramebuffer,
+    ) -> Self {
+        Self { plane, framebuffer, guard }
+    }
+
     pub const fn plane(&self) -> aurea_drm::DrmPlaneId {
         self.plane
     }
