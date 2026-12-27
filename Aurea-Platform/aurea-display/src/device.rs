@@ -18,10 +18,11 @@ use aurea_desktop_api::display::DisplayIdentityEvidence;
 use aurea_drm::DrmDeviceIdentity;
 use aurea_drm::{DrmConnectorId, DrmCrtcId};
 use aurea_kms::{
-    DrmDeviceLifecycle, DrmDeviceLifecycleError, KmsGenerationAuthority, KmsGenerationError,
-    KmsKernelEvent, KmsManager, KmsPresentation, KmsPresentationError, KmsPresentationTargetId, KmsTokenPageFlipCompletion,
+    DrmDeviceLifecycle, DrmDeviceLifecycleError, KmsFrameBatchEntry, KmsGenerationAuthority, KmsGenerationError,
+    KmsKernelEvent, KmsManager, KmsPageFlipDispatch, KmsPendingSubmission, KmsPresentationError,
+    KmsPresentationTargetId, KmsSubmissionToken, ValidatedAtomicRequest,
 };
-use std::{collections::HashMap, error::Error, fmt};
+use std::{collections::HashMap, error::Error, fmt, os::fd::AsFd};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DisplayDeviceState {
@@ -206,12 +207,40 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
     pub fn dispatch_kms_event(
         &mut self,
         event: KmsKernelEvent,
-    ) -> Result<Option<(KmsTokenPageFlipCompletion, KmsPresentation)>, DisplayDeviceError> {
+    ) -> Result<Option<KmsPageFlipDispatch>, DisplayDeviceError> {
         if !matches!(self.state, DisplayDeviceState::Active { .. }) {
             return Err(DisplayDeviceError::NotActive);
         }
         self.kms
-            .page_flip_completed(event, &self.generations)
+            .dispatch_page_flip_completed(event, &self.generations)
+            .map_err(DisplayDeviceError::Kms)
+    }
+
+    /// Reserves a multi-CRTC frame batch against this device's active generations.
+    pub fn reserve_frame_batch(
+        &mut self,
+        device_generation: u64,
+        entries: &[KmsFrameBatchEntry],
+        request: &ValidatedAtomicRequest,
+    ) -> Result<(KmsSubmissionToken, Vec<KmsPendingSubmission>), DisplayDeviceError> {
+        if !matches!(self.state, DisplayDeviceState::Active { .. }) {
+            return Err(DisplayDeviceError::NotActive);
+        }
+        self.kms.reserve_frame_batch(&self.generations, device_generation, entries, request)
+            .map_err(DisplayDeviceError::Kms)
+    }
+
+    /// Submits a previously reserved multi-CRTC batch on this device.
+    pub fn submit_reserved_frame_batch<D: AsFd>(
+        &mut self,
+        device: &D,
+        token: KmsSubmissionToken,
+        request: ValidatedAtomicRequest,
+    ) -> Result<(), DisplayDeviceError> {
+        if !matches!(self.state, DisplayDeviceState::Active { .. }) {
+            return Err(DisplayDeviceError::NotActive);
+        }
+        self.kms.submit_reserved_frame_batch(device, token, request)
             .map_err(DisplayDeviceError::Kms)
     }
     /// Per-device serialized route-transition slot. Access is confined to the Display owner thread.
