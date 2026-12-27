@@ -1,4 +1,9 @@
-use std::{fmt, fs, num::NonZeroU64, os::{fd::AsFd, unix::fs::MetadataExt}, path::Path};
+use std::{
+    fmt, fs,
+    num::NonZeroU64,
+    os::{fd::AsFd, unix::fs::MetadataExt},
+    path::Path,
+};
 
 /// Stable identity for one kernel DRM device node during its device lifetime.
 ///

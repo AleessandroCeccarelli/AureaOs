@@ -7,17 +7,17 @@
 
 use std::{
     collections::VecDeque,
-    sync::{Arc, mpsc::{Receiver, TryRecvError}},
+    sync::{
+        Arc,
+        mpsc::{Receiver, TryRecvError},
+    },
 };
 
 use aurea_desktop_api::input::keyboard::{
     KeyboardLayoutChange, KeyboardLayoutError, KeyboardLayoutManager,
 };
 
-use crate::{
-    LinuxKeyboardEventProcessor, LinuxKeyboardEventProcessorError,
-    compile_xkb_keymap,
-};
+use crate::{LinuxKeyboardEventProcessor, LinuxKeyboardEventProcessorError, compile_xkb_keymap};
 
 /// Failures at the boundary between the layout service and Linux XKB runtime.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

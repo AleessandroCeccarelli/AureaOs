@@ -6,10 +6,7 @@
 //! Pending/current window geometry and effective-bound resolution.
 
 use super::{
-    EffectiveWindowGeometry,
-    SurfaceTreeBounds,
-    WindowGeometry,
-    state::WindowGeometryError,
+    EffectiveWindowGeometry, SurfaceTreeBounds, WindowGeometry, state::WindowGeometryError,
 };
 
 /// Owns double-buffered geometry for one xdg_surface.

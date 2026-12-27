@@ -31,7 +31,10 @@ pub trait SurfaceCommitHook: std::fmt::Debug + Send + Sync {
 mod commit;
 mod role;
 
-pub(in crate::core) use commit::{BufferAttachmentDelta, SurfaceCommitManager, SurfaceCommitRegistry, SurfaceCommitSnapshot, SurfaceCommitTransaction};
+pub(in crate::core) use commit::{
+    BufferAttachmentDelta, SurfaceCommitManager, SurfaceCommitRegistry, SurfaceCommitSnapshot,
+    SurfaceCommitTransaction,
+};
 pub use role::{SurfaceRoleAssignmentError, SurfaceRoleKind};
 
 /// Opaque identity for one exact Wayland surface resource.
@@ -76,18 +79,15 @@ impl SurfaceObjectData {
         self.commit_manager.clone()
     }
 
-    pub(super) fn commit_hook_slot(
-        &self,
-    ) -> Arc<Mutex<Option<Arc<dyn SurfaceCommitHook>>>> {
+    pub(super) fn commit_hook_slot(&self) -> Arc<Mutex<Option<Arc<dyn SurfaceCommitHook>>>> {
         self.commit_hook.clone()
     }
 
     /// Installs the role-owned commit hook exactly once.
-    pub(crate) fn install_commit_hook(
-        &self,
-        hook: Arc<dyn SurfaceCommitHook>,
-    ) -> bool {
-        let mut current = self.commit_hook.lock()
+    pub(crate) fn install_commit_hook(&self, hook: Arc<dyn SurfaceCommitHook>) -> bool {
+        let mut current = self
+            .commit_hook
+            .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
         if current.is_some() {
             return false;
@@ -154,7 +154,8 @@ impl SurfaceObjectData {
     /// Claims the subsurface role, allowing reuse only after a prior
     /// wl_subsurface role object was destroyed.
     pub(crate) fn claim_subsurface_role(&self) -> Result<(), SurfaceRoleAssignmentError> {
-        let mut state = self.state
+        let mut state = self
+            .state
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
         if state.xdg_surface_associated {
@@ -178,7 +179,8 @@ impl SurfaceObjectData {
 
     /// Reports whether a live xdg_surface association prevents subsurface use.
     pub(crate) fn has_xdg_surface_association(&self) -> bool {
-        self.state.lock()
+        self.state
+            .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
             .xdg_surface_associated
     }
@@ -230,7 +232,9 @@ impl Dispatch<WlSurface, SurfaceObjectData> for super::WaylandCoreState {
                     return;
                 }
 
-                let mut commits = data.commit_manager.lock()
+                let mut commits = data
+                    .commit_manager
+                    .lock()
                     .unwrap_or_else(std::sync::PoisonError::into_inner);
                 if let Some(buffer) = buffer {
                     if resource.version() < 5 {
@@ -242,22 +246,37 @@ impl Dispatch<WlSurface, SurfaceObjectData> for super::WaylandCoreState {
                 }
             }
             wl_surface::Request::Offset { x, y } => {
-                data.commit_manager.lock()
+                data.commit_manager
+                    .lock()
                     .unwrap_or_else(std::sync::PoisonError::into_inner)
                     .stage_offset(x, y);
             }
-            wl_surface::Request::Damage { x, y, width, height } => {
-                data.commit_manager.lock()
+            wl_surface::Request::Damage {
+                x,
+                y,
+                width,
+                height,
+            } => {
+                data.commit_manager
+                    .lock()
                     .unwrap_or_else(std::sync::PoisonError::into_inner)
                     .stage_surface_damage(x, y, width, height);
             }
-            wl_surface::Request::DamageBuffer { x, y, width, height } => {
-                data.commit_manager.lock()
+            wl_surface::Request::DamageBuffer {
+                x,
+                y,
+                width,
+                height,
+            } => {
+                data.commit_manager
+                    .lock()
                     .unwrap_or_else(std::sync::PoisonError::into_inner)
                     .stage_buffer_damage(x, y, width, height);
             }
             wl_surface::Request::Commit => {
-                let mut surface_state = data.state.lock()
+                let mut surface_state = data
+                    .state
+                    .lock()
                     .unwrap_or_else(std::sync::PoisonError::into_inner);
                 surface_state.commit_count = surface_state.commit_count.saturating_add(1);
                 drop(surface_state);
@@ -265,13 +284,18 @@ impl Dispatch<WlSurface, SurfaceObjectData> for super::WaylandCoreState {
                 let surface_id = WaylandSurfaceId::from_resource(resource);
                 let is_subsurface = data.role() == Some(SurfaceRoleKind::Subsurface);
                 let commit_is_synchronized = if is_subsurface {
-                    state.surface_tree.is_effectively_synchronized(&surface_id).unwrap_or(true)
+                    state
+                        .surface_tree
+                        .is_effectively_synchronized(&surface_id)
+                        .unwrap_or(true)
                 } else {
                     false
                 };
 
                 let change = {
-                    let mut commits = data.commit_manager.lock()
+                    let mut commits = data
+                        .commit_manager
+                        .lock()
                         .unwrap_or_else(std::sync::PoisonError::into_inner);
                     commits.commit(commit_is_synchronized)
                 };
@@ -298,7 +322,9 @@ impl Dispatch<WlSurface, SurfaceObjectData> for super::WaylandCoreState {
                 }
 
                 if !commit_is_synchronized {
-                    let hook = data.commit_hook.lock()
+                    let hook = data
+                        .commit_hook
+                        .lock()
                         .unwrap_or_else(std::sync::PoisonError::into_inner)
                         .clone();
                     if let Some(hook) = hook {

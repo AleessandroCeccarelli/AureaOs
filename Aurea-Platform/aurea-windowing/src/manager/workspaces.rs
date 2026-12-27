@@ -33,7 +33,9 @@ impl WindowingService {
     }
 
     pub fn create_workspace(&mut self) -> Result<WorkspaceId, WindowingServiceError> {
-        self.workspaces.create().ok_or(WindowingServiceError::IdentityExhausted)
+        self.workspaces
+            .create()
+            .ok_or(WindowingServiceError::IdentityExhausted)
     }
 
     pub fn switch_workspace(
@@ -59,10 +61,15 @@ impl WindowingService {
         workspace: WorkspaceId,
     ) -> Result<WorkspaceId, WindowingServiceError> {
         let mut projected = self.workspaces.clone();
-        let replacement = projected.remove(workspace).ok_or(WindowingServiceError::UnknownWorkspace)?;
+        let replacement = projected
+            .remove(workspace)
+            .ok_or(WindowingServiceError::UnknownWorkspace)?;
         let next_focus = self.topmost_mapped_in_workspace(replacement, None);
         self.transition_focus(next_focus)?;
-        let actual_replacement = self.workspaces.remove(workspace).ok_or(WindowingServiceError::UnknownWorkspace)?;
+        let actual_replacement = self
+            .workspaces
+            .remove(workspace)
+            .ok_or(WindowingServiceError::UnknownWorkspace)?;
         for window in self.windows.values_mut() {
             if window.workspace == workspace {
                 window.workspace = actual_replacement;
@@ -79,13 +86,20 @@ impl WindowingService {
         if self.workspaces.index_of(workspace).is_none() {
             return Err(WindowingServiceError::UnknownWorkspace);
         }
-        let window = self.windows.get(&id).ok_or(WindowingServiceError::UnknownWindow)?;
-        let moved_focused_window = self.focused == Some(id) && workspace != self.workspaces.active();
+        let window = self
+            .windows
+            .get(&id)
+            .ok_or(WindowingServiceError::UnknownWindow)?;
+        let moved_focused_window =
+            self.focused == Some(id) && workspace != self.workspaces.active();
         if moved_focused_window {
             let next_focus = self.topmost_mapped_in_workspace(self.workspaces.active(), Some(id));
             self.transition_focus(next_focus)?;
         }
-        self.windows.get_mut(&id).expect("validated window").workspace = workspace;
+        self.windows
+            .get_mut(&id)
+            .expect("validated window")
+            .workspace = workspace;
         Ok(())
     }
 }

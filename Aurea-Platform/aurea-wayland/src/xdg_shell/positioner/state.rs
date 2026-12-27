@@ -6,9 +6,8 @@
 //! Mutable protocol values for one live xdg_positioner resource.
 
 use super::{
-    AnchorRectangle, ConstraintAdjustments, ParentGeometryHint, PositionerAnchor,
-    PositionerError, PositionerGravity, PositionerOffset, PositionerSize,
-    PositionerSnapshot,
+    AnchorRectangle, ConstraintAdjustments, ParentGeometryHint, PositionerAnchor, PositionerError,
+    PositionerGravity, PositionerOffset, PositionerSize, PositionerSnapshot,
 };
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -43,7 +42,12 @@ impl PositionerState {
         if width < 0 || height < 0 {
             return Err(PositionerError::NegativeAnchorRectangleSize);
         }
-        self.anchor_rect = Some(AnchorRectangle { x, y, width, height });
+        self.anchor_rect = Some(AnchorRectangle {
+            x,
+            y,
+            width,
+            height,
+        });
         Ok(())
     }
 
@@ -69,11 +73,7 @@ impl PositionerState {
         self.reactive = true;
     }
 
-    pub fn set_parent_geometry(
-        &mut self,
-        width: i32,
-        height: i32,
-    ) {
+    pub fn set_parent_geometry(&mut self, width: i32, height: i32) {
         self.parent_geometry = Some(ParentGeometryHint { width, height });
     }
 
@@ -83,7 +83,9 @@ impl PositionerState {
 
     pub fn snapshot(&self) -> Result<PositionerSnapshot, PositionerError> {
         let size = self.size.ok_or(PositionerError::IncompletePositioner)?;
-        let anchor_rect = self.anchor_rect.ok_or(PositionerError::IncompletePositioner)?;
+        let anchor_rect = self
+            .anchor_rect
+            .ok_or(PositionerError::IncompletePositioner)?;
 
         Ok(PositionerSnapshot {
             size,

@@ -21,7 +21,11 @@ impl SurfaceCommitTransaction {
         offset: PendingBufferOffset,
         damage: Vec<SurfaceDamage>,
     ) -> Self {
-        Self { buffer, offset, damage }
+        Self {
+            buffer,
+            offset,
+            damage,
+        }
     }
 
     /// Produces the next immutable snapshot without mutating the current one.
@@ -39,7 +43,11 @@ impl SurfaceCommitTransaction {
         };
         let mut offset = self.offset;
         let next_offset = offset.take_or(current.buffer_offset());
-        let mut damage = if accumulate_damage { current.damage().to_vec() } else { Vec::new() };
+        let mut damage = if accumulate_damage {
+            current.damage().to_vec()
+        } else {
+            Vec::new()
+        };
         damage.extend(self.damage);
         current.next(next_buffer, next_offset, damage)
     }

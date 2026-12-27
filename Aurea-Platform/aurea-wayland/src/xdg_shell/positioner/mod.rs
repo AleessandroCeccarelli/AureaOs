@@ -19,6 +19,6 @@ pub(in crate::xdg_shell) use errors::PositionerError;
 pub(in crate::xdg_shell) use geometry::{
     AnchorRectangle, ParentGeometryHint, PositionerOffset, PositionerSize,
 };
-pub(in crate::xdg_shell) use snapshot::PositionerSnapshot;
 pub(in crate::xdg_shell) use resource::PositionerObjectData;
+pub(in crate::xdg_shell) use snapshot::PositionerSnapshot;
 pub(in crate::xdg_shell) use state::PositionerState;

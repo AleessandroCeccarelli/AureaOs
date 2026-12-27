@@ -50,7 +50,6 @@ impl SessionDevice {
     pub fn try_clone_fd(&self) -> std::io::Result<OwnedFd> {
         self.descriptor.try_clone()
     }
-
 }
 
 impl AsFd for SessionDevice {

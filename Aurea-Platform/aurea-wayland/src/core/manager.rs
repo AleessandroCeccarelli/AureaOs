@@ -10,10 +10,13 @@ use crate::{
     serials::ServerSerialAllocator,
 };
 
-use super::{AUREA_WL_COMPOSITOR_VERSION, CompositorObjectData, surface_tree::SurfaceTreeManager, surface::SurfaceCommitRegistry};
+use super::{
+    AUREA_WL_COMPOSITOR_VERSION, CompositorObjectData, surface::SurfaceCommitRegistry,
+    surface_tree::SurfaceTreeManager,
+};
 
 use wayland_server::{
-    Client, DataInit, DisplayHandle, Dispatch, GlobalDispatch, Resource,
+    Client, DataInit, Dispatch, DisplayHandle, GlobalDispatch, Resource,
     protocol::{wl_compositor::WlCompositor, wl_seat},
 };
 

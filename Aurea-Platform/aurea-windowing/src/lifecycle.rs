@@ -14,7 +14,10 @@ impl WindowingService {
     /// Makes a registered window visible. It receives focus only when no
     /// window is currently focused in the active workspace.
     pub fn map_window(&mut self, id: WindowId) -> Result<(), WindowingServiceError> {
-        let window = self.windows.get(&id).ok_or(WindowingServiceError::UnknownWindow)?;
+        let window = self
+            .windows
+            .get(&id)
+            .ok_or(WindowingServiceError::UnknownWindow)?;
         if window.mapped {
             return Ok(());
         }
@@ -30,7 +33,10 @@ impl WindowingService {
 
     /// Hides a window without destroying its identity or workspace placement.
     pub fn unmap_window(&mut self, id: WindowId) -> Result<(), WindowingServiceError> {
-        let window = self.windows.get(&id).ok_or(WindowingServiceError::UnknownWindow)?;
+        let window = self
+            .windows
+            .get(&id)
+            .ok_or(WindowingServiceError::UnknownWindow)?;
         if !window.mapped {
             return Ok(());
         }
@@ -44,7 +50,10 @@ impl WindowingService {
 
     /// Minimizes a mapped window while retaining its stable identity and geometry.
     pub fn minimize_window(&mut self, id: WindowId) -> Result<(), WindowingServiceError> {
-        let window = self.windows.get(&id).ok_or(WindowingServiceError::UnknownWindow)?;
+        let window = self
+            .windows
+            .get(&id)
+            .ok_or(WindowingServiceError::UnknownWindow)?;
         if !window.mapped || window.state == crate::WindowState::Minimized {
             return Ok(());
         }
@@ -60,7 +69,10 @@ impl WindowingService {
 
     /// Restores a minimized window and focuses it when it belongs to the active workspace.
     pub fn restore_window(&mut self, id: WindowId) -> Result<(), WindowingServiceError> {
-        let window = self.windows.get(&id).ok_or(WindowingServiceError::UnknownWindow)?;
+        let window = self
+            .windows
+            .get(&id)
+            .ok_or(WindowingServiceError::UnknownWindow)?;
         if window.state != crate::WindowState::Minimized {
             return Ok(());
         }
@@ -96,7 +108,10 @@ impl WindowingService {
         if !target.is_valid() {
             return Err(WindowingServiceError::InvalidGeometry);
         }
-        let window = self.windows.get(&id).ok_or(WindowingServiceError::UnknownWindow)?;
+        let window = self
+            .windows
+            .get(&id)
+            .ok_or(WindowingServiceError::UnknownWindow)?;
         if !window.mapped || window.state == crate::WindowState::Minimized {
             return Err(WindowingServiceError::UnknownWindow);
         }
@@ -112,7 +127,10 @@ impl WindowingService {
     }
 
     pub fn restore_maximized_window(&mut self, id: WindowId) -> Result<(), WindowingServiceError> {
-        let window = self.windows.get(&id).ok_or(WindowingServiceError::UnknownWindow)?;
+        let window = self
+            .windows
+            .get(&id)
+            .ok_or(WindowingServiceError::UnknownWindow)?;
         if !window.mapped || window.state == crate::WindowState::Minimized {
             return Err(WindowingServiceError::UnknownWindow);
         }
@@ -125,7 +143,9 @@ impl WindowingService {
     }
 
     pub fn is_minimized(&self, id: WindowId) -> bool {
-        self.windows.get(&id).is_some_and(|window| window.state == crate::WindowState::Minimized)
+        self.windows
+            .get(&id)
+            .is_some_and(|window| window.state == crate::WindowState::Minimized)
     }
 
     pub fn is_maximized(&self, id: WindowId) -> bool {
@@ -155,7 +175,10 @@ impl WindowingService {
 
     /// Focuses a mapped window belonging to the active workspace.
     pub fn focus(&mut self, id: WindowId) -> Result<(), WindowingServiceError> {
-        let window = self.windows.get(&id).ok_or(WindowingServiceError::UnknownWindow)?;
+        let window = self
+            .windows
+            .get(&id)
+            .ok_or(WindowingServiceError::UnknownWindow)?;
         if !window.mapped || window.workspace != self.workspaces.active() {
             return Err(WindowingServiceError::UnknownWindow);
         }

@@ -17,11 +17,7 @@ pub(super) use state::WmBaseObjectData;
 
 impl WmBaseObjectData {
     /// Starts a ping using the display-wide serial allocator.
-    pub(super) fn send_ping(
-        &self,
-        resource: &XdgWmBase,
-        serial: u32,
-    ) -> bool {
+    pub(super) fn send_ping(&self, resource: &XdgWmBase, serial: u32) -> bool {
         self.pings.send_ping(resource, serial)
     }
 

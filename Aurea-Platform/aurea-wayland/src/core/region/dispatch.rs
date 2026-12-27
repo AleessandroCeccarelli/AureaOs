@@ -28,10 +28,20 @@ impl Dispatch<WlRegion, RegionObjectData> for super::super::WaylandCoreState {
             .unwrap_or_else(std::sync::PoisonError::into_inner);
 
         match request {
-            wl_region::Request::Add { x, y, width, height } => {
+            wl_region::Request::Add {
+                x,
+                y,
+                width,
+                height,
+            } => {
                 manager.add(x, y, width, height);
             }
-            wl_region::Request::Subtract { x, y, width, height } => {
+            wl_region::Request::Subtract {
+                x,
+                y,
+                width,
+                height,
+            } => {
                 manager.subtract(x, y, width, height);
             }
             wl_region::Request::Destroy => {}

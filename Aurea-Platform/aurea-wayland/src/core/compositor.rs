@@ -6,13 +6,16 @@
 //! wl_compositor resource data and request handling.
 
 use wayland_server::{
-    Client, DataInit, DisplayHandle, Dispatch, Resource,
+    Client, DataInit, Dispatch, DisplayHandle, Resource,
     protocol::wl_compositor::{self, WlCompositor},
 };
 
 use crate::WaylandClientId;
 
-use super::{region::RegionObjectData, surface::{SurfaceObjectData, WaylandSurfaceId}};
+use super::{
+    region::RegionObjectData,
+    surface::{SurfaceObjectData, WaylandSurfaceId},
+};
 
 /// Data attached to each client-bound wl_compositor object.
 #[derive(Debug, Default)]
@@ -35,10 +38,9 @@ impl Dispatch<WlCompositor, CompositorObjectData> for super::WaylandCoreState {
                     SurfaceObjectData::new(WaylandClientId::from_client(client)),
                 );
                 let surface_id = WaylandSurfaceId::from_resource(&surface);
-                state.surface_tree.register_surface(
-                    surface_id.clone(),
-                    WaylandClientId::from_client(client),
-                );
+                state
+                    .surface_tree
+                    .register_surface(surface_id.clone(), WaylandClientId::from_client(client));
                 if let Some(data) = surface.data::<SurfaceObjectData>() {
                     state.surface_commits.register(
                         surface_id,
@@ -49,7 +51,10 @@ impl Dispatch<WlCompositor, CompositorObjectData> for super::WaylandCoreState {
                 }
             }
             wl_compositor::Request::CreateRegion { id } => {
-                data_init.init(id, RegionObjectData::new(WaylandClientId::from_client(client)));
+                data_init.init(
+                    id,
+                    RegionObjectData::new(WaylandClientId::from_client(client)),
+                );
             }
             wl_compositor::Request::Release => {}
             _ => {}

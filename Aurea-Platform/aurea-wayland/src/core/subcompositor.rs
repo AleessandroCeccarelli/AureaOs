@@ -64,7 +64,11 @@ impl Dispatch<WlSubcompositor, SubcompositorObjectData> for WaylandCoreState {
     ) {
         match request {
             wl_subcompositor::Request::Destroy => {}
-            wl_subcompositor::Request::GetSubsurface { id, surface, parent } => {
+            wl_subcompositor::Request::GetSubsurface {
+                id,
+                surface,
+                parent,
+            } => {
                 let Some(child_data) = surface.data::<SurfaceObjectData>() else {
                     resource.post_error(
                         wl_subcompositor::Error::BadSurface as u32,
@@ -85,7 +89,9 @@ impl Dispatch<WlSubcompositor, SubcompositorObjectData> for WaylandCoreState {
 
                 if child_data.client_id() != parent_data.client_id()
                     || child_data.has_xdg_surface_association()
-                    || child_data.role().is_some_and(|role| role != super::surface::SurfaceRoleKind::Subsurface)
+                    || child_data
+                        .role()
+                        .is_some_and(|role| role != super::surface::SurfaceRoleKind::Subsurface)
                 {
                     resource.post_error(
                         wl_subcompositor::Error::BadSurface,
@@ -94,7 +100,10 @@ impl Dispatch<WlSubcompositor, SubcompositorObjectData> for WaylandCoreState {
                     return;
                 }
 
-                if let Err(error) = state.surface_tree.can_attach_subsurface(&parent_id, &child_id) {
+                if let Err(error) = state
+                    .surface_tree
+                    .can_attach_subsurface(&parent_id, &child_id)
+                {
                     let code = match error {
                         super::surface_tree::SurfaceTreeError::SelfParent
                         | super::surface_tree::SurfaceTreeError::ParentCycle => {
@@ -102,7 +111,8 @@ impl Dispatch<WlSubcompositor, SubcompositorObjectData> for WaylandCoreState {
                         }
                         _ => wl_subcompositor::Error::BadSurface,
                     };
-                    resource.post_error(code as u32, "invalid subsurface parent/child relationship");
+                    resource
+                        .post_error(code as u32, "invalid subsurface parent/child relationship");
                     return;
                 }
 
@@ -114,7 +124,11 @@ impl Dispatch<WlSubcompositor, SubcompositorObjectData> for WaylandCoreState {
                     return;
                 }
 
-                if state.surface_tree.attach_subsurface(&parent_id, &child_id).is_err() {
+                if state
+                    .surface_tree
+                    .attach_subsurface(&parent_id, &child_id)
+                    .is_err()
+                {
                     resource.post_error(
                         wl_subcompositor::Error::BadParent as u32,
                         "subsurface relationship could not be created",
@@ -142,7 +156,9 @@ impl Dispatch<WlSubsurface, SubsurfaceObjectData> for WaylandCoreState {
         // Per Wayland semantics, a wl_subsurface whose child surface or
         // parent surface has gone away is inert. Its destructor remains valid.
         if !matches!(&request, wl_subsurface::Request::Destroy)
-            && !state.surface_tree.is_subsurface_live(&data.child, &data.parent)
+            && !state
+                .surface_tree
+                .is_subsurface_live(&data.child, &data.parent)
         {
             return;
         }
@@ -152,10 +168,9 @@ impl Dispatch<WlSubsurface, SubsurfaceObjectData> for WaylandCoreState {
                 state.surface_tree.remove_subsurface(&data.child);
             }
             wl_subsurface::Request::SetPosition { x, y } => {
-                let _ = state.surface_tree.stage_position(
-                    &data.child,
-                    SubsurfacePosition { x, y },
-                );
+                let _ = state
+                    .surface_tree
+                    .stage_position(&data.child, SubsurfacePosition { x, y });
             }
             wl_subsurface::Request::PlaceAbove { sibling } => {
                 if let Err(_) = stage_relative_stack(state, &data.child, sibling, true) {
@@ -180,10 +195,13 @@ impl Dispatch<WlSubsurface, SubsurfaceObjectData> for WaylandCoreState {
                 );
             }
             wl_subsurface::Request::SetDesync => {
-                let flush_child = state.surface_tree.set_mode(
-                    &data.child,
-                    super::surface_tree::SubsurfaceMode::Desynchronized,
-                ).unwrap_or(false);
+                let flush_child = state
+                    .surface_tree
+                    .set_mode(
+                        &data.child,
+                        super::surface_tree::SubsurfaceMode::Desynchronized,
+                    )
+                    .unwrap_or(false);
                 if flush_child {
                     let _ = state.surface_commits.apply_cached(&data.child);
                     state.release_cached_subtree(&data.child);
@@ -208,5 +226,8 @@ fn stage_relative_stack(
     } else {
         StackReference::Sibling(sibling_id)
     };
-    state.surface_tree.stage_stacking(child, reference, above).map_err(|_| ())
+    state
+        .surface_tree
+        .stage_stacking(child, reference, above)
+        .map_err(|_| ())
 }

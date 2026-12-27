@@ -23,7 +23,12 @@ pub(in crate::core) struct SurfaceCommitSnapshot {
 
 impl SurfaceCommitSnapshot {
     pub(in crate::core) fn initial() -> Self {
-        Self { generation: 0, buffer: None, buffer_offset: SurfaceBufferOffset::default(), damage: Vec::new() }
+        Self {
+            generation: 0,
+            buffer: None,
+            buffer_offset: SurfaceBufferOffset::default(),
+            damage: Vec::new(),
+        }
     }
 
     pub(in crate::core) fn generation(&self) -> u64 {

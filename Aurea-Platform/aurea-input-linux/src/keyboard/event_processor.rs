@@ -9,7 +9,8 @@ use std::collections::HashSet;
 
 use aurea_desktop_api::input::{
     DeviceInstanceId, InputButtonState, InputEvent, InputEventEnvelope, InputEventSequence,
-    InputEventTimestampMicros, keyboard::{KeyboardEvent, KeyboardLayoutId},
+    InputEventTimestampMicros,
+    keyboard::{KeyboardEvent, KeyboardLayoutId},
 };
 use aurea_input::{KeyboardSeatKey, KeyboardSeatManager};
 
@@ -100,7 +101,8 @@ impl LinuxKeyboardEventProcessor {
                 }
 
                 let pressed = state == InputButtonState::Pressed;
-                let result = self.router
+                let result = self
+                    .router
                     .update(device, seat, key_code, pressed)
                     .map_err(LinuxKeyboardEventProcessorError::Router)?;
                 let Some(result) = result else {
@@ -111,19 +113,25 @@ impl LinuxKeyboardEventProcessor {
                 };
 
                 let (logical_state, repeat) = match action {
-                    LinuxKeyboardXkbAction::Update { direction: XkbKeyDirection::Pressed, .. } => {
-                        (InputButtonState::Pressed, false)
-                    }
-                    LinuxKeyboardXkbAction::Update { direction: XkbKeyDirection::Released, .. } => {
-                        (InputButtonState::Released, false)
-                    }
-                    LinuxKeyboardXkbAction::ReadRepeat { .. } => {
-                        (InputButtonState::Pressed, true)
-                    }
+                    LinuxKeyboardXkbAction::Update {
+                        direction: XkbKeyDirection::Pressed,
+                        ..
+                    } => (InputButtonState::Pressed, false),
+                    LinuxKeyboardXkbAction::Update {
+                        direction: XkbKeyDirection::Released,
+                        ..
+                    } => (InputButtonState::Released, false),
+                    LinuxKeyboardXkbAction::ReadRepeat { .. } => (InputButtonState::Pressed, true),
                 };
 
                 self.apply_actions(
-                    vec![action], device, sequence, frame, timestamp, logical_state, repeat,
+                    vec![action],
+                    device,
+                    sequence,
+                    frame,
+                    timestamp,
+                    logical_state,
+                    repeat,
                 )
             }
             LinuxInputMessage::Input(_) => Ok(Vec::new()),
@@ -155,9 +163,7 @@ impl LinuxKeyboardEventProcessor {
                 continue;
             };
             let modifiers = self.xkb.semantic_modifier_state();
-            let event = to_aurea_keyboard_event(
-                timestamp, state, repeat, &xkb_event, modifiers,
-            );
+            let event = to_aurea_keyboard_event(timestamp, state, repeat, &xkb_event, modifiers);
             events.push(InputEventEnvelope::new(device, sequence, frame, event));
         }
         Ok(events)

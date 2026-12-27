@@ -7,9 +7,7 @@
 
 use std::sync::{Arc, Mutex};
 
-use wayland_protocols::xdg::shell::server::xdg_toplevel::{
-    self, XdgToplevel,
-};
+use wayland_protocols::xdg::shell::server::xdg_toplevel::{self, XdgToplevel};
 use wayland_server::{Client, DataInit, Dispatch, DisplayHandle, Resource};
 
 use crate::WaylandClientId;
@@ -31,7 +29,11 @@ impl XdgToplevelObjectData {
         lifecycle: Arc<Mutex<XdgSurfaceLifecycle>>,
         state: Arc<Mutex<XdgToplevelState>>,
     ) -> Self {
-        Self { client_id, lifecycle, state }
+        Self {
+            client_id,
+            lifecycle,
+            state,
+        }
     }
 }
 
@@ -55,45 +57,57 @@ impl Dispatch<XdgToplevel, XdgToplevelObjectData> for crate::core::WaylandCoreSt
 
         match request {
             xdg_toplevel::Request::SetTitle { title } => {
-                data.state.lock()
+                data.state
+                    .lock()
                     .unwrap_or_else(std::sync::PoisonError::into_inner)
                     .set_title(title);
             }
             xdg_toplevel::Request::SetAppId { app_id } => {
-                data.state.lock()
+                data.state
+                    .lock()
                     .unwrap_or_else(std::sync::PoisonError::into_inner)
                     .set_app_id(app_id);
             }
             xdg_toplevel::Request::SetMinSize { width, height } => {
-                let result = data.state.lock()
+                let result = data
+                    .state
+                    .lock()
                     .unwrap_or_else(std::sync::PoisonError::into_inner)
                     .set_minimum(width, height);
                 if let Err(error) = result {
                     let message = match error {
-                        SizeConstraintError::NegativeDimension =>
-                            "xdg_toplevel minimum dimensions must be non-negative",
-                        SizeConstraintError::MinimumExceedsMaximum =>
-                            "xdg_toplevel minimum size exceeds maximum size",
+                        SizeConstraintError::NegativeDimension => {
+                            "xdg_toplevel minimum dimensions must be non-negative"
+                        }
+                        SizeConstraintError::MinimumExceedsMaximum => {
+                            "xdg_toplevel minimum size exceeds maximum size"
+                        }
                     };
                     resource.post_error(xdg_toplevel::Error::InvalidSize as u32, message);
                 }
             }
             xdg_toplevel::Request::SetMaxSize { width, height } => {
-                let result = data.state.lock()
+                let result = data
+                    .state
+                    .lock()
                     .unwrap_or_else(std::sync::PoisonError::into_inner)
                     .set_maximum(width, height);
                 if let Err(error) = result {
                     let message = match error {
-                        SizeConstraintError::NegativeDimension =>
-                            "xdg_toplevel maximum dimensions must be non-negative",
-                        SizeConstraintError::MinimumExceedsMaximum =>
-                            "xdg_toplevel maximum size is smaller than minimum size",
+                        SizeConstraintError::NegativeDimension => {
+                            "xdg_toplevel maximum dimensions must be non-negative"
+                        }
+                        SizeConstraintError::MinimumExceedsMaximum => {
+                            "xdg_toplevel maximum size is smaller than minimum size"
+                        }
                     };
                     resource.post_error(xdg_toplevel::Error::InvalidSize as u32, message);
                 }
             }
             xdg_toplevel::Request::Destroy => {
-                let mut lifecycle = data.lifecycle.lock()
+                let mut lifecycle = data
+                    .lifecycle
+                    .lock()
                     .unwrap_or_else(std::sync::PoisonError::into_inner);
                 if lifecycle.phase() == XdgSurfacePhase::Destroyed
                     || lifecycle.phase() == XdgSurfacePhase::RoleDestroyed

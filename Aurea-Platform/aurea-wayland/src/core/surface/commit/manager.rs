@@ -5,7 +5,10 @@
 
 //! Owns pending, current and synchronized-cached commit snapshots.
 
-use super::{BufferAttachmentDelta, PendingBufferOffset, PendingSurfaceDamage, SurfaceBufferOffset, SurfaceCommitSnapshot, SurfaceCommitTransaction};
+use super::{
+    BufferAttachmentDelta, PendingBufferOffset, PendingSurfaceDamage, SurfaceBufferOffset,
+    SurfaceCommitSnapshot, SurfaceCommitTransaction,
+};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(in crate::core) enum SurfaceCommitBufferChange {
@@ -50,7 +53,13 @@ impl SurfaceCommitManager {
     }
 
     /// Stages damage in surface-local coordinates.
-    pub(in crate::core) fn stage_surface_damage(&mut self, x: i32, y: i32, width: i32, height: i32) {
+    pub(in crate::core) fn stage_surface_damage(
+        &mut self,
+        x: i32,
+        y: i32,
+        width: i32,
+        height: i32,
+    ) {
         self.pending_damage.add_surface(x, y, width, height);
     }
 
@@ -61,7 +70,10 @@ impl SurfaceCommitManager {
 
     /// Commits the captured delta. Synchronized commits advance only the
     /// private cached snapshot; independently applicable commits advance current.
-    pub(in crate::core) fn commit(&mut self, synchronized: bool) -> Option<SurfaceCommitBufferChange> {
+    pub(in crate::core) fn commit(
+        &mut self,
+        synchronized: bool,
+    ) -> Option<SurfaceCommitBufferChange> {
         let change = match &self.pending_buffer {
             BufferAttachmentDelta::Unchanged => SurfaceCommitBufferChange::Unchanged,
             BufferAttachmentDelta::Attach(_) => SurfaceCommitBufferChange::Attached,
@@ -93,7 +105,9 @@ impl SurfaceCommitManager {
     }
 
     /// Releases the latest synchronized snapshot at its parent commit boundary.
-    pub(in crate::core) fn apply_synchronized_cached(&mut self) -> Option<SurfaceCommitBufferChange> {
+    pub(in crate::core) fn apply_synchronized_cached(
+        &mut self,
+    ) -> Option<SurfaceCommitBufferChange> {
         let cached = self.synchronized_cached.take()?;
         let change = match (self.current.buffer().is_some(), cached.buffer().is_some()) {
             (false, true) => SurfaceCommitBufferChange::Attached,

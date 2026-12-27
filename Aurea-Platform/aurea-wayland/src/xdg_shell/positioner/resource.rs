@@ -7,9 +7,7 @@
 
 use std::sync::{Arc, Mutex};
 
-use wayland_protocols::xdg::shell::server::xdg_positioner::{
-    self, XdgPositioner,
-};
+use wayland_protocols::xdg::shell::server::xdg_positioner::{self, XdgPositioner};
 use wayland_server::{Client, DataInit, Dispatch, DisplayHandle, Resource, WEnum};
 
 use crate::client_access::WaylandClientId;
@@ -33,9 +31,7 @@ impl PositionerObjectData {
 }
 
 impl PositionerObjectData {
-    pub fn snapshot(
-        &self,
-    ) -> Result<super::PositionerSnapshot, PositionerError> {
+    pub fn snapshot(&self) -> Result<super::PositionerSnapshot, PositionerError> {
         match self.state.lock() {
             Ok(state) => state.snapshot(),
             Err(poisoned) => poisoned.into_inner().snapshot(),
@@ -76,28 +72,31 @@ impl Dispatch<XdgPositioner, PositionerObjectData> for crate::core::WaylandCoreS
             xdg_positioner::Request::SetSize { width, height } => {
                 data.update(|state| state.set_size(width, height))
             }
-            xdg_positioner::Request::SetAnchorRect { x, y, width, height } => {
-                data.update(|state| state.set_anchor_rect(x, y, width, height))
-            }
+            xdg_positioner::Request::SetAnchorRect {
+                x,
+                y,
+                width,
+                height,
+            } => data.update(|state| state.set_anchor_rect(x, y, width, height)),
             xdg_positioner::Request::SetAnchor { anchor } => {
                 let anchor = match anchor {
                     WEnum::Value(anchor) => match anchor {
-                    xdg_positioner::Anchor::None => PositionerAnchor::None,
-                    xdg_positioner::Anchor::Top => PositionerAnchor::Top,
-                    xdg_positioner::Anchor::Bottom => PositionerAnchor::Bottom,
-                    xdg_positioner::Anchor::Left => PositionerAnchor::Left,
-                    xdg_positioner::Anchor::Right => PositionerAnchor::Right,
-                    xdg_positioner::Anchor::TopLeft => PositionerAnchor::TopLeft,
-                    xdg_positioner::Anchor::BottomLeft => PositionerAnchor::BottomLeft,
-                    xdg_positioner::Anchor::TopRight => PositionerAnchor::TopRight,
-                    xdg_positioner::Anchor::BottomRight => PositionerAnchor::BottomRight,
-                    _ => {
-                        resource.post_error(
-                            xdg_positioner::Error::InvalidInput as u32,
-                            "unsupported positioner anchor value",
-                        );
-                        return;
-                    }
+                        xdg_positioner::Anchor::None => PositionerAnchor::None,
+                        xdg_positioner::Anchor::Top => PositionerAnchor::Top,
+                        xdg_positioner::Anchor::Bottom => PositionerAnchor::Bottom,
+                        xdg_positioner::Anchor::Left => PositionerAnchor::Left,
+                        xdg_positioner::Anchor::Right => PositionerAnchor::Right,
+                        xdg_positioner::Anchor::TopLeft => PositionerAnchor::TopLeft,
+                        xdg_positioner::Anchor::BottomLeft => PositionerAnchor::BottomLeft,
+                        xdg_positioner::Anchor::TopRight => PositionerAnchor::TopRight,
+                        xdg_positioner::Anchor::BottomRight => PositionerAnchor::BottomRight,
+                        _ => {
+                            resource.post_error(
+                                xdg_positioner::Error::InvalidInput as u32,
+                                "unsupported positioner anchor value",
+                            );
+                            return;
+                        }
                     },
                     WEnum::Unknown(_) => {
                         resource.post_error(
@@ -115,22 +114,22 @@ impl Dispatch<XdgPositioner, PositionerObjectData> for crate::core::WaylandCoreS
             xdg_positioner::Request::SetGravity { gravity } => {
                 let gravity = match gravity {
                     WEnum::Value(gravity) => match gravity {
-                    xdg_positioner::Gravity::None => PositionerGravity::None,
-                    xdg_positioner::Gravity::Top => PositionerGravity::Top,
-                    xdg_positioner::Gravity::Bottom => PositionerGravity::Bottom,
-                    xdg_positioner::Gravity::Left => PositionerGravity::Left,
-                    xdg_positioner::Gravity::Right => PositionerGravity::Right,
-                    xdg_positioner::Gravity::TopLeft => PositionerGravity::TopLeft,
-                    xdg_positioner::Gravity::BottomLeft => PositionerGravity::BottomLeft,
-                    xdg_positioner::Gravity::TopRight => PositionerGravity::TopRight,
-                    xdg_positioner::Gravity::BottomRight => PositionerGravity::BottomRight,
-                    _ => {
-                        resource.post_error(
-                            xdg_positioner::Error::InvalidInput as u32,
-                            "unsupported positioner gravity value",
-                        );
-                        return;
-                    }
+                        xdg_positioner::Gravity::None => PositionerGravity::None,
+                        xdg_positioner::Gravity::Top => PositionerGravity::Top,
+                        xdg_positioner::Gravity::Bottom => PositionerGravity::Bottom,
+                        xdg_positioner::Gravity::Left => PositionerGravity::Left,
+                        xdg_positioner::Gravity::Right => PositionerGravity::Right,
+                        xdg_positioner::Gravity::TopLeft => PositionerGravity::TopLeft,
+                        xdg_positioner::Gravity::BottomLeft => PositionerGravity::BottomLeft,
+                        xdg_positioner::Gravity::TopRight => PositionerGravity::TopRight,
+                        xdg_positioner::Gravity::BottomRight => PositionerGravity::BottomRight,
+                        _ => {
+                            resource.post_error(
+                                xdg_positioner::Error::InvalidInput as u32,
+                                "unsupported positioner gravity value",
+                            );
+                            return;
+                        }
                     },
                     WEnum::Unknown(_) => {
                         resource.post_error(

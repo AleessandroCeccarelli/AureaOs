@@ -123,7 +123,9 @@ impl XdgSurfaceLifecycle {
     }
 
     /// Records a null-buffer commit that unmaps an already mapped role surface.
-    pub(in crate::xdg_shell) fn commit_null_buffer(&mut self) -> Result<(), XdgSurfaceLifecycleError> {
+    pub(in crate::xdg_shell) fn commit_null_buffer(
+        &mut self,
+    ) -> Result<(), XdgSurfaceLifecycleError> {
         match self.phase {
             XdgSurfacePhase::Mapped => {
                 self.phase = XdgSurfacePhase::UnmappedAwaitingInitialCommit;
@@ -139,9 +141,7 @@ impl XdgSurfaceLifecycle {
     /// Records destruction of the role-specific object.
     pub(in crate::xdg_shell) fn destroy_role(&mut self) -> Result<(), XdgSurfaceLifecycleError> {
         match self.phase {
-            XdgSurfacePhase::AwaitingRole => {
-                Err(XdgSurfaceLifecycleError::RoleNotAssigned)
-            }
+            XdgSurfacePhase::AwaitingRole => Err(XdgSurfaceLifecycleError::RoleNotAssigned),
             XdgSurfacePhase::RoleDestroyed | XdgSurfacePhase::Destroyed => {
                 Err(XdgSurfaceLifecycleError::AlreadyDestroyed)
             }

@@ -81,8 +81,8 @@ impl XdgToplevelState {
         width: i32,
         height: i32,
     ) -> Result<(), SizeConstraintError> {
-        let minimum = SizeHint::from_protocol(width, height)
-            .ok_or(SizeConstraintError::NegativeDimension)?;
+        let minimum =
+            SizeHint::from_protocol(width, height).ok_or(SizeConstraintError::NegativeDimension)?;
         let candidate = SizeConstraints {
             minimum,
             ..self.pending_constraints
@@ -99,8 +99,8 @@ impl XdgToplevelState {
         width: i32,
         height: i32,
     ) -> Result<(), SizeConstraintError> {
-        let maximum = SizeHint::from_protocol(width, height)
-            .ok_or(SizeConstraintError::NegativeDimension)?;
+        let maximum =
+            SizeHint::from_protocol(width, height).ok_or(SizeConstraintError::NegativeDimension)?;
         let candidate = SizeConstraints {
             maximum,
             ..self.pending_constraints
@@ -147,7 +147,8 @@ pub(in crate::xdg_shell) struct XdgToplevelCommitHook {
     configure: std::sync::Arc<std::sync::Mutex<super::super::configure::XdgConfigureManager>>,
     xdg_surface: wayland_protocols::xdg::shell::server::xdg_surface::XdgSurface,
     toplevel: wayland_protocols::xdg::shell::server::xdg_toplevel::XdgToplevel,
-    window_geometry: std::sync::Arc<std::sync::Mutex<super::super::window_geometry::WindowGeometryManager>>,
+    window_geometry:
+        std::sync::Arc<std::sync::Mutex<super::super::window_geometry::WindowGeometryManager>>,
 }
 
 impl XdgToplevelCommitHook {
@@ -157,16 +158,27 @@ impl XdgToplevelCommitHook {
         configure: std::sync::Arc<std::sync::Mutex<super::super::configure::XdgConfigureManager>>,
         xdg_surface: wayland_protocols::xdg::shell::server::xdg_surface::XdgSurface,
         toplevel: wayland_protocols::xdg::shell::server::xdg_toplevel::XdgToplevel,
-        window_geometry: std::sync::Arc<std::sync::Mutex<super::super::window_geometry::WindowGeometryManager>>,
+        window_geometry: std::sync::Arc<
+            std::sync::Mutex<super::super::window_geometry::WindowGeometryManager>,
+        >,
     ) -> Self {
-        Self { state, lifecycle, configure, xdg_surface, toplevel, window_geometry }
+        Self {
+            state,
+            lifecycle,
+            configure,
+            xdg_surface,
+            toplevel,
+            window_geometry,
+        }
     }
 
     fn send_initial_configure(&self, next_serial: &mut dyn FnMut() -> u32) {
         let serial = next_serial();
         let snapshot = super::super::configure::ToplevelConfigureState::default();
 
-        let recorded = self.configure.lock()
+        let recorded = self
+            .configure
+            .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
             .record(serial, snapshot.clone());
 
@@ -174,7 +186,8 @@ impl XdgToplevelCommitHook {
             return;
         }
 
-        self.toplevel.configure(snapshot.width, snapshot.height, snapshot.states);
+        self.toplevel
+            .configure(snapshot.width, snapshot.height, snapshot.states);
         self.xdg_surface.configure(serial);
     }
 }
@@ -185,33 +198,47 @@ impl crate::core::SurfaceCommitHook for XdgToplevelCommitHook {
         buffer: crate::core::SurfaceBufferCommit,
         next_serial: &mut dyn FnMut() -> u32,
     ) {
-        self.window_geometry.lock()
+        self.window_geometry
+            .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
             .apply_pending();
 
-        let mut lifecycle = self.lifecycle.lock()
+        let mut lifecycle = self
+            .lifecycle
+            .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
 
         let was_mapped = lifecycle.phase() == XdgSurfacePhase::Mapped;
         if was_mapped && buffer == crate::core::SurfaceBufferCommit::Detached {
             if lifecycle.commit_null_buffer().is_ok() {
-                self.state.lock()
+                self.state
+                    .lock()
                     .unwrap_or_else(std::sync::PoisonError::into_inner)
                     .reset_after_unmap();
             }
             return;
         }
 
-        self.state.lock()
+        self.state
+            .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
             .apply_pending_constraints();
 
         let initial_commit = matches!(
             (lifecycle.phase(), buffer),
-            (XdgSurfacePhase::AwaitingInitialCommit, crate::core::SurfaceBufferCommit::Detached)
-                | (XdgSurfacePhase::AwaitingInitialCommit, crate::core::SurfaceBufferCommit::Unchanged)
-                | (XdgSurfacePhase::UnmappedAwaitingInitialCommit, crate::core::SurfaceBufferCommit::Detached)
-                | (XdgSurfacePhase::UnmappedAwaitingInitialCommit, crate::core::SurfaceBufferCommit::Unchanged)
+            (
+                XdgSurfacePhase::AwaitingInitialCommit,
+                crate::core::SurfaceBufferCommit::Detached
+            ) | (
+                XdgSurfacePhase::AwaitingInitialCommit,
+                crate::core::SurfaceBufferCommit::Unchanged
+            ) | (
+                XdgSurfacePhase::UnmappedAwaitingInitialCommit,
+                crate::core::SurfaceBufferCommit::Detached
+            ) | (
+                XdgSurfacePhase::UnmappedAwaitingInitialCommit,
+                crate::core::SurfaceBufferCommit::Unchanged
+            )
         );
 
         if initial_commit && lifecycle.commit_initial_without_buffer().is_ok() {
@@ -222,9 +249,16 @@ impl crate::core::SurfaceCommitHook for XdgToplevelCommitHook {
 
         if matches!(
             (lifecycle.phase(), buffer),
-            (XdgSurfacePhase::AwaitingInitialBufferCommit, crate::core::SurfaceBufferCommit::Attached)
-                | (XdgSurfacePhase::Mapped, crate::core::SurfaceBufferCommit::Attached)
-                | (XdgSurfacePhase::Mapped, crate::core::SurfaceBufferCommit::Unchanged)
+            (
+                XdgSurfacePhase::AwaitingInitialBufferCommit,
+                crate::core::SurfaceBufferCommit::Attached
+            ) | (
+                XdgSurfacePhase::Mapped,
+                crate::core::SurfaceBufferCommit::Attached
+            ) | (
+                XdgSurfacePhase::Mapped,
+                crate::core::SurfaceBufferCommit::Unchanged
+            )
         ) {
             let _ = lifecycle.commit_buffer();
         }
@@ -232,7 +266,9 @@ impl crate::core::SurfaceCommitHook for XdgToplevelCommitHook {
         // The acknowledged snapshot remains owned by the configure manager
         // until this commit boundary; policy application is added with the
         // Windowing adapter, not in the protocol resource.
-        let _ = self.configure.lock()
+        let _ = self
+            .configure
+            .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
             .take_for_commit();
     }

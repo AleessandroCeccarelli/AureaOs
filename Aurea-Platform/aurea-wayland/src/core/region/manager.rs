@@ -15,11 +15,13 @@ pub(in crate::core) struct RegionManager {
 
 impl RegionManager {
     pub(super) fn add(&mut self, x: i32, y: i32, width: i32, height: i32) {
-        self.operations.push(RegionOperation::add(x, y, width, height));
+        self.operations
+            .push(RegionOperation::add(x, y, width, height));
     }
 
     pub(super) fn subtract(&mut self, x: i32, y: i32, width: i32, height: i32) {
-        self.operations.push(RegionOperation::subtract(x, y, width, height));
+        self.operations
+            .push(RegionOperation::subtract(x, y, width, height));
     }
 
     pub(super) fn snapshot(&self) -> Vec<RegionOperation> {

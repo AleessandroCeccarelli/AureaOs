@@ -41,9 +41,9 @@ impl WindowingService {
             if Some(*id) == excluding {
                 return None;
             }
-            self.windows.get(id).and_then(|window| {
-                (window.mapped && window.workspace == workspace).then_some(*id)
-            })
+            self.windows
+                .get(id)
+                .and_then(|window| (window.mapped && window.workspace == workspace).then_some(*id))
         })
     }
 

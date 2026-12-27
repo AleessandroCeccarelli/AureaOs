@@ -50,7 +50,8 @@ impl<State> ConfigureQueue<State> {
         if self.outstanding.iter().any(|entry| entry.serial == serial) {
             return Err(ConfigureQueueError::DuplicateOutstandingSerial);
         }
-        self.outstanding.push_back(ConfigureRecord { serial, state });
+        self.outstanding
+            .push_back(ConfigureRecord { serial, state });
         Ok(())
     }
 
@@ -58,7 +59,11 @@ impl<State> ConfigureQueue<State> {
         &mut self,
         serial: u32,
     ) -> Result<(), ConfigureQueueError> {
-        let Some(index) = self.outstanding.iter().position(|entry| entry.serial == serial) else {
+        let Some(index) = self
+            .outstanding
+            .iter()
+            .position(|entry| entry.serial == serial)
+        else {
             return Err(ConfigureQueueError::UnknownOrStaleSerial);
         };
 
@@ -71,7 +76,9 @@ impl<State> ConfigureQueue<State> {
     }
 
     /// Returns the last acknowledged configure snapshot for the next commit.
-    pub(in crate::xdg_shell) fn take_acknowledged_for_commit(&mut self) -> Option<ConfigureRecord<State>> {
+    pub(in crate::xdg_shell) fn take_acknowledged_for_commit(
+        &mut self,
+    ) -> Option<ConfigureRecord<State>> {
         self.acknowledged_for_commit.take()
     }
 
@@ -79,7 +86,6 @@ impl<State> ConfigureQueue<State> {
         self.outstanding.len()
     }
 }
-
 
 /// Immutable state sent as one xdg_toplevel configure sequence.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]

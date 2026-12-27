@@ -5,19 +5,15 @@
 
 //! Wayland request dispatch for one client-bound xdg_wm_base resource.
 
-use wayland_protocols::xdg::shell::server::xdg_wm_base::{
-    self, XdgWmBase,
-};
-use wayland_server::{
-    Client, DataInit, Dispatch, DisplayHandle, GlobalDispatch, Resource,
-};
+use wayland_protocols::xdg::shell::server::xdg_wm_base::{self, XdgWmBase};
+use wayland_server::{Client, DataInit, Dispatch, DisplayHandle, GlobalDispatch, Resource};
 
 use crate::client_access::WaylandClientId;
 
 use super::WmBaseObjectData;
 use crate::xdg_shell::{
     positioner::PositionerObjectData,
-    surface::{claim_surface, SurfaceClaimError, XdgSurfaceObjectData},
+    surface::{SurfaceClaimError, XdgSurfaceObjectData, claim_surface},
 };
 
 impl GlobalDispatch<XdgWmBase, ()> for crate::core::WaylandCoreState {
@@ -29,7 +25,10 @@ impl GlobalDispatch<XdgWmBase, ()> for crate::core::WaylandCoreState {
         _global_data: &(),
         data_init: &mut DataInit<'_, Self>,
     ) {
-        data_init.init(resource, WmBaseObjectData::new(WaylandClientId::from_client(client)));
+        data_init.init(
+            resource,
+            WmBaseObjectData::new(WaylandClientId::from_client(client)),
+        );
     }
 }
 
@@ -80,8 +79,7 @@ impl Dispatch<XdgWmBase, WmBaseObjectData> for crate::core::WaylandCoreState {
                         return;
                     }
                     Err(
-                        SurfaceClaimError::MissingSurfaceData
-                        | SurfaceClaimError::ClientMismatch,
+                        SurfaceClaimError::MissingSurfaceData | SurfaceClaimError::ClientMismatch,
                     ) => {
                         resource.post_error(
                             xdg_wm_base::Error::InvalidSurfaceState,

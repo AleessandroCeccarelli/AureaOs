@@ -53,7 +53,6 @@ pub fn keyboard_key_meaning_from_keysym(keysym: u32) -> Option<KeyboardKeyMeanin
     Some(meaning)
 }
 
-
 /// Projects one already-processed XKB transition into the shared AureaOS event.
 ///
 /// The caller owns per-device transition ordering and repeat detection. This

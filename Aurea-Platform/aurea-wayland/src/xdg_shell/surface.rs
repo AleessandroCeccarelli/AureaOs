@@ -7,25 +7,19 @@
 
 use std::sync::{Arc, Mutex};
 
-use wayland_protocols::xdg::shell::server::xdg_surface::{
-    self, XdgSurface,
-};
+use wayland_protocols::xdg::shell::server::xdg_surface::{self, XdgSurface};
 use wayland_server::{
-    Client, DataInit, Dispatch, DisplayHandle, Resource,
-    protocol::wl_surface::WlSurface,
+    Client, DataInit, Dispatch, DisplayHandle, Resource, protocol::wl_surface::WlSurface,
 };
 
-use crate::{
-    WaylandClientId,
-    core::SurfaceObjectData,
-};
+use crate::{WaylandClientId, core::SurfaceObjectData};
 
 use super::{
-    wm_base::WmBaseChildLease,
     configure::XdgConfigureManager,
     lifecycle::XdgSurfaceLifecycle,
     toplevel::{XdgToplevelCommitHook, XdgToplevelState},
     window_geometry::{WindowGeometry, WindowGeometryManager},
+    wm_base::WmBaseChildLease,
 };
 
 /// User data attached to one xdg_surface resource.
@@ -105,7 +99,9 @@ impl Dispatch<XdgSurface, XdgSurfaceObjectData> for crate::core::WaylandCoreStat
 
         match request {
             xdg_surface::Request::Destroy => {
-                let mut lifecycle = data.lifecycle.lock()
+                let mut lifecycle = data
+                    .lifecycle
+                    .lock()
                     .unwrap_or_else(std::sync::PoisonError::into_inner);
                 if lifecycle.destroy_surface().is_err() {
                     resource.post_error(
@@ -117,7 +113,9 @@ impl Dispatch<XdgSurface, XdgSurfaceObjectData> for crate::core::WaylandCoreStat
                 drop(lifecycle);
             }
             xdg_surface::Request::GetToplevel { id } => {
-                let mut lifecycle = data.lifecycle.lock()
+                let mut lifecycle = data
+                    .lifecycle
+                    .lock()
                     .unwrap_or_else(std::sync::PoisonError::into_inner);
                 if lifecycle.role().is_some() {
                     resource.post_error(
@@ -126,14 +124,21 @@ impl Dispatch<XdgSurface, XdgSurfaceObjectData> for crate::core::WaylandCoreStat
                     );
                     return;
                 }
-                if data.surface.assign_role(crate::SurfaceRoleKind::XdgToplevel).is_err() {
+                if data
+                    .surface
+                    .assign_role(crate::SurfaceRoleKind::XdgToplevel)
+                    .is_err()
+                {
                     resource.post_error(
                         xdg_surface::Error::AlreadyConstructed as u32,
                         "wl_surface already has a role",
                     );
                     return;
                 }
-                if lifecycle.assign_role(super::XdgSurfaceRole::Toplevel).is_err() {
+                if lifecycle
+                    .assign_role(super::XdgSurfaceRole::Toplevel)
+                    .is_err()
+                {
                     resource.post_error(
                         xdg_surface::Error::AlreadyConstructed as u32,
                         "xdg_surface role already assigned",
@@ -174,7 +179,9 @@ impl Dispatch<XdgSurface, XdgSurfaceObjectData> for crate::core::WaylandCoreStat
                 );
             }
             xdg_surface::Request::AckConfigure { serial } => {
-                let acknowledged = data.configure.lock()
+                let acknowledged = data
+                    .configure
+                    .lock()
                     .unwrap_or_else(std::sync::PoisonError::into_inner)
                     .acknowledge(serial);
                 if acknowledged.is_err() {
@@ -184,9 +191,12 @@ impl Dispatch<XdgSurface, XdgSurfaceObjectData> for crate::core::WaylandCoreStat
                     );
                     return;
                 }
-                if data.lifecycle.lock()
+                if data
+                    .lifecycle
+                    .lock()
                     .unwrap_or_else(std::sync::PoisonError::into_inner)
-                    .acknowledge_initial_configure().is_err()
+                    .acknowledge_initial_configure()
+                    .is_err()
                 {
                     resource.post_error(
                         xdg_surface::Error::InvalidSerial as u32,
@@ -194,8 +204,15 @@ impl Dispatch<XdgSurface, XdgSurfaceObjectData> for crate::core::WaylandCoreStat
                     );
                 }
             }
-            xdg_surface::Request::SetWindowGeometry { x, y, width, height } => {
-                if data.lifecycle.lock()
+            xdg_surface::Request::SetWindowGeometry {
+                x,
+                y,
+                width,
+                height,
+            } => {
+                if data
+                    .lifecycle
+                    .lock()
                     .unwrap_or_else(std::sync::PoisonError::into_inner)
                     .role()
                     .is_none()
@@ -218,7 +235,8 @@ impl Dispatch<XdgSurface, XdgSurfaceObjectData> for crate::core::WaylandCoreStat
                         return;
                     }
                 };
-                data.window_geometry.lock()
+                data.window_geometry
+                    .lock()
                     .unwrap_or_else(std::sync::PoisonError::into_inner)
                     .stage(geometry);
             }
@@ -241,7 +259,10 @@ pub(in crate::xdg_shell) fn claim_surface(
     if !data.claim_xdg_surface() {
         return Err(SurfaceClaimError::AlreadyAssociatedOrRoleAssigned);
     }
-    Ok((data.clone(), crate::WaylandSurfaceId::from_resource(surface)))
+    Ok((
+        data.clone(),
+        crate::WaylandSurfaceId::from_resource(surface),
+    ))
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

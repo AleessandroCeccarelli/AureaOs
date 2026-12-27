@@ -59,7 +59,9 @@ impl LinuxKeyboardKeyRegistry {
             let key = if let Some(identity) = physical_key_identity_from_evdev(evdev_key_code) {
                 KeyboardSeatKey::Physical(identity)
             } else {
-                let token = state.next_token.checked_add(1)
+                let token = state
+                    .next_token
+                    .checked_add(1)
                     .ok_or(LinuxKeyboardKeyRegistryError::TokenSpaceExhausted)?;
                 state.next_token = token;
                 KeyboardSeatKey::unmapped(device, token)

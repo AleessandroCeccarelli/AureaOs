@@ -10,9 +10,7 @@ use std::collections::{HashMap, HashSet};
 use aurea_desktop_api::input::DeviceInstanceId;
 use aurea_input::{KeyboardSeatKey, KeyboardSeatManager, KeyboardTransition};
 
-use crate::{
-    LinuxKeyboardKeyRegistry, LinuxKeyboardKeyRegistryError, XkbKeyDirection,
-};
+use crate::{LinuxKeyboardKeyRegistry, LinuxKeyboardKeyRegistryError, XkbKeyDirection};
 
 /// XKB operation requested by the ordered seat consumer.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -23,9 +21,7 @@ pub enum LinuxKeyboardXkbAction {
         direction: XkbKeyDirection,
     },
     /// Read the current symbol for a repeat without mutating XKB state.
-    ReadRepeat {
-        evdev_key_code: u32,
-    },
+    ReadRepeat { evdev_key_code: u32 },
 }
 
 /// One physical transition after seat ownership has been accounted for.
@@ -67,7 +63,8 @@ impl LinuxKeyboardSeatRouter {
         evdev_key_code: u32,
         pressed: bool,
     ) -> Result<Option<LinuxKeyboardSeatResult>, LinuxKeyboardSeatRouterError> {
-        let key = self.registry
+        let key = self
+            .registry
             .resolve(device, evdev_key_code, pressed)
             .map_err(LinuxKeyboardSeatRouterError::KeyRegistry)?;
         let Some(key) = key else {
@@ -83,15 +80,21 @@ impl LinuxKeyboardSeatRouter {
                     direction: XkbKeyDirection::Pressed,
                 })
             }
-            KeyboardTransition::Released => self.xkb_keycodes.remove(&key)
-                .map(|original_code| LinuxKeyboardXkbAction::Update {
-                    evdev_key_code: original_code,
-                    direction: XkbKeyDirection::Released,
-                }),
-            KeyboardTransition::Repeat => self.xkb_keycodes.get(&key).copied()
-                .map(|original_code| LinuxKeyboardXkbAction::ReadRepeat {
-                    evdev_key_code: original_code,
-                }),
+            KeyboardTransition::Released => {
+                self.xkb_keycodes
+                    .remove(&key)
+                    .map(|original_code| LinuxKeyboardXkbAction::Update {
+                        evdev_key_code: original_code,
+                        direction: XkbKeyDirection::Released,
+                    })
+            }
+            KeyboardTransition::Repeat => {
+                self.xkb_keycodes.get(&key).copied().map(|original_code| {
+                    LinuxKeyboardXkbAction::ReadRepeat {
+                        evdev_key_code: original_code,
+                    }
+                })
+            }
             KeyboardTransition::SuppressedPress
             | KeyboardTransition::SuppressedRelease
             | KeyboardTransition::UnmatchedRelease
@@ -115,11 +118,13 @@ impl LinuxKeyboardSeatRouter {
         seat: &mut KeyboardSeatManager,
     ) -> Vec<LinuxKeyboardXkbAction> {
         let held = self.registry.remove_device(device);
-        let final_releases = seat.remove_device(device)
+        let final_releases = seat
+            .remove_device(device)
             .into_iter()
             .collect::<HashSet<_>>();
 
-        let mut actions = held.into_iter()
+        let mut actions = held
+            .into_iter()
             .filter_map(|(_native_code, key)| {
                 if !final_releases.contains(&key) {
                     return None;

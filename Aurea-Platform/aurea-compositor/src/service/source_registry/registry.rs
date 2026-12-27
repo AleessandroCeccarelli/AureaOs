@@ -127,10 +127,7 @@ impl SourceRegistry {
     }
 
     /// Closes registration before removing all remaining sources.
-    pub(in crate::service) fn close<State: 'static>(
-        &self,
-        handle: &LoopHandle<'static, State>,
-    ) {
+    pub(in crate::service) fn close<State: 'static>(&self, handle: &LoopHandle<'static, State>) {
         let tokens = {
             let mut state = self.state.borrow_mut();
             state.closed = true;

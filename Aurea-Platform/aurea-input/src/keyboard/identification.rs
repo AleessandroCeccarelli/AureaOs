@@ -37,10 +37,7 @@ impl KeyboardIdentificationAssistant {
     }
 
     /// Starts (or restarts) the guided geometry check.
-    pub fn begin(
-        &mut self,
-        device: DeviceInstanceId,
-    ) -> KeyboardIdentificationState {
+    pub fn begin(&mut self, device: DeviceInstanceId) -> KeyboardIdentificationState {
         self.target_device = Some(device);
         let prompt = KeyboardIdentificationPrompt {
             device,
@@ -217,12 +214,7 @@ mod tests {
         let mut assistant = KeyboardIdentificationAssistant::new();
         assistant.begin(device(7));
         assert_eq!(
-            assistant.observe_key(
-                device(7),
-                None,
-                true,
-                &FixedDetector(KeyboardGeometry::Jis)
-            ),
+            assistant.observe_key(device(7), None, true, &FixedDetector(KeyboardGeometry::Jis)),
             Some(KeyboardIdentificationOutcome::NeedsManualSelection)
         );
     }
@@ -233,7 +225,12 @@ mod tests {
         let device = device(7);
         assistant.begin(device);
         assert_eq!(
-            assistant.observe_key(device, None, true, &FixedDetector(KeyboardGeometry::Unknown)),
+            assistant.observe_key(
+                device,
+                None,
+                true,
+                &FixedDetector(KeyboardGeometry::Unknown)
+            ),
             None
         );
         assert!(matches!(
@@ -260,10 +257,7 @@ mod tests {
     fn disconnecting_an_unrelated_keyboard_does_not_cancel_identification() {
         let mut assistant = KeyboardIdentificationAssistant::new();
         assistant.begin(device(7));
-        assert_eq!(
-            assistant.device_disconnected(device(8)),
-            None
-        );
+        assert_eq!(assistant.device_disconnected(device(8)), None);
         assert!(matches!(
             assistant.state(),
             KeyboardIdentificationState::AwaitingKey(_)

@@ -33,7 +33,10 @@ impl SubsurfaceRelation {
         }
     }
 
-    pub(in crate::core) fn effectively_synchronized(&self, parent_effectively_synchronized: bool) -> bool {
+    pub(in crate::core) fn effectively_synchronized(
+        &self,
+        parent_effectively_synchronized: bool,
+    ) -> bool {
         parent_effectively_synchronized || self.mode == SubsurfaceMode::Synchronized
     }
 }

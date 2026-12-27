@@ -43,10 +43,10 @@ pub(in crate::xdg_shell) struct WmBaseChildLease {
 
 impl Drop for WmBaseChildLease {
     fn drop(&mut self) {
-        let _ = self.live_surfaces.fetch_update(
-            Ordering::AcqRel,
-            Ordering::Acquire,
-            |count| count.checked_sub(1),
-        );
+        let _ = self
+            .live_surfaces
+            .fetch_update(Ordering::AcqRel, Ordering::Acquire, |count| {
+                count.checked_sub(1)
+            });
     }
 }

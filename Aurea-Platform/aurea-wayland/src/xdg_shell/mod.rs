@@ -11,16 +11,15 @@ mod positioner;
 mod role;
 mod surface;
 mod toplevel;
-mod wm_base;
 mod window_geometry;
+mod wm_base;
 
 pub(in crate::xdg_shell) use configure::{ConfigureQueue, ConfigureQueueError, ConfigureRecord};
 pub(in crate::xdg_shell) use lifecycle::{
     XdgSurfaceLifecycle, XdgSurfaceLifecycleError, XdgSurfacePhase,
 };
 pub(in crate::xdg_shell) use positioner::{
-    AnchorRectangle, ConstraintAdjustments, ParentGeometryHint, PositionerAnchor,
-    PositionerError, PositionerGravity, PositionerOffset, PositionerSize,
-    PositionerSnapshot, PositionerState,
+    AnchorRectangle, ConstraintAdjustments, ParentGeometryHint, PositionerAnchor, PositionerError,
+    PositionerGravity, PositionerOffset, PositionerSize, PositionerSnapshot, PositionerState,
 };
 pub(in crate::xdg_shell) use role::XdgSurfaceRole;

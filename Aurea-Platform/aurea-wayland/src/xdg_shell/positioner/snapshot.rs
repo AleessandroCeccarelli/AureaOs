@@ -6,8 +6,8 @@
 //! Immutable positioner values captured when a popup operation consumes them.
 
 use super::{
-    PositionerAnchor, PositionerGravity, PositionerOffset, PositionerSize,
-    AnchorRectangle, ConstraintAdjustments, ParentGeometryHint,
+    AnchorRectangle, ConstraintAdjustments, ParentGeometryHint, PositionerAnchor,
+    PositionerGravity, PositionerOffset, PositionerSize,
 };
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

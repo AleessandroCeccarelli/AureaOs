@@ -10,8 +10,8 @@ use std::collections::HashMap;
 use crate::{WaylandClientId, WaylandSurfaceId};
 
 use super::{
-    PendingStacking, StackReference, SubsurfaceMode, SubsurfacePosition,
-    SubsurfaceRelation, SurfaceTreeError,
+    PendingStacking, StackReference, SubsurfaceMode, SubsurfacePosition, SubsurfaceRelation,
+    SurfaceTreeError,
 };
 
 #[derive(Clone, Debug)]
@@ -32,32 +32,65 @@ pub(in crate::core) struct SurfaceTreeManager {
 }
 
 impl SurfaceTreeManager {
-    pub(in crate::core) fn register_surface(&mut self, id: WaylandSurfaceId, client: WaylandClientId) -> bool {
-        if self.surfaces.contains_key(&id) { return false; }
-        self.surfaces.insert(id, SurfaceNode {
-            client, parent: None, children_bottom_to_top: Vec::new(),
-        });
+    pub(in crate::core) fn register_surface(
+        &mut self,
+        id: WaylandSurfaceId,
+        client: WaylandClientId,
+    ) -> bool {
+        if self.surfaces.contains_key(&id) {
+            return false;
+        }
+        self.surfaces.insert(
+            id,
+            SurfaceNode {
+                client,
+                parent: None,
+                children_bottom_to_top: Vec::new(),
+            },
+        );
         true
     }
 
     pub(in crate::core) fn can_attach_subsurface(
-        &self, parent: &WaylandSurfaceId, child: &WaylandSurfaceId,
+        &self,
+        parent: &WaylandSurfaceId,
+        child: &WaylandSurfaceId,
     ) -> Result<(), SurfaceTreeError> {
-        if parent == child { return Err(SurfaceTreeError::SelfParent); }
-        let p = self.surfaces.get(parent).ok_or(SurfaceTreeError::UnknownSurface)?;
-        let c = self.surfaces.get(child).ok_or(SurfaceTreeError::UnknownSurface)?;
-        if p.client != c.client { return Err(SurfaceTreeError::CrossClient); }
-        if c.parent.is_some() || self.relations.contains_key(child)
-            || self.pending_relations.contains_key(child) {
+        if parent == child {
+            return Err(SurfaceTreeError::SelfParent);
+        }
+        let p = self
+            .surfaces
+            .get(parent)
+            .ok_or(SurfaceTreeError::UnknownSurface)?;
+        let c = self
+            .surfaces
+            .get(child)
+            .ok_or(SurfaceTreeError::UnknownSurface)?;
+        if p.client != c.client {
+            return Err(SurfaceTreeError::CrossClient);
+        }
+        if c.parent.is_some()
+            || self.relations.contains_key(child)
+            || self.pending_relations.contains_key(child)
+        {
             return Err(SurfaceTreeError::AlreadyHasParent);
         }
         let mut ancestor = Some(parent.clone());
         while let Some(current) = ancestor {
-            if &current == child { return Err(SurfaceTreeError::ParentCycle); }
-            ancestor = self.relations.get(&current)
+            if &current == child {
+                return Err(SurfaceTreeError::ParentCycle);
+            }
+            ancestor = self
+                .relations
+                .get(&current)
                 .or_else(|| self.pending_relations.get(&current))
                 .map(|relation| relation.parent.clone())
-                .or_else(|| self.surfaces.get(&current).and_then(|node| node.parent.clone()));
+                .or_else(|| {
+                    self.surfaces
+                        .get(&current)
+                        .and_then(|node| node.parent.clone())
+                });
         }
         Ok(())
     }
@@ -65,11 +98,14 @@ impl SurfaceTreeManager {
     /// Reserves a role relationship. It is not part of the visible tree until
     /// apply_parent_state() processes the parent's commit.
     pub(in crate::core) fn attach_subsurface(
-        &mut self, parent: &WaylandSurfaceId, child: &WaylandSurfaceId,
+        &mut self,
+        parent: &WaylandSurfaceId,
+        child: &WaylandSurfaceId,
     ) -> Result<(), SurfaceTreeError> {
         self.can_attach_subsurface(parent, child)?;
         self.pending_relations.insert(
-            child.clone(), SubsurfaceRelation::new(parent.clone(), child.clone()),
+            child.clone(),
+            SubsurfaceRelation::new(parent.clone(), child.clone()),
         );
         self.pending_relation_order.push(child.clone());
         Ok(())
@@ -84,9 +120,12 @@ impl SurfaceTreeManager {
     }
 
     pub(in crate::core) fn stage_position(
-        &mut self, child: &WaylandSurfaceId, position: SubsurfacePosition,
+        &mut self,
+        child: &WaylandSurfaceId,
+        position: SubsurfacePosition,
     ) -> Result<(), SurfaceTreeError> {
-        self.relation_mut(child).ok_or(SurfaceTreeError::UnknownSurface)?
+        self.relation_mut(child)
+            .ok_or(SurfaceTreeError::UnknownSurface)?
             .pending_position = Some(position);
         Ok(())
     }
@@ -94,16 +133,20 @@ impl SurfaceTreeManager {
     /// Changes the requested mode immediately. Returns true when a cached
     /// child commit becomes independently applicable and must be flushed now.
     pub(in crate::core) fn set_mode(
-        &mut self, child: &WaylandSurfaceId, mode: SubsurfaceMode,
+        &mut self,
+        child: &WaylandSurfaceId,
+        mode: SubsurfaceMode,
     ) -> Result<bool, SurfaceTreeError> {
         let changed = {
-            let relation = self.relation_mut(child)
+            let relation = self
+                .relation_mut(child)
                 .ok_or(SurfaceTreeError::UnknownSurface)?;
             let changed = relation.mode != mode;
             relation.mode = mode;
             changed
         };
-        if !changed || mode != SubsurfaceMode::Desynchronized
+        if !changed
+            || mode != SubsurfaceMode::Desynchronized
             || !self.relations.contains_key(child)
             || self.is_effectively_synchronized(child)?
         {
@@ -121,7 +164,9 @@ impl SurfaceTreeManager {
     }
 
     fn has_cached_commit_in_subtree(&self, parent: &WaylandSurfaceId) -> bool {
-        if self.relations.get(parent)
+        if self
+            .relations
+            .get(parent)
             .or_else(|| self.pending_relations.get(parent))
             .is_some_and(|relation| relation.has_cached_surface_commit)
         {
@@ -131,7 +176,9 @@ impl SurfaceTreeManager {
         let Some(node) = self.surfaces.get(parent) else {
             return false;
         };
-        if node.children_bottom_to_top.iter()
+        if node
+            .children_bottom_to_top
+            .iter()
             .any(|child| self.has_cached_commit_in_subtree(child))
         {
             return true;
@@ -139,23 +186,34 @@ impl SurfaceTreeManager {
 
         // A newly-created subsurface is not in the active child list until
         // this parent's next commit, but it can already have cached commits.
-        self.pending_relation_order.iter()
-            .filter(|child| self.pending_relations.get(*child)
-                .is_some_and(|relation| &relation.parent == parent))
+        self.pending_relation_order
+            .iter()
+            .filter(|child| {
+                self.pending_relations
+                    .get(*child)
+                    .is_some_and(|relation| &relation.parent == parent)
+            })
             .any(|child| self.has_cached_commit_in_subtree(child))
     }
 
     pub(in crate::core) fn stage_stacking(
-        &mut self, child: &WaylandSurfaceId, reference: StackReference, above: bool,
+        &mut self,
+        child: &WaylandSurfaceId,
+        reference: StackReference,
+        above: bool,
     ) -> Result<(), SurfaceTreeError> {
-        let relation = self.relations.get(child)
+        let relation = self
+            .relations
+            .get(child)
             .or_else(|| self.pending_relations.get(child))
             .ok_or(SurfaceTreeError::UnknownSurface)?;
         let parent = relation.parent.clone();
         match &reference {
             StackReference::Parent => {}
             StackReference::Sibling(sibling) => {
-                let sibling_parent = self.relations.get(sibling)
+                let sibling_parent = self
+                    .relations
+                    .get(sibling)
                     .or_else(|| self.pending_relations.get(sibling))
                     .map(|r| &r.parent);
                 if sibling == child || sibling_parent != Some(&parent) {
@@ -163,15 +221,17 @@ impl SurfaceTreeManager {
                 }
             }
         }
-        self.relation_mut(child).expect("validated relation").pending_stacking =
-            Some(PendingStacking { reference, above });
+        self.relation_mut(child)
+            .expect("validated relation")
+            .pending_stacking = Some(PendingStacking { reference, above });
         Ok(())
     }
 
     /// Activates newly-created relations and applies parent-double-buffered
     /// position/stacking state at this parent's commit boundary.
     pub(in crate::core) fn apply_parent_state(
-        &mut self, parent: &WaylandSurfaceId,
+        &mut self,
+        parent: &WaylandSurfaceId,
     ) -> Result<Vec<WaylandSurfaceId>, SurfaceTreeError> {
         if !self.surfaces.contains_key(parent) {
             return Err(SurfaceTreeError::UnknownSurface);
@@ -179,32 +239,61 @@ impl SurfaceTreeManager {
 
         // Preserve get_subsurface request order: it defines the initial
         // bottom-to-top stacking order for children activated by this commit.
-        let activating: Vec<_> = self.pending_relation_order.iter()
-            .filter(|child| self.pending_relations.get(*child)
-                .is_some_and(|relation| &relation.parent == parent))
+        let activating: Vec<_> = self
+            .pending_relation_order
+            .iter()
+            .filter(|child| {
+                self.pending_relations
+                    .get(*child)
+                    .is_some_and(|relation| &relation.parent == parent)
+            })
             .cloned()
             .collect();
         for child in activating {
-            self.pending_relation_order.retain(|pending| pending != &child);
-            let relation = self.pending_relations.remove(&child).expect("collected pending relation");
-            self.surfaces.get_mut(&child)
-                .ok_or(SurfaceTreeError::UnknownSurface)?.parent = Some(parent.clone());
-            self.surfaces.get_mut(parent).expect("validated parent")
-                .children_bottom_to_top.push(child.clone());
+            self.pending_relation_order
+                .retain(|pending| pending != &child);
+            let relation = self
+                .pending_relations
+                .remove(&child)
+                .expect("collected pending relation");
+            self.surfaces
+                .get_mut(&child)
+                .ok_or(SurfaceTreeError::UnknownSurface)?
+                .parent = Some(parent.clone());
+            self.surfaces
+                .get_mut(parent)
+                .expect("validated parent")
+                .children_bottom_to_top
+                .push(child.clone());
             self.relations.insert(child, relation);
         }
 
-        let children = self.surfaces.get(parent).expect("validated parent")
-            .children_bottom_to_top.clone();
+        let children = self
+            .surfaces
+            .get(parent)
+            .expect("validated parent")
+            .children_bottom_to_top
+            .clone();
         for child in &children {
-            if let Some(position) = self.relations.get_mut(child)
-                .and_then(|r| r.pending_position.take()) {
-                self.relations.get_mut(child).expect("relation exists").current_position = position;
+            if let Some(position) = self
+                .relations
+                .get_mut(child)
+                .and_then(|r| r.pending_position.take())
+            {
+                self.relations
+                    .get_mut(child)
+                    .expect("relation exists")
+                    .current_position = position;
             }
         }
         for child in &children {
-            let pending = self.relations.get_mut(child).and_then(|r| r.pending_stacking.take());
-            if let Some(pending) = pending { self.apply_stacking(parent, child, pending)?; }
+            let pending = self
+                .relations
+                .get_mut(child)
+                .and_then(|r| r.pending_stacking.take());
+            if let Some(pending) = pending {
+                self.apply_stacking(parent, child, pending)?;
+            }
         }
 
         let mut applied = Vec::new();
@@ -213,15 +302,20 @@ impl SurfaceTreeManager {
     }
 
     fn collect_cached_commits(
-        &mut self, parent: &WaylandSurfaceId, parent_sync: bool,
+        &mut self,
+        parent: &WaylandSurfaceId,
+        parent_sync: bool,
         applied: &mut Vec<WaylandSurfaceId>,
     ) {
         let children = match self.surfaces.get(parent) {
-            Some(node) => node.children_bottom_to_top.clone(), None => return,
+            Some(node) => node.children_bottom_to_top.clone(),
+            None => return,
         };
         for child in children {
             let synchronized = {
-                let Some(relation) = self.relations.get_mut(&child) else { continue };
+                let Some(relation) = self.relations.get_mut(&child) else {
+                    continue;
+                };
                 let synchronized = relation.effectively_synchronized(parent_sync);
                 if synchronized && relation.has_cached_surface_commit {
                     relation.has_cached_surface_commit = false;
@@ -236,24 +330,35 @@ impl SurfaceTreeManager {
     }
 
     fn apply_stacking(
-        &mut self, parent: &WaylandSurfaceId, child: &WaylandSurfaceId,
+        &mut self,
+        parent: &WaylandSurfaceId,
+        child: &WaylandSurfaceId,
         pending: PendingStacking,
     ) -> Result<(), SurfaceTreeError> {
-        let siblings = &mut self.surfaces.get_mut(parent)
-            .ok_or(SurfaceTreeError::UnknownSurface)?.children_bottom_to_top;
-        let old = siblings.iter().position(|id| id == child)
+        let siblings = &mut self
+            .surfaces
+            .get_mut(parent)
+            .ok_or(SurfaceTreeError::UnknownSurface)?
+            .children_bottom_to_top;
+        let old = siblings
+            .iter()
+            .position(|id| id == child)
             .ok_or(SurfaceTreeError::NotSiblingOrParent)?;
         siblings.remove(old);
         let reference_index = match pending.reference {
             StackReference::Parent => None,
             StackReference::Sibling(ref sibling) => Some(
-                siblings.iter().position(|id| id == sibling)
+                siblings
+                    .iter()
+                    .position(|id| id == sibling)
                     .ok_or(SurfaceTreeError::NotSiblingOrParent)?,
             ),
         };
         let insertion = match (reference_index, pending.above) {
-            (None, true) => siblings.len(), (None, false) => 0,
-            (Some(index), true) => index + 1, (Some(index), false) => index,
+            (None, true) => siblings.len(),
+            (None, false) => 0,
+            (Some(index), true) => index + 1,
+            (Some(index), false) => index,
         };
         siblings.insert(insertion.min(siblings.len()), child.clone());
         Ok(())
@@ -272,7 +377,8 @@ impl SurfaceTreeManager {
                 self.relations.get_mut(child)
             } else {
                 self.pending_relations.get_mut(child)
-            }.ok_or(SurfaceTreeError::UnknownSurface)?;
+            }
+            .ok_or(SurfaceTreeError::UnknownSurface)?;
             relation.has_cached_surface_commit = true;
         }
         Ok(synchronized)
@@ -287,7 +393,9 @@ impl SurfaceTreeManager {
         let mut current = surface.clone();
         let mut inherited = false;
         loop {
-            let relation = self.relations.get(&current)
+            let relation = self
+                .relations
+                .get(&current)
                 .or_else(|| self.pending_relations.get(&current));
             let Some(relation) = relation else {
                 if self.surfaces.contains_key(&current) {
@@ -307,12 +415,16 @@ impl SurfaceTreeManager {
         child: &WaylandSurfaceId,
         parent: &WaylandSurfaceId,
     ) -> bool {
-        self.relations.get(child).or_else(|| self.pending_relations.get(child))
+        self.relations
+            .get(child)
+            .or_else(|| self.pending_relations.get(child))
             .is_some_and(|relation| &relation.parent == parent)
     }
 
     pub(in crate::core) fn parent_of(&self, child: &WaylandSurfaceId) -> Option<WaylandSurfaceId> {
-        self.relations.get(child).or_else(|| self.pending_relations.get(child))
+        self.relations
+            .get(child)
+            .or_else(|| self.pending_relations.get(child))
             .map(|r| r.parent.clone())
     }
 
@@ -320,47 +432,69 @@ impl SurfaceTreeManager {
         self.relations.get(child).map(|r| r.current_position)
     }
 
-    pub(in crate::core) fn stacking_order(&self, parent: &WaylandSurfaceId) -> Option<&[WaylandSurfaceId]> {
-        self.surfaces.get(parent).map(|node| node.children_bottom_to_top.as_slice())
+    pub(in crate::core) fn stacking_order(
+        &self,
+        parent: &WaylandSurfaceId,
+    ) -> Option<&[WaylandSurfaceId]> {
+        self.surfaces
+            .get(parent)
+            .map(|node| node.children_bottom_to_top.as_slice())
     }
 
     pub(in crate::core) fn remove_surface(&mut self, id: &WaylandSurfaceId) {
-        let Some(node) = self.surfaces.remove(id) else { return };
+        let Some(node) = self.surfaces.remove(id) else {
+            return;
+        };
         if let Some(parent) = node.parent {
             if let Some(parent_node) = self.surfaces.get_mut(&parent) {
-                parent_node.children_bottom_to_top.retain(|child| child != id);
+                parent_node
+                    .children_bottom_to_top
+                    .retain(|child| child != id);
             }
         }
         for child in node.children_bottom_to_top {
-            if let Some(child_node) = self.surfaces.get_mut(&child) { child_node.parent = None; }
+            if let Some(child_node) = self.surfaces.get_mut(&child) {
+                child_node.parent = None;
+            }
             self.relations.remove(&child);
         }
         self.relations.remove(id);
         self.pending_relations.remove(id);
-        self.pending_relations.retain(|child, relation| child != id && &relation.parent != id);
-        self.pending_relation_order.retain(|child| {
-            child != id && self.pending_relations.contains_key(child)
-        });
+        self.pending_relations
+            .retain(|child, relation| child != id && &relation.parent != id);
+        self.pending_relation_order
+            .retain(|child| child != id && self.pending_relations.contains_key(child));
     }
 
     pub(in crate::core) fn remove_client(&mut self, client: &WaylandClientId) -> usize {
-        let removed: Vec<_> = self.surfaces.iter()
+        let removed: Vec<_> = self
+            .surfaces
+            .iter()
             .filter_map(|(id, node)| (&node.client == client).then_some(id.clone()))
             .collect();
-        for id in &removed { self.remove_surface(id); }
+        for id in &removed {
+            self.remove_surface(id);
+        }
         removed.len()
     }
 
     pub(in crate::core) fn remove_subsurface(&mut self, child: &WaylandSurfaceId) -> bool {
         if self.pending_relations.remove(child).is_some() {
-            self.pending_relation_order.retain(|pending| pending != child);
+            self.pending_relation_order
+                .retain(|pending| pending != child);
             return true;
         }
-        let Some(relation) = self.relations.remove(child) else { return false };
+        let Some(relation) = self.relations.remove(child) else {
+            return false;
+        };
         if let Some(parent) = self.surfaces.get_mut(&relation.parent) {
-            parent.children_bottom_to_top.retain(|surface| surface != child);
+            parent
+                .children_bottom_to_top
+                .retain(|surface| surface != child);
         }
-        if let Some(node) = self.surfaces.get_mut(child) { node.parent = None; }
+        if let Some(node) = self.surfaces.get_mut(child) {
+            node.parent = None;
+        }
         true
     }
 }

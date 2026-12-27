@@ -29,14 +29,21 @@ pub(in crate::core) struct PendingSurfaceDamage {
 
 impl PendingSurfaceDamage {
     pub(in crate::core) fn add_surface(&mut self, x: i32, y: i32, width: i32, height: i32) {
-        self.rectangles.push(SurfaceDamage::Surface(DamageRectangle {
-            x, y, width, height,
-        }));
+        self.rectangles
+            .push(SurfaceDamage::Surface(DamageRectangle {
+                x,
+                y,
+                width,
+                height,
+            }));
     }
 
     pub(in crate::core) fn add_buffer(&mut self, x: i32, y: i32, width: i32, height: i32) {
         self.rectangles.push(SurfaceDamage::Buffer(DamageRectangle {
-            x, y, width, height,
+            x,
+            y,
+            width,
+            height,
         }));
     }
 

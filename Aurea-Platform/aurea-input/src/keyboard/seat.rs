@@ -7,10 +7,7 @@
 
 use std::collections::{HashMap, HashSet};
 
-use aurea_desktop_api::input::{
-    DeviceInstanceId,
-    keyboard::PhysicalKeyIdentity,
-};
+use aurea_desktop_api::input::{DeviceInstanceId, keyboard::PhysicalKeyIdentity};
 
 /// Seat-local identity used for physical key ownership.
 ///
@@ -38,21 +35,17 @@ impl KeyboardSeatKey {
     fn belongs_to(self, device: DeviceInstanceId) -> bool {
         match self {
             Self::Physical(_) => true,
-            Self::Unmapped { device: owner, .. } => owner.key.backend == device.key.backend
-                && owner.key.device_id == device.key.device_id
-                && owner.generation == device.generation,
+            Self::Unmapped { device: owner, .. } => {
+                owner.key.backend == device.key.backend
+                    && owner.key.device_id == device.key.device_id
+                    && owner.generation == device.generation
+            }
         }
     }
 
     fn sort_key(self) -> (u8, u16, u16, Option<DeviceInstanceId>, u64) {
         match self {
-            Self::Physical(identity) => (
-                0,
-                identity.usage_page,
-                identity.usage,
-                None,
-                0,
-            ),
+            Self::Physical(identity) => (0, identity.usage_page, identity.usage, None, 0),
             Self::Unmapped { device, token } => (1, 0, 0, Some(device), token),
         }
     }
@@ -105,7 +98,10 @@ impl KeyboardSeatState {
             }
 
             let held_by_seat = self.is_pressed(key);
-            self.pressed_by_device.entry(device).or_default().insert(key);
+            self.pressed_by_device
+                .entry(device)
+                .or_default()
+                .insert(key);
 
             if held_by_seat {
                 KeyboardTransition::SuppressedPress
@@ -191,10 +187,7 @@ mod tests {
     use aurea_desktop_api::input::{BackendInstanceId, DeviceRuntimeKey};
 
     fn device(id: u64, generation: u64) -> DeviceInstanceId {
-        DeviceInstanceId::new(
-            DeviceRuntimeKey::new(BackendInstanceId(1), id),
-            generation,
-        )
+        DeviceInstanceId::new(DeviceRuntimeKey::new(BackendInstanceId(1), id), generation)
     }
 
     fn key(usage: u16) -> KeyboardSeatKey {
@@ -209,10 +202,19 @@ mod tests {
         let key = key(0x04);
 
         assert_eq!(seat.update(first, key, true), KeyboardTransition::Pressed);
-        assert_eq!(seat.update(second, key, true), KeyboardTransition::SuppressedPress);
-        assert_eq!(seat.update(first, key, false), KeyboardTransition::SuppressedRelease);
+        assert_eq!(
+            seat.update(second, key, true),
+            KeyboardTransition::SuppressedPress
+        );
+        assert_eq!(
+            seat.update(first, key, false),
+            KeyboardTransition::SuppressedRelease
+        );
         assert!(seat.is_pressed(key));
-        assert_eq!(seat.update(second, key, false), KeyboardTransition::Released);
+        assert_eq!(
+            seat.update(second, key, false),
+            KeyboardTransition::Released
+        );
         assert!(!seat.is_pressed(key));
     }
 
@@ -223,7 +225,10 @@ mod tests {
         let key = key(0x04);
         assert_eq!(seat.update(device, key, true), KeyboardTransition::Pressed);
         assert_eq!(seat.update(device, key, true), KeyboardTransition::Repeat);
-        assert_eq!(seat.update(device, key, false), KeyboardTransition::Released);
+        assert_eq!(
+            seat.update(device, key, false),
+            KeyboardTransition::Released
+        );
     }
 
     #[test]
@@ -270,10 +275,19 @@ mod tests {
         let first_unknown = KeyboardSeatKey::unmapped(first, 9);
         let second_unknown = KeyboardSeatKey::unmapped(second, 9);
 
-        assert_eq!(seat.update(first, first_unknown, true), KeyboardTransition::Pressed);
-        assert_eq!(seat.update(second, second_unknown, true), KeyboardTransition::Pressed);
+        assert_eq!(
+            seat.update(first, first_unknown, true),
+            KeyboardTransition::Pressed
+        );
+        assert_eq!(
+            seat.update(second, second_unknown, true),
+            KeyboardTransition::Pressed
+        );
         assert_eq!(seat.pressed_keys().len(), 2);
-        assert_eq!(seat.update(first, first_unknown, false), KeyboardTransition::Released);
+        assert_eq!(
+            seat.update(first, first_unknown, false),
+            KeyboardTransition::Released
+        );
         assert!(seat.is_pressed(second_unknown));
     }
 
@@ -301,9 +315,15 @@ mod tests {
         assert_eq!(seat.update(old, key, true), KeyboardTransition::Pressed);
         assert_eq!(seat.remove_device(old), vec![key]);
         assert_eq!(seat.update(current, key, true), KeyboardTransition::Pressed);
-        assert_eq!(seat.update(old, key, false), KeyboardTransition::UnmatchedRelease);
+        assert_eq!(
+            seat.update(old, key, false),
+            KeyboardTransition::UnmatchedRelease
+        );
         assert!(seat.owns_key(current, key));
-        assert_eq!(seat.update(current, key, false), KeyboardTransition::Released);
+        assert_eq!(
+            seat.update(current, key, false),
+            KeyboardTransition::Released
+        );
     }
 
     #[test]

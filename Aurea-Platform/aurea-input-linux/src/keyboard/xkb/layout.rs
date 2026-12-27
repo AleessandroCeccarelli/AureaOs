@@ -201,7 +201,8 @@ impl XkbKeyboardState {
         } else {
             String::new()
         };
-        let effective_modifiers = unsafe { xkb_state_serialize_mods(self.state.as_ptr(), XKB_STATE_MODS_EFFECTIVE) };
+        let effective_modifiers =
+            unsafe { xkb_state_serialize_mods(self.state.as_ptr(), XKB_STATE_MODS_EFFECTIVE) };
 
         Some(XkbKeyEvent {
             evdev_keycode,
@@ -251,7 +252,8 @@ impl XkbKeyboardState {
                 }
             }
             if snapshot.scroll_lock {
-                let index = xkb_keymap_mod_get_index(self.keymap.keymap.as_ptr(), scroll_name.as_ptr());
+                let index =
+                    xkb_keymap_mod_get_index(self.keymap.keymap.as_ptr(), scroll_name.as_ptr());
                 if index < u32::BITS {
                     locked |= 1_u32 << index;
                 }
@@ -286,7 +288,8 @@ impl XkbKeyboardState {
         } else {
             String::new()
         };
-        let effective_modifiers = unsafe { xkb_state_serialize_mods(self.state.as_ptr(), XKB_STATE_MODS_EFFECTIVE) };
+        let effective_modifiers =
+            unsafe { xkb_state_serialize_mods(self.state.as_ptr(), XKB_STATE_MODS_EFFECTIVE) };
         Some(XkbKeyEvent {
             evdev_keycode,
             xkb_keycode,

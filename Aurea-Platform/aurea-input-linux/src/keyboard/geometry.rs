@@ -48,14 +48,23 @@ mod tests {
     #[test]
     fn distinguishes_common_ansi_and_iso_key_positions() {
         let detector = LinuxKeyboardGeometryDetector;
-        assert_eq!(detector.detect_geometry(observation(Some(0x1d))), KeyboardGeometry::Ansi);
-        assert_eq!(detector.detect_geometry(observation(Some(0x32))), KeyboardGeometry::Iso);
+        assert_eq!(
+            detector.detect_geometry(observation(Some(0x1d))),
+            KeyboardGeometry::Ansi
+        );
+        assert_eq!(
+            detector.detect_geometry(observation(Some(0x32))),
+            KeyboardGeometry::Iso
+        );
     }
 
     #[test]
     fn unknown_and_non_matching_positions_are_not_guessed() {
         let detector = LinuxKeyboardGeometryDetector;
-        assert_eq!(detector.detect_geometry(observation(None)), KeyboardGeometry::Unknown);
+        assert_eq!(
+            detector.detect_geometry(observation(None)),
+            KeyboardGeometry::Unknown
+        );
         assert_eq!(
             detector.detect_geometry(KeyboardKeyObservation {
                 position: KeyboardIdentificationPosition::RightOfLeftShift,

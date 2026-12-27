@@ -10,9 +10,9 @@
 
 mod client_access;
 mod core;
-mod server;
-mod serials;
 mod seat;
+mod serials;
+mod server;
 mod socket;
 pub(crate) mod xdg_shell;
 

@@ -19,7 +19,12 @@ pub(in crate::xdg_shell) struct SurfaceTreeBounds {
 
 impl SurfaceTreeBounds {
     pub(in crate::xdg_shell) fn new(x: i32, y: i32, width: u32, height: u32) -> Option<Self> {
-        (width > 0 && height > 0).then_some(Self { x, y, width, height })
+        (width > 0 && height > 0).then_some(Self {
+            x,
+            y,
+            width,
+            height,
+        })
     }
 
     pub(in crate::xdg_shell) fn intersection(

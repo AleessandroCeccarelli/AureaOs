@@ -5,9 +5,15 @@
 
 //! Resolves surface identities to their protocol commit managers.
 
-use std::{collections::HashMap, sync::{Arc, Mutex}};
+use std::{
+    collections::HashMap,
+    sync::{Arc, Mutex},
+};
 
-use crate::{WaylandClientId, core::surface::{SurfaceBufferCommit, SurfaceCommitHook, WaylandSurfaceId}};
+use crate::{
+    WaylandClientId,
+    core::surface::{SurfaceBufferCommit, SurfaceCommitHook, WaylandSurfaceId},
+};
 
 use super::{SurfaceCommitBufferChange, SurfaceCommitManager};
 
@@ -46,7 +52,8 @@ impl SurfaceCommitRegistry {
         id: &WaylandSurfaceId,
     ) -> Option<(SurfaceBufferCommit, Option<Arc<dyn SurfaceCommitHook>>)> {
         let (_, manager, hook) = self.managers.get(id)?;
-        let change = manager.lock()
+        let change = manager
+            .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
             .apply_synchronized_cached()?;
         let change = match change {
@@ -54,7 +61,8 @@ impl SurfaceCommitRegistry {
             SurfaceCommitBufferChange::Detached => SurfaceBufferCommit::Detached,
             SurfaceCommitBufferChange::Unchanged => SurfaceBufferCommit::Unchanged,
         };
-        let hook = hook.lock()
+        let hook = hook
+            .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
             .clone();
         Some((change, hook))
@@ -69,5 +77,4 @@ impl SurfaceCommitRegistry {
         self.managers.retain(|_, (owner, _, _)| owner != client);
         before - self.managers.len()
     }
-
 }
