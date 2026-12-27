@@ -196,6 +196,55 @@ impl DisplayRouteTransitionPlan {
         })
     }
 
+    /// Returns the sorted unique CRTC set touched by this route plan on one
+    /// DRM device. This is topology impact information only: it is not a
+    /// promise that every returned CRTC will emit a page-flip event.
+    ///
+    /// Additions contribute their target CRTC, removals their currently
+    /// published CRTC, and reconfigurations both old and target CRTCs when
+    /// they belong to the requested device. Clone members naturally collapse
+    /// to one CRTC identity.
+    pub fn affected_crtcs_for_device(
+        &self,
+        registry: &DisplayOutputRegistry,
+        device: DrmDeviceIdentity,
+    ) -> Result<Vec<DrmCrtcId>, DisplayRouteTransitionError> {
+        let mut crtcs = HashSet::new();
+
+        for addition in &self.additions {
+            if addition.route.device == device {
+                crtcs.insert(addition.route.crtc);
+            }
+        }
+
+        for reconfiguration in &self.reconfigurations {
+            let previous = registry.get(reconfiguration.output).ok_or(
+                DisplayRouteTransitionError::MissingRouteForRetainedOutput(
+                    reconfiguration.output,
+                ),
+            )?;
+            if previous.device() == device {
+                crtcs.insert(previous.crtc());
+            }
+            if reconfiguration.route.device == device {
+                crtcs.insert(reconfiguration.route.crtc);
+            }
+        }
+
+        for (output_id, _) in &self.removals {
+            let previous = registry.get(*output_id).ok_or(
+                DisplayRouteTransitionError::MissingRouteForRetainedOutput(*output_id),
+            )?;
+            if previous.device() == device {
+                crtcs.insert(previous.crtc());
+            }
+        }
+
+        let mut result = crtcs.into_iter().collect::<Vec<_>>();
+        result.sort_unstable();
+        Ok(result)
+    }
+
     /// Builds a complete immutable route diff from a validated discovery and
     /// allocation input plus the currently published Display output registry.
     pub fn prepare(
