@@ -74,6 +74,7 @@ struct DisplayDetachedOutputState {
     generation: u64,
     presentation_target: KmsPresentationTargetId,
     presentation_target_generation: u64,
+    crtc: DrmCrtcId,
     framebuffers: Vec<aurea_drm::DrmFramebufferId>,
     framebuffers_destroyed: bool,
 }
@@ -427,13 +428,14 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
             || detached.generation != evidence.output_generation
             || detached.presentation_target != evidence.target
             || detached.presentation_target_generation != evidence.target_generation
-            || !self.detached_outputs.contains_key(&evidence.output)
+            || detached.crtc != evidence.crtc
         {
             return Err(DisplayDeviceError::DetachEvidenceMismatch);
         }
         let active = self.active_modes.get(evidence.crtc)
             .ok_or(DisplayDeviceError::ActiveModeOwner(DisplayActiveModeOwnerError::UnknownCrtc))?;
-        if active.device_generation() != evidence.device_generation {
+        if active.device_generation() != evidence.device_generation
+            || active.blob().device_identity() != evidence.device {
             return Err(DisplayDeviceError::DetachEvidenceMismatch);
         }
         self.active_modes.take_detached(self.identity, evidence.device_generation, evidence.crtc)
@@ -808,6 +810,7 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
                 generation,
                 presentation_target: output.presentation_target(),
                 presentation_target_generation: output.presentation_target_generation(),
+                crtc: output.crtc(),
                 framebuffers: framebuffers.clone(),
                 framebuffers_destroyed: false,
             },
