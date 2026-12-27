@@ -8,6 +8,7 @@
 use std::{error::Error, fmt};
 
 use aurea_drm::{DrmDeviceIdentity, DrmFramebufferId};
+use aurea_kms::KmsPresentationTargetId;
 
 use crate::DisplayOutputId;
 
@@ -38,7 +39,7 @@ pub enum DisplayFramebufferRegistryError {
     },
     FramebufferOwnerMismatch {
         framebuffer: DrmFramebufferId,
-        output: DisplayOutputId,
+        target: KmsPresentationTargetId,
         generation: u64,
     },
 }
@@ -87,12 +88,12 @@ impl fmt::Display for DisplayFramebufferRegistryError {
             ),
             Self::FramebufferOwnerMismatch {
                 framebuffer,
-                output,
+                target,
                 generation,
             } => write!(
                 formatter,
-                "framebuffer {framebuffer:?} is not owned by output {} generation {generation}",
-                output.raw()
+                "framebuffer {framebuffer:?} is not owned by presentation target {} generation {generation}",
+                target.raw()
             ),
         }
     }
