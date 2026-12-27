@@ -8,13 +8,12 @@
 use std::collections::HashSet;
 
 use aurea_drm::{DrmCrtcId, DrmPlaneId};
-use drm::control::{connector, crtc, plane};
 
 use crate::{DrmPropertyDescriptor, DrmScanoutStateSnapshot};
 
-use super::properties::{KmsAtomicPropertyError, resolve_atomic_property};
-use super::request::{DrmAtomicPropertyWrite, property_handle_from_id, property_write};
-use super::validation::{KmsCrtcStateBinding, KmsPlaneStateBinding};
+use super::super::properties::{KmsAtomicPropertyError, resolve_atomic_property};
+use super::super::request::{DrmAtomicPropertyWrite, property_handle_from_id, property_write};
+use super::super::validation::{KmsCrtcStateBinding, KmsPlaneStateBinding};
 use super::types::{KmsScanoutDisableObjects, KmsScanoutDisablePlan};
 use super::errors::KmsScanoutDisableBuildError;
 
@@ -105,7 +104,7 @@ pub fn build_scanout_disable_plan(
     }
 
     for state in &snapshot.planes {
-        if state.crtc_id != 0 && !known_crtcs.contains(&(state.crtc_id as u32)) {
+        if state.crtc_id != 0 && !known_crtcs.contains(&state.crtc_id) {
             return Err(KmsScanoutDisableBuildError::DanglingPlaneCrtc {
                 plane_id: state.object_id,
                 crtc_id: state.crtc_id,
