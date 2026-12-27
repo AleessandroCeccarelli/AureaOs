@@ -54,6 +54,7 @@ impl SurfaceCommitRegistry {
     ) -> Option<(
         SurfaceBufferCommit,
         Option<Arc<dyn SurfaceCommitHook>>,
+        u64,
         Vec<FrameCallbackBatch>,
     )> {
         let (_, manager, hook) = self.managers.get(id)?;
@@ -70,24 +71,24 @@ impl SurfaceCommitRegistry {
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
             .clone();
-        let batches = manager
+        let (generation, batches) = manager
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
             .take_current_frame_callbacks();
-        Some((change, hook, batches))
+        Some((change, hook, generation, batches))
     }
 
     pub(in crate::core) fn take_current_frame_callbacks(
         &self,
         id: &WaylandSurfaceId,
-    ) -> Vec<FrameCallbackBatch> {
+    ) -> Option<(u64, Vec<FrameCallbackBatch>)> {
         let Some((_, manager, _)) = self.managers.get(id) else {
-            return Vec::new();
+            return None;
         };
-        manager
+        Some(manager
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
-            .take_current_frame_callbacks()
+            .take_current_frame_callbacks())
     }
 
     pub(in crate::core) fn remove(&mut self, id: &WaylandSurfaceId) -> bool {
