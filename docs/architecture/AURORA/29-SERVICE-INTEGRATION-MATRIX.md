@@ -94,7 +94,7 @@ Continuous recording requires a non-blocking readback/staging design, bounded bu
 | Capture ↔ compositor | CPU-frame publisher and one-shot screenshot path exist; session-to-publisher and user workflow are incomplete |
 | Capture ↔ continuous video/audio pipeline | Incomplete; asynchronous recording readback, PipeWire audio and encoding remain |
 | Media ↔ playback/application runtime | Decoder foundation exists; system playback/runtime integration remains |
-| Desktop composition ↔ all domain owners | Incomplete; current Desktop manifest does not yet depend on AURORA Runtime, Session or Display |
+| Desktop composition ↔ platform Session | Implemented for one Session owner and Calloop readiness source on the compositor worker; participant coordination is currently empty-inventory only. AURORA Runtime, Input and Display composition remain incomplete |
 
 ## 6. Legacy compositor retirement policy
 
@@ -243,3 +243,30 @@ The Desktop/Shell factory boundary has been reconciled without introducing anoth
 This completes only the Desktop-to-Shell worker/runtime ownership seam. It does not construct Aurea Session, open devices, integrate Input or Display, or provide rendering/window management. The next implementation block is the composition-owned Session source and coordinator, followed by eligible domain participants after their teardown contracts are complete.
 
 Source changes were committed to `main` in `3a5d6e0d73b379a96984d9089ee7317a931e10b0`. No build, test, CI, ISO or hardware validation was run.
+
+
+## 14. Desktop Aurea Session source integration — implemented, 27 December 2026
+
+The current Desktop entry now:
+- declares direct dependencies on `aurea-session` and Calloop;
+- opens exactly one `AureaSession` on the existing compositor worker after
+  Shell's start gate;
+- creates the Session readiness source with
+  `AureaSession::create_event_source()` and registers it through the native
+  runtime's existing source registry;
+- dispatches libseat events under a short same-thread `RefCell` borrow and
+  handles queued transitions only after that borrow is released;
+- acknowledges Pause only while the live participant inventory is empty:
+  Desktop currently constructs neither Input nor Display and opens no
+  SessionDevice;
+- relies on `WaylandCompositorService::run_until()` to remove domain
+  callbacks before closing remaining Session registrations.
+
+This completes only the Session owner/source seam. It does not complete the
+Disable participant coordinator, Enable recovery for domain services, AURORA
+Runtime registration, Input integration, Display/DRM integration or device
+opening. The empty-inventory acknowledgement path must be replaced with
+concrete participant outcomes before a session-bound consumer is introduced.
+
+Source inspection only. No build, test, CI, ISO or hardware validation was
+performed.
