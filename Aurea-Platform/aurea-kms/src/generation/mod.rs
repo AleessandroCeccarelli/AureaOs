@@ -3,7 +3,7 @@
 // AureaOS
 // Copyright (C) 2026 Alessandro Ceccarelli
 
-//! Device and output generation authority.
+//! Device and logical-output generation authority.
 
 mod authority;
 
