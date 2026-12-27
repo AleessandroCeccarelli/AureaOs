@@ -541,3 +541,12 @@ The implementation sequence is:
 5. Preserve the existing fail-closed behavior until every stage is integrated.
 
 This section defines the migration boundary. The current KMS coordinator still uses connector-backed output IDs and does not yet implement presentation-target ownership.
+
+
+## 22. Opaque presentation-target identity and generation authority foundation
+
+`aurea-kms` now exports `KmsPresentationTargetId`, an opaque nonzero 128-bit identity intended to be allocated by Display after complete route validation. The KMS generation authority now has a separate active-target registry and monotonic generation history, independent from connector-backed output generations.
+
+Target registration is batch-validated before mutation. It rejects duplicate target IDs, already-active targets and any attempt to assign more than one active presentation target to the same physical CRTC. Target retirement requires the exact active target generation. Device deactivation is blocked while any presentation target remains active.
+
+This is only the identity and generation-authority foundation. `KmsFrameBatchEntry`, `KmsPendingSubmission`, the presentation coordinator, framebuffer retirement and existing event validation still use connector-backed output IDs. Display does not yet allocate targets or publish connector-to-target membership. No clone-group route is enabled by this change; the existing fail-closed rejection remains in force. No build, test, CI, ISO or hardware validation was performed.
