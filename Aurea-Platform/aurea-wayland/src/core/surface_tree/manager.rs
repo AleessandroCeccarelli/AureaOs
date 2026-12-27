@@ -104,6 +104,7 @@ impl SurfaceTreeManager {
             changed
         };
         if !changed || mode != SubsurfaceMode::Desynchronized
+            || !self.relations.contains_key(child)
             || self.is_effectively_synchronized(child)?
         {
             return Ok(false);
@@ -185,20 +186,23 @@ impl SurfaceTreeManager {
     }
 
     fn collect_synchronized_commits(
-        &mut self, parent: &WaylandSurfaceId, parent_sync: bool,
+        &mut self, parent: &WaylandSurfaceId, _parent_sync: bool,
         applied: &mut Vec<WaylandSurfaceId>,
     ) {
         let children = match self.surfaces.get(parent) {
             Some(node) => node.children_bottom_to_top.clone(), None => return,
         };
         for child in children {
-            let Some(relation) = self.relations.get_mut(&child) else { continue };
-            let synchronized = relation.effectively_synchronized(parent_sync);
-            if synchronized && relation.has_cached_surface_commit {
-                relation.has_cached_surface_commit = false;
-                applied.push(child.clone());
+            if let Some(relation) = self.relations.get_mut(&child) {
+                if relation.has_cached_surface_commit {
+                    // This parent commit is the release boundary for every
+                    // cached commit in its descendant tree, including a
+                    // relation that was desynchronized while still pending.
+                    relation.has_cached_surface_commit = false;
+                    applied.push(child.clone());
+                }
             }
-            self.collect_synchronized_commits(&child, synchronized, applied);
+            self.collect_synchronized_commits(&child, false, applied);
         }
     }
 
