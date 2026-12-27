@@ -5,6 +5,7 @@
 
 //! Concrete desktop runtime construction on the Shell-owned compositor worker.
 
+mod display;
 mod session;
 mod worker_entry;
 
