@@ -70,6 +70,17 @@ pub fn disconnect_after_scanout_disabled(
                 actual: output_generation,
             });
         }
+        let active_device_generation = generations.active_device_generation().ok_or(
+            KmsPresentationError::Generation(KmsGenerationError::DeviceNotActive),
+        )?;
+        if completion.device_generation() != active_device_generation {
+            return Err(KmsPresentationError::Generation(
+                KmsGenerationError::DeviceGenerationMismatch {
+                    expected: active_device_generation,
+                    actual: completion.device_generation(),
+                },
+            ));
+        }
         if completion.crtc_id() != output.crtc_id {
             return Err(KmsPresentationError::CrtcMismatch {
                 expected: output.crtc_id,
