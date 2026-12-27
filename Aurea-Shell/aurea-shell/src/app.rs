@@ -198,7 +198,9 @@ fn run_with_shutdown_handler_and_keyboard_manager(
         let display_name = compositor
             .display_name()
             .filter(|name| !name.is_empty())
-            .ok_or_else(|| std::io::Error::other("compositor did not publish a display identity"))?;
+            .ok_or_else(|| {
+                std::io::Error::other("compositor did not publish a display identity")
+            })?;
         context.signal_ready(display_name)?;
 
         if !context.wait_for_start() {

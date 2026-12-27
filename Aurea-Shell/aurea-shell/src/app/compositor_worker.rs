@@ -28,11 +28,7 @@ pub(super) fn run(
     ready_sender: mpsc::SyncSender<String>,
     start_receiver: mpsc::Receiver<()>,
 ) -> io::Result<()> {
-    let context = CompositorWorkerContext::new(
-        shutdown_signal,
-        ready_sender,
-        start_receiver,
-    );
+    let context = CompositorWorkerContext::new(shutdown_signal, ready_sender, start_receiver);
 
     let result = panic::catch_unwind(AssertUnwindSafe(|| entry(context)));
 

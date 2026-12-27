@@ -91,7 +91,8 @@ impl<State: 'static> WaylandServer<State> {
                 stream,
                 Arc::new(PublicClientData::new(self.disconnects.clone())),
             )?;
-            self.active_clients.insert(WaylandClientId::from_backend(client.id()));
+            self.active_clients
+                .insert(WaylandClientId::from_backend(client.id()));
             accepted += 1;
         }
         Ok(accepted)
@@ -102,7 +103,9 @@ impl<State: 'static> WaylandServer<State> {
     /// owner thread before discarding protocol-to-window associations.
     pub fn drain_disconnected_clients(&mut self) -> Vec<WaylandClientId> {
         let disconnected = self.disconnects.drain();
-        for client in &disconnected { self.active_clients.remove(client); }
+        for client in &disconnected {
+            self.active_clients.remove(client);
+        }
         disconnected
     }
 

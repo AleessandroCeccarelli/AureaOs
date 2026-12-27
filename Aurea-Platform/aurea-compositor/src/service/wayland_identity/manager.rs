@@ -9,7 +9,7 @@ use std::collections::HashMap;
 
 use aurea_desktop_api::application::UnixPeerCredentials;
 use aurea_security::{LinuxProcessIdentityResolver, ResolvedWaylandPeer};
-use aurea_wayland::{WaylandClientId, WaylandPeerCredentials, MAX_WAYLAND_CLIENTS};
+use aurea_wayland::{MAX_WAYLAND_CLIENTS, WaylandClientId, WaylandPeerCredentials};
 
 /// Owns verified process-instance pins keyed by exact Wayland connection IDs.
 #[derive(Default)]
@@ -26,20 +26,18 @@ impl WaylandPeerIdentityManager {
     /// Resolves transport credentials against procfs and retains each pidfd.
     /// Invalid or unverifiable peers are deliberately omitted.
     pub fn resolve(&mut self, pending: Vec<WaylandPeerCredentials>) {
-        self.peers.retain(|_, peer| peer.ensure_process_alive().is_ok());
+        self.peers
+            .retain(|_, peer| peer.ensure_process_alive().is_ok());
 
         for raw in pending {
-            if self.peers.len() >= MAX_WAYLAND_CLIENTS
-                || self.peers.contains_key(raw.client())
-            {
+            if self.peers.len() >= MAX_WAYLAND_CLIENTS || self.peers.contains_key(raw.client()) {
                 continue;
             }
 
-            if let Ok(peer) = self.resolver.resolve_wayland_peer(
-                raw.process_id(),
-                raw.user_id(),
-                raw.group_id(),
-            ) {
+            if let Ok(peer) =
+                self.resolver
+                    .resolve_wayland_peer(raw.process_id(), raw.user_id(), raw.group_id())
+            {
                 self.peers.insert(raw.client().clone(), peer);
             }
         }

@@ -8,9 +8,9 @@
 use std::sync::mpsc::{self, Receiver, SyncSender};
 use std::thread::{self, JoinHandle};
 
+use zbus::MatchRule;
 use zbus::blocking::{Connection, MessageIterator};
 use zbus::message::Type;
-use zbus::MatchRule;
 
 use super::sender_lifecycle::lost_unique_sender;
 
@@ -94,11 +94,7 @@ impl Drop for ApplicationMenuSenderListener {
     }
 }
 
-fn run(
-    connection: Connection,
-    sender: SyncSender<String>,
-    ready: SyncSender<Result<(), String>>,
-) {
+fn run(connection: Connection, sender: SyncSender<String>, ready: SyncSender<Result<(), String>>) {
     let rule = match owner_loss_rule() {
         Ok(rule) => rule,
         Err(error) => {
@@ -107,17 +103,14 @@ fn run(
         }
     };
 
-    let messages = match MessageIterator::for_match_rule(
-        rule,
-        &connection,
-        Some(MAX_QUEUED_SIGNALS),
-    ) {
-        Ok(messages) => messages,
-        Err(error) => {
-            let _ = ready.send(Err(format!("menu sender subscription failed: {error}")));
-            return;
-        }
-    };
+    let messages =
+        match MessageIterator::for_match_rule(rule, &connection, Some(MAX_QUEUED_SIGNALS)) {
+            Ok(messages) => messages,
+            Err(error) => {
+                let _ = ready.send(Err(format!("menu sender subscription failed: {error}")));
+                return;
+            }
+        };
 
     if ready.send(Ok(())).is_err() {
         return;

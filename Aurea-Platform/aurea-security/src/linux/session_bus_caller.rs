@@ -17,8 +17,8 @@ use aurea_desktop_api::application::{
     UnixPeerSessionProvider,
 };
 
-use super::process_identity::ensure_pidfd_alive;
 use super::LinuxProcessIdentityResolver;
+use super::process_identity::ensure_pidfd_alive;
 
 /// Verified result for one live D-Bus sender process instance.
 ///
@@ -44,8 +44,7 @@ impl ResolvedSessionBusCaller {
 
     /// Confirms that the exact process instance pinned during resolution is alive.
     pub fn ensure_process_alive(&self) -> Result<(), IdentityResolutionError> {
-        ensure_pidfd_alive(&self.process_handle)
-            .map_err(|_| IdentityResolutionError::ProcessExited)
+        ensure_pidfd_alive(&self.process_handle).map_err(|_| IdentityResolutionError::ProcessExited)
     }
 
     /// Confirms that a currently pinned Wayland peer describes this exact
@@ -153,8 +152,7 @@ impl LinuxSessionBusCallerResolver {
         if confirmed_peer != bus_peer {
             return Err(IdentityResolutionError::ProcessExited);
         }
-        ensure_pidfd_alive(&process_handle)
-            .map_err(|_| IdentityResolutionError::ProcessExited)?;
+        ensure_pidfd_alive(&process_handle).map_err(|_| IdentityResolutionError::ProcessExited)?;
 
         Ok(ResolvedSessionBusCaller {
             application,

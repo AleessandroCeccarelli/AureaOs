@@ -16,10 +16,7 @@ pub struct SocketBindingPolicy {
 
 impl SocketBindingPolicy {
     /// Creates a socket policy after validating its basename and finite range.
-    pub fn new(
-        basename: impl Into<String>,
-        suffixes: RangeInclusive<usize>,
-    ) -> io::Result<Self> {
+    pub fn new(basename: impl Into<String>, suffixes: RangeInclusive<usize>) -> io::Result<Self> {
         let basename = basename.into();
         aurea_wayland::validate_socket_name(&basename)?;
 
@@ -28,10 +25,12 @@ impl SocketBindingPolicy {
         let attempts = end
             .checked_sub(start)
             .and_then(|distance| distance.checked_add(1))
-            .ok_or_else(|| io::Error::new(
-                io::ErrorKind::InvalidInput,
-                "invalid Wayland socket suffix range",
-            ))?;
+            .ok_or_else(|| {
+                io::Error::new(
+                    io::ErrorKind::InvalidInput,
+                    "invalid Wayland socket suffix range",
+                )
+            })?;
 
         if attempts > 32 {
             return Err(io::Error::new(

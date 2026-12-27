@@ -16,11 +16,11 @@ mod server;
 mod socket;
 pub(crate) mod xdg_shell;
 
-pub use client_access::{WaylandClientId, WaylandPeerCredentials, WaylandClientLifecycle};
+pub use client_access::{WaylandClientId, WaylandClientLifecycle, WaylandPeerCredentials};
 pub use core::{
-    AUREA_WL_COMPOSITOR_VERSION, CompositorObjectData, FrameCompletion, FrameCompletionError, FrameSubmission, RegionObjectData, RegionOperation,
-    SurfaceObjectData, SurfaceProtocolState, SurfaceRoleAssignmentError, SurfaceRoleKind,
-    WaylandCoreState, WaylandSurfaceId,
+    AUREA_WL_COMPOSITOR_VERSION, CompositorObjectData, FrameCompletion, FrameCompletionError,
+    FrameSubmission, RegionObjectData, RegionOperation, SurfaceObjectData, SurfaceProtocolState,
+    SurfaceRoleAssignmentError, SurfaceRoleKind, WaylandCoreState, WaylandSurfaceId,
 };
 pub use server::WaylandServer;
 pub use socket::{MAX_WAYLAND_CLIENTS, validate_socket_name};

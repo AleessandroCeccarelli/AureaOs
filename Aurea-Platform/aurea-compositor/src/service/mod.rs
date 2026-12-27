@@ -12,7 +12,7 @@ mod wayland_identity;
 
 pub use native_factory::{SocketBindingPolicy, WaylandCompositorFactory};
 pub use runtime::WaylandCompositorService;
-pub use wayland_identity::WaylandPeerIdentityManager;
 pub use source_registry::{
     CompositorSourceControl, CompositorSourceId, CompositorSourceRegistryError,
 };
+pub use wayland_identity::WaylandPeerIdentityManager;

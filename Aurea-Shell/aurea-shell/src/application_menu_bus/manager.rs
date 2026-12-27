@@ -7,10 +7,7 @@
 
 use std::sync::mpsc::{Receiver, TryRecvError};
 
-use aurea_desktop_api::{
-    application::UnixPeerCredentials,
-    desktop::ApplicationMenuBarController,
-};
+use aurea_desktop_api::{application::UnixPeerCredentials, desktop::ApplicationMenuBarController};
 use aurea_security::LinuxSessionBusCallerResolver;
 use zbus::blocking::Connection;
 use zbus::message::Header;

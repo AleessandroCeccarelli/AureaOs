@@ -26,7 +26,6 @@ const PROCFS_ROOT: &str = "/proc";
 const MAX_STAT_BYTES: u64 = 4 * 1024;
 const MAX_STATUS_BYTES: u64 = 16 * 1024;
 
-
 /// A process-instance identity pinned to the exact Linux task with a pidfd.
 pub struct ResolvedWaylandPeer {
     peer: UnixPeerCredentials,

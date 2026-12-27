@@ -527,7 +527,6 @@ impl DesktopInteractionReceiver {
         self.emoji_picker_recents.clone()
     }
 
-
     /// Publishes the Shell's authoritative Settings section to compositor frames.
     pub fn set_settings_section(&self, section: SettingsSection) {
         *self

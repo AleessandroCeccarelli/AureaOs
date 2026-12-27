@@ -17,6 +17,5 @@ pub use manager::{ApplicationMenuBusManager, ApplicationMenuLifecycleError};
 pub use sender_lifecycle::lost_unique_sender;
 pub use sender_listener::ApplicationMenuSenderListener;
 pub use sender_registry::{
-    ApplicationMenuSenderRegistry, ApplicationMenuSenderRegistryError,
-    MAX_APPLICATION_MENU_SENDERS,
+    ApplicationMenuSenderRegistry, ApplicationMenuSenderRegistryError, MAX_APPLICATION_MENU_SENDERS,
 };

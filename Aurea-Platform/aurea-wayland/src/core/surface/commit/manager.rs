@@ -148,7 +148,9 @@ impl SurfaceCommitManager {
         self.current.buffer_offset()
     }
 
-    pub(in crate::core) fn take_current_frame_callbacks(&mut self) -> (u64, Vec<FrameCallbackBatch>) {
+    pub(in crate::core) fn take_current_frame_callbacks(
+        &mut self,
+    ) -> (u64, Vec<FrameCallbackBatch>) {
         let generation = self.current.generation();
         (generation, self.current.take_frame_callbacks())
     }

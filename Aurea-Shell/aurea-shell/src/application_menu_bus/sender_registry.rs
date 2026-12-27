@@ -74,8 +74,7 @@ impl ApplicationMenuSenderRegistry {
             return Err(ApplicationMenuSenderRegistryError::WaylandPeerMismatch);
         }
 
-        if !self.senders.contains_key(&sender)
-            && self.senders.len() >= MAX_APPLICATION_MENU_SENDERS
+        if !self.senders.contains_key(&sender) && self.senders.len() >= MAX_APPLICATION_MENU_SENDERS
         {
             return Err(ApplicationMenuSenderRegistryError::CapacityReached);
         }

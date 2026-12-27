@@ -380,8 +380,9 @@ impl Dispatch<WlSurface, SurfaceObjectData> for super::WaylandCoreState {
                 // Independently applicable commits may advance parent-owned
                 // position/stacking state and release synchronized descendants.
                 if !commit_is_synchronized {
-                    if let Some((generation, batches)) =
-                        state.surface_commits.take_current_frame_callbacks(&surface_id)
+                    if let Some((generation, batches)) = state
+                        .surface_commits
+                        .take_current_frame_callbacks(&surface_id)
                     {
                         state.register_frame_callback_batches(display, generation, batches);
                     }
@@ -413,7 +414,6 @@ impl Dispatch<WlSurface, SurfaceObjectData> for super::WaylandCoreState {
         }
     }
 }
-
 
 impl Dispatch<WlCallback, ()> for super::WaylandCoreState {
     fn request(

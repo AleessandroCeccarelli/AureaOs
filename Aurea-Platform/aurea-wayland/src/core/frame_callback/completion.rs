@@ -32,7 +32,12 @@ impl FrameCompletion {
         presentation_generation: u64,
         callback_data: u32,
     ) -> Self {
-        Self { surface, callback_generation, presentation_generation, callback_data }
+        Self {
+            surface,
+            callback_generation,
+            presentation_generation,
+            callback_data,
+        }
     }
 
     /// Creates a completion tied to a submission returned by the Wayland owner.
@@ -63,7 +68,6 @@ impl FrameCompletion {
         self.callback_data
     }
 }
-
 
 /// Work item handed to the frame scheduler for one applicable surface generation.
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
@@ -116,15 +120,26 @@ impl FrameCompletionCoordinator {
         presentation_generation: u64,
     ) -> Result<(), RejectedFrameCallbackBatch> {
         let key = FrameCompletion::new(
-            batch.surface().clone(), batch.generation(), presentation_generation, 0,
+            batch.surface().clone(),
+            batch.generation(),
+            presentation_generation,
+            0,
         );
         if self.pending.contains_key(&key) {
             return Err(RejectedFrameCallbackBatch(batch));
         }
-        let Some(owner) = batch.registrations().first().map(|item| item.client().clone()) else {
+        let Some(owner) = batch
+            .registrations()
+            .first()
+            .map(|item| item.client().clone())
+        else {
             return Ok(());
         };
-        if batch.registrations().iter().any(|item| item.client() != &owner) {
+        if batch
+            .registrations()
+            .iter()
+            .any(|item| item.client() != &owner)
+        {
             return Err(RejectedFrameCallbackBatch(batch));
         }
         let count = self.per_client.get(&owner).copied().unwrap_or_default();
@@ -160,7 +175,11 @@ impl FrameCompletionCoordinator {
                 || item.callback_generation() != completion.callback_generation()
                 || item.presentation_generation() != completion.presentation_generation()
         });
-        if let Some(owner) = batch.registrations().first().map(|item| item.client().clone()) {
+        if let Some(owner) = batch
+            .registrations()
+            .first()
+            .map(|item| item.client().clone())
+        {
             let count = self.per_client.get(&owner).copied().unwrap_or_default();
             let remaining = count.saturating_sub(batch.registrations().len());
             if remaining == 0 {
@@ -185,7 +204,9 @@ impl FrameCompletionCoordinator {
 
     pub(in crate::core) fn remove_surface(&mut self, surface: &WaylandSurfaceId) -> usize {
         self.ready.retain(|item| item.surface() != surface);
-        let keys = self.pending.keys()
+        let keys = self
+            .pending
+            .keys()
             .filter(|key| key.surface() == surface)
             .cloned()
             .collect::<Vec<_>>();
@@ -196,7 +217,11 @@ impl FrameCompletionCoordinator {
                 if self.published.remove(&submission) {
                     self.cancelled.push_back(submission);
                 }
-                if let Some(owner) = batch.registrations().first().map(|item| item.client().clone()) {
+                if let Some(owner) = batch
+                    .registrations()
+                    .first()
+                    .map(|item| item.client().clone())
+                {
                     let count = self.per_client.get(&owner).copied().unwrap_or_default();
                     let remaining = count.saturating_sub(batch.registrations().len());
                     if remaining == 0 {
@@ -212,8 +237,15 @@ impl FrameCompletionCoordinator {
     }
 
     pub(in crate::core) fn remove_client(&mut self, client: &crate::WaylandClientId) -> usize {
-        let keys = self.pending.iter()
-            .filter(|(_, batch)| batch.registrations().iter().any(|item| item.client() == client))
+        let keys = self
+            .pending
+            .iter()
+            .filter(|(_, batch)| {
+                batch
+                    .registrations()
+                    .iter()
+                    .any(|item| item.client() == client)
+            })
             .map(|(key, _)| key.clone())
             .collect::<Vec<_>>();
         let mut removed = 0;
@@ -227,9 +259,11 @@ impl FrameCompletionCoordinator {
             }
         }
         self.ready.retain(|item| {
-            !keys.iter().any(|key| key.surface() == item.surface()
-                && key.callback_generation() == item.callback_generation()
-                && key.presentation_generation() == item.presentation_generation())
+            !keys.iter().any(|key| {
+                key.surface() == item.surface()
+                    && key.callback_generation() == item.callback_generation()
+                    && key.presentation_generation() == item.presentation_generation()
+            })
         });
         self.per_client.remove(client);
         removed

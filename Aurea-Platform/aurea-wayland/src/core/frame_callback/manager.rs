@@ -53,7 +53,8 @@ impl FrameCallbackManager {
 
     pub(in crate::core) fn remove_client(&mut self, client: &crate::WaylandClientId) -> usize {
         let before = self.pending.len();
-        self.pending.retain(|registration| registration.client() != client);
+        self.pending
+            .retain(|registration| registration.client() != client);
         before - self.pending.len()
     }
 }

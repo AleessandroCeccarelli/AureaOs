@@ -45,7 +45,9 @@ impl CompositorFactory for WaylandCompositorFactory {
         let display_name = runtime
             .socket_name()
             .filter(|name| !name.is_empty())
-            .ok_or_else(|| io::Error::other("Wayland runtime did not publish its bound socket name"))?;
+            .ok_or_else(|| {
+                io::Error::other("Wayland runtime did not publish its bound socket name")
+            })?;
 
         Ok(Box::new(NativeCompositorService {
             runtime,
@@ -73,7 +75,6 @@ impl CompositorService for NativeCompositorService {
     }
 
     fn run(&mut self, shutdown: &aurea_desktop_api::ShutdownSignal) -> io::Result<()> {
-        self.runtime
-            .run_until(|| shutdown.is_shutdown_requested())
+        self.runtime.run_until(|| shutdown.is_shutdown_requested())
     }
 }

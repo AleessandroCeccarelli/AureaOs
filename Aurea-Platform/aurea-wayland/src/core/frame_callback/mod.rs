@@ -14,5 +14,5 @@ pub(in crate::core) use manager::FrameCallbackManager;
 pub(in crate::core) use registration::FrameCallbackRegistration;
 
 mod completion;
-pub use completion::{FrameCompletion, FrameCompletionError, FrameSubmission};
 pub(in crate::core) use completion::FrameCompletionCoordinator;
+pub use completion::{FrameCompletion, FrameCompletionError, FrameSubmission};

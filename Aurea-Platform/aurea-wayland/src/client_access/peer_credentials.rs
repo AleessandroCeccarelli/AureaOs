@@ -24,7 +24,9 @@ pub struct WaylandPeerCredentials {
 impl WaylandPeerCredentials {
     fn capture(client: &Client, display: &DisplayHandle) -> Option<Self> {
         let credentials = client.get_credentials(display).ok()?;
-        let process_id = u32::try_from(credentials.pid).ok().filter(|pid| *pid != 0)?;
+        let process_id = u32::try_from(credentials.pid)
+            .ok()
+            .filter(|pid| *pid != 0)?;
         Some(Self {
             client: WaylandClientId::from_client(client),
             process_id,
@@ -33,10 +35,18 @@ impl WaylandPeerCredentials {
         })
     }
 
-    pub fn client(&self) -> &WaylandClientId { &self.client }
-    pub fn process_id(&self) -> u32 { self.process_id }
-    pub fn user_id(&self) -> u32 { self.user_id }
-    pub fn group_id(&self) -> u32 { self.group_id }
+    pub fn client(&self) -> &WaylandClientId {
+        &self.client
+    }
+    pub fn process_id(&self) -> u32 {
+        self.process_id
+    }
+    pub fn user_id(&self) -> u32 {
+        self.user_id
+    }
+    pub fn group_id(&self) -> u32 {
+        self.group_id
+    }
 }
 
 #[derive(Debug, Default)]
@@ -46,7 +56,9 @@ pub(crate) struct WaylandPeerCredentialsRegistry {
 
 impl WaylandPeerCredentialsRegistry {
     pub(crate) fn capture(&mut self, client: &Client, display: &DisplayHandle) {
-        let Some(credentials) = WaylandPeerCredentials::capture(client, display) else { return };
+        let Some(credentials) = WaylandPeerCredentials::capture(client, display) else {
+            return;
+        };
         if self.entries.len() >= crate::MAX_WAYLAND_CLIENTS
             || self.entries.contains_key(credentials.client())
         {

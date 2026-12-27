@@ -155,8 +155,7 @@ impl ShellRuntime {
                     .find(|application| application.name().eq_ignore_ascii_case("Fides"))
                     .map(|application| application.desktop_entry_id().to_owned());
                 if let Some(desktop_entry_id) = desktop_entry_id {
-                    match self.launch_desktop_entry(&desktop_entry_id)
-                    {
+                    match self.launch_desktop_entry(&desktop_entry_id) {
                         Ok(mut child) => {
                             let _ = std::thread::Builder::new()
                                 .name("aurea-fides-launch-reaper".to_owned())
@@ -188,8 +187,7 @@ impl ShellRuntime {
                     .get(index)
                     .map(|entry| entry.desktop_entry_id());
                 if let Some(desktop_id) = desktop_id {
-                    match self.launch_desktop_entry(desktop_id)
-                    {
+                    match self.launch_desktop_entry(desktop_id) {
                         Ok(mut child) => {
                             let _ = std::thread::Builder::new()
                                 .name("aurea-application-launch-reaper".to_owned())
@@ -218,8 +216,7 @@ impl ShellRuntime {
                     .iter()
                     .any(|application| application.desktop_entry_id() == desktop_entry_id);
                 if installed {
-                    match self.launch_desktop_entry(&desktop_entry_id)
-                    {
+                    match self.launch_desktop_entry(&desktop_entry_id) {
                         Ok(mut child) => {
                             let _ = std::thread::Builder::new()
                                 .name("aurea-application-launch-reaper".to_owned())

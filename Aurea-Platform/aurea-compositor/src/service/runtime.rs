@@ -7,9 +7,9 @@
 
 use std::{cell::RefCell, io, rc::Rc, time::Duration};
 
-use aurea_wayland::{WaylandClientId, WaylandCoreState, WaylandServer};
-use aurea_desktop_api::application::UnixPeerCredentials;
 use super::wayland_identity::WaylandPeerIdentityManager;
+use aurea_desktop_api::application::UnixPeerCredentials;
+use aurea_wayland::{WaylandClientId, WaylandCoreState, WaylandServer};
 use calloop::EventSource;
 
 use super::source_registry::{
@@ -52,10 +52,12 @@ impl WaylandCompositorService {
         let attempts = end
             .checked_sub(start)
             .and_then(|distance| distance.checked_add(1))
-            .ok_or_else(|| io::Error::new(
-                io::ErrorKind::InvalidInput,
-                "invalid Wayland socket suffix range",
-            ))?;
+            .ok_or_else(|| {
+                io::Error::new(
+                    io::ErrorKind::InvalidInput,
+                    "invalid Wayland socket suffix range",
+                )
+            })?;
 
         if attempts > MAX_SOCKET_BIND_ATTEMPTS {
             return Err(io::Error::new(

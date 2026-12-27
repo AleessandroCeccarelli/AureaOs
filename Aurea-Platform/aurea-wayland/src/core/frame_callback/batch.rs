@@ -23,7 +23,11 @@ impl FrameCallbackBatch {
         generation: u64,
         registrations: Vec<FrameCallbackRegistration>,
     ) -> Self {
-        Self { surface, generation, registrations }
+        Self {
+            surface,
+            generation,
+            registrations,
+        }
     }
 
     pub(in crate::core) fn surface(&self) -> &WaylandSurfaceId {

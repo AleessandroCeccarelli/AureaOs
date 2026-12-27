@@ -85,10 +85,12 @@ impl SurfaceCommitRegistry {
         let Some((_, manager, _)) = self.managers.get(id) else {
             return None;
         };
-        Some(manager
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner)
-            .take_current_frame_callbacks())
+        Some(
+            manager
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner)
+                .take_current_frame_callbacks(),
+        )
     }
 
     pub(in crate::core) fn remove(&mut self, id: &WaylandSurfaceId) -> bool {
