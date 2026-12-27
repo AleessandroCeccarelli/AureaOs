@@ -52,12 +52,4 @@ impl SurfaceCommitRegistry {
         before - self.managers.len()
     }
 
-    pub(super) fn remove_many<'a>(
-        &mut self,
-        ids: impl IntoIterator<Item = &'a WaylandSurfaceId>,
-    ) {
-        for id in ids {
-            self.managers.remove(id);
-        }
-    }
 }
