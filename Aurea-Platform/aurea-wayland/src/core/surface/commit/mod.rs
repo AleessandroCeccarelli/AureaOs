@@ -13,10 +13,10 @@ mod registry;
 mod snapshot;
 mod transaction;
 
-pub(super) use attachment::BufferAttachmentDelta;
-pub(super) use damage::{PendingSurfaceDamage, SurfaceDamage};
-pub(super) use manager::{SurfaceCommitBufferChange, SurfaceCommitManager};
-pub(super) use offset::{PendingBufferOffset, SurfaceBufferOffset};
-pub(super) use registry::SurfaceCommitRegistry;
-pub(super) use snapshot::SurfaceCommitSnapshot;
-pub(super) use transaction::SurfaceCommitTransaction;
+pub(in crate::core) use attachment::BufferAttachmentDelta;
+pub(in crate::core) use damage::{PendingSurfaceDamage, SurfaceDamage};
+pub(in crate::core) use manager::{SurfaceCommitBufferChange, SurfaceCommitManager};
+pub(in crate::core) use offset::{PendingBufferOffset, SurfaceBufferOffset};
+pub(in crate::core) use registry::SurfaceCommitRegistry;
+pub(in crate::core) use snapshot::SurfaceCommitSnapshot;
+pub(in crate::core) use transaction::SurfaceCommitTransaction;

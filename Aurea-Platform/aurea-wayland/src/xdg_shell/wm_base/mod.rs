@@ -12,7 +12,7 @@ mod state;
 
 use wayland_protocols::xdg::shell::server::xdg_wm_base::XdgWmBase;
 
-pub(super) use children::WmBaseChildLease;
+pub(in crate::xdg_shell) use children::WmBaseChildLease;
 pub(super) use state::WmBaseObjectData;
 
 impl WmBaseObjectData {

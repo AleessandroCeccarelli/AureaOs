@@ -7,7 +7,7 @@
 
 /// Invalid client-supplied window geometry.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) enum WindowGeometryError {
+pub(in crate::xdg_shell) enum WindowGeometryError {
     InvalidSize,
     EmptyEffectiveGeometry,
 }

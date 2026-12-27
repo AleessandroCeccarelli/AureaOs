@@ -10,19 +10,19 @@
 /// Coordinates use the root wl_surface's local coordinate space. Construction
 /// is intentionally performed by the surface-tree owner, not XDG Shell.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) struct SurfaceTreeBounds {
-    pub(super) x: i32,
-    pub(super) y: i32,
-    pub(super) width: u32,
-    pub(super) height: u32,
+pub(in crate::xdg_shell) struct SurfaceTreeBounds {
+    pub(in crate::xdg_shell) x: i32,
+    pub(in crate::xdg_shell) y: i32,
+    pub(in crate::xdg_shell) width: u32,
+    pub(in crate::xdg_shell) height: u32,
 }
 
 impl SurfaceTreeBounds {
-    pub(super) fn new(x: i32, y: i32, width: u32, height: u32) -> Option<Self> {
+    pub(in crate::xdg_shell) fn new(x: i32, y: i32, width: u32, height: u32) -> Option<Self> {
         (width > 0 && height > 0).then_some(Self { x, y, width, height })
     }
 
-    pub(super) fn intersection(
+    pub(in crate::xdg_shell) fn intersection(
         self,
         geometry: super::WindowGeometry,
     ) -> Option<super::EffectiveWindowGeometry> {
@@ -45,7 +45,7 @@ impl SurfaceTreeBounds {
         })
     }
 
-    pub(super) fn as_geometry(self) -> super::EffectiveWindowGeometry {
+    pub(in crate::xdg_shell) fn as_geometry(self) -> super::EffectiveWindowGeometry {
         super::EffectiveWindowGeometry {
             x: self.x,
             y: self.y,

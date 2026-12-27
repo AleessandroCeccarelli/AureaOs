@@ -91,6 +91,13 @@ impl Dispatch<XdgPositioner, PositionerObjectData> for crate::core::WaylandCoreS
                     xdg_positioner::Anchor::BottomLeft => PositionerAnchor::BottomLeft,
                     xdg_positioner::Anchor::TopRight => PositionerAnchor::TopRight,
                     xdg_positioner::Anchor::BottomRight => PositionerAnchor::BottomRight,
+                    _ => {
+                        resource.post_error(
+                            xdg_positioner::Error::InvalidInput as u32,
+                            "unsupported positioner anchor value",
+                        );
+                        return;
+                    }
                     },
                     WEnum::Unknown(_) => {
                         resource.post_error(
@@ -117,6 +124,13 @@ impl Dispatch<XdgPositioner, PositionerObjectData> for crate::core::WaylandCoreS
                     xdg_positioner::Gravity::BottomLeft => PositionerGravity::BottomLeft,
                     xdg_positioner::Gravity::TopRight => PositionerGravity::TopRight,
                     xdg_positioner::Gravity::BottomRight => PositionerGravity::BottomRight,
+                    _ => {
+                        resource.post_error(
+                            xdg_positioner::Error::InvalidInput as u32,
+                            "unsupported positioner gravity value",
+                        );
+                        return;
+                    }
                     },
                     WEnum::Unknown(_) => {
                         resource.post_error(

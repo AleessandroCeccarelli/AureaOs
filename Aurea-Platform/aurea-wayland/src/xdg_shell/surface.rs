@@ -21,7 +21,7 @@ use crate::{
 };
 
 use super::{
-    WmBaseChildLease,
+    wm_base::WmBaseChildLease,
     configure::XdgConfigureManager,
     lifecycle::XdgSurfaceLifecycle,
     toplevel::{XdgToplevelCommitHook, XdgToplevelState},
@@ -209,7 +209,8 @@ impl Dispatch<XdgSurface, XdgSurfaceObjectData> for crate::core::WaylandCoreStat
 
                 let geometry = match WindowGeometry::from_protocol(x, y, width, height) {
                     Ok(geometry) => geometry,
-                    Err(super::window_geometry::WindowGeometryError::InvalidSize) => {
+                    Err(super::window_geometry::WindowGeometryError::InvalidSize)
+                    | Err(super::window_geometry::WindowGeometryError::EmptyEffectiveGeometry) => {
                         resource.post_error(
                             xdg_surface::Error::InvalidSize as u32,
                             "window geometry width and height must be positive",

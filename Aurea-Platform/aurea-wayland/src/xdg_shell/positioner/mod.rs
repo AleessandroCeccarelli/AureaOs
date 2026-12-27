@@ -13,12 +13,12 @@ mod resource;
 mod snapshot;
 mod state;
 
-pub(super) use adjustment::ConstraintAdjustments;
-pub(super) use anchor::{PositionerAnchor, PositionerGravity};
-pub(super) use errors::PositionerError;
-pub(super) use geometry::{
+pub(in crate::xdg_shell) use adjustment::ConstraintAdjustments;
+pub(in crate::xdg_shell) use anchor::{PositionerAnchor, PositionerGravity};
+pub(in crate::xdg_shell) use errors::PositionerError;
+pub(in crate::xdg_shell) use geometry::{
     AnchorRectangle, ParentGeometryHint, PositionerOffset, PositionerSize,
 };
-pub(super) use snapshot::PositionerSnapshot;
-pub(super) use resource::PositionerObjectData;
-pub(super) use state::PositionerState;
+pub(in crate::xdg_shell) use snapshot::PositionerSnapshot;
+pub(in crate::xdg_shell) use resource::PositionerObjectData;
+pub(in crate::xdg_shell) use state::PositionerState;

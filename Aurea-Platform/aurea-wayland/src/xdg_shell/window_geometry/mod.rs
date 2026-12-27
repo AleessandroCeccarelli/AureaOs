@@ -11,8 +11,8 @@ mod manager;
 mod rectangle;
 mod state;
 
-pub(super) use bounds::SurfaceTreeBounds;
-pub(super) use effective::EffectiveWindowGeometry;
-pub(super) use manager::WindowGeometryManager;
-pub(super) use rectangle::WindowGeometry;
-pub(super) use state::WindowGeometryError;
+pub(in crate::xdg_shell) use bounds::SurfaceTreeBounds;
+pub(in crate::xdg_shell) use effective::EffectiveWindowGeometry;
+pub(in crate::xdg_shell) use manager::WindowGeometryManager;
+pub(in crate::xdg_shell) use rectangle::WindowGeometry;
+pub(in crate::xdg_shell) use state::WindowGeometryError;

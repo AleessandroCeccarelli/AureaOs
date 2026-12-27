@@ -7,9 +7,9 @@
 
 /// Window geometry visible bounds after intersection with surface-tree bounds.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) struct EffectiveWindowGeometry {
-    pub(super) x: i32,
-    pub(super) y: i32,
-    pub(super) width: u32,
-    pub(super) height: u32,
+pub(in crate::xdg_shell) struct EffectiveWindowGeometry {
+    pub(in crate::xdg_shell) x: i32,
+    pub(in crate::xdg_shell) y: i32,
+    pub(in crate::xdg_shell) width: u32,
+    pub(in crate::xdg_shell) height: u32,
 }
