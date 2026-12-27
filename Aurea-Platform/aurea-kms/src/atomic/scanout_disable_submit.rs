@@ -10,6 +10,9 @@ use std::os::fd::AsFd;
 use drm_sys::{DRM_IOCTL_BASE, DRM_MODE_ATOMIC_ALLOW_MODESET, drm_mode_atomic};
 use rustix::ioctl::{Updater, ioctl, opcode};
 
+use aurea_drm::DrmDeviceIdentity;
+use crate::LinuxDrmDevice;
+
 use super::scanout_disable::ValidatedScanoutDisableRequest;
 
 /// Completion evidence returned only after the blocking atomic ioctl succeeds.
@@ -21,6 +24,7 @@ use super::scanout_disable::ValidatedScanoutDisableRequest;
 #[derive(Debug, PartialEq, Eq)]
 pub struct KmsScanoutDisableCompletion {
     crtc_id: u32,
+    device_identity: DrmDeviceIdentity,
     device_generation: u64,
 }
 
@@ -28,6 +32,11 @@ impl KmsScanoutDisableCompletion {
     /// Returns the physical CRTC whose blocking disable ioctl completed.
     pub const fn crtc_id(&self) -> u32 {
         self.crtc_id
+    }
+
+    /// Kernel DRM identity for which the blocking disable was submitted.
+    pub const fn device_identity(&self) -> DrmDeviceIdentity {
+        self.device_identity
     }
 
     /// Device generation for which the blocking disable was submitted.
@@ -43,12 +52,18 @@ impl KmsScanoutDisableCompletion {
 /// does not detach KMS lifecycle ownership or retire any framebuffer itself;
 /// the caller must still correlate the exact target generation and perform
 /// the ordered lifecycle transition.
-pub fn submit_scanout_disable_blocking<D: AsFd>(
-    device: &D,
+pub fn submit_scanout_disable_blocking<F: AsFd>(
+    device: &LinuxDrmDevice<F>,
     validated: ValidatedScanoutDisableRequest,
     device_generation: u64,
 ) -> Result<KmsScanoutDisableCompletion, String> {
     let request = validated.validated_request();
+    if device.identity() != validated.device_identity() {
+        return Err(format!("scanout disable descriptor identity mismatch: expected {}, got {}", validated.device_identity(), device.identity()));
+    }
+    if device_generation != validated.device_generation() {
+        return Err(format!("scanout disable generation mismatch: validated {}, submitted {}", validated.device_generation(), device_generation));
+    }
     if !request.allows_modeset() {
         return Err("scanout disable request was not validated with ALLOW_MODESET".into());
     }
@@ -123,6 +138,7 @@ pub fn submit_scanout_disable_blocking<D: AsFd>(
 
     Ok(KmsScanoutDisableCompletion {
         crtc_id: validated.crtc().raw(),
-        device_generation,
+        device_identity: validated.device_identity(),
+        device_generation: validated.device_generation(),
     })
 }
