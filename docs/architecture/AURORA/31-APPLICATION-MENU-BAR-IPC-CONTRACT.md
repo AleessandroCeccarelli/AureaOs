@@ -120,6 +120,44 @@ The source audit found that the required kernel identity primitives already exis
 
 This means the correlation must be based on the same live process instance, not merely on matching `ApplicationId`. The D-Bus-side result now supplies the complete tuple needed for exact Wayland/D-Bus comparison; callers must retain it through the comparison and call `ensure_process_alive()` immediately before accepting the association.
 
+### Wayland credential capture boundary (source-verified)
+
+The pinned `wayland-server = 0.31.14` API exposes
+`Client::get_credentials(&DisplayHandle) -> Result<Credentials, InvalidId>`.
+The returned `wayland_server::backend::Credentials` contains signed
+`pid: i32` and unsigned `uid: u32` / `gid: u32`.
+
+The first suitable protocol boundary in the current implementation is
+`GlobalDispatch<WlCompositor, ()>::bind` in
+`aurea-wayland/src/core/manager.rs`: it receives both `&Client` and
+`&DisplayHandle`, and a client must bind this global before it can create
+surfaces through `wl_compositor`. Capturing in `CreateSurface` would defer
+identity collection unnecessarily.
+
+The capture operation must be treated as fallible. A non-positive PID or
+credential lookup failure must never produce an identity record. The raw
+tuple should be stored in a bounded, server-assigned-client-keyed transport
+record, then handed to the compositor adapter for
+`LinuxProcessIdentityResolver::capture_wayland_peer()`. The Wayland crate
+must not depend on `aurea-security` or `aurea-windowing`, and must not
+claim that the raw tuple is authenticated application identity.
+
+Important limitation: Wayland's credential API documents that credentials
+can reflect the process which created a `socketpair()` when a compositor
+forks/execs a client and passes that socket to it. In that case the tuple
+does not identify the final application process. AureaOS must not compensate
+with `app_id`, title, PID-only matching or another client-provided value.
+The cross-transport association must fail closed unless the complete
+kernel/process tuple and authenticated application/session identity can be
+correlated. The normal socket connection path and any socketpair-based
+launch path must be treated as distinct cases in the eventual integration.
+
+The raw peer-record registry must be bounded by the server's client limit,
+must not expose mutable or caller-constructible identity fields, and must be
+purged on the exact `WaylandClientId` disconnect. The compositor adapter,
+not the protocol crate, owns process pinning, identity resolution and the
+verified association with a D-Bus unique sender.
+
 ### Required narrow security integration
 
 Before implementing menu publication:
