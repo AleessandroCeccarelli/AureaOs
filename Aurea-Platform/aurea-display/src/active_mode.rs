@@ -18,7 +18,6 @@ pub struct DisplayActiveMode {
     crtc: DrmCrtcId,
     device_generation: u64,
     blob: KmsModeBlob,
-    retiring: Vec<DisplayActiveMode>,
 }
 
 impl DisplayActiveMode {
@@ -37,6 +36,7 @@ impl DisplayActiveMode {
 #[derive(Debug, Default)]
 pub struct DisplayActiveModeOwner {
     modes: HashMap<DrmCrtcId, DisplayActiveMode>,
+    retiring: Vec<DisplayActiveMode>,
 }
 
 impl DisplayActiveModeOwner {
@@ -51,7 +51,7 @@ impl DisplayActiveModeOwner {
     }
 
     /// Installs a mode only after the caller has confirmed kernel state.
-    /// A pre-existing entry is returned intact; it is never silently dropped.
+    /// A pre-existing entry moves into the private retirement queue; it is never dropped.
     pub(crate) fn replace_confirmed(
         &mut self,
         identity: DisplayTransitionIdentity,
