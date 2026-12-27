@@ -1,4 +1,7 @@
 use crate::{SessionDevice, SessionError, SessionEvent, SessionResult};
+
+mod device_access;
+pub use device_access::SessionDeviceAccess;
 use libseat::{Device, Seat, SeatEvent};
 use std::{
     collections::{HashMap, VecDeque},
