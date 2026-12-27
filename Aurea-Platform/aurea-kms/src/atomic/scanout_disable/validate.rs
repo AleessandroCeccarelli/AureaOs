@@ -7,8 +7,8 @@
 
 use drm::control::Device as ControlDevice;
 
-use super::request::build_atomic_request;
-use super::validation::{ValidatedAtomicRequest, validate_atomic_request};
+use super::super::request::build_atomic_request;
+use super::super::validation::{ValidatedAtomicRequest, validate_atomic_request};
 use super::types::{KmsScanoutDisablePlan, ValidatedScanoutDisableRequest};
 use super::errors::KmsScanoutDisableValidationError;
 
