@@ -1094,3 +1094,25 @@ generation validation at submission/event time, kernel TEST_ONLY validation,
 kernel revalidation at commit, or exact token correlation on page-flip
 completion. The old active route and its framebuffer remain owned until the
 new route is confirmed and the retirement protocol completes.
+
+
+## 29. Single-output atomic framebuffer binding
+
+The KMS presentation submission boundary now validates the exact canonical
+atomic request against the framebuffer identity reserved in the output
+lifecycle. The caller supplies the selected plane ID, the current plane's
+resolved `FB_ID` property handle and the prepared framebuffer ID.
+
+Before allocating a submission token or mutating output lifecycle state,
+`ValidatedAtomicRequest` requires exactly one write for that property handle
+and verifies both the target plane ID and framebuffer value. The
+single-output presentation API rejects a request containing multiple writes
+for that `FB_ID` property: its one output reservation and one page-flip token
+cannot account for multiple plane scanout changes.
+
+This check binds the lifecycle's pending framebuffer to the framebuffer
+actually submitted in the atomic request. It does not by itself validate the
+whole connector/CRTC/mode route, prove that TEST_ONLY was performed against
+unchanged hardware state, or implement a multi-output atomic transition.
+Kernel commit-time validation and exact page-flip token correlation remain
+mandatory. No build, test, CI, ISO or hardware validation was performed.
