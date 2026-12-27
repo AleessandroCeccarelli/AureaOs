@@ -447,3 +447,36 @@ This contract defines the event semantics only. The current implementation
 does not yet provide the transaction-level multi-CRTC pending record,
 per-CRTC aggregation, or Display transition executor. No build, test, CI,
 ISO or hardware validation was performed.
+
+
+## 16. Multi-CRTC event aggregation primitive
+
+`events/multi_crtc.rs` now provides
+`KmsMultiCrtcPageFlipRouter`, separate from the existing single-output
+`KmsTokenPageFlipRouter`. It admits a complete set of per-output
+`KmsPendingSubmission` records under one shared nonzero token and one device
+generation. Registration validates every output generation and CRTC before
+mutating either pending index.
+
+The router retains one transaction record keyed by the shared token and a
+separate CRTC membership index. Each event must match the transaction token,
+an expected CRTC and that CRTC's active output/device generation. A CRTC can
+contribute only once. The returned progress reports expected and completed
+CRTC counts and marks aggregate completion only when the entire set has
+reported. The transaction remains pending while any expected event is
+missing.
+
+The explicit cancellation API requires the caller to establish that the
+device event stream has been quiesced and permanently detached. It returns
+all original per-output submission records for higher-level recovery; it
+does not declare scanout or framebuffer resources safe to retire.
+
+This is an event-routing primitive only. It does not yet:
+- derive the expected CRTC set from canonical atomic property writes;
+- reserve each output's framebuffer lifecycle as one all-or-nothing batch;
+- submit one validated multi-output atomic request;
+- coordinate Display transition confirmation, publication or retirement.
+
+The existing single-output router and `submit_frame` path remain unchanged.
+No tests were added or run, and no build, CI, ISO or hardware validation was
+performed.
