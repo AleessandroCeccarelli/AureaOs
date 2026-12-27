@@ -18,14 +18,14 @@ use super::scanout_disable::ValidatedScanoutDisableRequest;
 /// requested changes to be applied. This is intentionally separate from
 /// page-flip event routing: disabling the CRTC must not depend on an event from
 /// the CRTC being disabled.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, PartialEq, Eq)]
 pub struct KmsScanoutDisableCompletion {
     crtc_id: u32,
 }
 
 impl KmsScanoutDisableCompletion {
     /// Returns the physical CRTC whose blocking disable ioctl completed.
-    pub const fn crtc_id(self) -> u32 {
+    pub const fn crtc_id(&self) -> u32 {
         self.crtc_id
     }
 }
