@@ -5,7 +5,7 @@
 
 //! Translation of one selected output mode into canonical atomic property writes.
 
-use aurea_drm::DrmDisplayMode;
+use aurea_drm::{DrmConnectorId, DrmCrtcId, DrmDisplayMode, DrmFramebufferId, DrmPlaneId};
 use drm::control::{connector, crtc, framebuffer, plane, property::Handle as PropertyHandle};
 
 use super::request::{DrmAtomicPropertyWrite, property_write};
@@ -37,6 +37,8 @@ pub enum KmsModesetBuildError {
     ZeroCrtc,
     ZeroPlane,
     SourceDimensionOverflow,
+    PlaneIdentityMismatch,
+    FramebufferIdentityMismatch,
 }
 
 /// Builds the connector, CRTC and primary-plane writes for a full modeset.
@@ -119,4 +121,39 @@ pub fn build_modeset_writes(
             u64::from(mode.height()),
         ),
     ])
+}
+
+
+/// Builds a modeset only when the supplied kernel handles match the exact
+/// plane and framebuffer identities retained by the prepared Display resource.
+///
+/// This closes the gap between candidate selection and atomic request
+/// construction: callers cannot accidentally pair a prepared framebuffer
+/// with a different plane while reusing otherwise valid property catalogs.
+pub fn build_prepared_modeset_writes(
+    connector_handle: connector::Handle,
+    crtc_handle: crtc::Handle,
+    plane_handle: plane::Handle,
+    framebuffer_handle: framebuffer::Handle,
+    expected_plane: DrmPlaneId,
+    expected_framebuffer: DrmFramebufferId,
+    mode_blob_id: u64,
+    mode: DrmDisplayMode,
+    properties: KmsModesetProperties,
+) -> Result<Vec<DrmAtomicPropertyWrite>, KmsModesetBuildError> {
+    if u32::from(plane_handle) != expected_plane.raw() {
+        return Err(KmsModesetBuildError::PlaneIdentityMismatch);
+    }
+    if u32::from(framebuffer_handle) != expected_framebuffer.raw() {
+        return Err(KmsModesetBuildError::FramebufferIdentityMismatch);
+    }
+    build_modeset_writes(
+        connector_handle,
+        crtc_handle,
+        plane_handle,
+        framebuffer_handle,
+        mode_blob_id,
+        mode,
+        properties,
+    )
 }
