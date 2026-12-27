@@ -7,6 +7,8 @@
 
 use wayland_server::protocol::wl_buffer::WlBuffer;
 
+use super::SurfaceBufferOffset;
+
 /// One committed surface generation and its protocol buffer reference.
 ///
 /// This is a protocol-resource snapshot only. It is not an imported image,
@@ -15,25 +17,35 @@ use wayland_server::protocol::wl_buffer::WlBuffer;
 pub(super) struct SurfaceCommitSnapshot {
     generation: u64,
     buffer: Option<WlBuffer>,
+    buffer_offset: SurfaceBufferOffset,
 }
 
 impl SurfaceCommitSnapshot {
     pub(super) fn initial() -> Self {
-        Self { generation: 0, buffer: None }
+        Self { generation: 0, buffer: None, buffer_offset: SurfaceBufferOffset::default() }
     }
 
     pub(super) fn generation(&self) -> u64 {
         self.generation
     }
 
+    pub(super) fn buffer_offset(&self) -> SurfaceBufferOffset {
+        self.buffer_offset
+    }
+
     pub(super) fn buffer(&self) -> Option<&WlBuffer> {
         self.buffer.as_ref()
     }
 
-    pub(super) fn next(&self, buffer: Option<WlBuffer>) -> Option<Self> {
+    pub(super) fn next(
+        &self,
+        buffer: Option<WlBuffer>,
+        buffer_offset: SurfaceBufferOffset,
+    ) -> Option<Self> {
         Some(Self {
             generation: self.generation.checked_add(1)?,
             buffer,
+            buffer_offset,
         })
     }
 }
