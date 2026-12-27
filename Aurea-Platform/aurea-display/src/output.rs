@@ -210,6 +210,42 @@ impl DisplayPreparedOutputBatch {
         targets
     }
 
+    /// Builds KMS connector-to-target bindings from the exact generations
+    /// committed for this prepared batch. Returns None if either generation
+    /// set does not correspond to this batch.
+    pub(crate) fn presentation_bindings(
+        &self,
+        active_outputs: &[KmsActiveOutputGeneration],
+        active_targets: &[aurea_kms::KmsActivePresentationTargetGeneration],
+    ) -> Option<Vec<(u128, u64, KmsPresentationTargetId, u64, u32)>> {
+        if active_outputs.len() != self.entries.len() {
+            return None;
+        }
+        let target_generations = active_targets.iter()
+            .map(|target| (target.target_id, (target.generation, target.crtc_id)))
+            .collect::<HashMap<_, _>>();
+        let mut bindings = Vec::with_capacity(self.entries.len());
+        for ((id, target, registration), output_generation) in self.entries.iter().zip(active_outputs) {
+            if output_generation.output_id != id.raw()
+                || output_generation.crtc_id != registration.crtc.raw()
+            {
+                return None;
+            }
+            let (target_generation, target_crtc) = target_generations.get(target).copied()?;
+            if target_crtc != registration.crtc.raw() {
+                return None;
+            }
+            bindings.push((
+                id.raw(),
+                output_generation.generation,
+                *target,
+                target_generation,
+                registration.crtc.raw(),
+            ));
+        }
+        Some(bindings)
+    }
+
     pub(crate) fn is_current(&self, registry: &DisplayOutputRegistry) -> bool {
         self.base_revision == registry.revision
     }
