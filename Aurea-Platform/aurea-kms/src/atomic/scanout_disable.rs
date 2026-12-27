@@ -10,12 +10,11 @@ use std::collections::HashSet;
 use aurea_drm::{DrmCrtcId, DrmPlaneId};
 use drm::control::{connector, crtc, plane};
 
-use crate::{
-    DrmScanoutStateSnapshot, KmsCrtcStateBinding, KmsPlaneStateBinding,
-    property_handle_from_id, property_write, resolve_atomic_property,
-};
+use crate::{DrmPropertyDescriptor, DrmScanoutStateSnapshot};
 
-use super::request::DrmAtomicPropertyWrite;
+use super::properties::{KmsAtomicPropertyError, resolve_atomic_property};
+use super::request::{DrmAtomicPropertyWrite, property_handle_from_id, property_write};
+use super::validation::{KmsCrtcStateBinding, KmsPlaneStateBinding};
 
 /// Typed connector and plane handles which the caller claims belong to a CRTC.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -84,12 +83,12 @@ impl std::error::Error for KmsScanoutDisableBuildError {}
 
 fn property_id(
     object_id: u32,
-    properties: &[crate::DrmPropertyDescriptor],
+    properties: &[DrmPropertyDescriptor],
     name: &'static str,
 ) -> Result<drm::control::property::Handle, KmsScanoutDisableBuildError> {
     let id = resolve_atomic_property(object_id, properties, name)
         .map_err(|error| match error {
-            crate::KmsAtomicPropertyError::Missing { .. } => KmsScanoutDisableBuildError::MissingProperty {
+            KmsAtomicPropertyError::Missing { .. } => KmsScanoutDisableBuildError::MissingProperty {
                 object_id,
                 name: name.to_owned(),
             },
