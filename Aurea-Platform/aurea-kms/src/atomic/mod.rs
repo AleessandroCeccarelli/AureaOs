@@ -24,6 +24,7 @@ pub use request::{
 };
 pub use validation::{
     KmsAtomicRequestBindingError, KmsCrtcStateBinding, KmsCrtcStateChange,
-    KmsCrtcStateChangeError, ValidatedAtomicRequest, test_atomic_request,
+    KmsCrtcStateChangeError, KmsPlaneStateBinding, KmsPlaneStateChange,
+    KmsPlaneStateChangeError, ValidatedAtomicRequest, test_atomic_request,
     validate_atomic_request,
 };
