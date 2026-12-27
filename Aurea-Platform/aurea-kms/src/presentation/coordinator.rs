@@ -8,13 +8,15 @@
 use std::collections::{HashMap, HashSet};
 use std::os::fd::AsFd;
 
-use aurea_drm::DrmFramebufferId;
+use aurea_drm::{DrmFramebufferId, DrmPlaneId};
+use drm::control::property::Handle as PropertyHandle;
 
 use crate::{
     KmsFrameError, KmsGenerationAuthority, KmsGenerationError, KmsKernelEvent, KmsOutputLifecycle,
     KmsPendingSubmission, KmsPresentation, KmsSubmissionToken, KmsSubmissionTokenAllocator,
     KmsSubmissionTokenExhausted, KmsTokenPageFlipCompletion, KmsTokenPageFlipRouter,
-    KmsTokenRouteError, ValidatedAtomicRequest, submit_atomic_request_with_token,
+    KmsTokenRouteError, KmsAtomicRequestBindingError, ValidatedAtomicRequest,
+    submit_atomic_request_with_token,
 };
 
 /// Errors returned by the token-based presentation coordinator.
