@@ -237,10 +237,14 @@ impl<G> DisplayFramebufferRegistry<G> {
                 device,
                 framebuffer: *framebuffer,
             };
-            let record = self
-                .records
-                .remove(&key)
-                .expect("validated framebuffer guard must remain registered");
+            let Some(record) = self.records.remove(&key) else {
+                return Err(DisplayFramebufferRetirementError::Validation(
+                    DisplayFramebufferRegistryError::MissingFramebuffer {
+                        device,
+                        framebuffer: *framebuffer,
+                    },
+                ));
+            };
             let (
                 record_device,
                 record_framebuffer,
