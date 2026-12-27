@@ -112,6 +112,33 @@ impl KmsMultiCrtcPageFlipRouter {
         Ok(())
     }
 
+    /// Cancels a transaction that has been reserved but not submitted.
+    ///
+    /// The caller must guarantee that no ioctl using this token was accepted.
+    /// Kernel-accepted transactions may only be cancelled after event-stream
+    /// teardown through `cancel_after_event_stream_teardown`.
+    pub fn cancel_unsubmitted_transaction(
+        &mut self,
+        token: KmsSubmissionToken,
+    ) -> Result<Vec<KmsPendingSubmission>, KmsMultiCrtcRouteError> {
+        let transaction = self
+            .pending
+            .remove(&token)
+            .ok_or(KmsMultiCrtcRouteError::UnknownToken)?;
+        if !transaction.completed_crtcs.is_empty() {
+            self.pending.insert(token, transaction);
+            return Err(KmsMultiCrtcRouteError::DuplicateCrtcEvent {
+                crtc_id: 0,
+            });
+        }
+        for crtc_id in transaction.submissions.keys().copied() {
+            self.by_crtc.remove(&crtc_id);
+        }
+        let mut submissions = transaction.submissions.into_values().collect::<Vec<_>>();
+        submissions.sort_by_key(|submission| submission.crtc_id);
+        Ok(submissions)
+    }
+
     /// Accepts one event only when its token, CRTC and generation are exact.
     ///
     /// The transaction is removed only after every expected CRTC has
