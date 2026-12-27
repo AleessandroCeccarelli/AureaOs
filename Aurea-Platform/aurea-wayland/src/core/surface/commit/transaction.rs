@@ -29,7 +29,6 @@ impl SurfaceCommitTransaction {
         damage: Vec<SurfaceDamage>,
         opaque_region: SurfaceRegionDelta,
         input_region: SurfaceRegionDelta,
-        frame_callback_batch: Option<FrameCallbackBatch>,
     ) -> Self {
         Self {
             buffer,
@@ -37,8 +36,16 @@ impl SurfaceCommitTransaction {
             damage,
             opaque_region,
             input_region,
-            frame_callback_batch,
+            frame_callback_batch: None,
         }
+    }
+
+    pub(in crate::core) fn with_frame_callback_batch(
+        mut self,
+        batch: Option<FrameCallbackBatch>,
+    ) -> Self {
+        self.frame_callback_batch = batch;
+        self
     }
 
     /// Produces the next immutable snapshot without mutating the current one.
