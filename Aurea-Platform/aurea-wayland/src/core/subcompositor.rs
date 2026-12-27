@@ -180,10 +180,20 @@ impl Dispatch<WlSubsurface, SubsurfaceObjectData> for WaylandCoreState {
                 );
             }
             wl_subsurface::Request::SetDesync => {
-                let _ = state.surface_tree.set_mode(
+                let flush_child = state.surface_tree.set_mode(
                     &data.child,
                     super::surface_tree::SubsurfaceMode::Desynchronized,
-                );
+                ).unwrap_or(false);
+                if flush_child {
+                    let _ = state.surface_commits.apply_cached(&data.child);
+                    if let Ok(cached_descendants) =
+                        state.surface_tree.apply_parent_state(&data.child)
+                    {
+                        for descendant in cached_descendants {
+                            let _ = state.surface_commits.apply_cached(&descendant);
+                        }
+                    }
+                }
             }
             _ => {}
         }
