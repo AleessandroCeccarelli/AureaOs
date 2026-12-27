@@ -164,8 +164,8 @@ impl FrameCompletionCoordinator {
             .map(|(key, _)| key.clone())
             .collect::<Vec<_>>();
         let mut removed = 0;
-        for key in keys {
-            if let Some(batch) = self.pending.remove(&key) {
+        for key in &keys {
+            if let Some(batch) = self.pending.remove(key) {
                 removed += batch.registrations().len();
             }
         }
