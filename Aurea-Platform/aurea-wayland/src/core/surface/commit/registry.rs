@@ -7,33 +7,34 @@
 
 use std::{collections::HashMap, sync::{Arc, Mutex}};
 
-use crate::core::surface::WaylandSurfaceId;
+use crate::{WaylandClientId, core::surface::WaylandSurfaceId};
 
 use super::SurfaceCommitManager;
 
 /// Owner-thread registry for per-surface commit state.
 #[derive(Clone, Debug, Default)]
 pub(super) struct SurfaceCommitRegistry {
-    managers: HashMap<WaylandSurfaceId, Arc<Mutex<SurfaceCommitManager>>>,
+    managers: HashMap<WaylandSurfaceId, (WaylandClientId, Arc<Mutex<SurfaceCommitManager>>)>,
 }
 
 impl SurfaceCommitRegistry {
     pub(super) fn register(
         &mut self,
         id: WaylandSurfaceId,
+        client: WaylandClientId,
         manager: Arc<Mutex<SurfaceCommitManager>>,
     ) -> bool {
         if self.managers.contains_key(&id) {
             return false;
         }
-        self.managers.insert(id, manager);
+        self.managers.insert(id, (client, manager));
         true
     }
 
     /// Applies a cached snapshot previously retained by a synchronized child.
     /// Missing entries are reported to the caller instead of silently ignored.
     pub(super) fn apply_cached(&self, id: &WaylandSurfaceId) -> bool {
-        let Some(manager) = self.managers.get(id) else {
+        let Some((_, manager)) = self.managers.get(id) else {
             return false;
         };
         manager.lock()
@@ -43,6 +44,12 @@ impl SurfaceCommitRegistry {
 
     pub(super) fn remove(&mut self, id: &WaylandSurfaceId) -> bool {
         self.managers.remove(id).is_some()
+    }
+
+    pub(super) fn remove_client(&mut self, client: &WaylandClientId) -> usize {
+        let before = self.managers.len();
+        self.managers.retain(|_, (owner, _)| owner != client);
+        before - self.managers.len()
     }
 
     pub(super) fn remove_many<'a>(
