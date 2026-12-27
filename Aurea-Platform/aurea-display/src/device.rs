@@ -113,6 +113,7 @@ pub enum DisplayDeviceError {
     ModeRetirement(crate::DisplayModeRetirementError),
     ActiveModesStillOwned(usize),
     DetachEvidenceMismatch,
+    PublishedRouteMismatch,
     Topology(DisplayTopologyError),
 }
 
@@ -450,7 +451,7 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
             || detached.presentation_target_generation != evidence.target_generation
             || detached.crtc != evidence.crtc
         {
-            return Err(DisplayDeviceError::DetachEvidenceMismatch);
+            return Err(DisplayDeviceError::PublishedRouteMismatch);
         }
         let active = self.active_modes.get(evidence.crtc)
             .ok_or(DisplayDeviceError::ActiveModeOwner(DisplayActiveModeOwnerError::UnknownCrtc))?;
@@ -1078,15 +1079,7 @@ impl DisplayDeviceRuntime<crate::DisplayPreparedKmsRouteResources, aurea_kms::Km
             DisplayDeviceError::TransitionSlot(DisplayTransitionSlotError::NoActiveTransition),
         )?;
         if routes.len() != resources.resources().len() {
-            return Err(DisplayDeviceError::PreparedResources(
-                crate::DisplayPreparedResourcesError::MissingResource {
-                    device: self.identity,
-                    connector: routes.first().map_or_else(
-                        || aurea_drm::DrmConnectorId::new(0),
-                        |(route, _, _)| route.connector,
-                    ),
-                },
-            ));
+            return Err(DisplayDeviceError::PublishedRouteMismatch);
         }
 
         let mut seen_routes = std::collections::HashSet::with_capacity(routes.len());
@@ -1167,12 +1160,7 @@ impl DisplayDeviceRuntime<crate::DisplayPreparedKmsRouteResources, aurea_kms::Km
                     }
                 }
                 if restore_error {
-                    return Err(DisplayDeviceError::FramebufferRegistry(
-                        DisplayFramebufferRegistryError::MissingFramebuffer {
-                            device: self.identity,
-                            framebuffer: aurea_drm::DrmFramebufferId::new(0),
-                        },
-                    ));
+                    return Err(DisplayDeviceError::PublishedRouteMismatch);
                 }
                 Err(DisplayDeviceError::FramebufferRegistry(error))
             }
