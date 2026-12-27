@@ -389,3 +389,61 @@ memory/
 The KMS manager coordinates service operations; it does not take over the
 underlying Session descriptor authority, Display topology ownership, or
 renderer ownership. These boundaries remain explicit.
+
+
+## 15. Multi-CRTC atomic commit completion contract
+
+The Linux DRM atomic UAPI delivers one `DRM_EVENT_FLIP_COMPLETE` event
+for each CRTC included in an atomic commit submitted with
+`DRM_MODE_PAGE_FLIP_EVENT`. Every event from that one ioctl carries the
+same 64-bit `user_data` value, while its event payload identifies the
+individual CRTC. The CRTC set is determined by the atomic state: a CRTC is
+included when one of its properties is changed or when a connector/plane
+property links an object to it through `CRTC_ID`.
+
+A multi-output Display transition must therefore be represented as one
+device-scoped atomic submission with:
+- one unique opaque submission token shared by every event from that ioctl;
+- an immutable expected-CRTC set derived from the exact canonical request
+  and validated against the transition plan;
+- one completion record per expected CRTC, each cross-checked against the
+  active device generation, output generation, CRTC identity and that
+  output's reserved framebuffer/lifecycle state;
+- an aggregate completion state that becomes confirmed only after every
+  expected CRTC event has been accepted exactly once.
+
+The current single-output `KmsTokenPageFlipRouter` contract cannot be reused
+unchanged for this operation: it maps one token to one
+`KmsPendingSubmission` and rejects a second pending CRTC/token association.
+Do not register the same token repeatedly as if it were several independent
+submissions, and do not allocate unrelated tokens for events which the kernel
+will all report with the same `user_data`. The multi-CRTC path needs a
+transaction-level pending record and per-CRTC completion membership, while
+the existing single-output path remains unchanged.
+
+A repeated event for an already completed CRTC, an event for a CRTC outside
+the expected set, a stale generation, or a token mismatch must not advance
+the aggregate or retire any resource. The transaction token and all
+per-CRTC membership must remain reserved until the complete expected event
+set has been consumed or a documented device-event-stream teardown boundary
+has made further events impossible. Missing events leave the transition
+unresolved and its resources retained; there is no timeout-based success.
+
+The expected set must exclude CRTCs which are disabled both before and after
+the commit: the UAPI does not permit requesting flip events for such an
+inactive CRTC. A CRTC being disabled from an active state or enabled into an
+active state is part of the commit's eligible event set. The exact set must
+be derived from the final canonical atomic state, not guessed from the
+number of Display outputs in the high-level plan.
+
+Aggregate confirmation means every participating CRTC has reported its
+completion. It does not assert that their physical vblank instants were
+identical. Display may publish the new route only after aggregate
+confirmation; old framebuffer, mode-blob and renderer resources remain
+owned until their own retirement conditions are met. An ioctl acceptance,
+TEST_ONLY success, or first CRTC event is not aggregate confirmation.
+
+This contract defines the event semantics only. The current implementation
+does not yet provide the transaction-level multi-CRTC pending record,
+per-CRTC aggregation, or Display transition executor. No build, test, CI,
+ISO or hardware validation was performed.
