@@ -21,12 +21,18 @@ use super::scanout_disable::ValidatedScanoutDisableRequest;
 #[derive(Debug, PartialEq, Eq)]
 pub struct KmsScanoutDisableCompletion {
     crtc_id: u32,
+    device_generation: u64,
 }
 
 impl KmsScanoutDisableCompletion {
     /// Returns the physical CRTC whose blocking disable ioctl completed.
     pub const fn crtc_id(&self) -> u32 {
         self.crtc_id
+    }
+
+    /// Device generation for which the blocking disable was submitted.
+    pub const fn device_generation(&self) -> u64 {
+        self.device_generation
     }
 }
 
@@ -40,6 +46,7 @@ impl KmsScanoutDisableCompletion {
 pub fn submit_scanout_disable_blocking<D: AsFd>(
     device: &D,
     validated: ValidatedScanoutDisableRequest,
+    device_generation: u64,
 ) -> Result<KmsScanoutDisableCompletion, String> {
     let request = validated.validated_request();
     if !request.allows_modeset() {
@@ -116,5 +123,6 @@ pub fn submit_scanout_disable_blocking<D: AsFd>(
 
     Ok(KmsScanoutDisableCompletion {
         crtc_id: validated.crtc().raw(),
+        device_generation,
     })
 }
