@@ -150,7 +150,7 @@ impl Dispatch<WlSubsurface, SubsurfaceObjectData> for WaylandCoreState {
         resource: &WlSubsurface,
         request: wl_subsurface::Request,
         data: &SubsurfaceObjectData,
-        _display: &DisplayHandle,
+        display: &DisplayHandle,
         _data_init: &mut DataInit<'_, Self>,
     ) {
         // Per Wayland semantics, a wl_subsurface whose child surface or
@@ -203,8 +203,8 @@ impl Dispatch<WlSubsurface, SubsurfaceObjectData> for WaylandCoreState {
                     )
                     .unwrap_or(false);
                 if flush_child {
-                    state.apply_cached_surface(&data.child);
-                    state.release_cached_subtree(&data.child);
+                    state.apply_cached_surface(&data.child, display);
+                    state.release_cached_subtree(&data.child, display);
                 }
             }
             _ => {}
