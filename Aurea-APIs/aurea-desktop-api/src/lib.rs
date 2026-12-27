@@ -93,6 +93,14 @@ impl ShutdownSignal {
 /// The service is created and executed on its owning thread.
 /// It does not need to be transferable between threads.
 pub trait CompositorService: 'static {
+    /// Returns the display endpoint identifier published after construction.
+    ///
+    /// The value is an owned, process-safe identifier; implementations must
+    /// not expose owner-thread resources through this boundary.
+    fn display_name(&self) -> Option<String> {
+        None
+    }
+
     /// Runs the compositor until shutdown is requested or an error occurs.
     fn run(&mut self, shutdown: &ShutdownSignal) -> io::Result<()>;
 }
