@@ -8,6 +8,12 @@
 use aurea_drm::DrmFramebufferId;
 use aurea_kms::KmsOwnedGbmScanoutFramebuffer;
 
+use crate::{
+    DisplayDeviceError, DisplayDeviceRuntime, DisplayPreparedOutputResource,
+    DisplayPreparedResources, DisplayPreparedResourcesError, DisplayRouteTransitionPlan,
+    DisplayTargetRoute, DisplayTransitionIdentity,
+};
+
 /// One registered scanout framebuffer retained during route preparation.
 ///
 /// The guard owns both the GBM allocation and a duplicate of the exact
