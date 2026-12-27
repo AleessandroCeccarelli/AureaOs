@@ -123,6 +123,8 @@ A dedicated `SurfaceCommitRegistry` now maps each stable `WaylandSurfaceId` to t
 
 At an independently applicable parent commit, the surface tree returns cached descendant identities in bottom-to-top traversal order. The core dispatch resolves each identity through the registry and promotes that surface's synchronized snapshot to current state. The same release operation is used by an active subsurface's `set_desync` transition when its effective synchronization becomes false. If a desynchronized relation is still pending activation, its cached snapshot remains retained until the parent commit activates the relationship and crosses the parent boundary.
 
+The registry entry also retains the surface-owned role-hook slot. When a synchronized snapshot is promoted, the manager derives the effective buffer transition by comparing the previously current snapshot with the final cached snapshot, rather than replaying only the last attach request. The registry then invokes the role hook for that applied transition at the release boundary. This prevents a cached commit from advancing content state while silently skipping its role-specific commit effects. Intermediate synchronized commits are coalesced into the final cached snapshot, so the hook receives the net transition that actually becomes current.
+
 This connects protocol snapshot promotion to the synchronization tree, but it does not yet publish snapshots to a renderer, create backing-storage or GPU/KMS leases, or emit buffer-release notifications. The surface tree still uses a boolean marker only to identify which child managers have a cached snapshot; the snapshot itself is owned by the per-surface commit manager.
 
 ## 5. Commit transaction
