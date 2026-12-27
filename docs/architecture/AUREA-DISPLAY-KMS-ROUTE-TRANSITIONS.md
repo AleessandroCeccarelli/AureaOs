@@ -1120,3 +1120,12 @@ complete output snapshot is published; callers must not publish partial
 state. Old mode blobs returned by promotion remain owned by the caller until
 kernel state proves their IDs are no longer referenced. No build, test, CI,
 ISO or hardware validation was performed.
+
+
+## 18. Superseded mode-blob retirement ownership
+
+The per-device active-mode owner now retains superseded CRTC mode blobs in a private retirement queue. Replacing a confirmed active mode no longer returns the previous guard to an arbitrary caller. The old owner remains alive under Display ownership until explicit retirement succeeds.
+
+`retire_pending_mode_blobs` attempts explicit `KmsModeBlob::try_destroy` for queued entries. If the kernel destroy operation fails, the guard is recovered from the destroy error and restored to the same per-device queue; the returned `DisplayModeRetirementError` reports the failure and the remaining/retired counts without taking ownership away from Display. `begin_close` treats both active modes and queued retirement entries as owned resources and therefore remains fail-closed.
+
+This queue contains only superseded modes. A currently active mode still requires a confirmed physical CRTC detach before it can leave the active owner. This change does not yet mint typed detach evidence or authorize retiring the currently active mode. No build, test, CI, ISO or hardware validation was performed.
