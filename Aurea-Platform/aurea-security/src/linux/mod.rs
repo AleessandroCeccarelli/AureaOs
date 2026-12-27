@@ -88,7 +88,7 @@ pub use rpm_provenance::{
     RpmSignerIdentity, VerifiedRpmPackage,
 };
 
-pub use session_bus_caller::LinuxSessionBusCallerResolver;
+pub use session_bus_caller::{LinuxSessionBusCallerResolver, ResolvedSessionBusCaller};
 
 pub use session_bus_credentials::{
     SessionBusCredentialProvider, SessionBusCredentialProviderError,
