@@ -38,7 +38,8 @@ pub use device::{
     DrmDevicePhase, DrmDeviceResource, LinuxDrmDevice, scan_connector_sysfs_path,
 };
 pub use events::{
-    KmsEventDecodeError, KmsKernelEvent, KmsPendingSubmission, KmsSubmissionToken,
+    KmsEventDecodeError, KmsKernelEvent, KmsMultiCrtcPageFlipProgress,
+    KmsMultiCrtcPageFlipRouter, KmsMultiCrtcRouteError, KmsPendingSubmission, KmsSubmissionToken,
     KmsSubmissionTokenAllocator, KmsSubmissionTokenExhausted, KmsTokenPageFlipCompletion,
     KmsTokenPageFlipRouter, KmsTokenRouteError, create_event_source, decode_kernel_events,
     receive_kernel_events,
