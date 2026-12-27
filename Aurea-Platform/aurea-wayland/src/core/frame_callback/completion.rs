@@ -15,16 +15,18 @@ use super::FrameCallbackBatch;
 pub(in crate::core) const MAX_OUTSTANDING_FRAME_CALLBACKS_PER_CLIENT: usize = 4096;
 
 /// Immutable completion token produced by the frame scheduling owner.
+/// `callback_data` is supplied by that owner and is not a Wayland object serial.
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub struct FrameCompletion {
     surface: WaylandSurfaceId,
     generation: u64,
+    callback_data: u32,
 }
 
 impl FrameCompletion {
     /// Identifies the exact surface generation whose frame has completed.
-    pub fn new(surface: WaylandSurfaceId, generation: u64) -> Self {
-        Self { surface, generation }
+    pub fn new(surface: WaylandSurfaceId, generation: u64, callback_data: u32) -> Self {
+        Self { surface, generation, callback_data }
     }
 
     pub fn surface(&self) -> &WaylandSurfaceId {
@@ -33,6 +35,11 @@ impl FrameCompletion {
 
     pub fn generation(&self) -> u64 {
         self.generation
+    }
+
+    /// Request-specific value forwarded unchanged to wl_callback.done.
+    pub fn callback_data(&self) -> u32 {
+        self.callback_data
     }
 }
 
@@ -52,7 +59,7 @@ impl FrameCompletionCoordinator {
         &mut self,
         batch: FrameCallbackBatch,
     ) -> Result<(), RejectedFrameCallbackBatch> {
-        let key = FrameCompletion::new(batch.surface().clone(), batch.generation());
+        let key = FrameCompletion::new(batch.surface().clone(), batch.generation(), 0);
         if self.pending.contains_key(&key) {
             return Err(RejectedFrameCallbackBatch(batch));
         }
