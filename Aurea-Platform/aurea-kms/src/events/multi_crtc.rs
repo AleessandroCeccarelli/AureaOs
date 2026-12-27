@@ -300,6 +300,18 @@ impl KmsMultiCrtcPageFlipRouter {
         self.pending.len()
     }
 
+    /// Reports whether one member CRTC has already delivered its flip event
+    /// while the aggregate transaction is still incomplete.
+    pub fn is_crtc_completed(
+        &self,
+        token: KmsSubmissionToken,
+        crtc_id: u32,
+    ) -> bool {
+        self.pending.get(&token).is_some_and(|transaction| {
+            transaction.completed_crtcs.contains(&crtc_id)
+        })
+    }
+
     /// Returns whether a CRTC is still owned by an incomplete transaction.
     ///
     /// The CRTC remains reserved after its own flip event until every member
