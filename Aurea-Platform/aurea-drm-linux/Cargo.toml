@@ -1,0 +1,16 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# AureaOS
+# Copyright (C) 2026 Alessandro Ceccarelli
+
+[package]
+name = "aurea-drm-linux"
+version = "0.1.0"
+edition = "2024"
+rust-version.workspace = true
+description = "AureaOS native Linux DRM device discovery adapter"
+license = "GPL-3.0-or-later"
+
+[dependencies]
+aurea-drm = { path = "../aurea-drm" }
+udev = "0.9"
