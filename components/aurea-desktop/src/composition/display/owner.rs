@@ -76,13 +76,12 @@ impl DisplayDeviceOwner {
         let source = match create_event_source(&drm_device) {
             Ok(source) => source,
             Err(error) => {
-                drop(drm_device);
                 return rollback_active_device(
                     session,
                     candidate_path,
                     session_device,
                     drm_device,
-                    display_runtime,
+                    Rc::new(RefCell::new(display_runtime)),
                     io::Error::other(format!("unable to create DRM event source: {error}")),
                 );
             }
