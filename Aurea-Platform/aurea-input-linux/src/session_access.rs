@@ -13,7 +13,7 @@ use std::{
     rc::Rc,
 };
 
-use aurea_session::{AureaSession, SessionDevice};
+use aurea_session::{AureaSession, SessionDevice, SessionDeviceAccess};
 
 use super::{LinuxInputSession, session::LinuxInputError};
 
@@ -66,7 +66,16 @@ impl AureaSessionInputAccess {
 }
 
 impl LinuxInputSession for AureaSessionInputAccess {
-    fn open_device(&mut self, path: &Path, _flags: i32) -> Result<OwnedFd, i32> {
+    fn open_device(&mut self, path: &Path, flags: i32) -> Result<OwnedFd, i32> {
+        // Translate libinput's raw request at the provider boundary. Aurea Session
+        // receives a typed access requirement, never an opaque flag mask.
+        if flags & libc::O_ACCMODE != libc::O_RDWR
+            || flags & libc::O_NONBLOCK == 0
+            || flags & libc::O_CLOEXEC == 0
+        {
+            tracing::error!(requested_flags = flags, "libinput requested unsupported device access flags");
+            return Err(libc::EINVAL);
+        }
         // Never admit a new registration while an earlier close callback is
         // still waiting for the session owner to process it.
         self.flush_pending_closes()?;
@@ -75,7 +84,7 @@ impl LinuxInputSession for AureaSessionInputAccess {
             .session
             .try_borrow_mut()
             .map_err(|_| libc::EBUSY)?
-            .open_device(path)
+            .open_device(path, SessionDeviceAccess::ReadWrite)
             .map_err(|_| libc::EIO)?;
 
         let descriptor = match registration.try_clone_fd() {
