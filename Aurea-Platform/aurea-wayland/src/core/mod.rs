@@ -14,6 +14,7 @@ mod surface;
 mod surface_tree;
 
 pub use compositor::CompositorObjectData;
+pub use frame_callback::{FrameCompletion, FrameCompletionError};
 pub use manager::WaylandCoreState;
 pub use region::{RegionObjectData, RegionOperation};
 pub use surface::{
