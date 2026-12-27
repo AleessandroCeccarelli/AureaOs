@@ -62,7 +62,11 @@ impl WaylandCoreState {
             Err(_) => return,
         };
         while let Some(surface) = pending.pop() {
-            let _ = self.surface_commits.apply_cached(&surface);
+            if let Some((change, hook)) = self.surface_commits.apply_cached(&surface) {
+                if let Some(hook) = hook {
+                    hook.on_commit(change, &mut || self.next_protocol_serial());
+                }
+            }
             if let Ok(children) = self.surface_tree.apply_parent_state(&surface) {
                 // Reverse insertion preserves bottom-to-top processing order.
                 pending.extend(children.into_iter().rev());
