@@ -1,0 +1,107 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+
+# Application Menu Bar IPC Contract
+
+- Status: architecture contract; implementation not started.
+- Scope: application-owned File/Edit/View/Navigate/Window/Help menu bars.
+- Transport: user session D-Bus.
+- Service owner: Aurea Shell session service.
+- Interface: `org.aureaos.Desktop1.ApplicationMenuBar1`.
+- Bus name and object path: `org.aureaos.Desktop1`, `/org/aureaos/Desktop1`.
+- API version: major 1.
+
+## 1. Ownership
+
+1. The application owns its menu definition, command availability and command execution.
+2. The Shell owns the D-Bus endpoint, authenticated sender registry, per-instance published menu snapshots, focus selection and presentation lifecycle.
+3. The compositor owns authoritative surface focus and must provide the Shell with the focused surface's verified client/process identity through the existing trusted compositor-to-Shell path. A D-Bus caller must never nominate itself as focused.
+4. Human Interfaces owns menu presentation and interaction semantics. It receives only the Shell-selected menu snapshot; it does not authenticate D-Bus peers or execute application commands.
+5. The shared `ApplicationMenuBarController` remains the Shell-to-compositor snapshot and invocation handoff. It is not the application-facing IPC endpoint.
+
+The Shell is the appropriate service owner because it already owns a session-bus service lifecycle in `aurea-shell::notification_bus`. The menu endpoint must be a separate interface/module and must not be coupled to the notification protocol or its fallback identity behavior.
+
+## 2. Authentication and instance ownership
+
+- Every method obtains the unique sender from the D-Bus message header.
+- Resolve that sender with `LinuxSessionBusCallerResolver` and the existing OS-backed credential, process, session and installed-application checks.
+- Never accept an `ApplicationId`, executable path, PID, UID, package identity, session ID or bus destination from the method payload as proof of identity.
+- Bind the verified `AuthenticatedApplication` to the exact unique sender that made the call. Keep the sender as the routable endpoint; `ApplicationId` alone does not identify a live D-Bus connection.
+- A failed or unavailable identity resolution rejects the request. There is no unverified or shared-identity fallback.
+- Watch D-Bus owner loss/name-owner changes. On sender disappearance, remove its published menu and queued invocations before the endpoint can be reused.
+- The focus bridge must correlate the focused compositor client to the same verified application instance. Matching only by `ApplicationId` is insufficient when two instances of one application are running. If this correlation cannot be established, do not expose that instance's menu as focused.
+
+The authenticated resolver already verifies OS credentials and installed application identity. Do not create a parallel identity system. The adapter's additional responsibility is to preserve the unique sender association for ownership and unicast delivery.
+
+## 3. Wire contract
+
+The application-facing interface is distinct from `ContextMenus1`. Context menus remain under `org.aureaos.Desktop1.ContextMenus1`; this interface is exclusively for the persistent application menu bar.
+
+| Method / signal | Input | Output / recipient |
+|---|---|---|
+| `SetMenuBar` | ordered array of category records; each record contains a stable category ID and ordered array of (stable command ID, enabled) | accepted revision or typed error |
+| `ClearMenuBar` | none | whether an owned menu was cleared |
+| `MenuCommandInvoked` unicast signal | invocation sequence/revision and stable command ID | only the unique sender that owns the focused published menu |
+
+The service derives the owner from the message header and verified resolver result. No method accepts an application ID or target bus name.
+
+Category IDs are fixed protocol values: `file`, `edit`, `view`, `navigate`, `window`, `help`. Command IDs are exactly the values accepted by `menu_command_from_wire_id` in `menu_wire.rs`. Unknown IDs, aliases, localized labels, Debug strings and arbitrary command strings are rejected. Enabled state is advisory presentation state; it is not an authorization grant. The application must revalidate document, focus, selection and permissions when it receives an invocation.
+
+The wire payload contains semantic IDs and enabled flags only. Labels, localization, icons, arbitrary arguments, executable paths and action payloads are not accepted. The desktop presentation layer resolves localized labels from the canonical semantic command/category mappings.
+
+## 4. Validation and resource bounds
+
+The adapter must validate before allocating or publishing state, then construct `ApplicationMenuBarRequest` using the resolver-derived application identity.
+
+Reuse existing model limits; do not introduce conflicting copies:
+
+- At least one category is required for `SetMenuBar`.
+- At most the six entries in `MenuCategory::ORDER` are accepted.
+- Categories must be unique and in canonical order.
+- At most `MAX_APPLICATION_MENU_COMMANDS` (96) command rows are accepted across the complete menu bar.
+- Each command must belong to its containing category.
+- Duplicate commands are rejected.
+- Command IDs must resolve through the exhaustive `menu_wire` mapping.
+- Invocation delivery uses the existing `MAX_PENDING_APPLICATION_MENU_INVOCATIONS` (32) bound. A full queue rejects a new activation; it must not grow without limit.
+- Menu replacement, clear, focus change, sender loss and service shutdown invalidate pending invocations from the previous published snapshot.
+
+D-Bus message-size limits remain an additional transport-level ceiling, not a substitute for semantic validation. Because the current model has fixed category and command IDs and no free-form labels or arguments, do not invent separate string-length limits for data the protocol does not carry.
+
+## 5. Focus, publication and invocation lifecycle
+
+1. An application calls `SetMenuBar` or `ClearMenuBar` on its own authenticated connection.
+2. The Shell authenticates the unique sender, validates the semantic payload and stores the menu under that sender's verified application/session identity.
+3. The Shell selects a menu only when the compositor's trusted focus state identifies the corresponding verified application instance. Menus from background applications remain registered but are not presented.
+4. When focus changes, the Shell publishes the newly selected request through `ApplicationMenuBarController`; it publishes `None` when no eligible focused application menu exists.
+5. A user selection is checked against the currently published snapshot and enabled command set. The controller's existing `dispatch` behavior and queue bound remain authoritative for this handoff.
+6. The Shell resolves the invocation recipient from the same owner record as the selected snapshot and emits a unicast signal to that exact unique sender. Never broadcast command activations.
+7. The application receives the semantic command and independently validates current state before execution.
+
+Any change of focused owner or menu revision invalidates stale queued activations. An invocation is a delivery hint, not a permission grant and not a request for the Shell to execute an application command.
+
+## 6. Failure and shutdown behavior
+
+- Authentication failure, unknown wire IDs, invalid category/command relationships and malformed payloads return explicit errors without changing the last valid menu.
+- Sender disconnect removes its registration and all pending invocations addressed to it.
+- A focus identity that cannot be correlated to a verified D-Bus sender produces no application menu.
+- A failed unicast delivery drops that invocation; it must not be redirected to another instance.
+- Service shutdown clears the registry and pending delivery state. Clients must republish after reconnecting.
+- The service must not retain stale sender-to-process associations across bus reconnection or session restart.
+
+## 7. Implementation boundaries
+
+Keep the implementation modular, with one responsibility per file and a manager coordinating the domain. The expected Shell-side areas are:
+
+- D-Bus interface: parse method calls and obtain the message-header sender.
+- Caller authentication: adapt the existing `LinuxSessionBusCallerResolver`; no fallback.
+- Sender registry: own sender-to-authenticated-application/session/menu records and disconnect cleanup.
+- Focus bridge: correlate compositor focus with the verified live application instance.
+- Invocation router: validate against the active revision and send unicast signals.
+- Session owner/manager: register the interface and coordinate lifecycle.
+
+Do not place D-Bus server work on the compositor owner thread. Do not make the compositor responsible for D-Bus authentication. Do not reuse the context-menu interface, notification resolver fallback, or generic permission grants for ordinary menu command delivery.
+
+## 8. Blocking prerequisite before implementation
+
+The repository has a verified application identity resolver and a Shell-owned session-bus service pattern, but this audit has not established a complete, authoritative mapping between a focused Wayland client instance and the unique D-Bus sender for that same process. The focus bridge must be specified against the actual compositor client-identity data before coding the registry-to-focus selection path.
+
+Until that mapping is confirmed, do not implement `SetMenuBar`, invocation routing or a synthetic focus adapter. The existing `ApplicationMenuBarController` and `CompositorCreateInfo.application_menus` remain in place; do not remove or fake a consumer.
