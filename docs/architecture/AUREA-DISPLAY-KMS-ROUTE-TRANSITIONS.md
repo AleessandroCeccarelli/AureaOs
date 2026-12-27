@@ -1093,3 +1093,30 @@ transfer the blob at the Published boundary. The detach API relies on its
 caller to supply genuine confirmed-detach evidence from the KMS disable path;
 it does not independently query kernel state. No build, test, CI, ISO or
 hardware validation was performed.
+
+
+## 17. Published transition mode-blob promotion path
+
+The prepared KMS route resource now supports transferring its mode blob
+independently while retaining its framebuffer guard in the prepared-resource
+bundle. The transition resource set locates the exact full route identity and
+rejects a second transfer. This preserves the distinct framebuffer and
+mode-blob retirement obligations.
+
+For runtimes whose transition payload is
+`DisplayPreparedKmsRouteResources`, `promote_prepared_route_mode` now
+connects that transfer to the per-device active-mode owner. It accepts only
+the exact active transition identity in `Published`, takes the blob for the
+requested route, and promotes it under that route's physical CRTC. The
+previous active mode owner is returned intact. If validation fails before
+transfer, no resource is removed; if owner admission fails after transfer,
+the error returns the blob so it remains recoverable. The framebuffer stays
+inside the transition record.
+
+This is an explicit per-route promotion primitive, not an automatic
+device-wide transaction executor. A multi-CRTC transition must promote every
+affected route only after the whole atomic operation is confirmed and the
+complete output snapshot is published; callers must not publish partial
+state. Old mode blobs returned by promotion remain owned by the caller until
+kernel state proves their IDs are no longer referenced. No build, test, CI,
+ISO or hardware validation was performed.
