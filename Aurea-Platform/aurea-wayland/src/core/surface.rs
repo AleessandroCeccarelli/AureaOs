@@ -246,6 +246,16 @@ impl Dispatch<WlSurface, SurfaceObjectData> for super::WaylandCoreState {
                     .unwrap_or_else(std::sync::PoisonError::into_inner)
                     .stage_offset(x, y);
             }
+            wl_surface::Request::Damage { x, y, width, height } => {
+                data.commit_manager.lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner)
+                    .stage_surface_damage(x, y, width, height);
+            }
+            wl_surface::Request::DamageBuffer { x, y, width, height } => {
+                data.commit_manager.lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner)
+                    .stage_buffer_damage(x, y, width, height);
+            }
             wl_surface::Request::Commit => {
                 let mut surface_state = data.state.lock()
                     .unwrap_or_else(std::sync::PoisonError::into_inner);
