@@ -21,7 +21,7 @@ use aurea_kms::{
     DrmDeviceLifecycle, DrmDeviceLifecycleError, KmsFrameBatchEntry, KmsGenerationAuthority, KmsGenerationError,
     KmsKernelEvent, KmsManager, KmsPageFlipDispatch, KmsPendingSubmission, KmsPresentationError,
     KmsPresentationTargetId, KmsScanoutDisableCompletion, KmsSubmissionToken,
-    ValidatedAtomicRequest,
+    ValidatedAtomicRequest, ValidatedScanoutDisableRequest,
 };
 use std::{collections::HashMap, error::Error, fmt, os::fd::AsFd};
 
@@ -627,23 +627,18 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
 
     /// Disables scanout for one output and retains the exact KMS-returned
     /// framebuffer identities until their concrete guards are destroyed.
-    pub fn disable_output_scanout(
+    pub fn disable_output_scanout<D: AsFd>(
         &mut self,
+        device: &D,
         registry: &DisplayOutputRegistry,
         id: DisplayOutputId,
         generation: u64,
-        completion: KmsScanoutDisableCompletion,
+        validated: ValidatedScanoutDisableRequest,
     ) -> Result<DisplayScanoutDetachedOutput, DisplayDeviceError> {
         let active_generation = match self.state {
             DisplayDeviceState::Active { generation } => generation,
             _ => return Err(DisplayDeviceError::NotActive),
         };
-        if completion.device_generation() != active_generation {
-            return Err(DisplayDeviceError::Generation(KmsGenerationError::DeviceGenerationMismatch {
-                expected: active_generation,
-                actual: completion.device_generation(),
-            }));
-        }
         if self.detached_outputs.contains_key(&id) {
             return Err(DisplayDeviceError::OutputAlreadyDetached(id));
         }
@@ -663,6 +658,13 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
                     actual: generation,
                 },
             ));
+        }
+
+        if validated.crtc().raw() != output.crtc().raw() {
+            return Err(DisplayDeviceError::Kms(KmsPresentationError::CrtcMismatch {
+                expected: output.crtc().raw(),
+                actual: validated.crtc().raw(),
+            }));
         }
 
         // A connector is not an independent scanout owner when another
@@ -687,6 +689,9 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
             }
         }
 
+        let completion = self.kms
+            .submit_scanout_disable_blocking(device, validated, active_generation)
+            .map_err(|error| DisplayDeviceError::Kms(KmsPresentationError::Commit(error)))?;
         let framebuffers = self
             .kms
             .disconnect_after_scanout_disabled(id.raw(), generation, completion, &self.generations)
