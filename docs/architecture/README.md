@@ -50,6 +50,7 @@ When sources disagree, inspect the current source and follow the newest approved
 | Document | Scope |
 |---|---|
 | [Wayland Surface Lifecycle](WAYLAND-SURFACE-LIFECYCLE.md) | Surface lifecycle and SHM limitations. |
+| [Wayland Frame Callback and Buffer Release Contract](AUREA-WAYLAND-FRAME-CALLBACK-AND-BUFFER-RELEASE.md) | One-shot frame callback delivery, generation-scoped completion and safe buffer-use release ownership. |
 | [Aurea Input Architecture](AUREA-INPUT-ARCHITECTURE.md) | Input ownership, event flow and device policy. |
 | [AURORA Input Service Boundaries](AURORA/10-INPUT-SERVICE-BOUNDARIES.md) | Current source-backed split between neutral Input core, Linux backend, keyboard contracts and Shell integration gaps. |
 | [AURORA Device Lighting Service](AURORA/12-DEVICE-LIGHTING-SERVICE.md) | Peripheral lighting ownership, public Rust contract, provider rules and implementation status. |
