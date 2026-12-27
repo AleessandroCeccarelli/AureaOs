@@ -18,7 +18,8 @@ use aurea_desktop_api::display::DisplayIdentityEvidence;
 use aurea_drm::DrmDeviceIdentity;
 use aurea_drm::{DrmConnectorId, DrmCrtcId};
 use aurea_kms::{
-    DrmDeviceLifecycle, DrmDeviceLifecycleError, KmsFrameBatchEntry, KmsGenerationAuthority, KmsGenerationError,
+    DrmDeviceLifecycle, DrmDeviceLifecycleError, LinuxDrmDevice, KmsFrameBatchEntry,
+    KmsGenerationAuthority, KmsGenerationError,
     KmsKernelEvent, KmsManager, KmsPageFlipDispatch, KmsPendingSubmission, KmsPresentationError,
     KmsPresentationTargetId, KmsSubmissionToken,
     ValidatedAtomicRequest, ValidatedScanoutDisableRequest,
@@ -627,9 +628,9 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
 
     /// Disables scanout for one output and retains the exact KMS-returned
     /// framebuffer identities until their concrete guards are destroyed.
-    pub fn disable_output_scanout<D: AsFd>(
+    pub fn disable_output_scanout<F: AsFd>(
         &mut self,
-        device: &D,
+        device: &LinuxDrmDevice<F>,
         registry: &DisplayOutputRegistry,
         id: DisplayOutputId,
         generation: u64,
@@ -639,6 +640,12 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
             DisplayDeviceState::Active { generation } => generation,
             _ => return Err(DisplayDeviceError::NotActive),
         };
+        if device.identity() != self.identity {
+            return Err(DisplayDeviceError::WrongDevice {
+                expected: self.identity,
+                actual: device.identity(),
+            });
+        }
         if self.detached_outputs.contains_key(&id) {
             return Err(DisplayDeviceError::OutputAlreadyDetached(id));
         }
