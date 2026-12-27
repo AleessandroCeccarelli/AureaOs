@@ -12,8 +12,9 @@ use drm::control::property::Handle as PropertyHandle;
 
 use crate::presentation::KmsPresentationCoordinator;
 use crate::{
-    KmsGenerationAuthority, KmsKernelEvent, KmsPendingSubmission, KmsPresentation, KmsPresentationTargetId,
-    KmsPresentationError, KmsTokenPageFlipCompletion, ValidatedAtomicRequest,
+    KmsFrameBatchEntry, KmsGenerationAuthority, KmsKernelEvent, KmsMultiCrtcPageFlipProgress,
+    KmsPageFlipDispatch, KmsPendingSubmission, KmsPresentation, KmsPresentationTargetId,
+    KmsPresentationError, KmsSubmissionToken, KmsTokenPageFlipCompletion, ValidatedAtomicRequest,
 };
 
 /// Service-level owner for KMS presentation.
@@ -125,6 +126,36 @@ impl KmsManager {
         generations: &KmsGenerationAuthority,
     ) -> Result<Option<(KmsTokenPageFlipCompletion, KmsPresentation)>, KmsPresentationError> {
         self.presentation.page_flip_completed(event, generations)
+    }
+
+    /// Reserves a multi-CRTC frame batch without submitting the atomic ioctl.
+    pub fn reserve_frame_batch(
+        &mut self,
+        generations: &KmsGenerationAuthority,
+        device_generation: u64,
+        entries: &[KmsFrameBatchEntry],
+        request: &ValidatedAtomicRequest,
+    ) -> Result<(KmsSubmissionToken, Vec<KmsPendingSubmission>), KmsPresentationError> {
+        self.presentation.reserve_frame_batch(generations, device_generation, entries, request)
+    }
+
+    /// Submits the exact request associated with a previously reserved batch.
+    pub fn submit_reserved_frame_batch<D: AsFd>(
+        &mut self,
+        device: &D,
+        token: KmsSubmissionToken,
+        request: ValidatedAtomicRequest,
+    ) -> Result<(), KmsPresentationError> {
+        self.presentation.submit_reserved_frame_batch(device, token, request)
+    }
+
+    /// Routes each page flip by its token owner (single-CRTC or multi-CRTC).
+    pub fn dispatch_page_flip_completed(
+        &mut self,
+        event: KmsKernelEvent,
+        generations: &KmsGenerationAuthority,
+    ) -> Result<Option<KmsPageFlipDispatch>, KmsPresentationError> {
+        self.presentation.dispatch_page_flip_completed(event, generations)
     }
 
     /// Call only after this device's DRM event source is permanently
