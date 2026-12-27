@@ -47,7 +47,10 @@ pub use events::{
     KmsTokenPageFlipRouter, KmsTokenRouteError, create_event_source, decode_kernel_events,
     receive_kernel_events,
 };
-pub use generation::{KmsActiveOutputGeneration, KmsGenerationAuthority, KmsGenerationError};
+pub use generation::{
+    KmsActiveOutputGeneration, KmsActivePresentationTargetGeneration, KmsGenerationAuthority,
+    KmsGenerationError,
+};
 pub use memory::{
     GbmDeviceManager, GbmDeviceManagerError, GbmScanoutCompatibility, KmsFramebuffer,
     KmsFramebufferDestroyError,
