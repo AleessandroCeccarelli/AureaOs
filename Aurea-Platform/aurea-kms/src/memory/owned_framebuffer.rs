@@ -5,8 +5,6 @@
 
 //! DRM framebuffer guard that owns its session-derived control descriptor.
 
-use std::{error::Error, fmt};
-
 use drm::buffer::PlanarBuffer;
 use drm::control::{Device as ControlDevice, FbCmd2Flags, framebuffer};
 
