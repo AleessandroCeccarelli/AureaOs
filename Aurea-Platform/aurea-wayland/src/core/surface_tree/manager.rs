@@ -91,14 +91,30 @@ impl SurfaceTreeManager {
         Ok(())
     }
 
+    /// Changes the requested mode immediately. Returns true when a cached
+    /// child commit becomes independently applicable and must be flushed now.
     pub(super) fn set_mode(
         &mut self, child: &WaylandSurfaceId, mode: SubsurfaceMode,
     ) -> Result<bool, SurfaceTreeError> {
-        let relation = self.relation_mut(child).ok_or(SurfaceTreeError::UnknownSurface)?;
-        let changed = relation.mode == SubsurfaceMode::Synchronized
-            && mode == SubsurfaceMode::Desynchronized;
-        relation.mode = mode;
-        Ok(changed)
+        let changed = {
+            let relation = self.relation_mut(child)
+                .ok_or(SurfaceTreeError::UnknownSurface)?;
+            let changed = relation.mode != mode;
+            relation.mode = mode;
+            changed
+        };
+        if !changed || mode != SubsurfaceMode::Desynchronized
+            || self.is_effectively_synchronized(child)?
+        {
+            return Ok(false);
+        }
+
+        let relation = self.relations.get_mut(child)
+            .or_else(|| self.pending_relations.get_mut(child))
+            .ok_or(SurfaceTreeError::UnknownSurface)?;
+        let flush = relation.has_cached_surface_commit;
+        relation.has_cached_surface_commit = false;
+        Ok(flush)
     }
 
     pub(super) fn stage_stacking(
