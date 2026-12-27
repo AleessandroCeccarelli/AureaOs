@@ -280,3 +280,13 @@ fn rollback_active_device<T>(
         ))),
     }
 }
+
+impl Drop for DisplayDeviceOwner {
+    fn drop(&mut self) {
+        // Also preserve descriptor order on a failed teardown path. The
+        // compositor runtime must already have removed this owner's source.
+        self.gbm.take();
+        self.drm_device.take();
+    }
+}
+
