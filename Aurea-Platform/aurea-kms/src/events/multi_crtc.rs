@@ -243,6 +243,25 @@ impl KmsMultiCrtcPageFlipRouter {
         }))
     }
 
+    /// Cancels every retained transaction after the device event stream
+    /// has been quiesced and permanently detached.
+    ///
+    /// The returned submissions remain lifecycle-owned by the presentation
+    /// coordinator. Callers must still confirm scanout disable before
+    /// disconnecting targets or releasing framebuffer resources.
+    pub fn cancel_all_after_event_stream_teardown(
+        &mut self,
+    ) -> Vec<KmsPendingSubmission> {
+        let transactions = std::mem::take(&mut self.pending);
+        self.by_crtc.clear();
+        let mut submissions = transactions
+            .into_values()
+            .flat_map(|transaction| transaction.submissions.into_values())
+            .collect::<Vec<_>>();
+        submissions.sort_by_key(|submission| (submission.crtc_id, submission.token.raw()));
+        submissions
+    }
+
     /// Cancels a transaction only after its device event stream is quiesced
     /// and permanently detached. This is not a substitute for flip events.
     pub fn cancel_after_event_stream_teardown(
