@@ -251,3 +251,31 @@ retirement. Descriptor-incarnation and target-generation ownership must
 remain held by the serialized Display owner throughout the later operation.
 
 No tests or builds were run.
+
+## 11. Blocking atomic disable completion path
+
+The Linux DRM UAPI documents `DRM_MODE_ATOMIC_NONBLOCK` as returning
+immediately instead of waiting for the changes to be applied. The dedicated
+disable adapter therefore submits the validated physical disable request
+without `NONBLOCK` and without `PAGE_FLIP_EVENT`, retaining
+`ALLOW_MODESET`. This avoids depending on a page-flip event from a CRTC
+whose active state is being removed.
+
+The implementation is isolated in
+`aurea-kms/src/atomic/scanout_disable_submit.rs`. Its input is the distinct
+`ValidatedScanoutDisableRequest` type, which can only be obtained from
+`validate_scanout_disable_plan`; the normal token-bearing page-flip
+submission path continues to accept the generic `ValidatedAtomicRequest`
+and retains its existing nonblocking/event flags.
+
+A successful blocking ioctl returns `KmsScanoutDisableCompletion` for the
+exact physical CRTC. This is completion evidence for the atomic state update,
+not permission to free buffers by itself: the Display owner must still verify
+the target/device generation, detach the corresponding KMS lifecycle state,
+destroy framebuffer registrations and release backing allocations in order.
+An ioctl error produces no completion token and leaves all resources retained.
+
+The behavior follows the Linux DRM UAPI definition of
+`DRM_MODE_ATOMIC_NONBLOCK` and the atomic modeset documentation. It does not
+claim identical timing or failure behavior across all hardware; driver/kernel
+errors remain fail-closed. No tests or builds were run.
