@@ -20,12 +20,20 @@ pub struct LinuxDrmDevice<F> {
 }
 
 impl<F: AsFd> LinuxDrmDevice<F> {
-    /// Wraps a descriptor already opened by Aurea Session.
-    pub fn from_session_descriptor(descriptor: F, identity: DrmDeviceIdentity) -> Self {
-        Self {
-            descriptor,
-            identity,
+    /// Wraps a Session descriptor only after deriving and checking its kernel identity.
+    pub fn try_from_session_descriptor(
+        descriptor: F,
+        expected_identity: DrmDeviceIdentity,
+    ) -> io::Result<Self> {
+        let actual_identity = DrmDeviceIdentity::from_fd(&descriptor)?
+            .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidData,
+                "Session descriptor has no non-zero DRM device identity"))?;
+        if actual_identity != expected_identity {
+            return Err(io::Error::new(io::ErrorKind::InvalidData, format!(
+                "Session descriptor identity mismatch: expected {expected_identity}, got {actual_identity}"
+            )));
         }
+        Ok(Self { descriptor, identity: actual_identity })
     }
 
     /// Returns AureaOS's stable kernel-device identity.
@@ -41,7 +49,7 @@ impl<F: AsFd> LinuxDrmDevice<F> {
     /// Duplicates this exact Session-derived descriptor without opening a device node.
     pub fn try_clone_owned(&self) -> io::Result<LinuxDrmDevice<OwnedFd>> {
         let descriptor = self.descriptor.as_fd().try_clone_to_owned()?;
-        Ok(LinuxDrmDevice::from_session_descriptor(descriptor, self.identity))
+        LinuxDrmDevice::try_from_session_descriptor(descriptor, self.identity)
     }
 
     /// Returns the descriptor owner for coordinated teardown.
