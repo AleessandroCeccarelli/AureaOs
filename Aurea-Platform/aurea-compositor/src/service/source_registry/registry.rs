@@ -106,7 +106,7 @@ pub(in crate::service) struct SourceRegistry {
 }
 
 impl SourceRegistry {
-    pub(super) fn new() -> Self {
+    pub(in crate::service) fn new() -> Self {
         Self {
             state: Rc::new(RefCell::new(RegistryState {
                 registrations: HashMap::new(),
@@ -116,7 +116,7 @@ impl SourceRegistry {
         }
     }
 
-    pub(super) fn control<State: 'static>(
+    pub(in crate::service) fn control<State: 'static>(
         &self,
         handle: &LoopHandle<'static, State>,
     ) -> CompositorSourceControl<State> {
@@ -127,7 +127,10 @@ impl SourceRegistry {
     }
 
     /// Closes registration before removing all remaining sources.
-    pub(super) fn close<State: 'static>(&self, handle: &LoopHandle<'static, State>) {
+    pub(in crate::service) fn close<State: 'static>(
+        &self,
+        handle: &LoopHandle<'static, State>,
+    ) {
         let tokens = {
             let mut state = self.state.borrow_mut();
             state.closed = true;
