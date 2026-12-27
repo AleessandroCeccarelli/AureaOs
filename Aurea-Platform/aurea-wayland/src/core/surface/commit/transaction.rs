@@ -5,17 +5,18 @@
 
 //! Builds a complete next snapshot from one captured commit delta.
 
-use super::{BufferAttachmentDelta, SurfaceCommitSnapshot};
+use super::{BufferAttachmentDelta, PendingBufferOffset, SurfaceCommitSnapshot};
 
 /// Pending state captured for one wl_surface.commit boundary.
 #[derive(Clone, Debug)]
 pub(super) struct SurfaceCommitTransaction {
     buffer: BufferAttachmentDelta,
+    offset: PendingBufferOffset,
 }
 
 impl SurfaceCommitTransaction {
-    pub(super) fn new(buffer: BufferAttachmentDelta) -> Self {
-        Self { buffer }
+    pub(super) fn new(buffer: BufferAttachmentDelta, offset: PendingBufferOffset) -> Self {
+        Self { buffer, offset }
     }
 
     /// Produces the next immutable snapshot without mutating the current one.
@@ -30,6 +31,7 @@ impl SurfaceCommitTransaction {
             BufferAttachmentDelta::Attach(buffer) => Some(buffer),
             BufferAttachmentDelta::Detach => None,
         };
-        current.next(next_buffer)
+        let next_offset = self.offset.take_or(current.buffer_offset());
+        current.next(next_buffer, next_offset)
     }
 }
