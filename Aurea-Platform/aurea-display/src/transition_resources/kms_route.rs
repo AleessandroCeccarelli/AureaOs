@@ -63,6 +63,17 @@ impl DisplayPreparedKmsRouteResources {
         self.mode_blob.as_ref()
     }
 
+    /// Restores a mode blob after a rejected batch promotion. The slot is
+    /// empty precisely because the caller previously transferred this route's
+    /// blob from this resource.
+    pub fn restore_mode_blob(&mut self, blob: KmsModeBlob) -> Result<(), KmsModeBlob> {
+        if self.mode_blob.is_some() {
+            return Err(blob);
+        }
+        self.mode_blob = Some(blob);
+        Ok(())
+    }
+
     /// Transfers only the mode blob; the framebuffer remains owned by this
     /// prepared route resource until its independent retirement boundary.
     pub fn take_mode_blob(&mut self) -> Option<KmsModeBlob> {
