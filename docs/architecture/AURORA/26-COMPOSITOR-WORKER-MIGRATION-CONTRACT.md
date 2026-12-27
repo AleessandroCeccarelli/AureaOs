@@ -62,8 +62,8 @@ The implementation follows Calloop 0.14.5's concrete API: `LoopHandle::insert_so
 
 1. **Runtime registration seam — implemented:** add the smallest owner-thread source-registration facility to `WaylandCompositorService`, with explicit identity, removal and shutdown accounting. Keep Wayland's own listener/display tokens under the service's ownership.
 2. **Worker lifecycle core — implemented, legacy adapter retained:** Shell's worker runner now accepts a runtime-independent owner-thread entry closure. The closure receives only `CompositorWorkerContext`, which provides readiness publication, the start barrier and shutdown observation. The runner catches panics around the complete entry point, publishes Shell shutdown on every return path and preserves join ownership in the caller. The current caller still adapts the legacy factory and `CompositorCreateInfo`; this adapter is deliberately not considered retired.
-3. **Desktop-owned worker entry — implemented:** Shell exposes `run_with_compositor_entry` and the lifecycle-only `CompositorWorkerContext`. The Desktop composition root now supplies a concrete entry that constructs `WaylandCompositorService` on the existing worker, publishes the actual bound socket name, waits for the Shell start gate and dispatches that same runtime until shutdown. The stale Desktop compositor-factory adapter and unsupported wallpaper-renderer imports were retired; wallpaper preference persistence remains available but is not claimed as consumed by the transport-only runtime. The transitional `CompositorCreateInfo` is retained alive for the remaining domain migrations. No Session or domain device is constructed yet.
-4. **Session composition — pending:** construct exactly one `AureaSession` on that same thread, reuse `AureaSession::create_event_source()`, and dispatch it through the runtime registration seam. Keep Session callback dispatch separate from participant callbacks and keep Disable acknowledgement explicit.
+3. **Desktop-owned worker entry — implemented:** Shell exposes `run_with_compositor_entry` and the lifecycle-only `CompositorWorkerContext`. The Desktop composition root now supplies a concrete entry that constructs `WaylandCompositorService` on the existing worker, publishes the actual bound socket name, waits for the Shell start gate and dispatches that same runtime until shutdown. The stale Desktop compositor-factory adapter and unsupported wallpaper-renderer imports were retired; wallpaper preference persistence remains available but is not claimed as consumed by the transport-only runtime. The transitional `CompositorCreateInfo` is retained alive for the remaining domain migrations.
+4. **Session owner and source registration — implemented, participant coordination partial:** Desktop now depends directly on `aurea-session` and Calloop, creates exactly one `AureaSession` on the compositor worker after the Shell start gate, reuses `create_event_source()`, and registers it through `WaylandCompositorService::register_source()`. The callback performs Session dispatch, releases the mutable borrow, then handles queued transitions. Because this composition currently constructs no Input or Display consumer and opens no SessionDevice, the live participant inventory is empty; Disable acknowledgement is immediate only for that explicitly empty inventory. The Session source is removed by the runtime's guaranteed source cleanup before `SessionOwner::close()` closes remaining registrations. This is not yet a general participant coordinator and must be replaced/extended before any session-bound device consumer is constructed.
 5. **Domain participants:** add Input and Display only when each has a concrete source-removal, descriptor-release and partial-failure contract. Display remains owner of its KMS manager, generations and framebuffer guards.
 6. **Shell/domain migration:** remove each `CompositorCreateInfo` field from compositor construction only after its owning service contract and Shell-facing semantic path exist. Do not mechanically instantiate one service per field.
 7. **Legacy retirement:** delete the four transitional root declarations and obsolete worker/factory adapters only when repository source search confirms no remaining consumers.
@@ -113,3 +113,31 @@ The Shell private input-method-v2 compatibility client had no production caller 
 The source retirement removed the Shell client and runtime field, the one-shot UnixStream handoff, the worker-context stream capability, the `CompositorService::take_trusted_input_method_connection` hook, and the unused shared availability projection. `CompositorWorkerContext::signal_ready()` now publishes readiness alone after owner-thread setup.
 
 This does not complete text insertion. `TextInsertionReceiver` remains a separate field of the transitional `CompositorCreateInfo` and still lacks a native compositor consumer. Its future provider must validate live focus/text-input identity and deliver through actual text-input-v3 resources. Do not add a private input-method-v2 endpoint as a substitute.
+
+
+## 14. Aurea Session owner-thread source — implemented, 27 December 2026
+
+The Desktop composition now attaches one Aurea Session to the already-existing
+Wayland/Calloop worker without adding a second loop or a Session dependency to
+the compositor crate.
+
+- `composition/session/owner.rs` opens the authoritative Session, creates
+  its owned Calloop readiness source and registers it through
+  `WaylandCompositorService::register_source()`.
+- `composition/session/coordinator/dispatch.rs` dispatches libseat under a
+  short `RefCell` borrow, releases that borrow, then handles the queued
+  transitions. The current Pause path acknowledges only because the current
+  composition has no live Input/Display participant and opens no SessionDevice.
+- `worker_entry.rs` creates the Session after the Shell start gate. On
+  runtime exit, `run_until` removes all domain source callbacks before the
+  owner closes remaining Session registrations.
+- The Session and Calloop dependencies are declared directly by Desktop.
+  No device is opened, no Input/Display participant is registered and no
+  hardware capability is advertised.
+
+This is the owner/source integration slice, not completion of the full
+Session coordinator. Before adding any consumer that opens a SessionDevice,
+the empty-inventory acknowledgement path must be replaced with concrete
+participant quiescence, explicit outcomes and the separately reviewed
+backend failure policy. Source inspection only; no build, test, CI, ISO or
+hardware validation was performed.
