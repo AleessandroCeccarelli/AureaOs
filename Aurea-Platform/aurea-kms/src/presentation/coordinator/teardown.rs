@@ -57,6 +57,7 @@ pub fn disconnect_after_scanout_disabled(
         &mut self,
         output_id: u128,
         output_generation: u64,
+        completion: KmsScanoutDisableCompletion,
         generations: &KmsGenerationAuthority,
     ) -> Result<Vec<DrmFramebufferId>, KmsPresentationError> {
         let output = self
@@ -67,6 +68,12 @@ pub fn disconnect_after_scanout_disabled(
             return Err(KmsPresentationError::OutputGenerationMismatch {
                 expected: output.generation,
                 actual: output_generation,
+            });
+        }
+        if completion.crtc_id() != output.crtc_id {
+            return Err(KmsPresentationError::CrtcMismatch {
+                expected: output.crtc_id,
+                actual: completion.crtc_id(),
             });
         }
         let target_id = output.presentation_target;
