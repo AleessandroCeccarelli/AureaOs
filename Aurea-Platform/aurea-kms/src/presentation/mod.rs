@@ -12,4 +12,5 @@ pub(crate) use coordinator::KmsPresentationCoordinator;
 pub use coordinator::KmsPresentationError;
 pub use output::{
     KmsFrameError, KmsFrameSubmission, KmsOutputLifecycle, KmsPresentation, KmsRetiredBuffer,
+    frame_accepted_batch,
 };
