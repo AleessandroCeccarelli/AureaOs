@@ -158,6 +158,25 @@ A `wl_region` is protocol-side geometric data, not a GPU clipping object.
 
 Region add/subtract operations must preserve protocol ordering and rectangle semantics. Invalid or empty rectangles must be handled according to the protocol contract. Opaque and input regions are surface state and become effective at the protocol-defined commit boundary.
 
+The current region resource implementation is split into focused modules under `core/region/`:
+
+- `rectangle.rs` defines signed surface-local rectangle values without clipping.
+- `operation.rs` represents ordered add/subtract operations.
+- `manager.rs` owns the mutable operation sequence for one region resource.
+- `resource.rs` binds that state to the creating `WaylandClientId` and exposes immutable copies.
+- `dispatch.rs` handles the `wl_region` request boundary.
+- `mod.rs` defines the region domain's public and parent-visible boundary.
+
+The compositor creates each region with the identity of its creating client. This is the ownership basis for validating region use by surfaces. The operation sequence is not yet a canonical geometric region and is not yet copied into pending/current surface snapshots. In particular, `set_opaque_region` and `set_input_region` remain the next integration step.
+
+Protocol semantics to preserve during that integration:
+
+- Region operations are applied in request order.
+- Opaque region starts empty; a null opaque-region request selects empty.
+- Input region starts infinite; a null input-region request selects infinite.
+- Both surface regions are double-buffered and copied into pending surface state by the request; the source `wl_region` may then be destroyed.
+- Both are expressed in surface-local coordinates; clipping to surface bounds belongs to the consumer stage, not the protocol resource.
+
 The Wayland service owns region protocol objects and immutable committed region values. Windowing may consume semantic input/visibility information through a neutral contract; the renderer may derive clipping from committed values. Neither consumer may mutate the protocol-owned region object.
 
 ## 8. Roles, subsurfaces and destruction
