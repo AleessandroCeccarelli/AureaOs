@@ -115,6 +115,7 @@ impl<G> DisplayFramebufferRegistry<G> {
         entries: Vec<(DisplayOutputId, u64, DrmFramebufferId, G)>,
     ) -> Result<(), (DisplayFramebufferRegistryError, Vec<G>)> {
         let mut keys = HashSet::with_capacity(entries.len());
+        let mut owners = Vec::with_capacity(entries.len());
         let mut validation_error = None;
 
         for (output, generation, framebuffer, _) in &entries {
@@ -148,6 +149,10 @@ impl<G> DisplayFramebufferRegistry<G> {
                 });
                 break;
             }
+            owners.push((
+                active.presentation_target(),
+                active.presentation_target_generation(),
+            ));
         }
 
         if let Some(error) = validation_error {
@@ -155,8 +160,9 @@ impl<G> DisplayFramebufferRegistry<G> {
             return Err((error, guards));
         }
 
-        for (output, generation, framebuffer, guard) in entries {
-            let active = outputs.get(output).expect("validated output remains registered");
+        for ((output, generation, framebuffer, guard), (target, target_generation)) in
+            entries.into_iter().zip(owners)
+        {
             let key = DisplayFramebufferKey {
                 device: expected_device,
                 framebuffer,
@@ -166,8 +172,8 @@ impl<G> DisplayFramebufferRegistry<G> {
                 DisplayFramebufferRecord::new(
                     expected_device,
                     framebuffer,
-                    active.presentation_target(),
-                    active.presentation_target_generation(),
+                    target,
+                    target_generation,
                     output,
                     generation,
                     guard,
@@ -181,7 +187,7 @@ impl<G> DisplayFramebufferRegistry<G> {
     ///
     /// All IDs are validated before the first guard is removed. If destruction
     /// fails, the callback must return the original guard; it is restored under
-    /// the same device/framebuffer/output-generation key before this method
+    /// the same device/framebuffer/presentation-target key before this method
     /// returns. Unprocessed guards remain registered.
     pub fn retire_after_scanout_detached<E>(
         &mut self,
