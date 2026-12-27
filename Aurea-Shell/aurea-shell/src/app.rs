@@ -194,7 +194,7 @@ fn run_with_shutdown_handler_and_keyboard_manager(
     let worker_entry = move |mut context: worker_context::CompositorWorkerContext| {
         let mut compositor = compositor_factory.create(compositor_info)?;
 
-        // Preserve the private one-shot capability handoff before readiness.
+        // Publish readiness only after the compositor runtime is initialized.
         context.signal_ready()?;
 
         if !context.wait_for_start() {
