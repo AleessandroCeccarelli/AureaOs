@@ -77,6 +77,8 @@ struct DisplayDetachedOutputState {
     crtc: DrmCrtcId,
     framebuffers: Vec<aurea_drm::DrmFramebufferId>,
     framebuffers_destroyed: bool,
+    mode_retirement_started: bool,
+    mode_blob_destroyed: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -103,6 +105,7 @@ pub enum DisplayDeviceError {
     OutputNotDetached(DisplayOutputId),
     OutputRetirementPending(usize),
     FramebufferRetirementIncomplete(DisplayOutputId),
+    ModeBlobRetirementIncomplete(DisplayOutputId),
     TransitionSlot(DisplayTransitionSlotError),
     PreparedResources(crate::DisplayPreparedResourcesError),
     ActiveModeOwner(DisplayActiveModeOwnerError),
@@ -171,6 +174,11 @@ impl fmt::Display for DisplayDeviceError {
             Self::FramebufferRetirementIncomplete(id) => write!(
                 f,
                 "Display output {} still has framebuffer guards to destroy",
+                id.raw()
+            ),
+            Self::ModeBlobRetirementIncomplete(id) => write!(
+                f,
+                "Display output {} still has an active CRTC mode blob to retire",
                 id.raw()
             ),
             Self::TransitionSlot(error) => write!(f, "Display transition slot error: {error}"),
@@ -383,7 +391,13 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
     /// Explicitly retires superseded mode blobs. Failed destruction restores
     /// the guard to the per-device owner and keeps close blocked.
     pub fn retire_pending_mode_blobs(&mut self) -> Result<usize, crate::DisplayModeRetirementError> {
-        self.active_modes.retire_pending()
+        let retired = self.active_modes.retire_pending()?;
+        for detached in self.detached_outputs.values_mut() {
+            if detached.mode_retirement_started {
+                detached.mode_blob_destroyed = true;
+            }
+        }
+        Ok(retired)
     }
 
     pub fn pending_mode_retirement_count(&self) -> usize {
@@ -415,12 +429,13 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
             .map_err(|(error, blob)| (DisplayDeviceError::ActiveModeOwner(error), blob))
     }
 
-    /// Removes an active mode owner after a confirmed kernel detach. The
-    /// returned guard must be explicitly destroyed or retained on failure.
-    pub fn take_detached_active_mode(
+    /// Consumes the single-use physical-detach proof and destroys the exact
+    /// active CRTC mode blob under Display ownership. On destroy failure the
+    /// guard is retained in the mode retirement queue; callers never receive it.
+    pub fn retire_detached_active_mode(
         &mut self,
         evidence: DisplayScanoutDetachEvidence,
-    ) -> Result<DisplayActiveMode, DisplayDeviceError> {
+    ) -> Result<(), DisplayDeviceError> {
         let detached = self.detached_outputs.get(&evidence.output)
             .ok_or(DisplayDeviceError::OutputNotDetached(evidence.output))?;
         if evidence.device != self.identity
@@ -435,11 +450,28 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
         let active = self.active_modes.get(evidence.crtc)
             .ok_or(DisplayDeviceError::ActiveModeOwner(DisplayActiveModeOwnerError::UnknownCrtc))?;
         if active.device_generation() != evidence.device_generation
-            || active.blob().device_identity() != evidence.device {
+            || active.blob().device_identity() != evidence.device
+        {
             return Err(DisplayDeviceError::DetachEvidenceMismatch);
         }
-        self.active_modes.take_detached(self.identity, evidence.device_generation, evidence.crtc)
-            .map_err(DisplayDeviceError::ActiveModeOwner)
+        self.detached_outputs.get_mut(&evidence.output)
+            .ok_or(DisplayDeviceError::OutputNotDetached(evidence.output))?
+            .mode_retirement_started = true;
+        self.active_modes
+            .retire_detached(self.identity, evidence.device_generation, evidence.crtc)
+            .map_err(|error| DisplayDeviceError::ActiveModeOwner(
+                if error.message().contains("another DRM device") {
+                    DisplayActiveModeOwnerError::DeviceMismatch
+                } else if error.message().contains("generation") {
+                    DisplayActiveModeOwnerError::GenerationMismatch
+                } else {
+                    DisplayActiveModeOwnerError::UnknownCrtc
+                }
+            ))?;
+        self.detached_outputs.get_mut(&evidence.output)
+            .ok_or(DisplayDeviceError::OutputNotDetached(evidence.output))?
+            .mode_blob_destroyed = true;
+        Ok(())
     }
 
     pub fn active_generation(&self) -> Option<u64> {
@@ -813,6 +845,8 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
                 crtc: output.crtc(),
                 framebuffers: framebuffers.clone(),
                 framebuffers_destroyed: false,
+                mode_retirement_started: false,
+                mode_blob_destroyed: false,
             },
         );
         Ok(DisplayScanoutDetachedOutput {
@@ -899,6 +933,9 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
         }
         if !detached.framebuffers_destroyed {
             return Err(DisplayDeviceError::FramebufferRetirementIncomplete(id));
+        }
+        if !detached.mode_blob_destroyed {
+            return Err(DisplayDeviceError::ModeBlobRetirementIncomplete(id));
         }
         let framebuffers = detached.framebuffers.clone();
         let output = registry
