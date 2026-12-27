@@ -429,11 +429,17 @@ impl KmsPresentationCoordinator {
             .map_err(|_: KmsSubmissionTokenExhausted| KmsPresentationError::TokenExhausted)?;
         let mut submissions = Vec::with_capacity(entries.len());
         for entry in entries {
-            let output = self.outputs.get_mut(&entry.output_id)
-                .ok_or(KmsPresentationError::UnknownOutput {
-                    output_id: entry.output_id,
-                })?;
-            let frame = match output.lifecycle.frame_accepted(entry.framebuffer) {
+            let (frame_result, crtc_id) = {
+                let output = self.outputs.get_mut(&entry.output_id)
+                    .ok_or(KmsPresentationError::UnknownOutput {
+                        output_id: entry.output_id,
+                    })?;
+                (
+                    output.lifecycle.frame_accepted(entry.framebuffer),
+                    output.crtc_id,
+                )
+            };
+            let frame = match frame_result {
                 Ok(frame) => frame,
                 Err(error) => {
                     rollback_frame_batch(&mut self.outputs, &submissions);
@@ -445,7 +451,7 @@ impl KmsPresentationCoordinator {
                 device_generation,
                 output_id: entry.output_id,
                 output_generation: entry.output_generation,
-                crtc_id: output.crtc_id,
+                crtc_id,
                 submission_sequence: frame.sequence(),
             });
         }
