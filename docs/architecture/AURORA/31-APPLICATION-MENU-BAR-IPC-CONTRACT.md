@@ -247,3 +247,32 @@ exact sender from `ApplicationMenuSenderRegistry`, clear that sender's menu
 snapshot and pending invocations, and coordinate shutdown before destroying
 the registry. Until that owner exists, the listener is a reusable lifecycle
 component and is not a production menu endpoint.
+
+## 13. Sender lifecycle manager — implementation progress
+
+The Shell now has an `ApplicationMenuBusManager` that owns the sender
+registry, the `ApplicationMenuSenderListener` and the shared
+`ApplicationMenuBarController`. It starts the listener before exposing the
+manager, authenticates registrations through the existing pinned resolver,
+drains exact owner-loss events, removes the matching sender record and
+publishes `None` to the shared menu controller. Publishing `None` also
+invalidates the controller's pending invocation queue.
+
+Cleanup is deliberately conservative: because the current menu snapshot
+contains an `ApplicationId` rather than a verified instance endpoint, the
+manager clears the active menu on any registered sender loss instead of
+guessing which same-application instance owned the visible menu. Dead D-Bus
+process pins are reaped through the same conservative menu invalidation.
+
+If the listener receiver disconnects (including bounded-queue overflow),
+the manager clears the complete sender registry and active menu and marks
+lifecycle tracking unhealthy. Further registrations are rejected. Explicit
+`stop()` performs fail-closed invalidation before stopping and joining the
+listener worker.
+
+Important boundary: this manager is not yet attached to a production Shell
+session owner or D-Bus application-menu interface. Its event-drain method
+must be called by that future owner as part of its event loop. The exact
+`WaylandClientId` association, authoritative package catalog, focus/window
+selection, per-instance menu storage and unicast invocation router remain
+open prerequisites. No synthetic consumer or focus adapter is introduced.
