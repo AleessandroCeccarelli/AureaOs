@@ -9,7 +9,7 @@ use super::{
     BufferAttachmentDelta, PendingBufferOffset, PendingSurfaceDamage, SurfaceBufferOffset,
     SurfaceCommitSnapshot, SurfaceCommitTransaction, SurfaceRegionDelta,
 };
-use crate::core::RegionOperation;
+use crate::core::{RegionOperation, frame_callback::{FrameCallbackManager, FrameCallbackRegistration, FrameCallbackBatch}, surface::WaylandSurfaceId};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(in crate::core) enum SurfaceCommitBufferChange {
@@ -27,6 +27,7 @@ pub(in crate::core) struct SurfaceCommitManager {
     pending_damage: PendingSurfaceDamage,
     pending_opaque_region: SurfaceRegionDelta,
     pending_input_region: SurfaceRegionDelta,
+    frame_callbacks: FrameCallbackManager,
     current: SurfaceCommitSnapshot,
     synchronized_cached: Option<SurfaceCommitSnapshot>,
 }
@@ -39,6 +40,7 @@ impl Default for SurfaceCommitManager {
             pending_damage: PendingSurfaceDamage::default(),
             pending_opaque_region: SurfaceRegionDelta::default(),
             pending_input_region: SurfaceRegionDelta::default(),
+            frame_callbacks: FrameCallbackManager::default(),
             current: SurfaceCommitSnapshot::initial(),
             synchronized_cached: None,
         }
@@ -46,6 +48,13 @@ impl Default for SurfaceCommitManager {
 }
 
 impl SurfaceCommitManager {
+    pub(in crate::core) fn stage_frame_callback(
+        &mut self,
+        registration: FrameCallbackRegistration,
+    ) -> Result<(), FrameCallbackRegistration> {
+        self.frame_callbacks.stage(registration)
+    }
+
     pub(in crate::core) fn stage_attachment(&mut self, attachment: BufferAttachmentDelta) {
         self.pending_buffer = attachment;
     }
@@ -81,6 +90,7 @@ impl SurfaceCommitManager {
     pub(in crate::core) fn commit(
         &mut self,
         synchronized: bool,
+        surface: WaylandSurfaceId,
     ) -> Option<SurfaceCommitBufferChange> {
         let change = match &self.pending_buffer {
             BufferAttachmentDelta::Unchanged => SurfaceCommitBufferChange::Unchanged,
@@ -95,6 +105,9 @@ impl SurfaceCommitManager {
             self.pending_input_region.clone(),
         );
         let base = self.synchronized_cached.as_ref().unwrap_or(&self.current);
+        let next_generation = base.generation().checked_add(1)?;
+        let callback_batch = self.frame_callbacks.take_batch(surface, next_generation);
+        let transaction = transaction.with_frame_callback_batch(callback_batch);
         let accumulate_damage = synchronized && self.synchronized_cached.is_some();
         let Some(next) = transaction.build_next(base, accumulate_damage) else {
             return None;
@@ -129,6 +142,10 @@ impl SurfaceCommitManager {
 
     pub(in crate::core) fn current_offset(&self) -> SurfaceBufferOffset {
         self.current.buffer_offset()
+    }
+
+    pub(in crate::core) fn current_frame_callbacks(&self) -> &[FrameCallbackBatch] {
+        self.current.frame_callbacks()
     }
 
     pub(in crate::core) fn current(&self) -> &SurfaceCommitSnapshot {
