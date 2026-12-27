@@ -1,0 +1,130 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// AureaOS — Wayland Services
+// Copyright (C) 2026 Alessandro Ceccarelli
+
+//! Generation-scoped frame completion identity and pending callback ownership.
+
+use std::collections::HashMap;
+
+use crate::core::surface::WaylandSurfaceId;
+
+use super::FrameCallbackBatch;
+
+/// Maximum number of committed, incomplete callbacks retained for one client.
+pub(in crate::core) const MAX_OUTSTANDING_FRAME_CALLBACKS_PER_CLIENT: usize = 4096;
+
+/// Immutable completion token produced by the frame scheduling owner.
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+pub struct FrameCompletion {
+    surface: WaylandSurfaceId,
+    generation: u64,
+}
+
+impl FrameCompletion {
+    /// Identifies the exact surface generation whose frame has completed.
+    pub fn new(surface: WaylandSurfaceId, generation: u64) -> Self {
+        Self { surface, generation }
+    }
+
+    pub fn surface(&self) -> &WaylandSurfaceId {
+        &self.surface
+    }
+
+    pub fn generation(&self) -> u64 {
+        self.generation
+    }
+}
+
+/// A batch rejected because its owner exceeded the outstanding callback limit.
+#[derive(Debug)]
+pub(in crate::core) struct RejectedFrameCallbackBatch(pub FrameCallbackBatch);
+
+/// Owns committed callbacks until the presentation owner reports completion.
+#[derive(Debug, Default)]
+pub(in crate::core) struct FrameCompletionCoordinator {
+    pending: HashMap<FrameCompletion, FrameCallbackBatch>,
+    per_client: HashMap<crate::WaylandClientId, usize>,
+}
+
+impl FrameCompletionCoordinator {
+    pub(in crate::core) fn register(
+        &mut self,
+        batch: FrameCallbackBatch,
+    ) -> Result<(), RejectedFrameCallbackBatch> {
+        let key = FrameCompletion::new(batch.surface().clone(), batch.generation());
+        if self.pending.contains_key(&key) {
+            return Err(RejectedFrameCallbackBatch(batch));
+        }
+        let Some(owner) = batch.registrations().first().map(|item| item.client().clone()) else {
+            return Ok(());
+        };
+        if batch.registrations().iter().any(|item| item.client() != &owner) {
+            return Err(RejectedFrameCallbackBatch(batch));
+        }
+        let count = self.per_client.get(&owner).copied().unwrap_or_default();
+        if count.saturating_add(batch.registrations().len())
+            > MAX_OUTSTANDING_FRAME_CALLBACKS_PER_CLIENT
+        {
+            return Err(RejectedFrameCallbackBatch(batch));
+        }
+        *self.per_client.entry(owner).or_default() += batch.registrations().len();
+        self.pending.insert(key, batch);
+        Ok(())
+    }
+
+    pub(in crate::core) fn complete(
+        &mut self,
+        completion: &FrameCompletion,
+    ) -> Option<FrameCallbackBatch> {
+        let batch = self.pending.remove(completion)?;
+        if let Some(owner) = batch.registrations().first().map(|item| item.client().clone()) {
+            let count = self.per_client.get(&owner).copied().unwrap_or_default();
+            let remaining = count.saturating_sub(batch.registrations().len());
+            if remaining == 0 {
+                self.per_client.remove(&owner);
+            } else {
+                self.per_client.insert(owner, remaining);
+            }
+        }
+        Some(batch)
+    }
+
+    pub(in crate::core) fn remove_surface(&mut self, surface: &WaylandSurfaceId) -> usize {
+        let keys = self.pending.keys()
+            .filter(|key| key.surface() == surface)
+            .cloned()
+            .collect::<Vec<_>>();
+        let mut removed = 0;
+        for key in keys {
+            if let Some(batch) = self.pending.remove(&key) {
+                if let Some(owner) = batch.registrations().first().map(|item| item.client().clone()) {
+                    let count = self.per_client.get(&owner).copied().unwrap_or_default();
+                    let remaining = count.saturating_sub(batch.registrations().len());
+                    if remaining == 0 {
+                        self.per_client.remove(&owner);
+                    } else {
+                        self.per_client.insert(owner, remaining);
+                    }
+                }
+                removed += batch.registrations().len();
+            }
+        }
+        removed
+    }
+
+    pub(in crate::core) fn remove_client(&mut self, client: &crate::WaylandClientId) -> usize {
+        let keys = self.pending.iter()
+            .filter(|(_, batch)| batch.registrations().iter().any(|item| item.client() == client))
+            .map(|(key, _)| key.clone())
+            .collect::<Vec<_>>();
+        let mut removed = 0;
+        for key in keys {
+            if let Some(batch) = self.pending.remove(&key) {
+                removed += batch.registrations().len();
+            }
+        }
+        self.per_client.remove(client);
+        removed
+    }
+}
