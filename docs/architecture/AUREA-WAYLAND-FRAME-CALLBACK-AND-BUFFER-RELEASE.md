@@ -1,0 +1,72 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+
+# Wayland Frame Callback and Buffer Release Contract
+
+**Status:** implementation contract. This document defines ownership and transitions; it does not claim that frame callbacks or buffer release are implemented.
+
+## 1. Separate protocol signals
+
+`wl_callback.done(serial)` reports completion of a frame requested through `wl_surface.frame`. `wl_buffer.release` reports that a buffer use is safe for the client to reuse. They are independent signals with different completion conditions. A callback completion must never be used as evidence that a buffer is no longer read by the renderer or scanned out by KMS.
+
+## 2. Frame callback ownership
+
+- `aurea-wayland` owns callback resources, client identity, pending callback registrations and association with committed surface generations.
+- A `wl_surface.frame` request creates a client-owned `WlCallback` resource and stages it for the next applicable commit of that exact `WaylandSurfaceId`.
+- The commit transaction must associate all pending callbacks with the generation it creates. If generation creation fails, pending callbacks remain pending.
+- A synchronized subsurface commit retains its callback batch with the cached snapshot. The batch is not eligible for completion until the synchronization boundary releases that snapshot.
+- If synchronized content commits are coalesced, callback resources from each included commit remain individually accounted for; coalescing content must not silently discard callbacks.
+- Only the frame scheduling/presentation owner may declare a frame complete. It returns an immutable completion record identifying the exact surface identity, generation and callback batch.
+- The Wayland owner thread validates that record, allocates the display-wide event serial, sends `done(serial)` once per callback and retires the callback resources.
+- Destroying a callback before completion cancels only that registration. Surface/client teardown removes pending protocol registrations; stale completion records must not target dead or newly reused resources.
+
+Callback queues and per-client pending registrations must be bounded. Internal correlation uses backend resource identity and generation, never client-supplied numeric object IDs.
+
+## 3. Buffer-use ownership
+
+A `WlBuffer` reference in a surface snapshot is only a protocol-resource reference. It is not a backing-storage lease, imported-image lease, GPU-read lease or KMS scanout lease.
+
+Each committed buffer use requires a distinct identity containing at least the surface identity, committed generation, exact buffer resource and the consumer acquisitions associated with that use. Reattaching the same buffer in a later generation creates a separately accounted use.
+
+- The renderer acquires a read lease before accessing the imported representation and reports completion only after the relevant GPU read has completed.
+- Display/KMS retains a scanout lease through pending and active scanout and reports completion only when the matching output transition proves that the buffer is no longer scanned out.
+- A use becomes releasable only after every consumer recorded for that use has completed or has been explicitly cancelled through teardown that proves no further access is possible.
+- The Wayland owner thread emits `wl_buffer.release` only after the use's release condition is satisfied, and only once for that use.
+
+Never release because a buffer was replaced, detached, destroyed at protocol level, removed from a map, or because a surface/client disconnected. A timeout, callback `done`, renderer error or unmatched page-flip event is not proof of safe reuse. Preserve unresolved leases until a verified completion or cancellation path exists.
+
+## 4. Modular implementation boundaries
+
+Keep the implementation split into focused modules rather than adding these state machines to `core/surface.rs` or creating a monolithic lifecycle manager:
+
+| Responsibility | Ownership |
+|---|---|
+| Callback resource data and client identity | Wayland callback resource module |
+| Pending callback queue | Per-surface callback manager |
+| Callback batch associated with a commit generation | Surface commit transaction/snapshot |
+| Frame completion identity and validation | Wayland frame-completion coordinator |
+| Buffer-use identity | Surface buffer-use domain |
+| Consumer lease acquisition/completion | Neutral buffer-use registry; renderer and KMS own their leases |
+| Protocol release event | Wayland buffer-release coordinator |
+
+A narrow coordinator may sequence these managers on the owner thread, but must not implement renderer or KMS policy. All asynchronous completions must be matched to exact generation and consumer/submission identity. Duplicate, stale, unknown and cross-client records must not retire live state.
+
+## 5. Required implementation sequence
+
+1. Add pending callback registration to the surface domain and initialize `WlCallback` resources through `DataInit`.
+2. Extend commit transactions and synchronized cached snapshots to preserve callback batches atomically.
+3. Add an explicit frame-completion API that accepts generation-scoped records from the future frame scheduler; do not synthesize completion on commit.
+4. Define buffer-use identities and consumer lease contracts without pretending renderer or KMS completion already exists.
+5. Connect renderer and KMS acquisitions only when their respective owners expose exact completion identities.
+6. Emit buffer release only after all consumer leases for that exact use have completed.
+
+## 6. Current implementation boundary
+
+The current `SurfaceCommitSnapshot` retains a strong `WlBuffer` protocol-resource reference and stores buffer attachment, offset, damage and region values. It has no callback batch and no buffer-use registry. The current Wayland service therefore cannot yet claim frame callback delivery or safe client buffer release.
+
+No renderer import, GPU synchronization, KMS scanout lease or presentation completion is introduced by this contract. The XDG and subcompositor globals remain subject to their existing publication gates. No build, test, CI, ISO or hardware verification is authorized during this architecture phase.
+
+## 7. Related contracts
+
+- [Wayland Surface Lifecycle and Buffer Ownership](AUREA-WAYLAND-SURFACE-LIFECYCLE-AND-BUFFER-OWNERSHIP.md)
+- [Wayland Surface to KMS Handoff](AUREA-WAYLAND-SURFACE-TO-KMS-HANDOFF.md)
+- [AureaOS Windowing Service](AUREA-WINDOWING.md)
