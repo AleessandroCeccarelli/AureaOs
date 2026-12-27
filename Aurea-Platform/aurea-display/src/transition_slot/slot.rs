@@ -46,6 +46,9 @@ impl<R> DisplayTransitionSlot<R> {
     pub fn active(&self) -> Option<&DisplayTransitionRecord<R>> {
         self.active.as_ref()
     }
+    pub(crate) fn active_mut(&mut self) -> Option<&mut DisplayTransitionRecord<R>> {
+        self.active.as_mut()
+    }
 
     /// Admits exactly one immutable plan for the currently active device
     /// generation. A completed record must be explicitly released before a
