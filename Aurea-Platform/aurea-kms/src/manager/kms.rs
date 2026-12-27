@@ -176,6 +176,15 @@ impl KmsManager {
         self.presentation.cancel_multi_crtc_routes_after_event_stream_teardown()
     }
 
+    /// Preflights lifecycle ownership before the physical disable ioctl.
+    pub fn validate_scanout_disable(
+        &self,
+        output_id: u128,
+        output_generation: u64,
+    ) -> Result<(), KmsPresentationError> {
+        self.presentation.validate_scanout_disable(output_id, output_generation)
+    }
+
     /// Executes the dedicated blocking physical scanout-disable ioctl.
     ///
     /// The caller supplies the active Display device generation; the returned
