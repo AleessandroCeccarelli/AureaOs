@@ -31,7 +31,8 @@ impl SurfaceCommitTransaction {
             BufferAttachmentDelta::Attach(buffer) => Some(buffer),
             BufferAttachmentDelta::Detach => None,
         };
-        let next_offset = self.offset.take_or(current.buffer_offset());
+        let mut offset = self.offset;
+        let next_offset = offset.take_or(current.buffer_offset());
         current.next(next_buffer, next_offset)
     }
 }
