@@ -34,10 +34,14 @@ impl Dispatch<WlCompositor, CompositorObjectData> for super::WaylandCoreState {
                     id,
                     SurfaceObjectData::new(WaylandClientId::from_client(client)),
                 );
+                let surface_id = WaylandSurfaceId::from_resource(&surface);
                 state.surface_tree.register_surface(
-                    WaylandSurfaceId::from_resource(&surface),
+                    surface_id.clone(),
                     WaylandClientId::from_client(client),
                 );
+                if let Some(data) = surface.data::<SurfaceObjectData>() {
+                    state.surface_commits.register(surface_id, data.commit_manager());
+                }
             }
             wl_compositor::Request::CreateRegion { id } => {
                 data_init.init(id, RegionObjectData::default());
