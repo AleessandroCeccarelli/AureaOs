@@ -411,6 +411,8 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
         if let Err(error) = self.kms.register_output(
             output.id().raw(),
             output.generation(),
+            output.presentation_target(),
+            output.presentation_target_generation(),
             output.crtc().raw(),
             None,
             &self.generations,
@@ -514,10 +516,19 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
             }
         };
 
-        let kms_inputs = active
-            .iter()
-            .map(|entry| (entry.output_id, entry.generation, entry.crtc_id))
-            .collect::<Vec<_>>();
+        let Some(kms_inputs) = prepared.presentation_bindings(&active, &active_targets) else {
+            for target in &active_targets {
+                self.generations
+                    .retire_presentation_target(target.target_id, target.generation)
+                    .map_err(DisplayDeviceError::GenerationBatchRollbackFailed)?;
+            }
+            for entry in &active {
+                self.generations
+                    .retire_output(entry.output_id, entry.generation)
+                    .map_err(DisplayDeviceError::GenerationBatchRollbackFailed)?;
+            }
+            return Err(DisplayDeviceError::Output(DisplayOutputError::PreparedBatchStale));
+        };
 
         if let Err(error) = self
             .kms
