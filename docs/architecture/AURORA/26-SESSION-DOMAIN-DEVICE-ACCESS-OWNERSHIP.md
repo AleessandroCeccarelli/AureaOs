@@ -66,7 +66,7 @@ The current adapter removes the descriptor's raw-FD lookup after libinput closes
 
 #### Input access-flag mismatch
 
-The earlier raw-flag mismatch has been addressed at the provider boundary. `AureaSessionInputAccess::open_device()` now validates that libinput requests `O_RDWR | O_NONBLOCK | O_CLOEXEC` before translating the request to the typed `SessionDeviceAccess::ReadWrite` contract. Aurea Session independently verifies the access mode granted by libseat, establishes and verifies the shared `O_NONBLOCK` status flag before duplication, and guarantees close-on-exec descriptor handling. An incompatible or unconfigurable descriptor is rejected and rolled back through its original libseat registration. If rollback fails, the unresolved registration remains represented in Session.
+The earlier raw-flag mismatch has been addressed at the provider boundary. `AureaSessionInputAccess::open_device()` now validates that libinput requests `O_RDWR | O_NONBLOCK` before translating the request to the typed `SessionDeviceAccess::ReadWrite` contract. Aurea Session independently verifies the access mode granted by libseat, establishes and verifies the shared `O_NONBLOCK` status flag before duplication, and guarantees close-on-exec descriptor handling. An incompatible or unconfigurable descriptor is rejected and rolled back through its original libseat registration. If rollback fails, the unresolved registration remains represented in Session.
 
 This is implemented in source but has not been built or runtime-validated. The actual descriptor flags returned by each selected libseat backend remain a runtime verification item. No direct-open alternative is permitted.
 
