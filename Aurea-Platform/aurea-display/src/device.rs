@@ -1053,6 +1053,133 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
 
 
 impl DisplayDeviceRuntime<crate::DisplayPreparedKmsRouteResources, aurea_kms::KmsOwnedGbmScanoutFramebuffer> {
+    /// Atomically transfers every published route framebuffer in one batch.
+    /// All route/output identities and all prepared guards are preflighted
+    /// before extraction; registry rejection restores every guard in order.
+    pub fn register_published_route_framebuffers(
+        &mut self,
+        outputs: &DisplayOutputRegistry,
+        identity: DisplayTransitionIdentity,
+        routes: &[(crate::DisplayTargetRoute, DisplayOutputId, u64)],
+    ) -> Result<(), DisplayDeviceError> {
+        let record = self.transition_slot.active().ok_or(
+            DisplayDeviceError::TransitionSlot(DisplayTransitionSlotError::NoActiveTransition),
+        )?;
+        if record.identity() != identity {
+            return Err(DisplayDeviceError::TransitionSlot(DisplayTransitionSlotError::StaleIdentity));
+        }
+        if record.state() != crate::DisplayTransitionState::Published {
+            return Err(DisplayDeviceError::TransitionSlot(DisplayTransitionSlotError::InvalidState {
+                current: record.state(),
+                requested: crate::DisplayTransitionState::Published,
+            }));
+        }
+        let resources = record.prepared_resources().ok_or(
+            DisplayDeviceError::TransitionSlot(DisplayTransitionSlotError::NoActiveTransition),
+        )?;
+        if routes.len() != resources.resources().len() {
+            return Err(DisplayDeviceError::PreparedResources(
+                crate::DisplayPreparedResourcesError::MissingResource {
+                    device: self.identity,
+                    connector: routes.first().map_or_else(
+                        || aurea_drm::DrmConnectorId::new(0),
+                        |(route, _, _)| route.connector,
+                    ),
+                },
+            ));
+        }
+
+        let mut seen_routes = std::collections::HashSet::with_capacity(routes.len());
+        let mut seen_outputs = std::collections::HashSet::with_capacity(routes.len());
+        for (route, output, generation) in routes {
+            if route.device != self.identity || !seen_routes.insert((route.device, route.connector))
+                || !seen_outputs.insert(*output)
+            {
+                return Err(DisplayDeviceError::DetachEvidenceMismatch);
+            }
+            let published = outputs.get(*output).ok_or(
+                DisplayDeviceError::Output(DisplayOutputError::UnknownOutput(*output)),
+            )?;
+            if published.device() != route.device
+                || published.connector() != route.connector
+                || published.crtc() != route.crtc
+                || published.generation() != *generation
+            {
+                return Err(DisplayDeviceError::DetachEvidenceMismatch);
+            }
+            let Some(prepared) = resources.resources().iter().find(|entry| entry.route() == *route) else {
+                return Err(DisplayDeviceError::PreparedResources(
+                    crate::DisplayPreparedResourcesError::MissingResource {
+                        device: route.device,
+                        connector: route.connector,
+                    },
+                ));
+            };
+            if prepared.resource().framebuffer().is_none() {
+                return Err(DisplayDeviceError::PreparedResources(
+                    crate::DisplayPreparedResourcesError::FramebufferAlreadyTransferred {
+                        device: route.device,
+                        connector: route.connector,
+                    },
+                ));
+            }
+        }
+
+        let mut transferred = Vec::with_capacity(routes.len());
+        {
+            let resources = self.transition_slot.active_mut()
+                .and_then(|record| record.prepared_resources_mut())
+                .ok_or(DisplayDeviceError::TransitionSlot(DisplayTransitionSlotError::NoActiveTransition))?;
+            for (route, output, generation) in routes {
+                match resources.take_framebuffer_for_route(*route) {
+                    Ok((plane, framebuffer, guard)) => {
+                        transferred.push((*route, *output, *generation, plane, framebuffer, guard));
+                    }
+                    Err(error) => {
+                        for (route, _, _, plane, framebuffer, guard) in transferred.drain(..) {
+                            let _ = resources.restore_framebuffer_for_route(route, plane, framebuffer, guard);
+                        }
+                        return Err(DisplayDeviceError::PreparedResources(error));
+                    }
+                }
+            }
+        }
+
+        let registry_entries = transferred.iter_mut().map(|(_, output, generation, _, framebuffer, guard)| {
+            (*output, *generation, *framebuffer, unsafe { std::ptr::read(guard) })
+        }).collect::<Vec<_>>();
+        // Ownership was moved into registry_entries above; prevent the source
+        // slots from being dropped or reused.
+        for item in &mut transferred {
+            item.5 = unsafe { std::mem::zeroed() };
+        }
+
+        match self.register_framebuffer_guards_batch(outputs, registry_entries) {
+            Ok(()) => Ok(()),
+            Err((error, guards)) => {
+                let mut restore_error = false;
+                let resources = self.transition_slot.active_mut()
+                    .and_then(|record| record.prepared_resources_mut())
+                    .ok_or(DisplayDeviceError::TransitionSlot(DisplayTransitionSlotError::NoActiveTransition))?;
+                for ((route, _, _, plane, framebuffer, _), guard) in transferred.into_iter().zip(guards) {
+                    if resources.restore_framebuffer_for_route(route, plane, framebuffer, guard).is_err() {
+                        restore_error = true;
+                    }
+                }
+                if restore_error {
+                    return Err(DisplayDeviceError::FramebufferRegistry(
+                        DisplayFramebufferRegistryError::DuplicateFramebuffer {
+                            device: self.identity,
+                            framebuffer: aurea_drm::DrmFramebufferId::new(0),
+                        },
+                    ));
+                }
+                Err(DisplayDeviceError::FramebufferRegistry(error))
+            }
+        }
+    }
+
+impl DisplayDeviceRuntime<crate::DisplayPreparedKmsRouteResources, aurea_kms::KmsOwnedGbmScanoutFramebuffer> {
     /// Transfers a published route's framebuffer guard into the active
     /// per-device registry. On registry rejection the exact guard is restored
     /// to the prepared bundle, so ownership is never dropped on this path.
