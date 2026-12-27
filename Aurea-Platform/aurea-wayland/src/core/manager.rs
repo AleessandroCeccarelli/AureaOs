@@ -58,7 +58,7 @@ impl WaylandCoreState {
     /// traversal continues recursively rather than stopping at one generation.
     pub(super) fn release_cached_subtree(&mut self, root: &crate::WaylandSurfaceId) {
         let mut pending = match self.surface_tree.apply_parent_state(root) {
-            Ok(children) => children,
+            Ok(children) => children.into_iter().rev().collect::<Vec<_>>(),
             Err(_) => return,
         };
         while let Some(surface) = pending.pop() {
