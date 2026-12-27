@@ -158,6 +158,7 @@ pub struct ShellRuntime {
     emoji_recents_controller:
         Option<aurea_desktop_api::desktop_interaction::EmojiPickerRecentsController>,
     keyboard_layout_manager: Option<Arc<dyn KeyboardLayoutManager>>,
+    display_name: Option<String>,
     keyboard_shortcuts:
         Option<aurea_desktop_api::input::keyboard::KeyboardShortcutSettingsController>,
     keyboard_layout_results:
@@ -165,6 +166,24 @@ pub struct ShellRuntime {
 }
 
 impl ShellRuntime {
+    /// Stores the compositor display identity for child application launches.
+    pub fn set_display_name(&mut self, display_name: String) {
+        self.display_name = Some(display_name);
+    }
+
+    /// Starts a catalog-validated desktop entry with this session's display.
+    pub(crate) fn launch_desktop_entry(
+        &self,
+        desktop_entry_id: &str,
+    ) -> std::io::Result<std::process::Child> {
+        let mut command = std::process::Command::new("gtk-launch");
+        command.arg(desktop_entry_id);
+        if let Some(display_name) = self.display_name.as_deref() {
+            command.env("WAYLAND_DISPLAY", display_name);
+        }
+        command.spawn()
+    }
+
     /// Attaches the live Shell-to-compositor touchpad gesture profile channel.
     pub fn attach_touchpad_gesture_profile_controller(
         &mut self,
@@ -631,6 +650,7 @@ impl ShellRuntime {
             pending_permission_consents: VecDeque::new(),
             emoji_recents_controller: None,
             keyboard_layout_manager: None,
+            display_name: None,
             keyboard_shortcuts: None,
             keyboard_layout_results: None,
         };
