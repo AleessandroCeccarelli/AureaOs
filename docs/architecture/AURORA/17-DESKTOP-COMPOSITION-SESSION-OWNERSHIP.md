@@ -151,9 +151,11 @@ participant outcomes are known.
    that it no longer uses the seat devices.
 4. The coordinator confirms that all required participants have completed
    the pause boundary.
-5. Only then does the libseat callback acknowledge Disable using
-   `Seat::disable()`.
-6. The session publishes the completed paused state.
+5. After participant outcomes are collected, the composition owner calls
+   `AureaSession::acknowledge_disable()` outside the libseat callback and
+   outside the mutable borrow used for Session dispatch.
+6. The session records the acknowledged paused state and the coordinator
+   publishes the completed transition.
 
 The acknowledgement must happen within libseat's required time window. The
 design must therefore use bounded, synchronous quiescence on the owner thread
