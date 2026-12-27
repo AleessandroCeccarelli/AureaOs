@@ -920,3 +920,9 @@ The KMS atomic request domain now exposes `merge_atomic_property_writes` for com
 The merged writes still pass through `build_atomic_request`, which retains its strict duplicate rejection and canonical representation. The merger does not infer route membership, choose CRTC event targets, or submit a commit. Callers must supply the complete route groups for one DRM device and preserve the plan's device/generation boundary.
 
 This is a write-set composition primitive, not a multi-output executor. It does not yet reserve all framebuffer lifecycles, validate the full expected CRTC event set against before/after topology, or submit and publish a device-wide transition. No tests were added or run, and no build, CI, ISO or hardware validation was performed.
+
+## 34. Device-scoped route impact set
+
+`DisplayRouteTransitionPlan::affected_crtcs_for_device` now derives a sorted, unique CRTC impact set from the immutable route diff and the currently published output registry. Additions contribute their target CRTC; removals contribute the old published CRTC; reconfigurations contribute both old and target CRTCs when they belong to the requested DRM device. Multiple logical routes sharing a CRTC collapse to one kernel CRTC identity, preserving explicit clone-group semantics.
+
+This result describes topology impact only. It is deliberately not named or documented as an expected page-flip event set: connector routing changes, CRTC state changes and kernel event eligibility are separate facts. The later atomic preparation boundary must compare actual canonical writes and the device's before/after scanout state before reserving exact event membership. Missing old output records fail the derivation rather than silently dropping a CRTC.
