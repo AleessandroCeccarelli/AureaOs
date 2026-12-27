@@ -195,7 +195,11 @@ fn run_with_shutdown_handler_and_keyboard_manager(
         let mut compositor = compositor_factory.create(compositor_info)?;
 
         // Publish readiness only after the compositor runtime is initialized.
-        context.signal_ready()?;
+        let display_name = compositor
+            .display_name()
+            .filter(|name| !name.is_empty())
+            .ok_or_else(|| std::io::Error::other("compositor did not publish a display identity"))?;
+        context.signal_ready(display_name)?;
 
         if !context.wait_for_start() {
             return Ok(());
@@ -214,7 +218,9 @@ fn run_with_shutdown_handler_and_keyboard_manager(
     });
 
     // Do not continue until compositor initialization has completed.
-    let compositor_thread = readiness::await_compositor_ready(ready_receiver, compositor_thread)?;
+    let (display_name, compositor_thread) =
+        readiness::await_compositor_ready(ready_receiver, compositor_thread)?;
+    runtime.set_display_name(display_name);
 
     if let Err(error) = runtime.start() {
         drop(start_sender);
