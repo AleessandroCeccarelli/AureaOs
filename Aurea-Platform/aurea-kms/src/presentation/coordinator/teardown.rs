@@ -53,6 +53,36 @@ pub fn cancel_multi_crtc_routes_after_event_stream_teardown(
         Ok(drained.len())
     }
 
+pub fn validate_scanout_disable(
+        &self,
+        output_id: u128,
+        output_generation: u64,
+    ) -> Result<(), KmsPresentationError> {
+        let output = self.outputs.get(&output_id).ok_or(
+            KmsPresentationError::UnknownOutput { output_id },
+        )?;
+        if output.generation != output_generation {
+            return Err(KmsPresentationError::OutputGenerationMismatch {
+                expected: output.generation,
+                actual: output_generation,
+            });
+        }
+        if self.outputs.iter().any(|(id, entry)| {
+            *id != output_id && entry.presentation_target == output.presentation_target
+        }) || self.multi_crtc_tokens.is_crtc_pending(output.crtc_id) {
+            return Err(KmsPresentationError::Frame(KmsFrameError::FrameAlreadyPending));
+        }
+        let target = self.targets.get(output.presentation_target).ok_or(
+            KmsPresentationError::Frame(KmsFrameError::NoFramePending),
+        )?;
+        if target.pending_token.is_some() || target.lifecycle.pending().is_some()
+            || target.lifecycle.is_disconnected()
+        {
+            return Err(KmsPresentationError::Frame(KmsFrameError::FrameAlreadyPending));
+        }
+        Ok(())
+    }
+
 pub fn disconnect_after_scanout_disabled(
         &mut self,
         output_id: u128,
@@ -87,35 +117,8 @@ pub fn disconnect_after_scanout_disabled(
                 actual: completion.crtc_id(),
             });
         }
+        self.validate_scanout_disable(output_id, output_generation)?;
         let target_id = output.presentation_target;
-        if self.outputs.iter().any(|(id, entry)| {
-            *id != output_id && entry.presentation_target == target_id
-        }) {
-            return Err(KmsPresentationError::Frame(KmsFrameError::FrameAlreadyPending));
-        }
-        // A multi-CRTC transaction keeps every member CRTC reserved until
-        // the final event, even when this output's own flip has completed.
-        if self.multi_crtc_tokens.is_crtc_pending(output.crtc_id) {
-            return Err(KmsPresentationError::Frame(KmsFrameError::FrameAlreadyPending));
-        }
-        let pending_token = self.targets.get(target_id)
-            .and_then(|target| target.pending_token);
-        if let Some(token) = pending_token {
-            let pending = self
-                .tokens
-                .pending(token)
-                .ok_or(KmsPresentationError::TokenRoute(
-                    KmsTokenRouteError::UnknownToken,
-                ))?;
-            generations
-                .validate_submission(&pending)
-                .map_err(KmsPresentationError::Generation)?;
-        }
-        if let Some(token) = pending_token {
-            self.tokens
-                .cancel_submission(token, output.crtc_id)
-                .map_err(KmsPresentationError::TokenRoute)?;
-        }
         self.outputs
             .remove(&output_id)
             .ok_or(KmsPresentationError::UnknownOutput { output_id })?;
