@@ -307,7 +307,30 @@ adapter and unsupported compositor wallpaper imports have been retired; the
 wallpaper preference store remains separate and is not yet consumed by the
 transport-only runtime.
 
-The Session owner/coordinator and Input/Display source participants remain
-future composition work. Do not create Session until its owner-thread callback
-can be dispatched through this runtime and its Disable path can account for
-every active participant.
+The Session owner and readiness source are now composed on this worker. The
+current transition coordinator handles only the explicitly empty participant
+inventory: no Input/Display consumer is constructed and no SessionDevice is
+opened. Do not add a session-bound consumer until its concrete quiescence,
+descriptor-release and partial-failure path is registered with the coordinator.
+
+
+## 13. Session owner and source module — implemented, 27 December 2026
+
+The composition tree now contains a focused `session/` area:
+
+- `session/owner.rs` owns one `AureaSession`, creates its Calloop readiness
+  source and registers it with the existing Wayland runtime.
+- `session/coordinator/dispatch.rs` owns the transition-dispatch boundary.
+  It releases the mutable Session borrow before handling Pause and Activate.
+- `worker_entry.rs` constructs the owner after Shell's start gate and closes
+  Session registrations only after `WaylandCompositorService::run_until()`
+  has removed the source callback and its duplicated readiness descriptor.
+
+The current Pause coordinator acknowledges only with an empty live participant
+inventory. This is safe only while Desktop constructs no Input or Display
+consumer and opens no SessionDevice. The next coordinator expansion must
+introduce concrete participant outcomes before either domain can acquire
+session-managed resources. No generic participant framework or second event
+loop is introduced by this slice.
+
+Source inspection only; no build, test, CI, ISO or hardware validation.
