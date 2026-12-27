@@ -479,6 +479,11 @@ impl KmsPresentationCoordinator {
         token: KmsSubmissionToken,
         request: ValidatedAtomicRequest,
     ) -> Result<(), KmsPresentationError> {
+        if !self.multi_crtc_tokens.is_reserved_unsubmitted(token) {
+            return Err(KmsPresentationError::MultiCrtcRoute(
+                KmsMultiCrtcRouteError::UnknownToken,
+            ));
+        }
         if let Err(error) = submit_atomic_request_with_token(device, request, token) {
             let submissions = self.multi_crtc_tokens
                 .cancel_unsubmitted_transaction(token)
@@ -486,6 +491,8 @@ impl KmsPresentationCoordinator {
             rollback_frame_batch(&mut self.outputs, &submissions);
             return Err(KmsPresentationError::Commit(error));
         }
+        self.multi_crtc_tokens.mark_submitted(token)
+            .map_err(KmsPresentationError::MultiCrtcRoute)?;
         Ok(())
     }
 
