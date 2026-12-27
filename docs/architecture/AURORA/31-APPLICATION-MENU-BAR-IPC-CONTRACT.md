@@ -162,8 +162,8 @@ Before implementing menu publication:
 2. **Completed:** keep the bounded raw record in `aurea-wayland`, drain it to the compositor, pin the process instance with pidfd in `WaylandPeerIdentityManager`, and remove that pin on exact `WaylandClientId` disconnect or process exit. No `aurea-security` or `aurea-windowing` dependency was added to `aurea-wayland`.
 3. **Completed:** `LinuxSessionBusCallerResolver::resolve_with_peer()` returns the private-field `ResolvedSessionBusCaller` result with read-only application/peer accessors and a retained pidfd. The compatibility `resolve()` remains available.
 4. **Completed:** `ResolvedSessionBusCaller::matches_wayland_peer()` compares the complete PID/UID/GID/process-start-time tuple and rechecks the pinned D-Bus process. The compositor must independently obtain the tuple through its live `verified_peer_for()` path, which rechecks the Wayland pidfd.
-5. **Remaining:** the Shell must extract the unique sender from each incoming D-Bus message header, retain `ResolvedSessionBusCaller` alongside that exact sender and authenticated application, and use the comparison above before associating the sender with a `WaylandClientId`. A sender name supplied in a method body is never acceptable.
-6. **Remaining:** watch unique-name owner loss and invalidate the sender record, published menu and pending invocations immediately. Also invalidate on Wayland disconnect, process exit, session end or identity re-resolution failure. Never transfer an association to a replacement connection.
+5. **Partially completed:** the Shell `application_menu_bus::ApplicationMenuSenderRegistry` extracts the unique sender from the incoming zbus `Header`, resolves it with `resolve_with_peer()`, and retains the `ResolvedSessionBusCaller` only after exact process-tuple comparison. The registry is bounded to 256 senders and supports exact-sender removal and pidfd reaping. **Remaining:** associate that record with the exact server-assigned `WaylandClientId` through an explicit trusted compositor/Shell bridge. A sender name supplied in a method body is never acceptable.
+6. **Remaining:** watch unique-name owner loss and invalidate the sender record, published menu and pending invocations immediately. The registry currently exposes exact-sender removal but does not yet subscribe to `NameOwnerChanged`. Also invalidate on Wayland disconnect, process exit, session end or identity re-resolution failure. Never transfer an association to a replacement connection.
 7. **Remaining:** resolve focused `WindowId` through the compositor's existing protocol-to-window registry, then through this verified client association. The authoritative `WindowFocusSnapshot` remains owned by `aurea-windowing`; the menu service must not infer focus from D-Bus activity or application claims.
 
 The `WaylandClientId` constructor remains crate-private. Credential capture occurs only where the server-side `Client` and `DisplayHandle` are both available, without weakening protocol/resource ownership. The D-Bus sender registry and focus bridge remain Shell-owned work; do not move D-Bus authentication onto the compositor owner thread.
@@ -176,3 +176,30 @@ The `WaylandClientId` constructor remains crate-private. Credential capture occu
 - Do not let the Shell or D-Bus service inspect arbitrary Wayland surfaces to discover focus.
 - Do not introduce a second focus authority; `WindowingService::focus_snapshot()` remains authoritative.
 
+
+
+## 10. Shell authenticated sender registry — implementation progress
+
+The Shell now has a dedicated `application_menu_bus` module with a bounded
+`ApplicationMenuSenderRegistry`. It reads the unique sender exclusively from
+the incoming zbus `Header`, validates the unique-name shape, resolves it
+through `LinuxSessionBusCallerResolver::resolve_with_peer()`, and registers
+the record only after `ResolvedSessionBusCaller::matches_wayland_peer()`
+confirms equality of PID, UID, GID and process start time. Each record
+retains the D-Bus-side `ResolvedSessionBusCaller` and therefore its pidfd.
+The registry provides exact-sender removal, process-pin reaping, and
+operation-time process-liveness checks when retrieving the authenticated
+application or peer tuple. Its capacity is bounded at 256 unique senders.
+
+This is an identity registry foundation, not the completed cross-transport
+association or menu service. It does not yet retain a `WaylandClientId`,
+observe D-Bus `NameOwnerChanged`, select focused `WindowId`, publish menu
+snapshots, or route unicast invocations. Its current registration input is
+the compositor-verified peer tuple; the eventual Shell/compositor bridge must
+also preserve the exact server-assigned Wayland client identity and invalidate
+the record on that client's disconnect. No notification fallback is used.
+
+The production application catalog remains a prerequisite: the existing
+image-backed catalog must not be assumed to provide authoritative RPM/
+AureaOS package provenance. Until the trusted catalog and service lifecycle
+are composed, this registry must not be exposed as a production menu endpoint.
