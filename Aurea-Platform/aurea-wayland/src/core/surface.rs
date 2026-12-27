@@ -72,6 +72,10 @@ impl SurfaceObjectData {
         &self.client_id
     }
 
+    pub(super) fn commit_manager(&self) -> Arc<Mutex<SurfaceCommitManager>> {
+        self.commit_manager.clone()
+    }
+
     /// Installs the role-owned commit hook exactly once.
     pub(crate) fn install_commit_hook(
         &self,
