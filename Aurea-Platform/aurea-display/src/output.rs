@@ -59,6 +59,7 @@ pub struct DisplayOutput {
     crtc: DrmCrtcId,
     generation: u64,
     presentation_target: KmsPresentationTargetId,
+    presentation_target_generation: u64,
     identity: DisplayIdentityEvidence,
     route: Option<DisplayOutputRoute>,
 }
@@ -81,6 +82,9 @@ impl DisplayOutput {
     /// Presentation lifecycle owner for this connector route.
     pub const fn presentation_target(&self) -> KmsPresentationTargetId {
         self.presentation_target
+    }
+    pub const fn presentation_target_generation(&self) -> u64 {
+        self.presentation_target_generation
     }
     pub fn identity_evidence(&self) -> &DisplayIdentityEvidence {
         &self.identity
@@ -237,6 +241,14 @@ impl DisplayOutputRegistry {
         let active: KmsActiveOutputGeneration = generations
             .register_output(id.raw(), crtc.raw())
             .map_err(DisplayOutputError::Generation)?;
+        let active_target = match generations.register_presentation_target(presentation_target, crtc.raw()) {
+            Ok(target) => target,
+            Err(error) => {
+                generations.retire_output(id.raw(), active.generation)
+                    .map_err(DisplayOutputError::Generation)?;
+                return Err(DisplayOutputError::Generation(error));
+            }
+        };
         let output = DisplayOutput {
             id,
             device,
@@ -244,6 +256,7 @@ impl DisplayOutputRegistry {
             crtc,
             generation: active.generation,
             presentation_target,
+            presentation_target_generation: active_target.generation,
             identity,
             route,
         };
@@ -339,6 +352,7 @@ impl DisplayOutputRegistry {
         &mut self,
         prepared: DisplayPreparedOutputBatch,
         active: Vec<KmsActiveOutputGeneration>,
+        active_targets: Vec<aurea_kms::KmsActivePresentationTargetGeneration>,
     ) -> Result<Vec<DisplayOutput>, DisplayOutputError> {
         if prepared.base_revision != self.revision || active.len() != prepared.entries.len() {
             return Err(DisplayOutputError::PreparedBatchStale);
@@ -348,6 +362,9 @@ impl DisplayOutputRegistry {
                 return Err(DisplayOutputError::PreparedBatchStale);
             }
         }
+        let target_generations = active_targets.into_iter()
+            .map(|target| (target.target_id, target.generation))
+            .collect::<HashMap<_, _>>();
         let mut outputs = Vec::with_capacity(prepared.entries.len());
         for ((id, presentation_target, registration), active_generation) in prepared.entries.into_iter().zip(active) {
             let output = DisplayOutput {
@@ -357,6 +374,8 @@ impl DisplayOutputRegistry {
                 crtc: registration.crtc,
                 generation: active_generation.generation,
                 presentation_target,
+                presentation_target_generation: *target_generations.get(&presentation_target)
+                    .ok_or(DisplayOutputError::PreparedBatchStale)?,
                 identity: registration.identity,
                 route: registration.route,
             };
@@ -405,6 +424,15 @@ impl DisplayOutputRegistry {
         generations
             .retire_output(id.raw(), generation)
             .map_err(DisplayOutputError::Generation)?;
+        let is_last_target_member = self.outputs.values().all(|member| {
+            member.id() == id || member.presentation_target() != output.presentation_target()
+        });
+        if is_last_target_member {
+            generations.retire_presentation_target(
+                output.presentation_target(),
+                output.presentation_target_generation(),
+            ).map_err(DisplayOutputError::Generation)?;
+        }
         self.outputs.remove(&id);
         self.revision = self.revision.wrapping_add(1);
         Ok(output)
