@@ -56,6 +56,28 @@ pub enum KmsFrameError {
     SequenceExhausted,
 }
 
+/// Reserves one frame on every supplied output lifecycle as one
+/// owner-thread operation. All entries are validated before the first
+/// lifecycle changes, so a rejected batch leaves every output untouched.
+pub fn frame_accepted_batch(
+    entries: &mut [(&mut KmsOutputLifecycle, DrmFramebufferId)],
+) -> Result<Vec<KmsFrameSubmission>, KmsFrameError> {
+    for (lifecycle, _) in entries.iter() {
+        lifecycle.validate_frame_acceptance()?;
+    }
+
+    let mut submissions = Vec::with_capacity(entries.len());
+    for (lifecycle, framebuffer) in entries.iter_mut() {
+        // The preflight above proves this cannot fail while exclusive
+        // mutable access to the full batch is retained.
+        let submission = lifecycle
+            .frame_accepted(*framebuffer)
+            .expect("preflighted output lifecycle reservation must succeed");
+        submissions.push(submission);
+    }
+    Ok(submissions)
+}
+
 /// Owns the logical frame-in-flight state for one physical output.
 ///
 /// The Linux KMS adapter owns ioctl/event-source mechanics. This service owns
@@ -98,22 +120,30 @@ impl KmsOutputLifecycle {
         self.disconnected
     }
 
-    /// Records a frame only after the platform has accepted its page-flip request.
-    pub fn frame_accepted(
-        &mut self,
-        framebuffer: DrmFramebufferId,
-    ) -> Result<KmsFrameSubmission, KmsFrameError> {
+    /// Preflights a complete set of output frame reservations before any
+    /// lifecycle is mutated. The caller must retain exclusive mutable access
+    /// to every lifecycle through the subsequent batch acceptance.
+    pub fn validate_frame_acceptance(&self) -> Result<(), KmsFrameError> {
         if self.disconnected {
             return Err(KmsFrameError::NoFramePending);
         }
         if self.pending.is_some() {
             return Err(KmsFrameError::FrameAlreadyPending);
         }
-        let sequence = self.next_sequence;
-        self.next_sequence = self
-            .next_sequence
+        self.next_sequence
             .checked_add(1)
             .ok_or(KmsFrameError::SequenceExhausted)?;
+        Ok(())
+    }
+
+    /// Records a frame only after the platform has accepted its page-flip request.
+    pub fn frame_accepted(
+        &mut self,
+        framebuffer: DrmFramebufferId,
+    ) -> Result<KmsFrameSubmission, KmsFrameError> {
+        self.validate_frame_acceptance()?;
+        let sequence = self.next_sequence;
+        self.next_sequence += 1;
         let submission = KmsFrameSubmission {
             sequence,
             framebuffer,
