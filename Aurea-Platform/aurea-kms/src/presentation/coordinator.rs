@@ -18,7 +18,7 @@ use target_state::KmsTargetPresentationRegistry;
 
 use crate::{
     KmsAtomicRequestBindingError, KmsFrameError, KmsGenerationAuthority, KmsGenerationError,
-    KmsKernelEvent, KmsOutputLifecycle, KmsPendingSubmission, KmsPresentation,
+    KmsKernelEvent, KmsPendingSubmission, KmsPresentation,
     KmsPresentationTargetId, KmsSubmissionToken, KmsSubmissionTokenAllocator, KmsSubmissionTokenExhausted,
     KmsTokenPageFlipCompletion, KmsTokenPageFlipRouter, KmsTokenRouteError,
     KmsMultiCrtcPageFlipProgress, KmsMultiCrtcPageFlipRouter, KmsMultiCrtcRouteError,
@@ -529,7 +529,7 @@ impl KmsPresentationCoordinator {
             return Err(KmsPresentationError::Generation(error));
         }
         if let Err(error) = self.multi_crtc_tokens.register_transaction(&submissions, generations) {
-            rollback_frame_batch(&mut self.outputs, &submissions);
+            rollback_frame_batch(&mut self.outputs, &mut self.targets, &submissions);
             return Err(KmsPresentationError::MultiCrtcRoute(error));
         }
         for submission in &submissions {
