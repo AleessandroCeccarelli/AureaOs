@@ -170,3 +170,26 @@ impl<R> DisplayPreparedResources<R> {
         Ok(())
     }
 }
+
+
+impl DisplayPreparedResources<super::DisplayPreparedKmsRouteResources> {
+    /// Transfers the mode blob for one exact route while retaining its
+    /// framebuffer guard in the transition resource set.
+    pub fn take_mode_blob_for_route(
+        &mut self,
+        route: DisplayTargetRoute,
+    ) -> Result<aurea_kms::KmsModeBlob, DisplayPreparedResourcesError> {
+        let Some(entry) = self.resources.iter_mut().find(|entry| entry.route() == route) else {
+            return Err(DisplayPreparedResourcesError::MissingResource {
+                device: route.device,
+                connector: route.connector,
+            });
+        };
+        entry.resource_mut().take_mode_blob().ok_or(
+            DisplayPreparedResourcesError::ModeBlobAlreadyTransferred {
+                device: route.device,
+                connector: route.connector,
+            },
+        )
+    }
+}
