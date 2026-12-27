@@ -1174,3 +1174,24 @@ operation.
 
 This change does not add a modeset executor or enable clone presentation.
 No build, test, CI, ISO or hardware validation was performed.
+
+
+## 21. Exact retry state for detached mode-blob retirement
+
+A mode-retirement error now distinguishes validation failure from a failed
+kernel destruction that has actually returned and retained the original
+mode-blob guard. Only the latter sets the detached output's pending-retry
+state. A validation error cannot be mistaken for a queued resource and a
+later empty-queue retry cannot falsely mark that output's mode blob destroyed.
+
+When the queued destroy retry succeeds, Display may mark the corresponding
+detached mode-blob obligation complete. The output remains blocked from
+logical retirement until that state and its independent framebuffer
+destruction state are both complete. This preserves fail-closed behavior
+without treating an unrelated or empty retirement queue as proof of resource
+destruction.
+
+The API and lifecycle described in section 20 remain authoritative; section
+19's earlier `take_detached_active_mode` wording is historical and has been
+superseded by `retire_detached_active_mode`. No build, test, CI, ISO or
+hardware validation was performed.
