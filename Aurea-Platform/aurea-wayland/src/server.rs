@@ -110,7 +110,7 @@ impl<State: 'static> WaylandServer<State> {
     /// The caller invokes this only after the display descriptor is readable.
     pub fn dispatch_clients(&mut self, state: &mut State) -> io::Result<usize>
     where
-        State: super::client_access::WaylandClientLifecycle,
+        State: crate::WaylandClientLifecycle,
     {
         let dispatched = self.display.dispatch_clients(state)?;
         for client in self.drain_disconnected_clients() {
