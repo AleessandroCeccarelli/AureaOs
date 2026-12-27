@@ -822,3 +822,37 @@ record exactly as it does for other close failures. It must not publish a
 This is the chosen contract direction for the current consumers. The typed
 API and implementation are not yet present. No build, test, CI, ISO or
 hardware validation was performed.
+
+## 19. Typed Session admission implementation — 27 December 2026
+
+The current source now implements the narrow admission contract described
+above:
+
+- `SessionDeviceAccess::ReadWrite` is the typed access requirement. Raw
+  provider flag masks are not passed into Aurea Session.
+- `AureaSession::open_device(path, access)` opens only through libseat,
+  inspects the actual `O_ACCMODE`, and rejects a descriptor that is not
+  read/write.
+- Before any consumer-visible duplicate is created, Session enables
+  `O_NONBLOCK` on the libseat descriptor while preserving the other
+  reported status flags, then reads the value back and verifies it.
+- Session independently verifies and, if necessary, enables
+  `FD_CLOEXEC` on the libseat descriptor. The owned duplicates are created
+  through Rust's close-on-exec duplication APIs.
+- Any validation, flag-configuration or duplication failure attempts
+  rollback through the original libseat registration. If rollback fails,
+  Session retains a `CloseFailed` marker instead of publishing a token or
+  claiming successful cleanup.
+- Desktop's SessionOwner and DRM admission now pass the typed
+  `ReadWrite` requirement. The Linux Input adapter validates libinput's
+  requested `O_RDWR | O_NONBLOCK | O_CLOEXEC` contract at its provider
+  boundary before requesting the typed Session admission.
+
+The device-admission implementation lives in
+`aurea-session/src/session/device_access.rs`; the core session lifecycle
+remains in `session.rs`. This keeps descriptor policy separate from the
+seat event lifecycle and avoids growing the central session file.
+
+This is a source change only. No build, test, CI, ISO or hardware validation
+was run. The backend-specific runtime behavior and the actual descriptor
+flags granted by the active host backend remain unverified at runtime.
