@@ -496,7 +496,7 @@ device borrow and provide an explicit pre-submit rollback path.
 
 The concrete bridge between the existing KMS allocator and Display's generic
 prepared-resource container is now represented by
-`DisplayPreparedKmsFramebuffer<'device, F>` in
+`DisplayPreparedKmsFramebuffer` in
 `aurea-display/src/transition_resources/kms_framebuffer.rs`.
 
 The package owns exactly two related values:
