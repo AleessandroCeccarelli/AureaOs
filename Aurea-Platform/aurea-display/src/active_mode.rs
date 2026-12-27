@@ -80,6 +80,40 @@ impl DisplayActiveModeOwner {
         Ok(())
     }
 
+    /// Atomically installs a complete set of confirmed CRTC modes.
+    /// All identities and duplicate CRTC keys are validated before the first
+    /// active entry is replaced; rejection returns every original blob.
+    pub(crate) fn replace_confirmed_batch(
+        &mut self,
+        identity: DisplayTransitionIdentity,
+        entries: Vec<(DrmCrtcId, KmsModeBlob)>,
+    ) -> Result<(), (DisplayActiveModeOwnerError, Vec<(DrmCrtcId, KmsModeBlob)>)> {
+        let mut seen = std::collections::HashSet::with_capacity(entries.len());
+        for (crtc, blob) in &entries {
+            if blob.device_identity() != identity.device() {
+                return Err((DisplayActiveModeOwnerError::DeviceMismatch, entries));
+            }
+            if blob.device_generation() != identity.device_generation() {
+                return Err((DisplayActiveModeOwnerError::GenerationMismatch, entries));
+            }
+            if !seen.insert(*crtc) {
+                return Err((DisplayActiveModeOwnerError::DuplicateCrtc, entries));
+            }
+        }
+
+        for (crtc, blob) in entries {
+            let previous = self.modes.insert(crtc, DisplayActiveMode {
+                crtc,
+                device_generation: identity.device_generation(),
+                blob,
+            });
+            if let Some(previous) = previous {
+                self.retiring.push(previous);
+            }
+        }
+        Ok(())
+    }
+
     /// Explicitly destroys superseded mode blobs. On failure the exact guard
     /// is restored to this owner and the error remains observable.
     pub fn retire_pending(&mut self) -> Result<usize, DisplayModeRetirementError> {
@@ -161,6 +195,7 @@ pub enum DisplayActiveModeOwnerError {
     DeviceMismatch,
     GenerationMismatch,
     UnknownCrtc,
+    DuplicateCrtc,
 }
 
 impl std::fmt::Display for DisplayActiveModeOwnerError {
@@ -169,6 +204,7 @@ impl std::fmt::Display for DisplayActiveModeOwnerError {
             Self::DeviceMismatch => formatter.write_str("active mode blob belongs to another DRM device"),
             Self::GenerationMismatch => formatter.write_str("active mode blob belongs to another DRM device generation"),
             Self::UnknownCrtc => formatter.write_str("no active mode blob is registered for this CRTC"),
+            Self::DuplicateCrtc => formatter.write_str("mode batch contains the same physical CRTC more than once"),
         }
     }
 }
