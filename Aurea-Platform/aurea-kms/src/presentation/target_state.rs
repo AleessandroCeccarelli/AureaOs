@@ -25,8 +25,8 @@ pub(super) struct KmsTargetPresentationRegistry {
 }
 
 impl KmsTargetPresentationRegistry {
-    pub(super) fn register(
-        &mut self,
+    pub(super) fn validate_registration(
+        &self,
         id: KmsPresentationTargetId,
         generation: u64,
         crtc_id: u32,
@@ -39,6 +39,19 @@ impl KmsTargetPresentationRegistry {
             if initial_framebuffer.is_some() {
                 return Err(KmsFrameError::FrameAlreadyPending);
             }
+        }
+        Ok(())
+    }
+
+    pub(super) fn register(
+        &mut self,
+        id: KmsPresentationTargetId,
+        generation: u64,
+        crtc_id: u32,
+        initial_framebuffer: Option<DrmFramebufferId>,
+    ) -> Result<(), KmsFrameError> {
+        self.validate_registration(id, generation, crtc_id, initial_framebuffer)?;
+        if self.targets.contains_key(&id) {
             return Ok(());
         }
         self.targets.insert(id, KmsTargetPresentation {
