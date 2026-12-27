@@ -27,6 +27,10 @@ The maintainers will acknowledge the report, investigate its reproducibility and
 
 The policy is adopted, but enforcement in the installed image is a release requirement and must not be represented as complete until verified.
 
+## Repository-wide requirements
+
+Security design and implementation must follow the [Security Requirements](docs/compliance/SECURITY-REQUIREMENTS.md), [Vulnerability and Update Policy](docs/compliance/VULNERABILITY-AND-UPDATE-POLICY.md), and the [Engineering and Compliance Baseline](docs/compliance/ENGINEERING-AND-COMPLIANCE-BASELINE.md). The baseline applies across platform services, applications, APIs, build and update infrastructure. A documented policy is not proof that its enforcement is implemented.
+
 ## Scope and current maturity
 
 AureaOS is under active development and is not yet a production-hardened operating system. A passing test suite or dependency audit is not a security certification and does not establish that unfinished compositor, graphics, session, installation, or system-service paths are safe for production use.

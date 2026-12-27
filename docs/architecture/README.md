@@ -4,6 +4,10 @@
 
 This directory contains architecture decisions, implementation contracts, technical evaluations and product-facing architecture proposals. The current repository source and the root [Roadmap](../../ROADMAP.md) determine implementation status.
 
+## Repository-wide compliance and trust framework
+
+The [AureaOS Compliance and Trust Framework](../compliance/README.md) defines mandatory cross-repository security, privacy, accessibility and regulatory-screening requirements. Start with its [Engineering and Compliance Baseline](../compliance/ENGINEERING-AND-COMPLIANCE-BASELINE.md) before designing or changing a component. These policies supplement domain architecture contracts; they do not replace domain ownership or authorize monolithic implementations.
+
 ## How to read architecture documents
 
 1. **Current source** establishes what code exists. It does not prove a build or runtime behavior.

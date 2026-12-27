@@ -58,6 +58,10 @@ When contributing code:
 
 Changes to shared interfaces or architectural foundations should be discussed before implementation.
 
+## Repository-wide security, privacy and accessibility requirements
+
+All contributions must follow the [AureaOS Engineering and Compliance Baseline](docs/compliance/ENGINEERING-AND-COMPLIANCE-BASELINE.md). Security, privacy, accessibility and applicable product/legal obligations are design constraints for every component, not release-only review topics. For each substantive change, document the affected trust boundaries, data processing, accessibility impact, regulatory screening and narrowly scoped verification. See the [Compliance Framework](docs/compliance/README.md) and its focused policies.
+
 ## Shared Platform APIs and Application Integration
 
 AureaOS provides common desktop experiences through platform-owned services and documented APIs. First-party applications must use these contracts just as third-party applications are expected to. Do not create private competing notification, appearance, credential, permission, window/workspace or device-management systems.
