@@ -730,6 +730,12 @@ impl KmsPresentationCoordinator {
                 actual: output_generation,
             });
         }
+        let target_id = output.presentation_target;
+        if self.outputs.iter().any(|(id, entry)| {
+            *id != output_id && entry.presentation_target == target_id
+        }) {
+            return Err(KmsPresentationError::Frame(KmsFrameError::FrameAlreadyPending));
+        }
         if let Some(token) = output.pending_token {
             let pending = self
                 .tokens
@@ -751,8 +757,7 @@ impl KmsPresentationCoordinator {
             .remove(&output_id)
             .ok_or(KmsPresentationError::UnknownOutput { output_id })?;
         output.pending_token = None;
-        let target_id = output.presentation_target;
-        let target = self.targets.get_mut(target_id).ok_or(
+        let mut target = self.targets.remove(target_id).ok_or(
             KmsPresentationError::Frame(KmsFrameError::NoFramePending),
         )?;
         Ok(target.lifecycle.disconnect_after_scanout_disabled())
