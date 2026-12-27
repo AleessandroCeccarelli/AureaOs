@@ -66,9 +66,9 @@ The current adapter removes the descriptor's raw-FD lookup after libinput closes
 
 #### Input access-flag mismatch
 
-The current `LinuxInputSession::open_device()` contract receives the access flags requested by libinput, but `AureaSessionInputAccess::open_device()` names the argument `_flags` and does not use it. It calls `AureaSession::open_device(path)`, whose current interface also has no access-flags parameter.
+The earlier raw-flag mismatch has been addressed at the provider boundary. `AureaSessionInputAccess::open_device()` now validates that libinput requests `O_RDWR | O_NONBLOCK | O_CLOEXEC` before translating the request to the typed `SessionDeviceAccess::ReadWrite` contract. Aurea Session independently verifies the access mode granted by libseat, establishes and verifies the shared `O_NONBLOCK` status flag before duplication, and guarantees close-on-exec descriptor handling. An incompatible or unconfigurable descriptor is rejected and rolled back through its original libseat registration. If rollback fails, the unresolved registration remains represented in Session.
 
-This is a confirmed contract mismatch. The source reviewed here does not establish whether the selected libseat backend already guarantees the access mode libinput expects, or how a requested mode should be enforced without bypassing session ownership. Do not silently assume equivalence. Before implementing the Input path, verify libseat 0.2.4/backend semantics and define how libinput's requested access mode is honored or rejected. No alternate direct-open path is authorized by this observation.
+This is implemented in source but has not been built or runtime-validated. The actual descriptor flags returned by each selected libseat backend remain a runtime verification item. No direct-open alternative is permitted.
 
 ### Input context destruction and close completion
 
