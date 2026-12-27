@@ -17,4 +17,6 @@ aurea-desktop-api = { path = "../../Aurea-APIs/aurea-desktop-api" }
 aurea-human-interfaces = { path = "../aurea-human-interfaces" }
 aurea-shell = { path = "../../Aurea-Shell/aurea-shell" }
 aurea-compositor = { path = "../../Aurea-Platform/aurea-compositor" }
+aurea-session = { path = "../../Aurea-Platform/aurea-session" }
+calloop = "=0.14.5"
 aurea-input-linux = { path = "../../Aurea-Platform/aurea-input-linux" }

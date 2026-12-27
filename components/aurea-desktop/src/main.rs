@@ -6,6 +6,7 @@
 //! Desktop composition root.
 
 mod compositor_factory;
+mod composition;
 mod diagnostics;
 
 use aurea_compositor::desktop::{WallpaperAsset, WallpaperFitMode};

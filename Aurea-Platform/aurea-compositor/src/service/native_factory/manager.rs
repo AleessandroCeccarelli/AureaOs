@@ -34,14 +34,23 @@ impl WaylandCompositorFactory {
     pub fn socket_binding_policy(&self) -> &SocketBindingPolicy {
         &self.socket_binding
     }
+
+    /// Constructs the concrete Wayland runtime on the calling owner thread.
+    ///
+    /// Desktop composition may use this narrow entry point to attach
+    /// owner-thread platform sources without making the compositor depend on
+    /// Session, Display or Input.
+    pub fn bind_runtime(&self) -> io::Result<WaylandCompositorService> {
+        WaylandCompositorService::bind_auto(
+            self.socket_binding.basename(),
+            self.socket_binding.suffixes(),
+        )
+    }
 }
 
 impl CompositorFactory for WaylandCompositorFactory {
     fn create(&self, dependencies: CompositorCreateInfo) -> io::Result<Box<dyn CompositorService>> {
-        let runtime = WaylandCompositorService::bind_auto(
-            self.socket_binding.basename(),
-            self.socket_binding.suffixes(),
-        )?;
+        let runtime = self.bind_runtime()?;
         let display_name = runtime
             .socket_name()
             .filter(|name| !name.is_empty())
