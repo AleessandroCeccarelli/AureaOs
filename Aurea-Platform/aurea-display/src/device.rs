@@ -1105,7 +1105,7 @@ impl<G> DisplayDeviceRuntime<crate::DisplayPreparedKmsRouteResources, G> {
                     .restore_framebuffer_for_route(route, plane, framebuffer, guard);
                 if restored.is_err() {
                     return Err(DisplayDeviceError::FramebufferRegistry(
-                        DisplayFramebufferRegistryError::DuplicateFramebuffer(framebuffer),
+                        DisplayFramebufferRegistryError::DuplicateFramebuffer { device: self.identity, framebuffer },
                     ));
                 }
                 Err(DisplayDeviceError::FramebufferRegistry(error))
