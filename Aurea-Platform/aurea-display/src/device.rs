@@ -70,6 +70,7 @@ pub enum DisplayDeviceError {
     KmsOutputsStillActive(usize),
     FramebuffersStillOwned(usize),
     OutputAlreadyDetached(DisplayOutputId),
+    CloneGroupStillActive { output: DisplayOutputId, members: usize },
     OutputNotDetached(DisplayOutputId),
     OutputRetirementPending(usize),
     FramebufferRetirementIncomplete(DisplayOutputId),
@@ -103,6 +104,11 @@ impl fmt::Display for DisplayDeviceError {
             Self::FramebuffersStillOwned(count) => {
                 write!(f, "Display device still owns {count} framebuffer guards")
             }
+            Self::CloneGroupStillActive { output, members } => write!(
+                f,
+                "Display output {} shares its scanout with {members} active clone-group member(s)",
+                output.raw()
+            ),
             Self::OutputAlreadyDetached(id) => write!(
                 f,
                 "Display output {} already has a scanout-detach record",
@@ -522,6 +528,29 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
                 },
             ));
         }
+
+        // A connector is not an independent scanout owner when another
+        // published connector shares its explicit clone group and physical
+        // CRTC. Until group-level presentation ownership is implemented,
+        // refuse connector-local detach rather than disabling shared scanout.
+        if let Some(group) = output.route().and_then(|route| route.clone_group) {
+            let members = registry
+                .iter()
+                .filter(|member| {
+                    member.id() != id
+                        && member.device() == output.device()
+                        && member.crtc() == output.crtc()
+                        && member.route().and_then(|route| route.clone_group) == Some(group)
+                })
+                .count();
+            if members > 0 {
+                return Err(DisplayDeviceError::CloneGroupStillActive {
+                    output: id,
+                    members,
+                });
+            }
+        }
+
         let framebuffers = self
             .kms
             .disconnect_after_scanout_disabled(id.raw(), generation, &self.generations)
