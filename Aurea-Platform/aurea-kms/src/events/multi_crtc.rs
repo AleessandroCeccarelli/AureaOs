@@ -22,6 +22,7 @@ pub enum KmsMultiCrtcRouteError {
     UnknownToken,
     UnexpectedCrtc { crtc_id: u32 },
     DuplicateCrtcEvent { crtc_id: u32 },
+    CannotCancelSubmittedTransaction,
     ZeroToken,
     MixedTokens,
     MixedDeviceGenerations,
@@ -127,9 +128,7 @@ impl KmsMultiCrtcPageFlipRouter {
             .ok_or(KmsMultiCrtcRouteError::UnknownToken)?;
         if !transaction.completed_crtcs.is_empty() {
             self.pending.insert(token, transaction);
-            return Err(KmsMultiCrtcRouteError::DuplicateCrtcEvent {
-                crtc_id: 0,
-            });
+            return Err(KmsMultiCrtcRouteError::CannotCancelSubmittedTransaction);
         }
         for crtc_id in transaction.submissions.keys().copied() {
             self.by_crtc.remove(&crtc_id);
