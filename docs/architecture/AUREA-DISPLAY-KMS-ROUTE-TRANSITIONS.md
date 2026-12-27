@@ -775,3 +775,24 @@ activate scanout, choose formats/modifiers, import renderer resources or
 provide a complete output-transition executor. The original Session token
 must remain active until all owned duplicates and GBM consumers have been
 released.
+
+
+## 27. Exact plane/GBM format and modifier compatibility
+
+The DRM capability scan already supplies each plane's legacy GETPLANE formats
+and exact IN_FORMATS pairs. `GbmDeviceManager::scanout_compatibility` now
+intersects those declarations with GBM's support for the requested format and
+usage flags, for the selected plane and CRTC resource index.
+
+The operation rejects a request without GBM's SCANOUT usage flag, rejects an
+invalid fourcc and rejects a plane whose possible-CRTC mask does not include
+the supplied CRTC index. It reports implicit layout separately from explicit
+modifiers. Explicit modifiers must be present as exact plane pairs and pass
+GBM's format/modifier allocation capability query. The legacy format list is
+never used to approve explicit modifiers.
+
+The result is intentionally data-only. Display/KMS routing still owns plane
+selection and reservation; the allocation caller chooses whether to use the
+implicit path or one of the returned explicit modifiers. Empty explicit
+support is not permission to fall back to implicit layout. No buffer is
+allocated and no scanout state is submitted by this compatibility query.
