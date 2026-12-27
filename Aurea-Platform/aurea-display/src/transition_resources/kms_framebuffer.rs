@@ -22,6 +22,7 @@ use crate::{
 /// destruction guard until framebuffer removal succeeds or a fail-closed
 /// device teardown explicitly accounts for it.
 pub struct DisplayPreparedKmsFramebuffer {
+    plane: aurea_drm::DrmPlaneId,
     framebuffer: DrmFramebufferId,
     guard: KmsOwnedGbmScanoutFramebuffer,
 }
@@ -60,9 +61,13 @@ impl DisplayPreparedResources<DisplayPreparedKmsFramebuffer> {
 
 impl DisplayPreparedKmsFramebuffer {
     /// Takes ownership of a live framebuffer guard and captures its kernel ID.
-    pub fn new(guard: KmsOwnedGbmScanoutFramebuffer) -> Self {
+    pub fn new(plane: aurea_drm::DrmPlaneId, guard: KmsOwnedGbmScanoutFramebuffer) -> Self {
         let framebuffer = DrmFramebufferId::new(u32::from(guard.handle()));
-        Self { framebuffer, guard }
+        Self { plane, framebuffer, guard }
+    }
+
+    pub const fn plane(&self) -> aurea_drm::DrmPlaneId {
+        self.plane
     }
 
     pub const fn framebuffer(&self) -> DrmFramebufferId {
@@ -73,7 +78,9 @@ impl DisplayPreparedKmsFramebuffer {
         &self.guard
     }
 
-    pub fn into_parts(self) -> (DrmFramebufferId, KmsOwnedGbmScanoutFramebuffer) {
-        (self.framebuffer, self.guard)
+    pub fn into_parts(
+        self,
+    ) -> (aurea_drm::DrmPlaneId, DrmFramebufferId, KmsOwnedGbmScanoutFramebuffer) {
+        (self.plane, self.framebuffer, self.guard)
     }
 }
