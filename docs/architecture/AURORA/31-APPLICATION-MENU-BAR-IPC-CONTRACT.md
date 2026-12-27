@@ -115,9 +115,10 @@ The source audit found that the required kernel identity primitives already exis
 - The pinned `wayland-server = 0.31.14` API is explicitly referenced by `LinuxProcessIdentityResolver::capture_wayland_peer()`, whose contract requires PID/UID/GID from server-side `Client::get_credentials()`.
 - `capture_wayland_peer()` corroborates the kernel peer credentials against a stable procfs snapshot and pidfd, returning `UnixPeerCredentials` with process start time.
 - `AuthenticatedUnixCallerResolver` can resolve those kernel-authenticated Unix credentials to an `AuthenticatedApplication` and session using the existing logind and installed-application providers.
-- `LinuxSessionBusCallerResolver` independently resolves a unique D-Bus sender using bus-daemon credentials, procfs and the installed-application resolver.
+- `LinuxSessionBusCallerResolver::resolve_with_peer()` resolves a unique D-Bus sender using bus-daemon credentials, a pidfd-pinned procfs identity, and the existing session/installed-application resolver. It returns `ResolvedSessionBusCaller`, which keeps the pidfd alive and exposes read-only access to the `AuthenticatedApplication` and complete `UnixPeerCredentials` tuple. The resolver re-queries the same unique sender and checks the pinned process again after attribution.
+- The compatibility `resolve()` method still returns only `AuthenticatedApplication`; cross-transport identity adapters must use `resolve_with_peer()`.
 
-This means the correlation must be based on the same live process instance, not merely on matching `ApplicationId`. The current `LinuxSessionBusCallerResolver::resolve()` returns only `AuthenticatedApplication`; it does not expose the verified bus peer's full `UnixPeerCredentials` tuple. Consequently the caller cannot currently compare the Wayland and D-Bus process start-time identities through that API.
+This means the correlation must be based on the same live process instance, not merely on matching `ApplicationId`. The legacy `LinuxSessionBusCallerResolver::resolve()` returns only `AuthenticatedApplication`. The new trusted `resolve_with_peer()` path returns `ResolvedSessionBusCaller`, retaining a pidfd-pinned process instance while exposing read-only application and peer-credential accessors. This supplies the complete tuple needed for exact Wayland/D-Bus comparison; callers must retain the result through the comparison and call `ensure_process_alive()` immediately before accepting the association.
 
 ### Required narrow security integration
 
