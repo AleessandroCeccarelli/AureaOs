@@ -349,3 +349,33 @@ Session descriptor is wrapped; an independent kernel descriptor identity
 attestation and binding of the prepared snapshot/validated request to that
 same descriptor incarnation remain outstanding. This path is therefore an
 integration foundation, not a claim of production-ready teardown. No tests or builds were run.
+
+## 15. Descriptor identity and generation binding
+
+The Session DRM wrapper no longer accepts a caller-supplied identity without
+checking it. `LinuxDrmDevice::try_from_session_descriptor` derives the
+kernel device number from the already-open descriptor using
+`DrmDeviceIdentity::from_fd`, rejects a missing identity or mismatch, and
+only then constructs the wrapper. Descriptor clones repeat the same check.
+The desktop Display owner closes the rejected Session token through the
+existing rollback path if wrapper construction fails.
+
+The physical scanout snapshot is now created from this verified
+`LinuxDrmDevice` and an explicit non-zero active device generation. Its
+identity, generation and inventories are not publicly mutable or constructible
+by external callers; read-only accessors expose the captured observation.
+The disable plan copies this binding, TEST_ONLY validation requires the same
+verified device identity, and the resulting non-cloneable validated request
+retains both identity and generation.
+
+The blocking submit adapter requires the verified DRM wrapper and rejects
+identity or generation mismatch before issuing the ioctl. Its completion
+evidence carries the same identity, generation and physical CRTC; Display
+checks the identity again before consuming the evidence for detach. Thus the
+descriptor-derived identity and active device generation now follow the
+snapshot through validation, physical submission and lifecycle detach.
+
+The generation is supplied by the serialized Display owner at snapshot time;
+the scanout snapshot remains a point-in-time observation, not a reservation.
+TEST_ONLY and the real atomic commit remain separate kernel validation
+boundaries. No tests or builds were run.
