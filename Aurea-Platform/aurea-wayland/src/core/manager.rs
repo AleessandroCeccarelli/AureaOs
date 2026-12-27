@@ -6,6 +6,7 @@
 //! Coordinates publication of core Wayland globals and display-wide serials.
 
 use crate::{
+    client_access::WaylandPeerCredentialsRegistry,
     seat::{AUREA_WL_SEAT_NAME, AUREA_WL_SEAT_VERSION, SeatObjectData, SeatProtocolState},
     serials::ServerSerialAllocator,
 };
@@ -34,6 +35,7 @@ pub struct WaylandCoreState {
     pub(super) surface_tree: SurfaceTreeManager,
     pub(super) surface_commits: SurfaceCommitRegistry,
     pub(super) frame_completions: FrameCompletionCoordinator,
+    peer_credentials: WaylandPeerCredentialsRegistry,
 }
 
 impl WaylandCoreState {
@@ -51,7 +53,7 @@ impl WaylandCoreState {
         self.compositor_global_created = true;
     }
 
-    /// Allocates a serial shared by all protocol domains on this display.
+    /// Transfers raw transport credentials to the compositor security adapter.\n    /// These values are not authenticated identity.\n    pub fn take_peer_credentials(&mut self) -> Vec<crate::WaylandPeerCredentials> {\n        self.peer_credentials.drain()\n    }\n\n    /// Allocates a serial shared by all protocol domains on this display.
     pub fn next_protocol_serial(&self) -> u32 {
         self.serials.next()
     }
@@ -178,21 +180,21 @@ impl WaylandCoreState {
     pub fn reconcile_client_disconnect(&mut self, client: &crate::WaylandClientId) -> usize {
         let removed = self.surface_tree.remove_client(client);
         self.surface_commits.remove_client(client);
-        self.frame_completions.remove_client(client);
+        self.frame_completions.remove_client(client);\n        self.peer_credentials.remove(client);
         removed
     }
 }
 
 impl GlobalDispatch<WlCompositor, ()> for WaylandCoreState {
     fn bind(
-        _state: &mut Self,
-        _handle: &DisplayHandle,
-        _client: &Client,
+        state: &mut Self,
+        handle: &DisplayHandle,
+        client: &Client,
         resource: wayland_server::New<WlCompositor>,
         _global_data: &(),
         data_init: &mut DataInit<'_, Self>,
     ) {
-        data_init.init(resource, CompositorObjectData);
+        state.peer_credentials.capture(client, handle);\n        data_init.init(resource, CompositorObjectData);
     }
 }
 
@@ -233,5 +235,11 @@ impl Dispatch<wl_seat::WlSeat, SeatObjectData> for WaylandCoreState {
             wl_seat::Request::Release => {}
             _ => {}
         }
+    }
+}
+
+impl crate::client_access::WaylandClientLifecycle for WaylandCoreState {
+    fn reconcile_wayland_client_disconnect(&mut self, client: &crate::WaylandClientId) {
+        self.reconcile_client_disconnect(client);
     }
 }
