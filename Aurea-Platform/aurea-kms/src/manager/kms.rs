@@ -127,6 +127,14 @@ impl KmsManager {
         self.presentation.page_flip_completed(event, generations)
     }
 
+    /// Call only after this device's DRM event source is permanently
+    /// unregistered and no further events can be dispatched.
+    pub fn cancel_multi_crtc_routes_after_event_stream_teardown(
+        &mut self,
+    ) -> Result<usize, KmsPresentationError> {
+        self.presentation.cancel_multi_crtc_routes_after_event_stream_teardown()
+    }
+
     pub fn disconnect_after_scanout_disabled(
         &mut self,
         output_id: u128,
