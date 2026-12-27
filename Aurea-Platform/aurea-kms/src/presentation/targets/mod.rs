@@ -5,8 +5,10 @@
 
 //! Presentation-target identity and ownership registry.
 
+mod generation;
 mod id;
 mod registry;
 
+pub use generation::KmsActivePresentationTargetGeneration;
 pub use id::KmsPresentationTargetId;
 pub(crate) use registry::KmsPresentationTargetRegistry;
