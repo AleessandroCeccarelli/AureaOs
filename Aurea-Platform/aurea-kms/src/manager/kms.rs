@@ -12,7 +12,7 @@ use drm::control::property::Handle as PropertyHandle;
 
 use crate::presentation::KmsPresentationCoordinator;
 use crate::{
-    KmsFrameBatchEntry, KmsGenerationAuthority, KmsKernelEvent, KmsMultiCrtcPageFlipProgress,
+    KmsFrameBatchEntry, KmsGenerationAuthority, KmsKernelEvent,
     KmsPageFlipDispatch, KmsPendingSubmission, KmsPresentation, KmsPresentationTargetId,
     KmsPresentationError, KmsSubmissionToken, KmsTokenPageFlipCompletion, ValidatedAtomicRequest,
 };
