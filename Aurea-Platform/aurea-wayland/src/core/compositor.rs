@@ -44,6 +44,7 @@ impl Dispatch<WlCompositor, CompositorObjectData> for super::WaylandCoreState {
                         surface_id,
                         WaylandClientId::from_client(client),
                         data.commit_manager(),
+                        data.commit_hook_slot(),
                     );
                 }
             }
