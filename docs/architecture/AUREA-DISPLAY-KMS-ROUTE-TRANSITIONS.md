@@ -1013,3 +1013,30 @@ yet make mode blobs part of the prepared route payload, retain the previous
 active mode blob, submit a modeset, or authorize destruction of a superseded
 blob. The active-mode owner and the confirmed replacement/retirement boundary
 remain explicit implementation work.
+
+
+## 14. Owned descriptor lifetime for mode-blob resources
+
+The KMS mode-blob guard now owns a duplicate of the exact Session-admitted
+DRM descriptor instead of borrowing `LinuxDrmDevice`. Creation first clones
+the already validated descriptor through `LinuxDrmDevice::try_clone_owned`
+and creates the property blob through that clone. The guard therefore has a
+stable, independently movable Rust lifetime and can be stored inside the
+existing non-clonable prepared-resource payload or a per-device active-resource
+owner without making `DisplayDeviceRuntime` borrow an external device.
+
+This descriptor clone is only a kernel-resource lifetime mechanism. It does
+not open a device node, replace Aurea Session's authoritative registration,
+or authorize closing the Session device while Display/KMS resources remain.
+The mode blob continues to carry the verified device identity and the caller's
+non-zero device generation. A consumer must compare both against the active
+transition identity before admitting the resource.
+
+This removes the Rust lifetime obstacle; it does not yet integrate the blob
+into prepared route resources, maintain the currently published mode owner,
+or establish confirmed replacement/retirement. The previous active blob must
+remain owned until the atomic modeset is confirmed and the kernel no longer
+references its ID through any CRTC `MODE_ID`. Explicit destruction must use
+`try_destroy`; on failure the returned guard must remain retained in an
+unresolved owner and block device teardown. No build, test, CI, ISO or
+hardware validation was performed.
