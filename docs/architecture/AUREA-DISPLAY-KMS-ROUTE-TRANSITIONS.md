@@ -1307,3 +1307,27 @@ prepared resources have been accounted for. Framebuffer retirement remains
 gated by confirmed physical scanout detach.
 
 No build, test, CI, ISO or hardware validation was performed.
+
+
+## 27. Published framebuffer handoff is batch-atomic
+
+The concrete KMS route runtime now exposes
+`register_published_route_framebuffers` for the complete prepared route set.
+It requires the active transition identity and `Published` state, verifies
+that every requested route resolves to one unique published output and
+generation on this DRM device, and confirms that every matching prepared
+bundle still owns its framebuffer guard.
+
+Only after the full preflight does it extract guards. The existing framebuffer
+registry batch insertion then validates all output generations and framebuffer
+keys before mutating registry state. If insertion rejects the batch, every
+guard is returned and restored to its corresponding prepared route bundle;
+the successful path transfers all guards together. This avoids leaving a
+partially registered set merely because a later route in the same transition
+was invalid.
+
+The single-route handoff remains available for deliberately incremental
+callers, but a multi-route publication should use the batch boundary. This
+still does not perform KMS atomic commit or publish the outputs itself; it
+owns only the post-publication resource handoff. No build, test, CI, ISO or
+hardware validation was performed.
