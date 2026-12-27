@@ -5,7 +5,9 @@
 
 //! TEST_ONLY validation of prepared physical scanout disable requests.
 
-use drm::control::Device as ControlDevice;
+use std::os::fd::AsFd;
+
+use crate::LinuxDrmDevice;
 
 use super::super::request::build_atomic_request;
 use super::super::validation::{ValidatedAtomicRequest, validate_atomic_request};
@@ -14,10 +16,16 @@ use super::errors::KmsScanoutDisableValidationError;
 
 /// Builds and TEST_ONLY-validates the exact immutable write set in a disable plan.
 /// This does not submit a real commit and does not prove that scanout changed.
-pub fn validate_scanout_disable_plan<D: ControlDevice>(
-    device: &D,
+pub fn validate_scanout_disable_plan<F: AsFd>(
+    device: &LinuxDrmDevice<F>,
     plan: &KmsScanoutDisablePlan,
 ) -> Result<ValidatedScanoutDisableRequest, KmsScanoutDisableValidationError> {
+    if device.identity() != plan.device_identity {
+        return Err(KmsScanoutDisableValidationError::DeviceIdentityMismatch {
+            expected: plan.device_identity,
+            actual: device.identity(),
+        });
+    }
     let request = build_atomic_request(&plan.writes)
         .map_err(KmsScanoutDisableValidationError::RequestBuild)?;
     let validated = validate_atomic_request(device, &request, true)
@@ -41,6 +49,8 @@ pub fn validate_scanout_disable_plan<D: ControlDevice>(
         });
     }
     Ok(ValidatedScanoutDisableRequest {
+        device_identity: plan.device_identity,
+        device_generation: plan.device_generation,
         request: validated,
         crtc_id: plan.crtc_binding.crtc,
     })
