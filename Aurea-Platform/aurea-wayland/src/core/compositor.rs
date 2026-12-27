@@ -49,7 +49,7 @@ impl Dispatch<WlCompositor, CompositorObjectData> for super::WaylandCoreState {
                 }
             }
             wl_compositor::Request::CreateRegion { id } => {
-                data_init.init(id, RegionObjectData::default());
+                data_init.init(id, RegionObjectData::new(WaylandClientId::from_client(client)));
             }
             wl_compositor::Request::Release => {}
             _ => {}
