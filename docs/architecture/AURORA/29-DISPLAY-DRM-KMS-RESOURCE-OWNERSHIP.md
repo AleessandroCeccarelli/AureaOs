@@ -871,8 +871,9 @@ its exact `CompositorSourceId` and complete its own ordered resource teardown.
 The original `run_until` remains as a compatibility entry point and delegates
 to the new method with a no-op hook. If the hook returns an error, the runtime
 still closes the registry and removes all remaining domain sources, then
-returns the teardown error. If event-loop dispatch itself fails, the hook is
-not invoked; forced source cleanup still runs.
+returns the teardown error. The hook runs after both normal shutdown and
+event-loop dispatch failure. When dispatch and teardown both fail, the returned
+error preserves both failure descriptions; forced source cleanup still runs.
 
 This closes an important composition gap: a Display owner can now explicitly
 remove its DRM readiness source before releasing the DRM descriptor and
