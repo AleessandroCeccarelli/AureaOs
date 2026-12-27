@@ -13,7 +13,7 @@ use drm::control::{connector, crtc, plane, Device as ControlDevice};
 use crate::{DrmPropertyDescriptor, DrmScanoutStateSnapshot};
 
 use super::properties::{KmsAtomicPropertyError, resolve_atomic_property};
-use super::request::{DrmAtomicBuildError, build_atomic_request};
+use super::request::build_atomic_request;
 use super::request::{DrmAtomicPropertyWrite, property_handle_from_id, property_write};
 use super::validation::{
     KmsCrtcStateBinding, KmsCrtcStateChangeError, KmsPlaneStateBinding,
