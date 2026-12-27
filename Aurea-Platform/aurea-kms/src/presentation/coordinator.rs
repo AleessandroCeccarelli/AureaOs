@@ -719,6 +719,49 @@ impl KmsPresentationCoordinator {
         Ok(Some((completion, presentation)))
     }
 
+    /// Drops multi-CRTC event routes only after the caller has permanently
+    /// detached and quiesced this device's event stream.
+    ///
+    /// Frame lifecycle reservations and framebuffer ownership are deliberately
+    /// retained. Each target must still pass through the normal confirmed
+    /// scanout-disable path before its resources can be retired.
+    pub fn cancel_multi_crtc_routes_after_event_stream_teardown(
+        &mut self,
+    ) -> Result<usize, KmsPresentationError> {
+        let submissions = self.multi_crtc_tokens.pending_submissions();
+
+        // Validate every target before mutating either router or lifecycle.
+        for submission in &submissions {
+            let output = self.outputs.get(&submission.output_id).ok_or(
+                KmsPresentationError::UnknownOutput { output_id: submission.output_id },
+            )?;
+            if output.generation != submission.output_generation
+                || output.presentation_target != submission.presentation_target
+                || output.presentation_target_generation != submission.presentation_target_generation
+                || output.crtc_id != submission.crtc_id
+            {
+                return Err(KmsPresentationError::Frame(KmsFrameError::UnexpectedSequence));
+            }
+            let target = self.targets.get(submission.presentation_target).ok_or(
+                KmsPresentationError::Frame(KmsFrameError::NoFramePending),
+            )?;
+            if target.pending_token != Some(submission.token)
+                || target.lifecycle.pending().map(|frame| frame.sequence())
+                    != Some(submission.submission_sequence)
+            {
+                return Err(KmsPresentationError::Frame(KmsFrameError::UnexpectedSequence));
+            }
+        }
+
+        let drained = self.multi_crtc_tokens.cancel_all_after_event_stream_teardown();
+        for submission in &drained {
+            if let Some(target) = self.targets.get_mut(submission.presentation_target) {
+                target.pending_token = None;
+            }
+        }
+        Ok(drained.len())
+    }
+
     /// Removes an output only after scanout disable has been confirmed by the
     /// caller. This is a teardown boundary, never a substitute for flip event
     /// completion during normal presentation.
