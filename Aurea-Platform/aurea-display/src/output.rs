@@ -364,7 +364,20 @@ impl DisplayOutputRegistry {
                 return Err(DisplayOutputError::Generation(error));
             }
         };
-        self.publish_prepared_batch(prepared, active, active_targets)
+        match self.publish_prepared_batch(prepared, active.clone(), active_targets.clone()) {
+            Ok(outputs) => Ok(outputs),
+            Err(error) => {
+                for target in &active_targets {
+                    generations.retire_presentation_target(target.target_id, target.generation)
+                        .map_err(DisplayOutputError::Generation)?;
+                }
+                for output in &active {
+                    generations.retire_output(output.output_id, output.generation)
+                        .map_err(DisplayOutputError::Generation)?;
+                }
+                Err(error)
+            }
+        }
     }
 
     /// Publishes an already generation-committed batch. The caller must
