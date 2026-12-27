@@ -376,16 +376,12 @@ impl KmsPresentationCoordinator {
             let _ = target.lifecycle.cancel_pending(frame.sequence());
             return Err(KmsPresentationError::TokenRoute(error));
         }
-        self.targets.get_mut(output.presentation_target)
-            .ok_or(KmsPresentationError::Frame(KmsFrameError::NoFramePending))?
-            .pending_token = Some(token);
+        target.pending_token = Some(token);
 
         if let Err(error) = submit_atomic_request_with_token(device, request, token) {
             let _ = self.tokens.cancel_submission(token, output.crtc_id);
             let _ = target.lifecycle.cancel_pending(frame.sequence());
-            if let Some(target) = self.targets.get_mut(output.presentation_target) {
-                target.pending_token = None;
-            }
+            target.pending_token = None;
             return Err(KmsPresentationError::Commit(error));
         }
 
