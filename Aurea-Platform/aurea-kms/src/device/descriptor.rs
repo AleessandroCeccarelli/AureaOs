@@ -5,7 +5,7 @@
 
 //! Session-supplied DRM descriptor integration.
 
-use std::os::fd::{AsFd, BorrowedFd};
+use std::{io, os::fd::{AsFd, BorrowedFd, OwnedFd}};
 
 use aurea_drm::DrmDeviceIdentity;
 
@@ -36,6 +36,12 @@ impl<F: AsFd> LinuxDrmDevice<F> {
     /// Borrows the descriptor without transferring its ownership.
     pub fn as_fd(&self) -> BorrowedFd<'_> {
         self.descriptor.as_fd()
+    }
+
+    /// Duplicates this exact Session-derived descriptor without opening a device node.
+    pub fn try_clone_owned(&self) -> io::Result<LinuxDrmDevice<OwnedFd>> {
+        let descriptor = self.descriptor.as_fd().try_clone_to_owned()?;
+        Ok(LinuxDrmDevice::from_session_descriptor(descriptor, self.identity))
     }
 
     /// Returns the descriptor owner for coordinated teardown.
