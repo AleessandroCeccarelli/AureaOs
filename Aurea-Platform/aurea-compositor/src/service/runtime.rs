@@ -8,6 +8,7 @@
 use std::{cell::RefCell, io, rc::Rc, time::Duration};
 
 use aurea_wayland::{WaylandCoreState, WaylandServer};
+use super::wayland_identity::WaylandPeerIdentityManager;
 use calloop::EventSource;
 
 use super::source_registry::{
@@ -25,6 +26,7 @@ pub struct WaylandCompositorService {
     state: WaylandCoreState,
     event_sources: Option<WaylandEventSources>,
     source_registry: SourceRegistry,
+    peer_identities: WaylandPeerIdentityManager,
 }
 
 impl WaylandCompositorService {
@@ -88,6 +90,7 @@ impl WaylandCompositorService {
             state,
             event_sources: Some(event_sources),
             source_registry: SourceRegistry::new(),
+            peer_identities: WaylandPeerIdentityManager::new(),
         })
     }
 
@@ -163,6 +166,11 @@ impl WaylandCompositorService {
                     "compositor event-loop dispatch failed: {error}"
                 )));
             }
+
+            let captured = self.state.take_peer_credentials();
+            self.peer_identities.resolve(captured);
+            let disconnected = self.state.take_disconnected_clients();
+            self.peer_identities.remove_disconnected(disconnected);
         };
 
         let handle = self.event_loop.handle();
