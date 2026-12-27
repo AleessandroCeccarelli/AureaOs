@@ -1116,3 +1116,23 @@ whole connector/CRTC/mode route, prove that TEST_ONLY was performed against
 unchanged hardware state, or implement a multi-output atomic transition.
 Kernel commit-time validation and exact page-flip token correlation remain
 mandatory. No build, test, CI, ISO or hardware validation was performed.
+
+## 30. Explicit mode-blob destruction ownership — 27 December 2026
+
+The native `KmsModeBlob` guard now exposes `try_destroy()`, which returns a
+typed `KmsModeBlobDestroyError` containing the intact guard when
+`DESTROYPROPBLOB` fails. The caller can recover the guard with
+`into_guard()` and retain it while the CRTC/device teardown remains
+unresolved. The error type is exported through the KMS memory module and
+crate API.
+
+The caller must first establish that no active CRTC `MODE_ID` references
+the blob. This API does not infer that fact from a failed or successful
+framebuffer detach, and it does not automatically connect mode-blob ownership
+to the Display output registry. The existing RAII Drop path remains a
+best-effort fallback; owners that need an observable failure must use
+`try_destroy()` and retain the returned guard.
+
+This change closes the explicit-error ownership gap for mode blobs. It does
+not yet add a Display-owned mode-blob registry or claim complete modeset
+resource retirement. No build, test, CI, ISO or hardware validation was run.
