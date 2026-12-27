@@ -1260,3 +1260,24 @@ complete. This preserves the per-output gate in
 This is a narrow retry-accounting correction; it does not change the required
 physical detach evidence, framebuffer retirement, or output-generation order.
 No build, test, CI, ISO or hardware validation was performed.
+
+
+## 25. Desktop transition slot owns the prepared KMS route bundle
+
+The concrete Desktop runtime now uses both resource parameters explicitly:
+`DisplayDeviceRuntime<DisplayPreparedKmsRouteResources,
+KmsOwnedGbmScanoutFramebuffer>`.
+
+The transition slot's resource type is the complete prepared route bundle,
+which binds the route, framebuffer guard and mode blob. The framebuffer
+registry independently retains the concrete owned GBM/KMS guard type used
+after scanout publication. This aligns the Desktop owner with the existing
+`promote_prepared_route_mode` API, whose implementation is specialized for
+`DisplayPreparedKmsRouteResources`; the previous unit transition-resource
+placeholder could not use that path.
+
+This is a type/ownership connection only. It does not claim that Desktop's
+compositor loop now performs topology planning, allocation, atomic commit,
+publication, framebuffer registration, scanout disable or output retirement.
+Those orchestration steps remain explicit work. No build, test, CI, ISO or
+hardware validation was performed.
