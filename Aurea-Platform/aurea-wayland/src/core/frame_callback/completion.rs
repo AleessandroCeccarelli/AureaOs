@@ -5,7 +5,7 @@
 
 //! Generation-scoped frame completion identity and pending callback ownership.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, VecDeque};
 
 use crate::core::surface::WaylandSurfaceId;
 
@@ -43,6 +43,31 @@ impl FrameCompletion {
     }
 }
 
+
+/// Work item handed to the frame scheduler for one applicable surface generation.
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+pub struct FrameSubmission {
+    surface: WaylandSurfaceId,
+    generation: u64,
+}
+
+impl FrameSubmission {
+    fn from_batch(batch: &FrameCallbackBatch) -> Self {
+        Self {
+            surface: batch.surface().clone(),
+            generation: batch.generation(),
+        }
+    }
+
+    pub fn surface(&self) -> &WaylandSurfaceId {
+        &self.surface
+    }
+
+    pub fn generation(&self) -> u64 {
+        self.generation
+    }
+}
+
 /// A batch rejected because its owner exceeded the outstanding callback limit.
 #[derive(Debug)]
 pub(in crate::core) struct RejectedFrameCallbackBatch(pub FrameCallbackBatch);
@@ -51,6 +76,7 @@ pub(in crate::core) struct RejectedFrameCallbackBatch(pub FrameCallbackBatch);
 #[derive(Debug, Default)]
 pub(in crate::core) struct FrameCompletionCoordinator {
     pending: HashMap<FrameCompletion, FrameCallbackBatch>,
+    ready: VecDeque<FrameSubmission>,
     per_client: HashMap<crate::WaylandClientId, usize>,
 }
 
@@ -76,6 +102,7 @@ impl FrameCompletionCoordinator {
             return Err(RejectedFrameCallbackBatch(batch));
         }
         *self.per_client.entry(owner).or_default() += batch.registrations().len();
+        self.ready.push_back(FrameSubmission::from_batch(&batch));
         self.pending.insert(key, batch);
         Ok(())
     }
@@ -90,6 +117,7 @@ impl FrameCompletionCoordinator {
             0,
         );
         let batch = self.pending.remove(&key)?;
+        self.ready.retain(|item| item.surface() != completion.surface() || item.generation() != completion.generation());
         if let Some(owner) = batch.registrations().first().map(|item| item.client().clone()) {
             let count = self.per_client.get(&owner).copied().unwrap_or_default();
             let remaining = count.saturating_sub(batch.registrations().len());
@@ -102,7 +130,12 @@ impl FrameCompletionCoordinator {
         Some(batch)
     }
 
+    pub(in crate::core) fn take_ready_submissions(&mut self) -> Vec<FrameSubmission> {
+        self.ready.drain(..).collect()
+    }
+
     pub(in crate::core) fn remove_surface(&mut self, surface: &WaylandSurfaceId) -> usize {
+        self.ready.retain(|item| item.surface() != surface);
         let keys = self.pending.keys()
             .filter(|key| key.surface() == surface)
             .cloned()
@@ -136,6 +169,9 @@ impl FrameCompletionCoordinator {
                 removed += batch.registrations().len();
             }
         }
+        self.ready.retain(|item| {
+            !keys.iter().any(|key| key.surface() == item.surface() && key.generation() == item.generation())
+        });
         self.per_client.remove(client);
         removed
     }
