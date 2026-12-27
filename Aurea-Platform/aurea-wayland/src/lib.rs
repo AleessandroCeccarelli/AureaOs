@@ -18,7 +18,7 @@ pub(crate) mod xdg_shell;
 
 pub use client_access::WaylandClientId;
 pub use core::{
-    AUREA_WL_COMPOSITOR_VERSION, CompositorObjectData, RegionObjectData, RegionOperation,
+    AUREA_WL_COMPOSITOR_VERSION, CompositorObjectData, FrameCompletion, FrameCompletionError, RegionObjectData, RegionOperation,
     SurfaceObjectData, SurfaceProtocolState, SurfaceRoleAssignmentError, SurfaceRoleKind,
     WaylandCoreState, WaylandSurfaceId,
 };
