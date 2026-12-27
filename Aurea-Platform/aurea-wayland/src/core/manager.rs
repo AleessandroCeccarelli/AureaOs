@@ -71,8 +71,8 @@ impl WaylandCoreState {
         surface: &crate::WaylandSurfaceId,
         display: &DisplayHandle,
     ) {
-        if let Some((change, hook, batches)) = self.surface_commits.apply_cached(surface) {
-            self.register_frame_callback_batches(display, batches);
+        if let Some((change, hook, generation, batches)) = self.surface_commits.apply_cached(surface) {
+            self.register_frame_callback_batches(display, generation, batches);
             if let Some(hook) = hook {
                 hook.on_commit(change, &mut || self.next_protocol_serial());
             }
@@ -106,10 +106,11 @@ impl WaylandCoreState {
     pub(super) fn register_frame_callback_batches(
         &mut self,
         display: &DisplayHandle,
+        presentation_generation: u64,
         batches: Vec<FrameCallbackBatch>,
     ) {
         for batch in batches {
-            if let Err(rejected) = self.frame_completions.register(batch) {
+            if let Err(rejected) = self.frame_completions.register(batch, presentation_generation) {
                 if let Some(owner) = rejected.0.registrations().first()
                     .and_then(|registration| registration.resource().client())
                 {
