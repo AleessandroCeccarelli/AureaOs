@@ -18,6 +18,7 @@ pub struct DisplayActiveMode {
     crtc: DrmCrtcId,
     device_generation: u64,
     blob: KmsModeBlob,
+    retiring: Vec<DisplayActiveMode>,
 }
 
 impl DisplayActiveMode {
@@ -25,6 +26,10 @@ impl DisplayActiveMode {
     pub const fn device_generation(&self) -> u64 { self.device_generation }
     pub const fn blob(&self) -> &KmsModeBlob { &self.blob }
     pub fn into_blob(self) -> KmsModeBlob { self.blob }
+
+    fn try_destroy(self) -> Result<(), aurea_kms::KmsModeBlobDestroyError> {
+        self.blob.try_destroy()
+    }
 }
 
 /// The single owner for active CRTC mode blobs on one DRM device.
@@ -38,7 +43,8 @@ impl DisplayActiveModeOwner {
     pub fn new() -> Self { Self::default() }
 
     pub fn len(&self) -> usize { self.modes.len() }
-    pub fn is_empty(&self) -> bool { self.modes.is_empty() }
+    pub fn is_empty(&self) -> bool { self.modes.is_empty() && self.retiring.is_empty() }
+    pub fn pending_retirement_count(&self) -> usize { self.retiring.len() }
 
     pub fn get(&self, crtc: DrmCrtcId) -> Option<&DisplayActiveMode> {
         self.modes.get(&crtc)
@@ -51,7 +57,7 @@ impl DisplayActiveModeOwner {
         identity: DisplayTransitionIdentity,
         crtc: DrmCrtcId,
         blob: KmsModeBlob,
-    ) -> Result<Option<DisplayActiveMode>, (DisplayActiveModeOwnerError, KmsModeBlob)> {
+    ) -> Result<(), (DisplayActiveModeOwnerError, KmsModeBlob)> {
         if blob.device_identity() != identity.device() {
             return Err((DisplayActiveModeOwnerError::DeviceMismatch, blob));
         }
@@ -63,7 +69,30 @@ impl DisplayActiveModeOwner {
             device_generation: identity.device_generation(),
             blob,
         });
-        Ok(previous)
+        if let Some(previous) = previous {
+            self.retiring.push(previous);
+        }
+        Ok(())
+    }
+
+    /// Explicitly destroys superseded mode blobs. On failure the exact guard
+    /// is restored to this owner and the error remains observable.
+    pub fn retire_pending(&mut self) -> Result<usize, DisplayModeRetirementError> {
+        let mut retired = 0;
+        while let Some(mode) = self.retiring.pop() {
+            let crtc = mode.crtc;
+            let generation = mode.device_generation;
+            match mode.try_destroy() {
+                Ok(()) => retired += 1,
+                Err(error) => {
+                    let message = error.message().to_owned();
+                    let blob = error.into_guard();
+                    self.retiring.push(DisplayActiveMode { crtc, device_generation: generation, blob });
+                    return Err(DisplayModeRetirementError { message, remaining: self.retiring.len(), retired });
+                }
+            }
+        }
+        Ok(retired)
     }
 
     /// Removes ownership only after the caller has established that the
@@ -106,3 +135,25 @@ impl std::fmt::Display for DisplayActiveModeOwnerError {
 }
 
 impl std::error::Error for DisplayActiveModeOwnerError {}
+
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DisplayModeRetirementError {
+    message: String,
+    remaining: usize,
+    retired: usize,
+}
+
+impl DisplayModeRetirementError {
+    pub fn message(&self) -> &str { &self.message }
+    pub const fn remaining(&self) -> usize { self.remaining }
+    pub const fn retired(&self) -> usize { self.retired }
+}
+
+impl std::fmt::Display for DisplayModeRetirementError {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(formatter, "mode blob retirement failed ({} retained, {} retired): {}", self.remaining, self.retired, self.message)
+    }
+}
+
+impl std::error::Error for DisplayModeRetirementError {}
