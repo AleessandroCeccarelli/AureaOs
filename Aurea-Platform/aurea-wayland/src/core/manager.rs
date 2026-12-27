@@ -60,7 +60,12 @@ impl WaylandCoreState {
         self.peer_credentials.drain()
     }
 
-    /// Transfers disconnect identities to the compositor lifecycle owner.\n    pub fn take_disconnected_clients(&mut self) -> Vec<crate::WaylandClientId> {\n        std::mem::take(&mut self.disconnected_clients)\n    }\n\n    /// Allocates a serial shared by all protocol domains on this display.
+    /// Transfers disconnect identities to the compositor lifecycle owner.
+    pub fn take_disconnected_clients(&mut self) -> Vec<crate::WaylandClientId> {
+        std::mem::take(&mut self.disconnected_clients)
+    }
+
+    /// Allocates a serial shared by all protocol domains on this display.
     pub fn next_protocol_serial(&self) -> u32 {
         self.serials.next()
     }
@@ -189,7 +194,12 @@ impl WaylandCoreState {
         self.surface_commits.remove_client(client);
         self.frame_completions.remove_client(client);
         self.peer_credentials.remove(client);
-        if self.disconnected_clients.len() < crate::MAX_WAYLAND_CLIENTS\n            && !self.disconnected_clients.contains(client)\n        {\n            self.disconnected_clients.push(client.clone());\n        }\n        removed
+        if self.disconnected_clients.len() < crate::MAX_WAYLAND_CLIENTS
+            && !self.disconnected_clients.contains(client)
+        {
+            self.disconnected_clients.push(client.clone());
+        }
+        removed
     }
 }
 
