@@ -23,6 +23,8 @@ pub enum KmsMultiCrtcRouteError {
     UnexpectedCrtc { crtc_id: u32 },
     DuplicateCrtcEvent { crtc_id: u32 },
     CannotCancelSubmittedTransaction,
+    TransactionNotSubmitted,
+    TransactionAlreadySubmitted,
     ZeroToken,
     MixedTokens,
     MixedDeviceGenerations,
@@ -42,6 +44,7 @@ pub struct KmsMultiCrtcPageFlipProgress {
 struct PendingTransaction {
     submissions: HashMap<u32, KmsPendingSubmission>,
     completed_crtcs: HashSet<u32>,
+    submitted: bool,
 }
 
 /// Correlates all per-CRTC events from one multi-CRTC atomic ioctl.
@@ -108,9 +111,28 @@ impl KmsMultiCrtcPageFlipRouter {
             PendingTransaction {
                 submissions: by_crtc,
                 completed_crtcs: HashSet::new(),
+                submitted: false,
             },
         );
         Ok(())
+    }
+
+    /// Marks a previously reserved transaction as accepted by the kernel.
+    pub fn mark_submitted(
+        &mut self,
+        token: KmsSubmissionToken,
+    ) -> Result<(), KmsMultiCrtcRouteError> {
+        let transaction = self.pending.get_mut(&token)
+            .ok_or(KmsMultiCrtcRouteError::UnknownToken)?;
+        if transaction.submitted {
+            return Err(KmsMultiCrtcRouteError::TransactionAlreadySubmitted);
+        }
+        transaction.submitted = true;
+        Ok(())
+    }
+
+    pub fn is_reserved_unsubmitted(&self, token: KmsSubmissionToken) -> bool {
+        self.pending.get(&token).is_some_and(|transaction| !transaction.submitted)
     }
 
     /// Cancels a transaction that has been reserved but not submitted.
@@ -126,7 +148,7 @@ impl KmsMultiCrtcPageFlipRouter {
             .pending
             .remove(&token)
             .ok_or(KmsMultiCrtcRouteError::UnknownToken)?;
-        if !transaction.completed_crtcs.is_empty() {
+        if transaction.submitted || !transaction.completed_crtcs.is_empty() {
             self.pending.insert(token, transaction);
             return Err(KmsMultiCrtcRouteError::CannotCancelSubmittedTransaction);
         }
@@ -163,6 +185,9 @@ impl KmsMultiCrtcPageFlipRouter {
             .pending
             .get(&token)
             .ok_or(KmsMultiCrtcRouteError::UnknownToken)?;
+        if !transaction.submitted {
+            return Err(KmsMultiCrtcRouteError::TransactionNotSubmitted);
+        }
 
         let submission = transaction
             .submissions
