@@ -226,3 +226,28 @@ generation. The snapshot can become stale; kernel TEST_ONLY and commit-time
 validation remain required.
 
 No tests or builds were run.
+
+## 10. TEST_ONLY validation of a prepared disable plan
+
+The disable plan now keeps its canonical writes and prior-state bindings
+private. Read-only accessors expose the prepared writes and bindings without
+allowing callers to mutate the plan after construction.
+
+`validate_scanout_disable_plan` converts that exact write set into the
+canonical atomic request, submits it through the existing
+`validate_atomic_request` path with `TEST_ONLY | ALLOW_MODESET`, and checks
+the resulting CRTC and plane state transitions against the captured prior
+bindings. A successful return is a `ValidatedAtomicRequest` containing the
+same canonical writes that passed TEST_ONLY.
+
+The builder also rejects invalid CRTC ACTIVE values and connector/plane
+references to CRTCs absent from the same physical snapshot. An inactive CRTC
+is not automatically rejected: stale connector or plane bindings may still
+need explicit detach writes, and the complete observed state is what matters.
+
+This is still not a real commit. It provides no hardware completion evidence,
+does not change presentation lifecycle, and cannot authorize framebuffer
+retirement. Descriptor-incarnation and target-generation ownership must
+remain held by the serialized Display owner throughout the later operation.
+
+No tests or builds were run.
