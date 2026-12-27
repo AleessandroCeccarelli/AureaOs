@@ -130,6 +130,7 @@ impl KmsMultiCrtcPageFlipRouter {
             return Ok(None);
         };
 
+        let event_crtc_id = *crtc_id;
         let token = KmsSubmissionToken::from_kernel_user_data(*user_data)
             .ok_or(KmsMultiCrtcRouteError::ZeroToken)?;
         let transaction = self
@@ -139,12 +140,12 @@ impl KmsMultiCrtcPageFlipRouter {
 
         let submission = transaction
             .submissions
-            .get(crtc_id)
+            .get(&event_crtc_id)
             .copied()
-            .ok_or(KmsMultiCrtcRouteError::UnexpectedCrtc { crtc_id: *crtc_id })?;
+            .ok_or(KmsMultiCrtcRouteError::UnexpectedCrtc { crtc_id: event_crtc_id })?;
 
-        if transaction.completed_crtcs.contains(crtc_id) {
-            return Err(KmsMultiCrtcRouteError::DuplicateCrtcEvent { crtc_id: *crtc_id });
+        if transaction.completed_crtcs.contains(&event_crtc_id) {
+            return Err(KmsMultiCrtcRouteError::DuplicateCrtcEvent { crtc_id: event_crtc_id });
         }
 
         generations
@@ -168,7 +169,7 @@ impl KmsMultiCrtcPageFlipRouter {
             .pending
             .get_mut(&token)
             .ok_or(KmsMultiCrtcRouteError::UnknownToken)?;
-        transaction.completed_crtcs.insert(*crtc_id);
+        transaction.completed_crtcs.insert(event_crtc_id);
         let expected_crtcs = transaction.submissions.len();
         let completed_crtcs = transaction.completed_crtcs.len();
         let transaction_complete = completed_crtcs == expected_crtcs;
