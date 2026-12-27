@@ -204,3 +204,27 @@ The application is split across aurea-terminal-core, vt, screen, runtime, comple
 After the Session/Display/Input composition block, implement the native Wayland data-device server and selection lifecycle as a dedicated protocol area, then attach it to the existing Clipboard provider through narrow callbacks. Keep the application client adapter unchanged unless a concrete protocol gap is found. In the Shell presentation phase, create system-surface owners that consume the existing OSD/toast/center snapshots and render through the shared panel raster builders; do not move notification policy into the compositor.
 
 No code in Terminal, Clipboard, OSD or notification services was changed in this pass. No build, test, CI, ISO or hardware validation was run.
+
+
+## 12. Desktop factory to native runtime seam — source audit, 27 December 2026
+
+A focused source inspection found that the documented owner-thread composition path has an additional unresolved source boundary:
+
+- `components/aurea-desktop/src/compositor_factory.rs` imports `WaylandCompositorFactory` from `aurea_compositor::service` and delegates `CompositorFactory::create()` to it.
+- `Aurea-Platform/aurea-compositor/src/service/mod.rs` currently declares and exports only `WaylandCompositorService` and the source-registry capability types. It does not declare or export `WaylandCompositorFactory`.
+- `WaylandCompositorService::bind()` constructs the event loop, Wayland server and source registry internally. The service exposes source registration once constructed, but no current factory seam was found that lets Desktop inject owner-thread composition before the service enters its run loop.
+- The shared `CompositorService` trait exposes only the trusted input-method connection handoff and `run()`; it does not expose a composition hook. Shell's worker creates the service on its dedicated thread, signals readiness, waits for the start gate and then calls `run()`.
+
+This is a source-level integration inconsistency, not a claim about a build result. No build was run. It must be resolved before adding Session or Display dependencies to Desktop: otherwise the coordinator could be constructed outside the actual event-loop owner or the transitional factory path could be expanded instead of retired.
+
+### Required next implementation slice
+
+1. Reconcile the factory reference with the actual native service exports and current source ownership. Do not invent a second factory abstraction or rename the old constructor bundle.
+2. Establish one concrete native runtime assembly point on the compositor worker thread, where the Wayland service, AureaSession owner and domain source registrations can be constructed in their final owner context.
+3. Keep the Calloop loop and its source-control capability inside the compositor runtime. Expose only narrow owner-thread composition operations; never expose raw Calloop tokens or handles to Shell.
+4. Keep Shell's worker limited to thread launch, readiness/start gates and shutdown/join. It must not acquire Session or own Display resources.
+5. Only after this seam is coherent, add the modular composition-owned Session coordinator and attach the existing Input/Display adapters. Preserve the existing explicit quiescence and failure contracts.
+
+The shared `aurea-desktop-api` remains appropriate only for semantic contracts genuinely consumed across domains. The libseat owner, Calloop registration IDs, descriptors and concrete participant controllers are runtime capabilities and must not be placed in that technology-independent API crate.
+
+Source inspection only. No code, build, test, CI, ISO or hardware validation was performed.
