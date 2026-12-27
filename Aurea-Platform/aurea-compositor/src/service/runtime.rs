@@ -30,7 +30,43 @@ pub struct WaylandCompositorService {
 impl WaylandCompositorService {
     /// Binds the requested Wayland socket and installs the core global.
     pub fn bind(socket_name: &str) -> io::Result<Self> {
-        let server = Rc::new(RefCell::new(WaylandServer::bind(socket_name)?));
+        let server = WaylandServer::bind(socket_name)?;
+        Self::from_server(server)
+    }
+
+    /// Binds the first available socket in a caller-supplied bounded suffix range.
+    ///
+    /// The caller owns the basename and collision policy. The range is limited
+    /// to prevent accidental unbounded probing of the runtime directory.
+    pub fn bind_auto(
+        basename: &str,
+        suffixes: std::ops::RangeInclusive<usize>,
+    ) -> io::Result<Self> {
+        const MAX_SOCKET_BIND_ATTEMPTS: usize = 32;
+
+        let start = *suffixes.start();
+        let end = *suffixes.end();
+        let attempts = end
+            .checked_sub(start)
+            .and_then(|distance| distance.checked_add(1))
+            .ok_or_else(|| io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "invalid Wayland socket suffix range",
+            ))?;
+
+        if attempts > MAX_SOCKET_BIND_ATTEMPTS {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "Wayland socket suffix range exceeds the bounded allocation limit",
+            ));
+        }
+
+        let server = WaylandServer::bind_auto(basename, suffixes)?;
+        Self::from_server(server)
+    }
+
+    fn from_server(server: WaylandServer<WaylandCoreState>) -> io::Result<Self> {
+        let server = Rc::new(RefCell::new(server));
         let mut state = WaylandCoreState::default();
 
         {
