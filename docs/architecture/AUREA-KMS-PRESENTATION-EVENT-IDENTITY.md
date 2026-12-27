@@ -550,3 +550,24 @@ This section defines the migration boundary. The current KMS coordinator still u
 Target registration is batch-validated before mutation. It rejects duplicate target IDs, already-active targets and any attempt to assign more than one active presentation target to the same physical CRTC. Target retirement requires the exact active target generation. Device deactivation is blocked while any presentation target remains active.
 
 This is only the identity and generation-authority foundation. `KmsFrameBatchEntry`, `KmsPendingSubmission`, the presentation coordinator, framebuffer retirement and existing event validation still use connector-backed output IDs. Display does not yet allocate targets or publish connector-to-target membership. No clone-group route is enabled by this change; the existing fail-closed rejection remains in force. No build, test, CI, ISO or hardware validation was performed.
+
+## 23. Presentation coordinator module boundaries
+
+The former 888-line `presentation/coordinator.rs` has been replaced by the
+`presentation/coordinator/` module directory. The coordinator's state and
+shared identity/error types remain in `mod.rs`; its operations are separated
+by lifecycle responsibility:
+
+- `registration.rs`: output admission, batch validation and rollback.
+- `submission.rs`: single-CRTC submission and multi-CRTC reservation/submission.
+- `completion.rs`: exact-token single- and multi-CRTC event completion.
+- `teardown.rs`: event-stream route drain, confirmed-scanout disconnect and
+  ownership counters.
+- `../target_state.rs`: physical-target lifecycle and pending-token state,
+  retained as its own focused module.
+
+The split preserves one coordinator state owner; it does not duplicate
+presentation maps or move ownership into the manager. The public
+`presentation/mod.rs` continues to expose the same coordinator API to
+`KmsManager`. This was a structural refactor only; no tests or builds were
+run.
