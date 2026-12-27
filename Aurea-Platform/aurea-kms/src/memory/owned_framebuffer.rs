@@ -90,12 +90,19 @@ where
     B: PlanarBuffer,
 {
     fn drop(&mut self) {
-        if let (Some(device), Some(handle)) = (self.device.as_ref(), self.handle.take()) {
-            if device.destroy_framebuffer(handle).is_err() {
-                if let Some(backing) = self.backing.take() {
-                    std::mem::forget(backing);
-                }
+        if let Some(handle) = self.handle.take() {
+            let destroyed = self
+                .device
+                .as_ref()
+                .is_some_and(|device| device.destroy_framebuffer(handle).is_ok());
+            if destroyed {
+                // Release the backing allocation before its owned descriptor.
+                self.backing.take();
+            } else if let Some(backing) = self.backing.take() {
+                // Keep memory unavailable if the kernel may still scan it out.
+                std::mem::forget(backing);
             }
         }
+        self.device.take();
     }
 }
