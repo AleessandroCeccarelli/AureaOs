@@ -6,6 +6,7 @@
 //! Native Wayland display and listening-socket ownership.
 
 use std::{
+    collections::HashSet,
     io,
     os::fd::{AsFd, OwnedFd},
     sync::Arc,
@@ -25,6 +26,7 @@ pub struct WaylandServer<State: 'static> {
     display: Display<State>,
     listening_socket: ListeningSocket,
     disconnects: ClientDisconnectQueue,
+    active_clients: HashSet<WaylandClientId>,
 }
 
 impl<State: 'static> WaylandServer<State> {
@@ -49,6 +51,7 @@ impl<State: 'static> WaylandServer<State> {
             display,
             listening_socket,
             disconnects: ClientDisconnectQueue::default(),
+            active_clients: HashSet::new(),
         })
     }
 
@@ -80,10 +83,15 @@ impl<State: 'static> WaylandServer<State> {
         let mut accepted = 0;
         let mut display_handle: DisplayHandle = self.display.handle();
         while let Some(stream) = self.listening_socket.accept()? {
-            display_handle.insert_client(
+            if self.active_clients.len() >= crate::MAX_WAYLAND_CLIENTS {
+                drop(stream);
+                continue;
+            }
+            let client = display_handle.insert_client(
                 stream,
                 Arc::new(PublicClientData::new(self.disconnects.clone())),
             )?;
+            self.active_clients.insert(WaylandClientId::from_backend(client.id()));
             accepted += 1;
         }
         Ok(accepted)
@@ -92,14 +100,23 @@ impl<State: 'static> WaylandServer<State> {
     /// Returns and clears client disconnect notifications collected by the
     /// Wayland backend. The compositor must reconcile these identities on its
     /// owner thread before discarding protocol-to-window associations.
-    pub fn drain_disconnected_clients(&self) -> Vec<WaylandClientId> {
-        self.disconnects.drain()
+    pub fn drain_disconnected_clients(&mut self) -> Vec<WaylandClientId> {
+        let disconnected = self.disconnects.drain();
+        for client in &disconnected { self.active_clients.remove(client); }
+        disconnected
     }
 
     /// Dispatches all currently pending client protocol requests.
     /// The caller invokes this only after the display descriptor is readable.
-    pub fn dispatch_clients(&mut self, state: &mut State) -> io::Result<usize> {
-        self.display.dispatch_clients(state)
+    pub fn dispatch_clients(&mut self, state: &mut State) -> io::Result<usize>
+    where
+        State: super::client_access::WaylandClientLifecycle,
+    {
+        let dispatched = self.display.dispatch_clients(state)?;
+        for client in self.drain_disconnected_clients() {
+            state.reconcile_wayland_client_disconnect(&client);
+        }
+        Ok(dispatched)
     }
 
     /// Flushes pending protocol events to connected clients.
