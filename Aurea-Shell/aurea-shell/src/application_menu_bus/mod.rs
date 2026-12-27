@@ -9,9 +9,11 @@
 //! select focused windows or deliver application commands.
 
 mod sender_lifecycle;
+mod sender_listener;
 mod sender_registry;
 
 pub use sender_lifecycle::lost_unique_sender;
+pub use sender_listener::ApplicationMenuSenderListener;
 pub use sender_registry::{
     ApplicationMenuSenderRegistry, ApplicationMenuSenderRegistryError,
     MAX_APPLICATION_MENU_SENDERS,
