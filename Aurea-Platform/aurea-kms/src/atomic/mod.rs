@@ -19,6 +19,7 @@ pub use modeset::{
 pub use properties::{KmsAtomicPropertyError, resolve_atomic_property};
 pub use request::{
     AureaAtomicRequest, DrmAtomicBuildError, DrmAtomicPropertyWrite, build_atomic_request,
+    merge_atomic_property_writes,
     property_handle_from_id, property_write,
 };
 pub use validation::{
