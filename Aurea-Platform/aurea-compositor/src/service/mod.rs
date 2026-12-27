@@ -8,9 +8,14 @@
 mod native_factory;
 mod runtime;
 mod source_registry;
+mod wayland_identity;
 
 pub use native_factory::{SocketBindingPolicy, WaylandCompositorFactory};
 pub use runtime::WaylandCompositorService;
+mod wayland_identity_public {
+    pub use super::wayland_identity::WaylandPeerIdentityManager;
+}
+pub use wayland_identity_public::WaylandPeerIdentityManager;
 pub use source_registry::{
     CompositorSourceControl, CompositorSourceId, CompositorSourceRegistryError,
 };
