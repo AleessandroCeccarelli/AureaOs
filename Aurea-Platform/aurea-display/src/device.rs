@@ -498,6 +498,22 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
             .generations
             .register_outputs_batch(&generation_inputs)
             .map_err(DisplayDeviceError::Generation)?;
+
+        // Activate the physical presentation owners before KMS receives any
+        // connector binding. KMS registration must never observe an output
+        // whose scanout owner has not yet acquired an active generation.
+        let target_inputs = prepared.presentation_target_inputs();
+        let active_targets = match self.generations.register_presentation_targets_batch(&target_inputs) {
+            Ok(targets) => targets,
+            Err(error) => {
+                for entry in &active {
+                    self.generations.retire_output(entry.output_id, entry.generation)
+                        .map_err(DisplayDeviceError::GenerationBatchRollbackFailed)?;
+                }
+                return Err(DisplayDeviceError::Generation(error));
+            }
+        };
+
         let kms_inputs = active
             .iter()
             .map(|entry| (entry.output_id, entry.generation, entry.crtc_id))
@@ -507,35 +523,18 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
             .kms
             .register_outputs_batch(&kms_inputs, &self.generations)
         {
+            for target in &active_targets {
+                self.generations
+                    .retire_presentation_target(target.target_id, target.generation)
+                    .map_err(DisplayDeviceError::GenerationBatchRollbackFailed)?;
+            }
             for entry in &active {
-                if let Err(rollback) = self
-                    .generations
+                self.generations
                     .retire_output(entry.output_id, entry.generation)
-                {
-                    return Err(DisplayDeviceError::GenerationBatchRollbackFailed(rollback));
-                }
+                    .map_err(DisplayDeviceError::GenerationBatchRollbackFailed)?;
             }
             return Err(DisplayDeviceError::Kms(error));
         }
-
-        // Presentation targets are activated only after connector-backed KMS
-        // slots exist. Their batch is still private until Display publication.
-        let target_inputs = prepared.presentation_target_inputs();
-        let active_targets = match self.generations.register_presentation_targets_batch(&target_inputs) {
-            Ok(targets) => targets,
-            Err(error) => {
-                let rollback_inputs = active.iter()
-                    .map(|entry| (entry.output_id, entry.generation))
-                    .collect::<Vec<_>>();
-                self.kms.rollback_unpresented_outputs_batch(&rollback_inputs)
-                    .map_err(DisplayDeviceError::KmsBatchRollbackFailed)?;
-                for entry in &active {
-                    self.generations.retire_output(entry.output_id, entry.generation)
-                        .map_err(DisplayDeviceError::GenerationBatchRollbackFailed)?;
-                }
-                return Err(DisplayDeviceError::Generation(error));
-            }
-        };
 
         match registry.publish_prepared_batch(prepared, active.clone(), active_targets.clone()) {
             Ok(outputs) => Ok(outputs),
