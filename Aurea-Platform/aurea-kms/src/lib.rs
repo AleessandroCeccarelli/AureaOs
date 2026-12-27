@@ -66,6 +66,8 @@ pub use resources::{
     DrmPropertyScanError, DrmResourceScan, DrmResourceScanError, parse_in_formats_blob,
     scan_connector_edid_identity, scan_connector_routing, scan_connector_routing_with_crtcs,
     scan_object_properties, scan_plane_capabilities, scan_plane_formats, scan_plane_modifiers,
+    DrmConnectorScanoutState, DrmCrtcScanoutState, DrmPlaneScanoutState,
+    DrmScanoutStateScanError, DrmScanoutStateSnapshot, scan_physical_scanout_state,
     scan_resources, scan_resources_with_connector_handles,
 };
 pub use routing::{
