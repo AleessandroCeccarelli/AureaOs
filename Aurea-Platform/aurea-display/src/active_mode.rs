@@ -86,24 +86,31 @@ impl DisplayActiveModeOwner {
     pub(crate) fn replace_confirmed_batch(
         &mut self,
         identity: DisplayTransitionIdentity,
-        entries: Vec<(DrmCrtcId, KmsModeBlob)>,
-    ) -> Result<(), (DisplayActiveModeOwnerError, Vec<(DrmCrtcId, KmsModeBlob)>)> {
+        entries: Vec<(crate::DisplayTargetRoute, KmsModeBlob)>,
+    ) -> Result<(), (DisplayActiveModeOwnerError, Vec<(crate::DisplayTargetRoute, KmsModeBlob)>)> {
         let mut seen = std::collections::HashSet::with_capacity(entries.len());
-        for (crtc, blob) in &entries {
-            if blob.device_identity() != identity.device() {
-                return Err((DisplayActiveModeOwnerError::DeviceMismatch, entries));
+        let mut validation_error = None;
+        for (route, blob) in &entries {
+            if route.device != identity.device() || blob.device_identity() != identity.device() {
+                validation_error = Some(DisplayActiveModeOwnerError::DeviceMismatch);
+                break;
             }
             if blob.device_generation() != identity.device_generation() {
-                return Err((DisplayActiveModeOwnerError::GenerationMismatch, entries));
+                validation_error = Some(DisplayActiveModeOwnerError::GenerationMismatch);
+                break;
             }
-            if !seen.insert(*crtc) {
-                return Err((DisplayActiveModeOwnerError::DuplicateCrtc, entries));
+            if !seen.insert(route.crtc) {
+                validation_error = Some(DisplayActiveModeOwnerError::DuplicateCrtc);
+                break;
             }
         }
+        if let Some(error) = validation_error {
+            return Err((error, entries));
+        }
 
-        for (crtc, blob) in entries {
-            let previous = self.modes.insert(crtc, DisplayActiveMode {
-                crtc,
+        for (route, blob) in entries {
+            let previous = self.modes.insert(route.crtc, DisplayActiveMode {
+                crtc: route.crtc,
                 device_generation: identity.device_generation(),
                 blob,
             });
