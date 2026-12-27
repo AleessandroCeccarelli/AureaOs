@@ -2,7 +2,7 @@
 
 # Application Menu Bar IPC Contract
 
-- Status: architecture contract; implementation not started.
+- Status: architecture contract; Wayland peer capture and process pinning implemented; D-Bus sender registry and focus bridge remain unimplemented.
 - Scope: application-owned File/Edit/View/Navigate/Window/Help menu bars.
 - Transport: user session D-Bus.
 - Service owner: Aurea Shell session service.
@@ -111,14 +111,14 @@ Until that mapping is confirmed, do not implement `SetMenuBar`, invocation routi
 The source audit found that the required kernel identity primitives already exist:
 
 - `aurea-wayland::WaylandClientId` wraps the server backend's opaque `ClientId`. It is server-assigned and valid only for the lifetime of that Wayland connection.
-- `WaylandServer` records client disconnects and exposes `drain_disconnected_clients()`; the compositor owner thread is responsible for reconciling those identities.
+- `WaylandServer::dispatch_clients()` drains backend disconnect notifications and invokes `WaylandCoreState::reconcile_wayland_client_disconnect()` on the owner thread. The core removes the exact client's raw credential record and queues its identity for the compositor manager to release the corresponding process pin.
 - The pinned `wayland-server = 0.31.14` API is explicitly referenced by `LinuxProcessIdentityResolver::capture_wayland_peer()`, whose contract requires PID/UID/GID from server-side `Client::get_credentials()`.
-- `capture_wayland_peer()` corroborates the kernel peer credentials against a stable procfs snapshot and pidfd, returning `UnixPeerCredentials` with process start time.
+- `WaylandCoreState` now captures raw credentials at `GlobalDispatch<WlCompositor>::bind` into a bounded registry keyed by `WaylandClientId`. The compositor drains those records and `WaylandPeerIdentityManager` resolves them through `LinuxProcessIdentityResolver::resolve_wayland_peer()`, retaining a pidfd per exact connection. Exited process pins are reaped during subsequent dispatch cycles.
 - `AuthenticatedUnixCallerResolver` can resolve those kernel-authenticated Unix credentials to an `AuthenticatedApplication` and session using the existing logind and installed-application providers.
 - `LinuxSessionBusCallerResolver::resolve_with_peer()` resolves a unique D-Bus sender using bus-daemon credentials, a pidfd-pinned procfs identity, and the existing session/installed-application resolver. It returns `ResolvedSessionBusCaller`, which keeps the pidfd alive and exposes read-only access to the `AuthenticatedApplication` and complete `UnixPeerCredentials` tuple. The resolver re-queries the same unique sender and checks the pinned process again after attribution.
 - The compatibility `resolve()` method still returns only `AuthenticatedApplication`; cross-transport identity adapters must use `resolve_with_peer()`.
 
-This means the correlation must be based on the same live process instance, not merely on matching `ApplicationId`. The D-Bus-side result now supplies the complete tuple needed for exact Wayland/D-Bus comparison; callers must retain it through the comparison and call `ensure_process_alive()` immediately before accepting the association.
+This means the correlation must be based on the same live process instance, not merely on matching `ApplicationId`. The D-Bus-side result supplies the complete tuple needed for exact Wayland/D-Bus comparison. `ResolvedSessionBusCaller::matches_wayland_peer()` now compares PID, UID, GID and process start time after rechecking the pinned D-Bus process. The compositor separately rechecks its retained Wayland pidfd when producing the peer tuple. The caller must retain the D-Bus result through registration and delivery.
 
 ### Wayland credential capture boundary (source-verified)
 
@@ -152,24 +152,21 @@ kernel/process tuple and authenticated application/session identity can be
 correlated. The normal socket connection path and any socketpair-based
 launch path must be treated as distinct cases in the eventual integration.
 
-The raw peer-record registry must be bounded by the server's client limit,
-must not expose mutable or caller-constructible identity fields, and must be
-purged on the exact `WaylandClientId` disconnect. The compositor adapter,
-not the protocol crate, owns process pinning, identity resolution and the
-verified association with a D-Bus unique sender.
+The raw peer-record registry is bounded by the existing `MAX_WAYLAND_CLIENTS`, exposes no public constructor or mutable fields, and is purged on the exact `WaylandClientId` disconnect. The compositor adapter owns process pinning and identity resolution. The Shell still owns the verified association with a D-Bus unique sender.
 
 ### Required narrow security integration
 
 Before implementing menu publication:
 
-1. At a trusted Wayland server dispatch/connection boundary, obtain PID/UID/GID from the server-side client credentials API and bind the resulting verified `UnixPeerCredentials` to that exact `WaylandClientId`. Never accept these values from Wayland protocol requests.
-2. Keep the Wayland peer credential snapshot in compositor-owned client-lifecycle state. Do not add a dependency from `aurea-wayland` to `aurea-security` or `aurea-windowing`; the compositor adapter owns cross-domain orchestration.
-3. **Completed:** `LinuxSessionBusCallerResolver::resolve_with_peer()` returns the private-field `ResolvedSessionBusCaller` result with read-only application/peer accessors and a retained pidfd. The compatibility `resolve()` remains available. Do not expose mutable or caller-constructible identity fields to application-facing APIs.
-4. Correlate Wayland and D-Bus peers only when PID, UID, GID and process start time all match, and the authenticated application ID and session also match. Revalidate sender ownership/liveness at registration and delivery boundaries; a PID match without start-time equality is insufficient.
-5. Associate the exact D-Bus unique sender with the exact `WaylandClientId` only after all comparisons succeed. Remove the association on either transport's disconnect, process exit, session end or identity re-resolution failure.
-6. Resolve focused `WindowId` through the compositor's existing protocol-to-window registry, then through this verified client association. The authoritative `WindowFocusSnapshot` remains owned by `aurea-windowing`; the menu service must not infer focus from D-Bus activity or application claims.
+1. **Completed:** capture PID/UID/GID from `Client::get_credentials()` in `GlobalDispatch<WlCompositor>::bind`; reject invalid or unavailable credentials without creating a record. Never accept these values from protocol requests.
+2. **Completed:** keep the bounded raw record in `aurea-wayland`, drain it to the compositor, pin the process instance with pidfd in `WaylandPeerIdentityManager`, and remove that pin on exact `WaylandClientId` disconnect or process exit. No `aurea-security` or `aurea-windowing` dependency was added to `aurea-wayland`.
+3. **Completed:** `LinuxSessionBusCallerResolver::resolve_with_peer()` returns the private-field `ResolvedSessionBusCaller` result with read-only application/peer accessors and a retained pidfd. The compatibility `resolve()` remains available.
+4. **Completed:** `ResolvedSessionBusCaller::matches_wayland_peer()` compares the complete PID/UID/GID/process-start-time tuple and rechecks the pinned D-Bus process. The compositor must independently obtain the tuple through its live `verified_peer_for()` path, which rechecks the Wayland pidfd.
+5. **Remaining:** the Shell must extract the unique sender from each incoming D-Bus message header, retain `ResolvedSessionBusCaller` alongside that exact sender and authenticated application, and use the comparison above before associating the sender with a `WaylandClientId`. A sender name supplied in a method body is never acceptable.
+6. **Remaining:** watch unique-name owner loss and invalidate the sender record, published menu and pending invocations immediately. Also invalidate on Wayland disconnect, process exit, session end or identity re-resolution failure. Never transfer an association to a replacement connection.
+7. **Remaining:** resolve focused `WindowId` through the compositor's existing protocol-to-window registry, then through this verified client association. The authoritative `WindowFocusSnapshot` remains owned by `aurea-windowing`; the menu service must not infer focus from D-Bus activity or application claims.
 
-The current `WaylandClientId` constructor is crate-private and the current `WaylandServer` does not expose a public peer-credential registry. The exact dispatch point at which the server-side `Client` object and credentials can be captured must be implemented in the compositor-owned adapter without weakening the existing Wayland client/resource ownership boundary.
+The `WaylandClientId` constructor remains crate-private. Credential capture occurs only where the server-side `Client` and `DisplayHandle` are both available, without weakening protocol/resource ownership. The D-Bus sender registry and focus bridge remain Shell-owned work; do not move D-Bus authentication onto the compositor owner thread.
 
 ### Explicit non-goals
 
