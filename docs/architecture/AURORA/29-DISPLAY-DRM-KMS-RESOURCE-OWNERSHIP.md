@@ -893,11 +893,11 @@ admits that candidate through Session, and verifies the opened descriptor
 identity before constructing the Display owner. Other discovered cards remain
 inventory-only; multi-GPU activation is not implied.
 
-The Desktop `DisplayDeviceOwner` retains four distinct ownership elements:
-the verified device identity and candidate path, the logical
-`DisplayDeviceRuntime`, a Session-derived DRM descriptor duplicate, and the
-exact compositor source registration ID. The Calloop event source owns its own
-descriptor duplicate. Kernel events are decoded from that nonblocking source
+The Desktop `DisplayDeviceOwner` retains the verified device identity and
+candidate path, the logical `DisplayDeviceRuntime`, a Session-derived DRM
+descriptor duplicate, the GBM manager, the original Session token, and the
+exact compositor source registration ID. The Calloop event source and GBM
+each own their own descriptor duplicates. Kernel events are decoded from that nonblocking source
 and forwarded to the matching Display runtime on the compositor owner thread.
 
 Normal worker shutdown invokes the compositor teardown hook. Display removes
@@ -913,3 +913,37 @@ ownership only. It does not claim connector topology publication, GBM device
 creation, renderer setup, framebuffer allocation, modesetting or scanout.
 Those resources must be introduced with their own explicit ownership and
 reverse-order teardown before they are activated.
+
+## 22. GBM device lifetime in Desktop composition — 27 December 2026
+
+The primary Display owner now initializes the existing
+`aurea-kms::GbmDeviceManager` from the already admitted
+`LinuxDrmDevice`. The manager duplicates that descriptor and creates one GBM
+device under the verified `DrmDeviceIdentity`; it does not open a node or
+acquire an independent Session registration. No second GBM manager or
+parallel device-opening path is introduced.
+
+The owner retains the GBM manager as a private resource. Setup rollback drops
+the GBM manager before the DRM wrapper and returns the original Session token
+through the issuing Session owner. Normal teardown removes the exact Calloop
+source first, requires Display's existing close preconditions (including no
+registered framebuffer guards or pending KMS presentation), removes the GBM
+device, drops its descriptor duplicate, then drops the DRM wrapper and returns
+the Session token. Session shutdown follows only after both domain sources
+have been unregistered.
+
+The worker setup path now funnels failures after Session registration through
+the same compositor teardown hook. This prevents an inventory or admission
+error from returning early while the Session readiness source is still
+registered. Display teardown and Session-source teardown are both attempted;
+the runtime's forced registry cleanup remains the fallback before Session
+registration closure.
+
+This stage initializes and owns the GBM device only. It deliberately does not
+expose raw GBM allocations, create framebuffer registrations, select formats
+or modifiers, or activate scanout. Those operations require an explicit
+allocation/guard ownership design: current KMS framebuffer guards borrow the
+DRM control device, while Display's framebuffer registry stores generic guards.
+A future integration must resolve that lifetime boundary without a
+self-referential Desktop owner or an untracked allocation escape. No build,
+test, CI, ISO or hardware validation was run.
