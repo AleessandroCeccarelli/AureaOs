@@ -427,13 +427,24 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
         }
 
         // KMS currently allocates one presentation lifecycle per logical
-        // output. A clone group has one physical CRTC and therefore needs one
-        // shared lifecycle, not one lifecycle per connector. Reject the
-        // unsupported topology before IDs, generations or KMS state mutate.
-        if let Some(group) = registrations
-            .iter()
-            .filter(|registration| registration.device == self.identity)
-            .filter_map(|registration| registration.route.and_then(|route| route.clone_group))
+        // output. Reject only actual multi-connector clone groups; a route
+        // carrying a clone-group label but having one member remains a
+        // conventional single-output lifecycle.
+        let mut clone_members = HashMap::<(DrmCrtcId, u64), usize>::new();
+        for output in registry.iter().filter(|output| output.device() == self.identity) {
+            if let Some(group) = output.route().and_then(|route| route.clone_group) {
+                *clone_members.entry((output.crtc(), group)).or_default() += 1;
+            }
+        }
+        for registration in registrations.iter().filter(|item| item.device == self.identity) {
+            if let Some(group) = registration.route.and_then(|route| route.clone_group) {
+                *clone_members.entry((registration.crtc, group)).or_default() += 1;
+            }
+        }
+        if let Some((_, group)) = clone_members
+            .into_iter()
+            .filter(|(_, members)| *members > 1)
+            .map(|((crtc, group), _)| (crtc, group))
             .min()
         {
             return Err(DisplayDeviceError::CloneGroupPresentationUnsupported { group });
