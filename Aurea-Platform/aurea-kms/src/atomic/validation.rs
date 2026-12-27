@@ -71,18 +71,22 @@ impl ValidatedAtomicRequest {
         framebuffer_property: PropertyHandle,
         framebuffer: DrmFramebufferId,
     ) -> Result<(), KmsAtomicRequestBindingError> {
-        let writes: Vec<_> = self
-            .canonical
-            .writes()
+        let writes = self.canonical.writes();
+        let write_count = writes
             .iter()
             .filter(|write| write.property() == framebuffer_property)
-            .collect();
-        if writes.len() != 1 {
+            .count();
+        if write_count != 1 {
             return Err(KmsAtomicRequestBindingError::ScanoutFramebufferWriteCount {
-                actual: writes.len(),
+                actual: write_count,
             });
         }
-        let write = writes[0];
+        let write = writes
+            .iter()
+            .find(|write| write.property() == framebuffer_property)
+            .ok_or(KmsAtomicRequestBindingError::ScanoutFramebufferWriteCount {
+                actual: 0,
+            })?;
         if u32::from(write.object_id()) != plane.raw()
             || u64::from(write.value()) != u64::from(framebuffer.raw())
         {
