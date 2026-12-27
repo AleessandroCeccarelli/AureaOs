@@ -77,7 +77,7 @@ pub use routing::{
 pub use manager::KmsManager;
 pub use output_routes::{KmsOutputRoute, KmsOutputRouteError, KmsOutputRouteRegistry};
 pub use presentation::{
-    KmsActivePresentationTargetGeneration, KmsFrameBatchEntry, KmsPresentationError,
+    KmsActivePresentationTargetGeneration, KmsFrameBatchEntry, KmsPageFlipDispatch, KmsPresentationError,
     KmsPresentationTargetId,
 };
 pub(crate) use presentation::KmsPresentationTargetRegistry;
