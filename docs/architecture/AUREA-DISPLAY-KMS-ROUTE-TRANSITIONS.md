@@ -843,3 +843,19 @@ property catalogs, create or own a mode blob, run TEST_ONLY, submit an atomic
 commit, reserve the plane, or declare the route active. Those remain separate
 lifecycle steps and must retain the mode blob and framebuffer guard through
 the relevant kernel completion.
+
+
+## 30. Complete prepared-route validation
+
+The prepared modeset builder now validates the complete route identity before
+producing atomic writes: connector ID, CRTC ID, plane ID, framebuffer ID and
+display mode must all match the immutable Display target route and prepared
+framebuffer package. Each mismatch has a distinct build error. This prevents
+mixing individually valid resources from different route plans or generations
+at the request-construction boundary.
+
+The check remains a pre-submission invariant only. It does not replace
+generation validation at submission/event time, kernel TEST_ONLY validation,
+kernel revalidation at commit, or exact token correlation on page-flip
+completion. The old active route and its framebuffer remain owned until the
+new route is confirmed and the retirement protocol completes.
