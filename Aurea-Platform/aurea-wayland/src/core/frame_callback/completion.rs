@@ -135,3 +135,9 @@ impl FrameCompletionCoordinator {
         removed
     }
 }
+
+/// A completion record did not match a live committed callback batch.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum FrameCompletionError {
+    UnknownOrStale,
+}
