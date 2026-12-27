@@ -1,0 +1,105 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// AureaOS
+// Copyright (C) 2026 Alessandro Ceccarelli
+
+use std::path::{Path, PathBuf};
+
+use aurea_drm::DrmDeviceIdentity;
+use udev::{Device, Enumerator};
+
+use crate::{DrmDiscoveryError, belongs_to_seat};
+
+/// A discovered primary DRM card node. This is metadata, never an open handle.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DrmCardCandidate {
+    identity: DrmDeviceIdentity,
+    path: PathBuf,
+    seat: String,
+    boot_vga: bool,
+}
+
+impl DrmCardCandidate {
+    pub const fn identity(&self) -> DrmDeviceIdentity {
+        self.identity
+    }
+
+    pub fn path(&self) -> &Path {
+        &self.path
+    }
+
+    pub fn seat(&self) -> &str {
+        &self.seat
+    }
+
+    pub const fn is_boot_vga(&self) -> bool {
+        self.boot_vga
+    }
+}
+
+/// Read-only udev discovery for DRM card nodes assigned to one seat.
+pub struct DrmCardDiscovery {
+    seat: String,
+}
+
+impl DrmCardDiscovery {
+    pub fn new(seat: impl Into<String>) -> Self {
+        Self { seat: seat.into() }
+    }
+
+    pub fn seat(&self) -> &str {
+        &self.seat
+    }
+
+    pub fn scan(&self) -> Result<Vec<DrmCardCandidate>, DrmDiscoveryError> {
+        let mut enumerator = Enumerator::new()?;
+        enumerator.match_subsystem("drm")?;
+
+        let mut candidates = Vec::new();
+        for device in enumerator.scan_devices()? {
+            if !is_card_node(&device) || !belongs_to_seat(&device, &self.seat) {
+                continue;
+            }
+
+            let Some(path) = device.devnode().map(Path::to_path_buf) else {
+                continue;
+            };
+            let identity = DrmDeviceIdentity::from_device_path(&path)
+                .map_err(|source| DrmDiscoveryError::Io {
+                    path: path.clone(),
+                    source,
+                })?
+                .ok_or_else(|| DrmDiscoveryError::InvalidDeviceIdentity(path.clone()))?;
+
+            candidates.push(DrmCardCandidate {
+                identity,
+                path,
+                seat: self.seat.clone(),
+                boot_vga: is_boot_vga(&device),
+            });
+        }
+
+        candidates.sort_by(|left, right| left.path.cmp(&right.path));
+        candidates.dedup_by_key(|candidate| candidate.identity);
+        Ok(candidates)
+    }
+}
+
+fn is_card_node(device: &Device) -> bool {
+    let Some(sysname) = device.sysname().to_str() else {
+        return false;
+    };
+    let Some(number) = sysname.strip_prefix("card") else {
+        return false;
+    };
+    !number.is_empty() && number.bytes().all(|byte| byte.is_ascii_digit())
+}
+
+fn is_boot_vga(device: &Device) -> bool {
+    device
+        .parent_with_subsystem("pci")
+        .ok()
+        .flatten()
+        .and_then(|parent| parent.attribute_value("boot_vga"))
+        .is_some_and(|value| value.to_string_lossy() == "1")
+}
