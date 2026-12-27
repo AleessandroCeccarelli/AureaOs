@@ -5,7 +5,7 @@
 
 //! Owns pending, current and synchronized-cached commit snapshots.
 
-use super::{BufferAttachmentDelta, PendingBufferOffset, SurfaceBufferOffset, SurfaceCommitSnapshot, SurfaceCommitTransaction};
+use super::{BufferAttachmentDelta, PendingBufferOffset, PendingSurfaceDamage, SurfaceBufferOffset, SurfaceCommitSnapshot, SurfaceCommitTransaction};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum SurfaceCommitBufferChange {
@@ -20,6 +20,7 @@ pub(super) enum SurfaceCommitBufferChange {
 pub(super) struct SurfaceCommitManager {
     pending_buffer: BufferAttachmentDelta,
     pending_offset: PendingBufferOffset,
+    pending_damage: PendingSurfaceDamage,
     current: SurfaceCommitSnapshot,
     synchronized_cached: Option<SurfaceCommitSnapshot>,
 }
@@ -29,6 +30,7 @@ impl Default for SurfaceCommitManager {
         Self {
             pending_buffer: BufferAttachmentDelta::Unchanged,
             pending_offset: PendingBufferOffset::default(),
+            pending_damage: PendingSurfaceDamage::default(),
             current: SurfaceCommitSnapshot::initial(),
             synchronized_cached: None,
         }
@@ -47,6 +49,16 @@ impl SurfaceCommitManager {
         self.pending_offset.set(x, y);
     }
 
+    /// Stages damage in surface-local coordinates.
+    pub(super) fn stage_surface_damage(&mut self, x: i32, y: i32, width: i32, height: i32) {
+        self.pending_damage.add_surface(x, y, width, height);
+    }
+
+    /// Stages damage in buffer-pixel coordinates.
+    pub(super) fn stage_buffer_damage(&mut self, x: i32, y: i32, width: i32, height: i32) {
+        self.pending_damage.add_buffer(x, y, width, height);
+    }
+
     /// Commits the captured delta. Synchronized commits advance only the
     /// private cached snapshot; independently applicable commits advance current.
     pub(super) fn commit(&mut self, synchronized: bool) -> Option<SurfaceCommitBufferChange> {
@@ -58,9 +70,11 @@ impl SurfaceCommitManager {
         let transaction = SurfaceCommitTransaction::new(
             self.pending_buffer.clone(),
             self.pending_offset,
+            self.pending_damage.clone().take(),
         );
         let base = self.synchronized_cached.as_ref().unwrap_or(&self.current);
-        let Some(next) = transaction.build_next(base) else {
+        let accumulate_damage = synchronized && self.synchronized_cached.is_some();
+        let Some(next) = transaction.build_next(base, accumulate_damage) else {
             // Preserve pending state rather than silently losing it on
             // generation exhaustion.
             return None;
@@ -68,6 +82,7 @@ impl SurfaceCommitManager {
 
         self.pending_buffer = BufferAttachmentDelta::Unchanged;
         self.pending_offset = PendingBufferOffset::default();
+        self.pending_damage = PendingSurfaceDamage::default();
         if synchronized {
             self.synchronized_cached = Some(next);
         } else {
