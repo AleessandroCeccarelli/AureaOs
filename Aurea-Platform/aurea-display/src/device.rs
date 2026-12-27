@@ -1145,14 +1145,14 @@ impl DisplayDeviceRuntime<crate::DisplayPreparedKmsRouteResources, aurea_kms::Km
             }
         }
 
-        let registry_entries = transferred.iter_mut().map(|(_, output, generation, _, framebuffer, guard)| {
-            (*output, *generation, *framebuffer, unsafe { std::ptr::read(guard) })
-        }).collect::<Vec<_>>();
-        // Ownership was moved into registry_entries above; prevent the source
-        // slots from being dropped or reused.
-        for item in &mut transferred {
-            item.5 = unsafe { std::mem::zeroed() };
-        }
+        let restore_metadata = transferred.iter()
+            .map(|(route, _, _, plane, framebuffer, _)| (*route, *plane, *framebuffer))
+            .collect::<Vec<_>>();
+        let registry_entries = transferred.into_iter()
+            .map(|(_, output, generation, _, framebuffer, guard)| {
+                (output, generation, framebuffer, guard)
+            })
+            .collect::<Vec<_>>();
 
         match self.register_framebuffer_guards_batch(outputs, registry_entries) {
             Ok(()) => Ok(()),
@@ -1161,14 +1161,14 @@ impl DisplayDeviceRuntime<crate::DisplayPreparedKmsRouteResources, aurea_kms::Km
                 let resources = self.transition_slot.active_mut()
                     .and_then(|record| record.prepared_resources_mut())
                     .ok_or(DisplayDeviceError::TransitionSlot(DisplayTransitionSlotError::NoActiveTransition))?;
-                for ((route, _, _, plane, framebuffer, _), guard) in transferred.into_iter().zip(guards) {
+                for ((route, plane, framebuffer), guard) in restore_metadata.into_iter().zip(guards) {
                     if resources.restore_framebuffer_for_route(route, plane, framebuffer, guard).is_err() {
                         restore_error = true;
                     }
                 }
                 if restore_error {
                     return Err(DisplayDeviceError::FramebufferRegistry(
-                        DisplayFramebufferRegistryError::DuplicateFramebuffer {
+                        DisplayFramebufferRegistryError::MissingFramebuffer {
                             device: self.identity,
                             framebuffer: aurea_drm::DrmFramebufferId::new(0),
                         },
