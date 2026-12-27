@@ -5,8 +5,7 @@ pub use device_access::SessionDeviceAccess;
 use libseat::{Device, Seat, SeatEvent};
 use std::{
     collections::{HashMap, VecDeque},
-    os::fd::{AsFd, AsRawFd, BorrowedFd},
-    path::Path,
+    os::fd::{AsFd, BorrowedFd},
     rc::Rc,
     sync::mpsc::{self, Receiver, TryRecvError},
 };
