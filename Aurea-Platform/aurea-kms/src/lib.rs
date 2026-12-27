@@ -76,5 +76,6 @@ pub use output_routes::{KmsOutputRoute, KmsOutputRouteError, KmsOutputRouteRegis
 pub use presentation::KmsPresentationError;
 pub use presentation::{
     KmsFrameError, KmsFrameSubmission, KmsOutputLifecycle, KmsPresentation, KmsRetiredBuffer,
+    frame_accepted_batch,
 };
 pub use transaction::{KmsModePhase, KmsModeTransaction, KmsTransactionError};
