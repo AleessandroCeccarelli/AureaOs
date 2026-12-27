@@ -57,7 +57,9 @@ impl WaylandCoreState {
     /// The compositor owner thread calls this after draining the server's
     /// disconnect queue. The operation is idempotent.
     pub fn reconcile_client_disconnect(&mut self, client: &crate::WaylandClientId) -> usize {
-        self.surface_tree.remove_client(client)
+        let removed = self.surface_tree.remove_client(client);
+        self.surface_commits.remove_client(client);
+        removed
     }
 }
 
