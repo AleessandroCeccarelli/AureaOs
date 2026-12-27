@@ -275,3 +275,22 @@ The normal-shutdown contract is documented separately in [Desktop Composition â€
 The pinned dependency is `libseat = 0.2.4`. Its exact Disable callback source says the event must be acknowledged with `libseat_disable_seat` shortly after receipt; if it is not acknowledged in time, the seat provider may forcibly revoke devices. The public API documentation specifies no numeric or backend-independent deadline. `Seat::disable()` also states that devices must not be used until Enable after acknowledgement. Because backend selection may be explicit through `LIBSEAT_BACKEND` or automatic, the crate version alone is insufficient to select a safe numeric participant timeout.
 
 This means the coordinator cannot be implemented with an invented fixed timeout or an indefinite wait. Before production participant orchestration is enabled, the supported backend set and its revocation/acknowledgement behavior must be established. A failed participant must never be reported Quiesced; the composition must enter a fail-closed state and use a separately reviewed backend-specific emergency acknowledgement policy rather than silently treating the timeout as success.
+
+
+## 11. Desktop Session owner/source integration â€” 27 December 2026
+
+The Desktop worker now opens one AureaSession after the Shell start gate and
+registers `AureaSession::create_event_source()` through the existing
+`WaylandCompositorService` Calloop source registry. The Session remains
+composition-owned on the same worker as the Seat and the compositor loop.
+Runtime shutdown removes the registered source before the owner closes
+remaining Session registrations.
+
+The current transition handler acknowledges Disable only while there are no
+live session-bound participants: no Input or Display consumer is constructed
+and no SessionDevice is opened by this composition slice. This is not the
+final quiescence coordinator. The next integration must connect concrete
+participant teardown outcomes before any domain opens a SessionDevice.
+AURORA Runtime, Input and Display composition remain separate unfinished work.
+
+Source inspection only; no build, test, CI, ISO or hardware validation.
