@@ -96,6 +96,10 @@ pub fn run_native_compositor(
             }
         },
     );
+
+    // If Display teardown reported an error, dropping its owner still releases
+    // GBM before the DRM duplicate. Do this before Session closes registrations.
+    drop(display_owner);
     let close_result = session.close();
 
     match (setup_error, dispatch_result, close_result) {
