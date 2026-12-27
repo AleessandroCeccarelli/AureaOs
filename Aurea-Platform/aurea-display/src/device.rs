@@ -370,8 +370,14 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
         let Some(record) = self.transition_slot.active() else {
             return Err((DisplayDeviceError::TransitionSlot(DisplayTransitionSlotError::NoActiveTransition), blob));
         };
-        if record.identity() != identity || record.state() != crate::DisplayTransitionState::Published {
+        if record.identity() != identity {
             return Err((DisplayDeviceError::TransitionSlot(DisplayTransitionSlotError::StaleIdentity), blob));
+        }
+        if record.state() != crate::DisplayTransitionState::Published {
+            return Err((DisplayDeviceError::TransitionSlot(DisplayTransitionSlotError::InvalidState {
+                current: record.state(),
+                requested: crate::DisplayTransitionState::Published,
+            }), blob));
         }
         self.active_modes.replace_confirmed(identity, crtc, blob)
             .map_err(|(error, blob)| (DisplayDeviceError::ActiveModeOwner(error), blob))
