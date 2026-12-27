@@ -1052,7 +1052,7 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
 }
 
 
-impl<G> DisplayDeviceRuntime<crate::DisplayPreparedKmsRouteResources, G> {
+impl DisplayDeviceRuntime<crate::DisplayPreparedKmsRouteResources, aurea_kms::KmsOwnedGbmScanoutFramebuffer> {
     /// Transfers a published route's framebuffer guard into the active
     /// per-device registry. On registry rejection the exact guard is restored
     /// to the prepared bundle, so ownership is never dropped on this path.
