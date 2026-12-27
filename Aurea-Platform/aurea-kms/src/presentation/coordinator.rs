@@ -79,11 +79,13 @@ fn rollback_frame_batch(
     submissions: &[KmsPendingSubmission],
 ) {
     for submission in submissions {
-        if let Some(output) = outputs.get_mut(&submission.output_id) {
+        if let Some(output) = outputs.get(&submission.output_id) {
             if let Some(target) = targets.get_mut(output.presentation_target) {
                 let _ = target.lifecycle.cancel_pending(submission.submission_sequence);
+                if target.pending_token == Some(submission.token) {
+                    target.pending_token = None;
+                }
             }
-            target.pending_token = None;
         }
     }
 }
@@ -453,7 +455,9 @@ impl KmsPresentationCoordinator {
                     KmsAtomicRequestBindingError::ScanoutFramebufferIdentityMismatch,
                 ));
             }
-            if output.pending_token.is_some() {
+            if self.targets.get(output.presentation_target)
+                .and_then(|target| target.pending_token).is_some()
+            {
                 return Err(KmsPresentationError::Frame(
                     KmsFrameError::FrameAlreadyPending,
                 ));
