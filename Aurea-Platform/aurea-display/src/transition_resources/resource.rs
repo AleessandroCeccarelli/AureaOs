@@ -13,7 +13,7 @@ use crate::DisplayTargetRoute;
 /// domain-owned package containing a GBM allocation, framebuffer guard and
 /// renderer-side import. This layer does not duplicate those owners or their
 /// teardown policy.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug)
 pub struct DisplayPreparedOutputResource<R> {
     route: DisplayTargetRoute,
     resource: R,
