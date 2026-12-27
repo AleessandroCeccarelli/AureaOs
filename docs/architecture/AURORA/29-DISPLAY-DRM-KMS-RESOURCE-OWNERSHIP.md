@@ -857,3 +857,27 @@ seat event lifecycle and avoids growing the central session file.
 This is a source change only. No build, test, CI, ISO or hardware validation
 was run. The backend-specific runtime behavior and the actual descriptor
 flags granted by the active host backend remain unverified at runtime.
+
+## 20. Ordered domain source teardown hook — 27 December 2026
+
+The compositor runtime now exposes
+`run_until_with_source_teardown(shutdown_requested, before_source_teardown)`.
+On normal shutdown, the callback runs on the compositor owner thread after
+the shutdown predicate becomes true and before the runtime closes its domain
+source registry. It receives the existing narrow
+`CompositorSourceControl` capability, allowing a domain owner to unregister
+its exact `CompositorSourceId` and complete its own ordered resource teardown.
+
+The original `run_until` remains as a compatibility entry point and delegates
+to the new method with a no-op hook. If the hook returns an error, the runtime
+still closes the registry and removes all remaining domain sources, then
+returns the teardown error. If event-loop dispatch itself fails, the hook is
+not invoked; forced source cleanup still runs.
+
+This closes an important composition gap: a Display owner can now explicitly
+remove its DRM readiness source before releasing the DRM descriptor and
+returning the SessionDevice token. Global registry cleanup remains a final
+safety net, not a substitute for domain teardown. The Display owner and its
+actual DRM source are not yet assembled by this change.
+
+Source-only change. No build, test, CI, ISO or hardware validation was run.
