@@ -11,10 +11,10 @@ use std::os::fd::AsFd;
 
 use aurea_drm::DrmDeviceIdentity;
 use crate::LinuxDrmDevice;
-use drm::control::{Device as ControlDevice, Mode, property::Value};
+use drm::control::{Mode, property::Value};
 
 /// Failed explicit mode-blob destruction retaining the live owner.
-pub struct KmsModeBlobDestroyError<'device, D: ControlDevice> {
+pub struct KmsModeBlobDestroyError<'device, D: AsFd> {
     guard: KmsModeBlob<'device, D>,
     message: String,
 }
