@@ -1218,3 +1218,26 @@ requests, and does not close GBM or Session. The typed Display detach boundary
 must already have succeeded. It also does not yet assemble the device-wide
 shutdown executor or renderer/client lease retirement. No build, test, CI,
 ISO or hardware validation was performed.
+
+
+## 23. Desktop owner binds the concrete framebuffer guard type
+
+The Desktop `DisplayDeviceOwner` now instantiates its runtime through the
+private `DesktopDisplayRuntime` alias:
+`DisplayDeviceRuntime<(), KmsOwnedGbmScanoutFramebuffer>`. The framebuffer
+registry therefore has the concrete guard type used by the native GBM/KMS
+scanout allocator, rather than the generic unit placeholder.
+
+This makes the explicit
+`retire_detached_kms_framebuffers` adapter available on the actual
+Desktop-owned runtime and prevents a later integration from silently using a
+different guard type. The transition payload remains generic and is still
+`()` here; this change does not claim that prepared-route publication or
+framebuffer registration is wired into the compositor owner.
+
+The owner still requires a separate fail-closed shutdown redesign: its current
+Drop path releases GBM/DRM duplicates, and the worker's current unconditional
+owner drop/Session close is not an acceptable resolution for unresolved
+scanout ownership. This step deliberately does not weaken those lifecycle
+checks or claim that shutdown is complete. No build, test, CI, ISO or hardware
+validation was performed.
