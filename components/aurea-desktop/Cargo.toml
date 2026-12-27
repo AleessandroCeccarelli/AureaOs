@@ -21,4 +21,6 @@ aurea-input-linux = { path = "../../Aurea-Platform/aurea-input-linux" }
 aurea-session = { path = "../../Aurea-Platform/aurea-session" }
 aurea-drm = { path = "../../Aurea-Platform/aurea-drm" }
 aurea-drm-linux = { path = "../../Aurea-Platform/aurea-drm-linux" }
+aurea-display = { path = "../../Aurea-Platform/aurea-display" }
+aurea-kms = { path = "../../Aurea-Platform/aurea-kms" }
 calloop = "=0.14.5"
