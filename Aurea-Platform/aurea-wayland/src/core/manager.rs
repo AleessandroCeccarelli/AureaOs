@@ -30,7 +30,7 @@ pub struct WaylandCoreState {
     serials: ServerSerialAllocator,
     pub(super) surface_tree: SurfaceTreeManager,
     pub(super) surface_commits: SurfaceCommitRegistry,
-    frame_completions: FrameCompletionCoordinator,
+    pub(super) frame_completions: FrameCompletionCoordinator,
 }
 
 impl WaylandCoreState {
