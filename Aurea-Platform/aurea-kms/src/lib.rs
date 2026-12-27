@@ -27,7 +27,7 @@ mod transaction;
 
 pub use atomic::{
     AureaAtomicRequest, DrmAtomicBuildError, DrmAtomicPropertyWrite, KmsModesetBuildError,
-    KmsModesetProperties, ValidatedAtomicRequest, build_atomic_request, build_modeset_writes,
+    KmsAtomicRequestBindingError, KmsModesetProperties, ValidatedAtomicRequest,\n    build_atomic_request, build_modeset_writes,
     property_handle_from_id, property_write, submit_atomic_request_with_token, test_atomic_request, build_prepared_modeset_writes,
     validate_atomic_request,
 };
