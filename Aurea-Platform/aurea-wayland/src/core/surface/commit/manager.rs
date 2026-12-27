@@ -5,7 +5,7 @@
 
 //! Owns pending, current and synchronized-cached commit snapshots.
 
-use super::{BufferAttachmentDelta, SurfaceCommitSnapshot, SurfaceCommitTransaction};
+use super::{BufferAttachmentDelta, PendingBufferOffset, SurfaceBufferOffset, SurfaceCommitSnapshot, SurfaceCommitTransaction};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum SurfaceCommitBufferChange {
@@ -19,6 +19,7 @@ pub(super) enum SurfaceCommitBufferChange {
 #[derive(Clone, Debug)]
 pub(super) struct SurfaceCommitManager {
     pending_buffer: BufferAttachmentDelta,
+    pending_offset: PendingBufferOffset,
     current: SurfaceCommitSnapshot,
     synchronized_cached: Option<SurfaceCommitSnapshot>,
 }
@@ -27,6 +28,7 @@ impl Default for SurfaceCommitManager {
     fn default() -> Self {
         Self {
             pending_buffer: BufferAttachmentDelta::Unchanged,
+            pending_offset: PendingBufferOffset::default(),
             current: SurfaceCommitSnapshot::initial(),
             synchronized_cached: None,
         }
@@ -40,6 +42,11 @@ impl SurfaceCommitManager {
         self.pending_buffer = attachment;
     }
 
+    /// Stages a double-buffered surface-content offset.
+    pub(super) fn stage_offset(&mut self, x: i32, y: i32) {
+        self.pending_offset.set(x, y);
+    }
+
     /// Commits the captured delta. Synchronized commits advance only the
     /// private cached snapshot; independently applicable commits advance current.
     pub(super) fn commit(&mut self, synchronized: bool) -> Option<SurfaceCommitBufferChange> {
@@ -48,7 +55,10 @@ impl SurfaceCommitManager {
             BufferAttachmentDelta::Attach(_) => SurfaceCommitBufferChange::Attached,
             BufferAttachmentDelta::Detach => SurfaceCommitBufferChange::Detached,
         };
-        let transaction = SurfaceCommitTransaction::new(self.pending_buffer.clone());
+        let transaction = SurfaceCommitTransaction::new(
+            self.pending_buffer.clone(),
+            self.pending_offset,
+        );
         let base = self.synchronized_cached.as_ref().unwrap_or(&self.current);
         let Some(next) = transaction.build_next(base) else {
             // Preserve pending state rather than silently losing it on
@@ -57,6 +67,7 @@ impl SurfaceCommitManager {
         };
 
         self.pending_buffer = BufferAttachmentDelta::Unchanged;
+        self.pending_offset = PendingBufferOffset::default();
         if synchronized {
             self.synchronized_cached = Some(next);
         } else {
@@ -76,6 +87,10 @@ impl SurfaceCommitManager {
         };
         self.current = cached;
         Some(change)
+    }
+
+    pub(super) fn current_offset(&self) -> SurfaceBufferOffset {
+        self.current.buffer_offset()
     }
 
     pub(super) fn current(&self) -> &SurfaceCommitSnapshot {
