@@ -40,6 +40,10 @@ pub enum DisplayPreparedResourcesError {
         device: DrmDeviceIdentity,
         connector: DrmConnectorId,
     },
+    FramebufferAlreadyTransferred {
+        device: DrmDeviceIdentity,
+        connector: DrmConnectorId,
+    },
 }
 
 impl fmt::Display for DisplayPreparedResourcesError {
@@ -74,6 +78,10 @@ impl fmt::Display for DisplayPreparedResourcesError {
             Self::ModeBlobAlreadyTransferred { device, connector } => write!(
                 formatter,
                 "prepared route mode blob was already transferred for {device}/{connector:?}"
+            ),
+            Self::FramebufferAlreadyTransferred { device, connector } => write!(
+                formatter,
+                "prepared route framebuffer was already transferred for {device}/{connector:?}"
             ),
         }
     }
