@@ -1143,3 +1143,28 @@ descriptor relationship prevents the wrapper from being dropped while the
 blob guard is alive. This is identity/generation evidence for the blob owner,
 not proof that a CRTC has stopped referencing it; only the relevant confirmed
 modeset/disable transition permits destruction.
+
+
+## 31. Mode-blob descriptor ownership boundary — 27 December 2026
+
+`KmsModeBlob` now owns a duplicate of the verified `LinuxDrmDevice`
+descriptor rather than borrowing the caller's wrapper. The duplicate is
+created only from the Session-admitted descriptor through
+`try_clone_owned`; the blob is then created and destroyed through that
+owned descriptor. This makes the guard movable into long-lived Display
+resource owners without tying their type or lifetime to an external
+`LinuxDrmDevice` borrow.
+
+The duplicate does not supersede Aurea Session's registration, device
+generation authority, or coordinated teardown. The owner must retain the
+Session device registration until all descriptor-derived KMS/GBM resources
+have been resolved. The mode blob's identity and generation remain mandatory
+admission checks.
+
+This change solves descriptor lifetime and storage eligibility only. It
+does not establish which route currently owns each active CRTC mode, prove
+that a previous `MODE_ID` is no longer referenced, or implement mode-blob
+promotion and retirement. A failed explicit destroy still returns the
+intact guard; callers must retain it rather than dropping it or proceeding
+with device teardown. No build, test, CI, ISO or hardware validation was
+performed.
