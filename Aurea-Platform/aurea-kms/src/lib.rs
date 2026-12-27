@@ -48,7 +48,7 @@ pub use memory::{
     KmsFramebufferDestroyError,
     KmsGbmScanoutFramebuffer, KmsModeBlob, KmsOwnedGbmScanoutFramebuffer,
     KmsOwnedPlanarFramebuffer, KmsPlanarFramebuffer, KmsScanoutFramebufferAllocator,
-    KmsScanoutFramebufferError,
+    KmsScanoutFramebufferError, KmsScanoutLayout,
 };
 pub use resources::{
     DrmConnectorEdidError, DrmConnectorRoutingObservation, DrmConnectorRoutingScanError,
