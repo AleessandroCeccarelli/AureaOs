@@ -154,7 +154,25 @@ impl WaylandCompositorService {
     /// Dispatches the single compositor loop until the supplied shutdown
     /// predicate becomes true. All domain and Wayland registrations are
     /// removed before this method returns, including after a dispatch error.
-    pub fn run_until(&mut self, mut shutdown_requested: impl FnMut() -> bool) -> io::Result<()> {
+    pub fn run_until(&mut self, shutdown_requested: impl FnMut() -> bool) -> io::Result<()> {
+        self.run_until_with_source_teardown(shutdown_requested, |_| Ok(()))
+    }
+
+    /// Runs one owner-thread teardown hook after normal shutdown is requested
+    /// and before the runtime forcibly removes remaining domain sources.
+    ///
+    /// Domain owners use the supplied narrow capability to unregister their
+    /// exact Calloop source and release dependent resources in the required
+    /// order. If the hook fails, the runtime still closes the registry and
+    /// removes every remaining source; the error is returned to the caller.
+    /// Dispatch failures bypass the hook but still trigger forced source cleanup.
+    pub fn run_until_with_source_teardown(
+        &mut self,
+        mut shutdown_requested: impl FnMut() -> bool,
+        mut before_source_teardown: impl FnMut(
+            &CompositorSourceControl<WaylandCoreState>,
+        ) -> io::Result<()>,
+    ) -> io::Result<()> {
         if self.event_sources.is_none() {
             return Err(io::Error::other(
                 "compositor service event sources have already been unregistered",
@@ -163,7 +181,11 @@ impl WaylandCompositorService {
 
         let dispatch_result = loop {
             if shutdown_requested() {
-                break Ok(());
+                break before_source_teardown(&self.source_control()).map_err(|error| {
+                    io::Error::other(format!(
+                        "compositor domain teardown failed: {error}"
+                    ))
+                });
             }
 
             if let Err(error) = self
