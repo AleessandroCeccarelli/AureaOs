@@ -68,7 +68,6 @@ impl Dispatch<XdgWmBase, WmBaseObjectData> for crate::core::WaylandCoreState {
                     );
                     return;
                 }
-                resource.destroy();
             }
             xdg_wm_base::Request::GetXdgSurface { id, surface } => {
                 let (surface_data, surface_id) = match claim_surface(client, &surface) {
