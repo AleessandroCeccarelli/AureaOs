@@ -5,52 +5,62 @@
 
 //! Native DRM mode-blob ownership for atomic KMS modesets.
 
-use std::{error::Error, fmt};
-
-use std::os::fd::AsFd;
+use std::{error::Error, fmt, os::fd::OwnedFd};
 
 use aurea_drm::DrmDeviceIdentity;
+use drm::control::{property::Value, Mode};
+
 use crate::LinuxDrmDevice;
-use drm::control::{Mode, property::Value};
 
 /// Failed explicit mode-blob destruction retaining the live owner.
-pub struct KmsModeBlobDestroyError<'device, D: AsFd> {
-    guard: KmsModeBlob<'device, D>,
+pub struct KmsModeBlobDestroyError {
+    guard: KmsModeBlob,
     message: String,
 }
 
-impl<'device, D: AsFd> KmsModeBlobDestroyError<'device, D> {
-    pub fn message(&self) -> &str { &self.message }
-    pub fn into_guard(self) -> KmsModeBlob<'device, D> { self.guard }
-}
+impl KmsModeBlobDestroyError {
+    pub fn message(&self) -> &str {
+        &self.message
+    }
 
-impl<D: AsFd> fmt::Debug for KmsModeBlobDestroyError<'_, D> {
-    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-        formatter.debug_struct("KmsModeBlobDestroyError")
-            .field("message", &self.message).finish_non_exhaustive()
+    pub fn into_guard(self) -> KmsModeBlob {
+        self.guard
     }
 }
-impl<D: AsFd> fmt::Display for KmsModeBlobDestroyError<'_, D> {
+
+impl fmt::Debug for KmsModeBlobDestroyError {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter
+            .debug_struct("KmsModeBlobDestroyError")
+            .field("message", &self.message)
+            .finish_non_exhaustive()
+    }
+}
+
+impl fmt::Display for KmsModeBlobDestroyError {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         formatter.write_str(&self.message)
     }
 }
-impl<D: AsFd> Error for KmsModeBlobDestroyError<'_, D> {}
 
-/// Owns one kernel property blob containing a DRM mode description.
+impl Error for KmsModeBlobDestroyError {}
+
+/// Owns one kernel property blob and a duplicate of its Session-admitted DRM
+/// descriptor. The descriptor clone lets the guard move into Display's
+/// transition/active-resource owners without borrowing their external device.
 ///
 /// Keep this value alive while any active CRTC MODE_ID property references
 /// the blob. Destroy it only after a later atomic commit has detached or
-/// replaced that mode. The borrow prevents the descriptor owner from being
-/// dropped before the blob guard.
-pub struct KmsModeBlob<'device, D: AsFd> {
-    device: &'device LinuxDrmDevice<D>,
+/// replaced that mode. The duplicate descriptor does not replace Aurea
+/// Session's authoritative device registration or its lifecycle.
+pub struct KmsModeBlob {
+    device: LinuxDrmDevice<OwnedFd>,
     device_identity: DrmDeviceIdentity,
     device_generation: u64,
     id: Option<u64>,
 }
 
-impl<D: AsFd> fmt::Debug for KmsModeBlob<'_, D> {
+impl fmt::Debug for KmsModeBlob {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         formatter
             .debug_struct("KmsModeBlob")
@@ -61,20 +71,25 @@ impl<D: AsFd> fmt::Debug for KmsModeBlob<'_, D> {
     }
 }
 
-impl<'device, D: AsFd> KmsModeBlob<'device, D> {
-    /// Creates a kernel property blob from the exact DRM mode structure.
-    pub fn create(
-        device: &'device LinuxDrmDevice<D>,
+impl KmsModeBlob {
+    /// Creates a blob using an owned duplicate of the exact admitted descriptor.
+    pub fn create<D: std::os::fd::AsFd>(
+        device: &LinuxDrmDevice<D>,
         device_generation: u64,
         mode: &Mode,
     ) -> Result<Self, String> {
         if device_generation == 0 {
             return Err("DRM mode blob requires a non-zero active device generation".into());
         }
+
+        let device = device
+            .try_clone_owned()
+            .map_err(|error| error.to_string())?;
         let device_identity = device.identity();
         let value = device
             .create_property_blob(mode)
             .map_err(|error| error.to_string())?;
+
         match value {
             Value::Blob(id) if id != 0 => Ok(Self {
                 device,
@@ -87,9 +102,13 @@ impl<'device, D: AsFd> KmsModeBlob<'device, D> {
         }
     }
 
-    pub const fn device_identity(&self) -> DrmDeviceIdentity { self.device_identity }
+    pub const fn device_identity(&self) -> DrmDeviceIdentity {
+        self.device_identity
+    }
 
-    pub const fn device_generation(&self) -> u64 { self.device_generation }
+    pub const fn device_generation(&self) -> u64 {
+        self.device_generation
+    }
 
     /// Returns the kernel blob identifier for the atomic MODE_ID property.
     pub fn id(&self) -> u64 {
@@ -97,7 +116,6 @@ impl<'device, D: AsFd> KmsModeBlob<'device, D> {
             .expect("live KMS mode blob must own its kernel identifier")
     }
 
-    /// Returns the raw value expected by an atomic blob property.
     pub fn raw_value(&self) -> u64 {
         self.id()
     }
@@ -107,20 +125,22 @@ impl<'device, D: AsFd> KmsModeBlob<'device, D> {
     /// Callers must establish that no active CRTC references this blob before
     /// invoking this method. A failed ioctl returns the intact guard so the
     /// owner can retry or keep the device in a fail-closed teardown state.
-    pub fn try_destroy(mut self) -> Result<(), KmsModeBlobDestroyError<'device, D>> {
+    pub fn try_destroy(mut self) -> Result<(), KmsModeBlobDestroyError> {
         let id = self.id.take().expect("live KMS mode blob must own its kernel identifier");
         match self.device.destroy_property_blob(id) {
             Ok(()) => Ok(()),
             Err(error) => {
                 self.id = Some(id);
-                Err(KmsModeBlobDestroyError { guard: self, message: error.to_string() })
+                Err(KmsModeBlobDestroyError {
+                    guard: self,
+                    message: error.to_string(),
+                })
             }
         }
     }
-
 }
 
-impl<D: AsFd> Drop for KmsModeBlob<'_, D> {
+impl Drop for KmsModeBlob {
     fn drop(&mut self) {
         if let Some(id) = self.id.take() {
             // Drop cannot report ioctl errors. Owners requiring observable
