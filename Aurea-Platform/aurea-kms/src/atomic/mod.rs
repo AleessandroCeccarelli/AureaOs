@@ -18,4 +18,7 @@ pub use request::{
     AureaAtomicRequest, DrmAtomicBuildError, DrmAtomicPropertyWrite, build_atomic_request,
     property_handle_from_id, property_write,
 };
-pub use validation::{\n    KmsAtomicRequestBindingError, ValidatedAtomicRequest, test_atomic_request,\n    validate_atomic_request,\n};
+pub use validation::{
+    KmsAtomicRequestBindingError, ValidatedAtomicRequest, test_atomic_request,
+    validate_atomic_request,
+};
