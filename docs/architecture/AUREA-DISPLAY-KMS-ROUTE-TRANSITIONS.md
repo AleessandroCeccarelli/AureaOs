@@ -1145,3 +1145,32 @@ The Display scanout-disable result now carries a non-clonable `DisplayScanoutDet
 Before issuing the disable, Display now rejects any other registered output on the same physical CRTC, not only members bearing the same clone-group label. This prevents a connector-local disable from detaching scanout still shared by another output. Clone presentation remains unsupported.
 
 The evidence authorizes removal from the active-mode map; the returned mode owner must still undergo explicit `try_destroy`. A failed destroy retains its mode-blob guard through the existing explicit error path. This change does not perform automatic destruction. No build, test, CI, ISO or hardware validation was performed.
+
+
+## 20. Display-owned retirement of detached active mode blobs
+
+The typed detach proof is now consumed by
+`DisplayDeviceRuntime::retire_detached_active_mode`. The operation validates
+the proof against the retained detached-output record, the active device
+generation, and the active mode owner's exact DRM identity and CRTC. It then
+performs `KmsModeBlob::try_destroy` inside the per-device mode owner; the
+active mode guard is never transferred to an arbitrary caller.
+
+If kernel blob destruction fails, the exact recovered guard is moved into
+the existing per-device retirement queue. The detached output remains pending
+and logical output-generation retirement is rejected until the queued destroy
+has subsequently succeeded through `retire_pending_mode_blobs`. A successful
+retry marks the corresponding detached output's mode-blob obligation complete.
+The framebuffer guard destruction remains a separate obligation and must also
+succeed before `complete_output_retirement` can retire the logical output.
+
+The lifecycle is therefore gated by both independent kernel resources:
+confirmed CRTC detach, explicit mode-blob destruction, explicit framebuffer
+guard destruction, then logical output/target generation retirement. A failed
+mode-blob destroy keeps the guard under Display ownership and keeps
+`begin_close` blocked. The old API that returned a detached active mode
+owner to the caller has been replaced by the Display-owned retirement
+operation.
+
+This change does not add a modeset executor or enable clone presentation.
+No build, test, CI, ISO or hardware validation was performed.
