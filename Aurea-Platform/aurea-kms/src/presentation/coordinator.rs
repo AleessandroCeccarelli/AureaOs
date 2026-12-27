@@ -552,6 +552,23 @@ impl KmsPresentationCoordinator {
         Ok((token, submissions))
     }
 
+    /// Cancels a batch only while it is known not to have been submitted.
+    ///
+    /// This releases the in-memory CRTC reservations and rolls back each
+    /// target's pending frame. It must never be used after an ioctl attempt
+    /// whose acceptance is uncertain.
+    pub fn cancel_reserved_frame_batch(
+        &mut self,
+        token: KmsSubmissionToken,
+    ) -> Result<usize, KmsPresentationError> {
+        let submissions = self.multi_crtc_tokens
+            .cancel_unsubmitted_transaction(token)
+            .map_err(KmsPresentationError::MultiCrtcRoute)?;
+        let count = submissions.len();
+        rollback_frame_batch(&mut self.outputs, &mut self.targets, &submissions);
+        Ok(count)
+    }
+
     /// Submits a previously reserved batch with its one shared kernel token.
     ///
     /// An ioctl rejection cancels only the in-memory reservation because the
