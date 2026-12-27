@@ -6,6 +6,7 @@
 //! One framebuffer guard retained for an exact output generation.
 
 use aurea_drm::{DrmDeviceIdentity, DrmFramebufferId};
+use aurea_kms::KmsPresentationTargetId;
 
 use crate::DisplayOutputId;
 
@@ -13,8 +14,10 @@ use crate::DisplayOutputId;
 pub struct DisplayFramebufferRecord<G> {
     device: DrmDeviceIdentity,
     framebuffer: DrmFramebufferId,
-    output: DisplayOutputId,
-    output_generation: u64,
+    presentation_target: KmsPresentationTargetId,
+    presentation_target_generation: u64,
+    source_output: DisplayOutputId,
+    source_output_generation: u64,
     guard: G,
 }
 
@@ -22,15 +25,19 @@ impl<G> DisplayFramebufferRecord<G> {
     pub(crate) const fn new(
         device: DrmDeviceIdentity,
         framebuffer: DrmFramebufferId,
-        output: DisplayOutputId,
-        output_generation: u64,
+        presentation_target: KmsPresentationTargetId,
+        presentation_target_generation: u64,
+        source_output: DisplayOutputId,
+        source_output_generation: u64,
         guard: G,
     ) -> Self {
         Self {
             device,
             framebuffer,
-            output,
-            output_generation,
+            presentation_target,
+            presentation_target_generation,
+            source_output,
+            source_output_generation,
             guard,
         }
     }
@@ -41,11 +48,17 @@ impl<G> DisplayFramebufferRecord<G> {
     pub const fn framebuffer(&self) -> DrmFramebufferId {
         self.framebuffer
     }
-    pub const fn output(&self) -> DisplayOutputId {
-        self.output
+    pub const fn presentation_target(&self) -> KmsPresentationTargetId {
+        self.presentation_target
     }
-    pub const fn output_generation(&self) -> u64 {
-        self.output_generation
+    pub const fn presentation_target_generation(&self) -> u64 {
+        self.presentation_target_generation
+    }
+    pub const fn source_output(&self) -> DisplayOutputId {
+        self.source_output
+    }
+    pub const fn source_output_generation(&self) -> u64 {
+        self.source_output_generation
     }
     pub fn guard(&self) -> &G {
         &self.guard
@@ -55,12 +68,14 @@ impl<G> DisplayFramebufferRecord<G> {
     }
     pub(crate) fn into_parts(
         self,
-    ) -> (DrmDeviceIdentity, DrmFramebufferId, DisplayOutputId, u64, G) {
+    ) -> (DrmDeviceIdentity, DrmFramebufferId, KmsPresentationTargetId, u64, DisplayOutputId, u64, G) {
         (
             self.device,
             self.framebuffer,
-            self.output,
-            self.output_generation,
+            self.presentation_target,
+            self.presentation_target_generation,
+            self.source_output,
+            self.source_output_generation,
             self.guard,
         )
     }
