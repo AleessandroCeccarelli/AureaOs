@@ -50,6 +50,17 @@ pub struct KmsModeBlob<'device, D: AsFd> {
     id: Option<u64>,
 }
 
+impl<D: AsFd> fmt::Debug for KmsModeBlob<'_, D> {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter
+            .debug_struct("KmsModeBlob")
+            .field("device_identity", &self.device_identity)
+            .field("device_generation", &self.device_generation)
+            .field("id", &self.id)
+            .finish()
+    }
+}
+
 impl<'device, D: AsFd> KmsModeBlob<'device, D> {
     /// Creates a kernel property blob from the exact DRM mode structure.
     pub fn create(
