@@ -8,6 +8,7 @@
 use std::collections::{HashMap, HashSet};
 
 use aurea_drm::{DrmDeviceIdentity, DrmFramebufferId};
+use aurea_kms::KmsPresentationTargetId;
 
 use crate::{DisplayOutputId, DisplayOutputRegistry};
 
@@ -185,8 +186,8 @@ impl<G> DisplayFramebufferRegistry<G> {
     pub fn retire_after_scanout_detached<E>(
         &mut self,
         device: DrmDeviceIdentity,
-        output: DisplayOutputId,
-        generation: u64,
+        target: KmsPresentationTargetId,
+        target_generation: u64,
         framebuffers: &[DrmFramebufferId],
         mut destroy: impl FnMut(G) -> Result<(), (G, E)>,
     ) -> Result<(), DisplayFramebufferRetirementError<E>> {
@@ -212,12 +213,14 @@ impl<G> DisplayFramebufferRegistry<G> {
                     },
                 ));
             };
-            if record.source_output() != output || record.source_output_generation() != generation {
+            if record.presentation_target() != target
+                || record.presentation_target_generation() != target_generation
+            {
                 return Err(DisplayFramebufferRetirementError::Validation(
                     DisplayFramebufferRegistryError::FramebufferOwnerMismatch {
                         framebuffer: *framebuffer,
-                        output,
-                        generation,
+                        target,
+                        generation: target_generation,
                     },
                 ));
             }
