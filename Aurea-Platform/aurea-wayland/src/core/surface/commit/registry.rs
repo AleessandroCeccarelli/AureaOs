@@ -14,7 +14,14 @@ use super::{SurfaceCommitBufferChange, SurfaceCommitManager};
 /// Owner-thread registry for per-surface commit state.
 #[derive(Clone, Debug, Default)]
 pub(super) struct SurfaceCommitRegistry {
-    managers: HashMap<WaylandSurfaceId, (\n        WaylandClientId,\n        Arc<Mutex<SurfaceCommitManager>>,\n        Arc<Mutex<Option<Arc<dyn SurfaceCommitHook>>>>,\n    )>,
+    managers: HashMap<
+        WaylandSurfaceId,
+        (
+            WaylandClientId,
+            Arc<Mutex<SurfaceCommitManager>>,
+            Arc<Mutex<Option<Arc<dyn SurfaceCommitHook>>>>,
+        ),
+    >,
 }
 
 impl SurfaceCommitRegistry {
