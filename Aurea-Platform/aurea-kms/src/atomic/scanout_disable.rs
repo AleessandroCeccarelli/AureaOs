@@ -42,6 +42,8 @@ pub struct KmsScanoutDisablePlan {
 pub enum KmsScanoutDisableBuildError {
     MissingCrtc(u32),
     DuplicateCrtc(u32),
+    DuplicateConnectorState(u32),
+    DuplicatePlaneState(u32),
     CrtcNotActive(u32),
     MissingConnectorHandle(u32),
     UnexpectedConnectorHandle(u32),
@@ -61,6 +63,8 @@ impl std::fmt::Display for KmsScanoutDisableBuildError {
         match self {
             Self::MissingCrtc(id) => write!(f, "DRM CRTC {id} is absent from the scanout snapshot"),
             Self::DuplicateCrtc(id) => write!(f, "DRM CRTC {id} appears more than once in the scanout snapshot"),
+            Self::DuplicateConnectorState(id) => write!(f, "DRM connector {id} appears more than once in the scanout snapshot"),
+            Self::DuplicatePlaneState(id) => write!(f, "DRM plane {id} appears more than once in the scanout snapshot"),
             Self::CrtcNotActive(id) => write!(f, "DRM CRTC {id} is not active and needs no scanout disable"),
             Self::MissingConnectorHandle(id) => write!(f, "active connector {id} has no matching typed handle"),
             Self::UnexpectedConnectorHandle(id) => write!(f, "connector handle {id} is not bound to the target CRTC"),
@@ -116,6 +120,19 @@ pub fn build_scanout_disable_plan(
     }
     if crtc_state.active == 0 {
         return Err(KmsScanoutDisableBuildError::CrtcNotActive(crtc_id));
+    }
+
+    let mut connector_ids = HashSet::with_capacity(snapshot.connectors.len());
+    for state in &snapshot.connectors {
+        if !connector_ids.insert(state.object_id) {
+            return Err(KmsScanoutDisableBuildError::DuplicateConnectorState(state.object_id));
+        }
+    }
+    let mut plane_ids = HashSet::with_capacity(snapshot.planes.len());
+    for state in &snapshot.planes {
+        if !plane_ids.insert(state.object_id) {
+            return Err(KmsScanoutDisableBuildError::DuplicatePlaneState(state.object_id));
+        }
     }
 
     let expected_connectors: HashSet<u32> = snapshot.connectors.iter()
