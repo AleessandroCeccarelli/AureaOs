@@ -10,7 +10,7 @@ mod output;
 mod targets;
 
 pub(crate) use coordinator::KmsPresentationCoordinator;
-pub use coordinator::{KmsFrameBatchEntry, KmsPresentationError};
+pub use coordinator::{KmsFrameBatchEntry, KmsPageFlipDispatch, KmsPresentationError};
 pub use targets::{KmsActivePresentationTargetGeneration, KmsPresentationTargetId};
 pub(crate) use targets::KmsPresentationTargetRegistry;
 pub use output::{
