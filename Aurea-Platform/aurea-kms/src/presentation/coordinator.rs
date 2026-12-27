@@ -232,6 +232,9 @@ impl KmsPresentationCoordinator {
                     actual: crtc_id,
                 });
             }
+            self.targets
+                .validate_registration(presentation_target, presentation_target_generation, crtc_id, None)
+                .map_err(KmsPresentationError::Frame)?;
         }
         Ok(())
     }
