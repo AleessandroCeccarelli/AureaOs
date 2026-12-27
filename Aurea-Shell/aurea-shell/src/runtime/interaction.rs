@@ -155,9 +155,7 @@ impl ShellRuntime {
                     .find(|application| application.name().eq_ignore_ascii_case("Fides"))
                     .map(|application| application.desktop_entry_id().to_owned());
                 if let Some(desktop_entry_id) = desktop_entry_id {
-                    match std::process::Command::new("gtk-launch")
-                        .arg(&desktop_entry_id)
-                        .spawn()
+                    match self.launch_desktop_entry(&desktop_entry_id)
                     {
                         Ok(mut child) => {
                             let _ = std::thread::Builder::new()
@@ -190,9 +188,7 @@ impl ShellRuntime {
                     .get(index)
                     .map(|entry| entry.desktop_entry_id());
                 if let Some(desktop_id) = desktop_id {
-                    match std::process::Command::new("gtk-launch")
-                        .arg(desktop_id)
-                        .spawn()
+                    match self.launch_desktop_entry(desktop_id)
                     {
                         Ok(mut child) => {
                             let _ = std::thread::Builder::new()
@@ -222,9 +218,7 @@ impl ShellRuntime {
                     .iter()
                     .any(|application| application.desktop_entry_id() == desktop_entry_id);
                 if installed {
-                    match std::process::Command::new("gtk-launch")
-                        .arg(&desktop_entry_id)
-                        .spawn()
+                    match self.launch_desktop_entry(&desktop_entry_id)
                     {
                         Ok(mut child) => {
                             let _ = std::thread::Builder::new()
