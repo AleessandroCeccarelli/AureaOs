@@ -233,7 +233,7 @@ impl Dispatch<WlSurface, SurfaceObjectData> for super::WaylandCoreState {
                 let mut commits = data.commit_manager.lock()
                     .unwrap_or_else(std::sync::PoisonError::into_inner);
                 if let Some(buffer) = buffer {
-                    if resource.version() < 5 && (x != 0 || y != 0) {
+                    if resource.version() < 5 {
                         commits.stage_offset(x, y);
                     }
                     commits.stage_attachment(BufferAttachmentDelta::Attach(buffer));
