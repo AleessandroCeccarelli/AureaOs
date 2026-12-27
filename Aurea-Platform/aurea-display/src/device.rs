@@ -230,6 +230,18 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
             .map_err(DisplayDeviceError::Kms)
     }
 
+    /// Cancels a multi-CRTC reservation that has not reached the ioctl.
+    pub fn cancel_reserved_frame_batch(
+        &mut self,
+        token: KmsSubmissionToken,
+    ) -> Result<usize, DisplayDeviceError> {
+        if !matches!(self.state, DisplayDeviceState::Active { .. }) {
+            return Err(DisplayDeviceError::NotActive);
+        }
+        self.kms.cancel_reserved_frame_batch(token)
+            .map_err(DisplayDeviceError::Kms)
+    }
+
     /// Submits a previously reserved multi-CRTC batch on this device.
     pub fn submit_reserved_frame_batch<D: AsFd>(
         &mut self,
