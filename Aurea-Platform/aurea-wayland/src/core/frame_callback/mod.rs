@@ -14,5 +14,5 @@ pub(in crate::core) use manager::{FrameCallbackManager, MAX_PENDING_FRAME_CALLBA
 pub(in crate::core) use registration::FrameCallbackRegistration;
 
 mod completion;
-pub use completion::FrameCompletion;
+pub use completion::{FrameCompletion, FrameCompletionError};
 pub(in crate::core) use completion::{FrameCompletionCoordinator, RejectedFrameCallbackBatch};
