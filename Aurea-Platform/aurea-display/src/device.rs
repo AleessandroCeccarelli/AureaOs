@@ -97,6 +97,7 @@ pub enum DisplayDeviceError {
     GenerationBatchRollbackFailed(KmsGenerationError),
     KmsOutputsStillActive(usize),
     FramebuffersStillOwned(usize),
+    FramebufferRegistry(DisplayFramebufferRegistryError),
     OutputAlreadyDetached(DisplayOutputId),
     CloneGroupStillActive { output: DisplayOutputId, members: usize },
     CloneGroupPresentationUnsupported { group: u64 },
@@ -140,6 +141,7 @@ impl fmt::Display for DisplayDeviceError {
             Self::FramebuffersStillOwned(count) => {
                 write!(f, "Display device still owns {count} framebuffer guards")
             }
+            Self::FramebufferRegistry(error) => write!(f, "Display framebuffer registry error: {error}"),
             Self::CloneGroupRouteConflict { group } => write!(
                 f,
                 "Display clone group {group} contains inconsistent CRTC or mode assignments"
@@ -1051,6 +1053,66 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
 
 
 impl<G> DisplayDeviceRuntime<crate::DisplayPreparedKmsRouteResources, G> {
+    /// Transfers a published route's framebuffer guard into the active
+    /// per-device registry. On registry rejection the exact guard is restored
+    /// to the prepared bundle, so ownership is never dropped on this path.
+    pub fn register_published_route_framebuffer(
+        &mut self,
+        outputs: &DisplayOutputRegistry,
+        identity: DisplayTransitionIdentity,
+        route: crate::DisplayTargetRoute,
+        output: DisplayOutputId,
+        generation: u64,
+    ) -> Result<(), DisplayDeviceError> {
+        let record = self.transition_slot.active().ok_or(
+            DisplayDeviceError::TransitionSlot(DisplayTransitionSlotError::NoActiveTransition),
+        )?;
+        if record.identity() != identity {
+            return Err(DisplayDeviceError::TransitionSlot(DisplayTransitionSlotError::StaleIdentity));
+        }
+        if record.state() != crate::DisplayTransitionState::Published {
+            return Err(DisplayDeviceError::TransitionSlot(DisplayTransitionSlotError::InvalidState {
+                current: record.state(),
+                requested: crate::DisplayTransitionState::Published,
+            }));
+        }
+        let published = outputs.get(output).ok_or(
+            DisplayDeviceError::Output(DisplayOutputError::UnknownOutput(output)),
+        )?;
+        if published.device() != route.device
+            || published.connector() != route.connector
+            || published.crtc() != route.crtc
+            || published.generation() != generation
+            || route.device != self.identity
+        {
+            return Err(DisplayDeviceError::DetachEvidenceMismatch);
+        }
+
+        let (plane, framebuffer, guard) = {
+            let resources = self.transition_slot.active_mut()
+                .and_then(|record| record.prepared_resources_mut())
+                .ok_or(DisplayDeviceError::TransitionSlot(DisplayTransitionSlotError::NoActiveTransition))?;
+            resources.take_framebuffer_for_route(route)
+                .map_err(DisplayDeviceError::PreparedResources)?
+        };
+
+        match self.register_framebuffer_guard(outputs, output, generation, framebuffer, guard) {
+            Ok(()) => Ok(()),
+            Err((error, guard)) => {
+                let restored = self.transition_slot.active_mut()
+                    .and_then(|record| record.prepared_resources_mut())
+                    .ok_or(DisplayDeviceError::TransitionSlot(DisplayTransitionSlotError::NoActiveTransition))?
+                    .restore_framebuffer_for_route(route, plane, framebuffer, guard);
+                if restored.is_err() {
+                    return Err(DisplayDeviceError::FramebufferRegistry(
+                        DisplayFramebufferRegistryError::DuplicateFramebuffer(framebuffer),
+                    ));
+                }
+                Err(DisplayDeviceError::FramebufferRegistry(error))
+            }
+        }
+    }
+
     /// Promotes the prepared mode blob for one route after the transition is
     /// Published. Its framebuffer remains in the transition record.
     /// Errors retain a blob once ownership has been transferred out of the bundle.
