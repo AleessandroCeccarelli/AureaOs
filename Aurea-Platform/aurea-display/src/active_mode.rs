@@ -88,7 +88,7 @@ impl DisplayActiveModeOwner {
                     let message = error.message().to_owned();
                     let blob = error.into_guard();
                     self.retiring.push(DisplayActiveMode { crtc, device_generation: generation, blob });
-                    return Err(DisplayModeRetirementError { message, remaining: self.retiring.len(), retired });
+                    return Err(DisplayModeRetirementError { message, remaining: self.retiring.len(), retired, guard_retained: true });
                 }
             }
         }
@@ -144,6 +144,7 @@ impl DisplayActiveModeOwner {
                     message,
                     remaining: self.retiring.len(),
                     retired: 0,
+                    guard_retained: true,
                 })
             }
         }
@@ -175,6 +176,7 @@ pub struct DisplayModeRetirementError {
     message: String,
     remaining: usize,
     retired: usize,
+    guard_retained: bool,
 }
 
 impl DisplayModeRetirementError {
@@ -183,8 +185,11 @@ impl DisplayModeRetirementError {
             message: error.to_string(),
             remaining,
             retired: 0,
+            guard_retained: false,
         }
     }
+
+    pub const fn guard_retained(&self) -> bool { self.guard_retained }
 
     pub fn message(&self) -> &str { &self.message }
     pub const fn remaining(&self) -> usize { self.remaining }
