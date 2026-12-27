@@ -101,7 +101,7 @@ impl<State: 'static> CompositorSourceControl<State> {
 }
 
 /// Service-owned root of the source-control capability.
-pub(super) struct SourceRegistry {
+pub(in crate::service) struct SourceRegistry {
     state: Rc<RefCell<RegistryState>>,
 }
 
