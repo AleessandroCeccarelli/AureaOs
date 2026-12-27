@@ -503,9 +503,9 @@ The package owns exactly two related values:
 
 - the AureaOS `DrmFramebufferId` captured from the registered kernel
   framebuffer handle;
-- the `KmsGbmScanoutFramebuffer` guard returned by the KMS allocator. The
-  guard owns the GBM `BufferObject` and borrows the exact
-  `LinuxDrmDevice<F>` used for ADDFB2 registration.
+- the `KmsOwnedGbmScanoutFramebuffer` guard returned by the owned allocation
+  path. The guard owns the GBM `BufferObject` and a duplicate of the exact
+  Session-admitted DRM descriptor used for ADDFB2 registration.
 
 The kernel handle conversion uses drm-rs' documented
 `From<framebuffer::Handle> for u32` implementation, then wraps that raw
@@ -513,16 +513,19 @@ kernel identifier with `DrmFramebufferId::new`. The conversion is explicit
 at this boundary; Display's domain identifier remains distinct from the
 backend handle type.
 
-KMS exposes `KmsGbmScanoutFramebuffer` as an opaque public alias so
+KMS exposes `KmsOwnedGbmScanoutFramebuffer` as an opaque public alias so
 Display does not acquire a direct dependency on the GBM crate or leak
-`BufferObject` through its public API. The GBM implementation remains
-encapsulated in `aurea-kms`.
+`BufferObject` through its public API. The owned guard has no borrow of
+Desktop's DRM wrapper or the allocator. Its descriptor is duplicated from
+the already admitted descriptor; it does not open a node or create a new
+Session registration.
 
 The package can be placed inside the existing generic
-`DisplayPreparedOutputResource<DisplayPreparedKmsFramebuffer<...>>` and
-then validated/retained by `DisplayPreparedResources`. Its borrow lifetime
-prevents the session-backed DRM device from being dropped while a prepared
-framebuffer remains owned.
+`DisplayPreparedOutputResource<DisplayPreparedKmsFramebuffer>` and
+then validated/retained by `DisplayPreparedResources`. The guard's owned
+descriptor removes the self-referential lifetime constraint from the Desktop
+composition owner while Session remains the authority for the original
+registration.
 
 For pre-submit rollback, the resource owner consumes the package through
 `into_parts`, keeps the framebuffer identity for transition accounting, and
@@ -743,3 +746,32 @@ This integration ends at logical output and KMS presentation registration. It pe
 `DisplayDeviceRuntime::mark_transition_kms_framebuffers_prepared` is the per-device ownership-transfer boundary. It constructs the validated bundle and delegates to the transition slot's existing identity/plan validation. The slot owns the GBM allocation and registered framebuffer guard after successful admission. The allocator remains the existing KMS `KmsScanoutFramebufferAllocator`; this layer does not create a second GBM manager or expose GBM implementation details outside the KMS adapter.
 
 This operation is preparation only. It does not submit an atomic request, attach the framebuffer to an active CRTC, publish a route, or retire the old scanout. Renderer imports/leases are still opaque future resource-package members and are not claimed to be integrated by this framebuffer-only adapter. An unsubmitted transition may be aborted through the existing transition-slot path; resource destruction remains subject to the concrete guard's explicit destruction/ownership contract.
+
+
+## 26. Owned DRM descriptor in prepared framebuffer guards
+
+`LinuxDrmDevice::try_clone_owned` duplicates only the descriptor already
+supplied by Aurea Session and preserves its verified `DrmDeviceIdentity`.
+It does not open a device node or create another libseat registration.
+
+`KmsScanoutFramebufferAllocator::allocate_owned_implicit` and
+`allocate_owned_with_modifiers` use that duplicate to create a
+`KmsOwnedGbmScanoutFramebuffer`. The guard owns three inseparable resources:
+the DRM descriptor duplicate, the kernel framebuffer registration and the GBM
+backing allocation. Its explicit `try_destroy` removes the kernel framebuffer
+before returning the allocation; if removal fails, the returned error retains
+the entire guard, including its descriptor. Drop remains a fail-safe: if the
+kernel refuses removal, the backing allocation is intentionally leaked rather
+than made reusable while scanout safety is unknown.
+
+The Display prepared-framebuffer package now stores this owned guard and has
+no lifetime parameter. The existing transition slot and prepared-resource
+validation remain unchanged. The older borrowing allocator and guard remain
+available for scoped operations, but they are not the ownership path for
+resources retained by Display transitions.
+
+This change removes the self-referential ownership hazard; it does not yet
+activate scanout, choose formats/modifiers, import renderer resources or
+provide a complete output-transition executor. The original Session token
+must remain active until all owned duplicates and GBM consumers have been
+released.
