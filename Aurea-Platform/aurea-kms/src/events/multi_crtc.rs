@@ -131,9 +131,7 @@ impl KmsMultiCrtcPageFlipRouter {
         Ok(())
     }
 
-    pub fn is_reserved_unsubmitted(&self, token: KmsSubmissionToken) -> bool {
-        self.pending.get(&token).is_some_and(|transaction| !transaction.submitted)
-    }
+    /// Returns whether this router currently owns the exact submission token.\n    pub fn contains_token(&self, token: KmsSubmissionToken) -> bool {\n        self.pending.contains_key(&token)\n    }\n\n    pub fn is_reserved_unsubmitted(&self, token: KmsSubmissionToken) -> bool {\n        self.pending.get(&token).is_some_and(|transaction| !transaction.submitted)\n    }
 
     /// Cancels a transaction that has been reserved but not submitted.
     ///
