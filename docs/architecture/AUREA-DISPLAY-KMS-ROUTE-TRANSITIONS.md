@@ -1331,3 +1331,27 @@ callers, but a multi-route publication should use the batch boundary. This
 still does not perform KMS atomic commit or publish the outputs itself; it
 owns only the post-publication resource handoff. No build, test, CI, ISO or
 hardware validation was performed.
+
+
+## 28. Published mode-blob promotion is batch-atomic
+
+The per-device active-mode owner accepts a complete set of
+`(route, mode_blob)` entries through one batch operation. Before replacing
+any active CRTC entry, it validates the device identity, device generation
+and uniqueness of every physical CRTC. Only after the complete validation
+passes are the new mode owners installed and superseded blobs moved to the
+retirement queue.
+
+Display's `promote_prepared_route_modes` requires the matching transition to
+be `Published`, requires the route count to match the complete prepared
+resource set, and preflights every exact route and mode-blob descriptor binding
+before extracting any blob. If extraction or owner validation rejects the
+batch, blobs are restored to their original route bundles. The error return
+retains any blob that could not be restored; it is never silently discarded.
+
+This is an ownership handoff only. It does not submit a modeset, confirm kernel
+state, or make publication atomic by itself. It may be called only after the
+existing publication/confirmation boundary has been satisfied. Framebuffer
+guards remain independently owned by their prepared bundles or active
+framebuffer registry. No build, test, CI, ISO or hardware validation was
+performed.
