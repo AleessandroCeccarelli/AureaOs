@@ -73,7 +73,7 @@ pub use routing::{
 
 pub use manager::KmsManager;
 pub use output_routes::{KmsOutputRoute, KmsOutputRouteError, KmsOutputRouteRegistry};
-pub use presentation::KmsPresentationError;
+pub use presentation::{KmsFrameBatchEntry, KmsPresentationError};
 pub use presentation::{
     KmsFrameError, KmsFrameSubmission, KmsOutputLifecycle, KmsPresentation, KmsRetiredBuffer,
     frame_accepted_batch,
