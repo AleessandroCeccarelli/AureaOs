@@ -9,13 +9,14 @@ use std::collections::HashMap;
 
 use aurea_drm::DrmFramebufferId;
 
-use crate::{KmsFrameError, KmsOutputLifecycle, KmsPresentationTargetId};
+use crate::{KmsFrameError, KmsOutputLifecycle, KmsPresentationTargetId, KmsSubmissionToken};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(super) struct KmsTargetPresentation {
     pub(super) generation: u64,
     pub(super) crtc_id: u32,
     pub(super) lifecycle: KmsOutputLifecycle,
+    pub(super) pending_token: Option<KmsSubmissionToken>,
 }
 
 #[derive(Debug, Default)]
@@ -44,6 +45,7 @@ impl KmsTargetPresentationRegistry {
             generation,
             crtc_id,
             lifecycle: KmsOutputLifecycle::new(initial_framebuffer),
+            pending_token: None,
         });
         Ok(())
     }
