@@ -203,3 +203,20 @@ The production application catalog remains a prerequisite: the existing
 image-backed catalog must not be assumed to provide authoritative RPM/
 AureaOS package provenance. Until the trusted catalog and service lifecycle
 are composed, this registry must not be exposed as a production menu endpoint.
+
+## 11. D-Bus sender owner-loss decoding — implementation progress
+
+The Shell module now contains a small, strict `sender_lifecycle` decoder for
+the standard `org.freedesktop.DBus.NameOwnerChanged` signal. It accepts only
+signals whose sender, object path, interface and member identify the D-Bus
+daemon's canonical signal, then validates the `(name, old_owner, new_owner)`
+body and returns a target only when a unique name loses its owner. Acquisitions,
+well-known-name changes, replacement owners, malformed bodies and unrelated
+signals are ignored. The decoder does not subscribe to the bus, mutate the
+registry or perform cleanup by itself.
+
+This closes only the signal-validation primitive. A session-owned listener
+with deterministic shutdown, registry invalidation and menu/invocation cleanup
+remains unimplemented. Do not treat the sender lifecycle as complete until
+that listener is connected to the service owner and exact sender removal is
+performed before stale state can be selected or delivered.
