@@ -682,3 +682,73 @@ reject an unsupported request explicitly. The DRM status-flag policy must
 remain a separate, documented property. This section records the source
 findings; it does not authorize an API change or claim either issue fixed.
 No build, test, CI, ISO or hardware validation was performed.
+
+## 17. Linux Input open-request requirements and Session enforcement boundary — 27 December 2026
+
+The pinned Rust `input` crate exposes libinput's `open_restricted(path,
+flags)` callback and documents `flags` as the `open(2)` flags supplied by
+libinput. The current AureaOS adapter receives that value but ignores it.
+
+The provider contract must be split by flag semantics rather than forwarded
+as one undifferentiated integer:
+
+- **Access mode (`O_ACCMODE`, currently expected by the Linux evdev
+  provider as `O_RDWR`):** this is selected when the file is opened. The
+  libseat Rust API used by AureaOS exposes `Seat::open_device(path)` without
+  a caller-supplied access-mode argument. AureaOS cannot claim it honored a
+  requested access mode merely because a descriptor was returned. The
+  actual descriptor mode must be inspected and compared with the provider
+  requirement; an incompatible descriptor must be rejected.
+- **Open-file-description status (`O_NONBLOCK`):** this is not an access
+  mode. It is shared by duplicates of the same open-file description. The
+  Session authority may establish this before it publishes any
+  `SessionDevice`, but doing so deliberately affects every consumer
+  duplicate. It must preserve unrelated existing status flags and fail
+  admission if the required state cannot be established.
+- **Descriptor-local close-on-exec (`O_CLOEXEC` / `FD_CLOEXEC`):** this
+  belongs to each descriptor, not to the shared open-file description.
+  Every descriptor handed to a consumer, including each duplicate, must
+  independently be close-on-exec. It must not be conflated with
+  `O_NONBLOCK`.
+
+The libinput 1.19.2 API documentation confirms that the callback receives
+open(2) flags. The upstream Linux evdev implementation currently requests
+`O_RDWR | O_NONBLOCK | O_CLOEXEC`; this corroborates the three distinct
+requirements but is not treated as proof of the exact flag set emitted by
+the repository's pinned libinput build in every code path.
+
+The libseat 0.2.4 Rust API offers only path-based `open_device` and does
+not accept those provider flags. The upstream logind backend obtains a
+descriptor via `TakeDevice` and duplicates it with `F_DUPFD_CLOEXEC`;
+this establishes close-on-exec for that duplicate but does not establish
+`O_NONBLOCK` or permit selection of `O_RDWR` at that call site. The noop
+backend opens with `O_RDWR | O_NOCTTY | O_NOFOLLOW | O_CLOEXEC |
+O_NONBLOCK`. Backend behavior is therefore not a substitute for an
+AureaOS-enforced contract.
+
+### Required admission sequence before implementation
+
+1. Receive an explicit provider requirement at the Session boundary; do not
+   infer it from the path or node name.
+2. Open through libseat and retain the original libseat registration.
+3. Inspect the returned descriptor's access mode. Reject an incompatible
+   mode rather than silently ignoring the provider request.
+4. Establish the Session-wide status-flag policy before creating any
+   consumer-visible duplicate. Preserve unrelated flags and report failure.
+5. Create each consumer descriptor with close-on-exec guaranteed on that
+   descriptor.
+6. Only after all admission requirements succeed, publish the
+   `SessionDevice` token and consumer descriptor.
+7. If any step after libseat open fails, close the just-opened registration.
+   If rollback fails, retain an explicit unresolved registration record;
+   never discard the only ownership handle or report successful rollback.
+
+This sequence is a target contract, not an implemented API. The exact
+libinput flag values emitted by the pinned dependency and the selected
+libseat backend's returned access modes still require source-level
+verification before implementation. In particular, do not add a generic
+`flags: i32` parameter to `AureaSession::open_device`: the provider
+access-mode request, Session status policy and descriptor-local flags have
+different semantics and validation rules.
+
+No code, build, test, CI, ISO or hardware validation was performed.
