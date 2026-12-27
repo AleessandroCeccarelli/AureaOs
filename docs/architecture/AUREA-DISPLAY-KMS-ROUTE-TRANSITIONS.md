@@ -1195,3 +1195,26 @@ The API and lifecycle described in section 20 remain authoritative; section
 19's earlier `take_detached_active_mode` wording is historical and has been
 superseded by `retire_detached_active_mode`. No build, test, CI, ISO or
 hardware validation was performed.
+
+
+## 22. Concrete Display-owned GBM/KMS framebuffer retirement
+
+The Display transition-resource domain now provides
+`DisplayDeviceRuntime<R, KmsOwnedGbmScanoutFramebuffer>::retire_detached_kms_framebuffers`.
+This is the concrete retirement adapter for the owned GBM/KMS guard used by
+the production scanout allocation path; callers no longer need to provide an
+arbitrary destruction closure for this guard type.
+
+The adapter delegates identity, target-generation, detached-output and
+framebuffer-ID validation to the existing framebuffer registry. It invokes
+the guard's explicit `try_destroy` operation. On success, the DRM framebuffer
+registration is removed before the returned GBM backing allocation is dropped.
+On failure, the exact guard and its owned descriptor are recovered from the
+KMS destroy error and reinserted into the registry under the same device and
+framebuffer key. The detached output remains pending and retryable.
+
+This adapter does not infer scanout detachment, does not submit atomic
+requests, and does not close GBM or Session. The typed Display detach boundary
+must already have succeeded. It also does not yet assemble the device-wide
+shutdown executor or renderer/client lease retirement. No build, test, CI,
+ISO or hardware validation was performed.
