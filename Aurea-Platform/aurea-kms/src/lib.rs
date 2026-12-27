@@ -28,7 +28,8 @@ mod transaction;
 pub use atomic::{
     AureaAtomicRequest, DrmAtomicBuildError, DrmAtomicPropertyWrite,
     KmsAtomicRequestBindingError, KmsCrtcStateBinding, KmsCrtcStateChange,
-    KmsCrtcStateChangeError, KmsModesetBuildError, KmsModesetProperties,
+    KmsCrtcStateChangeError, KmsPlaneStateBinding, KmsPlaneStateChange,
+    KmsPlaneStateChangeError, KmsModesetBuildError, KmsModesetProperties,
     ValidatedAtomicRequest, build_atomic_request, build_modeset_writes,
     build_prepared_modeset_writes, merge_atomic_property_writes, property_handle_from_id,
     property_write,
