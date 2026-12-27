@@ -19,22 +19,32 @@ pub(in crate::core) const MAX_OUTSTANDING_FRAME_CALLBACKS_PER_CLIENT: usize = 40
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub struct FrameCompletion {
     surface: WaylandSurfaceId,
-    generation: u64,
+    callback_generation: u64,
+    presentation_generation: u64,
     callback_data: u32,
 }
 
 impl FrameCompletion {
     /// Identifies the exact surface generation whose frame has completed.
-    pub fn new(surface: WaylandSurfaceId, generation: u64, callback_data: u32) -> Self {
-        Self { surface, generation, callback_data }
+    pub fn new(
+        surface: WaylandSurfaceId,
+        callback_generation: u64,
+        presentation_generation: u64,
+        callback_data: u32,
+    ) -> Self {
+        Self { surface, callback_generation, presentation_generation, callback_data }
     }
 
     pub fn surface(&self) -> &WaylandSurfaceId {
         &self.surface
     }
 
-    pub fn generation(&self) -> u64 {
-        self.generation
+    pub fn callback_generation(&self) -> u64 {
+        self.callback_generation
+    }
+
+    pub fn presentation_generation(&self) -> u64 {
+        self.presentation_generation
     }
 
     /// Request-specific value forwarded unchanged to wl_callback.done.
@@ -48,14 +58,16 @@ impl FrameCompletion {
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub struct FrameSubmission {
     surface: WaylandSurfaceId,
-    generation: u64,
+    callback_generation: u64,
+    presentation_generation: u64,
 }
 
 impl FrameSubmission {
-    fn from_batch(batch: &FrameCallbackBatch) -> Self {
+    fn from_batch(batch: &FrameCallbackBatch, presentation_generation: u64) -> Self {
         Self {
             surface: batch.surface().clone(),
-            generation: batch.generation(),
+            callback_generation: batch.generation(),
+            presentation_generation,
         }
     }
 
@@ -63,8 +75,12 @@ impl FrameSubmission {
         &self.surface
     }
 
-    pub fn generation(&self) -> u64 {
-        self.generation
+    pub fn callback_generation(&self) -> u64 {
+        self.callback_generation
+    }
+
+    pub fn presentation_generation(&self) -> u64 {
+        self.presentation_generation
     }
 }
 
@@ -84,8 +100,11 @@ impl FrameCompletionCoordinator {
     pub(in crate::core) fn register(
         &mut self,
         batch: FrameCallbackBatch,
+        presentation_generation: u64,
     ) -> Result<(), RejectedFrameCallbackBatch> {
-        let key = FrameCompletion::new(batch.surface().clone(), batch.generation(), 0);
+        let key = FrameCompletion::new(
+            batch.surface().clone(), batch.generation(), presentation_generation, 0,
+        );
         if self.pending.contains_key(&key) {
             return Err(RejectedFrameCallbackBatch(batch));
         }
@@ -102,7 +121,7 @@ impl FrameCompletionCoordinator {
             return Err(RejectedFrameCallbackBatch(batch));
         }
         *self.per_client.entry(owner).or_default() += batch.registrations().len();
-        self.ready.push_back(FrameSubmission::from_batch(&batch));
+        self.ready.push_back(FrameSubmission::from_batch(&batch, presentation_generation));
         self.pending.insert(key, batch);
         Ok(())
     }
@@ -113,11 +132,16 @@ impl FrameCompletionCoordinator {
     ) -> Option<FrameCallbackBatch> {
         let key = FrameCompletion::new(
             completion.surface().clone(),
-            completion.generation(),
+            completion.callback_generation(),
+            completion.presentation_generation(),
             0,
         );
         let batch = self.pending.remove(&key)?;
-        self.ready.retain(|item| item.surface() != completion.surface() || item.generation() != completion.generation());
+        self.ready.retain(|item| {
+            item.surface() != completion.surface()
+                || item.callback_generation() != completion.callback_generation()
+                || item.presentation_generation() != completion.presentation_generation()
+        });
         if let Some(owner) = batch.registrations().first().map(|item| item.client().clone()) {
             let count = self.per_client.get(&owner).copied().unwrap_or_default();
             let remaining = count.saturating_sub(batch.registrations().len());
@@ -170,7 +194,9 @@ impl FrameCompletionCoordinator {
             }
         }
         self.ready.retain(|item| {
-            !keys.iter().any(|key| key.surface() == item.surface() && key.generation() == item.generation())
+            !keys.iter().any(|key| key.surface() == item.surface()
+                && key.callback_generation() == item.callback_generation()
+                && key.presentation_generation() == item.presentation_generation())
         });
         self.per_client.remove(client);
         removed
