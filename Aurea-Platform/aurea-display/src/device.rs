@@ -348,33 +348,6 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
             .insert_batch(self.identity, outputs, entries)
     }
 
-    /// Retires concrete guards only after the caller has received the exact
-    /// framebuffer IDs from a confirmed KMS scanout-detach operation.
-    ///
-    /// The destroy callback must return the original guard on failure. The
-    /// registry restores that guard and blocks device close until a later
-    /// successful destruction.
-    pub fn retire_framebuffer_guards<E>(
-        &mut self,
-        target: KmsPresentationTargetId,
-        target_generation: u64,
-        framebuffers: &[aurea_drm::DrmFramebufferId],
-        destroy: impl FnMut(G) -> Result<(), (G, E)>,
-    ) -> Result<(), DisplayFramebufferRetirementError<E>> {
-        if !matches!(self.state, DisplayDeviceState::Active { .. }) {
-            return Err(DisplayFramebufferRetirementError::Validation(
-                DisplayFramebufferRegistryError::DeviceNotActive,
-            ));
-        }
-        self.framebuffers.retire_after_scanout_detached(
-            self.identity,
-            target,
-            target_generation,
-            framebuffers,
-            destroy,
-        )
-    }
-
     pub fn framebuffer_guard_count(&self) -> usize {
         self.framebuffers.len()
     }
