@@ -19,9 +19,7 @@ pub(super) fn await_compositor_ready(
     compositor_thread: JoinHandle<std::io::Result<()>>,
 ) -> Result<(String, JoinHandle<std::io::Result<()>>), ShellError> {
     if let Ok(display_name) = ready.recv() {
-        if !display_name.is_empty() {
-            return Ok((display_name, compositor_thread));
-        }
+        return Ok((display_name, compositor_thread));
     }
 
     match compositor_thread.join() {
