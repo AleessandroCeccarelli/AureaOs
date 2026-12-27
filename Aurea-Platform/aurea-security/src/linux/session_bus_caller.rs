@@ -9,13 +9,50 @@
 //! This resolver is for trusted AureaOS services. It never accepts a UID,
 //! PID, session ID or application ID from an application method payload.
 
+use std::os::fd::OwnedFd;
+
 use aurea_desktop_api::application::{
     AuthenticatedApplication, AuthenticatedUnixCallerResolver, BusCredentialProvider,
     IdentityResolutionError, InstalledUnixApplicationResolver, UnixPeerCredentials,
     UnixPeerSessionProvider,
 };
 
+use super::process_identity::ensure_pidfd_alive;
 use super::LinuxProcessIdentityResolver;
+
+/// Verified result for one live D-Bus sender process instance.
+///
+/// Fields are private so callers cannot manufacture or alter the authenticated
+/// application/process association. The pidfd remains owned by this value
+/// while a trusted service performs its exact Wayland/D-Bus peer comparison.
+pub struct ResolvedSessionBusCaller {
+    application: AuthenticatedApplication,
+    peer: UnixPeerCredentials,
+    process_handle: OwnedFd,
+}
+
+impl ResolvedSessionBusCaller {
+    /// Returns the application identity resolved from trusted OS metadata.
+    pub fn application(&self) -> &AuthenticatedApplication {
+        &self.application
+    }
+
+    /// Returns the complete process-instance identity captured by the resolver.
+    pub fn peer_credentials(&self) -> UnixPeerCredentials {
+        self.peer
+    }
+
+    /// Confirms that the exact process instance pinned during resolution is alive.
+    pub fn ensure_process_alive(&self) -> Result<(), IdentityResolutionError> {
+        ensure_pidfd_alive(&self.process_handle)
+            .map_err(|_| IdentityResolutionError::ProcessExited)
+    }
+
+    /// Consumes the verified result and returns its application identity.
+    fn into_application(self) -> AuthenticatedApplication {
+        self.application
+    }
+}
 
 /// Binds one unique D-Bus sender to a verified installed AureaOS application.
 pub struct LinuxSessionBusCallerResolver {
@@ -44,13 +81,26 @@ impl LinuxSessionBusCallerResolver {
 
     /// Resolves the sender taken from the received D-Bus message header.
     ///
-    /// The bus daemon supplies UID/PID. Procfs supplies effective GID and
-    /// process start time, and the UID is cross-checked before the resulting
-    /// kernel identity is passed to the existing logind/application resolver.
+    /// This compatibility method returns only the authenticated application.
+    /// Trusted cross-transport adapters should use `resolve_with_peer`.
     pub fn resolve(
         &self,
         message_sender: &str,
     ) -> Result<AuthenticatedApplication, IdentityResolutionError> {
+        self.resolve_with_peer(message_sender)
+            .map(ResolvedSessionBusCaller::into_application)
+    }
+
+    /// Resolves a unique D-Bus sender and retains its verified process identity.
+    ///
+    /// The bus daemon supplies UID/PID. Procfs supplies effective GID and
+    /// process start time. A pidfd pins that exact process instance until the
+    /// returned result is dropped. The same unique sender is re-queried after
+    /// application/session resolution, and the pinned process is checked again.
+    pub fn resolve_with_peer(
+        &self,
+        message_sender: &str,
+    ) -> Result<ResolvedSessionBusCaller, IdentityResolutionError> {
         let bus_peer = self
             .bus_credentials
             .credentials_for_sender(message_sender)?;
@@ -59,23 +109,12 @@ impl LinuxSessionBusCallerResolver {
             return Err(IdentityResolutionError::ProcessExited);
         }
 
-        let process = self
+        let (process, process_handle) = self
             .processes
-            .resolve(bus_peer.process_id)
+            .resolve_pinned(bus_peer.process_id)
             .map_err(|_| IdentityResolutionError::ProcessExited)?;
 
-        // Re-query the same unique sender after procfs collection. If the
-        // original bus connection disappeared while its PID was being
-        // inspected, the daemon no longer resolves that sender. This closes
-        // the disconnect/PID-reuse window between the first lookup and the
-        // kernel snapshot; pidfd lifetime pinning remains separate hardening.
-        let confirmed_peer = self
-            .bus_credentials
-            .credentials_for_sender(message_sender)?;
-        if confirmed_peer != bus_peer
-            || process.uid() != bus_peer.user_id
-            || process.process_start_time() == 0
-        {
+        if process.uid() != bus_peer.user_id || process.process_start_time() == 0 {
             return Err(IdentityResolutionError::ProcessExited);
         }
 
@@ -86,6 +125,25 @@ impl LinuxSessionBusCallerResolver {
             process_start_time: process.process_start_time(),
         };
 
-        self.unix_resolver.resolve(kernel_peer)
+        // The existing resolver verifies session ownership and installed
+        // application attribution against this complete kernel identity.
+        let application = self.unix_resolver.resolve(kernel_peer)?;
+
+        // Re-query the same unique sender after potentially expensive
+        // attribution. A vanished/replaced connection fails closed.
+        let confirmed_peer = self
+            .bus_credentials
+            .credentials_for_sender(message_sender)?;
+        if confirmed_peer != bus_peer {
+            return Err(IdentityResolutionError::ProcessExited);
+        }
+        ensure_pidfd_alive(&process_handle)
+            .map_err(|_| IdentityResolutionError::ProcessExited)?;
+
+        Ok(ResolvedSessionBusCaller {
+            application,
+            peer: kernel_peer,
+            process_handle,
+        })
     }
 }
