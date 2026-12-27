@@ -16,6 +16,8 @@ use crate::{
     KmsPageFlipDispatch, KmsPendingSubmission, KmsPresentation, KmsPresentationTargetId,
     KmsPresentationError, KmsScanoutDisableCompletion, KmsSubmissionToken,
     KmsTokenPageFlipCompletion, ValidatedAtomicRequest,
+    ValidatedScanoutDisableRequest, KmsScanoutDisableCompletion,
+    submit_scanout_disable_blocking,
 };
 
 /// Service-level owner for KMS presentation.
@@ -173,6 +175,19 @@ impl KmsManager {
         &mut self,
     ) -> Result<usize, KmsPresentationError> {
         self.presentation.cancel_multi_crtc_routes_after_event_stream_teardown()
+    }
+
+    /// Executes the dedicated blocking physical scanout-disable ioctl.
+    ///
+    /// The caller supplies the active Display device generation; the returned
+    /// evidence is single-use and must be consumed by the matching detach path.
+    pub fn submit_scanout_disable_blocking<D: AsFd>(
+        &self,
+        device: &D,
+        validated: ValidatedScanoutDisableRequest,
+        device_generation: u64,
+    ) -> Result<KmsScanoutDisableCompletion, String> {
+        submit_scanout_disable_blocking(device, validated, device_generation)
     }
 
     pub fn disconnect_after_scanout_disabled(
