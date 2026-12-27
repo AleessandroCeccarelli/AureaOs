@@ -139,6 +139,14 @@ impl KmsManager {
         self.presentation.reserve_frame_batch(generations, device_generation, entries, request)
     }
 
+    /// Cancels a batch only when no atomic ioctl was submitted.
+    pub fn cancel_reserved_frame_batch(
+        &mut self,
+        token: KmsSubmissionToken,
+    ) -> Result<usize, KmsPresentationError> {
+        self.presentation.cancel_reserved_frame_batch(token)
+    }
+
     /// Submits the exact request associated with a previously reserved batch.
     pub fn submit_reserved_frame_batch<D: AsFd>(
         &mut self,
