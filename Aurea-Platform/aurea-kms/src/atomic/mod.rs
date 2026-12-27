@@ -9,6 +9,7 @@ mod linux_uapi;
 mod modeset;
 mod properties;
 mod request;
+mod scanout_disable;
 mod validation;
 
 pub use linux_uapi::submit_atomic_request_with_token;
@@ -17,6 +18,10 @@ pub use modeset::{
     build_prepared_modeset_writes,
 };
 pub use properties::{KmsAtomicPropertyError, resolve_atomic_property};
+pub use scanout_disable::{
+    KmsScanoutDisableBuildError, KmsScanoutDisableObjects, KmsScanoutDisablePlan,
+    build_scanout_disable_plan,
+};
 pub use request::{
     AureaAtomicRequest, DrmAtomicBuildError, DrmAtomicPropertyWrite, build_atomic_request,
     merge_atomic_property_writes,
