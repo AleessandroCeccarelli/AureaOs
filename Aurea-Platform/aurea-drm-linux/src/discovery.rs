@@ -3,14 +3,17 @@
 // AureaOS
 // Copyright (C) 2026 Alessandro Ceccarelli
 
-use std::{collections::HashSet, path::{Path, PathBuf}};
+use std::{
+    collections::HashSet,
+    path::{Path, PathBuf},
+};
 
 use aurea_drm::DrmDeviceIdentity;
 use udev::{Device, Enumerator};
 
 use crate::{DrmDiscoveryError, belongs_to_seat};
 
-/// A discovered primary DRM card node. This is metadata, never an open handle.
+/// A discovered DRM card-node candidate. This is metadata, never an open handle.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DrmCardCandidate {
     identity: DrmDeviceIdentity,
