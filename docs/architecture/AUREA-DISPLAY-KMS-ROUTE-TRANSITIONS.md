@@ -859,3 +859,33 @@ generation validation at submission/event time, kernel TEST_ONLY validation,
 kernel revalidation at commit, or exact token correlation on page-flip
 completion. The old active route and its framebuffer remain owned until the
 new route is confirmed and the retirement protocol completes.
+
+
+## 31. Single-output scanout binding at KMS submission
+
+A validated atomic request is now checked again at the presentation boundary
+before any framebuffer lifecycle reservation or page-flip token registration.
+The caller supplies the selected plane identity, the exact `FB_ID` property
+handle resolved from that plane's current property catalog, and the framebuffer
+ID retained by the prepared Display resource.
+
+`ValidatedAtomicRequest::validate_single_scanout_binding` requires exactly
+one write for that `FB_ID` property across the request and verifies that the
+write targets the supplied plane and carries the supplied framebuffer ID.
+This deliberately rejects requests that attempt to update multiple scanout
+planes through the single-output `submit_frame` path: one page-flip token and
+one output lifecycle reservation cannot represent a multi-output atomic
+transition safely.
+
+`KmsManager::submit_frame` and the presentation coordinator now require the
+plane and property identity explicitly. A binding mismatch is rejected before
+the output lifecycle is mutated, a token is allocated, or a kernel ioctl is
+issued. Kernel `TEST_ONLY` validation and commit-time kernel revalidation
+remain separate requirements; this check proves only the correspondence
+between the one tracked framebuffer and the exact canonical `FB_ID` write.
+
+This closes the single-output framebuffer/request identity gap. It does not
+yet implement a device-wide multi-output atomic transition executor,
+publication/promotion orchestration, scanout disable sequencing, or complete
+old-resource retirement. No build, test, CI, ISO or hardware validation was
+performed.
