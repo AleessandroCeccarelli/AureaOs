@@ -1136,3 +1136,10 @@ best-effort fallback; owners that need an observable failure must use
 This change closes the explicit-error ownership gap for mode blobs. It does
 not yet add a Display-owned mode-blob registry or claim complete modeset
 resource retirement. No build, test, CI, ISO or hardware validation was run.
+
+The mode-blob guard is also bound to the verified `LinuxDrmDevice` identity
+and the non-zero active device generation supplied at creation. Its borrowed
+descriptor relationship prevents the wrapper from being dropped while the
+blob guard is alive. This is identity/generation evidence for the blob owner,
+not proof that a CRTC has stopped referencing it; only the relevant confirmed
+modeset/disable transition permits destruction.
