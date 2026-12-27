@@ -5,7 +5,11 @@
 
 //! TEST_ONLY validation and immutable validated-request ownership.
 
-use drm::control::{AtomicCommitFlags, Device as ControlDevice, atomic::AtomicModeReq};
+use aurea_drm::{DrmFramebufferId, DrmPlaneId};
+use drm::control::{
+    AtomicCommitFlags, Device as ControlDevice, atomic::AtomicModeReq,
+    property::Handle as PropertyHandle,
+};
 
 use super::request::AureaAtomicRequest;
 
@@ -28,6 +32,14 @@ pub fn test_atomic_request<D: ControlDevice>(
         .map_err(|error| error.to_string())
 }
 
+/// A validated request does not yet prove that its single scanout framebuffer
+/// write matches the framebuffer lifecycle reservation made by presentation.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum KmsAtomicRequestBindingError {
+    ScanoutFramebufferWriteCount { actual: usize },
+    ScanoutFramebufferIdentityMismatch,
+}
+
 /// An atomic request that passed a kernel TEST_ONLY validation.
 ///
 /// The token owns the exact request that was validated. The kernel still
@@ -47,6 +59,36 @@ impl ValidatedAtomicRequest {
     /// Returns the exact canonical property writes that passed TEST_ONLY.
     pub fn canonical_request(&self) -> &AureaAtomicRequest {
         &self.canonical
+    }
+
+    /// Proves that this request contains exactly one FB_ID write and that it
+    /// targets the selected plane and framebuffer tracked by presentation.
+    /// A single-output page-flip token cannot safely represent a request that
+    /// changes multiple planes' framebuffer bindings.
+    pub fn validate_single_scanout_binding(
+        &self,
+        plane: DrmPlaneId,
+        framebuffer_property: PropertyHandle,
+        framebuffer: DrmFramebufferId,
+    ) -> Result<(), KmsAtomicRequestBindingError> {
+        let writes: Vec<_> = self
+            .canonical
+            .writes()
+            .iter()
+            .filter(|write| write.property() == framebuffer_property)
+            .collect();
+        if writes.len() != 1 {
+            return Err(KmsAtomicRequestBindingError::ScanoutFramebufferWriteCount {
+                actual: writes.len(),
+            });
+        }
+        let write = writes[0];
+        if u32::from(write.object_id()) != plane.raw()
+            || u64::from(write.value()) != u64::from(framebuffer.raw())
+        {
+            return Err(KmsAtomicRequestBindingError::ScanoutFramebufferIdentityMismatch);
+        }
+        Ok(())
     }
 }
 
