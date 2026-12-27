@@ -11,6 +11,10 @@ use std::os::fd::AsFd;
 use aurea_drm::{DrmFramebufferId, DrmPlaneId};
 use drm::control::property::Handle as PropertyHandle;
 
+mod target_state;
+
+use target_state::KmsTargetPresentationRegistry;
+
 use crate::{
     KmsAtomicRequestBindingError, KmsFrameError, KmsGenerationAuthority, KmsGenerationError,
     KmsKernelEvent, KmsOutputLifecycle, KmsPendingSubmission, KmsPresentation,
@@ -54,7 +58,6 @@ struct OutputPresentation {
     presentation_target: KmsPresentationTargetId,
     presentation_target_generation: u64,
     crtc_id: u32,
-    lifecycle: KmsOutputLifecycle,
     pending_token: Option<KmsSubmissionToken>,
 }
 
@@ -64,6 +67,7 @@ struct OutputPresentation {
 #[derive(Debug, Default)]
 pub(crate) struct KmsPresentationCoordinator {
     outputs: HashMap<u128, OutputPresentation>,
+    targets: KmsTargetPresentationRegistry,
     tokens: KmsTokenPageFlipRouter,
     multi_crtc_tokens: KmsMultiCrtcPageFlipRouter,
     token_allocator: KmsSubmissionTokenAllocator,
@@ -71,11 +75,14 @@ pub(crate) struct KmsPresentationCoordinator {
 
 fn rollback_frame_batch(
     outputs: &mut HashMap<u128, OutputPresentation>,
+    targets: &mut KmsTargetPresentationRegistry,
     submissions: &[KmsPendingSubmission],
 ) {
     for submission in submissions {
         if let Some(output) = outputs.get_mut(&submission.output_id) {
-            let _ = output.lifecycle.cancel_pending(submission.submission_sequence);
+            if let Some(target) = targets.get_mut(output.presentation_target) {
+                let _ = target.lifecycle.cancel_pending(submission.submission_sequence);
+            }
             output.pending_token = None;
         }
     }
@@ -135,6 +142,8 @@ impl KmsPresentationCoordinator {
                 actual: crtc_id,
             });
         }
+        self.targets.register(presentation_target, presentation_target_generation, crtc_id, initial_framebuffer)
+            .map_err(KmsPresentationError::Frame)?;
         self.outputs.insert(
             output_id,
             OutputPresentation {
@@ -142,7 +151,6 @@ impl KmsPresentationCoordinator {
                 presentation_target,
                 presentation_target_generation,
                 crtc_id,
-                lifecycle: KmsOutputLifecycle::new(initial_framebuffer),
                 pending_token: None,
             },
         );
@@ -240,6 +248,8 @@ impl KmsPresentationCoordinator {
         // All fallible validation is complete. Insertions below are the
         // single serialized owner-thread commit for this presentation batch.
         for (output_id, output_generation, presentation_target, presentation_target_generation, crtc_id) in outputs.iter().copied() {
+            self.targets.register(presentation_target, presentation_target_generation, crtc_id, None)
+                .map_err(KmsPresentationError::Frame)?;
             self.outputs.insert(
                 output_id,
                 OutputPresentation {
@@ -247,7 +257,6 @@ impl KmsPresentationCoordinator {
                     presentation_target,
                     presentation_target_generation,
                     crtc_id,
-                    lifecycle: KmsOutputLifecycle::new(None),
                     pending_token: None,
                 },
             );
@@ -276,10 +285,12 @@ impl KmsPresentationCoordinator {
                     actual: generation,
                 });
             }
+            let target = self.targets.get(output.presentation_target)
+                .ok_or(KmsPresentationError::Frame(KmsFrameError::NoFramePending))?;
             if output.pending_token.is_some()
-                || output.lifecycle.pending().is_some()
-                || output.lifecycle.current_framebuffer().is_some()
-                || output.lifecycle.is_disconnected()
+                || target.lifecycle.pending().is_some()
+                || target.lifecycle.current_framebuffer().is_some()
+                || target.lifecycle.is_disconnected()
             {
                 return Err(KmsPresentationError::Frame(
                     KmsFrameError::FrameAlreadyPending,
@@ -287,7 +298,12 @@ impl KmsPresentationCoordinator {
             }
         }
         for (output_id, _) in outputs.iter().copied() {
-            self.outputs.remove(&output_id);
+            if let Some(output) = self.outputs.remove(&output_id) {
+                let target_still_bound = self.outputs.values().any(|entry| entry.presentation_target == output.presentation_target);
+                if !target_still_bound {
+                    self.targets.remove(output.presentation_target);
+                }
+            }
         }
         Ok(())
     }
@@ -317,7 +333,7 @@ impl KmsPresentationCoordinator {
 
         let output = self
             .outputs
-            .get_mut(&output_id)
+            .get(&output_id)
             .ok_or(KmsPresentationError::UnknownOutput { output_id })?;
         if output.generation != output_generation {
             return Err(KmsPresentationError::OutputGenerationMismatch {
@@ -335,9 +351,9 @@ impl KmsPresentationCoordinator {
             .token_allocator
             .allocate()
             .map_err(|_: KmsSubmissionTokenExhausted| KmsPresentationError::TokenExhausted)?;
-        let frame = output
-            .lifecycle
-            .frame_accepted(framebuffer)
+        let target = self.targets.get_mut(output.presentation_target)
+            .ok_or(KmsPresentationError::Frame(KmsFrameError::NoFramePending))?;
+        let frame = target.lifecycle.frame_accepted(framebuffer)
             .map_err(KmsPresentationError::Frame)?;
         let submission = KmsPendingSubmission {
             token,
@@ -351,20 +367,20 @@ impl KmsPresentationCoordinator {
         };
 
         if let Err(error) = generations.validate_submission(&submission) {
-            let _ = output.lifecycle.cancel_pending(frame.sequence());
+            let _ = target.lifecycle.cancel_pending(frame.sequence());
             return Err(KmsPresentationError::Generation(error));
         }
 
         if let Err(error) = self.tokens.register_submission(submission) {
-            let _ = output.lifecycle.cancel_pending(frame.sequence());
+            let _ = target.lifecycle.cancel_pending(frame.sequence());
             return Err(KmsPresentationError::TokenRoute(error));
         }
-        output.pending_token = Some(token);
+        self.outputs.get_mut(&output_id).expect("registered output").pending_token = Some(token);
 
         if let Err(error) = submit_atomic_request_with_token(device, request, token) {
             let _ = self.tokens.cancel_submission(token, output.crtc_id);
-            let _ = output.lifecycle.cancel_pending(frame.sequence());
-            output.pending_token = None;
+            let _ = target.lifecycle.cancel_pending(frame.sequence());
+            self.outputs.get_mut(&output_id).expect("registered output").pending_token = None;
             return Err(KmsPresentationError::Commit(error));
         }
 
@@ -439,8 +455,9 @@ impl KmsPresentationCoordinator {
                     KmsFrameError::FrameAlreadyPending,
                 ));
             }
-            output.lifecycle
-                .validate_frame_acceptance()
+            self.targets.get(output.presentation_target)
+                .ok_or(KmsPresentationError::Frame(KmsFrameError::NoFramePending))?
+                .lifecycle.validate_frame_acceptance()
                 .map_err(KmsPresentationError::Frame)?;
             request
                 .validate_single_scanout_binding(
@@ -479,14 +496,16 @@ impl KmsPresentationCoordinator {
                         output_id: entry.output_id,
                     })?;
                 (
-                    output.lifecycle.frame_accepted(entry.framebuffer),
+                    self.targets.get_mut(output.presentation_target)
+                        .ok_or(KmsPresentationError::Frame(KmsFrameError::NoFramePending))?
+                        .lifecycle.frame_accepted(entry.framebuffer),
                     output.crtc_id,
                 )
             };
             let frame = match frame_result {
                 Ok(frame) => frame,
                 Err(error) => {
-                    rollback_frame_batch(&mut self.outputs, &submissions);
+                    rollback_frame_batch(&mut self.outputs, &mut self.targets, &submissions);
                     return Err(KmsPresentationError::Frame(error));
                 }
             };
@@ -571,7 +590,10 @@ impl KmsPresentationCoordinator {
         let output = self.outputs.get(&output_id).ok_or(
             KmsPresentationError::UnknownOutput { output_id },
         )?;
-        let pending = output.lifecycle.pending().ok_or(
+        let target = self.targets.get(output.presentation_target).ok_or(
+            KmsPresentationError::Frame(KmsFrameError::NoFramePending),
+        )?;
+        let pending = target.lifecycle.pending().ok_or(
             KmsPresentationError::Frame(KmsFrameError::NoFramePending),
         )?;
         let submission = KmsPendingSubmission {
@@ -597,7 +619,10 @@ impl KmsPresentationCoordinator {
         let output = self.outputs.get_mut(&output_id).ok_or(
             KmsPresentationError::UnknownOutput { output_id },
         )?;
-        let presentation = output.lifecycle
+        let target = self.targets.get_mut(output.presentation_target).ok_or(
+            KmsPresentationError::Frame(KmsFrameError::NoFramePending),
+        )?;
+        let presentation = target.lifecycle
             .page_flip_completed(progress.completion.submission.submission_sequence)
             .map_err(KmsPresentationError::Frame)?;
         output.pending_token = None;
@@ -654,7 +679,8 @@ impl KmsPresentationCoordinator {
             });
         }
         if output.pending_token != Some(token)
-            || output.lifecycle.pending().map(|frame| frame.sequence())
+            || self.targets.get(output.presentation_target)
+                .and_then(|target| target.lifecycle.pending()).map(|frame| frame.sequence())
                 != Some(pending.submission_sequence)
         {
             return Err(KmsPresentationError::Frame(
@@ -674,8 +700,10 @@ impl KmsPresentationCoordinator {
                 output_id: pending.output_id,
             },
         )?;
-        let presentation = output
-            .lifecycle
+        let target = self.targets.get_mut(output.presentation_target).ok_or(
+            KmsPresentationError::Frame(KmsFrameError::NoFramePending),
+        )?;
+        let presentation = target.lifecycle
             .page_flip_completed(completion.submission.submission_sequence)
             .map_err(KmsPresentationError::Frame)?;
         output.pending_token = None;
@@ -722,7 +750,11 @@ impl KmsPresentationCoordinator {
             .remove(&output_id)
             .ok_or(KmsPresentationError::UnknownOutput { output_id })?;
         output.pending_token = None;
-        Ok(output.lifecycle.disconnect_after_scanout_disabled())
+        let target_id = output.presentation_target;
+        let target = self.targets.get_mut(target_id).ok_or(
+            KmsPresentationError::Frame(KmsFrameError::NoFramePending),
+        )?;
+        Ok(target.lifecycle.disconnect_after_scanout_disabled())
     }
 
     pub fn pending_count(&self) -> usize {
