@@ -480,3 +480,9 @@ This is an event-routing primitive only. It does not yet:
 The existing single-output router and `submit_frame` path remain unchanged.
 No tests were added or run, and no build, CI, ISO or hardware validation was
 performed.
+
+## 17. Canonical write composition for multiple routes
+
+`merge_atomic_property_writes` combines the already-resolved per-route property writes into one deterministic device-scoped write set. Identical writes to a shared object/property (for example a clone group's common CRTC MODE_ID and ACTIVE values) are coalesced. Different values for the same object/property are rejected before the canonical request is built.
+
+The helper does not decide which outputs or CRTCs belong to a transaction. It does not derive page-flip event eligibility, reserve framebuffer lifecycles or perform TEST_ONLY/commit. The caller must provide complete per-route write groups from one device and continue through the existing canonical builder and validation path.
