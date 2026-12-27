@@ -188,6 +188,8 @@ pub fn build_scanout_disable_plan(
     writes.push(property_write(objects.crtc, crtc_active, 0_u64));
 
     Ok(KmsScanoutDisablePlan {
+        device_identity: snapshot.device_identity,
+        device_generation: snapshot.device_generation,
         writes,
         crtc_binding: KmsCrtcStateBinding {
             crtc: DrmCrtcId::new(crtc_id),
