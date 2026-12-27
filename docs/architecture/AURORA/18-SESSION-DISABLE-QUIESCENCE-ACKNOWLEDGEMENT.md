@@ -9,15 +9,18 @@ performed. No build, test, CI, ISO or hardware validation is authorized.
 
 ## 1. Problem statement
 
-The current `AureaSession::open()` callback handles
-`SeatEvent::Disable` by calling `seat.disable()` immediately and then
-publishing `SessionEvent::Pause`. Session consumers therefore learn about
-the pause only after the seat has been acknowledged as disabled.
+The current `AureaSession::open()` callback translates
+`SeatEvent::Disable` into `SessionEvent::Pause` and queues it. It does
+not call `seat.disable()` inside the callback. After libseat dispatch
+returns, `AureaSession::dispatch()` collects the transition, marks the
+session inactive and sets `disable_pending`. The composition owner must
+then quiesce the live participants and call
+`AureaSession::acknowledge_disable()` explicitly.
 
-The libseat contract requires acknowledgement shortly after Disable and
-requires the client to stop using seat devices before acknowledging. The
-current callback order does not establish that DRM/KMS, Input or other
-session-bound consumers have quiesced before acknowledgement.
+The low-level deferred-acknowledgement primitive is implemented. The
+composition-owned coordinator that proves participant quiescence before
+acknowledgement is not implemented, so the production Desktop path does
+not yet guarantee end-to-end Disable ordering.
 
 There is a second constraint: `AureaSession` is accessed by the Input
 adapter through `Rc<RefCell<AureaSession>>`. If a coordinator invokes
@@ -153,10 +156,14 @@ If any required participant fails to quiesce:
 - record the failing participant and private diagnostics;
 - follow an explicit bounded fail-safe policy for the libseat deadline.
 
-The fail-safe policy must be decided before implementation. It must account
-for the fact that libseat may forcibly revoke devices if acknowledgement is
-not received in time. A timeout is not proof that consumers have stopped
-using descriptors.
+The emergency policy must be derived from the supported libseat backend
+contract before production participant orchestration is enabled. The pinned
+libseat 0.2.4 API requires prompt acknowledgement and warns that devices may
+be forcibly revoked when acknowledgement is late, but it does not publish a
+portable numeric deadline. Do not invent a fixed timeout or wait indefinitely.
+A timeout or forced revocation is not proof that consumers have stopped
+using descriptors. Keep the composition fail-closed and report quiescence
+as failed whenever it cannot be proven.
 
 If `Seat::disable()` itself fails, mark the session Failed, reject new
 device operations and require controlled session recovery or shutdown.
@@ -193,20 +200,29 @@ contract.
 
 ## 8. Required decisions before implementation
 
-1. Confirm which components are mandatory pause participants for the first
-   compositor/Input/Display reconstruction.
-2. Define the bounded participant completion and fail-safe policy.
-3. Define the owner-thread dispatch interface and pending-disable state.
-4. Define how consumer teardown closes session registrations after the
-   dispatch borrow has ended.
-5. Define how the session owner acknowledges Disable and reports failure.
-6. Define how Enable starts reacquisition without falsely publishing
-   endpoints as ready.
-7. Review service startup threading against AURORA Runtime's
-   `Send + Sync` requirement and prevent synchronous owner-thread deadlocks.
+1. The source-level callback/dispatch/acknowledgement boundary is implemented
+   in `aurea-session`; preserve it and do not move participant work into the
+   libseat callback.
+2. The owner-thread Session source and coordinator are not yet composed by
+   Desktop. Implement that composition only on the existing compositor
+   worker and existing Calloop loop.
+3. Register only consumers that are actually constructed and own
+   session-managed resources. The current Desktop entry does not construct
+   Input or Display participants.
+4. Keep participant teardown outside the mutable Session borrow used by
+   dispatch, then acknowledge through `acknowledge_disable()` only after
+   every live required participant proves quiescence.
+5. Before enabling production participant orchestration, establish the
+   supported libseat backend set and its acknowledgement/revocation behavior;
+   do not invent a portable numeric deadline.
+6. Define Enable recovery and normal shutdown around fresh resource
+   acquisition and explicit descriptor/source release.
 
-Do not modify `aurea-session`, Input or AURORA Runtime until these decisions
-are approved as one coherent contract.
+The next implementation step is the composition-owned Session source and
+owner-thread coordinator boundary. Input and Display participation remains
+deferred until their concrete teardown paths are composed. Do not add a
+second event loop, cross-thread Seat ownership, generic event bus or
+speculative participant framework.
 
 ## 9. References
 
