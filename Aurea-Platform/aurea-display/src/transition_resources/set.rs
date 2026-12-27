@@ -196,6 +196,21 @@ impl DisplayPreparedResources<super::DisplayPreparedKmsRouteResources> {
 
 
 impl DisplayPreparedResources<super::DisplayPreparedKmsRouteResources> {
+    /// Restores a mode blob to the exact route after batch-owner rejection.
+    pub fn restore_mode_blob_for_route(
+        &mut self,
+        route: DisplayTargetRoute,
+        blob: aurea_kms::KmsModeBlob,
+    ) -> Result<(), aurea_kms::KmsModeBlob> {
+        let Some(entry) = self.resources.iter_mut().find(|entry| entry.route() == route) else {
+            return Err(blob);
+        };
+        entry.resource_mut().restore_mode_blob(blob)
+    }
+}
+
+
+impl DisplayPreparedResources<super::DisplayPreparedKmsRouteResources> {
     /// Transfers the exact route's framebuffer guard for registration after
     /// publication. The caller must restore it if registry insertion fails.
     pub fn take_framebuffer_for_route(
