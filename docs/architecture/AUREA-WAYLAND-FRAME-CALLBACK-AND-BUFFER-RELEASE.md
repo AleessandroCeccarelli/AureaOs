@@ -70,3 +70,10 @@ No renderer import, GPU synchronization, KMS scanout lease or presentation compl
 - [Wayland Surface Lifecycle and Buffer Ownership](AUREA-WAYLAND-SURFACE-LIFECYCLE-AND-BUFFER-OWNERSHIP.md)
 - [Wayland Surface to KMS Handoff](AUREA-WAYLAND-SURFACE-TO-KMS-HANDOFF.md)
 - [AureaOS Windowing Service](AUREA-WINDOWING.md)
+
+
+## 7. Frame submission cancellation
+
+A submission already handed to the scheduler remains cancellable until its matching presentation completion is accepted. Surface destruction and client disconnection remove the corresponding pending callback batches. For any submission previously published to the scheduler, the Wayland owner queues the exact `FrameSubmission` identity as a cancellation notice, exposed through `WaylandCoreState::take_frame_cancellations`. The scheduler must discard matching queued or in-flight work and must not report a completion for that token. Any late completion is rejected as unknown/stale; callback resources are never revived after owner teardown.
+
+Submissions that have not yet been handed to the scheduler are removed from the ready queue without emitting cancellation notices. Uncommitted callbacks remain owned by their surface commit manager and are released when that surface/client state is torn down.
