@@ -97,6 +97,8 @@ impl KmsManager {
         device_generation: u64,
         output_id: u128,
         output_generation: u64,
+        plane: DrmPlaneId,
+        framebuffer_property: PropertyHandle,
         framebuffer: DrmFramebufferId,
         request: ValidatedAtomicRequest,
     ) -> Result<KmsPendingSubmission, KmsPresentationError> {
@@ -106,6 +108,8 @@ impl KmsManager {
             device_generation,
             output_id,
             output_generation,
+            plane,
+            framebuffer_property,
             framebuffer,
             request,
         )
