@@ -298,3 +298,26 @@ remaining responsibilities are isolated in small files. The normal atomic
 presentation adapter remains separate and unchanged.
 
 This is a structural refactor only; no tests or builds were run.
+
+## 13. Completion evidence is mandatory for lifecycle detach
+
+The confirmed-detach boundary now consumes a non-Clone
+`KmsScanoutDisableCompletion`. The evidence carries the physical CRTC and
+the device generation supplied for the blocking submission. The KMS
+presentation coordinator checks both against the registered output and the
+currently active generation authority before it removes any output/target
+lifecycle state or returns framebuffer IDs.
+
+The Display runtime independently checks the completion's device generation
+against its own active device generation before entering KMS. A stale
+completion from a previous device activation, or a completion for another
+CRTC, is rejected before framebuffer ownership can change. The completion
+value is consumed by the detach call so the same proof cannot be reused for a
+second output.
+
+This closes the previous API gap where callers could invoke
+`disconnect_after_scanout_disabled` without presenting evidence of a
+successful blocking disable. The evidence currently binds the CRTC and
+generation; descriptor-to-device identity binding remains part of the
+remaining integration work and must be completed before this path is treated
+as production-ready. No tests or builds were run.
