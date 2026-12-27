@@ -15,8 +15,7 @@ use crate::{
     KmsFrameBatchEntry, KmsGenerationAuthority, KmsKernelEvent,
     KmsPageFlipDispatch, KmsPendingSubmission, KmsPresentation, KmsPresentationTargetId,
     KmsPresentationError, KmsScanoutDisableCompletion, KmsSubmissionToken,
-    KmsTokenPageFlipCompletion, ValidatedAtomicRequest,
-    ValidatedScanoutDisableRequest, KmsScanoutDisableCompletion,
+    KmsTokenPageFlipCompletion, ValidatedAtomicRequest, ValidatedScanoutDisableRequest,
     submit_scanout_disable_blocking,
 };
 
