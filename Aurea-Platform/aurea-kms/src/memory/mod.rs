@@ -19,5 +19,5 @@ pub use mode_blob::KmsModeBlob;
 pub use owned_framebuffer::KmsOwnedPlanarFramebuffer;
 pub use scanout::{
     KmsGbmScanoutFramebuffer, KmsOwnedGbmScanoutFramebuffer,
-    KmsScanoutFramebufferAllocator, KmsScanoutFramebufferError,
+    KmsScanoutFramebufferAllocator, KmsScanoutFramebufferError, KmsScanoutLayout,
 };
