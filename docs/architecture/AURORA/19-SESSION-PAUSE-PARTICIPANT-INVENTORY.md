@@ -2,7 +2,7 @@
 
 # AURORA Session Pause — Participant Inventory and First Reconstruction Scope
 
-**Status:** source-backed architecture inventory for the first native compositor and Input reconstruction. This document does not register participants or implement session coordination. No build, test, CI, ISO or hardware validation was performed or authorized.
+**Status:** source-backed architecture inventory for native Session, Display and Input composition. Desktop now registers the Session owner/source; Display and Input consumers are not yet composed. No build, test, CI, ISO or hardware validation was performed or authorized.
 
 ## 1. Purpose
 
@@ -22,9 +22,9 @@ desktop process.
 
 | Component | Current source state | Current production composition | Pause classification |
 |---|---|---|---|
-| Aurea Session | Owns one libseat Seat and its device registrations; exposes open/close and dispatch | No production call to `AureaSession::open()` was found in the reviewed desktop path | Session coordinator/authority, not its own consumer participant |
+| Aurea Session | Owns one libseat Seat and its device registrations; exposes open/close and dispatch | Desktop worker now opens one `AureaSession` and registers its Calloop readiness source on the existing compositor loop | Session coordinator/authority, not its own consumer participant |
 | Linux Input | `LinuxInputBackend` owns a libinput context and Calloop event source; `AureaSessionInputAccess` routes device opens/closes through an existing `Rc<RefCell<AureaSession>>` | Desktop entry point does not construct the backend or the session adapter | Mandatory participant when composed and opening seat-managed input devices |
-| Native compositor / DRM-KMS | The compositor crate is currently a reconstruction boundary without compositor implementation or platform dependencies | No active DRM/KMS device owner is present in the reviewed desktop composition | Mandatory participant when the native display backend opens seat-managed DRM devices |
+| Native Display / DRM-KMS | `aurea-display`, `aurea-kms` and `aurea-drm` contain lifecycle, topology, event decoding, session-backed descriptor and read-only discovery foundations | Desktop has no Linux DRM card discovery/admission adapter and no live Display/KMS owner or readiness source | Mandatory participant when the native display owner opens seat-managed DRM devices |
 | Device Lighting | Neutral service contract and Linux provider boundary are documented; no production provider composition is established | No active provider is composed in the reviewed desktop path | Conditional participant only for a provider that owns a libseat-managed device node |
 | Sysfs LED / platform attributes | Linux provider boundary explicitly treats sysfs attributes separately from libseat device nodes | No provider is currently composed | Not a libseat participant solely because it accesses sysfs; it still needs its own permission and pause policy |
 | Shell | Owns presentation, interactions and its UI session state | Existing Shell path is present, but it is not the platform seat owner | Not a libseat participant unless a future implementation directly owns a seat-managed device, which is not the intended boundary |
@@ -151,3 +151,36 @@ The ownership of the libseat registration, consumer descriptor duplicate and dom
 This document records source inspection only. No code was changed, no
 participant was registered, and no build, test, CI, ISO or hardware
 validation was performed or authorized.
+
+
+## 10. Desktop Session source and next participant boundary — 27 December 2026
+
+The current Desktop composition now constructs one AureaSession on the
+compositor worker and registers its readiness source with the existing
+Wayland/Calloop runtime. The Session owner is active composition infrastructure,
+not a pause participant.
+
+The live participant inventory remains empty because Desktop currently
+constructs neither Display nor Input and opens no SessionDevice. The Pause
+handler's immediate acknowledgement is therefore valid only for this exact
+empty state.
+
+The next participant boundary is Display/DRM-KMS, before Input. Source review
+shows that:
+- `aurea-display` owns output identity, topology, per-device lifecycle and
+  KMS generation authority, but does not open device nodes;
+- `aurea-display::discover_display_device` accepts an already-open
+  `LinuxDrmDevice` and performs read-only resource/EDID/sysfs/routing scans;
+- `aurea-kms::LinuxDrmDevice` wraps a descriptor already acquired through
+  Aurea Session and does not open a node;
+- `aurea-kms::create_event_source` duplicates the session-owned DRM
+  descriptor for Calloop readiness;
+- no Desktop-owned Linux DRM card discovery/admission adapter or live
+  Display/KMS source owner is currently composed.
+
+The next slice must establish that adapter and its candidate handoff without
+moving privileged open authority out of Aurea Session. It must not add Input
+as a participant until Display's complete source removal, scanout retirement,
+descriptor release and partial-failure path has been connected.
+
+Source inspection only; no build, test, CI, ISO or hardware validation.
