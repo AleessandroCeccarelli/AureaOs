@@ -224,7 +224,7 @@ impl Dispatch<WlSurface, SurfaceObjectData> for super::WaylandCoreState {
             wl_surface::Request::Attach { buffer, x, y } => {
                 if resource.version() >= 5 && (x != 0 || y != 0) {
                     resource.post_error(
-                        wl_surface::Error::InvalidOffset,
+                        wl_surface::Error::InvalidOffset as u32,
                         "non-zero attach offsets are invalid for wl_surface version 5 or newer",
                     );
                     return;
