@@ -117,6 +117,29 @@ Native kernel object numbers may be retained as opaque numeric identifiers,
 but legacy compositor backend types, aliases, re-exports and compatibility adapters are
 forbidden.
 
+## Native Linux DRM card discovery adapter
+
+The `aurea-drm-linux` crate now owns read-only udev enumeration of DRM card
+nodes. It filters candidates by the requested seat (defaulting an absent
+`ID_SEAT` property to `seat0`), excludes render nodes and non-card DRM
+objects, derives the candidate's kernel device identity from node metadata,
+and records the PCI `boot_vga` preference when available. Results are sorted
+by device-node path and primary selection is deterministic: the first
+boot-VGA candidate, otherwise the first sorted card.
+
+This adapter is discovery-only. It never opens a DRM node, creates a DRM
+client, or owns a libseat registration. A discovered path is only a candidate:
+the Desktop composition owner must open it through the one Aurea Session,
+derive identity again from the opened descriptor, and reject any mismatch
+before constructing `LinuxDrmDevice` or invoking Display discovery. A path
+must never be treated as proof that the opened descriptor refers to the same
+device.
+
+The live udev hotplug monitor and safe remove handling are not part of this
+first slice. Nor does this crate register KMS readiness sources or create a
+Display runtime. Those remain the next integration boundaries. No build,
+test, CI, ISO or hardware validation was performed.
+
 ## Current implementation boundary
 
 `aurea-session`, `aurea-drm` and `aurea-kms` provide the session, device identity /
