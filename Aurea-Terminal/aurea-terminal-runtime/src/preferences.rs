@@ -9,6 +9,8 @@
 //! This module owns the canonical defaults and bounds so UI code cannot
 //! accidentally pass unreasonable dimensions or memory budgets to the runtime.
 
+use crate::TerminalColorScheme;
+
 /// Smallest supported terminal font size, in tenths of a point.
 pub const MIN_TERMINAL_FONT_SIZE_TENTHS: u16 = 80;
 /// Largest supported terminal font size, in tenths of a point.
@@ -42,6 +44,7 @@ pub struct TerminalPreferences {
     cursor_blink: bool,
     copy_on_select: bool,
     confirm_close_running_process: bool,
+    color_scheme: TerminalColorScheme,
 }
 
 impl Default for TerminalPreferences {
@@ -53,6 +56,7 @@ impl Default for TerminalPreferences {
             cursor_blink: true,
             copy_on_select: false,
             confirm_close_running_process: true,
+            color_scheme: TerminalColorScheme::Aurea,
         }
     }
 }
@@ -136,6 +140,14 @@ impl TerminalPreferences {
 
     pub fn set_copy_on_select(&mut self, value: bool) {
         self.copy_on_select = value;
+    }
+
+    pub const fn color_scheme(&self) -> TerminalColorScheme {
+        self.color_scheme
+    }
+
+    pub fn set_color_scheme(&mut self, value: TerminalColorScheme) {
+        self.color_scheme = value;
     }
 
     pub const fn confirm_close_running_process(&self) -> bool {

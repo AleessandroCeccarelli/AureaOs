@@ -62,6 +62,8 @@ pub enum TerminalText {
     ScrollToBottom,
     ResetTerminal,
     ToggleReadOnly,
+    ColorScheme,
+    CycleColorScheme,
     MoveTabLeft,
     MoveTabRight,
     CloseOtherTabs,
@@ -80,7 +82,7 @@ pub enum TerminalText {
 
 impl TerminalText {
     /// Every identifier, for catalog completeness checks.
-    pub const ALL: [Self; 61] = [
+    pub const ALL: [Self; 63] = [
         Self::MenuFile,
         Self::MenuEdit,
         Self::MenuView,
@@ -129,6 +131,8 @@ impl TerminalText {
         Self::ScrollToBottom,
         Self::ResetTerminal,
         Self::ToggleReadOnly,
+        Self::ColorScheme,
+        Self::CycleColorScheme,
         Self::MoveTabLeft,
         Self::MoveTabRight,
         Self::CloseOtherTabs,
@@ -474,6 +478,22 @@ impl TerminalText {
                 "Réinitialiser le terminal",
                 "Restablecer el terminal",
                 "Repor o terminal",
+            ],
+            Self::ColorScheme => [
+                "Schema colori",
+                "Color scheme",
+                "Farbschema",
+                "Jeu de couleurs",
+                "Esquema de colores",
+                "Esquema de cores",
+            ],
+            Self::CycleColorScheme => [
+                "Cambia schema colori",
+                "Change color scheme",
+                "Farbschema wechseln",
+                "Changer de jeu de couleurs",
+                "Cambiar esquema de colores",
+                "Mudar esquema de cores",
             ],
             Self::ToggleReadOnly => [
                 "Sola lettura",

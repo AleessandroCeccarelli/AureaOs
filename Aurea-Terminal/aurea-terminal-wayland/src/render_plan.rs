@@ -140,31 +140,13 @@ impl TerminalRenderPlan {
 }
 
 fn to_screen_palette(palette: TerminalPalette) -> ScreenPalette {
-    let ansi = [
-        Color::rgb(40, 42, 54),
-        palette.terminal_red,
-        palette.terminal_green,
-        palette.terminal_yellow,
-        palette.terminal_blue,
-        palette.terminal_magenta,
-        palette.terminal_cyan,
-        palette.terminal_white,
-        Color::rgb(98, 102, 118),
-        Color::rgb(255, 110, 110),
-        Color::rgb(110, 230, 145),
-        Color::rgb(255, 215, 90),
-        Color::rgb(115, 175, 255),
-        Color::rgb(215, 145, 245),
-        Color::rgb(110, 225, 225),
-        Color::rgb(255, 255, 255),
-    ];
     ScreenPalette {
         foreground: to_screen_color(palette.terminal_foreground),
         background: to_screen_color(palette.terminal_background),
         cursor: to_screen_color(palette.terminal_cursor),
-        selection_foreground: TerminalRgba::rgb(255, 255, 255),
+        selection_foreground: to_screen_color(palette.terminal_selection_text),
         selection_background: to_screen_color(palette.terminal_selection),
-        ansi: ansi.map(to_screen_color),
+        ansi: palette.ansi.map(to_screen_color),
     }
 }
 

@@ -148,7 +148,8 @@ impl TerminalView {
         height: u32,
         initial: aurea_terminal_runtime::TerminalPreferences,
     ) -> Result<Self, ViewError> {
-        let painter = Painter::new(initial.font_size_points()).map_err(ViewError::Font)?;
+        let mut painter = Painter::new(initial.font_size_points()).map_err(ViewError::Font)?;
+        painter.set_color_scheme(initial.color_scheme());
         let (grid_width, grid_height) = content_area(width, height, painter.strip_height_px(), 1);
         let geometry = geometry_for(grid_width, grid_height, painter.metrics())
             .map_err(ViewError::Geometry)?;

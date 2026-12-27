@@ -35,6 +35,7 @@ pub const MIN_WINDOW_HEIGHT: u32 = 360;
 pub const DEFAULT_WINDOW_TITLE: &str = "Aurea Terminal";
 
 /// HiDPI-aware logical and physical window geometry.
+pub mod color_schemes;
 pub mod geometry;
 /// Semantic Fluent-inspired visual tokens for the Terminal presentation.
 pub mod theme;

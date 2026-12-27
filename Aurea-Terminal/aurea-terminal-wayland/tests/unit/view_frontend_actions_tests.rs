@@ -93,3 +93,11 @@ fn f3_reopens_the_find_bar_with_the_last_query() {
     view.find_step(true);
     assert!(view.overlay_open());
 }
+
+#[test]
+fn cycling_the_colour_scheme_repaints_with_the_new_canvas() {
+    let Some(mut view) = view() else { return };
+    let before = view.painter.palette().terminal_background;
+    run(&mut view, TerminalCommand::CycleColorScheme);
+    assert_ne!(view.painter.palette().terminal_background, before);
+}

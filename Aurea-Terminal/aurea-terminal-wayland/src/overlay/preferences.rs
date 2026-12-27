@@ -18,14 +18,16 @@ pub enum PreferenceRow {
     CursorBlink,
     CopyOnSelect,
     ConfirmClose,
+    ColorScheme,
 }
 
-pub const PREFERENCE_ROWS: [PreferenceRow; 5] = [
+pub const PREFERENCE_ROWS: [PreferenceRow; 6] = [
     PreferenceRow::FontSize,
     PreferenceRow::CursorStyle,
     PreferenceRow::CursorBlink,
     PreferenceRow::CopyOnSelect,
     PreferenceRow::ConfirmClose,
+    PreferenceRow::ColorScheme,
 ];
 
 impl PreferenceRow {
@@ -36,6 +38,7 @@ impl PreferenceRow {
             Self::CursorBlink => text(T::CursorBlink),
             Self::CopyOnSelect => text(T::CopyOnSelect),
             Self::ConfirmClose => text(T::ConfirmClose),
+            Self::ColorScheme => text(T::ColorScheme),
         }
     }
 
@@ -53,10 +56,11 @@ impl PreferenceRow {
             Self::CursorBlink => on_off(preferences.cursor_blink()),
             Self::CopyOnSelect => on_off(preferences.copy_on_select()),
             Self::ConfirmClose => on_off(preferences.confirm_close_running_process()),
+            Self::ColorScheme => preferences.color_scheme().display_name().to_owned(),
         }
     }
 
-    /// Change the value one step. Returns true when the font size changed.
+    /// Change the value one step. Returns true when the change needs the font or palette re-applied.
     pub fn step(self, preferences: &mut TerminalPreferences, forward: bool) -> bool {
         match self {
             Self::FontSize => {
@@ -90,6 +94,11 @@ impl PreferenceRow {
                     !preferences.confirm_close_running_process(),
                 );
                 false
+            }
+            Self::ColorScheme => {
+                let next = preferences.color_scheme().step(forward);
+                preferences.set_color_scheme(next);
+                true
             }
         }
     }

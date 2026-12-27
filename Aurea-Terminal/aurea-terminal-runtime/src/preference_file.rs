@@ -10,7 +10,7 @@
 //! the canonical default stays, so a damaged file can never stop the
 //! Terminal from starting or hand the runtime an unreasonable budget.
 
-use crate::{TerminalCursorStyle, TerminalPreferences};
+use crate::{TerminalColorScheme, TerminalCursorStyle, TerminalPreferences};
 
 /// Serializes `preferences`.
 pub fn render_preferences(preferences: &TerminalPreferences) -> String {
@@ -20,12 +20,13 @@ pub fn render_preferences(preferences: &TerminalPreferences) -> String {
         TerminalCursorStyle::Underline => "underline",
     };
     format!(
-        "font_size_tenths={}\nscrollback_lines={}\ncursor_style={style}\ncursor_blink={}\ncopy_on_select={}\nconfirm_close_running_process={}\n",
+        "font_size_tenths={}\nscrollback_lines={}\ncursor_style={style}\ncursor_blink={}\ncopy_on_select={}\nconfirm_close_running_process={}\ncolor_scheme={}\n",
         preferences.font_size_tenths(),
         preferences.scrollback_lines(),
         preferences.cursor_blink(),
         preferences.copy_on_select(),
         preferences.confirm_close_running_process(),
+        preferences.color_scheme().key(),
     )
 }
 
@@ -71,6 +72,11 @@ pub fn parse_preferences(content: &str) -> TerminalPreferences {
             "confirm_close_running_process" => {
                 if let Ok(flag) = value.parse() {
                     preferences.set_confirm_close_running_process(flag);
+                }
+            }
+            "color_scheme" => {
+                if let Some(scheme) = TerminalColorScheme::from_key(value) {
+                    preferences.set_color_scheme(scheme);
                 }
             }
             _ => {}

@@ -12,6 +12,9 @@
 use aurea_desktop_api::appearance::{
     AppearanceSnapshot, ColorScheme, MotionRole, SemanticColorRole,
 };
+use aurea_terminal_runtime::TerminalColorScheme;
+
+use crate::color_schemes::scheme_colors;
 use aurea_human_interfaces::{
     ElevationRole, MaterialRole, RadiusRole, RgbaColor, resolve_color, resolve_material,
     resolve_motion, resolve_radius, resolve_shadow,
@@ -80,6 +83,10 @@ pub struct TerminalPalette {
     pub terminal_foreground: Color,
     pub terminal_selection: Color,
     pub terminal_cursor: Color,
+    /// Text colour over the selection highlight.
+    pub terminal_selection_text: Color,
+    /// ANSI colours 0–15 (normal then bright).
+    pub ansi: [Color; 16],
     pub terminal_red: Color,
     pub terminal_green: Color,
     pub terminal_yellow: Color,
@@ -168,6 +175,25 @@ impl TerminalPalette {
             terminal_foreground,
             terminal_selection,
             terminal_cursor,
+            terminal_selection_text: Color::rgb(255, 255, 255),
+            ansi: [
+                Color::rgb(40, 42, 54),
+                terminal_red,
+                terminal_green,
+                terminal_yellow,
+                terminal_blue,
+                terminal_magenta,
+                terminal_cyan,
+                terminal_white,
+                Color::rgb(98, 102, 118),
+                Color::rgb(255, 110, 110),
+                Color::rgb(110, 230, 145),
+                Color::rgb(255, 215, 90),
+                Color::rgb(115, 175, 255),
+                Color::rgb(215, 145, 245),
+                Color::rgb(110, 225, 225),
+                Color::rgb(255, 255, 255),
+            ],
             terminal_red,
             terminal_green,
             terminal_yellow,
@@ -176,6 +202,28 @@ impl TerminalPalette {
             terminal_cyan,
             terminal_white,
         }
+    }
+
+    /// This palette with the canvas colours of `scheme`; chrome colours stay
+    /// the system theme's. `Aurea` returns the palette unchanged.
+    pub fn with_scheme(mut self, scheme: TerminalColorScheme) -> Self {
+        let Some(colors) = scheme_colors(scheme) else {
+            return self;
+        };
+        self.terminal_background = colors.background;
+        self.terminal_foreground = colors.foreground;
+        self.terminal_cursor = colors.cursor;
+        self.terminal_selection = colors.selection;
+        self.terminal_selection_text = colors.selection_text;
+        self.ansi = colors.ansi;
+        self.terminal_red = colors.ansi[1];
+        self.terminal_green = colors.ansi[2];
+        self.terminal_yellow = colors.ansi[3];
+        self.terminal_blue = colors.ansi[4];
+        self.terminal_magenta = colors.ansi[5];
+        self.terminal_cyan = colors.ansi[6];
+        self.terminal_white = colors.ansi[7];
+        self
     }
 }
 

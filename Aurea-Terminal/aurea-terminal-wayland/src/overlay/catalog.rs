@@ -43,6 +43,7 @@ fn label(command: TerminalCommand) -> &'static str {
         TerminalCommand::ScrollToBottom => text(T::ScrollToBottom),
         TerminalCommand::ResetTerminal => text(T::ResetTerminal),
         TerminalCommand::ToggleReadOnly => text(T::ToggleReadOnly),
+        TerminalCommand::CycleColorScheme => text(T::CycleColorScheme),
         TerminalCommand::MoveTabLeft => text(T::MoveTabLeft),
         TerminalCommand::MoveTabRight => text(T::MoveTabRight),
         TerminalCommand::CloseOtherTabs => text(T::CloseOtherTabs),

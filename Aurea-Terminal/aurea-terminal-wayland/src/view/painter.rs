@@ -116,6 +116,11 @@ impl Painter {
             .set_shaped_appearance(TerminalAppearance::System, dark);
     }
 
+    /// Canvas colour scheme for the next frames.
+    pub fn set_color_scheme(&mut self, scheme: aurea_terminal_runtime::TerminalColorScheme) {
+        self.pipeline.set_color_scheme(scheme);
+    }
+
     /// Whether the dark palette is active.
     #[cfg(test)]
     pub fn is_dark(&self) -> bool {

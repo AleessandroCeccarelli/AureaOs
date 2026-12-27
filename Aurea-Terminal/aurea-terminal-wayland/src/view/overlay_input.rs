@@ -91,9 +91,9 @@ impl TerminalView {
             | OverlayKey::ToggleRegex => return,
         };
         let row = state.row();
-        let font_changed = row.step(self.app.preferences_mut(), forward);
-        if font_changed {
-            self.apply_font_preference();
+        let visual_changed = row.step(self.app.preferences_mut(), forward);
+        if visual_changed {
+            self.apply_visual_preferences();
         }
         if let Overlay::Preferences(state) = &mut self.overlay {
             state.refresh(self.app.preferences());

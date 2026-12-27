@@ -27,10 +27,23 @@ fn selection_wraps_and_lines_follow_values() {
     let mut preferences = TerminalPreferences::default();
     let mut state = PreferencesState::new(&preferences);
     state.up();
-    assert_eq!(state.row(), PreferenceRow::ConfirmClose);
+    assert_eq!(state.row(), PreferenceRow::ColorScheme);
     state.down();
     assert_eq!(state.row(), PreferenceRow::FontSize);
     preferences.set_cursor_blink(false);
     state.refresh(&preferences);
     assert_eq!(state.lines()[2].1, "Off");
+}
+
+#[test]
+fn colour_scheme_row_cycles_and_asks_for_a_repaint() {
+    use aurea_terminal_runtime::TerminalColorScheme as S;
+    let mut preferences = TerminalPreferences::default();
+    assert_eq!(PreferenceRow::ColorScheme.value(&preferences), "Aurea");
+    assert!(PreferenceRow::ColorScheme.step(&mut preferences, true));
+    assert_eq!(preferences.color_scheme(), S::Campbell);
+    assert_eq!(PreferenceRow::ColorScheme.value(&preferences), "Campbell");
+    PreferenceRow::ColorScheme.step(&mut preferences, false);
+    PreferenceRow::ColorScheme.step(&mut preferences, false);
+    assert_eq!(preferences.color_scheme(), S::SolarizedLight);
 }

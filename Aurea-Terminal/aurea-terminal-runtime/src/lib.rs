@@ -8,6 +8,7 @@
 //! This crate is the application-facing session boundary. It deliberately
 //! knows nothing about Wayland surfaces, widgets, fonts or GPU resources.
 
+mod color_scheme;
 mod command_dispatch;
 mod input_outbox;
 mod mouse;
@@ -23,6 +24,7 @@ pub use command_dispatch::{
 
 pub use mouse::{TerminalMouseAction, TerminalMouseButton, TerminalMouseEvent, encode_mouse};
 
+pub use color_scheme::TerminalColorScheme;
 pub use preference_file::{parse_preferences, render_preferences};
 pub use preferences::{
     DEFAULT_TERMINAL_SCROLLBACK_LINES, MAX_TERMINAL_FONT_SIZE_TENTHS,

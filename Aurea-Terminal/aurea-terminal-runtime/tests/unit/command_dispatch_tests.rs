@@ -107,3 +107,13 @@ fn resetting_reports_the_active_tab_and_empty_manager_reports_none() {
     let mut empty = manager(0);
     assert_eq!(run(C::ResetTerminal, &mut empty), Effect::NoActiveTab);
 }
+
+#[test]
+fn cycling_the_colour_scheme_changes_the_preference() {
+    let mut state = manager(1);
+    assert_eq!(
+        run(C::CycleColorScheme, &mut state),
+        Effect::PreferencesChanged
+    );
+    assert_eq!(state.2.color_scheme(), crate::TerminalColorScheme::Campbell);
+}

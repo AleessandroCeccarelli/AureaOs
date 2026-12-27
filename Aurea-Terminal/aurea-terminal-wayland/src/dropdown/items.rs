@@ -128,6 +128,7 @@ pub fn entries_for(group: MenuGroup, shortcuts: &TerminalShortcutMap) -> Vec<Dro
             command(text(T::ClearScrollback), C::ClearScrollback),
             command(text(T::ResetTerminal), C::ResetTerminal),
             command(text(T::ToggleReadOnly), C::ToggleReadOnly),
+            command(text(T::CycleColorScheme), C::CycleColorScheme),
             separator(),
             command(text(T::ToggleFullscreen), C::ToggleFullscreen),
         ],

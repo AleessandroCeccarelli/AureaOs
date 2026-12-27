@@ -6,6 +6,7 @@
 //! End-to-end CPU frame pipeline from application snapshots to SHM-ready bytes.
 //! The font backend is injected; this layer owns palette, viewport and sizing.
 
+use aurea_terminal_runtime::TerminalColorScheme;
 use aurea_terminal_screen::{SearchMatch, TerminalRenderSnapshot, TerminalSelection};
 
 use crate::match_overlay::apply_matches;
@@ -49,6 +50,7 @@ pub struct TerminalFramePipeline<R> {
     renderer: SoftwareRenderer<R>,
     appearance: TerminalAppearance,
     system_is_dark: bool,
+    scheme: TerminalColorScheme,
     selection: Option<TerminalSelection>,
     search: (Vec<SearchMatch>, Option<usize>),
     /// Whether the renderer paints the cursor; the view can draw its own.
@@ -71,7 +73,14 @@ impl<R> TerminalFramePipeline<R> {
 
     /// Palette resolved for the current appearance.
     pub fn palette(&self) -> TerminalPalette {
-        self.appearance.palette(self.system_is_dark)
+        self.appearance
+            .palette(self.system_is_dark)
+            .with_scheme(self.scheme)
+    }
+
+    /// Canvas colour scheme used from the next frame on.
+    pub fn set_color_scheme(&mut self, scheme: TerminalColorScheme) {
+        self.scheme = scheme;
     }
 
     /// Selection highlighted in the next frames; `None` clears it.
@@ -84,7 +93,7 @@ impl<R> TerminalFramePipeline<R> {
         snapshot: &TerminalRenderSnapshot,
         viewport: RenderViewport,
     ) -> TerminalRenderPlan {
-        let palette: TerminalPalette = self.appearance.palette(self.system_is_dark);
+        let palette: TerminalPalette = self.palette();
         let mut plan = TerminalRenderPlan::from_snapshot(snapshot, viewport, palette);
         if !self.cursor_drawn {
             plan.cursor = None;
@@ -108,7 +117,7 @@ impl<R> TerminalFramePipeline<R> {
                 &mut plan,
                 selection,
                 palette.terminal_selection,
-                Color::rgb(255, 255, 255),
+                palette.terminal_selection_text,
             );
         }
         plan
@@ -121,6 +130,7 @@ impl<R: GlyphRasterizer> TerminalFramePipeline<R> {
             renderer: SoftwareRenderer::new(rasterizer),
             appearance,
             system_is_dark,
+            scheme: TerminalColorScheme::default(),
             selection: None,
             search: (Vec::new(), None),
             cursor_drawn: true,
@@ -171,6 +181,7 @@ impl<S: TextShaper> TerminalFramePipeline<S> {
             renderer: SoftwareRenderer::new(shaper),
             appearance,
             system_is_dark,
+            scheme: TerminalColorScheme::default(),
             selection: None,
             search: (Vec::new(), None),
             cursor_drawn: true,

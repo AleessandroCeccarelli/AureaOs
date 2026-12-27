@@ -142,6 +142,11 @@ impl TerminalCommandDispatcher {
                 preferences.reset_font_size();
                 TerminalCommandEffect::PreferencesChanged
             }
+            C::CycleColorScheme => {
+                let next = preferences.color_scheme().step(true);
+                preferences.set_color_scheme(next);
+                TerminalCommandEffect::PreferencesChanged
+            }
             C::ToggleFullscreen => TerminalCommandEffect::Frontend(F::ToggleFullscreen),
             C::NewWindow => TerminalCommandEffect::Frontend(F::NewWindow),
             C::SelectAll => TerminalCommandEffect::Frontend(F::SelectAll),

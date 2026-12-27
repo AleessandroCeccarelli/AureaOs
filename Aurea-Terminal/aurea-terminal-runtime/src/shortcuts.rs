@@ -41,6 +41,7 @@ pub enum TerminalCommand {
     RenameTab,
     ShowShortcuts,
     ShowAbout,
+    CycleColorScheme,
 }
 
 /// Stable menu grouping for frontend presentation.
@@ -64,7 +65,7 @@ pub struct TerminalCommandDescriptor {
 }
 
 /// Canonical command catalog. Labels are localization keys, not hard-coded UI.
-pub const TERMINAL_COMMANDS: [TerminalCommandDescriptor; 27] = [
+pub const TERMINAL_COMMANDS: [TerminalCommandDescriptor; 28] = [
     TerminalCommandDescriptor {
         command: TerminalCommand::NewTab,
         group: TerminalMenuGroup::File,
@@ -184,6 +185,12 @@ pub const TERMINAL_COMMANDS: [TerminalCommandDescriptor; 27] = [
         group: TerminalMenuGroup::View,
         label_key: "terminal.command.toggle_read_only",
         description_key: "terminal.command.toggle_read_only.description",
+    },
+    TerminalCommandDescriptor {
+        command: TerminalCommand::CycleColorScheme,
+        group: TerminalMenuGroup::View,
+        label_key: "terminal.command.cycle_color_scheme",
+        description_key: "terminal.command.cycle_color_scheme.description",
     },
     TerminalCommandDescriptor {
         command: TerminalCommand::MoveTabLeft,

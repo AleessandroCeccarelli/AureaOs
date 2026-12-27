@@ -16,7 +16,7 @@ impl TerminalView {
         match effect {
             TerminalCommandEffect::CloseWindow => HostRequest::Close,
             TerminalCommandEffect::PreferencesChanged => {
-                self.apply_font_preference();
+                self.apply_visual_preferences();
                 HostRequest::None
             }
             TerminalCommandEffect::Frontend(command) => match command {
@@ -73,7 +73,11 @@ impl TerminalView {
         }
     }
 
-    pub(super) fn apply_font_preference(&mut self) {
+    /// Push the font size and colour scheme of the preferences to the painter.
+    pub(super) fn apply_visual_preferences(&mut self) {
+        self.painter
+            .set_color_scheme(self.app.preferences().color_scheme());
+        self.dirty = true;
         let points = self.app.preferences().font_size_points();
         match self.painter.set_font_points(points) {
             Ok(_) => self.apply_geometry(),

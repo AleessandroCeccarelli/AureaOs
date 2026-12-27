@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 use super::*;
+use crate::TerminalColorScheme;
 
 fn customized() -> TerminalPreferences {
     let mut preferences = TerminalPreferences::default();
@@ -9,6 +10,7 @@ fn customized() -> TerminalPreferences {
     preferences.set_cursor_blink(false);
     preferences.set_copy_on_select(true);
     preferences.set_confirm_close_running_process(false);
+    preferences.set_color_scheme(TerminalColorScheme::SolarizedDark);
     preferences
 }
 
@@ -46,4 +48,10 @@ fn whitespace_around_keys_and_values_is_tolerated() {
     let parsed = parse_preferences("  font_size_tenths = 140  \n cursor_style = block \n");
     assert_eq!(parsed.font_size_tenths(), 140);
     assert_eq!(parsed.cursor_style(), TerminalCursorStyle::Block);
+}
+
+#[test]
+fn an_unknown_colour_scheme_keeps_the_default() {
+    let parsed = parse_preferences("color_scheme=neon-nightmare\n");
+    assert_eq!(parsed.color_scheme(), TerminalColorScheme::Aurea);
 }
