@@ -233,7 +233,7 @@ impl Dispatch<WlSurface, SurfaceObjectData> for super::WaylandCoreState {
                 let surface_id = WaylandSurfaceId::from_resource(resource);
                 let is_subsurface = data.role() == Some(SurfaceRoleKind::Subsurface);
                 let commit_is_synchronized = if is_subsurface {
-                    state.surface_tree.record_subsurface_commit(&surface_id).unwrap_or(true)
+                    state.surface_tree.is_effectively_synchronized(&surface_id).unwrap_or(true)
                 } else {
                     false
                 };
@@ -253,6 +253,10 @@ impl Dispatch<WlSurface, SurfaceObjectData> for super::WaylandCoreState {
                     commit::SurfaceCommitBufferChange::Detached => SurfaceBufferCommit::Detached,
                     commit::SurfaceCommitBufferChange::Unchanged => SurfaceBufferCommit::Unchanged,
                 };
+
+                if commit_is_synchronized {
+                    let _ = state.surface_tree.record_subsurface_commit(&surface_id);
+                }
 
                 // A synchronized child commit is retained as a private snapshot.
                 // Independently applicable commits may advance parent-owned
