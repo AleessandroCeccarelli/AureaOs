@@ -57,6 +57,14 @@ impl SessionOwner {
         })
     }
 
+    /// Returns the seat selected by the authoritative libseat session.
+    pub fn seat_name(&self) -> io::Result<String> {
+        self.session
+            .try_borrow()
+            .map(|session| session.seat_name().to_owned())
+            .map_err(|_| io::Error::other("Aurea Session is already borrowed while reading its seat"))
+    }
+
     /// Opens a device through the one authoritative libseat session.
     ///
     /// The returned descriptor token remains tied to this SessionOwner and
