@@ -7,11 +7,18 @@
 
 use std::collections::{HashMap, HashSet};
 
-use crate::KmsPendingSubmission;
+use crate::{KmsPendingSubmission, KmsPresentationTargetId};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct KmsActiveOutputGeneration {
     pub output_id: u128,
+    pub generation: u64,
+    pub crtc_id: u32,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct KmsActivePresentationTargetGeneration {
+    pub target_id: KmsPresentationTargetId,
     pub generation: u64,
     pub crtc_id: u32,
 }
@@ -22,6 +29,7 @@ pub enum KmsGenerationError {
     DeviceNotActive,
     DeviceGenerationNotMonotonic,
     OutputsStillActive,
+    PresentationTargetsStillActive,
     OutputAlreadyActive {
         output_id: u128,
     },
@@ -53,6 +61,12 @@ pub enum KmsGenerationError {
     UnknownOutput {
         output_id: u128,
     },
+    PresentationTargetAlreadyActive { target_id: u128 },
+    DuplicatePresentationTargetInBatch { target_id: u128 },
+    PresentationTargetNotActive { target_id: u128 },
+    PresentationTargetGenerationNotMonotonic { target_id: u128 },
+    PresentationTargetGenerationExhausted { target_id: u128 },
+    PresentationTargetGenerationMismatch { target_id: u128, expected: u64, actual: u64 },
 }
 
 /// Authoritative active-generation registry for one KMS device lifecycle.
@@ -67,6 +81,8 @@ pub struct KmsGenerationAuthority {
     last_device_generation: u64,
     active_outputs: HashMap<u128, KmsActiveOutputGeneration>,
     last_output_generations: HashMap<u128, u64>,
+    active_presentation_targets: HashMap<KmsPresentationTargetId, KmsActivePresentationTargetGeneration>,
+    last_presentation_target_generations: HashMap<KmsPresentationTargetId, u64>,
 }
 
 impl KmsGenerationAuthority {
@@ -113,6 +129,9 @@ impl KmsGenerationAuthority {
         }
         if !self.active_outputs.is_empty() {
             return Err(KmsGenerationError::OutputsStillActive);
+        }
+        if !self.active_presentation_targets.is_empty() {
+            return Err(KmsGenerationError::PresentationTargetsStillActive);
         }
         self.active_device_generation = None;
         Ok(())
@@ -193,6 +212,101 @@ impl KmsGenerationAuthority {
             self.active_outputs.insert(active.output_id, *active);
         }
         Ok(prepared)
+    }
+
+    pub fn active_presentation_target(
+        &self,
+        target_id: KmsPresentationTargetId,
+    ) -> Option<KmsActivePresentationTargetGeneration> {
+        self.active_presentation_targets.get(&target_id).copied()
+    }
+
+    pub fn active_presentation_target_count(&self) -> usize {
+        self.active_presentation_targets.len()
+    }
+
+    /// Registers one validated Display-issued presentation target.
+    pub fn register_presentation_target(
+        &mut self,
+        target_id: KmsPresentationTargetId,
+        crtc_id: u32,
+    ) -> Result<KmsActivePresentationTargetGeneration, KmsGenerationError> {
+        self.register_presentation_targets_batch(&[(target_id, crtc_id)])
+            .map(|mut targets| targets.remove(0))
+    }
+
+    /// Atomically activates a complete set of presentation targets.
+    ///
+    /// IDs are supplied by Display after route validation. Generation history
+    /// survives retirement and device reactivation; active targets prevent
+    /// device deactivation until their scanout lifecycle has been retired.
+    pub fn register_presentation_targets_batch(
+        &mut self,
+        targets: &[(KmsPresentationTargetId, u32)],
+    ) -> Result<Vec<KmsActivePresentationTargetGeneration>, KmsGenerationError> {
+        if self.active_device_generation.is_none() {
+            return Err(KmsGenerationError::DeviceNotActive);
+        }
+
+        let mut seen = HashSet::with_capacity(targets.len());
+        let mut prepared = Vec::with_capacity(targets.len());
+        for (target_id, crtc_id) in targets.iter().copied() {
+            let raw = target_id.raw();
+            if !seen.insert(target_id) {
+                return Err(KmsGenerationError::DuplicatePresentationTargetInBatch {
+                    target_id: raw,
+                });
+            }
+            if self.active_presentation_targets.contains_key(&target_id) {
+                return Err(KmsGenerationError::PresentationTargetAlreadyActive {
+                    target_id: raw,
+                });
+            }
+            let previous = self
+                .last_presentation_target_generations
+                .get(&target_id)
+                .copied()
+                .unwrap_or(0);
+            let generation = previous.checked_add(1).ok_or(
+                KmsGenerationError::PresentationTargetGenerationExhausted { target_id: raw },
+            )?;
+            prepared.push(KmsActivePresentationTargetGeneration {
+                target_id,
+                generation,
+                crtc_id,
+            });
+        }
+
+        for active in &prepared {
+            self.last_presentation_target_generations
+                .insert(active.target_id, active.generation);
+            self.active_presentation_targets
+                .insert(active.target_id, *active);
+        }
+        Ok(prepared)
+    }
+
+    pub fn retire_presentation_target(
+        &mut self,
+        target_id: KmsPresentationTargetId,
+        generation: u64,
+    ) -> Result<KmsActivePresentationTargetGeneration, KmsGenerationError> {
+        let active = self
+            .active_presentation_targets
+            .get(&target_id)
+            .copied()
+            .ok_or(KmsGenerationError::PresentationTargetNotActive {
+                target_id: target_id.raw(),
+            })?;
+        if active.generation != generation {
+            return Err(KmsGenerationError::PresentationTargetGenerationMismatch {
+                target_id: target_id.raw(),
+                expected: active.generation,
+                actual: generation,
+            });
+        }
+        self.active_presentation_targets.remove(&target_id);
+        Ok(active)
     }
 
     pub fn retire_output(
