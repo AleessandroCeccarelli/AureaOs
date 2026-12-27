@@ -37,8 +37,11 @@ impl AdmittedDrmDevice {
         &self.descriptor
     }
 
-    pub(crate) fn into_descriptor(self) -> SessionDevice {
-        self.descriptor
+    /// Transfers the discovery evidence, verified identity and Session token
+    /// together so composition cannot accidentally discard the identity used
+    /// to bind the DRM descriptor.
+    pub(crate) fn into_parts(self) -> (DrmCardCandidate, DrmDeviceIdentity, SessionDevice) {
+        (self.candidate, self.identity, self.descriptor)
     }
 }
 
