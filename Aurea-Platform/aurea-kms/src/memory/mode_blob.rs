@@ -5,7 +5,33 @@
 
 //! Native DRM mode-blob ownership for atomic KMS modesets.
 
+use std::{error::Error, fmt};
+
 use drm::control::{Device as ControlDevice, Mode, property::Value};
+
+/// Failed explicit mode-blob destruction retaining the live owner.
+pub struct KmsModeBlobDestroyError<'device, D: ControlDevice> {
+    guard: KmsModeBlob<'device, D>,
+    message: String,
+}
+
+impl<'device, D: ControlDevice> KmsModeBlobDestroyError<'device, D> {
+    pub fn message(&self) -> &str { &self.message }
+    pub fn into_guard(self) -> KmsModeBlob<'device, D> { self.guard }
+}
+
+impl<D: ControlDevice> fmt::Debug for KmsModeBlobDestroyError<'_, D> {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter.debug_struct("KmsModeBlobDestroyError")
+            .field("message", &self.message).finish_non_exhaustive()
+    }
+}
+impl<D: ControlDevice> fmt::Display for KmsModeBlobDestroyError<'_, D> {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter.write_str(&self.message)
+    }
+}
+impl<D: ControlDevice> Error for KmsModeBlobDestroyError<'_, D> {}
 
 /// Owns one kernel property blob containing a DRM mode description.
 ///
@@ -45,31 +71,29 @@ impl<'device, D: ControlDevice> KmsModeBlob<'device, D> {
         self.id()
     }
 
-    /// Destroys the blob and returns any kernel error to the caller.
+    /// Attempts explicit destruction while retaining ownership on failure.
     ///
-    /// If destruction fails, ownership remains in this value and Drop makes
-    /// one best-effort retry. The caller must first ensure no active CRTC
-    /// still references this ID.
-    pub fn destroy(mut self) -> Result<(), String> {
-        let id = self
-            .id
-            .take()
-            .expect("live KMS mode blob must own its kernel identifier");
+    /// Callers must establish that no active CRTC references this blob before
+    /// invoking this method. A failed ioctl returns the intact guard so the
+    /// owner can retry or keep the device in a fail-closed teardown state.
+    pub fn try_destroy(mut self) -> Result<(), KmsModeBlobDestroyError<'device, D>> {
+        let id = self.id.take().expect("live KMS mode blob must own its kernel identifier");
         match self.device.destroy_property_blob(id) {
             Ok(()) => Ok(()),
             Err(error) => {
                 self.id = Some(id);
-                Err(error.to_string())
+                Err(KmsModeBlobDestroyError { guard: self, message: error.to_string() })
             }
         }
     }
+
 }
 
 impl<D: ControlDevice> Drop for KmsModeBlob<'_, D> {
     fn drop(&mut self) {
         if let Some(id) = self.id.take() {
-            // Drop cannot report ioctl errors. Explicit destroy() reports the
-            // first failure and leaves this guard responsible for retrying.
+            // Drop cannot report ioctl errors. Owners requiring observable
+            // failure must use try_destroy() and retain its returned guard.
             let _ = self.device.destroy_property_blob(id);
         }
     }
