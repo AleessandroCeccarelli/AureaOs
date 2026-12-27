@@ -31,7 +31,7 @@ pub trait SurfaceCommitHook: std::fmt::Debug + Send + Sync {
 mod commit;
 mod role;
 
-pub(super) use commit::{BufferAttachmentDelta, SurfaceCommitManager, SurfaceCommitSnapshot, SurfaceCommitTransaction};
+pub(super) use commit::{BufferAttachmentDelta, SurfaceCommitManager, SurfaceCommitRegistry, SurfaceCommitSnapshot, SurfaceCommitTransaction};
 pub use role::{SurfaceRoleAssignmentError, SurfaceRoleKind};
 
 /// Opaque identity for one exact Wayland surface resource.
