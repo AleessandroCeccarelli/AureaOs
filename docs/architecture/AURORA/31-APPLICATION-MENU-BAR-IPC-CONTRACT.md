@@ -220,3 +220,23 @@ with deterministic shutdown, registry invalidation and menu/invocation cleanup
 remains unimplemented. Do not treat the sender lifecycle as complete until
 that listener is connected to the service owner and exact sender removal is
 performed before stale state can be selected or delivered.
+
+## 12. Dedicated sender-loss listener — implementation progress
+
+The Shell now exposes `ApplicationMenuSenderListener`, a dedicated blocking
+zbus worker that subscribes to the D-Bus daemon's `NameOwnerChanged` signal
+using a narrowly scoped match rule. Startup does not return until the match
+rule has been installed. The worker passes messages through the strict
+`lost_unique_sender` decoder and sends only exact unique-name loss events to
+the owner through a channel; it does not mutate registry or menu state.
+
+The listener owns a cloned connection for cancellation. `stop()` and `Drop`
+close that shared connection to wake the blocking iterator, then join the
+worker before returning. This keeps D-Bus signal waiting off the compositor
+thread and gives the owning session a deterministic shutdown boundary.
+
+Remaining integration: the session owner must drain the receiver, remove the
+exact sender from `ApplicationMenuSenderRegistry`, clear that sender's menu
+snapshot and pending invocations, and coordinate shutdown before destroying
+the registry. Until that owner exists, the listener is a reusable lifecycle
+component and is not a production menu endpoint.
