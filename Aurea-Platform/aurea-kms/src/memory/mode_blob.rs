@@ -19,23 +19,23 @@ pub struct KmsModeBlobDestroyError<'device, D: AsFd> {
     message: String,
 }
 
-impl<'device, D: ControlDevice> KmsModeBlobDestroyError<'device, D> {
+impl<'device, D: AsFd> KmsModeBlobDestroyError<'device, D> {
     pub fn message(&self) -> &str { &self.message }
     pub fn into_guard(self) -> KmsModeBlob<'device, D> { self.guard }
 }
 
-impl<D: ControlDevice> fmt::Debug for KmsModeBlobDestroyError<'_, D> {
+impl<D: AsFd> fmt::Debug for KmsModeBlobDestroyError<'_, D> {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         formatter.debug_struct("KmsModeBlobDestroyError")
             .field("message", &self.message).finish_non_exhaustive()
     }
 }
-impl<D: ControlDevice> fmt::Display for KmsModeBlobDestroyError<'_, D> {
+impl<D: AsFd> fmt::Display for KmsModeBlobDestroyError<'_, D> {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         formatter.write_str(&self.message)
     }
 }
-impl<D: ControlDevice> Error for KmsModeBlobDestroyError<'_, D> {}
+impl<D: AsFd> Error for KmsModeBlobDestroyError<'_, D> {}
 
 /// Owns one kernel property blob containing a DRM mode description.
 ///
@@ -43,7 +43,7 @@ impl<D: ControlDevice> Error for KmsModeBlobDestroyError<'_, D> {}
 /// the blob. Destroy it only after a later atomic commit has detached or
 /// replaced that mode. The borrow prevents the descriptor owner from being
 /// dropped before the blob guard.
-pub struct KmsModeBlob<'device, D: ControlDevice> {
+pub struct KmsModeBlob<'device, D: AsFd> {
     device: &'device LinuxDrmDevice<D>,
     device_identity: DrmDeviceIdentity,
     device_generation: u64,
