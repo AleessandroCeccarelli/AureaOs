@@ -27,7 +27,7 @@ The following root declarations in `aurea-desktop-api/src/lib.rs` are transition
 
 Their replacement is not another constructor bundle or another general-purpose compositor trait. Retire each declaration only after its consumers have moved to the owning lifecycle/domain boundary.
 
-The trusted input-method connection is a separate capability. It must not be hidden inside a replacement compositor options struct. Its authenticated producer, receiver, lifetime, revocation and failure behavior must be assigned to the Input Method/security boundary before the current one-shot handoff is removed.
+The former trusted input-method one-shot handoff has been retired after source-use audit. A future privileged endpoint requires an approved production consumer and its own authenticated producer, receiver, lifetime, revocation and failure contract; it is not a prerequisite for Desktop composition.
 
 ## 3. Ownership that must remain separate
 
@@ -101,7 +101,15 @@ The implementation has been written to `main` but has not been compiled or teste
 
 The modern bounded `TextInsertionController` and `TextInsertionReceiver` remain in the shared API. Shell uses the controller for Emoji Picker requests, but static source inspection found no production consumer of `TextInsertionReceiver`: it is still carried as a field of `CompositorCreateInfo`. Therefore requests currently have no native provider. Do not mark text insertion complete or remove the receiver until the native compositor owner-thread adapter drains requests, validates the live `TextTargetGeneration` against current keyboard focus and active text-input identity, and delivers through a real text-input-v3 resource in one event-loop turn.
 
-The native Wayland server already publishes `wl_seat` version 5, but advertises no input capabilities. `zwp_text_input_manager_v3` and `zwp_input_method_manager_v2` server-side protocol state are not implemented. The future provider must not route text through synthetic key events, clipboard fallback, or a stale Shell-side Active flag.
+The native Wayland server's `wl_seat` global currently advertises no input capabilities. `zwp_text_input_manager_v3` server-side protocol state is not implemented. The future provider must not route text through synthetic key events, clipboard fallback, or a stale Shell-side Active flag.
 
 The next implementation seam is the compositor-owned text-input/focus model and the narrow receiver adapter on the existing `WaylandCompositorService` loop. Desktop worker migration remains pending; do not add a second event loop or a universal constructor bundle.
-\n## 9. Legacy input-method handoff retired — 27 December 2026\n\nThe Shell private input-method-v2 compatibility client had no production caller for its direct text-commit helper and no production consumer of its availability snapshot. It was therefore retired rather than implemented as a prerequisite for Desktop composition.\n\nThe source retirement removed the Shell client and runtime field, the one-shot UnixStream handoff, the worker-context stream capability, the `CompositorService::take_trusted_input_method_connection` hook, and the unused shared availability projection. `CompositorWorkerContext::signal_ready()` now publishes readiness alone after owner-thread setup.\n\nThis does not complete text insertion. `TextInsertionReceiver` remains a separate field of the transitional `CompositorCreateInfo` and still lacks a native compositor consumer. Its future provider must validate live focus/text-input identity and deliver through actual text-input-v3 resources. Do not add a private input-method-v2 endpoint as a substitute.\n
+
+
+## 9. Legacy input-method handoff retired — 27 December 2026
+
+The Shell private input-method-v2 compatibility client had no production caller for its direct text-commit helper and no production consumer of its availability snapshot. It was retired rather than implemented as a prerequisite for Desktop composition.
+
+The source retirement removed the Shell client and runtime field, the one-shot UnixStream handoff, the worker-context stream capability, the `CompositorService::take_trusted_input_method_connection` hook, and the unused shared availability projection. `CompositorWorkerContext::signal_ready()` now publishes readiness alone after owner-thread setup.
+
+This does not complete text insertion. `TextInsertionReceiver` remains a separate field of the transitional `CompositorCreateInfo` and still lacks a native compositor consumer. Its future provider must validate live focus/text-input identity and deliver through actual text-input-v3 resources. Do not add a private input-method-v2 endpoint as a substitute.
