@@ -64,8 +64,8 @@ impl SurfaceCommitSnapshot {
         self.input_region.as_deref()
     }
 
-    pub(in crate::core) fn frame_callbacks(&self) -> &[FrameCallbackBatch] {
-        &self.frame_callbacks
+    pub(in crate::core) fn take_frame_callbacks(&mut self) -> Vec<FrameCallbackBatch> {
+        std::mem::take(&mut self.frame_callbacks)
     }
 
     pub(in crate::core) fn next(
