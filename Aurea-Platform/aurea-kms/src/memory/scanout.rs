@@ -42,6 +42,10 @@ pub enum KmsScanoutFramebufferError {
     FramebufferRegistration(String),
     DescriptorClone(String),
     IncompatibleLayout { plane: aurea_drm::DrmPlaneId },
+    CompatibilityDeviceMismatch {
+        expected: DrmDeviceIdentity,
+        actual: DrmDeviceIdentity,
+    },
 }
 
 impl fmt::Display for KmsScanoutFramebufferError {
@@ -52,6 +56,10 @@ impl fmt::Display for KmsScanoutFramebufferError {
                 "GBM/DRM device identity mismatch: expected {expected}, got {actual}"
             ),
             Self::Allocation(error) => write!(formatter, "GBM allocation failed: {error}"),
+            Self::CompatibilityDeviceMismatch { expected, actual } => write!(
+                formatter,
+                "Scanout compatibility belongs to DRM device {actual}, allocator owns {expected}"
+            ),
             Self::IncompatibleLayout { plane } => write!(
                 formatter,
                 "Requested allocation layout is not compatible with DRM plane {plane}"
@@ -158,6 +166,12 @@ impl<'device, F: AsFd> KmsScanoutFramebufferAllocator<'device, F> {
         layout: KmsScanoutLayout,
         usage: BufferObjectFlags,
     ) -> Result<KmsOwnedGbmScanoutFramebuffer, KmsScanoutFramebufferError> {
+        if compatibility.device != self.identity {
+            return Err(KmsScanoutFramebufferError::CompatibilityDeviceMismatch {
+                expected: self.identity,
+                actual: compatibility.device,
+            });
+        }
         if !usage.contains(BufferObjectFlags::SCANOUT) {
             return Err(KmsScanoutFramebufferError::Allocation(
                 GbmDeviceManagerError::MissingScanoutUsage,
