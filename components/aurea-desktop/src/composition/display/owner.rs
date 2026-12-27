@@ -45,6 +45,7 @@ impl DisplayDeviceOwner {
     pub(crate) fn register<State: 'static>(
         admitted: AdmittedDrmDevice,
         control: &CompositorSourceControl<State>,
+        session: &SessionOwner,
     ) -> io::Result<Self> {
         let (candidate, identity, session_device) = admitted.into_parts();
         let candidate_path = candidate.path().to_path_buf();
@@ -52,6 +53,7 @@ impl DisplayDeviceOwner {
             Ok(descriptor) => descriptor,
             Err(error) => {
                 return close_rejected_session_device(
+                    session,
                     candidate_path,
                     session_device,
                     error,
@@ -64,6 +66,7 @@ impl DisplayDeviceOwner {
         if let Err(error) = display_runtime.activate_after_session_open() {
             drop(drm_device);
             return close_rejected_session_device(
+                session,
                 candidate_path,
                 session_device,
                 io::Error::other(format!("unable to activate Display device: {error}")),
@@ -74,9 +77,12 @@ impl DisplayDeviceOwner {
             Ok(source) => source,
             Err(error) => {
                 drop(drm_device);
-                return close_rejected_session_device(
+                return rollback_active_device(
+                    session,
                     candidate_path,
                     session_device,
+                    drm_device,
+                    display_runtime,
                     io::Error::other(format!("unable to create DRM event source: {error}")),
                 );
             }
@@ -100,17 +106,14 @@ impl DisplayDeviceOwner {
         }) {
             Ok(source_id) => source_id,
             Err(error) => {
-                let mut display = runtime
-                    .try_borrow_mut()
-                    .map_err(|_| io::Error::other("Display device is borrowed during source rollback"))?;
-                display
-                    .begin_close()
-                    .map_err(|close| io::Error::other(format!("unable to close Display after source registration failure: {close}")))?;
-                drop(display);
-                drop(runtime);
-                drop(drm_device);
-                let close_result = session_close_error(candidate_path, session_device, error);
-                return close_result;
+                return rollback_active_device(
+                    session,
+                    candidate_path,
+                    session_device,
+                    drm_device,
+                    runtime,
+                    io::Error::other(format!("unable to register DRM event source: {error}")),
+                );
             }
         };
 
@@ -157,7 +160,7 @@ impl DisplayDeviceOwner {
                 .runtime
                 .try_borrow_mut()
                 .map_err(|_| io::Error::other("Display device is borrowed during shutdown"))?;
-            if runtime.state() == DisplayDeviceState::Active {
+            if matches!(runtime.state(), DisplayDeviceState::Active { .. }) {
                 runtime
                     .begin_close()
                     .map_err(|error| io::Error::other(format!(
@@ -187,23 +190,61 @@ impl DisplayDeviceOwner {
 }
 
 fn close_rejected_session_device<T>(
+    session: &SessionOwner,
     path: std::path::PathBuf,
     device: SessionDevice,
     cause: io::Error,
 ) -> io::Result<T> {
-    Err(session_close_error(path, device, cause))
+    match session.close_device(device) {
+        Ok(()) => Err(io::Error::other(format!(
+            "DRM device {} setup failed: {cause}",
+            path.display()
+        ))),
+        Err(close_error) => Err(io::Error::other(format!(
+            "DRM device {} setup failed: {cause}; Session rollback failed: {close_error}",
+            path.display()
+        ))),
+    }
 }
 
-fn session_close_error(
+fn rollback_active_device<T>(
+    session: &SessionOwner,
     path: std::path::PathBuf,
     device: SessionDevice,
-    cause: impl std::fmt::Display,
-) -> io::Error {
-    // This helper cannot close the token itself: the caller must use the
-    // issuing SessionOwner. It is intentionally not used for normal teardown.
-    let _ = device;
-    io::Error::other(format!(
-        "DRM device {} setup failed: {cause}; Session token requires owner rollback",
-        path.display()
-    ))
+    drm_device: LinuxDrmDevice<OwnedFd>,
+    runtime: Rc<RefCell<DisplayDeviceRuntime>>,
+    cause: io::Error,
+) -> io::Result<T> {
+    let close_result = runtime
+        .try_borrow_mut()
+        .map_err(|_| io::Error::other("Display device is borrowed during setup rollback"))?
+        .begin_close()
+        .map_err(|error| io::Error::other(format!("Display setup rollback could not begin close: {error}")));
+    if let Err(error) = close_result {
+        return Err(io::Error::other(format!(
+            "DRM device {} setup failed: {cause}; Display rollback failed: {error}; Session registration remains owned until Session shutdown",
+            path.display()
+        )));
+    }
+
+    drop(drm_device);
+    runtime
+        .try_borrow_mut()
+        .map_err(|_| io::Error::other("Display device is borrowed while completing setup rollback"))?
+        .complete_close_after_descriptor_closed()
+        .map_err(|error| io::Error::other(format!(
+            "DRM device {} setup failed: {cause}; Display close completion failed: {error}; Session registration remains owned until Session shutdown",
+            path.display()
+        )))?;
+
+    match session.close_device(device) {
+        Ok(()) => Err(io::Error::other(format!(
+            "DRM device {} setup failed: {cause}",
+            path.display()
+        ))),
+        Err(close_error) => Err(io::Error::other(format!(
+            "DRM device {} setup failed: {cause}; Session rollback failed: {close_error}",
+            path.display()
+        ))),
+    }
 }
