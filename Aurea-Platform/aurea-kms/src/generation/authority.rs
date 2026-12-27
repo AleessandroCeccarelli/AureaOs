@@ -306,6 +306,23 @@ impl KmsGenerationAuthority {
                 actual: submission.crtc_id,
             });
         }
+        let active_target = self.presentation_targets.active(submission.presentation_target)
+            .ok_or(KmsGenerationError::PresentationTargetNotActive {
+                target_id: submission.presentation_target.raw(),
+            })?;
+        if active_target.generation != submission.presentation_target_generation {
+            return Err(KmsGenerationError::PresentationTargetGenerationMismatch {
+                target_id: submission.presentation_target.raw(),
+                expected: active_target.generation,
+                actual: submission.presentation_target_generation,
+            });
+        }
+        if active_target.crtc_id != submission.crtc_id {
+            return Err(KmsGenerationError::CrtcMismatch {
+                expected: active_target.crtc_id,
+                actual: submission.crtc_id,
+            });
+        }
         Ok(())
     }
 }
@@ -373,11 +390,15 @@ mod tests {
         let mut authority = KmsGenerationAuthority::new();
         authority.activate_device(4).unwrap();
         let output = authority.register_output(99, 12).unwrap();
+        let target_id = KmsPresentationTargetId::from_raw(77).unwrap();
+        let target = authority.register_presentation_target(target_id, 12).unwrap();
         let valid = KmsPendingSubmission {
             token: crate::KmsSubmissionToken::from_kernel_user_data(7).unwrap(),
             device_generation: 4,
             output_id: output.output_id,
             output_generation: output.generation,
+            presentation_target: target_id,
+            presentation_target_generation: target.generation,
             crtc_id: output.crtc_id,
             submission_sequence: 1,
         };
