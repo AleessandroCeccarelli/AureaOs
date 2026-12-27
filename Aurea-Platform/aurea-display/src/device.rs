@@ -109,6 +109,7 @@ pub enum DisplayDeviceError {
     TransitionSlot(DisplayTransitionSlotError),
     PreparedResources(crate::DisplayPreparedResourcesError),
     ActiveModeOwner(DisplayActiveModeOwnerError),
+    ModeRetirement(crate::DisplayModeRetirementError),
     ActiveModesStillOwned(usize),
     DetachEvidenceMismatch,
     Topology(DisplayTopologyError),
@@ -186,6 +187,7 @@ impl fmt::Display for DisplayDeviceError {
                 write!(f, "Display prepared resources error: {error}")
             }
             Self::ActiveModeOwner(error) => write!(f, "Display active mode ownership error: {error}"),
+            Self::ModeRetirement(error) => write!(f, "Display mode retirement error: {error}"),
             Self::ActiveModesStillOwned(count) => write!(f, "Display device still owns {count} active CRTC mode blob(s)"),
             Self::DetachEvidenceMismatch => f.write_str("scanout detach evidence does not match the retained output and active mode owner"),
             Self::Topology(error) => write!(f, "Display topology registration error: {error:?}"),
@@ -459,15 +461,7 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
             .mode_retirement_started = true;
         self.active_modes
             .retire_detached(self.identity, evidence.device_generation, evidence.crtc)
-            .map_err(|error| DisplayDeviceError::ActiveModeOwner(
-                if error.message().contains("another DRM device") {
-                    DisplayActiveModeOwnerError::DeviceMismatch
-                } else if error.message().contains("generation") {
-                    DisplayActiveModeOwnerError::GenerationMismatch
-                } else {
-                    DisplayActiveModeOwnerError::UnknownCrtc
-                }
-            ))?;
+            .map_err(DisplayDeviceError::ModeRetirement)?;
         self.detached_outputs.get_mut(&evidence.output)
             .ok_or(DisplayDeviceError::OutputNotDetached(evidence.output))?
             .mode_blob_destroyed = true;
