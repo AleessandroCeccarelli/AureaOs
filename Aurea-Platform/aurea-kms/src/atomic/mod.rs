@@ -20,7 +20,8 @@ pub use modeset::{
 pub use properties::{KmsAtomicPropertyError, resolve_atomic_property};
 pub use scanout_disable::{
     KmsScanoutDisableBuildError, KmsScanoutDisableObjects, KmsScanoutDisablePlan,
-    build_scanout_disable_plan,
+    build_scanout_disable_plan, validate_scanout_disable_plan,
+    KmsScanoutDisableValidationError,
 };
 pub use request::{
     AureaAtomicRequest, DrmAtomicBuildError, DrmAtomicPropertyWrite, build_atomic_request,
