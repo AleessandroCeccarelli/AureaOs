@@ -13,6 +13,7 @@ use wayland_server::{
     protocol::wl_surface::{self, WlSurface},
 };
 
+use super::RegionObjectData;
 use crate::WaylandClientId;
 
 /// Buffer state visible at the atomic wl_surface commit boundary.
