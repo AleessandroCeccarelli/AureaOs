@@ -14,7 +14,6 @@ pub mod clipboard_history_layout;
 mod clipboard_history_panel;
 mod emoji_picker;
 mod hardware_keys;
-mod input_method;
 mod interaction;
 mod locale;
 mod notification_center;
