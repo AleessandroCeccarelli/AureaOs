@@ -7,7 +7,7 @@
 
 use std::{collections::HashMap, time::Duration};
 
-use crate::{KmsGenerationAuthority, KmsGenerationError, KmsKernelEvent, KmsSubmissionToken};
+use crate::{KmsGenerationAuthority, KmsGenerationError, KmsKernelEvent, KmsPresentationTargetId, KmsSubmissionToken};
 
 /// A page-flip completion correlated to one AureaOS submission.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -130,6 +130,8 @@ pub struct KmsPendingSubmission {
     pub device_generation: u64,
     pub output_id: u128,
     pub output_generation: u64,
+    pub presentation_target: KmsPresentationTargetId,
+    pub presentation_target_generation: u64,
     pub crtc_id: u32,
     pub submission_sequence: u64,
 }
@@ -290,6 +292,8 @@ mod tests {
             device_generation: 3,
             output_id: 55,
             output_generation: 8,
+            presentation_target: KmsPresentationTargetId::from_raw(22).unwrap(),
+            presentation_target_generation: 4,
             crtc_id,
             submission_sequence: 101,
         }
