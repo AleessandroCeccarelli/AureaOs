@@ -43,7 +43,7 @@ pub struct KmsScanoutDisablePlan {
 
 /// A disable request that passed TEST_ONLY and is restricted to the
 /// dedicated blocking scanout-disable submission path.
-#[derive(Debug, Clone)]
+#[derive(Debug)]
 pub struct ValidatedScanoutDisableRequest {
     request: ValidatedAtomicRequest,
     crtc_id: DrmCrtcId,
@@ -136,6 +136,7 @@ pub fn validate_scanout_disable_plan<D: ControlDevice>(
 /// Why a physical scanout disable write set could not be prepared.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum KmsScanoutDisableBuildError {
+    ZeroObjectId(&'static str),
     MissingCrtc(u32),
     DuplicateCrtc(u32),
     DuplicateConnectorState(u32),
@@ -160,6 +161,7 @@ pub enum KmsScanoutDisableBuildError {
 impl std::fmt::Display for KmsScanoutDisableBuildError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
+            Self::ZeroObjectId(kind) => write!(f, "DRM {kind} has a zero object ID"),
             Self::MissingCrtc(id) => write!(f, "DRM CRTC {id} is absent from the scanout snapshot"),
             Self::DuplicateCrtc(id) => write!(f, "DRM CRTC {id} appears more than once in the scanout snapshot"),
             Self::DuplicateConnectorState(id) => write!(f, "DRM connector {id} appears more than once in the scanout snapshot"),
@@ -215,6 +217,18 @@ pub fn build_scanout_disable_plan(
     objects: KmsScanoutDisableObjects<'_>,
 ) -> Result<KmsScanoutDisablePlan, KmsScanoutDisableBuildError> {
     let crtc_id = u32::from(objects.crtc);
+    if crtc_id == 0 {
+        return Err(KmsScanoutDisableBuildError::ZeroObjectId("CRTC"));
+    }
+    let mut all_crtc_ids = HashSet::with_capacity(snapshot.crtcs.len());
+    for state in &snapshot.crtcs {
+        if state.object_id == 0 {
+            return Err(KmsScanoutDisableBuildError::ZeroObjectId("CRTC snapshot object"));
+        }
+        if !all_crtc_ids.insert(state.object_id) {
+            return Err(KmsScanoutDisableBuildError::DuplicateCrtc(state.object_id));
+        }
+    }
     let mut matching_crtcs = snapshot.crtcs.iter().filter(|state| state.object_id == crtc_id);
     let crtc_state = matching_crtcs.next().ok_or(KmsScanoutDisableBuildError::MissingCrtc(crtc_id))?;
     if matching_crtcs.next().is_some() {
@@ -232,6 +246,9 @@ pub fn build_scanout_disable_plan(
 
     let mut connector_ids = HashSet::with_capacity(snapshot.connectors.len());
     for state in &snapshot.connectors {
+        if state.object_id == 0 {
+            return Err(KmsScanoutDisableBuildError::ZeroObjectId("connector"));
+        }
         if !connector_ids.insert(state.object_id) {
             return Err(KmsScanoutDisableBuildError::DuplicateConnectorState(state.object_id));
         }
@@ -247,6 +264,9 @@ pub fn build_scanout_disable_plan(
     }
     let mut plane_ids = HashSet::with_capacity(snapshot.planes.len());
     for state in &snapshot.planes {
+        if state.object_id == 0 {
+            return Err(KmsScanoutDisableBuildError::ZeroObjectId("plane"));
+        }
         if !plane_ids.insert(state.object_id) {
             return Err(KmsScanoutDisableBuildError::DuplicatePlaneState(state.object_id));
         }
@@ -268,6 +288,9 @@ pub fn build_scanout_disable_plan(
     let mut supplied_connectors = HashSet::with_capacity(objects.connectors.len());
     for handle in objects.connectors {
         let id = u32::from(*handle);
+        if id == 0 {
+            return Err(KmsScanoutDisableBuildError::ZeroObjectId("connector handle"));
+        }
         if !supplied_connectors.insert(id) {
             return Err(KmsScanoutDisableBuildError::DuplicateConnectorHandle(id));
         }
@@ -286,6 +309,9 @@ pub fn build_scanout_disable_plan(
     let mut supplied_planes = HashSet::with_capacity(objects.planes.len());
     for handle in objects.planes {
         let id = u32::from(*handle);
+        if id == 0 {
+            return Err(KmsScanoutDisableBuildError::ZeroObjectId("plane handle"));
+        }
         if !supplied_planes.insert(id) {
             return Err(KmsScanoutDisableBuildError::DuplicatePlaneHandle(id));
         }
