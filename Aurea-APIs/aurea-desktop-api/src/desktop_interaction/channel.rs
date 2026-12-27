@@ -435,7 +435,6 @@ pub struct DesktopInteractionReceiver {
     hardware_keys: HardwareKeyController,
     notification_center: NotificationCenterController,
     osd: OsdController,
-    input_method_availability: InputMethodAvailabilityController,
     bluetooth_settings: BluetoothSettingsController,
     secret_input: crate::credential_interaction::SecretInputController,
     keyboard_shortcuts: crate::input::keyboard::KeyboardShortcutSettingsController,
