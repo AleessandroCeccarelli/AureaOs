@@ -62,7 +62,17 @@ impl DisplayDeviceOwner {
             }
         };
 
-        let drm_device = LinuxDrmDevice::from_session_descriptor(descriptor, identity);
+        let drm_device = match LinuxDrmDevice::try_from_session_descriptor(descriptor, identity) {
+            Ok(device) => device,
+            Err(error) => {
+                return close_rejected_session_device(
+                    session,
+                    candidate_path,
+                    session_device,
+                    io::Error::other(format!("Session DRM descriptor identity validation failed: {error}")),
+                );
+            }
+        };
         let mut display_runtime = DisplayDeviceRuntime::new(identity);
         if let Err(error) = display_runtime.activate_after_session_open() {
             drop(drm_device);
