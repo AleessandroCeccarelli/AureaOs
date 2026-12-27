@@ -1229,6 +1229,138 @@ impl DisplayDeviceRuntime<crate::DisplayPreparedKmsRouteResources, aurea_kms::Km
         }
     }
 
+    /// Promotes every prepared mode blob for a published device transition
+    /// as one owner operation. Preflight covers the complete route set before
+    /// any blob leaves its prepared bundle.
+    pub fn promote_prepared_route_modes(
+        &mut self,
+        identity: DisplayTransitionIdentity,
+        routes: &[crate::DisplayTargetRoute],
+    ) -> Result<(), (DisplayDeviceError, Vec<(crate::DisplayTargetRoute, aurea_kms::KmsModeBlob)>)> {
+        let Some(record) = self.transition_slot.active() else {
+            return Err((DisplayDeviceError::TransitionSlot(DisplayTransitionSlotError::NoActiveTransition), Vec::new()));
+        };
+        if record.identity() != identity {
+            return Err((DisplayDeviceError::TransitionSlot(DisplayTransitionSlotError::StaleIdentity), Vec::new()));
+        }
+        if record.state() != crate::DisplayTransitionState::Published {
+            return Err((DisplayDeviceError::TransitionSlot(DisplayTransitionSlotError::InvalidState {
+                current: record.state(),
+                requested: crate::DisplayTransitionState::Published,
+            }), Vec::new()));
+        }
+        let Some(prepared) = record.prepared_resources() else {
+            return Err((DisplayDeviceError::TransitionSlot(DisplayTransitionSlotError::NoActiveTransition), Vec::new()));
+        };
+        if routes.len() != prepared.resources().len() {
+            return Err((DisplayDeviceError::PublishedRouteMismatch, Vec::new()));
+        }
+
+        let mut seen_routes = std::collections::HashSet::with_capacity(routes.len());
+        let mut seen_crtcs = std::collections::HashSet::with_capacity(routes.len());
+        for route in routes {
+            if route.device != self.identity
+                || !seen_routes.insert((route.device, route.connector))
+                || !seen_crtcs.insert(route.crtc)
+            {
+                return Err((DisplayDeviceError::PublishedRouteMismatch, Vec::new()));
+            }
+            let Some(entry) = prepared.resources().iter().find(|entry| entry.route() == *route) else {
+                return Err((DisplayDeviceError::PreparedResources(
+                    crate::DisplayPreparedResourcesError::MissingResource {
+                        device: route.device,
+                        connector: route.connector,
+                    },
+                ), Vec::new()));
+            };
+            let Some(blob) = entry.resource().mode_blob() else {
+                return Err((DisplayDeviceError::PreparedResources(
+                    crate::DisplayPreparedResourcesError::ModeBlobAlreadyTransferred {
+                        device: route.device,
+                        connector: route.connector,
+                    },
+                ), Vec::new()));
+            };
+            if blob.device_identity() != identity.device() {
+                return Err((DisplayDeviceError::ActiveModeOwner(DisplayActiveModeOwnerError::DeviceMismatch), Vec::new()));
+            }
+            if blob.device_generation() != identity.device_generation() {
+                return Err((DisplayDeviceError::ActiveModeOwner(DisplayActiveModeOwnerError::GenerationMismatch), Vec::new()));
+            }
+        }
+
+        let mut extracted = Vec::with_capacity(routes.len());
+        {
+            let Some(prepared) = self.transition_slot.active_mut()
+                .and_then(|record| record.prepared_resources_mut()) else {
+                return Err((DisplayDeviceError::TransitionSlot(DisplayTransitionSlotError::NoActiveTransition), Vec::new()));
+            };
+            for route in routes {
+                match prepared.take_mode_blob_for_route(*route) {
+                    Ok(blob) => extracted.push((*route, blob)),
+                    Err(error) => {
+                        let mut unresolved = Vec::new();
+                        for (restore_route, blob) in extracted.drain(..) {
+                            if let Err(blob) = prepared.restore_mode_blob_for_route(restore_route, blob) {
+                                unresolved.push((restore_route, blob));
+                            }
+                        }
+                        return Err((DisplayDeviceError::PreparedResources(error), unresolved));
+                    }
+                }
+            }
+        }
+
+        let owner_entries = extracted.iter()
+            .map(|(route, blob)| (route.crtc, blob))
+            .collect::<Vec<_>>();
+        let mut owned_entries = Vec::with_capacity(owner_entries.len());
+        for ((route, _), (_, blob)) in extracted.into_iter().zip(owner_entries) {
+            owned_entries.push((route, blob));
+        }
+        let owner_input = owned_entries.iter()
+            .map(|(route, blob)| (route.crtc, blob))
+            .collect::<Vec<_>>();
+        let _ = owner_input;
+
+        // Move all guards into the owner in one operation after complete validation.
+        let mut blobs = Vec::with_capacity(owned_entries.len());
+        for (route, blob) in owned_entries {
+            blobs.push((route, blob));
+        }
+        let mut crtc_blobs = Vec::with_capacity(blobs.len());
+        for (route, blob) in blobs {
+            crtc_blobs.push((route.crtc, blob));
+        }
+
+        match self.active_modes.replace_confirmed_batch(identity, crtc_blobs) {
+            Ok(()) => Ok(()),
+            Err((error, rejected)) => {
+                let mut unresolved = Vec::new();
+                let prepared = self.transition_slot.active_mut()
+                    .and_then(|record| record.prepared_resources_mut())
+                    .ok_or((DisplayDeviceError::TransitionSlot(DisplayTransitionSlotError::NoActiveTransition), Vec::new()))?;
+                for (crtc, blob) in rejected {
+                    let Some(route) = routes.iter().find(|route| route.crtc == crtc).copied() else {
+                        unresolved.push((crate::DisplayTargetRoute {
+                            device: identity.device(),
+                            connector: aurea_drm::DrmConnectorId::new(0),
+                            crtc,
+                        }, blob));
+                        continue;
+                    };
+                    if let Err(blob) = prepared.restore_mode_blob_for_route(route, blob) {
+                        unresolved.push((route, blob));
+                    }
+                }
+                if !unresolved.is_empty() {
+                    return Err((DisplayDeviceError::ActiveModeOwner(error), unresolved));
+                }
+                Err((DisplayDeviceError::ActiveModeOwner(error), Vec::new()))
+            }
+        }
+    }
+
     /// Promotes the prepared mode blob for one route after the transition is
     /// Published. Its framebuffer remains in the transition record.
     /// Errors retain a blob once ownership has been transferred out of the bundle.
