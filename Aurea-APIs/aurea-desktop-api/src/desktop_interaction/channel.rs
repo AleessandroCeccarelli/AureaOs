@@ -32,7 +32,6 @@ pub struct DesktopInteractionSender {
     hardware_keys: HardwareKeyController,
     notification_center: NotificationCenterController,
     osd: OsdController,
-    input_method_availability: InputMethodAvailabilityController,
     bluetooth_settings: BluetoothSettingsController,
     secret_input: crate::credential_interaction::SecretInputController,
     application_menus: crate::desktop::ApplicationMenuBarController,
@@ -60,11 +59,6 @@ impl DesktopInteractionSender {
     /// Returns the shared Bluetooth Settings snapshot controller.
     pub fn bluetooth_settings_controller(&self) -> BluetoothSettingsController {
         self.bluetooth_settings.clone()
-    }
-
-    /// Returns the shared input-method availability projection for compositor reads.
-    pub fn input_method_availability_controller(&self) -> InputMethodAvailabilityController {
-        self.input_method_availability.clone()
     }
 
     /// Requests an interface language change using its canonical BCP 47 tag.
@@ -534,10 +528,6 @@ impl DesktopInteractionReceiver {
         self.emoji_picker_recents.clone()
     }
 
-    /// Returns the shared input-method availability projection for Shell publication.
-    pub fn input_method_availability_controller(&self) -> InputMethodAvailabilityController {
-        self.input_method_availability.clone()
-    }
 
     /// Publishes the Shell's authoritative Settings section to compositor frames.
     pub fn set_settings_section(&self, section: SettingsSection) {
@@ -584,7 +574,6 @@ pub fn desktop_interaction_channel() -> (DesktopInteractionSender, DesktopIntera
     let hardware_keys = HardwareKeyController::default();
     let notification_center = NotificationCenterController::default();
     let osd = OsdController::default();
-    let input_method_availability = InputMethodAvailabilityController::default();
     let bluetooth_settings = BluetoothSettingsController::default();
     let secret_input = crate::credential_interaction::SecretInputController::default();
     let application_menus = crate::desktop::ApplicationMenuBarController::new();
@@ -614,7 +603,6 @@ pub fn desktop_interaction_channel() -> (DesktopInteractionSender, DesktopIntera
             hardware_keys: hardware_keys.clone(),
             notification_center: notification_center.clone(),
             osd: osd.clone(),
-            input_method_availability: input_method_availability.clone(),
             bluetooth_settings: bluetooth_settings.clone(),
             secret_input: secret_input.clone(),
             application_menus,
@@ -639,7 +627,6 @@ pub fn desktop_interaction_channel() -> (DesktopInteractionSender, DesktopIntera
             hardware_keys,
             notification_center,
             osd,
-            input_method_availability,
             bluetooth_settings,
             secret_input,
             keyboard_shortcuts,
