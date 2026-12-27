@@ -486,3 +486,9 @@ performed.
 `merge_atomic_property_writes` combines the already-resolved per-route property writes into one deterministic device-scoped write set. Identical writes to a shared object/property (for example a clone group's common CRTC MODE_ID and ACTIVE values) are coalesced. Different values for the same object/property are rejected before the canonical request is built.
 
 The helper does not decide which outputs or CRTCs belong to a transaction. It does not derive page-flip event eligibility, reserve framebuffer lifecycles or perform TEST_ONLY/commit. The caller must provide complete per-route write groups from one device and continue through the existing canonical builder and validation path.
+
+## 18. Compare validated CRTC state with the prior property snapshot
+
+`ValidatedAtomicRequest::changed_crtc_states` compares the canonical request's exact writes for each explicitly bound CRTC `MODE_ID` and `ACTIVE` property against values observed before preparation. Bindings carry typed CRTC identity and descriptor-scoped property handles; duplicate CRTC bindings, aliased MODE_ID/ACTIVE handles and repeated writes to either bound property are rejected. The result is sorted by CRTC identity and reports previous and target values.
+
+This is deliberately a CRTC state-difference primitive, not an expected page-flip event list. It does not account for plane FB_ID changes, connector-only route changes, kernel event eligibility, or output/framebuffer lifecycle reservations. It must not be used as the router's expected CRTC membership without the remaining scanout and transition checks. The caller must obtain prior values from the same active DRM descriptor incarnation and discard bindings on device reactivation.
