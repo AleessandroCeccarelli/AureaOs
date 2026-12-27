@@ -8,9 +8,10 @@
 use gbm::{Device, Format, Modifier};
 
 use crate::{
-    GbmDeviceManagerError,
     routing::PlaneScanoutCapabilities,
 };
+use super::gbm::GbmDeviceManagerError;
+
 
 /// Allocation choices supported by both the selected KMS plane and GBM.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -72,7 +73,6 @@ pub(crate) fn intersect_scanout_capabilities(
                 .map(|_| modifier)
         })
         .collect::<Vec<_>>();
-    explicit_modifiers.sort_by_key(|modifier| u64::from(*modifier));
     explicit_modifiers.dedup();
 
     Ok(GbmScanoutCompatibility {
