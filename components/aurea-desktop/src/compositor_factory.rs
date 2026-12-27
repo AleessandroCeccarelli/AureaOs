@@ -5,18 +5,13 @@
 
 //! Composition root for the native AureaOS desktop compositor.
 
-use std::{cell::RefCell, io, rc::Rc, sync::Arc};
+use std::{io, sync::Arc};
 
-use aurea_session::{AureaSession, SessionEvent};
-use calloop::PostAction;
-
-use aurea_compositor::service::{WaylandCompositorFactory, WaylandCompositorService};
+use aurea_compositor::service::WaylandCompositorFactory;
 use aurea_desktop_api::{
-    CompositorCreateInfo, CompositorFactory, CompositorService, ShutdownSignal,
+    CompositorCreateInfo, CompositorFactory, CompositorService,
     input::keyboard::KeyboardLayoutManager, keyboard::KeyboardLayoutId,
 };
-
-use crate::composition::session::DesktopSessionOwner;
 
 /// Creates the native compositor service for the AureaOS desktop session.
 pub struct DesktopCompositorFactory {
@@ -96,39 +91,7 @@ impl CompositorFactory for DesktopCompositorFactory {
             }
         };
 
-        // Construct the transport and platform session on the existing
-        // compositor worker. Neither owner-thread object crosses threads.
-        let mut runtime = compositor_factory.bind_runtime()?;
-        let display_name = runtime
-            .socket_name()
-            .filter(|name| !name.is_empty())
-            .ok_or_else(|| io::Error::other("Wayland runtime did not publish its socket name"))?;
-        let session = DesktopSessionOwner::register(&mut runtime)?;
-
-        Ok(Box::new(DesktopCompositorService {
-            runtime,
-            display_name,
-            _session: session,
-            _dependencies: info,
-        }))
-    }
-}
-
-/// Desktop-owned composition of the Wayland transport and the single libseat
-/// session. Both values are created, used and dropped on the compositor worker.
-struct DesktopCompositorService {
-    runtime: WaylandCompositorService,
-    display_name: String,
-    _session: DesktopSessionOwner,
-    _dependencies: CompositorCreateInfo,
-}
-
-impl CompositorService for DesktopCompositorService {
-    fn display_name(&self) -> Option<String> {
-        Some(self.display_name.clone())
-    }
-
-    fn run(&mut self, shutdown: &ShutdownSignal) -> io::Result<()> {
-        self.runtime.run_until(|| shutdown.is_shutdown_requested())
+        // Creating the native service also creates and binds the Wayland socket.
+        compositor_factory.create(info)
     }
 }
