@@ -12,7 +12,7 @@ use drm::control::property::Handle as PropertyHandle;
 
 use crate::presentation::KmsPresentationCoordinator;
 use crate::{
-    KmsGenerationAuthority, KmsKernelEvent, KmsPendingSubmission, KmsPresentation,
+    KmsGenerationAuthority, KmsKernelEvent, KmsPendingSubmission, KmsPresentation, KmsPresentationTargetId,
     KmsPresentationError, KmsTokenPageFlipCompletion, ValidatedAtomicRequest,
 };
 
@@ -35,6 +35,8 @@ impl KmsManager {
         &mut self,
         output_id: u128,
         output_generation: u64,
+        presentation_target: KmsPresentationTargetId,
+        presentation_target_generation: u64,
         crtc_id: u32,
         initial_framebuffer: Option<DrmFramebufferId>,
         generations: &KmsGenerationAuthority,
@@ -42,6 +44,8 @@ impl KmsManager {
         self.presentation.register_output(
             output_id,
             output_generation,
+            presentation_target,
+            presentation_target_generation,
             crtc_id,
             initial_framebuffer,
             generations,
@@ -62,7 +66,7 @@ impl KmsManager {
     /// without changing manager state.
     pub fn validate_outputs_batch(
         &self,
-        outputs: &[(u128, u64, u32)],
+        outputs: &[(u128, u64, KmsPresentationTargetId, u64, u32)],
         generations: &KmsGenerationAuthority,
     ) -> Result<(), KmsPresentationError> {
         self.presentation
