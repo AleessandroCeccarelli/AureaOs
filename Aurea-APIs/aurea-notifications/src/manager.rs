@@ -9,6 +9,7 @@
 //! Locking rule: state changes happen under one lock; the sink and event
 //! subscribers are called after it is released.
 
+use std::collections::HashSet;
 use std::sync::mpsc::Receiver;
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::Duration;
@@ -17,6 +18,7 @@ use aurea_desktop_api::notifications::{
     DoNotDisturbMode, NotificationActionResult, NotificationCenterProvider,
     NotificationDeliveryDecision, NotificationError, NotificationId, NotificationLifecycleEvent,
     NotificationLifetime, NotificationPolicy, NotificationProvider, NotificationRequest,
+    NotificationUrgency,
 };
 
 use crate::clock::{Clock, SystemClock};
@@ -49,6 +51,8 @@ impl Default for NotificationConfig {
 
 struct State {
     policy: NotificationPolicy,
+    /// Applications whose banners the user turned off.
+    muted_apps: HashSet<String>,
     history: History,
     limiter: RateLimiter,
 }
@@ -80,6 +84,7 @@ impl NotificationManager {
         Self {
             state: Mutex::new(State {
                 policy: NotificationPolicy::default(),
+                muted_apps: HashSet::new(),
                 history: History::new(config.history_capacity),
                 limiter: RateLimiter::new(config.rate_limit_max, config.rate_limit_window),
             }),
@@ -94,6 +99,38 @@ impl NotificationManager {
         self.state
             .lock()
             .map_err(|_| NotificationError::Unavailable)
+    }
+
+    /// Turn the banners of `app_id` off (`true`) or on again. Its notifications
+    /// still reach the notification center; critical ones are still presented.
+    /// Notifications already on screen are left alone.
+    pub fn set_app_muted(&self, app_id: &str, muted: bool) -> Result<(), NotificationError> {
+        if app_id.trim().is_empty() || app_id == crate::source::SYSTEM_APP_ID {
+            return Err(NotificationError::InvalidRequest);
+        }
+        let mut state = self.lock()?;
+        if muted {
+            state.muted_apps.insert(app_id.to_owned());
+        } else {
+            state.muted_apps.remove(app_id);
+        }
+        Ok(())
+    }
+
+    pub fn is_app_muted(&self, app_id: &str) -> bool {
+        self.lock()
+            .map(|state| state.muted_apps.contains(app_id))
+            .unwrap_or(false)
+    }
+
+    /// Muted application ids, sorted, for the settings page and for saving.
+    pub fn muted_apps(&self) -> Vec<String> {
+        let mut apps: Vec<String> = self
+            .lock()
+            .map(|state| state.muted_apps.iter().cloned().collect())
+            .unwrap_or_default();
+        apps.sort();
+        apps
     }
 
     /// A provider bound to `source`, to hand to one application.
@@ -119,7 +156,16 @@ impl NotificationManager {
             if !source.is_system() && !state.limiter.allow(source.app_id(), now) {
                 return Err(NotificationError::RateLimited);
             }
-            let delivery = state.policy.decide(request.urgency(), source.category());
+            let mut delivery = state.policy.decide(request.urgency(), source.category());
+            // A muted application keeps its place in the center but does not
+            // interrupt; critical notifications and the system itself still do.
+            if delivery == NotificationDeliveryDecision::Present
+                && !source.is_system()
+                && request.urgency() != NotificationUrgency::Critical
+                && state.muted_apps.contains(source.app_id())
+            {
+                delivery = NotificationDeliveryDecision::CenterOnly;
+            }
             if delivery == NotificationDeliveryDecision::Suppress {
                 return Ok(id);
             }

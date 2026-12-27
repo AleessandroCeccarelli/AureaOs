@@ -275,3 +275,58 @@ fn an_activation_token_reaches_subscribers_before_the_action_and_only_while_acti
         1
     );
 }
+
+#[test]
+fn a_muted_app_goes_to_the_center_without_a_banner_except_when_critical() {
+    let (manager, sink, _) = setup(10);
+    let source = || app("chat", NotificationCategory::Communication);
+    assert!(!manager.is_app_muted("chat"));
+    manager.set_app_muted("chat", true).unwrap();
+    assert!(manager.is_app_muted("chat"));
+    assert_eq!(manager.muted_apps(), vec!["chat".to_string()]);
+
+    let quiet = manager
+        .scoped(source())
+        .publish(request(NotificationUrgency::Normal))
+        .unwrap();
+    assert!(sink.presented.lock().unwrap().is_empty());
+    assert!(
+        manager
+            .center_entries()
+            .iter()
+            .any(|entry| entry.id == quiet),
+        "a muted notification must still be in the center"
+    );
+
+    // Critical still interrupts, and so does another application.
+    manager
+        .scoped(source())
+        .publish(request(NotificationUrgency::Critical))
+        .unwrap();
+    manager
+        .scoped(app("mail", NotificationCategory::Communication))
+        .publish(request(NotificationUrgency::Normal))
+        .unwrap();
+    assert_eq!(sink.presented.lock().unwrap().len(), 2);
+
+    manager.set_app_muted("chat", false).unwrap();
+    manager
+        .scoped(source())
+        .publish(request(NotificationUrgency::Normal))
+        .unwrap();
+    assert_eq!(sink.presented.lock().unwrap().len(), 3);
+}
+
+#[test]
+fn the_system_cannot_be_muted_and_blank_ids_are_refused() {
+    let (manager, _, _) = setup(5);
+    assert_eq!(
+        manager.set_app_muted("org.aureaos.System", true),
+        Err(NotificationError::InvalidRequest)
+    );
+    assert_eq!(
+        manager.set_app_muted("  ", true),
+        Err(NotificationError::InvalidRequest)
+    );
+    assert!(manager.muted_apps().is_empty());
+}

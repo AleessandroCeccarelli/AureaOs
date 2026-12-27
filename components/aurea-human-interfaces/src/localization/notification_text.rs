@@ -10,7 +10,9 @@ use super::Locale;
 /// Stable message identifiers of the notification toasts.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum NotificationText {
-    /// Button that closes every toast at once.
+    /// Button that closes every toast at once. It only dismisses what is on
+    /// screen; the notification center keeps them (its own "Clear all"
+    /// empties the history).
     ClearAll,
     /// Sender name when the application is not known.
     UnknownApp,
@@ -26,7 +28,7 @@ impl NotificationText {
         let row: [&'static str; 6] = match self {
             Self::ClearAll => [
                 "Chiudi tutte",
-                "Clear all",
+                "Dismiss all",
                 "Alle schließen",
                 "Tout fermer",
                 "Cerrar todas",

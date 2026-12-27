@@ -59,7 +59,11 @@ The panel opened from the Dock's system container (volume, Bluetooth, network) s
 
 ## Notification center
 
-Win+N opens (and closes) the notification center: a panel on the right edge with everything not yet dismissed, newest first, including notifications that already left the screen or were held back by Do not disturb. Each row has a Fluent close glyph; "Clear all" in the header empties the center. A click outside closes it. The Shell publishes `NotificationCenterController` from `NotificationManager::center_entries()`; clicks come back as `CenterRequest`s (`remove_from_center`, `clear_history`). Panel and row geometry (`notification_center_layout`) is shared by drawing and input. The center shows the most recent entries that fit; scrolling, grouping and per-app settings are not implemented.
+Win+N opens (and closes) the notification center: a panel on the right edge with everything not yet dismissed, newest first, including notifications that already left the screen or were held back by Do not disturb. Each row has a Fluent close glyph; "Clear all" in the header empties the center. A click outside closes it. The Shell publishes `NotificationCenterController` from `NotificationManager::center_entries()`; clicks come back as `CenterRequest`s (`remove_from_center`, `clear_history`). Panel and row geometry (`notification_center_layout`) is shared by drawing and input. The center shows the most recent entries that fit. The scroll state and wheel handling exist in `NotificationCenterController::scroll_by_pixels`; wiring the wheel in the compositor, grouping and the per-app settings page are not implemented.
+
+**Per-app mute.** `NotificationManager::set_app_muted(app_id, bool)` turns an application's banners off: its notifications are kept in the center (`CenterOnly`) without a toast, while critical notifications and the system itself are still presented, as with Do Not Disturb. `muted_apps()` lists the ids for the settings page and for saving. Persistence of the list and its row in System Settings belong to the Shell and are not implemented yet.
+
+**Toast buttons.** The toast stack's button is "Dismiss all" in English ("Chiudi tutte", "Alle schließen"…): it only closes what is on screen. The center's "Clear all" empties the history.
 
 ## Not implemented yet
 
