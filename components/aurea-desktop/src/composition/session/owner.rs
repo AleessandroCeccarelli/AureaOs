@@ -15,7 +15,8 @@ use aurea_compositor::service::{
     CompositorSourceId,
     WaylandCompositorService,
 };
-use aurea_session::AureaSession;
+use aurea_session::{AureaSession, SessionDevice};
+use std::path::Path;
 
 use super::coordinator::dispatch::dispatch_session_events;
 
@@ -54,6 +55,30 @@ impl SessionOwner {
             session,
             _source_id: source_id,
         })
+    }
+
+    /// Opens a device through the one authoritative libseat session.
+    ///
+    /// The returned descriptor token remains tied to this SessionOwner and
+    /// must be returned through close_device before Session shutdown.
+    pub fn open_device(&self, path: impl AsRef<Path>) -> io::Result<SessionDevice> {
+        self.session
+            .try_borrow_mut()
+            .map_err(|_| io::Error::other("Aurea Session is already borrowed during device admission"))?
+            .open_device(path)
+            .map_err(|error| io::Error::other(format!("unable to open session device: {error}")))
+    }
+
+    /// Returns a descriptor token to the same Session that issued it.
+    ///
+    /// The Session validates its private per-instance token identity before
+    /// closing the matching libseat registration.
+    pub fn close_device(&self, device: SessionDevice) -> io::Result<()> {
+        self.session
+            .try_borrow_mut()
+            .map_err(|_| io::Error::other("Aurea Session is already borrowed during device release"))?
+            .close_device(device)
+            .map_err(|error| io::Error::other(format!("unable to close session device: {error}")))
     }
 
     /// Releases any remaining Session registrations after the compositor
