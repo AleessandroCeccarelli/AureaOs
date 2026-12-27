@@ -185,6 +185,16 @@ impl DisplayPreparedOutputBatch {
             .map(|(id, _, registration)| (id.raw(), registration.crtc.raw()))
             .collect()
     }
+    pub(crate) fn presentation_target_inputs(&self) -> Vec<(KmsPresentationTargetId, u32)> {
+        let mut by_target = HashMap::with_capacity(self.entries.len());
+        for (_, target, registration) in &self.entries {
+            by_target.entry(*target).or_insert(registration.crtc.raw());
+        }
+        let mut targets = by_target.into_iter().collect::<Vec<_>>();
+        targets.sort_by_key(|(target, _)| target.raw());
+        targets
+    }
+
     pub(crate) fn is_current(&self, registry: &DisplayOutputRegistry) -> bool {
         self.base_revision == registry.revision
     }
