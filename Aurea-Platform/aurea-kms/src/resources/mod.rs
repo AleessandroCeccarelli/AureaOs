@@ -9,6 +9,7 @@ mod discovery;
 mod plane;
 mod properties;
 mod routing;
+mod scanout_state;
 
 pub use discovery::{
     DrmResourceScan, DrmResourceScanError, scan_resources, scan_resources_with_connector_handles,
@@ -21,6 +22,10 @@ pub use plane::{
 pub use properties::{
     DrmConnectorEdidError, DrmObjectKind, DrmPropertyDescriptor, DrmPropertyScanError,
     scan_connector_edid_identity, scan_object_properties,
+};
+pub use scanout_state::{
+    DrmConnectorScanoutState, DrmCrtcScanoutState, DrmPlaneScanoutState,
+    DrmScanoutStateScanError, DrmScanoutStateSnapshot, scan_physical_scanout_state,
 };
 pub use routing::{
     DrmConnectorRoutingObservation, DrmConnectorRoutingScanError, DrmEncoderRoutingObservation,
