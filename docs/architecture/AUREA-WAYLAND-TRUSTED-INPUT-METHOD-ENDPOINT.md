@@ -191,3 +191,19 @@ The Shell `InputMethodClient` and its private `zwp_input_method_v2` connection a
 The input-method protocol must never be used to bypass that target-generation check. In particular, a cached Shell `Active` state or a protocol serial cannot authorize delivery to a possibly changed focus target. Do not wire the legacy `commit_string` helper as a substitute for the compositor-owned insertion provider.
 
 Before implementing the private manager, reconcile whether Shell still needs this compatibility client once native Input and TextInput lifecycle projections are available. If it is retained, implement only the protocol state required for honest availability reporting; if it is retired, remove the one-shot handoff and Shell client together. Do not implement `zwp_input_method_v2` speculatively merely to unblock Desktop composition.
+
+## 13. Compatibility client usage audit — 27 December 2026
+
+A follow-up source search confirms that the current private input-method-v2 path is not a production text-insertion dependency:
+
+- InputMethodClient::spawn is called only by Aurea-Shell/aurea-shell/src/app.rs.
+- InputMethodClient::commit_text is called only by ShellRuntime::commit_text_from_input_panel.
+- commit_text_from_input_panel has no repository call sites beyond its definition.
+- InputMethodAvailabilityController is written by the compatibility client and exposed by the interaction channel, but no production reader of its snapshot was found.
+- Emoji Picker insertion uses the separate TextInsertionController / TextInsertionReceiver request-response path. The receiver still has no production compositor consumer.
+
+This changes the migration recommendation: do not implement zwp_input_method_manager_v2 and a private endpoint merely to preserve an unused compatibility client or unblock Desktop composition. The next code slice should retire the legacy Shell client, its one-shot stream handoff, and the now-unneeded availability projection together, after checking every remaining source consumer. It must not delete or weaken the modern bounded text-insertion contract.
+
+The modern path remains incomplete. Its eventual provider must be compositor-owned, validate the compound live focus/text-input target generation, deliver through real text-input-v3 resources in the same event-loop turn, and return a bounded outcome. Until that exists, Emoji Picker insertion remains unavailable; no synthetic-key or clipboard fallback is permitted.
+
+The preferred private-client capability design in sections 7 and 8 remains valid only if a future, explicitly approved Shell feature again requires a privileged input-method-v2 client. It is not a prerequisite for the current Desktop runtime composition.
