@@ -7,7 +7,8 @@
 
 use std::{cell::RefCell, io, rc::Rc, time::Duration};
 
-use aurea_wayland::{WaylandCoreState, WaylandServer};
+use aurea_wayland::{WaylandClientId, WaylandCoreState, WaylandServer};
+use aurea_desktop_api::application::UnixPeerCredentials;
 use super::wayland_identity::WaylandPeerIdentityManager;
 use calloop::EventSource;
 
@@ -94,7 +95,7 @@ impl WaylandCompositorService {
         })
     }
 
-    /// Returns the bound Wayland socket name, when available.
+    /// Returns a process identity only while its exact Wayland peer remains pinned and alive.\n    pub fn verified_peer_for(&self, client: &WaylandClientId) -> Option<UnixPeerCredentials> {\n        self.peer_identities.peer_for(client)\n    }\n\n    /// Returns the bound Wayland socket name, when available.
     pub fn socket_name(&self) -> Option<String> {
         self.server.try_borrow().ok().and_then(|server| {
             server
