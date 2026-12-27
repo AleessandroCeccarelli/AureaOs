@@ -21,6 +21,8 @@ use crate::clipboard::ClipboardHistoryEntryId;
 pub const CLIPBOARD_PANEL_MAX_ENTRIES: usize = 25;
 /// Maximum preview characters kept per entry.
 pub const CLIPBOARD_PANEL_PREVIEW_CHARS: usize = 160;
+/// Maximum characters of the search text.
+pub const CLIPBOARD_PANEL_SEARCH_CHARS: usize = 64;
 /// Maximum queued, undrained requests.
 const MAX_PENDING_REQUESTS: usize = 16;
 /// How long an opening flyout waits for the Launcher to become visible.
@@ -31,6 +33,8 @@ const LAUNCHER_GRACE: Duration = Duration::from_millis(750);
 pub struct ClipboardHistoryPanelEntry {
     pub id: ClipboardHistoryEntryId,
     pub preview: String,
+    /// Pinned entries are listed first and survive "Clear".
+    pub pinned: bool,
 }
 
 /// The control the pointer hovers or the keyboard has selected.
@@ -50,6 +54,8 @@ pub struct ClipboardHistoryPanelSnapshot {
     pub entries: Vec<ClipboardHistoryPanelEntry>,
     /// Hovered or keyboard-selected control, always valid for `entries`.
     pub highlight: Option<ClipboardPanelHighlight>,
+    /// Text the user typed in the search box; empty shows every entry.
+    pub search_query: String,
 }
 
 /// User intent raised by the flyout, handled by the Shell.
@@ -63,8 +69,12 @@ pub enum ClipboardHistoryPanelRequest {
         id: ClipboardHistoryEntryId,
         target: crate::text_services::TextTargetGeneration,
     },
-    /// Remove every retained entry.
+    /// Remove every retained entry except the pinned ones.
     Clear,
+    /// Pin the entry, or unpin it when it is already pinned.
+    TogglePin(ClipboardHistoryEntryId),
+    /// The search text changed; the Shell publishes the matching entries.
+    Search,
     /// Remove one entry.
     Remove(ClipboardHistoryEntryId),
     /// Turn history capture on.
@@ -100,21 +110,58 @@ impl ClipboardHistoryPanelController {
         enabled: bool,
         entries: impl IntoIterator<Item = (ClipboardHistoryEntryId, String)>,
     ) {
+        self.publish_with_pins(
+            enabled,
+            entries.into_iter().map(|(id, text)| (id, text, false)),
+        );
+    }
+
+    /// Like [`Self::publish`], with each entry's pinned state.
+    pub fn publish_with_pins(
+        &self,
+        enabled: bool,
+        entries: impl IntoIterator<Item = (ClipboardHistoryEntryId, String, bool)>,
+    ) {
         let entries = entries
             .into_iter()
             .take(CLIPBOARD_PANEL_MAX_ENTRIES)
-            .map(|(id, text)| ClipboardHistoryPanelEntry {
+            .map(|(id, text, pinned)| ClipboardHistoryPanelEntry {
                 id,
                 preview: single_line_preview(&text),
+                pinned,
             })
             .collect();
         let mut state = self.lock();
+        let search_query = std::mem::take(&mut state.snapshot.search_query);
         state.snapshot = ClipboardHistoryPanelSnapshot {
             enabled,
             entries,
             highlight: None,
+            search_query,
         };
         state.highlight = clamp_highlight(state.highlight, &state.snapshot);
+    }
+
+    /// Sets the search text (bounded, control characters removed) and asks
+    /// the Shell to publish the matching entries. Returns whether it changed.
+    pub fn set_search_query(&self, query: &str) -> bool {
+        let query: String = query
+            .chars()
+            .filter(|c| !c.is_control())
+            .take(CLIPBOARD_PANEL_SEARCH_CHARS)
+            .collect();
+        let mut state = self.lock();
+        if state.snapshot.search_query == query {
+            return false;
+        }
+        state.snapshot.search_query = query;
+        push_bounded(&mut state.requests, ClipboardHistoryPanelRequest::Search);
+        true
+    }
+
+    /// The current search text.
+    pub fn search_query(&self) -> String {
+        self.lock().snapshot.search_query.clone()
     }
 
     /// Returns an owned snapshot for one frame.
@@ -174,6 +221,8 @@ impl ClipboardHistoryPanelController {
         }
         state.open = open;
         state.highlight = None;
+        // A search never outlives the flyout it was typed in.
+        state.snapshot.search_query.clear();
         state.opened_at = open.then(Instant::now);
         if open {
             push_bounded(&mut state.requests, ClipboardHistoryPanelRequest::Refresh);

@@ -5,6 +5,8 @@
 
 //! Backend-neutral persistence contract for clipboard history.
 
+use std::collections::BTreeSet;
+
 use aurea_desktop_api::clipboard::{
     ClipboardError, ClipboardHistoryEntry, ClipboardHistoryEntryId, ClipboardHistoryQuery,
     ClipboardMimeType,
@@ -72,11 +74,21 @@ pub trait ClipboardHistoryStore: Send + Sync {
         maximum_bytes: u64,
     ) -> Result<Vec<u8>, ClipboardError>;
 
-    /// Remove entries older than the supplied Unix-millisecond cutoff.
-    fn delete_expired(&self, cutoff_unix_millis: u64) -> Result<u64, ClipboardError>;
+    /// Remove entries older than the supplied Unix-millisecond cutoff, except
+    /// the `protected` (pinned) entry ids.
+    fn delete_expired(
+        &self,
+        cutoff_unix_millis: u64,
+        protected: &BTreeSet<u64>,
+    ) -> Result<u64, ClipboardError>;
 
     /// Enforce the configured count limit, retaining the newest entries.
-    fn enforce_entry_limit(&self, maximum_entries: u16) -> Result<u64, ClipboardError>;
+    /// `protected` entries are neither removed nor counted against the limit.
+    fn enforce_entry_limit(
+        &self,
+        maximum_entries: u16,
+        protected: &BTreeSet<u64>,
+    ) -> Result<u64, ClipboardError>;
 
     /// Remove one entry (metadata and payloads) without changing the live
     /// selection. Backends that cannot remove a single entry report the
@@ -88,4 +100,7 @@ pub trait ClipboardHistoryStore: Send + Sync {
 
     /// Remove all metadata and payloads without changing the live selection.
     fn clear(&self) -> Result<(), ClipboardError>;
+
+    /// Remove everything except the `protected` (pinned) entry ids.
+    fn clear_except(&self, protected: &BTreeSet<u64>) -> Result<(), ClipboardError>;
 }

@@ -23,6 +23,7 @@ use aurea_desktop_api::clipboard::{
     ClipboardWriteSource, MAX_CLIPBOARD_CHUNK_BYTES, clipboard_read_stream,
 };
 
+use super::curation::Curation;
 use super::policy::EffectiveHistoryPolicy;
 use super::store::{
     ClipboardHistoryStore, HistoryPersistenceMode, HistoryRepresentation, NewHistoryEntry,
@@ -64,10 +65,12 @@ struct CaptureRequest {
 /// durable transactions to the injected Aurea Storage adapter.
 pub struct ClipboardHistoryEngine {
     queue: SyncSender<CaptureRequest>,
-    policy: Arc<RwLock<EffectiveHistoryPolicy>>,
-    store: Arc<dyn ClipboardHistoryStore>,
+    pub(super) policy: Arc<RwLock<EffectiveHistoryPolicy>>,
+    pub(super) store: Arc<dyn ClipboardHistoryStore>,
     generation: Arc<AtomicU64>,
-    commit_gate: Arc<Mutex<()>>,
+    pub(super) commit_gate: Arc<Mutex<()>>,
+    /// Which entries are pinned or shared with the assistant (session state).
+    pub(super) curation: Arc<Curation>,
 }
 
 impl ClipboardHistoryEngine {
@@ -80,9 +83,13 @@ impl ClipboardHistoryEngine {
         let effective = EffectiveHistoryPolicy::from_user_policy(policy);
         validate_persistence_mode(effective, store.persistence_mode())?;
         let recovery = store.recover()?;
+        let curation = Arc::new(Curation::default());
         if effective.enabled {
-            store.delete_expired(expiry_cutoff(effective.retention_seconds))?;
-            store.enforce_entry_limit(effective.maximum_entries)?;
+            store.delete_expired(
+                expiry_cutoff(effective.retention_seconds),
+                &curation.pinned_ids(),
+            )?;
+            store.enforce_entry_limit(effective.maximum_entries, &curation.pinned_ids())?;
         }
 
         let (queue, receiver) =
@@ -94,6 +101,7 @@ impl ClipboardHistoryEngine {
         let worker_store = Arc::clone(&store);
         let worker_generation = Arc::clone(&generation);
         let worker_commit_gate = Arc::clone(&commit_gate);
+        let worker_curation = Arc::clone(&curation);
         thread::Builder::new()
             .name("aurea-clipboard-history".to_owned())
             .spawn(move || {
@@ -128,12 +136,17 @@ impl ClipboardHistoryEngine {
                         // Trim before insertion so even a cleanup failure
                         // cannot leave the configured entry count exceeded.
                         // Storage failure drops only this history copy.
+                        let pinned = worker_curation.pinned_ids();
                         if worker_store
-                            .delete_expired(expiry_cutoff(current_policy.retention_seconds))
+                            .delete_expired(
+                                expiry_cutoff(current_policy.retention_seconds),
+                                &pinned,
+                            )
                             .is_err()
                             || worker_store
                                 .enforce_entry_limit(
                                     current_policy.maximum_entries.saturating_sub(1),
+                                    &pinned,
                                 )
                                 .is_err()
                         {
@@ -151,6 +164,7 @@ impl ClipboardHistoryEngine {
             store,
             generation,
             commit_gate,
+            curation,
         })
     }
 
@@ -200,9 +214,14 @@ impl ClipboardHistoryEngine {
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
         if effective.enabled {
+            let pinned = self.curation.pinned_ids();
             self.store
-                .delete_expired(expiry_cutoff(effective.retention_seconds))?;
-            self.store.enforce_entry_limit(effective.maximum_entries)?;
+                .delete_expired(expiry_cutoff(effective.retention_seconds), &pinned)?;
+            self.store
+                .enforce_entry_limit(effective.maximum_entries, &pinned)?;
+        } else {
+            // Turning history off forgets what was kept, pins included.
+            self.curation.forget_all();
         }
         self.generation.fetch_add(1, Ordering::AcqRel);
         *self
@@ -252,6 +271,7 @@ impl ClipboardHistoryEngine {
             .commit_gate
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
+        self.curation.forget(entry.value());
         self.store.delete(entry)
     }
 
@@ -262,7 +282,21 @@ impl ClipboardHistoryEngine {
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
         self.generation.fetch_add(1, Ordering::AcqRel);
+        self.curation.forget_all();
         self.store.clear()
+    }
+
+    /// Clears everything except pinned entries (the panel's "Clear" button).
+    /// Entries shared with the assistant that are not pinned are forgotten.
+    pub fn clear_unpinned(&self) -> Result<(), ClipboardError> {
+        let _commit = self
+            .commit_gate
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        self.generation.fetch_add(1, Ordering::AcqRel);
+        let pinned = self.curation.pinned_ids();
+        self.curation.retain_pinned();
+        self.store.clear_except(&pinned)
     }
 }
 

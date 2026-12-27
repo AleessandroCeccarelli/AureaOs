@@ -86,7 +86,7 @@ pub use channel::{
     DesktopInteractionReceiver, DesktopInteractionSender, desktop_interaction_channel,
 };
 pub use clipboard_history_panel::{
-    CLIPBOARD_PANEL_MAX_ENTRIES, CLIPBOARD_PANEL_PREVIEW_CHARS, ClipboardHistoryPanelController,
+    CLIPBOARD_PANEL_MAX_ENTRIES, CLIPBOARD_PANEL_PREVIEW_CHARS, CLIPBOARD_PANEL_SEARCH_CHARS, ClipboardHistoryPanelController,
     ClipboardHistoryPanelEntry, ClipboardHistoryPanelRequest, ClipboardHistoryPanelSnapshot,
     ClipboardPanelHighlight,
 };

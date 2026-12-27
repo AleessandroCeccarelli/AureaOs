@@ -3,9 +3,10 @@
 // AureaOS — Aurea Shell
 // Copyright (C) 2026 Alessandro Ceccarelli
 
-//! Projects the session history into the Launcher flyout's snapshot.
+//! Projects the session history into the Launcher flyout's snapshot:
+//! filtered by the search text, pinned entries first.
 
-use aurea_desktop_api::clipboard::{ClipboardHistoryEntryId, ClipboardHistoryQuery};
+use aurea_desktop_api::clipboard::ClipboardHistoryEntryId;
 use aurea_desktop_api::desktop_interaction::{
     CLIPBOARD_PANEL_MAX_ENTRIES, ClipboardHistoryPanelController,
 };
@@ -19,20 +20,20 @@ pub fn publish_snapshot(
 ) {
     let enabled = session.enabled();
     let entries = if enabled {
-        session
-            .service()
-            .history(ClipboardHistoryQuery {
-                before: None,
-                limit: CLIPBOARD_PANEL_MAX_ENTRIES as u16,
-            })
+        let service = session.service();
+        service
+            .search_history(&panel.search_query(), CLIPBOARD_PANEL_MAX_ENTRIES)
             .unwrap_or_default()
             .into_iter()
-            .filter_map(|entry| entry.text_preview.map(|text| (entry.id, text)))
-            .collect::<Vec<(ClipboardHistoryEntryId, String)>>()
+            .filter_map(|entry| {
+                let pinned = service.is_history_pinned(entry.id);
+                entry.text_preview.map(|text| (entry.id, text, pinned))
+            })
+            .collect::<Vec<(ClipboardHistoryEntryId, String, bool)>>()
     } else {
         Vec::new()
     };
-    panel.publish(enabled, entries);
+    panel.publish_with_pins(enabled, entries);
 }
 
 #[cfg(test)]

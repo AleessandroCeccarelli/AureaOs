@@ -77,6 +77,16 @@ Keyboard and pointer share one highlight: hovering a row or the delete button li
 
 Not done yet: image and file entries, and persistence across restarts. The compositor part has not been run on a real session.
 
+## Curating the history: pins, search and the assistant (27 Dec 2026)
+
+Three additions sit in the history engine (`aurea-clipboard/src/history/curation.rs`) and reach the panel through the Shell. None of them changes the on-disk format or the IPC wire format: the marks are session state.
+
+- **Pinned entries.** Up to `MAX_PINNED_ENTRIES` (25). A pinned entry survives retention expiry, the entry limit (it is not counted against it) and the panel's "Clear". Deleting the entry, clearing everything (`clear`) or turning history off forgets the pin: privacy wins over convenience. The store contract takes the protected ids (`delete_expired`, `enforce_entry_limit`, `clear_except`). The hard session bounds of the in-memory store still win over a pin.
+- **Search.** `ClipboardService::search_history(query, limit)` matches the text preview case-insensitively and lists pinned entries first. The flyout carries the typed text (`ClipboardHistoryPanelController::set_search_query`, at most 64 characters, dropped when the flyout closes) and the Shell publishes the matching entries.
+- **Assistant door (Aurea Intelligence).** Nothing in the history is visible to the assistant by default. The user shares single entries (`set_history_shared_with_assistant`) and `assistant_history()` returns only those. The service does not authorize the caller: the IPC broker must still require consent and the `ClipboardHistoryRead` capability, and remote processing stays behind the separate `AiRemoteProcessing` capability. Taking an entry back, deleting it, clearing or turning history off ends the sharing.
+
+Panel contract: `ClipboardHistoryPanelRequest::TogglePin(id)` and `Search`; entries carry `pinned`; `Clear` now keeps pinned entries. Pending: the compositor must draw the pin button and the search box and send these requests; the pins do not survive a restart yet (the history store is in memory by design).
+
 ## Scope of the standard path
 
 - **All Wayland applications, Flatpak included.** The Flatpak sandbox exposes the Wayland socket, so `wl_data_device` works for sandboxed and unsandboxed applications alike. The IPC socket in the runtime directory is not visible inside a sandbox and is only for applications using the AureaOS API.

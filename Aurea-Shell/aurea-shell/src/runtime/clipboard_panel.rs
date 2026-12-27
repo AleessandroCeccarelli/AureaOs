@@ -43,9 +43,14 @@ impl ShellRuntime {
         }
         for request in requests {
             match request {
-                ClipboardHistoryPanelRequest::Refresh => {}
+                ClipboardHistoryPanelRequest::Refresh | ClipboardHistoryPanelRequest::Search => {}
+                ClipboardHistoryPanelRequest::TogglePin(id) => {
+                    if let Err(error) = history.toggle_pin(id) {
+                        eprintln!("AureaOS: clipboard history pin could not change: {error}");
+                    }
+                }
                 ClipboardHistoryPanelRequest::Clear => {
-                    if let Err(error) = history.clear() {
+                    if let Err(error) = history.clear_unpinned() {
                         eprintln!("AureaOS: clipboard history could not be cleared: {error}");
                     }
                 }

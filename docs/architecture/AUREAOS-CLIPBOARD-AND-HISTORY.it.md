@@ -94,6 +94,16 @@ Mouse e tastiera condividono la stessa evidenziazione: passando su una riga o su
 
 Non ancora fatto: voci di tipo immagine e file, la persistenza tra i riavvii. La parte nel compositor non è stata provata su una sessione reale.
 
+## Curare la cronologia: fissati, ricerca e assistente (27 dic 2026)
+
+Tre aggiunte nel motore della cronologia (`aurea-clipboard/src/history/curation.rs`), che arrivano al pannello tramite la Shell. Nessuna cambia il formato su disco né quello del protocollo IPC: i segni sono stato di sessione.
+
+- **Voci fissate.** Fino a `MAX_PINNED_ENTRIES` (25). Una voce fissata sopravvive alla scadenza, al limite di voci (non conta nel limite) e al "Cancella" del pannello. Eliminare la voce, cancellare tutto (`clear`) o disattivare la cronologia fa dimenticare anche il fissaggio: la privacy vale più della comodità. Il contratto dello store riceve gli id protetti (`delete_expired`, `enforce_entry_limit`, `clear_except`). I limiti rigidi dello store in memoria prevalgono comunque sul fissaggio.
+- **Ricerca.** `ClipboardService::search_history(query, limit)` cerca nell'anteprima di testo senza distinguere maiuscole e mette prima le voci fissate. Il pannello porta il testo digitato (`ClipboardHistoryPanelController::set_search_query`, al massimo 64 caratteri, azzerato alla chiusura) e la Shell pubblica le voci corrispondenti.
+- **Porta per l'assistente (Aurea Intelligence).** Per impostazione predefinita nulla della cronologia è visibile all'assistente. L'utente condivide singole voci (`set_history_shared_with_assistant`) e `assistant_history()` restituisce solo quelle. Il servizio non autorizza il chiamante: il broker IPC deve comunque richiedere il consenso e la capacità `ClipboardHistoryRead`, e l'elaborazione remota resta dietro la capacità separata `AiRemoteProcessing`. Riprendere una voce, eliminarla, cancellare o disattivare la cronologia termina la condivisione.
+
+Contratto del pannello: `ClipboardHistoryPanelRequest::TogglePin(id)` e `Search`; le voci portano `pinned`; `Clear` ora conserva le voci fissate. Da fare: il compositor deve disegnare il pulsante di fissaggio e la casella di ricerca e inviare queste richieste; i fissaggi non sopravvivono al riavvio (la cronologia è in memoria per scelta).
+
 ## Ambito del percorso standard
 
 - **Tutte le applicazioni Wayland, Flatpak compresi.** La sandbox Flatpak espone il socket Wayland, quindi `wl_data_device` funziona per applicazioni con e senza sandbox. Il socket IPC nella cartella runtime non è visibile in una sandbox ed è solo per le applicazioni che usano l'API AureaOS.

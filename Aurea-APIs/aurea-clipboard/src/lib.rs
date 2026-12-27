@@ -30,7 +30,7 @@ pub use application::{
 pub use history::{
     ClipboardHistoryEngine, ClipboardHistoryStore, HISTORY_CAPTURE_QUEUE_CAPACITY,
     HistoryPersistenceMode, HistoryRecovery, HistoryRepresentation, MAX_HISTORY_QUERY_ENTRIES,
-    MAX_HISTORY_REPRESENTATIONS, NewHistoryEntry, StorageClipboardHistoryStore,
+    MAX_HISTORY_REPRESENTATIONS, MAX_PINNED_ENTRIES, NewHistoryEntry, StorageClipboardHistoryStore,
     VolatileClipboardHistoryStore,
 };
 use state::{ActiveOffer, ClientPermissions, State};

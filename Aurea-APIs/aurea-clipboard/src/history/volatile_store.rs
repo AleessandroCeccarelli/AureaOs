@@ -8,7 +8,7 @@
 //! This is not a fallback for failed durable storage. The engine selects it
 //! only when the user has chosen not to persist history across restarts.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::{
     Mutex,
     atomic::{AtomicU64, Ordering},
@@ -59,14 +59,20 @@ impl VolatileClipboardHistoryStore {
         }
     }
 
-    fn remove_oldest(state: &mut VolatileState) {
-        if let Some(id) = state.entries.keys().next().copied()
+    fn remove_oldest(state: &mut VolatileState, protected: &BTreeSet<u64>) -> bool {
+        if let Some(id) = state
+            .entries
+            .keys()
+            .find(|id| !protected.contains(id))
+            .copied()
             && let Some(entry) = state.entries.remove(&id)
         {
             state.retained_bytes = state
                 .retained_bytes
                 .saturating_sub(entry.metadata.content_bytes);
+            return true;
         }
+        false
     }
 }
 
@@ -123,10 +129,11 @@ impl ClipboardHistoryStore for VolatileClipboardHistoryStore {
         while state.entries.len() >= MAX_SESSION_ENTRIES
             || state.retained_bytes.saturating_add(content_bytes) > MAX_SESSION_BYTES
         {
-            if state.entries.is_empty() {
+            // Pinned entries are the engine's to protect; an insert only
+            // evicts what is unprotected here, and the engine trims first.
+            if !Self::remove_oldest(&mut state, &BTreeSet::new()) {
                 return Err(ClipboardError::TransferTooLarge);
             }
-            Self::remove_oldest(&mut state);
         }
         state.retained_bytes = state.retained_bytes.saturating_add(content_bytes);
         state.entries.insert(
@@ -182,7 +189,11 @@ impl ClipboardHistoryStore for VolatileClipboardHistoryStore {
         Ok(representation.payload.clone())
     }
 
-    fn delete_expired(&self, cutoff_unix_millis: u64) -> Result<u64, ClipboardError> {
+    fn delete_expired(
+        &self,
+        cutoff_unix_millis: u64,
+        protected: &BTreeSet<u64>,
+    ) -> Result<u64, ClipboardError> {
         let mut state = self
             .state
             .lock()
@@ -190,7 +201,10 @@ impl ClipboardHistoryStore for VolatileClipboardHistoryStore {
         let expired = state
             .entries
             .iter()
-            .filter(|(_, entry)| entry.metadata.created_at_unix_millis < cutoff_unix_millis)
+            .filter(|(id, entry)| {
+                entry.metadata.created_at_unix_millis < cutoff_unix_millis
+                    && !protected.contains(id)
+            })
             .map(|(id, _)| *id)
             .collect::<Vec<_>>();
         let count = expired.len() as u64;
@@ -204,14 +218,26 @@ impl ClipboardHistoryStore for VolatileClipboardHistoryStore {
         Ok(count)
     }
 
-    fn enforce_entry_limit(&self, maximum_entries: u16) -> Result<u64, ClipboardError> {
+    fn enforce_entry_limit(
+        &self,
+        maximum_entries: u16,
+        protected: &BTreeSet<u64>,
+    ) -> Result<u64, ClipboardError> {
         let mut state = self
             .state
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
         let mut removed = 0_u64;
-        while state.entries.len() > usize::from(maximum_entries) {
-            Self::remove_oldest(&mut state);
+        while state
+            .entries
+            .keys()
+            .filter(|id| !protected.contains(id))
+            .count()
+            > usize::from(maximum_entries)
+        {
+            if !Self::remove_oldest(&mut state, protected) {
+                break;
+            }
             removed = removed.saturating_add(1);
         }
         Ok(removed)
@@ -239,6 +265,20 @@ impl ClipboardHistoryStore for VolatileClipboardHistoryStore {
             .unwrap_or_else(std::sync::PoisonError::into_inner);
         state.entries.clear();
         state.retained_bytes = 0;
+        Ok(())
+    }
+
+    fn clear_except(&self, protected: &BTreeSet<u64>) -> Result<(), ClipboardError> {
+        let mut state = self
+            .state
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        state.entries.retain(|id, _| protected.contains(id));
+        state.retained_bytes = state
+            .entries
+            .values()
+            .map(|entry| entry.metadata.content_bytes)
+            .sum();
         Ok(())
     }
 }

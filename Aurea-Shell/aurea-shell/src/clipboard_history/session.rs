@@ -59,6 +59,24 @@ impl ClipboardHistorySession {
             .map_err(|error| format!("{error:?}"))
     }
 
+    /// Forgets every entry except the pinned ones (the flyout's "Clear").
+    pub fn clear_unpinned(&self) -> Result<(), String> {
+        self.service
+            .clear_history_unpinned()
+            .map_err(|error| format!("{error:?}"))
+    }
+
+    /// Pins the entry, or unpins it when it is already pinned.
+    pub fn toggle_pin(
+        &self,
+        entry: aurea_desktop_api::clipboard::ClipboardHistoryEntryId,
+    ) -> Result<(), String> {
+        let pinned = self.service.is_history_pinned(entry);
+        self.service
+            .set_history_pinned(entry, !pinned)
+            .map_err(|error| format!("{error:?}"))
+    }
+
     /// Forgets one retained entry.
     pub fn forget(
         &self,

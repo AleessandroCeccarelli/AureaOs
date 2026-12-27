@@ -155,3 +155,34 @@ fn highlight_is_clamped_and_keyboard_navigation_walks_the_rows() {
     c.set_highlight(Some(ClipboardPanelHighlight::Clear));
     assert_eq!(c.snapshot().highlight, None);
 }
+
+#[test]
+fn search_text_is_bounded_asks_for_a_refresh_and_ends_with_the_flyout() {
+    let c = ClipboardHistoryPanelController::default();
+    c.set_open(true);
+    c.take_requests();
+    assert!(c.set_search_query(&format!("a\u{7}{}", "b".repeat(200))));
+    assert!(!c.set_search_query(&c.search_query()));
+    let query = c.search_query();
+    assert_eq!(query.chars().count(), super::CLIPBOARD_PANEL_SEARCH_CHARS);
+    assert!(!query.contains('\u{7}'));
+    assert_eq!(c.take_requests(), [ClipboardHistoryPanelRequest::Search]);
+    c.publish(true, [(id(1), "x".to_owned())]);
+    assert_eq!(c.snapshot().search_query, query);
+    c.set_open(false);
+    assert!(c.snapshot().search_query.is_empty());
+}
+
+#[test]
+fn pins_are_carried_into_the_snapshot() {
+    let c = ClipboardHistoryPanelController::default();
+    c.publish_with_pins(
+        true,
+        [
+            (id(1), "a".to_owned(), true),
+            (id(2), "b".to_owned(), false),
+        ],
+    );
+    let s = c.snapshot();
+    assert!(s.entries[0].pinned && !s.entries[1].pinned);
+}

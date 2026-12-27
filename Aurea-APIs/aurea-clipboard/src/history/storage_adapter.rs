@@ -9,6 +9,7 @@
 //! atomic transaction writes the metadata record and every MIME payload record.
 //! Metadata scans never load payload bytes.
 
+use std::collections::BTreeSet;
 use std::sync::{
     Arc, Mutex,
     atomic::{AtomicU64, Ordering},
@@ -290,12 +291,24 @@ impl ClipboardHistoryStore for StorageClipboardHistoryStore {
         Ok(value.into_bytes())
     }
 
-    fn delete_expired(&self, cutoff_unix_millis: u64) -> Result<u64, ClipboardError> {
-        self.delete_matching(|entry| entry.created_at_unix_millis < cutoff_unix_millis)
+    fn delete_expired(
+        &self,
+        cutoff_unix_millis: u64,
+        protected: &BTreeSet<u64>,
+    ) -> Result<u64, ClipboardError> {
+        self.delete_matching(|entry| {
+            entry.created_at_unix_millis < cutoff_unix_millis
+                && !protected.contains(&entry.id.value())
+        })
     }
 
-    fn enforce_entry_limit(&self, maximum_entries: u16) -> Result<u64, ClipboardError> {
+    fn enforce_entry_limit(
+        &self,
+        maximum_entries: u16,
+        protected: &BTreeSet<u64>,
+    ) -> Result<u64, ClipboardError> {
         let mut entries = self.decoded_records()?;
+        entries.retain(|(id, _)| !protected.contains(id));
         entries.sort_by_key(|(id, _)| std::cmp::Reverse(*id));
         let remove = entries
             .into_iter()
@@ -306,9 +319,14 @@ impl ClipboardHistoryStore for StorageClipboardHistoryStore {
     }
 
     fn clear(&self) -> Result<(), ClipboardError> {
+        self.clear_except(&BTreeSet::new())
+    }
+
+    fn clear_except(&self, protected: &BTreeSet<u64>) -> Result<(), ClipboardError> {
         let entries = self
             .decoded_records()?
             .into_iter()
+            .filter(|(id, _)| !protected.contains(id))
             .map(|(id, decoded)| (id, decoded.representation_count))
             .collect::<Vec<_>>();
         self.delete_ids(entries).map(|_| ())
