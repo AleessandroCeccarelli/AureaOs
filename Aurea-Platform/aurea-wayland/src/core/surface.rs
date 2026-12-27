@@ -10,11 +10,11 @@ use std::sync::{Arc, Mutex};
 use wayland_server::{
     Client, DataInit, Dispatch, DisplayHandle, Resource,
     backend::ObjectId,
-    protocol::wl_surface::{self, WlSurface},
+    protocol::{wl_callback::{self, WlCallback}, wl_display, wl_surface::{self, WlSurface}},
 };
 
 use super::RegionObjectData;
-use crate::WaylandClientId;
+use crate::{WaylandClientId, core::frame_callback::FrameCallbackRegistration};
 
 /// Buffer state visible at the atomic wl_surface commit boundary.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -216,14 +216,37 @@ pub struct SurfaceProtocolState {
 impl Dispatch<WlSurface, SurfaceObjectData> for super::WaylandCoreState {
     fn request(
         state: &mut Self,
-        _client: &Client,
+        client: &Client,
         resource: &WlSurface,
         request: wl_surface::Request,
         data: &SurfaceObjectData,
-        _display: &DisplayHandle,
-        _data_init: &mut DataInit<'_, Self>,
+        display: &DisplayHandle,
+        data_init: &mut DataInit<'_, Self>,
     ) {
         match request {
+            wl_surface::Request::Frame { callback } => {
+                let callback = data_init.init(callback, ());
+                let registration = FrameCallbackRegistration::new(
+                    callback,
+                    data.client_id().clone(),
+                );
+                let staged = data
+                    .commit_manager
+                    .lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner)
+                    .stage_frame_callback(registration);
+                if staged.is_err() {
+                    client.kill(
+                        display,
+                        wayland_server::backend::protocol::ProtocolError {
+                            code: wl_display::Error::NoMemory as u32,
+                            object_id: 1,
+                            object_interface: "wl_display".to_owned(),
+                            message: "AureaOS frame callback queue limit exceeded".to_owned(),
+                        },
+                    );
+                }
+            }
             wl_surface::Request::Attach { buffer, x, y } => {
                 if resource.version() >= 5 && (x != 0 || y != 0) {
                     resource.post_error(
@@ -380,5 +403,19 @@ impl Dispatch<WlSurface, SurfaceObjectData> for super::WaylandCoreState {
             }
             _ => {}
         }
+    }
+}
+
+
+impl Dispatch<WlCallback, ()> for super::WaylandCoreState {
+    fn request(
+        _state: &mut Self,
+        _client: &Client,
+        _resource: &WlCallback,
+        _request: wl_callback::Request,
+        _data: &(),
+        _display: &DisplayHandle,
+        _data_init: &mut DataInit<'_, Self>,
+    ) {
     }
 }
