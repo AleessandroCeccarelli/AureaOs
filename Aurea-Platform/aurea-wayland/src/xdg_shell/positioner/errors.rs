@@ -6,7 +6,7 @@
 //! Typed failures for XDG positioner value construction.
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) enum PositionerError {
+pub(in crate::xdg_shell) enum PositionerError {
     InvalidSize,
     NegativeAnchorRectangleSize,
     InvalidConstraintAdjustment,

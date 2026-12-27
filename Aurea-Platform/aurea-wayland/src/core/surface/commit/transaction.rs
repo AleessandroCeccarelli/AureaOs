@@ -9,14 +9,14 @@ use super::{BufferAttachmentDelta, PendingBufferOffset, SurfaceCommitSnapshot, S
 
 /// Pending state captured for one wl_surface.commit boundary.
 #[derive(Clone, Debug)]
-pub(super) struct SurfaceCommitTransaction {
+pub(in crate::core) struct SurfaceCommitTransaction {
     buffer: BufferAttachmentDelta,
     offset: PendingBufferOffset,
     damage: Vec<SurfaceDamage>,
 }
 
 impl SurfaceCommitTransaction {
-    pub(super) fn new(
+    pub(in crate::core) fn new(
         buffer: BufferAttachmentDelta,
         offset: PendingBufferOffset,
         damage: Vec<SurfaceDamage>,
@@ -27,7 +27,7 @@ impl SurfaceCommitTransaction {
     /// Produces the next immutable snapshot without mutating the current one.
     ///
     /// None means the monotonically increasing generation was exhausted.
-    pub(super) fn build_next(
+    pub(in crate::core) fn build_next(
         self,
         current: &SurfaceCommitSnapshot,
         accumulate_damage: bool,

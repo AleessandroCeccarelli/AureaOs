@@ -7,7 +7,7 @@
 
 /// The role-specific object assigned to an xdg_surface.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub(super) enum XdgSurfaceRole {
+pub(in crate::xdg_shell) enum XdgSurfaceRole {
     Toplevel,
     Popup,
 }

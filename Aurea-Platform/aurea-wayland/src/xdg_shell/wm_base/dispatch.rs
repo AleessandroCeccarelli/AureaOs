@@ -9,7 +9,7 @@ use wayland_protocols::xdg::shell::server::xdg_wm_base::{
     self, XdgWmBase,
 };
 use wayland_server::{
-    Client, DataInit, Dispatch, DisplayHandle, GlobalDispatch,
+    Client, DataInit, Dispatch, DisplayHandle, GlobalDispatch, Resource,
 };
 
 use crate::client_access::WaylandClientId;

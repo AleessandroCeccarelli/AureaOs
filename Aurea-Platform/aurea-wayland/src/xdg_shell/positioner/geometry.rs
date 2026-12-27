@@ -6,13 +6,13 @@
 //! Coordinate and dimension values used by XDG positioner rules.
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) struct PositionerSize {
+pub(in crate::xdg_shell) struct PositionerSize {
     pub width: i32,
     pub height: i32,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) struct AnchorRectangle {
+pub(in crate::xdg_shell) struct AnchorRectangle {
     pub x: i32,
     pub y: i32,
     pub width: i32,
@@ -20,13 +20,13 @@ pub(super) struct AnchorRectangle {
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub(super) struct PositionerOffset {
+pub(in crate::xdg_shell) struct PositionerOffset {
     pub x: i32,
     pub y: i32,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) struct ParentGeometryHint {
+pub(in crate::xdg_shell) struct ParentGeometryHint {
     pub width: i32,
     pub height: i32,
 }

@@ -9,7 +9,7 @@ use super::RegionOperation;
 
 /// Mutable state owned by one region resource.
 #[derive(Clone, Debug, Default)]
-pub(super) struct RegionManager {
+pub(in crate::core) struct RegionManager {
     operations: Vec<RegionOperation>,
 }
 

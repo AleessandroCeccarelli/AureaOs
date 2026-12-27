@@ -9,7 +9,7 @@ use wayland_server::protocol::wl_buffer::WlBuffer;
 
 /// Distinguishes no attachment request from an explicit null-buffer detach.
 #[derive(Clone, Debug)]
-pub(super) enum BufferAttachmentDelta {
+pub(in crate::core) enum BufferAttachmentDelta {
     Unchanged,
     Attach(WlBuffer),
     Detach,

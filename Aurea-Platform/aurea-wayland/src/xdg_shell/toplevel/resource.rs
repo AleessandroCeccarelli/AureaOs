@@ -19,14 +19,14 @@ use super::state::{SizeConstraintError, XdgToplevelState};
 
 /// Data attached to one xdg_toplevel role object.
 #[derive(Clone, Debug)]
-pub(super) struct XdgToplevelObjectData {
+pub(in crate::xdg_shell) struct XdgToplevelObjectData {
     client_id: WaylandClientId,
     lifecycle: Arc<Mutex<XdgSurfaceLifecycle>>,
     state: Arc<Mutex<XdgToplevelState>>,
 }
 
 impl XdgToplevelObjectData {
-    pub(super) fn new(
+    pub(in crate::xdg_shell) fn new(
         client_id: WaylandClientId,
         lifecycle: Arc<Mutex<XdgSurfaceLifecycle>>,
         state: Arc<Mutex<XdgToplevelState>>,
@@ -106,7 +106,6 @@ impl Dispatch<XdgToplevel, XdgToplevelObjectData> for crate::core::WaylandCoreSt
                     return;
                 }
                 drop(lifecycle);
-                resource.destroy();
             }
             // Parent relationships, interactive grabs and window-state
             // requests require their own managers and authoritative

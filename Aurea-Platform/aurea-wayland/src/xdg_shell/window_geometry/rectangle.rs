@@ -7,15 +7,15 @@
 
 /// Client-declared visible bounds in the associated wl_surface coordinate space.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) struct WindowGeometry {
-    pub(super) x: i32,
-    pub(super) y: i32,
-    pub(super) width: u32,
-    pub(super) height: u32,
+pub(in crate::xdg_shell) struct WindowGeometry {
+    pub(in crate::xdg_shell) x: i32,
+    pub(in crate::xdg_shell) y: i32,
+    pub(in crate::xdg_shell) width: u32,
+    pub(in crate::xdg_shell) height: u32,
 }
 
 impl WindowGeometry {
-    pub(super) fn from_protocol(
+    pub(in crate::xdg_shell) fn from_protocol(
         x: i32,
         y: i32,
         width: i32,

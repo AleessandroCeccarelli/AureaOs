@@ -10,18 +10,18 @@ use crate::WaylandSurfaceId;
 use super::{PendingStacking, SubsurfaceMode, SubsurfacePosition};
 
 #[derive(Clone, Debug)]
-pub(super) struct SubsurfaceRelation {
-    pub(super) parent: WaylandSurfaceId,
-    pub(super) child: WaylandSurfaceId,
-    pub(super) current_position: SubsurfacePosition,
-    pub(super) pending_position: Option<SubsurfacePosition>,
-    pub(super) mode: SubsurfaceMode,
-    pub(super) pending_stacking: Option<PendingStacking>,
-    pub(super) has_cached_surface_commit: bool,
+pub(in crate::core) struct SubsurfaceRelation {
+    pub(in crate::core) parent: WaylandSurfaceId,
+    pub(in crate::core) child: WaylandSurfaceId,
+    pub(in crate::core) current_position: SubsurfacePosition,
+    pub(in crate::core) pending_position: Option<SubsurfacePosition>,
+    pub(in crate::core) mode: SubsurfaceMode,
+    pub(in crate::core) pending_stacking: Option<PendingStacking>,
+    pub(in crate::core) has_cached_surface_commit: bool,
 }
 
 impl SubsurfaceRelation {
-    pub(super) fn new(parent: WaylandSurfaceId, child: WaylandSurfaceId) -> Self {
+    pub(in crate::core) fn new(parent: WaylandSurfaceId, child: WaylandSurfaceId) -> Self {
         Self {
             parent,
             child,
@@ -33,7 +33,7 @@ impl SubsurfaceRelation {
         }
     }
 
-    pub(super) fn effectively_synchronized(&self, parent_effectively_synchronized: bool) -> bool {
+    pub(in crate::core) fn effectively_synchronized(&self, parent_effectively_synchronized: bool) -> bool {
         parent_effectively_synchronized || self.mode == SubsurfaceMode::Synchronized
     }
 }

@@ -13,6 +13,8 @@ use std::{
 
 use wayland_server::{Display, DisplayHandle, ListeningSocket};
 
+use crate::validate_socket_name;
+
 use super::client_access::{ClientDisconnectQueue, PublicClientData, WaylandClientId};
 
 /// Owns the Wayland protocol display and its client listening socket.

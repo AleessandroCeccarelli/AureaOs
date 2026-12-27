@@ -12,7 +12,7 @@ use super::{
 };
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub(super) struct PositionerState {
+pub(in crate::xdg_shell) struct PositionerState {
     size: Option<PositionerSize>,
     anchor_rect: Option<AnchorRectangle>,
     anchor: PositionerAnchor,

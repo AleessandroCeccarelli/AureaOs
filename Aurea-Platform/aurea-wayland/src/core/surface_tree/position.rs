@@ -7,7 +7,7 @@
 
 /// Position of a subsurface origin in its parent's coordinate space.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub(super) struct SubsurfacePosition {
-    pub(super) x: i32,
-    pub(super) y: i32,
+pub(in crate::core) struct SubsurfacePosition {
+    pub(in crate::core) x: i32,
+    pub(in crate::core) y: i32,
 }

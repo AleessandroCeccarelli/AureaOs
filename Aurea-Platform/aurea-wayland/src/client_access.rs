@@ -10,5 +10,5 @@ mod lifecycle;
 mod public_client;
 
 pub use identity::WaylandClientId;
-pub(super) use lifecycle::ClientDisconnectQueue;
-pub(super) use public_client::PublicClientData;
+pub(crate) use lifecycle::ClientDisconnectQueue;
+pub(crate) use public_client::PublicClientData;

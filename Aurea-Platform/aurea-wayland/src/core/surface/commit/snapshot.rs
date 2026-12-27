@@ -14,7 +14,7 @@ use super::{SurfaceBufferOffset, SurfaceDamage};
 /// This is a protocol-resource snapshot only. It is not an imported image,
 /// backing-storage lease, renderer-use lease or KMS scanout reference.
 #[derive(Clone, Debug)]
-pub(super) struct SurfaceCommitSnapshot {
+pub(in crate::core) struct SurfaceCommitSnapshot {
     generation: u64,
     buffer: Option<WlBuffer>,
     buffer_offset: SurfaceBufferOffset,
@@ -22,27 +22,27 @@ pub(super) struct SurfaceCommitSnapshot {
 }
 
 impl SurfaceCommitSnapshot {
-    pub(super) fn initial() -> Self {
+    pub(in crate::core) fn initial() -> Self {
         Self { generation: 0, buffer: None, buffer_offset: SurfaceBufferOffset::default(), damage: Vec::new() }
     }
 
-    pub(super) fn generation(&self) -> u64 {
+    pub(in crate::core) fn generation(&self) -> u64 {
         self.generation
     }
 
-    pub(super) fn buffer_offset(&self) -> SurfaceBufferOffset {
+    pub(in crate::core) fn buffer_offset(&self) -> SurfaceBufferOffset {
         self.buffer_offset
     }
 
-    pub(super) fn damage(&self) -> &[SurfaceDamage] {
+    pub(in crate::core) fn damage(&self) -> &[SurfaceDamage] {
         &self.damage
     }
 
-    pub(super) fn buffer(&self) -> Option<&WlBuffer> {
+    pub(in crate::core) fn buffer(&self) -> Option<&WlBuffer> {
         self.buffer.as_ref()
     }
 
-    pub(super) fn next(
+    pub(in crate::core) fn next(
         &self,
         buffer: Option<WlBuffer>,
         buffer_offset: SurfaceBufferOffset,

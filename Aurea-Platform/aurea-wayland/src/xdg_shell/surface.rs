@@ -30,7 +30,7 @@ use super::{
 
 /// User data attached to one xdg_surface resource.
 #[derive(Debug)]
-pub(super) struct XdgSurfaceObjectData {
+pub(in crate::xdg_shell) struct XdgSurfaceObjectData {
     client_id: WaylandClientId,
     surface: SurfaceObjectData,
     surface_id: crate::WaylandSurfaceId,
@@ -41,7 +41,7 @@ pub(super) struct XdgSurfaceObjectData {
 }
 
 impl XdgSurfaceObjectData {
-    pub(super) fn new(
+    pub(in crate::xdg_shell) fn new(
         client_id: WaylandClientId,
         surface: SurfaceObjectData,
         surface_id: crate::WaylandSurfaceId,
@@ -58,23 +58,23 @@ impl XdgSurfaceObjectData {
         }
     }
 
-    pub(super) fn surface_id(&self) -> &crate::WaylandSurfaceId {
+    pub(in crate::xdg_shell) fn surface_id(&self) -> &crate::WaylandSurfaceId {
         &self.surface_id
     }
 
-    pub(super) fn surface(&self) -> &SurfaceObjectData {
+    pub(in crate::xdg_shell) fn surface(&self) -> &SurfaceObjectData {
         &self.surface
     }
 
-    pub(super) fn lifecycle(&self) -> Arc<Mutex<XdgSurfaceLifecycle>> {
+    pub(in crate::xdg_shell) fn lifecycle(&self) -> Arc<Mutex<XdgSurfaceLifecycle>> {
         Arc::clone(&self.lifecycle)
     }
 
-    pub(super) fn configure(&self) -> Arc<Mutex<XdgConfigureManager>> {
+    pub(in crate::xdg_shell) fn configure(&self) -> Arc<Mutex<XdgConfigureManager>> {
         Arc::clone(&self.configure)
     }
 
-    pub(super) fn window_geometry(&self) -> Arc<Mutex<WindowGeometryManager>> {
+    pub(in crate::xdg_shell) fn window_geometry(&self) -> Arc<Mutex<WindowGeometryManager>> {
         Arc::clone(&self.window_geometry)
     }
 }
@@ -115,7 +115,6 @@ impl Dispatch<XdgSurface, XdgSurfaceObjectData> for crate::core::WaylandCoreStat
                     return;
                 }
                 drop(lifecycle);
-                resource.destroy();
             }
             xdg_surface::Request::GetToplevel { id } => {
                 let mut lifecycle = data.lifecycle.lock()
@@ -228,7 +227,7 @@ impl Dispatch<XdgSurface, XdgSurfaceObjectData> for crate::core::WaylandCoreStat
 }
 
 /// Resolves and claims a same-client wl_surface for an xdg_surface.
-pub(super) fn claim_surface(
+pub(in crate::xdg_shell) fn claim_surface(
     client: &Client,
     surface: &WlSurface,
 ) -> Result<(SurfaceObjectData, crate::WaylandSurfaceId), SurfaceClaimError> {
@@ -245,7 +244,7 @@ pub(super) fn claim_surface(
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) enum SurfaceClaimError {
+pub(in crate::xdg_shell) enum SurfaceClaimError {
     MissingSurfaceData,
     ClientMismatch,
     AlreadyAssociatedOrRoleAssigned,

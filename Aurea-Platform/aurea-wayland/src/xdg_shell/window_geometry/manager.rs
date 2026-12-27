@@ -17,14 +17,14 @@ use super::{
 /// None means the client has never explicitly set geometry; in that case the
 /// effective bounds follow the committed surface tree dynamically.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub(super) struct WindowGeometryManager {
+pub(in crate::xdg_shell) struct WindowGeometryManager {
     pending: Option<WindowGeometry>,
     current: Option<WindowGeometry>,
     effective_current: Option<EffectiveWindowGeometry>,
 }
 
 impl WindowGeometryManager {
-    pub(super) fn stage(&mut self, geometry: WindowGeometry) {
+    pub(in crate::xdg_shell) fn stage(&mut self, geometry: WindowGeometry) {
         self.pending = Some(geometry);
     }
 
@@ -32,7 +32,7 @@ impl WindowGeometryManager {
     ///
     /// The effective rectangle is invalidated and must be resolved against
     /// bounds from the same committed surface-tree generation.
-    pub(super) fn apply_pending(&mut self) {
+    pub(in crate::xdg_shell) fn apply_pending(&mut self) {
         if let Some(geometry) = self.pending.take() {
             self.current = Some(geometry);
             self.effective_current = None;
@@ -42,7 +42,7 @@ impl WindowGeometryManager {
     /// Resolves effective geometry using bounds from the committed surface
     /// tree. Explicit geometry is clamped only after a new explicit value is
     /// committed; implicit full-tree geometry remains dynamic on every commit.
-    pub(super) fn resolve_effective(
+    pub(in crate::xdg_shell) fn resolve_effective(
         &mut self,
         surface_bounds: SurfaceTreeBounds,
     ) -> Result<EffectiveWindowGeometry, WindowGeometryError> {
@@ -63,15 +63,15 @@ impl WindowGeometryManager {
         Ok(default_geometry)
     }
 
-    pub(super) fn current(&self) -> Option<WindowGeometry> {
+    pub(in crate::xdg_shell) fn current(&self) -> Option<WindowGeometry> {
         self.current
     }
 
-    pub(super) fn pending(&self) -> Option<WindowGeometry> {
+    pub(in crate::xdg_shell) fn pending(&self) -> Option<WindowGeometry> {
         self.pending
     }
 
-    pub(super) fn effective_current(&self) -> Option<EffectiveWindowGeometry> {
+    pub(in crate::xdg_shell) fn effective_current(&self) -> Option<EffectiveWindowGeometry> {
         self.effective_current
     }
 }

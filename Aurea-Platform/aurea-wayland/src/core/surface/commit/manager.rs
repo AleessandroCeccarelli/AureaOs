@@ -8,7 +8,7 @@
 use super::{BufferAttachmentDelta, PendingBufferOffset, PendingSurfaceDamage, SurfaceBufferOffset, SurfaceCommitSnapshot, SurfaceCommitTransaction};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) enum SurfaceCommitBufferChange {
+pub(in crate::core) enum SurfaceCommitBufferChange {
     Attached,
     Detached,
     Unchanged,
@@ -17,7 +17,7 @@ pub(super) enum SurfaceCommitBufferChange {
 /// Per-surface commit state. All transitions are serialized by the Wayland
 /// owner thread; the mutex only protects shared resource user-data access.
 #[derive(Clone, Debug)]
-pub(super) struct SurfaceCommitManager {
+pub(in crate::core) struct SurfaceCommitManager {
     pending_buffer: BufferAttachmentDelta,
     pending_offset: PendingBufferOffset,
     pending_damage: PendingSurfaceDamage,
@@ -40,28 +40,28 @@ impl Default for SurfaceCommitManager {
 impl SurfaceCommitManager {
     /// Replaces the pending attachment delta. A later attach supersedes an
     /// earlier pending attach without changing the current committed buffer.
-    pub(super) fn stage_attachment(&mut self, attachment: BufferAttachmentDelta) {
+    pub(in crate::core) fn stage_attachment(&mut self, attachment: BufferAttachmentDelta) {
         self.pending_buffer = attachment;
     }
 
     /// Stages a double-buffered surface-content offset.
-    pub(super) fn stage_offset(&mut self, x: i32, y: i32) {
+    pub(in crate::core) fn stage_offset(&mut self, x: i32, y: i32) {
         self.pending_offset.set(x, y);
     }
 
     /// Stages damage in surface-local coordinates.
-    pub(super) fn stage_surface_damage(&mut self, x: i32, y: i32, width: i32, height: i32) {
+    pub(in crate::core) fn stage_surface_damage(&mut self, x: i32, y: i32, width: i32, height: i32) {
         self.pending_damage.add_surface(x, y, width, height);
     }
 
     /// Stages damage in buffer-pixel coordinates.
-    pub(super) fn stage_buffer_damage(&mut self, x: i32, y: i32, width: i32, height: i32) {
+    pub(in crate::core) fn stage_buffer_damage(&mut self, x: i32, y: i32, width: i32, height: i32) {
         self.pending_damage.add_buffer(x, y, width, height);
     }
 
     /// Commits the captured delta. Synchronized commits advance only the
     /// private cached snapshot; independently applicable commits advance current.
-    pub(super) fn commit(&mut self, synchronized: bool) -> Option<SurfaceCommitBufferChange> {
+    pub(in crate::core) fn commit(&mut self, synchronized: bool) -> Option<SurfaceCommitBufferChange> {
         let change = match &self.pending_buffer {
             BufferAttachmentDelta::Unchanged => SurfaceCommitBufferChange::Unchanged,
             BufferAttachmentDelta::Attach(_) => SurfaceCommitBufferChange::Attached,
@@ -93,7 +93,7 @@ impl SurfaceCommitManager {
     }
 
     /// Releases the latest synchronized snapshot at its parent commit boundary.
-    pub(super) fn apply_synchronized_cached(&mut self) -> Option<SurfaceCommitBufferChange> {
+    pub(in crate::core) fn apply_synchronized_cached(&mut self) -> Option<SurfaceCommitBufferChange> {
         let cached = self.synchronized_cached.take()?;
         let change = match (self.current.buffer().is_some(), cached.buffer().is_some()) {
             (false, true) => SurfaceCommitBufferChange::Attached,
@@ -104,15 +104,15 @@ impl SurfaceCommitManager {
         Some(change)
     }
 
-    pub(super) fn current_offset(&self) -> SurfaceBufferOffset {
+    pub(in crate::core) fn current_offset(&self) -> SurfaceBufferOffset {
         self.current.buffer_offset()
     }
 
-    pub(super) fn current(&self) -> &SurfaceCommitSnapshot {
+    pub(in crate::core) fn current(&self) -> &SurfaceCommitSnapshot {
         &self.current
     }
 
-    pub(super) fn cached(&self) -> Option<&SurfaceCommitSnapshot> {
+    pub(in crate::core) fn cached(&self) -> Option<&SurfaceCommitSnapshot> {
         self.synchronized_cached.as_ref()
     }
 }

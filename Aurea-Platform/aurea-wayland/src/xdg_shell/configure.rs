@@ -9,14 +9,14 @@ use std::collections::VecDeque;
 
 /// One immutable configure snapshot awaiting client acknowledgement.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(super) struct ConfigureRecord<State> {
-    pub(super) serial: u32,
-    pub(super) state: State,
+pub(in crate::xdg_shell) struct ConfigureRecord<State> {
+    pub(in crate::xdg_shell) serial: u32,
+    pub(in crate::xdg_shell) state: State,
 }
 
 /// Configure queue protocol errors.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) enum ConfigureQueueError {
+pub(in crate::xdg_shell) enum ConfigureQueueError {
     DuplicateOutstandingSerial,
     UnknownOrStaleSerial,
 }
@@ -27,7 +27,7 @@ pub(super) enum ConfigureQueueError {
 /// Multiple increasing acknowledgements before the next surface commit are
 /// allowed; only the last acknowledged snapshot is returned for that commit.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(super) struct ConfigureQueue<State> {
+pub(in crate::xdg_shell) struct ConfigureQueue<State> {
     outstanding: VecDeque<ConfigureRecord<State>>,
     acknowledged_for_commit: Option<ConfigureRecord<State>>,
 }
@@ -42,7 +42,7 @@ impl<State> Default for ConfigureQueue<State> {
 }
 
 impl<State> ConfigureQueue<State> {
-    pub(super) fn push(
+    pub(in crate::xdg_shell) fn push(
         &mut self,
         serial: u32,
         state: State,
@@ -54,7 +54,7 @@ impl<State> ConfigureQueue<State> {
         Ok(())
     }
 
-    pub(super) fn acknowledge(
+    pub(in crate::xdg_shell) fn acknowledge(
         &mut self,
         serial: u32,
     ) -> Result<(), ConfigureQueueError> {
@@ -71,11 +71,11 @@ impl<State> ConfigureQueue<State> {
     }
 
     /// Returns the last acknowledged configure snapshot for the next commit.
-    pub(super) fn take_acknowledged_for_commit(&mut self) -> Option<ConfigureRecord<State>> {
+    pub(in crate::xdg_shell) fn take_acknowledged_for_commit(&mut self) -> Option<ConfigureRecord<State>> {
         self.acknowledged_for_commit.take()
     }
 
-    pub(super) fn outstanding_len(&self) -> usize {
+    pub(in crate::xdg_shell) fn outstanding_len(&self) -> usize {
         self.outstanding.len()
     }
 }
@@ -83,21 +83,21 @@ impl<State> ConfigureQueue<State> {
 
 /// Immutable state sent as one xdg_toplevel configure sequence.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub(super) struct ToplevelConfigureState {
-    pub(super) width: i32,
-    pub(super) height: i32,
-    pub(super) states: Vec<u8>,
+pub(in crate::xdg_shell) struct ToplevelConfigureState {
+    pub(in crate::xdg_shell) width: i32,
+    pub(in crate::xdg_shell) height: i32,
+    pub(in crate::xdg_shell) states: Vec<u8>,
 }
 
 /// Per-xdg_surface coordinator for configure emission and acknowledgement.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub(super) struct XdgConfigureManager {
+pub(in crate::xdg_shell) struct XdgConfigureManager {
     queue: ConfigureQueue<ToplevelConfigureState>,
 }
 
 impl XdgConfigureManager {
     /// Records a configure before its terminal xdg_surface.configure event is sent.
-    pub(super) fn record(
+    pub(in crate::xdg_shell) fn record(
         &mut self,
         serial: u32,
         state: ToplevelConfigureState,
@@ -106,7 +106,7 @@ impl XdgConfigureManager {
     }
 
     /// Acknowledges one sent configure and all earlier outstanding serials.
-    pub(super) fn acknowledge(
+    pub(in crate::xdg_shell) fn acknowledge(
         &mut self,
         serial: u32,
     ) -> Result<(), ConfigureQueueError> {
@@ -114,7 +114,7 @@ impl XdgConfigureManager {
     }
 
     /// Returns the latest acknowledged snapshot at the next surface commit.
-    pub(super) fn take_for_commit(
+    pub(in crate::xdg_shell) fn take_for_commit(
         &mut self,
     ) -> Option<ConfigureRecord<ToplevelConfigureState>> {
         self.queue.take_acknowledged_for_commit()

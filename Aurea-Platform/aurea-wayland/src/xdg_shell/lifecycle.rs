@@ -9,7 +9,7 @@ use super::role::XdgSurfaceRole;
 
 /// Lifecycle phases relevant to XDG role construction and mapping.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) enum XdgSurfacePhase {
+pub(in crate::xdg_shell) enum XdgSurfacePhase {
     AwaitingRole,
     AwaitingInitialCommit,
     AwaitingInitialConfigureAck,
@@ -22,7 +22,7 @@ pub(super) enum XdgSurfacePhase {
 
 /// Invalid transition in the XDG surface lifecycle.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) enum XdgSurfaceLifecycleError {
+pub(in crate::xdg_shell) enum XdgSurfaceLifecycleError {
     RoleAlreadyAssigned,
     RoleNotAssigned,
     InitialCommitOutOfOrder,
@@ -36,7 +36,7 @@ pub(super) enum XdgSurfaceLifecycleError {
 /// ConfigureQueue; this state machine only tracks the initial mapping cycle
 /// and role/resource lifetime.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(super) struct XdgSurfaceLifecycle {
+pub(in crate::xdg_shell) struct XdgSurfaceLifecycle {
     phase: XdgSurfacePhase,
     role: Option<XdgSurfaceRole>,
 }
@@ -51,15 +51,15 @@ impl Default for XdgSurfaceLifecycle {
 }
 
 impl XdgSurfaceLifecycle {
-    pub(super) fn phase(&self) -> XdgSurfacePhase {
+    pub(in crate::xdg_shell) fn phase(&self) -> XdgSurfacePhase {
         self.phase
     }
 
-    pub(super) fn role(&self) -> Option<XdgSurfaceRole> {
+    pub(in crate::xdg_shell) fn role(&self) -> Option<XdgSurfaceRole> {
         self.role
     }
 
-    pub(super) fn assign_role(
+    pub(in crate::xdg_shell) fn assign_role(
         &mut self,
         role: XdgSurfaceRole,
     ) -> Result<(), XdgSurfaceLifecycleError> {
@@ -72,7 +72,7 @@ impl XdgSurfaceLifecycle {
     }
 
     /// Records the required initial commit with no attached buffer.
-    pub(super) fn commit_initial_without_buffer(
+    pub(in crate::xdg_shell) fn commit_initial_without_buffer(
         &mut self,
     ) -> Result<(), XdgSurfaceLifecycleError> {
         match self.phase {
@@ -92,7 +92,7 @@ impl XdgSurfaceLifecycle {
     ///
     /// Repeated acknowledgements of newer configure events before the first
     /// buffer commit remain valid; serial validity is checked by ConfigureQueue.
-    pub(super) fn acknowledge_initial_configure(
+    pub(in crate::xdg_shell) fn acknowledge_initial_configure(
         &mut self,
     ) -> Result<(), XdgSurfaceLifecycleError> {
         match self.phase {
@@ -109,7 +109,7 @@ impl XdgSurfaceLifecycle {
     }
 
     /// Records the first valid non-null buffer commit after configure ack.
-    pub(super) fn commit_buffer(&mut self) -> Result<(), XdgSurfaceLifecycleError> {
+    pub(in crate::xdg_shell) fn commit_buffer(&mut self) -> Result<(), XdgSurfaceLifecycleError> {
         match self.phase {
             XdgSurfacePhase::AwaitingInitialBufferCommit | XdgSurfacePhase::Mapped => {
                 self.phase = XdgSurfacePhase::Mapped;
@@ -123,7 +123,7 @@ impl XdgSurfaceLifecycle {
     }
 
     /// Records a null-buffer commit that unmaps an already mapped role surface.
-    pub(super) fn commit_null_buffer(&mut self) -> Result<(), XdgSurfaceLifecycleError> {
+    pub(in crate::xdg_shell) fn commit_null_buffer(&mut self) -> Result<(), XdgSurfaceLifecycleError> {
         match self.phase {
             XdgSurfacePhase::Mapped => {
                 self.phase = XdgSurfacePhase::UnmappedAwaitingInitialCommit;
@@ -137,7 +137,7 @@ impl XdgSurfaceLifecycle {
     }
 
     /// Records destruction of the role-specific object.
-    pub(super) fn destroy_role(&mut self) -> Result<(), XdgSurfaceLifecycleError> {
+    pub(in crate::xdg_shell) fn destroy_role(&mut self) -> Result<(), XdgSurfaceLifecycleError> {
         match self.phase {
             XdgSurfacePhase::AwaitingRole => {
                 Err(XdgSurfaceLifecycleError::RoleNotAssigned)
@@ -153,7 +153,7 @@ impl XdgSurfaceLifecycle {
     }
 
     /// Destroys the xdg_surface only after its role object is gone.
-    pub(super) fn destroy_surface(&mut self) -> Result<(), XdgSurfaceLifecycleError> {
+    pub(in crate::xdg_shell) fn destroy_surface(&mut self) -> Result<(), XdgSurfaceLifecycleError> {
         match self.phase {
             XdgSurfacePhase::AwaitingRole | XdgSurfacePhase::RoleDestroyed => {
                 self.phase = XdgSurfacePhase::Destroyed;

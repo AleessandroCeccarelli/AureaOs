@@ -9,14 +9,14 @@ use crate::WaylandSurfaceId;
 
 /// Reference used by place_above/place_below.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(super) enum StackReference {
+pub(in crate::core) enum StackReference {
     Parent,
     Sibling(WaylandSurfaceId),
 }
 
 /// One pending z-order mutation, applied with the parent's state.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(super) struct PendingStacking {
-    pub(super) reference: StackReference,
-    pub(super) above: bool,
+pub(in crate::core) struct PendingStacking {
+    pub(in crate::core) reference: StackReference,
+    pub(in crate::core) above: bool,
 }

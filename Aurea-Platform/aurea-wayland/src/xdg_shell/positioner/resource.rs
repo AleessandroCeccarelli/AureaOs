@@ -10,7 +10,7 @@ use std::sync::{Arc, Mutex};
 use wayland_protocols::xdg::shell::server::xdg_positioner::{
     self, XdgPositioner,
 };
-use wayland_server::{Client, DataInit, Dispatch, DisplayHandle};
+use wayland_server::{Client, DataInit, Dispatch, DisplayHandle, Resource, WEnum};
 
 use crate::client_access::WaylandClientId;
 
@@ -18,7 +18,7 @@ use super::{PositionerAnchor, PositionerError, PositionerGravity, PositionerStat
 
 /// Thread-safe protocol state attached to one client-created positioner.
 #[derive(Clone, Debug)]
-pub(super) struct PositionerObjectData {
+pub(in crate::xdg_shell) struct PositionerObjectData {
     client_id: WaylandClientId,
     state: Arc<Mutex<PositionerState>>,
 }
@@ -81,6 +81,7 @@ impl Dispatch<XdgPositioner, PositionerObjectData> for crate::core::WaylandCoreS
             }
             xdg_positioner::Request::SetAnchor { anchor } => {
                 let anchor = match anchor {
+                    WEnum::Value(anchor) => match anchor {
                     xdg_positioner::Anchor::None => PositionerAnchor::None,
                     xdg_positioner::Anchor::Top => PositionerAnchor::Top,
                     xdg_positioner::Anchor::Bottom => PositionerAnchor::Bottom,
@@ -90,7 +91,8 @@ impl Dispatch<XdgPositioner, PositionerObjectData> for crate::core::WaylandCoreS
                     xdg_positioner::Anchor::BottomLeft => PositionerAnchor::BottomLeft,
                     xdg_positioner::Anchor::TopRight => PositionerAnchor::TopRight,
                     xdg_positioner::Anchor::BottomRight => PositionerAnchor::BottomRight,
-                    _ => {
+                    },
+                    WEnum::Unknown(_) => {
                         resource.post_error(
                             xdg_positioner::Error::InvalidInput as u32,
                             "invalid positioner anchor",
@@ -105,6 +107,7 @@ impl Dispatch<XdgPositioner, PositionerObjectData> for crate::core::WaylandCoreS
             }
             xdg_positioner::Request::SetGravity { gravity } => {
                 let gravity = match gravity {
+                    WEnum::Value(gravity) => match gravity {
                     xdg_positioner::Gravity::None => PositionerGravity::None,
                     xdg_positioner::Gravity::Top => PositionerGravity::Top,
                     xdg_positioner::Gravity::Bottom => PositionerGravity::Bottom,
@@ -114,7 +117,8 @@ impl Dispatch<XdgPositioner, PositionerObjectData> for crate::core::WaylandCoreS
                     xdg_positioner::Gravity::BottomLeft => PositionerGravity::BottomLeft,
                     xdg_positioner::Gravity::TopRight => PositionerGravity::TopRight,
                     xdg_positioner::Gravity::BottomRight => PositionerGravity::BottomRight,
-                    _ => {
+                    },
+                    WEnum::Unknown(_) => {
                         resource.post_error(
                             xdg_positioner::Error::InvalidInput as u32,
                             "invalid positioner gravity",
@@ -129,7 +133,10 @@ impl Dispatch<XdgPositioner, PositionerObjectData> for crate::core::WaylandCoreS
             }
             xdg_positioner::Request::SetConstraintAdjustment {
                 constraint_adjustment,
-            } => data.update(|state| state.set_adjustments(constraint_adjustment.bits())),
+            } => match constraint_adjustment {
+                WEnum::Value(value) => data.update(|state| state.set_adjustments(value.bits())),
+                WEnum::Unknown(_) => Err(PositionerError::InvalidConstraintAdjustment),
+            },
             xdg_positioner::Request::SetOffset { x, y } => data.update(|state| {
                 state.set_offset(x, y);
                 Ok(())

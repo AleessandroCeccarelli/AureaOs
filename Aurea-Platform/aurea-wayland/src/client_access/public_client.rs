@@ -11,12 +11,12 @@ use super::lifecycle::ClientDisconnectQueue;
 
 /// Data assigned to clients accepted from the public Wayland listening socket.
 #[derive(Debug)]
-pub(super) struct PublicClientData {
+pub(crate) struct PublicClientData {
     disconnects: ClientDisconnectQueue,
 }
 
 impl PublicClientData {
-    pub(super) fn new(disconnects: ClientDisconnectQueue) -> Self {
+    pub(crate) fn new(disconnects: ClientDisconnectQueue) -> Self {
         Self { disconnects }
     }
 }

@@ -6,7 +6,7 @@
 //! XDG constraint-adjustment flags, kept independent of output/work-area policy.
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub(super) struct ConstraintAdjustments(u8);
+pub(in crate::xdg_shell) struct ConstraintAdjustments(u8);
 
 impl ConstraintAdjustments {
     pub const NONE: Self = Self(0);

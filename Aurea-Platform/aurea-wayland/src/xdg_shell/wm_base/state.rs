@@ -11,14 +11,14 @@ use super::{children::WmBaseChildTracker, ping::WmBasePingTracker};
 
 /// State attached to one bound xdg_wm_base resource.
 #[derive(Clone, Debug)]
-pub(super) struct WmBaseObjectData {
-    pub(super) client_id: WaylandClientId,
-    pub(super) children: WmBaseChildTracker,
-    pub(super) pings: WmBasePingTracker,
+pub(in crate::xdg_shell) struct WmBaseObjectData {
+    pub(in crate::xdg_shell) client_id: WaylandClientId,
+    pub(in crate::xdg_shell) children: WmBaseChildTracker,
+    pub(in crate::xdg_shell) pings: WmBasePingTracker,
 }
 
 impl WmBaseObjectData {
-    pub(super) fn new(client_id: WaylandClientId) -> Self {
+    pub(in crate::xdg_shell) fn new(client_id: WaylandClientId) -> Self {
         Self {
             client_id,
             children: WmBaseChildTracker::default(),

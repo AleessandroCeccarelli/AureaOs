@@ -5,11 +5,13 @@
 
 //! Protocol-owned metadata and size hints for one xdg_toplevel.
 
+use super::super::lifecycle::{XdgSurfaceLifecycle, XdgSurfacePhase};
+
 /// One optional window-size dimension expressed in surface-geometry units.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub(super) struct SizeHint {
-    pub(super) width: Option<u32>,
-    pub(super) height: Option<u32>,
+pub(in crate::xdg_shell) struct SizeHint {
+    pub(in crate::xdg_shell) width: Option<u32>,
+    pub(in crate::xdg_shell) height: Option<u32>,
 }
 
 impl SizeHint {
@@ -26,9 +28,9 @@ impl SizeHint {
 
 /// Minimum and maximum dimensions requested by the client.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub(super) struct SizeConstraints {
-    pub(super) minimum: SizeHint,
-    pub(super) maximum: SizeHint,
+pub(in crate::xdg_shell) struct SizeConstraints {
+    pub(in crate::xdg_shell) minimum: SizeHint,
+    pub(in crate::xdg_shell) maximum: SizeHint,
 }
 
 impl SizeConstraints {
@@ -47,7 +49,7 @@ fn dimension_is_valid(minimum: Option<u32>, maximum: Option<u32>) -> bool {
 
 /// Invalid client-supplied size constraints.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) enum SizeConstraintError {
+pub(in crate::xdg_shell) enum SizeConstraintError {
     NegativeDimension,
     MinimumExceedsMaximum,
 }
@@ -58,7 +60,7 @@ pub(super) enum SizeConstraintError {
 /// requests update the pending snapshot, which becomes current only when the
 /// owning wl_surface commit path explicitly applies it.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub(super) struct XdgToplevelState {
+pub(in crate::xdg_shell) struct XdgToplevelState {
     title: Option<String>,
     app_id: Option<String>,
     current_constraints: SizeConstraints,
@@ -66,15 +68,15 @@ pub(super) struct XdgToplevelState {
 }
 
 impl XdgToplevelState {
-    pub(super) fn set_title(&mut self, title: String) {
+    pub(in crate::xdg_shell) fn set_title(&mut self, title: String) {
         self.title = Some(title);
     }
 
-    pub(super) fn set_app_id(&mut self, app_id: String) {
+    pub(in crate::xdg_shell) fn set_app_id(&mut self, app_id: String) {
         self.app_id = Some(app_id);
     }
 
-    pub(super) fn set_minimum(
+    pub(in crate::xdg_shell) fn set_minimum(
         &mut self,
         width: i32,
         height: i32,
@@ -92,7 +94,7 @@ impl XdgToplevelState {
         Ok(())
     }
 
-    pub(super) fn set_maximum(
+    pub(in crate::xdg_shell) fn set_maximum(
         &mut self,
         width: i32,
         height: i32,
@@ -111,35 +113,35 @@ impl XdgToplevelState {
     }
 
     /// Applies staged size hints at the owning surface's commit boundary.
-    pub(super) fn apply_pending_constraints(&mut self) {
+    pub(in crate::xdg_shell) fn apply_pending_constraints(&mut self) {
         self.current_constraints = self.pending_constraints;
     }
 
     /// XDG unmapping discards all role attributes and restores initial state.
-    pub(super) fn reset_after_unmap(&mut self) {
+    pub(in crate::xdg_shell) fn reset_after_unmap(&mut self) {
         *self = Self::default();
     }
 
-    pub(super) fn title(&self) -> Option<&str> {
+    pub(in crate::xdg_shell) fn title(&self) -> Option<&str> {
         self.title.as_deref()
     }
 
-    pub(super) fn app_id(&self) -> Option<&str> {
+    pub(in crate::xdg_shell) fn app_id(&self) -> Option<&str> {
         self.app_id.as_deref()
     }
 
-    pub(super) fn current_constraints(&self) -> SizeConstraints {
+    pub(in crate::xdg_shell) fn current_constraints(&self) -> SizeConstraints {
         self.current_constraints
     }
 
-    pub(super) fn pending_constraints(&self) -> SizeConstraints {
+    pub(in crate::xdg_shell) fn pending_constraints(&self) -> SizeConstraints {
         self.pending_constraints
     }
 }
 
 /// Advances role state and emits configure sequences at the surface commit edge.
 #[derive(Debug)]
-pub(super) struct XdgToplevelCommitHook {
+pub(in crate::xdg_shell) struct XdgToplevelCommitHook {
     state: std::sync::Arc<std::sync::Mutex<XdgToplevelState>>,
     lifecycle: std::sync::Arc<std::sync::Mutex<XdgSurfaceLifecycle>>,
     configure: std::sync::Arc<std::sync::Mutex<super::super::configure::XdgConfigureManager>>,
@@ -149,7 +151,7 @@ pub(super) struct XdgToplevelCommitHook {
 }
 
 impl XdgToplevelCommitHook {
-    pub(super) fn new(
+    pub(in crate::xdg_shell) fn new(
         state: std::sync::Arc<std::sync::Mutex<XdgToplevelState>>,
         lifecycle: std::sync::Arc<std::sync::Mutex<XdgSurfaceLifecycle>>,
         configure: std::sync::Arc<std::sync::Mutex<super::super::configure::XdgConfigureManager>>,

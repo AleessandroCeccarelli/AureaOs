@@ -6,7 +6,7 @@
 //! Validated XDG anchor and gravity values.
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub(super) enum PositionerAnchor {
+pub(in crate::xdg_shell) enum PositionerAnchor {
     #[default]
     None,
     Top,
@@ -39,7 +39,7 @@ impl TryFrom<u32> for PositionerAnchor {
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub(super) enum PositionerGravity {
+pub(in crate::xdg_shell) enum PositionerGravity {
     #[default]
     None,
     Top,

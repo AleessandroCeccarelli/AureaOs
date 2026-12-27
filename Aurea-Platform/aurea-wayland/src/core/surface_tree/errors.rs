@@ -6,7 +6,7 @@
 //! Typed failures for surface-tree ownership and relationship changes.
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) enum SurfaceTreeError {
+pub(in crate::core) enum SurfaceTreeError {
     UnknownSurface,
     CrossClient,
     AlreadyHasParent,

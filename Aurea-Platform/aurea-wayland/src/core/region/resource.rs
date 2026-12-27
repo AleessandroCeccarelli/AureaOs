@@ -19,7 +19,7 @@ pub struct RegionObjectData {
 }
 
 impl RegionObjectData {
-    pub(super) fn new(client_id: WaylandClientId) -> Self {
+    pub(in crate::core) fn new(client_id: WaylandClientId) -> Self {
         Self {
             client_id,
             manager: Arc::new(Mutex::new(RegionManager::default())),

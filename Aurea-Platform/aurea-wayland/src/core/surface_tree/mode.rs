@@ -7,7 +7,7 @@
 
 /// Requested mode. Effective synchronization also depends on every ancestor.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub(super) enum SubsurfaceMode {
+pub(in crate::core) enum SubsurfaceMode {
     #[default]
     Synchronized,
     Desynchronized,

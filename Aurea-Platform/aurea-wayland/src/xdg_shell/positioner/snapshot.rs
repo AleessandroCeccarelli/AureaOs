@@ -11,7 +11,7 @@ use super::{
 };
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) struct PositionerSnapshot {
+pub(in crate::xdg_shell) struct PositionerSnapshot {
     pub size: PositionerSize,
     pub anchor_rect: AnchorRectangle,
     pub anchor: PositionerAnchor,

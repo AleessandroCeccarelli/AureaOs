@@ -24,7 +24,7 @@ struct SurfaceNode {
 /// Protocol-owned surface tree. Pending relations are deliberately separate
 /// from the active tree until the parent's next commit.
 #[derive(Clone, Debug, Default)]
-pub(super) struct SurfaceTreeManager {
+pub(in crate::core) struct SurfaceTreeManager {
     surfaces: HashMap<WaylandSurfaceId, SurfaceNode>,
     relations: HashMap<WaylandSurfaceId, SubsurfaceRelation>,
     pending_relations: HashMap<WaylandSurfaceId, SubsurfaceRelation>,
@@ -32,7 +32,7 @@ pub(super) struct SurfaceTreeManager {
 }
 
 impl SurfaceTreeManager {
-    pub(super) fn register_surface(&mut self, id: WaylandSurfaceId, client: WaylandClientId) -> bool {
+    pub(in crate::core) fn register_surface(&mut self, id: WaylandSurfaceId, client: WaylandClientId) -> bool {
         if self.surfaces.contains_key(&id) { return false; }
         self.surfaces.insert(id, SurfaceNode {
             client, parent: None, children_bottom_to_top: Vec::new(),
@@ -40,7 +40,7 @@ impl SurfaceTreeManager {
         true
     }
 
-    pub(super) fn can_attach_subsurface(
+    pub(in crate::core) fn can_attach_subsurface(
         &self, parent: &WaylandSurfaceId, child: &WaylandSurfaceId,
     ) -> Result<(), SurfaceTreeError> {
         if parent == child { return Err(SurfaceTreeError::SelfParent); }
@@ -64,7 +64,7 @@ impl SurfaceTreeManager {
 
     /// Reserves a role relationship. It is not part of the visible tree until
     /// apply_parent_state() processes the parent's commit.
-    pub(super) fn attach_subsurface(
+    pub(in crate::core) fn attach_subsurface(
         &mut self, parent: &WaylandSurfaceId, child: &WaylandSurfaceId,
     ) -> Result<(), SurfaceTreeError> {
         self.can_attach_subsurface(parent, child)?;
@@ -83,7 +83,7 @@ impl SurfaceTreeManager {
         }
     }
 
-    pub(super) fn stage_position(
+    pub(in crate::core) fn stage_position(
         &mut self, child: &WaylandSurfaceId, position: SubsurfacePosition,
     ) -> Result<(), SurfaceTreeError> {
         self.relation_mut(child).ok_or(SurfaceTreeError::UnknownSurface)?
@@ -93,7 +93,7 @@ impl SurfaceTreeManager {
 
     /// Changes the requested mode immediately. Returns true when a cached
     /// child commit becomes independently applicable and must be flushed now.
-    pub(super) fn set_mode(
+    pub(in crate::core) fn set_mode(
         &mut self, child: &WaylandSurfaceId, mode: SubsurfaceMode,
     ) -> Result<bool, SurfaceTreeError> {
         let changed = {
@@ -145,7 +145,7 @@ impl SurfaceTreeManager {
             .any(|child| self.has_cached_commit_in_subtree(child))
     }
 
-    pub(super) fn stage_stacking(
+    pub(in crate::core) fn stage_stacking(
         &mut self, child: &WaylandSurfaceId, reference: StackReference, above: bool,
     ) -> Result<(), SurfaceTreeError> {
         let relation = self.relations.get(child)
@@ -170,7 +170,7 @@ impl SurfaceTreeManager {
 
     /// Activates newly-created relations and applies parent-double-buffered
     /// position/stacking state at this parent's commit boundary.
-    pub(super) fn apply_parent_state(
+    pub(in crate::core) fn apply_parent_state(
         &mut self, parent: &WaylandSurfaceId,
     ) -> Result<Vec<WaylandSurfaceId>, SurfaceTreeError> {
         if !self.surfaces.contains_key(parent) {
@@ -262,7 +262,7 @@ impl SurfaceTreeManager {
     /// Records a child commit and reports whether its content is held by
     /// synchronized ancestry. The caller must not apply a held commit until
     /// the first ancestor commit that releases that synchronization boundary.
-    pub(super) fn record_subsurface_commit(
+    pub(in crate::core) fn record_subsurface_commit(
         &mut self,
         child: &WaylandSurfaceId,
     ) -> Result<bool, SurfaceTreeError> {
@@ -280,7 +280,7 @@ impl SurfaceTreeManager {
 
     /// Resolves inherited synchronization from the surface's complete
     /// ancestry. A root surface is never synchronized by a parent.
-    pub(super) fn is_effectively_synchronized(
+    pub(in crate::core) fn is_effectively_synchronized(
         &self,
         surface: &WaylandSurfaceId,
     ) -> Result<bool, SurfaceTreeError> {
@@ -302,7 +302,7 @@ impl SurfaceTreeManager {
 
     /// Returns true only while this exact child/parent relation is registered.
     /// A removed endpoint makes the corresponding wl_subsurface resource inert.
-    pub(super) fn is_subsurface_live(
+    pub(in crate::core) fn is_subsurface_live(
         &self,
         child: &WaylandSurfaceId,
         parent: &WaylandSurfaceId,
@@ -311,20 +311,20 @@ impl SurfaceTreeManager {
             .is_some_and(|relation| &relation.parent == parent)
     }
 
-    pub(super) fn parent_of(&self, child: &WaylandSurfaceId) -> Option<WaylandSurfaceId> {
+    pub(in crate::core) fn parent_of(&self, child: &WaylandSurfaceId) -> Option<WaylandSurfaceId> {
         self.relations.get(child).or_else(|| self.pending_relations.get(child))
             .map(|r| r.parent.clone())
     }
 
-    pub(super) fn position(&self, child: &WaylandSurfaceId) -> Option<SubsurfacePosition> {
+    pub(in crate::core) fn position(&self, child: &WaylandSurfaceId) -> Option<SubsurfacePosition> {
         self.relations.get(child).map(|r| r.current_position)
     }
 
-    pub(super) fn stacking_order(&self, parent: &WaylandSurfaceId) -> Option<&[WaylandSurfaceId]> {
+    pub(in crate::core) fn stacking_order(&self, parent: &WaylandSurfaceId) -> Option<&[WaylandSurfaceId]> {
         self.surfaces.get(parent).map(|node| node.children_bottom_to_top.as_slice())
     }
 
-    pub(super) fn remove_surface(&mut self, id: &WaylandSurfaceId) {
+    pub(in crate::core) fn remove_surface(&mut self, id: &WaylandSurfaceId) {
         let Some(node) = self.surfaces.remove(id) else { return };
         if let Some(parent) = node.parent {
             if let Some(parent_node) = self.surfaces.get_mut(&parent) {
@@ -343,7 +343,7 @@ impl SurfaceTreeManager {
         });
     }
 
-    pub(super) fn remove_client(&mut self, client: &WaylandClientId) -> usize {
+    pub(in crate::core) fn remove_client(&mut self, client: &WaylandClientId) -> usize {
         let removed: Vec<_> = self.surfaces.iter()
             .filter_map(|(id, node)| (&node.client == client).then_some(id.clone()))
             .collect();
@@ -351,7 +351,7 @@ impl SurfaceTreeManager {
         removed.len()
     }
 
-    pub(super) fn remove_subsurface(&mut self, child: &WaylandSurfaceId) -> bool {
+    pub(in crate::core) fn remove_subsurface(&mut self, child: &WaylandSurfaceId) -> bool {
         if self.pending_relations.remove(child).is_some() {
             self.pending_relation_order.retain(|pending| pending != child);
             return true;

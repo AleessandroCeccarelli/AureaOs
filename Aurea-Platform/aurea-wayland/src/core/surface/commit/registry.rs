@@ -13,7 +13,7 @@ use super::{SurfaceCommitBufferChange, SurfaceCommitManager};
 
 /// Owner-thread registry for per-surface commit state.
 #[derive(Clone, Debug, Default)]
-pub(super) struct SurfaceCommitRegistry {
+pub(in crate::core) struct SurfaceCommitRegistry {
     managers: HashMap<
         WaylandSurfaceId,
         (
@@ -25,7 +25,7 @@ pub(super) struct SurfaceCommitRegistry {
 }
 
 impl SurfaceCommitRegistry {
-    pub(super) fn register(
+    pub(in crate::core) fn register(
         &mut self,
         id: WaylandSurfaceId,
         client: WaylandClientId,
@@ -41,7 +41,7 @@ impl SurfaceCommitRegistry {
 
     /// Applies a cached snapshot previously retained by a synchronized child.
     /// Missing entries are reported to the caller instead of silently ignored.
-    pub(super) fn apply_cached(
+    pub(in crate::core) fn apply_cached(
         &self,
         id: &WaylandSurfaceId,
     ) -> Option<(SurfaceBufferCommit, Option<Arc<dyn SurfaceCommitHook>>)> {
@@ -60,11 +60,11 @@ impl SurfaceCommitRegistry {
         Some((change, hook))
     }
 
-    pub(super) fn remove(&mut self, id: &WaylandSurfaceId) -> bool {
+    pub(in crate::core) fn remove(&mut self, id: &WaylandSurfaceId) -> bool {
         self.managers.remove(id).is_some()
     }
 
-    pub(super) fn remove_client(&mut self, client: &WaylandClientId) -> usize {
+    pub(in crate::core) fn remove_client(&mut self, client: &WaylandClientId) -> usize {
         let before = self.managers.len();
         self.managers.retain(|_, (owner, _, _)| owner != client);
         before - self.managers.len()

@@ -14,12 +14,12 @@ use super::identity::WaylandClientId;
 /// Shared queue populated by backend disconnect callbacks and drained by the
 /// compositor owner thread.
 #[derive(Clone, Debug, Default)]
-pub(super) struct ClientDisconnectQueue {
+pub(crate) struct ClientDisconnectQueue {
     pending: Arc<Mutex<Vec<WaylandClientId>>>,
 }
 
 impl ClientDisconnectQueue {
-    pub(super) fn record(&self, client_id: ClientId) {
+    pub(crate) fn record(&self, client_id: ClientId) {
         let mut pending = self
             .pending
             .lock()
@@ -27,7 +27,7 @@ impl ClientDisconnectQueue {
         pending.push(WaylandClientId::from_backend(client_id));
     }
 
-    pub(super) fn drain(&self) -> Vec<WaylandClientId> {
+    pub(crate) fn drain(&self) -> Vec<WaylandClientId> {
         let mut pending = self
             .pending
             .lock()
