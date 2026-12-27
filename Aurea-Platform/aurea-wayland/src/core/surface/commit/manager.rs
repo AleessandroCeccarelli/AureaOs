@@ -67,12 +67,15 @@ impl SurfaceCommitManager {
     }
 
     /// Releases the latest synchronized snapshot at its parent commit boundary.
-    pub(super) fn apply_synchronized_cached(&mut self) -> bool {
-        let Some(cached) = self.synchronized_cached.take() else {
-            return false;
+    pub(super) fn apply_synchronized_cached(&mut self) -> Option<SurfaceCommitBufferChange> {
+        let cached = self.synchronized_cached.take()?;
+        let change = match (self.current.buffer().is_some(), cached.buffer().is_some()) {
+            (false, true) => SurfaceCommitBufferChange::Attached,
+            (true, false) => SurfaceCommitBufferChange::Detached,
+            _ => SurfaceCommitBufferChange::Unchanged,
         };
         self.current = cached;
-        true
+        Some(change)
     }
 
     pub(super) fn current(&self) -> &SurfaceCommitSnapshot {
