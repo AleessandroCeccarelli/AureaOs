@@ -91,7 +91,15 @@ impl<G> DisplayFramebufferRegistry<G> {
         }
         self.records.insert(
             key,
-            DisplayFramebufferRecord::new(device, framebuffer, output, generation, guard),
+            DisplayFramebufferRecord::new(
+                device,
+                framebuffer,
+                active.presentation_target(),
+                active.presentation_target_generation(),
+                output,
+                generation,
+                guard,
+            ),
         );
         Ok(())
     }
@@ -147,6 +155,7 @@ impl<G> DisplayFramebufferRegistry<G> {
         }
 
         for (output, generation, framebuffer, guard) in entries {
+            let active = outputs.get(output).expect("validated output remains registered");
             let key = DisplayFramebufferKey {
                 device: expected_device,
                 framebuffer,
@@ -156,6 +165,8 @@ impl<G> DisplayFramebufferRegistry<G> {
                 DisplayFramebufferRecord::new(
                     expected_device,
                     framebuffer,
+                    active.presentation_target(),
+                    active.presentation_target_generation(),
                     output,
                     generation,
                     guard,
@@ -221,8 +232,15 @@ impl<G> DisplayFramebufferRegistry<G> {
                 .records
                 .remove(&key)
                 .expect("validated framebuffer guard must remain registered");
-            let (record_device, record_framebuffer, record_output, record_generation, guard) =
-                record.into_parts();
+            let (
+                record_device,
+                record_framebuffer,
+                record_target,
+                record_target_generation,
+                record_output,
+                record_generation,
+                guard,
+            ) = record.into_parts();
             match destroy(guard) {
                 Ok(()) => {}
                 Err((guard, error)) => {
@@ -231,6 +249,8 @@ impl<G> DisplayFramebufferRegistry<G> {
                         DisplayFramebufferRecord::new(
                             record_device,
                             record_framebuffer,
+                            record_target,
+                            record_target_generation,
                             record_output,
                             record_generation,
                             guard,
