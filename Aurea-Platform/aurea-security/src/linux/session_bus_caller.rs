@@ -48,6 +48,22 @@ impl ResolvedSessionBusCaller {
             .map_err(|_| IdentityResolutionError::ProcessExited)
     }
 
+    /// Confirms that a currently pinned Wayland peer describes this exact
+    /// D-Bus sender process instance. The caller must obtain the Wayland tuple
+    /// from the compositor's live server-side client registry, never IPC data.
+    ///
+    /// All four fields, including kernel process start time, must match. The
+    /// D-Bus pidfd is checked immediately before comparison; the compositor
+    /// must independently keep its Wayland pidfd pinned and revalidate it when
+    /// using the association.
+    pub fn matches_wayland_peer(
+        &self,
+        wayland_peer: UnixPeerCredentials,
+    ) -> Result<bool, IdentityResolutionError> {
+        self.ensure_process_alive()?;
+        Ok(self.peer == wayland_peer)
+    }
+
     /// Consumes the verified result and returns its application identity.
     fn into_application(self) -> AuthenticatedApplication {
         self.application
