@@ -882,3 +882,33 @@ safety net, not a substitute for domain teardown. The Display owner and its
 actual DRM source are not yet assembled by this change.
 
 Source-only change. No build, test, CI, ISO or hardware validation was run.
+
+## 21. Desktop primary-device event ownership
+
+Desktop composition now performs a seat-scoped DRM inventory after registering
+the authoritative Aurea Session. It selects the inventory's deterministic
+primary card (boot-VGA preference, otherwise the first sorted candidate),
+admits that candidate through Session, and verifies the opened descriptor
+identity before constructing the Display owner. Other discovered cards remain
+inventory-only; multi-GPU activation is not implied.
+
+The Desktop `DisplayDeviceOwner` retains four distinct ownership elements:
+the verified device identity and candidate path, the logical
+`DisplayDeviceRuntime`, a Session-derived DRM descriptor duplicate, and the
+exact compositor source registration ID. The Calloop event source owns its own
+descriptor duplicate. Kernel events are decoded from that nonblocking source
+and forwarded to the matching Display runtime on the compositor owner thread.
+
+Normal worker shutdown invokes the compositor teardown hook. Display removes
+its exact source registration, verifies that its logical output, transition,
+framebuffer and pending-presentation state permits closure, drops its DRM
+descriptor duplicate, completes the Display lifecycle, and returns the
+original Session token to the issuing Session owner. Session shutdown follows
+only after that sequence. Dispatch failures also invoke the hook before forced
+source cleanup.
+
+This integration establishes primary-device admission and event-source
+ownership only. It does not claim connector topology publication, GBM device
+creation, renderer setup, framebuffer allocation, modesetting or scanout.
+Those resources must be introduced with their own explicit ownership and
+reverse-order teardown before they are activated.
