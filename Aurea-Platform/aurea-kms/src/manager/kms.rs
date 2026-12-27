@@ -14,7 +14,8 @@ use crate::presentation::KmsPresentationCoordinator;
 use crate::{
     KmsFrameBatchEntry, KmsGenerationAuthority, KmsKernelEvent,
     KmsPageFlipDispatch, KmsPendingSubmission, KmsPresentation, KmsPresentationTargetId,
-    KmsPresentationError, KmsSubmissionToken, KmsTokenPageFlipCompletion, ValidatedAtomicRequest,
+    KmsPresentationError, KmsScanoutDisableCompletion, KmsSubmissionToken,
+    KmsTokenPageFlipCompletion, ValidatedAtomicRequest,
 };
 
 /// Service-level owner for KMS presentation.
@@ -178,11 +179,13 @@ impl KmsManager {
         &mut self,
         output_id: u128,
         output_generation: u64,
+        completion: KmsScanoutDisableCompletion,
         generations: &KmsGenerationAuthority,
     ) -> Result<Vec<DrmFramebufferId>, KmsPresentationError> {
         self.presentation.disconnect_after_scanout_disabled(
             output_id,
             output_generation,
+            completion,
             generations,
         )
     }
