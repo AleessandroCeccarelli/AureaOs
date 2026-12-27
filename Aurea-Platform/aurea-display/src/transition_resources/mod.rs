@@ -7,6 +7,7 @@
 
 mod error;
 mod kms_framebuffer;
+mod kms_framebuffer_retirement;
 mod resource;
 mod kms_route;
 mod set;
