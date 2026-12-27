@@ -634,8 +634,15 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
         generation: u64,
         completion: KmsScanoutDisableCompletion,
     ) -> Result<DisplayScanoutDetachedOutput, DisplayDeviceError> {
-        if !matches!(self.state, DisplayDeviceState::Active { .. }) {
-            return Err(DisplayDeviceError::NotActive);
+        let active_generation = match self.state {
+            DisplayDeviceState::Active { generation } => generation,
+            _ => return Err(DisplayDeviceError::NotActive),
+        };
+        if completion.device_generation() != active_generation {
+            return Err(DisplayDeviceError::Generation(KmsGenerationError::DeviceGenerationMismatch {
+                expected: active_generation,
+                actual: completion.device_generation(),
+            }));
         }
         if self.detached_outputs.contains_key(&id) {
             return Err(DisplayDeviceError::OutputAlreadyDetached(id));
