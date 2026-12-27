@@ -1241,3 +1241,22 @@ owner drop/Session close is not an acceptable resolution for unresolved
 scanout ownership. This step deliberately does not weaken those lifecycle
 checks or claim that shutdown is complete. No build, test, CI, ISO or hardware
 validation was performed.
+
+
+## 24. Detached mode-blob retry is scoped to its physical CRTC
+
+A failed active-mode destroy moves the exact guard into the per-device
+retirement queue. The detached output record remembers that its own mode
+retirement started, but that flag alone is not proof that a later queue drain
+destroyed its guard.
+
+The retry path now checks the retirement queue by the detached record's CRTC.
+It marks that output's mode blob destroyed only when no retained guard for that
+same physical CRTC remains. A successful drain for one CRTC can therefore no
+longer mark every other detached output with a prior failed retirement as
+complete. This preserves the per-output gate in
+`complete_output_retirement`.
+
+This is a narrow retry-accounting correction; it does not change the required
+physical detach evidence, framebuffer retirement, or output-generation order.
+No build, test, CI, ISO or hardware validation was performed.
