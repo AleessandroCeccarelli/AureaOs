@@ -243,6 +243,17 @@ impl KmsMultiCrtcPageFlipRouter {
         }))
     }
 
+    /// Returns a stable snapshot of all submissions still owned by
+    /// incomplete multi-CRTC transactions.
+    pub fn pending_submissions(&self) -> Vec<KmsPendingSubmission> {
+        let mut submissions = self.pending
+            .values()
+            .flat_map(|transaction| transaction.submissions.values().copied())
+            .collect::<Vec<_>>();
+        submissions.sort_by_key(|submission| (submission.crtc_id, submission.token.raw()));
+        submissions
+    }
+
     /// Cancels every retained transaction after the device event stream
     /// has been quiesced and permanently detached.
     ///
