@@ -3,11 +3,13 @@
 // AureaOS — Native compositor
 // Copyright (C) 2026 Alessandro Ceccarelli
 
-//! Native Wayland compositor service lifecycle.
+//! Native Wayland compositor service lifecycle and construction.
 
+mod native_factory;
 mod runtime;
 mod source_registry;
 
+pub use native_factory::{SocketBindingPolicy, WaylandCompositorFactory};
 pub use runtime::WaylandCompositorService;
 pub use source_registry::{
     CompositorSourceControl, CompositorSourceId, CompositorSourceRegistryError,
