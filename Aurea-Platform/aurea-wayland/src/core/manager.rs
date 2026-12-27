@@ -12,7 +12,10 @@ use crate::{
 
 use super::{
     AUREA_WL_COMPOSITOR_VERSION, CompositorObjectData,
-    frame_callback::{FrameCallbackBatch, FrameCompletion, FrameCompletionCoordinator, FrameCompletionError, FrameSubmission},
+    frame_callback::{
+        FrameCallbackBatch, FrameCompletion, FrameCompletionCoordinator, FrameCompletionError,
+        FrameSubmission,
+    },
     surface::SurfaceCommitRegistry,
     surface_tree::SurfaceTreeManager,
 };
@@ -138,7 +141,8 @@ impl WaylandCoreState {
         &mut self,
         completion: FrameCompletion,
     ) -> Result<usize, FrameCompletionError> {
-        let batch = self.frame_completions
+        let batch = self
+            .frame_completions
             .complete(&completion)
             .ok_or(FrameCompletionError::UnknownOrStale)?;
         let mut delivered = 0;
