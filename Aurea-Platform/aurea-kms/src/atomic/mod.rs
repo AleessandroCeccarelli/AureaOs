@@ -10,6 +10,7 @@ mod modeset;
 mod properties;
 mod request;
 mod scanout_disable;
+mod scanout_disable_submit;
 mod validation;
 
 pub use linux_uapi::submit_atomic_request_with_token;
@@ -18,8 +19,10 @@ pub use modeset::{
     build_prepared_modeset_writes,
 };
 pub use properties::{KmsAtomicPropertyError, resolve_atomic_property};
+pub use scanout_disable_submit::{KmsScanoutDisableCompletion, submit_scanout_disable_blocking};
 pub use scanout_disable::{
     KmsScanoutDisableBuildError, KmsScanoutDisableObjects, KmsScanoutDisablePlan,
+    ValidatedScanoutDisableRequest,
     build_scanout_disable_plan, validate_scanout_disable_plan,
     KmsScanoutDisableValidationError,
 };
