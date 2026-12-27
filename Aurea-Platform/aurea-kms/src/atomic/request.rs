@@ -46,6 +46,7 @@ impl DrmAtomicPropertyWrite {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DrmAtomicBuildError {
     EmptyRequest,
+    WriteCountOverflow,
     DuplicateProperty { object_id: u32, property_id: u32 },
     ConflictingPropertyValue { object_id: u32, property_id: u32 },
 }
