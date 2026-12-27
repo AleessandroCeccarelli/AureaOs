@@ -11,7 +11,7 @@ use std::os::fd::AsFd;
 use aurea_drm::{DrmFramebufferId, DrmPlaneId};
 use drm::control::property::Handle as PropertyHandle;
 
-#[path = "target_state.rs"]
+#[path = "../target_state.rs"]
 mod target_state;
 
 use target_state::KmsTargetPresentationRegistry;
