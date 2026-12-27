@@ -105,3 +105,38 @@ Do not place D-Bus server work on the compositor owner thread. Do not make the c
 The repository has a verified application identity resolver and a Shell-owned session-bus service pattern, but this audit has not established a complete, authoritative mapping between a focused Wayland client instance and the unique D-Bus sender for that same process. The focus bridge must be specified against the actual compositor client-identity data before coding the registry-to-focus selection path.
 
 Until that mapping is confirmed, do not implement `SetMenuBar`, invocation routing or a synthetic focus adapter. The existing `ApplicationMenuBarController` and `CompositorCreateInfo.application_menus` remain in place; do not remove or fake a consumer.
+
+## 9. Existing Wayland peer identity primitives and remaining bridge
+
+The source audit found that the required kernel identity primitives already exist:
+
+- `aurea-wayland::WaylandClientId` wraps the server backend's opaque `ClientId`. It is server-assigned and valid only for the lifetime of that Wayland connection.
+- `WaylandServer` records client disconnects and exposes `drain_disconnected_clients()`; the compositor owner thread is responsible for reconciling those identities.
+- The pinned `wayland-server = 0.31.14` API is explicitly referenced by `LinuxProcessIdentityResolver::capture_wayland_peer()`, whose contract requires PID/UID/GID from server-side `Client::get_credentials()`.
+- `capture_wayland_peer()` corroborates the kernel peer credentials against a stable procfs snapshot and pidfd, returning `UnixPeerCredentials` with process start time.
+- `AuthenticatedUnixCallerResolver` can resolve those kernel-authenticated Unix credentials to an `AuthenticatedApplication` and session using the existing logind and installed-application providers.
+- `LinuxSessionBusCallerResolver` independently resolves a unique D-Bus sender using bus-daemon credentials, procfs and the installed-application resolver.
+
+This means the correlation must be based on the same live process instance, not merely on matching `ApplicationId`. The current `LinuxSessionBusCallerResolver::resolve()` returns only `AuthenticatedApplication`; it does not expose the verified bus peer's full `UnixPeerCredentials` tuple. Consequently the caller cannot currently compare the Wayland and D-Bus process start-time identities through that API.
+
+### Required narrow security integration
+
+Before implementing menu publication:
+
+1. At a trusted Wayland server dispatch/connection boundary, obtain PID/UID/GID from the server-side client credentials API and bind the resulting verified `UnixPeerCredentials` to that exact `WaylandClientId`. Never accept these values from Wayland protocol requests.
+2. Keep the Wayland peer credential snapshot in compositor-owned client-lifecycle state. Do not add a dependency from `aurea-wayland` to `aurea-security` or `aurea-windowing`; the compositor adapter owns cross-domain orchestration.
+3. Extend the trusted D-Bus resolver boundary (or add a narrow sibling result type) so a successful unique-sender resolution can return both `AuthenticatedApplication` and the verified process-instance credentials used for that resolution. Do not expose mutable or caller-constructible identity fields to application-facing APIs.
+4. Correlate Wayland and D-Bus peers only when PID, UID, GID and process start time all match, and the authenticated application ID and session also match. Revalidate sender ownership/liveness at registration and delivery boundaries; a PID match without start-time equality is insufficient.
+5. Associate the exact D-Bus unique sender with the exact `WaylandClientId` only after all comparisons succeed. Remove the association on either transport's disconnect, process exit, session end or identity re-resolution failure.
+6. Resolve focused `WindowId` through the compositor's existing protocol-to-window registry, then through this verified client association. The authoritative `WindowFocusSnapshot` remains owned by `aurea-windowing`; the menu service must not infer focus from D-Bus activity or application claims.
+
+The current `WaylandClientId` constructor is crate-private and the current `WaylandServer` does not expose a public peer-credential registry. The exact dispatch point at which the server-side `Client` object and credentials can be captured must be implemented in the compositor-owned adapter without weakening the existing Wayland client/resource ownership boundary.
+
+### Explicit non-goals
+
+- Do not use `xdg_toplevel.set_app_id`, title, desktop-entry ID or a client-provided token to correlate peers.
+- Do not correlate by PID alone, UID alone, `ApplicationId` alone, surface object number or D-Bus well-known name.
+- Do not add a generic global identity registry shared by unrelated services.
+- Do not let the Shell or D-Bus service inspect arbitrary Wayland surfaces to discover focus.
+- Do not introduce a second focus authority; `WindowingService::focus_snapshot()` remains authoritative.
+
