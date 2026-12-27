@@ -207,7 +207,7 @@ The following declarations are defined at the root of
 |---|---|---|---|
 | `CompositorFactory` | Creates a compositor service from a large dependency bundle | `Aurea-Shell/aurea-shell/src/app.rs`, `app/compositor_worker.rs`, `components/aurea-desktop/src/compositor_factory.rs` | Retire after Shell startup is migrated to AURORA service composition; not a domain API |
 | `CompositorCreateInfo` | Transfers Shell-owned controllers and receivers into compositor construction | Same three paths; constructed in `app.rs`, consumed by worker/factory | Remove as a unit after each dependency is assigned to its owning service |
-| `CompositorService` | Runs compositor loop and transfers a trusted input-method connection | `components/aurea-desktop/src/compositor_factory.rs`; worker invokes its methods | Replace with explicit Wayland/compositor service lifecycle and a separately authorized input-method capability handoff |
+| `CompositorService` | Runs compositor loop | `components/aurea-desktop/src/compositor_factory.rs`; worker invokes `run` | Replace with explicit Wayland/compositor service lifecycle; the legacy trusted input-method hook has been retired |
 | `ShutdownSignal` | Shared atomic boolean used by the compositor worker | `Aurea-Shell/aurea-shell/src/app.rs` and `app/compositor_worker.rs` | Do not preserve merely because it sits beside compositor traits; define shutdown/cancellation semantics in AURORA runtime only if shared by multiple services |
 
 **Important coupling detail:** `CompositorCreateInfo` is not a neutral
@@ -298,7 +298,7 @@ are demonstrated.
 | Service registration, dependency ordering, lifecycle and rollback | AURORA Runtime | Service registration/composition root | Desktop domain API |
 | Wayland server lifecycle and compositor execution | Wayland/Compositor service | Runtime-managed service interface | Generic desktop API root |
 | Dock, display color, tiling, text insertion and input settings | Their respective domain services | Explicit service contracts/events | One compositor creation bundle |
-| Trusted input-method connection | Input Method service/security boundary | One-shot capability handoff | General-purpose compositor factory API |
+| Trusted input-method connection | Retired compatibility path; future endpoint requires an approved consumer | None in current production source | General-purpose compositor factory API |
 | Capture session, frames, source and worker contracts | Capture domain | Capture source adapter | Application API re-export surface |
 | Capture authorization and user consent | Application/Security domain | Capture authorization adapter | Capture core |
 | Common cancellation/readiness/correlation primitives | AURORA foundation, only if semantics are genuinely shared | Runtime and service contracts | Any single domain by default |
