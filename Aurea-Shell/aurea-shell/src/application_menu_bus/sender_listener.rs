@@ -130,13 +130,12 @@ fn run(connection: Connection, sender: mpsc::Sender<String>, ready: SyncSender<R
     }
 }
 
-fn owner_loss_rule() -> Result<zbus::OwnedMatchRule, zbus::Error> {
-    MatchRule::builder()
+fn owner_loss_rule() -> Result<MatchRule<'static>, zbus::Error> {
+    Ok(MatchRule::builder()
         .msg_type(Type::Signal)
         .sender(DBUS_DAEMON)?
         .path(DBUS_PATH)?
         .interface(DBUS_INTERFACE)?
         .member(NAME_OWNER_CHANGED)?
-        .build()
-        .map(Into::into)
+        .build())
 }
