@@ -228,3 +228,18 @@ This is a source-level integration inconsistency, not a claim about a build resu
 The shared `aurea-desktop-api` remains appropriate only for semantic contracts genuinely consumed across domains. The libseat owner, Calloop registration IDs, descriptors and concrete participant controllers are runtime capabilities and must not be placed in that technology-independent API crate.
 
 Source inspection only. No code, build, test, CI, ISO or hardware validation was performed.
+
+
+## 13. Desktop worker entry to native runtime — implemented, 27 December 2026
+
+The Desktop/Shell factory boundary has been reconciled without introducing another factory abstraction or moving platform ownership into Shell:
+
+- Shell now exposes `run_with_compositor_entry`, which passes the existing transitional `CompositorCreateInfo` and a lifecycle-only `CompositorWorkerContext` to a Desktop-owned entry closure.
+- `CompositorWorkerContext` exposes only readiness publication, the Shell start gate and shutdown observation. Its constructor and synchronization channels remain Shell-owned.
+- `components/aurea-desktop/src/composition/worker_entry.rs` constructs `WaylandCompositorService` on the existing compositor worker thread, publishes the actual socket name returned by the bound runtime, waits for Shell startup and dispatches the same runtime until shutdown.
+- The stale Desktop factory adapter and references to renderer types that are not present in the native compositor crate were retired. Wallpaper preference persistence remains in its owning store; the transport-only runtime does not claim to render or consume those preferences.
+- The legacy dependency bundle remains alive during runtime dispatch. Its fields will be removed only as their real domain consumers are integrated.
+
+This completes only the Desktop-to-Shell worker/runtime ownership seam. It does not construct Aurea Session, open devices, integrate Input or Display, or provide rendering/window management. The next implementation block is the composition-owned Session source and coordinator, followed by eligible domain participants after their teardown contracts are complete.
+
+Source changes were committed to `main` in `3a5d6e0d73b379a96984d9089ee7317a931e10b0`. No build, test, CI, ISO or hardware validation was run.

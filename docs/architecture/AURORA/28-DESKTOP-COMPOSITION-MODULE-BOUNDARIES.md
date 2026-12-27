@@ -289,3 +289,25 @@ The detailed source-backed seam, ownership matrix and migration sequence are spe
 The old private input-method-v2 compatibility client was removed after a production-use audit and no longer blocks Desktop composition. Source inspection confirms the Desktop factory still references `WaylandCompositorFactory`, `WallpaperAsset` and `WallpaperFitMode`, none of which are exported or defined in the current `aurea-compositor` crate. The native `WaylandCompositorService` is a transport/runtime foundation only and must not be presented as a complete compositor with rendering, window policy, Input or Display integration.
 
 The next implementation decision is the Desktop-to-Shell worker entry contract: the runtime must be constructed on the worker thread, its actual bound socket identity must be published before Shell startup proceeds, and no Calloop handle or domain-owned device object may cross the thread boundary. Do not guess a socket name or set process-global display state from a partially initialized service.
+
+
+## 12. Desktop-owned worker entry — 27 December 2026
+
+The Desktop process now supplies its concrete runtime entry through Shell's
+`run_with_compositor_entry` boundary. Shell creates the worker context and
+retains ownership of readiness/start synchronization and shutdown/join. The
+Desktop entry constructs `WaylandCompositorService` on that worker, publishes
+the socket identity returned by the bound server, waits for the start gate and
+dispatches the same runtime. No Calloop handle, source token, Session, or
+device descriptor crosses the thread boundary.
+
+The existing `CompositorCreateInfo` remains a transitional lifetime bundle
+only. Its fields are not evidence of native consumers. The Desktop factory
+adapter and unsupported compositor wallpaper imports have been retired; the
+wallpaper preference store remains separate and is not yet consumed by the
+transport-only runtime.
+
+The Session owner/coordinator and Input/Display source participants remain
+future composition work. Do not create Session until its owner-thread callback
+can be dispatched through this runtime and its Disable path can account for
+every active participant.

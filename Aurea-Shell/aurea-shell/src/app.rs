@@ -38,6 +38,8 @@ mod system_surfaces;
 mod text_services;
 mod worker_context;
 
+pub use worker_context::CompositorWorkerContext;
+
 /// Starts the Aurea Shell application using the system Ctrl-C handler.
 pub fn run(
     config: ShellConfig,
@@ -123,7 +125,7 @@ pub fn run_with_compositor_entry(
     keyboard_layout_manager: Option<Arc<dyn KeyboardLayoutManager>>,
     entry: impl FnOnce(
             aurea_desktop_api::CompositorCreateInfo,
-            worker_context::CompositorWorkerContext,
+            CompositorWorkerContext,
         ) -> std::io::Result<()>
         + Send
         + 'static,
@@ -142,7 +144,7 @@ fn run_with_shutdown_handler_and_keyboard_manager_and_entry(
     register_shutdown_handler: impl FnOnce(Box<dyn FnMut() + Send + 'static>) -> bool,
     entry: impl FnOnce(
             aurea_desktop_api::CompositorCreateInfo,
-            worker_context::CompositorWorkerContext,
+            CompositorWorkerContext,
         ) -> std::io::Result<()>
         + Send
         + 'static,
