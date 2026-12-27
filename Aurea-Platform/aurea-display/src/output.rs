@@ -165,12 +165,23 @@ impl DisplayOutputIdAllocator {
 
 /// Display-owned mapping from logical outputs to current connector/CRTC
 /// assignments. The generation authority belongs to the owning device.
-#[derive(Debug, Default)]
+#[derive(Debug)]
 pub struct DisplayOutputRegistry {
     ids: DisplayOutputIdAllocator,
     outputs: HashMap<DisplayOutputId, DisplayOutput>,
     next_presentation_target: Option<NonZeroU128>,
     revision: u64,
+}
+
+impl Default for DisplayOutputRegistry {
+    fn default() -> Self {
+        Self {
+            ids: DisplayOutputIdAllocator::default(),
+            outputs: HashMap::new(),
+            next_presentation_target: NonZeroU128::new(1),
+            revision: 0,
+        }
+    }
 }
 
 /// Validated, unpublished output registrations. The staged allocator and
@@ -233,7 +244,7 @@ impl DisplayOutputRegistry {
             return Err(DisplayOutputError::InvalidCloneGroup);
         }
         let id = self.ids.allocate()?;
-        let target_raw = self.next_presentation_target.or(NonZeroU128::new(1))
+        let target_raw = self.next_presentation_target
             .ok_or(DisplayOutputError::IdentityExhausted)?;
         let next_target = target_raw.get().checked_add(1).and_then(NonZeroU128::new);
         let presentation_target = KmsPresentationTargetId::from_raw(target_raw.get())
@@ -301,8 +312,7 @@ impl DisplayOutputRegistry {
             }
         }
         let mut staged_ids = self.ids;
-        let mut staged_presentation_target = self.next_presentation_target
-            .or(NonZeroU128::new(1));
+        let mut staged_presentation_target = self.next_presentation_target;
         let mut target_by_crtc = HashMap::<DrmCrtcId, KmsPresentationTargetId>::new();
         let mut entries = Vec::with_capacity(registrations.len());
         for registration in registrations {
@@ -374,8 +384,16 @@ impl DisplayOutputRegistry {
             }
         }
         let target_generations = active_targets.into_iter()
-            .map(|target| (target.target_id, target.generation))
+            .map(|target| (target.target_id, (target.generation, target.crtc_id)))
             .collect::<HashMap<_, _>>();
+        let expected_targets = prepared.presentation_target_inputs();
+        if target_generations.len() != expected_targets.len()
+            || expected_targets.iter().any(|(target, crtc)| {
+                target_generations.get(target).is_none_or(|(_, actual_crtc)| actual_crtc != crtc)
+            })
+        {
+            return Err(DisplayOutputError::PreparedBatchStale);
+        }
         let mut outputs = Vec::with_capacity(prepared.entries.len());
         for ((id, presentation_target, registration), active_generation) in prepared.entries.into_iter().zip(active) {
             let output = DisplayOutput {
@@ -385,8 +403,7 @@ impl DisplayOutputRegistry {
                 crtc: registration.crtc,
                 generation: active_generation.generation,
                 presentation_target,
-                presentation_target_generation: *target_generations.get(&presentation_target)
-                    .ok_or(DisplayOutputError::PreparedBatchStale)?,
+                presentation_target_generation: target_generations[&presentation_target].0,
                 identity: registration.identity,
                 route: registration.route,
             };
@@ -432,12 +449,30 @@ impl DisplayOutputRegistry {
                 actual: generation,
             });
         }
-        generations
-            .retire_output(id.raw(), generation)
-            .map_err(DisplayOutputError::Generation)?;
         let is_last_target_member = self.outputs.values().all(|member| {
             member.id() == id || member.presentation_target() != output.presentation_target()
         });
+        if is_last_target_member {
+            let active_target = generations
+                .active_presentation_target(output.presentation_target())
+                .ok_or(DisplayOutputError::Generation(
+                    KmsGenerationError::PresentationTargetNotActive {
+                        target_id: output.presentation_target().raw(),
+                    },
+                ))?;
+            if active_target.generation != output.presentation_target_generation() {
+                return Err(DisplayOutputError::Generation(
+                    KmsGenerationError::PresentationTargetGenerationMismatch {
+                        target_id: output.presentation_target().raw(),
+                        expected: active_target.generation,
+                        actual: output.presentation_target_generation(),
+                    },
+                ));
+            }
+        }
+        generations
+            .retire_output(id.raw(), generation)
+            .map_err(DisplayOutputError::Generation)?;
         if is_last_target_member {
             generations.retire_presentation_target(
                 output.presentation_target(),
