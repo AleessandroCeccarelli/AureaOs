@@ -84,7 +84,12 @@ impl FrameCompletionCoordinator {
         &mut self,
         completion: &FrameCompletion,
     ) -> Option<FrameCallbackBatch> {
-        let batch = self.pending.remove(completion)?;
+        let key = FrameCompletion::new(
+            completion.surface().clone(),
+            completion.generation(),
+            0,
+        );
+        let batch = self.pending.remove(&key)?;
         if let Some(owner) = batch.registrations().first().map(|item| item.client().clone()) {
             let count = self.per_client.get(&owner).copied().unwrap_or_default();
             let remaining = count.saturating_sub(batch.registrations().len());
