@@ -15,11 +15,13 @@ use crate::error::ShellError;
 /// If the worker exits before reporting readiness, its join result is consumed
 /// here so the caller never loses ownership of the worker thread.
 pub(super) fn await_compositor_ready(
-    ready: mpsc::Receiver<()>,
+    ready: mpsc::Receiver<String>,
     compositor_thread: JoinHandle<std::io::Result<()>>,
-) -> Result<JoinHandle<std::io::Result<()>>, ShellError> {
-    if ready.recv().is_ok() {
-        return Ok(compositor_thread);
+) -> Result<(String, JoinHandle<std::io::Result<()>>), ShellError> {
+    if let Ok(display_name) = ready.recv() {
+        if !display_name.is_empty() {
+            return Ok((display_name, compositor_thread));
+        }
     }
 
     match compositor_thread.join() {
