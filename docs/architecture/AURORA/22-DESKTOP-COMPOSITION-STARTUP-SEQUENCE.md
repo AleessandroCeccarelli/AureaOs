@@ -2,11 +2,11 @@
 
 # Desktop Composition — Startup Sequence
 
-**Status:** source-backed current sequence plus architectural constraints for future composition. No implementation API is defined here.
+**Status:** source-backed current sequence, implemented transport-factory boundary, and architectural constraints for future composition.
 
 ## 1. Scope
 
-This document covers startup ordering and readiness boundaries only. Startup failure cleanup belongs to [Startup Failure and Rollback](23-DESKTOP-COMPOSITION-STARTUP-ROLLBACK.md) once that separate document exists; normal shutdown is a separate decision. This document does not authorize implementation.
+This document records startup ordering, readiness boundaries, and the current implementation status. It does not define additional implementation APIs; new contracts must be specified in their owning architecture documents before implementation. Startup failure cleanup belongs to [Startup Failure and Rollback](23-DESKTOP-COMPOSITION-STARTUP-ROLLBACK.md) once that separate document exists; normal shutdown is a separate decision.
 
 ## 2. Current startup sequence in source
 
@@ -17,7 +17,7 @@ This document covers startup ordering and readiness boundaries only. Startup fai
 1. Initializes persistent diagnostics where possible.
 2. Loads locale, keyboard-layout and wallpaper/workspace preferences, using documented fallback behavior when optional preferences are unavailable.
 3. Creates the optional keyboard-layout service from the configured XKB rules path.
-4. Builds the transitional desktop compositor factory and supplies persisted workspace and wallpaper state. The native `WaylandCompositorFactory` now exists, but this adapter still calls configuration methods and wallpaper types that have not yet been implemented in `aurea-compositor`; this remains a source-level integration gap.
+4. Builds the transitional desktop compositor factory and supplies persisted workspace and wallpaper state. The native `WaylandCompositorFactory` exists and is used by this adapter, but the adapter still calls configuration methods and wallpaper types that have not yet been implemented in `aurea-compositor`; this remains a source-level integration gap.
 5. Invokes the Shell application entry point.
 
 These are desktop preparation steps. They do not open Aurea Session or start AURORA Runtime.
@@ -30,9 +30,9 @@ This preparation establishes the objects passed between Shell and the compositor
 
 ### 2.3 Compositor construction and readiness
 
-The Shell starts `compositor_worker::run` on a dedicated thread. On that thread, the current transitional closure invokes `CompositorFactory::create`, reports readiness through a zero-payload channel, waits for the explicit start signal and invokes `CompositorService::run`. The private input-method-v2 client and one-shot capability handoff have been retired. The concrete `WaylandCompositorService` is not yet used by this Shell startup path.
+The Shell starts `compositor_worker::run` on a dedicated thread. On that thread, the worker closure invokes `CompositorFactory::create`; the desktop adapter delegates to `WaylandCompositorFactory`, which binds and constructs `WaylandCompositorService`. The worker reports readiness through a zero-payload channel, waits for the explicit start signal and invokes `CompositorService::run`, which dispatches the native Wayland runtime. The legacy `CompositorCreateInfo` dependencies are retained by the transitional native service but are not yet consumed by their native domain owners. The private input-method-v2 client and one-shot capability handoff have been retired.
 
-The current readiness handshake means only that the transitional factory returned successfully. It carries no socket identity and does not mean the compositor event loop is already dispatching.
+The current readiness handshake means that the factory returned successfully and the native Wayland runtime was constructed with its event sources registered. It carries no socket identity and does not mean the compositor event loop is already dispatching; dispatch begins only after Shell releases the start gate.
 
 If the worker exits before reporting readiness, `readiness::await_compositor_ready` joins it and returns an error rather than detaching the thread.
 
@@ -84,7 +84,7 @@ Those decisions belong to their own focused contracts. In particular, do not ins
 
 The current desktop manifest does not depend on `aurea-runtime` or `aurea-session`; the current desktop entry point does not construct either. The sequence above therefore distinguishes observed Shell startup from future AURORA composition requirements.
 
-The compositor now contains a modular `service/native_factory/` boundary: `socket_binding.rs` owns validated bounded socket policy, `manager.rs` constructs the owner-thread runtime, and `mod.rs` exports the factory and policy. `WaylandCompositorFactory` implements the shared `CompositorFactory` contract and the resulting service delegates dispatch/shutdown to `WaylandCompositorService`. The compositor crate declares its technology-independent `aurea-desktop-api` dependency. The transitional service retains the incoming `CompositorCreateInfo` as owned dependencies so receivers/providers are not silently dropped; it does not claim to consume those desktop/input/text/clipboard domains. This restores the native transport factory seam, not full desktop feature integration. However, `components/aurea-desktop/src/compositor_factory.rs` still calls factory builder methods for keyboard layout, workspace registry, wallpaper preferences, workspace wallpapers and Trash state, and imports `WallpaperAsset` / `WallpaperFitMode`; these APIs and types are not yet present in the compositor crate. The Shell startup path also still constructs the legacy `CompositorCreateInfo` bundle and publishes only zero-payload readiness, so the socket identity has not yet been handed to Shell or client launchers.
+The compositor contains a modular `service/native_factory/` boundary: `socket_binding.rs` owns validated bounded socket policy, `manager.rs` constructs the owner-thread runtime, and `mod.rs` exports the factory and policy. `WaylandCompositorFactory` implements the shared `CompositorFactory` contract and the resulting service delegates dispatch/shutdown to `WaylandCompositorService`. The compositor crate declares its `aurea-desktop-api` dependency. The transitional service retains the incoming `CompositorCreateInfo` as owned dependencies so receivers/providers are not silently dropped; it does not claim to consume those desktop/input/text/clipboard domains. This is an implemented native transport factory seam, not full desktop feature integration. However, `components/aurea-desktop/src/compositor_factory.rs` still calls factory builder methods for keyboard layout, workspace registry, wallpaper preferences, workspace wallpapers and Trash state, and imports `WallpaperAsset` / `WallpaperFitMode`; these APIs and types are not yet present in the compositor crate. The Shell startup path also still constructs the legacy `CompositorCreateInfo` bundle and publishes only zero-payload readiness, so the socket identity has not yet been handed to Shell or client launchers.
 
 The `AureaSession::open()` Disable callback still acknowledges inside the callback before consumer quiescence. Documents 18 and 20 define the required target behavior; this source discrepancy remains a blocker to claiming session-aware production startup.
 
