@@ -77,7 +77,7 @@ impl KmsManager {
     /// have been committed by Display. Validation is all-or-nothing.
     pub fn register_outputs_batch(
         &mut self,
-        outputs: &[(u128, u64, u32)],
+        outputs: &[(u128, u64, KmsPresentationTargetId, u64, u32)],
         generations: &KmsGenerationAuthority,
     ) -> Result<(), KmsPresentationError> {
         self.presentation
