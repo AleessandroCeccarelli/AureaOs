@@ -219,6 +219,11 @@ impl DisplayOutputRegistry {
             return Err(DisplayOutputError::InvalidCloneGroup);
         }
         let id = self.ids.allocate()?;
+        let target_raw = self.next_presentation_target.or(NonZeroU128::new(1))
+            .ok_or(DisplayOutputError::IdentityExhausted)?;
+        let next_target = target_raw.get().checked_add(1).and_then(NonZeroU128::new);
+        let presentation_target = KmsPresentationTargetId::from_raw(target_raw.get())
+            .ok_or(DisplayOutputError::IdentityExhausted)?;
         let active: KmsActiveOutputGeneration = generations
             .register_output(id.raw(), crtc.raw())
             .map_err(DisplayOutputError::Generation)?;
@@ -228,11 +233,11 @@ impl DisplayOutputRegistry {
             connector,
             crtc,
             generation: active.generation,
-            presentation_target: KmsPresentationTargetId::from_raw(id.raw())
-                .expect("Display output IDs are nonzero"),
+            presentation_target,
             identity,
             route,
         };
+        self.next_presentation_target = next_target;
         self.outputs.insert(id, output);
         Ok(output)
     }
