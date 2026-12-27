@@ -146,6 +146,7 @@ fn pressing_an_action_reaches_the_service_and_removes_the_toast() {
     f.toasts.request(ToastRequest::Invoke {
         id: id.clone(),
         action_id: "reply".into(),
+        activation_token: None,
     });
     apply_toast_requests(&f.toasts, &f.manager);
     assert!(f.toasts.snapshot().entries.is_empty());
@@ -169,7 +170,56 @@ fn an_action_the_notification_does_not_offer_is_rejected() {
     f.toasts.request(ToastRequest::Invoke {
         id,
         action_id: "delete-everything".into(),
+        activation_token: None,
     });
     apply_toast_requests(&f.toasts, &f.manager);
     assert_eq!(f.toasts.snapshot().entries.len(), 1);
+}
+
+#[test]
+fn the_activation_token_reaches_the_owner_before_the_action() {
+    use aurea_desktop_api::notifications::NotificationLifecycleEvent as E;
+    let f = fixture();
+    let events = f.manager.subscribe();
+    let id = f
+        .manager
+        .scoped(app("org.example.Mail"))
+        .publish(request("New message", &["default"]))
+        .unwrap();
+    f.toasts.request(ToastRequest::Invoke {
+        id,
+        action_id: "default".into(),
+        activation_token: Some("token-1".into()),
+    });
+    apply_toast_requests(&f.toasts, &f.manager);
+    let order: Vec<_> = events
+        .try_iter()
+        .filter_map(|event| match event {
+            E::ActivationToken { token, .. } => Some(format!("token:{token}")),
+            E::ActionInvoked { .. } => Some("action".to_owned()),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(order, ["token:token-1", "action"]);
+}
+
+#[test]
+fn an_empty_token_is_ignored_and_the_action_still_runs() {
+    use aurea_desktop_api::notifications::NotificationLifecycleEvent as E;
+    let f = fixture();
+    let events = f.manager.subscribe();
+    let id = f
+        .manager
+        .scoped(app("org.example.Mail"))
+        .publish(request("New message", &["default"]))
+        .unwrap();
+    f.toasts.request(ToastRequest::Invoke {
+        id,
+        action_id: "default".into(),
+        activation_token: Some(String::new()),
+    });
+    apply_toast_requests(&f.toasts, &f.manager);
+    let seen: Vec<_> = events.try_iter().collect();
+    assert!(!seen.iter().any(|e| matches!(e, E::ActivationToken { .. })));
+    assert!(seen.iter().any(|e| matches!(e, E::ActionInvoked { .. })));
 }

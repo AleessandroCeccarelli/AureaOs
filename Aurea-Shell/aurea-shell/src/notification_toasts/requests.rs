@@ -28,7 +28,15 @@ pub fn apply_toast_requests(
                     }
                 }
             }
-            ToastRequest::Invoke { id, action_id } => {
+            ToastRequest::Invoke {
+                id,
+                action_id,
+                activation_token,
+            } => {
+                if let Some(token) = activation_token {
+                    // Rejected when empty; the action still runs without focus help.
+                    let _ = manager.provide_activation_token(&id, &token);
+                }
                 let _ = manager.invoke_action(&id, &action_id);
             }
         }

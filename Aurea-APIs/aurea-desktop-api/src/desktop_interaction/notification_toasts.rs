@@ -70,6 +70,9 @@ pub enum ToastRequest {
     Invoke {
         id: NotificationId,
         action_id: String,
+        /// `xdg_activation_v1` token the compositor obtained for this click,
+        /// so the app can raise its window. Forwarded ahead of the action.
+        activation_token: Option<String>,
     },
 }
 
