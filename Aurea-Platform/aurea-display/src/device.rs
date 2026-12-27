@@ -6,6 +6,7 @@
 //! Display-owned lifecycle for one session-acquired DRM device.
 
 use crate::{
+    DisplayActiveMode, DisplayActiveModeOwner, DisplayActiveModeOwnerError,
     DisplayFramebufferRegistry, DisplayFramebufferRegistryError, DisplayFramebufferRetirementError,
     DisplayPreparedResources, DisplayRouteTransitionPlan, DisplayTransitionIdentity,
     DisplayTransitionRecord, DisplayTransitionSlot, DisplayTransitionSlotError,
@@ -84,6 +85,8 @@ pub enum DisplayDeviceError {
     FramebufferRetirementIncomplete(DisplayOutputId),
     TransitionSlot(DisplayTransitionSlotError),
     PreparedResources(crate::DisplayPreparedResourcesError),
+    ActiveModeOwner(DisplayActiveModeOwnerError),
+    ActiveModesStillOwned(usize),
     Topology(DisplayTopologyError),
 }
 
@@ -153,6 +156,8 @@ impl fmt::Display for DisplayDeviceError {
             Self::PreparedResources(error) => {
                 write!(f, "Display prepared resources error: {error}")
             }
+            Self::ActiveModeOwner(error) => write!(f, "Display active mode ownership error: {error}"),
+            Self::ActiveModesStillOwned(count) => write!(f, "Display device still owns {count} active CRTC mode blob(s)"),
             Self::Topology(error) => write!(f, "Display topology registration error: {error:?}"),
         }
     }
@@ -169,6 +174,7 @@ pub struct DisplayDeviceRuntime<R = (), G = ()> {
     kms: KmsManager,
     transition_slot: DisplayTransitionSlot<R>,
     framebuffers: DisplayFramebufferRegistry<G>,
+    active_modes: DisplayActiveModeOwner,
     detached_outputs: HashMap<DisplayOutputId, DisplayDetachedOutputState>,
     state: DisplayDeviceState,
 }
@@ -182,6 +188,7 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
             kms: KmsManager::new(),
             transition_slot: DisplayTransitionSlot::new(identity),
             framebuffers: DisplayFramebufferRegistry::new(),
+            active_modes: DisplayActiveModeOwner::new(),
             detached_outputs: HashMap::new(),
             state: DisplayDeviceState::Closed,
         }
@@ -346,6 +353,41 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
             .release_completed(identity)
             .map_err(DisplayDeviceError::TransitionSlot)
     }
+    /// Returns the active mode owner for read-only inspection.
+    pub fn active_mode(&self, crtc: DrmCrtcId) -> Option<&DisplayActiveMode> {
+        self.active_modes.get(crtc)
+    }
+
+    /// Promotes a new mode blob only after the matching transition is Published.
+    /// The previous blob is returned to the caller for explicit retirement; it
+    /// must remain alive until the kernel no longer references its MODE_ID.
+    pub fn promote_published_mode(
+        &mut self,
+        identity: DisplayTransitionIdentity,
+        crtc: DrmCrtcId,
+        blob: aurea_kms::KmsModeBlob,
+    ) -> Result<Option<DisplayActiveMode>, (DisplayDeviceError, aurea_kms::KmsModeBlob)> {
+        let Some(record) = self.transition_slot.active() else {
+            return Err((DisplayDeviceError::TransitionSlot(DisplayTransitionSlotError::NoActiveTransition), blob));
+        };
+        if record.identity() != identity || record.state() != crate::DisplayTransitionState::Published {
+            return Err((DisplayDeviceError::TransitionSlot(DisplayTransitionSlotError::StaleIdentity), blob));
+        }
+        self.active_modes.replace_confirmed(identity, crtc, blob)
+            .map_err(|(error, blob)| (DisplayDeviceError::ActiveModeOwner(error), blob))
+    }
+
+    /// Removes an active mode owner after a confirmed kernel detach. The
+    /// returned guard must be explicitly destroyed or retained on failure.
+    pub fn take_detached_active_mode(
+        &mut self,
+        device_generation: u64,
+        crtc: DrmCrtcId,
+    ) -> Result<DisplayActiveMode, DisplayDeviceError> {
+        self.active_modes.take_detached(self.identity, device_generation, crtc)
+            .map_err(DisplayDeviceError::ActiveModeOwner)
+    }
+
     pub fn active_generation(&self) -> Option<u64> {
         self.generations.active_device_generation()
     }
@@ -846,6 +888,9 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
             return Err(DisplayDeviceError::OutputRetirementPending(
                 self.detached_outputs.len(),
             ));
+        }
+        if !self.active_modes.is_empty() {
+            return Err(DisplayDeviceError::ActiveModesStillOwned(self.active_modes.len()));
         }
         if !self.framebuffers.is_empty() {
             return Err(DisplayDeviceError::FramebuffersStillOwned(
