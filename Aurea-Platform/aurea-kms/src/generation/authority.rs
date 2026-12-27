@@ -7,18 +7,11 @@
 
 use std::collections::{HashMap, HashSet};
 
-use crate::{KmsPendingSubmission, KmsPresentationTargetId, KmsPresentationTargetRegistry};
+use crate::{KmsActivePresentationTargetGeneration, KmsPendingSubmission, KmsPresentationTargetId, KmsPresentationTargetRegistry};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct KmsActiveOutputGeneration {
     pub output_id: u128,
-    pub generation: u64,
-    pub crtc_id: u32,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct KmsActivePresentationTargetGeneration {
-    pub target_id: KmsPresentationTargetId,
     pub generation: u64,
     pub crtc_id: u32,
 }
