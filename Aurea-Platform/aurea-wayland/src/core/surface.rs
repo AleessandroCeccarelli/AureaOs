@@ -262,13 +262,7 @@ impl Dispatch<WlSurface, SurfaceObjectData> for super::WaylandCoreState {
                 // Independently applicable commits may advance parent-owned
                 // position/stacking state and release synchronized descendants.
                 if !commit_is_synchronized {
-                    if let Ok(cached_descendants) =
-                        state.surface_tree.apply_parent_state(&surface_id)
-                    {
-                        for descendant in cached_descendants {
-                            let _ = state.surface_commits.apply_cached(&descendant);
-                        }
-                    }
+                    state.release_cached_subtree(&surface_id);
                 }
 
                 if !commit_is_synchronized {
