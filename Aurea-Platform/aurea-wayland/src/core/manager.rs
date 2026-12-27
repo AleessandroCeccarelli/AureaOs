@@ -11,13 +11,15 @@ use crate::{
 };
 
 use super::{
-    AUREA_WL_COMPOSITOR_VERSION, CompositorObjectData, surface::SurfaceCommitRegistry,
+    AUREA_WL_COMPOSITOR_VERSION, CompositorObjectData,
+    frame_callback::{FrameCallbackBatch, FrameCompletion, FrameCompletionCoordinator, FrameCompletionError},
+    surface::SurfaceCommitRegistry,
     surface_tree::SurfaceTreeManager,
 };
 
 use wayland_server::{
     Client, DataInit, Dispatch, DisplayHandle, GlobalDispatch, Resource,
-    protocol::{wl_compositor::WlCompositor, wl_seat},
+    protocol::{wl_compositor::WlCompositor, wl_display, wl_seat},
 };
 
 /// State implementing AureaOS's initial Wayland core protocol boundary.
@@ -28,6 +30,7 @@ pub struct WaylandCoreState {
     serials: ServerSerialAllocator,
     pub(super) surface_tree: SurfaceTreeManager,
     pub(super) surface_commits: SurfaceCommitRegistry,
+    frame_completions: FrameCompletionCoordinator,
 }
 
 impl WaylandCoreState {
@@ -60,8 +63,13 @@ impl WaylandCoreState {
     /// The role hook must observe a cached commit when synchronization is
     /// removed; otherwise protocol lifecycle state would lag behind the
     /// surface's newly applicable content state.
-    pub(super) fn apply_cached_surface(&mut self, surface: &crate::WaylandSurfaceId) {
-        if let Some((change, hook)) = self.surface_commits.apply_cached(surface) {
+    pub(super) fn apply_cached_surface(
+        &mut self,
+        surface: &crate::WaylandSurfaceId,
+        display: &DisplayHandle,
+    ) {
+        if let Some((change, hook, batches)) = self.surface_commits.apply_cached(surface) {
+            self.register_frame_callback_batches(display, batches);
             if let Some(hook) = hook {
                 hook.on_commit(change, &mut || self.next_protocol_serial());
             }
@@ -72,18 +80,67 @@ impl WaylandCoreState {
     ///
     /// Each released child commit may itself activate pending subsurfaces, so
     /// traversal continues recursively rather than stopping at one generation.
-    pub(super) fn release_cached_subtree(&mut self, root: &crate::WaylandSurfaceId) {
+    pub(super) fn release_cached_subtree(
+        &mut self,
+        root: &crate::WaylandSurfaceId,
+        display: &DisplayHandle,
+    ) {
         let mut pending = match self.surface_tree.apply_parent_state(root) {
             Ok(children) => children.into_iter().rev().collect::<Vec<_>>(),
             Err(_) => return,
         };
         while let Some(surface) = pending.pop() {
-            self.apply_cached_surface(&surface);
+            self.apply_cached_surface(&surface, display);
             if let Ok(children) = self.surface_tree.apply_parent_state(&surface) {
                 // Reverse insertion preserves bottom-to-top processing order.
                 pending.extend(children.into_iter().rev());
             }
         }
+    }
+
+
+    /// Transfers newly applicable callback batches to the completion owner.
+    pub(super) fn register_frame_callback_batches(
+        &mut self,
+        display: &DisplayHandle,
+        batches: Vec<FrameCallbackBatch>,
+    ) {
+        for batch in batches {
+            if let Err(rejected) = self.frame_completions.register(batch) {
+                if let Some(owner) = rejected.0.registrations().first()
+                    .and_then(|registration| registration.resource().client())
+                {
+                    owner.kill(
+                        display,
+                        wayland_server::backend::protocol::ProtocolError {
+                            code: wl_display::Error::NoMemory as u32,
+                            object_id: 1,
+                            object_interface: "wl_display".to_owned(),
+                            message: "AureaOS outstanding frame callback limit exceeded".to_owned(),
+                        },
+                    );
+                }
+            }
+        }
+    }
+
+    /// Completes exactly one committed surface generation reported by the
+    /// presentation owner. Unknown, duplicate and stale records are rejected.
+    pub fn complete_frame(
+        &mut self,
+        completion: FrameCompletion,
+    ) -> Result<usize, FrameCompletionError> {
+        let batch = self.frame_completions
+            .complete(&completion)
+            .ok_or(FrameCompletionError::UnknownOrStale)?;
+        let mut delivered = 0;
+        for registration in batch.registrations() {
+            if registration.resource().is_alive() {
+                let _ = registration.resource().done(completion.callback_data());
+                delivered += 1;
+            }
+        }
+        Ok(delivered)
     }
 
     /// Reconciles all protocol-owned surface-tree state for a disconnected client.
@@ -93,6 +150,7 @@ impl WaylandCoreState {
     pub fn reconcile_client_disconnect(&mut self, client: &crate::WaylandClientId) -> usize {
         let removed = self.surface_tree.remove_client(client);
         self.surface_commits.remove_client(client);
+        self.frame_completions.remove_client(client);
         removed
     }
 }
