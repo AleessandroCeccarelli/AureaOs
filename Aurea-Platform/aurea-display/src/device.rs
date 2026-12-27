@@ -407,8 +407,7 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
     }
 
     /// Promotes a new mode blob only after the matching transition is Published.
-    /// The previous blob is returned to the caller for explicit retirement; it
-    /// must remain alive until the kernel no longer references its MODE_ID.
+    /// Any superseded blob remains in the per-device retirement queue.
     pub fn promote_published_mode(
         &mut self,
         identity: DisplayTransitionIdentity,
