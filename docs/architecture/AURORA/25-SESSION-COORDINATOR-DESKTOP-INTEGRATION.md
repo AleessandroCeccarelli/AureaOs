@@ -2,7 +2,7 @@
 
 # Session Coordinator — Desktop Integration Boundary
 
-**Status:** architecture contract for integrating Aurea Session with the native compositor owner thread. The compositor event-loop boundary is now implemented; session coordinator and participant integration remain subsequent work. No build, test, CI, ISO or hardware validation was performed.
+**Status:** architecture contract for integrating Aurea Session with the native compositor owner thread. The Desktop Session owner and readiness source are now integrated; concrete Input/Display participant coordination remains subsequent work. No build, test, CI, ISO or hardware validation was performed.
 
 ## 1. Purpose and decision
 
@@ -25,10 +25,10 @@ The current source on `main` establishes the following:
 - `AureaSession::create_event_source()` can create a Calloop generic readiness source from a duplicated seat FD. The owner must still dispatch the session when that source becomes readable.
 - `AureaSession::dispatch()` calls `seat.dispatch(0)`, collects translated events and updates the session's active flag.
 - The Disable callback in `AureaSession::open()` now performs bookkeeping only and queues `SessionEvent::Pause`. `dispatch()` marks the session inactive and blocks new opens; `AureaSession::acknowledge_disable()` performs the explicit libseat acknowledgement after the caller has quiesced participants. The composition-owned coordinator that guarantees this ordering is not implemented yet.
-- The production desktop manifest does not currently depend on `aurea-session` or `aurea-runtime`; its entry point does not open Aurea Session or construct AuroraRuntime.
+- The production Desktop manifest now depends directly on `aurea-session` and Calloop. Its worker entry opens one AureaSession and registers its readiness source on the existing compositor runtime. It still does not construct AuroraRuntime or Input/Display participants.
 - The current Shell creates a dedicated compositor worker, and the compositor service is created on that worker. `aurea-compositor` now exposes `CompositorEventLoop<T>`, an AureaOS-owned Calloop event-loop wrapper with an owner-thread source-registration handle. The worker's compositor thread is therefore the selected owner-thread execution context for the native loop and, when composition wiring is added, for AureaSession and its coordinator.
 
-These are current-source observations, not proof of a functioning native desktop composition. The premature callback acknowledgement has been removed at the Session boundary, but the coordinator and participant integration remain absent; therefore end-to-end quiescence-before-acknowledgement is not yet guaranteed.
+These are current-source observations, not proof of a functioning native desktop composition. The low-level dispatch/acknowledgement boundary and the owner/source integration are present. The current coordinator handles only an empty participant inventory; end-to-end quiescence-before-acknowledgement for real Input/Display consumers is not yet implemented.
 
 ### Event-loop ownership decision
 
@@ -196,3 +196,33 @@ Resolve each decision only when the corresponding concrete owner and consumer ar
 - [Aurea Session — Domain Device Access and Resource Ownership](26-SESSION-DOMAIN-DEVICE-ACCESS-OWNERSHIP.md)
 
 No code, API, test, build, CI, ISO or hardware change is authorized by this document.
+
+
+## 10. Desktop Session owner/source integration — 27 December 2026
+
+The Desktop composition now implements the first owner-thread slice described
+above:
+
+- `SessionOwner::register()` opens exactly one AureaSession, creates its
+  readiness source and registers it through the existing
+  `WaylandCompositorService` source registry.
+- The owner is created after Shell's start gate on the compositor worker.
+  No Seat, Calloop handle or descriptor crosses the worker boundary.
+- The readiness callback dispatches libseat and releases the mutable Session
+  borrow before processing queued transitions.
+- The current Pause handling acknowledges Disable only because the current
+  Desktop composition has no active session-bound participants and opens no
+  SessionDevice. This empty-inventory behavior is a temporary, explicitly
+  bounded integration state, not the final participant policy.
+- The compositor runtime removes all domain source callbacks before returning;
+  only after that removal does `SessionOwner::close()` close remaining
+  Session registrations.
+
+The next implementation step is to replace the empty-inventory Pause path
+with concrete outcomes for actual consumers. Input and Display must not open
+SessionDevice resources until their source removal, descriptor release,
+partial-failure and recovery paths are connected to this coordinator.
+AURORA Runtime lifecycle integration remains separate and is not claimed
+complete.
+
+Source inspection only. No build, test, CI, ISO or hardware validation.
