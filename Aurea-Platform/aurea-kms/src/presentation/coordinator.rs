@@ -232,7 +232,7 @@ impl KmsPresentationCoordinator {
     /// presentation map is mutated.
     pub fn register_outputs_batch(
         &mut self,
-        outputs: &[(u128, u64, u32)],
+        outputs: &[(u128, u64, KmsPresentationTargetId, u64, u32)],
         generations: &KmsGenerationAuthority,
     ) -> Result<(), KmsPresentationError> {
         self.validate_outputs_batch(outputs, generations)?;
