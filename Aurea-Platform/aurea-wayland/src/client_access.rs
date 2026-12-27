@@ -7,10 +7,12 @@
 
 mod identity;
 mod lifecycle;
+mod peer_credentials;
 mod public_client;
 
-pub use identity::{WaylandClientId, WaylandPeerCredentials};
-pub(crate) use identity::WaylandPeerCredentialsRegistry;
+pub use identity::WaylandClientId;
+pub use peer_credentials::WaylandPeerCredentials;
+pub(crate) use peer_credentials::WaylandPeerCredentialsRegistry;
 
 /// Lifecycle hook invoked after the Wayland backend reports a disconnect.
 pub trait WaylandClientLifecycle {
