@@ -5,6 +5,7 @@
 
 //! Concrete desktop runtime construction on the Shell-owned compositor worker.
 
+mod session;
 mod worker_entry;
 
 pub use worker_entry::run_native_compositor;
