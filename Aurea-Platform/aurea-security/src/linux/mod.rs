@@ -75,7 +75,7 @@ pub use flatpak_filesystem::{
     read_system_flatpak_deployment_metadata, validate_system_flatpak_deployment_directory,
 };
 
-pub use process_identity::{LinuxProcessIdentityResolver, ProcessIdentityError};
+pub use process_identity::{LinuxProcessIdentityResolver, ProcessIdentityError, ResolvedWaylandPeer};
 
 pub use rpm_provenance_ledger::{
     RpmExecutableAttributionError, RpmInstalledFileOwner, RpmProvenanceLedger,
