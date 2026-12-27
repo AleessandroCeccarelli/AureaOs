@@ -47,6 +47,7 @@ impl DrmAtomicPropertyWrite {
 pub enum DrmAtomicBuildError {
     EmptyRequest,
     DuplicateProperty { object_id: u32, property_id: u32 },
+    ConflictingPropertyValue { object_id: u32, property_id: u32 },
 }
 
 impl std::fmt::Display for DrmAtomicBuildError {
@@ -59,6 +60,13 @@ impl std::fmt::Display for DrmAtomicBuildError {
             } => write!(
                 f,
                 "DRM atomic request repeats property {property_id} on object {object_id}"
+            ),
+            Self::ConflictingPropertyValue {
+                object_id,
+                property_id,
+            } => write!(
+                f,
+                "DRM atomic request assigns conflicting values to property {property_id} on object {object_id}"
             ),
         }
     }
