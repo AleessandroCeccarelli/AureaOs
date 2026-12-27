@@ -143,8 +143,8 @@ The next composition slice has been narrowed against the current source rather t
 
 1. Construct one `AureaSession` on the compositor worker/Wayland event-loop owner thread and wrap it in the existing same-thread shared access used by Input.
 2. Register the libseat readiness source in the compositor's single Calloop loop. Its callback performs only Session dispatch and captures the resulting transitions; participant callbacks must run after the mutable Session borrow is released.
-3. Construct Input and Display providers against that same Session authority. Register their concrete EventSources with the existing `CompositorSourceControl`; callbacks route only typed domain messages/events.
-4. On Disable, stop new admission first. Unregister Input and DRM readiness sources before destroying their providers or closing their descriptor duplicates. Input must then complete `LinuxInputBackend::shutdown()`; Display must retire scanout, transitions, outputs and framebuffer guards before `begin_close()`.
+3. Complete the Display/DRM-KMS owner first: define the Linux DRM discovery/admission adapter, acquire the selected device through the same Aurea Session, validate the opened descriptor identity, and connect the concrete DRM readiness source to Display-owned lifecycle. Only after Display's source-removal, scanout retirement, descriptor-release and partial-failure path is complete, compose Input against that same Session authority.
+4. On Disable, stop new admission first. Display must retire scanout, transitions, outputs and framebuffer guards before `begin_close()`, unregister its DRM readiness source, and release all descriptor duplicates. After Display is complete, Input must unregister its source, destroy libinput and complete `LinuxInputBackend::shutdown()`.
 5. Close each original SessionDevice registration through AureaSession only after every duplicate is gone. Call Display's descriptor-closed completion only after the old DRM stream is unreachable. Aggregate explicit participant outcomes; call `acknowledge_disable()` only if all required participants prove quiescence.
 6. On Enable, reacquire fresh SessionDevice registrations and rebuild provider generations. Never reuse old descriptors, Calloop tokens, KMS generations or readiness state.
 7. On normal shutdown, use the same reverse ownership order, unregister all domain sources, unregister the Session source, then destroy AureaSession on its owner thread.
@@ -270,3 +270,28 @@ concrete participant outcomes before a session-bound consumer is introduced.
 
 Source inspection only. No build, test, CI, ISO or hardware validation was
 performed.
+
+
+## 15. Corrected Display-before-Input composition order — 27 December 2026
+
+The source-backed composition sequence is explicitly Display/DRM-KMS before
+Input. The current repository contains the Display domain state machine,
+read-only discovery from an already-open `LinuxDrmDevice`, KMS event-source
+creation and session-backed descriptor wrapper. It does not yet contain the
+Desktop-owned Linux DRM card discovery/admission path or the live Display
+source/lifecycle owner.
+
+Therefore the next implementation slice is the narrow Linux DRM discovery
+adapter and its handoff contract to Aurea Session. It must not open device
+nodes itself. It must report seat-filtered card-node candidates and stable
+metadata; the composition owner then opens a candidate through Aurea Session,
+derives identity from the opened descriptor, validates it against discovery,
+and only then constructs the Display/KMS owner.
+
+Input remains a later participant. The existing `AureaSessionInputAccess`
+and `LinuxInputBackend` are reusable, but they must not be composed ahead of
+the Display boundary or used to justify skipping its descriptor and
+quiescence lifecycle.
+
+This order correction does not change domain code and does not authorize
+build, test, CI, ISO or hardware validation.
