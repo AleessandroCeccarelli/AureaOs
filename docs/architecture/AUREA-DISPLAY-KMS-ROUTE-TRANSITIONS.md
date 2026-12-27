@@ -985,3 +985,14 @@ state.
 This section defines the ownership contract, not a new public API or an
 implementation claim. Until the relation and target lifecycle are integrated
 through Display and KMS, multi-connector clone presentation remains rejected.
+
+
+## 37. Display connector-to-presentation-target registry foundation
+
+`DisplayOutput` now carries a `KmsPresentationTargetId` and the exact active presentation-target generation independently from its connector-backed `DisplayOutputId`. The shared Display output registry allocates target identities from a separate monotonic namespace. A prepared output batch stages both allocators; publication commits them only after the output and target generation sets have been admitted.
+
+Within one validated per-device registration batch, connector registrations assigned to the same physical CRTC receive the same staged presentation-target identity. The prepared target-generation input is deduplicated by target and carries the physical CRTC. KMS generation authority activates that complete target set atomically, rejects duplicate target identities and duplicate active CRTC ownership, and blocks device deactivation while a target remains active.
+
+The registry exposes reverse membership lookup from a presentation target to its connector outputs. Retiring a connector retires its target generation only when it is the final registered member; removing one member does not retire a target still referenced by another. Target-generation validation precedes connector retirement, and batch publication/rollback retains exact generation identity.
+
+This is the Display identity and registry layer only. The existing registration path still rejects clone groups with multiple members because KMS frame submission, pending-event correlation, framebuffer ownership and retirement still use connector-backed output IDs. Those paths have not yet migrated to presentation-target IDs. The new mapping must not be interpreted as enabling clone presentation or as an end-to-end KMS integration. No build, test, CI, ISO or hardware validation was performed.
