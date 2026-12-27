@@ -5,12 +5,14 @@
 
 //! DRM/GBM backing allocations and kernel resource guards.
 
+mod compatibility;
 mod framebuffer;
 mod gbm;
 mod mode_blob;
 mod owned_framebuffer;
 mod scanout;
 
+pub use compatibility::GbmScanoutCompatibility;
 pub use framebuffer::{KmsFramebuffer, KmsFramebufferDestroyError, KmsPlanarFramebuffer};
 pub use gbm::{GbmDeviceManager, GbmDeviceManagerError};
 pub use mode_blob::KmsModeBlob;
