@@ -186,13 +186,7 @@ impl Dispatch<WlSubsurface, SubsurfaceObjectData> for WaylandCoreState {
                 ).unwrap_or(false);
                 if flush_child {
                     let _ = state.surface_commits.apply_cached(&data.child);
-                    if let Ok(cached_descendants) =
-                        state.surface_tree.apply_parent_state(&data.child)
-                    {
-                        for descendant in cached_descendants {
-                            let _ = state.surface_commits.apply_cached(&descendant);
-                        }
-                    }
+                    state.release_cached_subtree(&data.child);
                 }
             }
             _ => {}
