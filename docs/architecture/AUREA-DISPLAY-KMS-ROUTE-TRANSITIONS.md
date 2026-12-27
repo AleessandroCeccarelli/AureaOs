@@ -1281,3 +1281,29 @@ compositor loop now performs topology planning, allocation, atomic commit,
 publication, framebuffer registration, scanout disable or output retirement.
 Those orchestration steps remain explicit work. No build, test, CI, ISO or
 hardware validation was performed.
+
+
+## 26. Published route framebuffer transfer into the active registry
+
+For the concrete Desktop runtime, a prepared route bundle now supports two
+independent post-publication transfers:
+
+- the mode blob can be promoted to the per-device active CRTC mode owner;
+- the framebuffer guard can be moved into the active per-device framebuffer
+  registry, keyed by the published output generation and framebuffer ID.
+
+`register_published_route_framebuffer` requires the exact active transition
+identity in `Published` and verifies that the published output matches the
+route's device, connector, CRTC and generation. It then takes the exact
+framebuffer guard from that route's prepared bundle and registers it under
+the active output. If registry insertion rejects the guard, the implementation
+restores it to the same prepared route bundle; the failed path does not treat
+the framebuffer as released.
+
+This establishes the ownership handoff boundary, not the atomic commit or
+publication executor. The caller must invoke it only after the output is
+actually published and must still retain the transition record until all
+prepared resources have been accounted for. Framebuffer retirement remains
+gated by confirmed physical scanout detach.
+
+No build, test, CI, ISO or hardware validation was performed.
