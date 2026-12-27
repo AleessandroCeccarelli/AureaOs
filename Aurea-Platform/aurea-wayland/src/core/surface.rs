@@ -334,7 +334,7 @@ impl Dispatch<WlSurface, SurfaceObjectData> for super::WaylandCoreState {
                         .commit_manager
                         .lock()
                         .unwrap_or_else(std::sync::PoisonError::into_inner);
-                    commits.commit(commit_is_synchronized)
+                    commits.commit(commit_is_synchronized, surface_id.clone())
                 };
                 let Some(change) = change else {
                     // Generation exhaustion is not a valid partial commit.
