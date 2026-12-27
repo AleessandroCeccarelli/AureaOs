@@ -6,5 +6,7 @@
 //! Session-mediated admission of native Display devices.
 
 mod admission;
+mod owner;
 
 pub(crate) use admission::{AdmittedDrmDevice, admit_drm_candidate};
+pub(crate) use owner::DisplayDeviceOwner;
