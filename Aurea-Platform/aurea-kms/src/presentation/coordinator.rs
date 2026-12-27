@@ -794,7 +794,13 @@ impl KmsPresentationCoordinator {
             let target = self.targets.get(submission.presentation_target).ok_or(
                 KmsPresentationError::Frame(KmsFrameError::NoFramePending),
             )?;
-            if target.pending_token != Some(submission.token)
+            let crtc_completed = self.multi_crtc_tokens
+                .is_crtc_completed(submission.token, submission.crtc_id);
+            if crtc_completed {
+                if target.pending_token.is_some() || target.lifecycle.pending().is_some() {
+                    return Err(KmsPresentationError::Frame(KmsFrameError::UnexpectedSequence));
+                }
+            } else if target.pending_token != Some(submission.token)
                 || target.lifecycle.pending().map(|frame| frame.sequence())
                     != Some(submission.submission_sequence)
             {
