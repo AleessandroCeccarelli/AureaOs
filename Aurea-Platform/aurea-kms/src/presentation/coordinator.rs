@@ -560,7 +560,7 @@ impl KmsPresentationCoordinator {
             let submissions = self.multi_crtc_tokens
                 .cancel_unsubmitted_transaction(token)
                 .map_err(KmsPresentationError::MultiCrtcRoute)?;
-            rollback_frame_batch(&mut self.outputs, &submissions);
+            rollback_frame_batch(&mut self.outputs, &mut self.targets, &submissions);
             return Err(KmsPresentationError::Commit(error));
         }
         self.multi_crtc_tokens.mark_submitted(token)
@@ -752,7 +752,7 @@ impl KmsPresentationCoordinator {
                 .cancel_submission(token, output.crtc_id)
                 .map_err(KmsPresentationError::TokenRoute)?;
         }
-        let mut output = self
+        let output = self
             .outputs
             .remove(&output_id)
             .ok_or(KmsPresentationError::UnknownOutput { output_id })?;
