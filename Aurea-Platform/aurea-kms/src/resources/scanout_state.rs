@@ -53,6 +53,18 @@ pub struct DrmScanoutStateSnapshot {
     pub(crate) planes: Vec<DrmPlaneScanoutState>,
 }
 
+impl DrmScanoutStateSnapshot {
+    pub const fn device_identity(&self) -> DrmDeviceIdentity { self.device_identity }
+
+    pub const fn device_generation(&self) -> u64 { self.device_generation }
+
+    pub fn connectors(&self) -> &[DrmConnectorScanoutState] { &self.connectors }
+
+    pub fn crtcs(&self) -> &[DrmCrtcScanoutState] { &self.crtcs }
+
+    pub fn planes(&self) -> &[DrmPlaneScanoutState] { &self.planes }
+}
+
 /// Failure to obtain a complete physical scanout observation.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum DrmScanoutStateScanError {
