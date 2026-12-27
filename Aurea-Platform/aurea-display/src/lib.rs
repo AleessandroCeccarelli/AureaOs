@@ -28,7 +28,7 @@ pub use active_mode::{DisplayActiveMode, DisplayActiveModeOwner, DisplayActiveMo
 
 pub use device::{
     DisplayDeviceError, DisplayDeviceRuntime, DisplayDeviceState, DisplayRetiredOutput,
-    DisplayScanoutDetachedOutput,
+    DisplayScanoutDetachedOutput, DisplayScanoutDetachEvidence,
 };
 pub use discovery::{
     DisplayConnectorDiscovery, DisplayDeviceDiscoveryError, DisplayDeviceDiscoverySnapshot,
