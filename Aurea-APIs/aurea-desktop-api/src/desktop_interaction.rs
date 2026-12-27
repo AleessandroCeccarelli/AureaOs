@@ -93,7 +93,6 @@ pub use clipboard_history_panel::{
 };
 pub use emoji_picker::{EmojiPickerRecentsController, EmojiPickerSearchController};
 pub use hardware_keys::{HardwareKey, HardwareKeyController};
-pub use input_method::{InputMethodAvailability, InputMethodAvailabilityController};
 pub use interaction::DesktopInteraction;
 pub use locale::{ActiveLocaleController, LocalePreferenceController, LocalePreferenceStatus};
 pub use notification_center::{
