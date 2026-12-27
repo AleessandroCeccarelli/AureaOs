@@ -199,23 +199,25 @@ impl SurfaceTreeManager {
     }
 
     fn collect_cached_commits(
-        &mut self, parent: &WaylandSurfaceId, _parent_sync: bool,
+        &mut self, parent: &WaylandSurfaceId, parent_sync: bool,
         applied: &mut Vec<WaylandSurfaceId>,
     ) {
         let children = match self.surfaces.get(parent) {
             Some(node) => node.children_bottom_to_top.clone(), None => return,
         };
         for child in children {
-            if let Some(relation) = self.relations.get_mut(&child) {
-                if relation.has_cached_surface_commit {
-                    // This parent commit is the release boundary for every
-                    // cached commit in its descendant tree, including a
-                    // relation that was desynchronized while still pending.
+            let synchronized = {
+                let Some(relation) = self.relations.get_mut(&child) else { continue };
+                let synchronized = relation.effectively_synchronized(parent_sync);
+                if synchronized && relation.has_cached_surface_commit {
                     relation.has_cached_surface_commit = false;
                     applied.push(child.clone());
                 }
-            }
-            self.collect_cached_commits(&child, false, applied);
+                synchronized
+            };
+            // A desynchronized boundary does not release its descendants'
+            // synchronized commits merely because an ancestor committed.
+            self.collect_cached_commits(&child, synchronized, applied);
         }
     }
 
