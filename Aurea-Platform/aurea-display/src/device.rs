@@ -193,6 +193,7 @@ impl fmt::Display for DisplayDeviceError {
             Self::ModeRetirement(error) => write!(f, "Display mode retirement error: {error}"),
             Self::ActiveModesStillOwned(count) => write!(f, "Display device still owns {count} active CRTC mode blob(s)"),
             Self::DetachEvidenceMismatch => f.write_str("scanout detach evidence does not match the retained output and active mode owner"),
+            Self::PublishedRouteMismatch => f.write_str("published route does not match its output identity or prepared transition set"),
             Self::Topology(error) => write!(f, "Display topology registration error: {error:?}"),
         }
     }
