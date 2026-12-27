@@ -26,7 +26,6 @@ use aurea_desktop_api::{
 use crate::config::ShellConfig;
 use crate::error::ShellError;
 use crate::event_bus::EventBus;
-use crate::input_method::InputMethodClient;
 use crate::runtime::ShellRuntime;
 use aurea_desktop_api::tiling::TilingSettingsController;
 
@@ -151,7 +150,6 @@ fn run_with_shutdown_handler_and_keyboard_manager(
     platform_services::attach_push_service(&mut runtime);
     let application_menus = interaction_sender.application_menu_controller();
     runtime.attach_application_menu_controller(application_menus.clone());
-    let input_method_availability = interaction_receiver.input_method_availability_controller();
     runtime.attach_emoji_recents_controller(interaction_receiver.emoji_picker_recents_controller());
     runtime
         .attach_clipboard_history_panel(interaction_receiver.clipboard_history_panel_controller());
@@ -168,7 +166,6 @@ fn run_with_shutdown_handler_and_keyboard_manager(
     let server_bus = event_bus.clone();
 
     let (ready_sender, ready_receiver) = mpsc::sync_channel(0);
-    let (trusted_input_method_sender, trusted_input_method_receiver) = mpsc::sync_channel(1);
     let (start_sender, start_receiver) = mpsc::sync_channel(0);
 
     let compositor_info = CompositorCreateInfo {
@@ -198,8 +195,7 @@ fn run_with_shutdown_handler_and_keyboard_manager(
         let mut compositor = compositor_factory.create(compositor_info)?;
 
         // Preserve the private one-shot capability handoff before readiness.
-        let trusted_connection = compositor.take_trusted_input_method_connection();
-        context.signal_ready(trusted_connection)?;
+        context.signal_ready()?;
 
         if !context.wait_for_start() {
             return Ok(());
@@ -213,7 +209,6 @@ fn run_with_shutdown_handler_and_keyboard_manager(
             server_shutdown,
             server_bus,
             ready_sender,
-            trusted_input_method_sender,
             start_receiver,
         )
     });
@@ -221,21 +216,6 @@ fn run_with_shutdown_handler_and_keyboard_manager(
     // Do not continue until compositor initialization has completed.
     let compositor_thread = readiness::await_compositor_ready(ready_receiver, compositor_thread)?;
 
-    // Keep the one-shot private capability alive for the Shell session. The
-    // Wayland input-method client dispatcher is connected in the next layer.
-    let trusted_input_method_connection = match trusted_input_method_receiver.recv() {
-        Ok(connection) => connection,
-        Err(_) => {
-            // Do not detach the compositor worker if capability handoff fails.
-            shutdown.request_shutdown();
-            drop(start_sender);
-            let compositor_result = shutdown::join_compositor_thread(compositor_thread);
-            compositor_result?;
-            return Err(ShellError::InitializationFailed(
-                "Trusted input-method capability handoff failed",
-            ));
-        }
-    };
     if let Err(error) = runtime.start() {
         drop(start_sender);
         let _ = compositor_thread.join();
@@ -282,44 +262,12 @@ fn run_with_shutdown_handler_and_keyboard_manager(
         ));
     }
 
-    let trusted_connection = match trusted_input_method_connection {
-        Some(connection) => connection,
-        None => {
-            let _ = runtime.stop();
-            shutdown.request_shutdown();
-            let compositor_result = shutdown::join_compositor_thread(compositor_thread);
-            compositor_result?;
-            return Err(ShellError::InitializationFailed(
-                "Compositor did not provide the trusted input-method connection",
-            ));
-        }
-    };
-
-    // The compositor is now dispatching Wayland requests, so the private
-    // client's initial registry roundtrip can complete safely.
-    let input_method_client =
-        match InputMethodClient::spawn(trusted_connection, input_method_availability) {
-            Ok(client) => client,
-            Err(error) => {
-                let _ = runtime.stop();
-                shutdown.request_shutdown();
-                let compositor_result = shutdown::join_compositor_thread(compositor_thread);
-                compositor_result?;
-                return Err(ShellError::Compositor(error));
-            }
-        };
-
-    runtime.attach_input_method_client(input_method_client);
-
     let runtime_result = runtime.run_event_loop_with_accessibility(
         receiver,
         interaction_receiver,
         &accessibility,
         appearance,
     );
-
-    // Stop the private client before tearing down the compositor display.
-    runtime.stop_input_method_client();
 
     // Always request compositor shutdown before joining its thread.
     shutdown.request_shutdown();
