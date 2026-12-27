@@ -127,7 +127,17 @@ impl SurfaceTreeManager {
         let Some(node) = self.surfaces.get(parent) else {
             return false;
         };
-        node.children_bottom_to_top.iter()
+        if node.children_bottom_to_top.iter()
+            .any(|child| self.has_cached_commit_in_subtree(child))
+        {
+            return true;
+        }
+
+        // A newly-created subsurface is not in the active child list until
+        // this parent's next commit, but it can already have cached commits.
+        self.pending_relation_order.iter()
+            .filter(|child| self.pending_relations.get(*child)
+                .is_some_and(|relation| &relation.parent == parent))
             .any(|child| self.has_cached_commit_in_subtree(child))
     }
 
