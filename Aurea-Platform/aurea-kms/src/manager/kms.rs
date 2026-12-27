@@ -7,7 +7,8 @@
 
 use std::os::fd::AsFd;
 
-use aurea_drm::DrmFramebufferId;
+use aurea_drm::{DrmFramebufferId, DrmPlaneId};
+use drm::control::property::Handle as PropertyHandle;
 
 use crate::presentation::KmsPresentationCoordinator;
 use crate::{
