@@ -16,14 +16,14 @@ use aurea_desktop_api::ShutdownSignal;
 /// options. The worker creates and owns its runtime on the receiving thread.
 pub(super) struct CompositorWorkerContext {
     shutdown: ShutdownSignal,
-    ready_sender: Option<mpsc::SyncSender<()>>,
+    ready_sender: Option<mpsc::SyncSender<String>>,
     start_receiver: mpsc::Receiver<()>,
 }
 
 impl CompositorWorkerContext {
     pub(super) fn new(
         shutdown: ShutdownSignal,
-        ready_sender: mpsc::SyncSender<()>,
+        ready_sender: mpsc::SyncSender<String>,
         start_receiver: mpsc::Receiver<()>,
     ) -> Self {
         Self {
@@ -34,13 +34,13 @@ impl CompositorWorkerContext {
     }
 
     /// Publishes readiness after owner-thread setup is complete.
-    pub(super) fn signal_ready(&mut self) -> io::Result<()> {
+    pub(super) fn signal_ready(&mut self, display_name: String) -> io::Result<()> {
         let ready_sender = self
             .ready_sender
             .take()
             .ok_or_else(|| io::Error::other("compositor readiness was already signalled"))?;
         ready_sender
-            .send(())
+            .send(display_name)
             .map_err(|_| io::Error::other("Shell startup was cancelled"))
     }
 
