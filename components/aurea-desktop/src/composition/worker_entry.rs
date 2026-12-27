@@ -9,16 +9,21 @@ use std::io;
 
 use aurea_compositor::service::WaylandCompositorService;
 use aurea_desktop_api::CompositorCreateInfo;
+use aurea_drm_linux::DrmCardInventoryManager;
 use aurea_shell::app::CompositorWorkerContext;
 
-use super::session::SessionOwner;
+use super::{
+    display::{DisplayDeviceOwner, admit_drm_candidate},
+    session::SessionOwner,
+};
 
 /// Builds the native Wayland transport on the compositor worker thread.
 ///
-/// The legacy dependency bundle remains alive for the runtime lifetime while
-/// its fields are migrated to their actual domain owners. The current native
-/// runtime is a transport foundation; this entry does not claim renderer,
-/// Input, Display or window-management integration.
+/// The worker admits only the deterministic primary DRM card selected by the
+/// seat-scoped inventory. Additional GPUs remain inventory data until a
+/// multi-device policy is introduced. Renderer, GBM allocation and output
+/// activation are separate later stages; this entry only owns the DRM event
+/// stream and its Session-backed descriptor lifecycle.
 pub fn run_native_compositor(
     dependencies: CompositorCreateInfo,
     mut context: CompositorWorkerContext,
@@ -38,12 +43,40 @@ pub fn run_native_compositor(
     }
 
     let session = SessionOwner::register(&mut runtime)?;
+    let seat = session.seat_name()?;
+    let inventory = DrmCardInventoryManager::new(seat)
+        .discover()
+        .map_err(|error| io::Error::other(format!("unable to discover seat DRM cards: {error}")))?;
 
-    // The runtime removes all registered domain sources before returning,
-    // including on dispatch failure. Only then may the Session owner close.
-    let dispatch_result = runtime.run_until(|| context.shutdown_requested());
+    let mut display_owner = match inventory.primary().cloned() {
+        Some(candidate) => {
+            let admitted = admit_drm_candidate(&session, candidate)?;
+            Some(DisplayDeviceOwner::register(
+                admitted,
+                &runtime.source_control(),
+                &session,
+            )?)
+        }
+        None => None,
+    };
+
+    // The Display owner removes its exact source and releases its descriptor
+    // before Session closes any remaining device registrations.
+    let dispatch_result = runtime.run_until_with_source_teardown(
+        || context.shutdown_requested(),
+        |control| match display_owner.as_mut() {
+            Some(owner) => owner.shutdown(control, &session),
+            None => Ok(()),
+        },
+    );
     let close_result = session.close();
 
-    dispatch_result?;
-    close_result
+    match (dispatch_result, close_result) {
+        (Ok(()), Ok(())) => Ok(()),
+        (Err(dispatch), Ok(())) => Err(dispatch),
+        (Ok(()), Err(close)) => Err(close),
+        (Err(dispatch), Err(close)) => Err(io::Error::other(format!(
+            "{dispatch}; Aurea Session shutdown also failed: {close}"
+        ))),
+    }
 }
