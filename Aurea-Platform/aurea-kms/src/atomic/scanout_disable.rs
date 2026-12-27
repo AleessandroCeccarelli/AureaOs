@@ -116,6 +116,7 @@ pub enum KmsScanoutDisableBuildError {
     DuplicateConnectorState(u32),
     DuplicatePlaneState(u32),
     InvalidCrtcActiveValue { crtc_id: u32, value: u64 },
+    ActiveCrtcWithoutMode(u32),
     DanglingConnectorCrtc { connector_id: u32, crtc_id: u64 },
     DanglingPlaneCrtc { plane_id: u32, crtc_id: u64 },
     MissingConnectorHandle(u32),
@@ -139,6 +140,7 @@ impl std::fmt::Display for KmsScanoutDisableBuildError {
             Self::DuplicateConnectorState(id) => write!(f, "DRM connector {id} appears more than once in the scanout snapshot"),
             Self::DuplicatePlaneState(id) => write!(f, "DRM plane {id} appears more than once in the scanout snapshot"),
             Self::InvalidCrtcActiveValue { crtc_id, value } => write!(f, "DRM CRTC {crtc_id} exposes invalid ACTIVE value {value}"),
+            Self::ActiveCrtcWithoutMode(id) => write!(f, "active DRM CRTC {id} has no mode blob"),
             Self::DanglingConnectorCrtc { connector_id, crtc_id } => write!(f, "DRM connector {connector_id} references unknown CRTC {crtc_id}"),
             Self::DanglingPlaneCrtc { plane_id, crtc_id } => write!(f, "DRM plane {plane_id} references unknown CRTC {crtc_id}"),
             Self::MissingConnectorHandle(id) => write!(f, "active connector {id} has no matching typed handle"),
@@ -199,6 +201,9 @@ pub fn build_scanout_disable_plan(
             value: crtc_state.active,
         });
     }
+    if crtc_state.active == 1 && crtc_state.mode_blob_id == 0 {
+        return Err(KmsScanoutDisableBuildError::ActiveCrtcWithoutMode(crtc_id));
+    }
 
     let mut connector_ids = HashSet::with_capacity(snapshot.connectors.len());
     for state in &snapshot.connectors {
@@ -206,9 +211,9 @@ pub fn build_scanout_disable_plan(
             return Err(KmsScanoutDisableBuildError::DuplicateConnectorState(state.object_id));
         }
     }
-    let known_crtcs: HashSet<u32> = snapshot.crtcs.iter().map(|state| state.object_id).collect();
+    let known_crtcs: HashSet<u64> = snapshot.crtcs.iter().map(|state| u64::from(state.object_id)).collect();
     for state in &snapshot.connectors {
-        if state.crtc_id != 0 && !known_crtcs.contains(&(state.crtc_id as u32)) {
+        if state.crtc_id != 0 && !known_crtcs.contains(&state.crtc_id) {
             return Err(KmsScanoutDisableBuildError::DanglingConnectorCrtc {
                 connector_id: state.object_id,
                 crtc_id: state.crtc_id,
