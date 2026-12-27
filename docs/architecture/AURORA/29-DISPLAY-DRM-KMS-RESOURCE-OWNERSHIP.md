@@ -569,3 +569,42 @@ quiescence reporting explicit. The DRM event descriptor must also be proven
 nonblocking before the read callback is integrated; the existing KMS event
 reader documents that requirement but does not itself configure the descriptor.
 No build, test, CI, ISO or hardware validation was performed.
+
+## 15. DRM event descriptor nonblocking prerequisite — 27 December 2026
+
+A source review identified a concrete integration prerequisite that must be
+resolved before the DRM readiness callback is connected:
+
+- `aurea-kms::create_event_source` duplicates the Session-derived descriptor
+  and registers the duplicate for Calloop readability.
+- `aurea-kms::receive_kernel_events` performs a direct read and explicitly
+  requires the descriptor to be nonblocking so the compositor owner thread
+  cannot stall.
+- `AureaSession::open_device` currently calls `libseat::Seat::open_device`
+  without an open-flags argument, then duplicates the returned descriptor.
+  The public libseat 0.2.4 API documentation describes the returned descriptor
+  but does not specify its `O_NONBLOCK` state.
+- Duplicated descriptors refer to the same open-file description. Therefore,
+  setting `O_NONBLOCK` through a duplicate is not an isolated per-consumer
+  change and must not be done until its effect on all Session consumers is
+  explicitly accepted.
+
+The current repository source does not establish whether every supported
+libseat backend returns DRM descriptors with `O_NONBLOCK` already set. This
+must be verified against the actual supported backend implementations and
+runtime contract. Do not infer the flag from Calloop readiness, and do not
+silently mutate it in the KMS event-source constructor.
+
+Before integrating the callback, choose and document one safe policy:
+1. prove and enforce the required flag at the authoritative Session open
+   boundary for every supported backend, documenting that it applies to all
+   duplicates; or
+2. redesign the event-read contract so it does not depend on changing shared
+   descriptor status flags, while preserving the guarantee that the
+   compositor owner thread cannot block.
+
+Until one policy is source-backed and implemented, DRM event-source
+integration remains blocked. This is a prerequisite within the Display
+ownership work, not a reason to create a second descriptor-opening path or
+an independent event loop. No build, test, CI, ISO or hardware validation
+was performed.
