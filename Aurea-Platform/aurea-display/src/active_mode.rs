@@ -46,6 +46,11 @@ impl DisplayActiveModeOwner {
     pub fn is_empty(&self) -> bool { self.modes.is_empty() && self.retiring.is_empty() }
     pub fn pending_retirement_count(&self) -> usize { self.retiring.len() }
 
+    /// Reports whether a failed detached-mode destroy still retains this physical CRTC's guard.
+    pub(crate) fn has_pending_retirement_for_crtc(&self, crtc: DrmCrtcId) -> bool {
+        self.retiring.iter().any(|mode| mode.crtc == crtc)
+    }
+
     pub fn get(&self, crtc: DrmCrtcId) -> Option<&DisplayActiveMode> {
         self.modes.get(&crtc)
     }
