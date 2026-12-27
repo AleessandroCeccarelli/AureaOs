@@ -8,13 +8,17 @@
 use std::collections::HashSet;
 
 use aurea_drm::{DrmCrtcId, DrmPlaneId};
-use drm::control::{connector, crtc, plane};
+use drm::control::{connector, crtc, plane, Device as ControlDevice};
 
 use crate::{DrmPropertyDescriptor, DrmScanoutStateSnapshot};
 
 use super::properties::{KmsAtomicPropertyError, resolve_atomic_property};
+use super::request::{DrmAtomicBuildError, build_atomic_request};
 use super::request::{DrmAtomicPropertyWrite, property_handle_from_id, property_write};
-use super::validation::{KmsCrtcStateBinding, KmsPlaneStateBinding};
+use super::validation::{
+    KmsCrtcStateBinding, KmsCrtcStateChangeError, KmsPlaneStateBinding,
+    KmsPlaneStateChangeError, ValidatedAtomicRequest, validate_atomic_request,
+};
 
 /// Typed connector and plane handles which the caller claims belong to a CRTC.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -31,9 +35,77 @@ pub struct KmsScanoutDisableObjects<'a> {
 /// authority associated with the snapshot.
 #[derive(Debug, Clone)]
 pub struct KmsScanoutDisablePlan {
-    pub writes: Vec<DrmAtomicPropertyWrite>,
-    pub crtc_binding: KmsCrtcStateBinding,
-    pub plane_bindings: Vec<KmsPlaneStateBinding>,
+    writes: Vec<DrmAtomicPropertyWrite>,
+    crtc_binding: KmsCrtcStateBinding,
+    plane_bindings: Vec<KmsPlaneStateBinding>,
+}
+
+
+impl KmsScanoutDisablePlan {
+    /// Returns the immutable canonical writes prepared from the DRM snapshot.
+    pub fn writes(&self) -> &[DrmAtomicPropertyWrite] { &self.writes }
+
+    /// Returns the prior CRTC state used to validate the disable transition.
+    pub const fn crtc_binding(&self) -> KmsCrtcStateBinding { self.crtc_binding }
+
+    /// Returns prior plane bindings used to validate the disable transition.
+    pub fn plane_bindings(&self) -> &[KmsPlaneStateBinding] { &self.plane_bindings }
+}
+
+/// Failure while converting a prepared disable plan into a TEST_ONLY-validated request.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum KmsScanoutDisableValidationError {
+    RequestBuild(crate::DrmAtomicBuildError),
+    KernelTestOnly(String),
+    CrtcState(KmsCrtcStateChangeError),
+    PlaneState(KmsPlaneStateChangeError),
+    NonZeroCrtcTarget { crtc_id: u32 },
+    NonZeroPlaneTarget { plane_id: u32 },
+}
+
+impl std::fmt::Display for KmsScanoutDisableValidationError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::RequestBuild(error) => write!(f, "scanout disable request construction failed: {error}"),
+            Self::KernelTestOnly(error) => write!(f, "DRM TEST_ONLY rejected scanout disable: {error}"),
+            Self::CrtcState(error) => write!(f, "scanout disable CRTC state validation failed: {error:?}"),
+            Self::PlaneState(error) => write!(f, "scanout disable plane state validation failed: {error:?}"),
+            Self::NonZeroCrtcTarget { crtc_id } => write!(f, "scanout disable request leaves CRTC {crtc_id} active"),
+            Self::NonZeroPlaneTarget { plane_id } => write!(f, "scanout disable request leaves plane {plane_id} attached"),
+        }
+    }
+}
+impl std::error::Error for KmsScanoutDisableValidationError {}
+
+/// Builds and TEST_ONLY-validates the exact immutable write set in a disable plan.
+/// This does not submit a real commit and does not prove that scanout changed.
+pub fn validate_scanout_disable_plan<D: ControlDevice>(
+    device: &D,
+    plan: &KmsScanoutDisablePlan,
+) -> Result<ValidatedAtomicRequest, KmsScanoutDisableValidationError> {
+    let request = build_atomic_request(&plan.writes)
+        .map_err(KmsScanoutDisableValidationError::RequestBuild)?;
+    let validated = validate_atomic_request(device, &request, true)
+        .map_err(KmsScanoutDisableValidationError::KernelTestOnly)?;
+
+    let crtc_changes = validated.changed_crtc_states(&[plan.crtc_binding])
+        .map_err(KmsScanoutDisableValidationError::CrtcState)?;
+    if crtc_changes.iter().any(|change| change.target_active != 0 || change.target_mode_blob != 0) {
+        return Err(KmsScanoutDisableValidationError::NonZeroCrtcTarget {
+            crtc_id: plan.crtc_binding.crtc.raw(),
+        });
+    }
+
+    let plane_changes = validated.changed_plane_states(&plan.plane_bindings)
+        .map_err(KmsScanoutDisableValidationError::PlaneState)?;
+    if let Some(change) = plane_changes.iter().find(|change| {
+        change.target_framebuffer != 0 || change.target_crtc != 0
+    }) {
+        return Err(KmsScanoutDisableValidationError::NonZeroPlaneTarget {
+            plane_id: change.plane.raw(),
+        });
+    }
+    Ok(validated)
 }
 
 /// Why a physical scanout disable write set could not be prepared.
