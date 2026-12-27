@@ -1063,3 +1063,33 @@ retirement path that proves no CRTC `MODE_ID` references the old blob.
 Until those are implemented, callers must not treat a prepared mode blob as
 the currently active mode and must not destroy a previous blob based only on
 transition state. No build, test, CI, ISO or hardware validation was performed.
+
+
+## 16. Per-device active CRTC mode ownership
+
+`DisplayDeviceRuntime` now owns one `DisplayActiveModeOwner`, keyed by
+physical CRTC rather than connector or output ID. This is intentionally a
+resource owner, not a second topology/route registry. Each entry retains the
+mode blob and its device generation. Read-only inspection is available from
+the runtime.
+
+Promotion is accepted only for the exact transition identity while its slot
+is in `Published`. The new blob must match both device identity and device
+generation. Replacing an entry returns the previous active-mode owner intact;
+it is not dropped or implicitly destroyed. The caller must retain that owner
+until the corresponding kernel state proves the old `MODE_ID` is no longer
+referenced, then call explicit blob destruction and retain the guard if that
+operation fails.
+
+A separate detach retirement operation removes an owner only after the caller
+has established confirmed CRTC detach. It returns the complete owner so
+explicit destruction remains observable. Device `begin_close` now refuses
+to proceed while any active mode owner remains. This prevents a normal
+Display teardown from silently abandoning a still-published mode blob.
+
+This is the ownership and teardown gate, not a complete modeset executor.
+Prepared route resources are not yet automatically promoted; the caller must
+transfer the blob at the Published boundary. The detach API relies on its
+caller to supply genuine confirmed-detach evidence from the KMS disable path;
+it does not independently query kernel state. No build, test, CI, ISO or
+hardware validation was performed.
