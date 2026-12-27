@@ -13,7 +13,7 @@ use std::{
 };
 
 use aurea_compositor::service::{CompositorSourceControl, CompositorSourceId};
-use aurea_display::{DisplayDeviceRuntime, DisplayDeviceState};
+use aurea_display::{DisplayDeviceRuntime, DisplayDeviceState, DisplayPreparedKmsRouteResources};
 use aurea_drm::DrmDeviceIdentity;
 use aurea_kms::{
     GbmDeviceManager, KmsOwnedGbmScanoutFramebuffer, LinuxDrmDevice, create_event_source, receive_kernel_events,
@@ -23,7 +23,7 @@ use aurea_session::SessionDevice;
 use super::super::session::SessionOwner;
 use super::AdmittedDrmDevice;
 
-type DesktopDisplayRuntime = DisplayDeviceRuntime<(), KmsOwnedGbmScanoutFramebuffer>;
+type DesktopDisplayRuntime = DisplayDeviceRuntime<DisplayPreparedKmsRouteResources, KmsOwnedGbmScanoutFramebuffer>;
 
 /// Desktop composition owner for one Session-admitted DRM device.
 ///
