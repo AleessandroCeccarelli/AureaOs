@@ -7,9 +7,11 @@
 
 mod coordinator;
 mod output;
+mod target;
 
 pub(crate) use coordinator::KmsPresentationCoordinator;
 pub use coordinator::{KmsFrameBatchEntry, KmsPresentationError};
+pub use target::KmsPresentationTargetId;
 pub use output::{
     KmsFrameError, KmsFrameSubmission, KmsOutputLifecycle, KmsPresentation, KmsRetiredBuffer,
     frame_accepted_batch,
