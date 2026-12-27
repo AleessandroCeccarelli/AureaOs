@@ -744,6 +744,11 @@ impl KmsPresentationCoordinator {
         }) {
             return Err(KmsPresentationError::Frame(KmsFrameError::FrameAlreadyPending));
         }
+        // A multi-CRTC transaction keeps every member CRTC reserved until
+        // the final event, even when this output's own flip has completed.
+        if self.multi_crtc_tokens.is_crtc_pending(output.crtc_id) {
+            return Err(KmsPresentationError::Frame(KmsFrameError::FrameAlreadyPending));
+        }
         let pending_token = self.targets.get(target_id)
             .and_then(|target| target.pending_token);
         if let Some(token) = pending_token {
