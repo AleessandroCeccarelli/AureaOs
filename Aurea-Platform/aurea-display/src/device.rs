@@ -455,16 +455,26 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
         {
             return Err(DisplayDeviceError::DetachEvidenceMismatch);
         }
-        self.detached_outputs.get_mut(&evidence.output)
-            .ok_or(DisplayDeviceError::OutputNotDetached(evidence.output))?
-            .mode_retirement_started = true;
-        self.active_modes
-            .retire_detached(self.identity, evidence.device_generation, evidence.crtc)
-            .map_err(DisplayDeviceError::ModeRetirement)?;
-        self.detached_outputs.get_mut(&evidence.output)
-            .ok_or(DisplayDeviceError::OutputNotDetached(evidence.output))?
-            .mode_blob_destroyed = true;
-        Ok(())
+        match self.active_modes.retire_detached(
+            self.identity,
+            evidence.device_generation,
+            evidence.crtc,
+        ) {
+            Ok(()) => {
+                self.detached_outputs.get_mut(&evidence.output)
+                    .ok_or(DisplayDeviceError::OutputNotDetached(evidence.output))?
+                    .mode_blob_destroyed = true;
+                Ok(())
+            }
+            Err(error) => {
+                if error.guard_retained() {
+                    self.detached_outputs.get_mut(&evidence.output)
+                        .ok_or(DisplayDeviceError::OutputNotDetached(evidence.output))?
+                        .mode_retirement_started = true;
+                }
+                Err(DisplayDeviceError::ModeRetirement(error))
+            }
+        }
     }
 
     pub fn active_generation(&self) -> Option<u64> {
