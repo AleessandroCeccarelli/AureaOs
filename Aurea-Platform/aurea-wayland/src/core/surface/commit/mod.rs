@@ -6,6 +6,7 @@
 //! Immutable surface commit values, separate from protocol request dispatch.
 
 mod attachment;
+mod damage;
 mod manager;
 mod offset;
 mod registry;
@@ -13,6 +14,7 @@ mod snapshot;
 mod transaction;
 
 pub(super) use attachment::BufferAttachmentDelta;
+pub(super) use damage::{PendingSurfaceDamage, SurfaceDamage};
 pub(super) use manager::{SurfaceCommitBufferChange, SurfaceCommitManager};
 pub(super) use offset::{PendingBufferOffset, SurfaceBufferOffset};
 pub(super) use registry::SurfaceCommitRegistry;
