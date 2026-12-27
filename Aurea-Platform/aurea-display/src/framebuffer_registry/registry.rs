@@ -212,7 +212,7 @@ impl<G> DisplayFramebufferRegistry<G> {
                     },
                 ));
             };
-            if record.output() != output || record.output_generation() != generation {
+            if record.source_output() != output || record.source_output_generation() != generation {
                 return Err(DisplayFramebufferRetirementError::Validation(
                     DisplayFramebufferRegistryError::FramebufferOwnerMismatch {
                         framebuffer: *framebuffer,
