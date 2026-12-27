@@ -21,9 +21,9 @@ use super::{
 ///
 /// The worker admits only the deterministic primary DRM card selected by the
 /// seat-scoped inventory. Additional GPUs remain inventory data until a
-/// multi-device policy is introduced. Renderer, GBM allocation and output
-/// activation are separate later stages; this entry only owns the DRM event
-/// stream and its Session-backed descriptor lifecycle.
+/// multi-device policy is introduced. GBM device initialization is part of
+/// Display ownership; buffer allocation and output activation remain later
+/// stages with separate resource lifetimes.
 pub fn run_native_compositor(
     dependencies: CompositorCreateInfo,
     mut context: CompositorWorkerContext,
@@ -42,41 +42,78 @@ pub fn run_native_compositor(
         return Ok(());
     }
 
-    let session = SessionOwner::register(&mut runtime)?;
-    let seat = session.seat_name()?;
-    let inventory = DrmCardInventoryManager::new(seat)
-        .discover()
-        .map_err(|error| io::Error::other(format!("unable to discover seat DRM cards: {error}")))?;
+    let mut session = SessionOwner::register(&mut runtime)?;
 
-    let mut display_owner = match inventory.primary().cloned() {
-        Some(candidate) => {
-            let admitted = admit_drm_candidate(&session, candidate)?;
-            Some(DisplayDeviceOwner::register(
-                admitted,
-                &runtime.source_control(),
-                &session,
-            )?)
+    // Keep every post-Session setup failure inside the same teardown path.
+    // Never let an early return drop Session while its Calloop source is
+    // still registered on the runtime.
+    let setup_result = (|| {
+        let seat = session.seat_name()?;
+        let inventory = DrmCardInventoryManager::new(seat)
+            .discover()
+            .map_err(|error| io::Error::other(format!(
+                "unable to discover seat DRM cards: {error}"
+            )))?;
+
+        match inventory.primary().cloned() {
+            Some(candidate) => {
+                let admitted = admit_drm_candidate(&session, candidate)?;
+                DisplayDeviceOwner::register(
+                    admitted,
+                    &runtime.source_control(),
+                    &session,
+                )
+                .map(Some)
+            }
+            None => Ok(None),
         }
-        None => None,
+    })();
+
+    let (mut display_owner, setup_error) = match setup_result {
+        Ok(owner) => (owner, None),
+        Err(error) => (None, Some(error)),
     };
 
-    // The Display owner removes its exact source and releases its descriptor
-    // before Session closes any remaining device registrations.
+    // Display releases its exact source and GBM/DRM descriptors before
+    // Session closes the original libseat registrations. Session's own
+    // readiness source is then explicitly removed as well.
     let dispatch_result = runtime.run_until_with_source_teardown(
-        || context.shutdown_requested(),
-        |control| match display_owner.as_mut() {
-            Some(owner) => owner.shutdown(control, &session),
-            None => Ok(()),
+        || setup_error.is_some() || context.shutdown_requested(),
+        |control| {
+            let display_result = match display_owner.as_mut() {
+                Some(owner) => owner.shutdown(control, &session),
+                None => Ok(()),
+            };
+            let session_source_result = session.unregister_source(control);
+
+            match (display_result, session_source_result) {
+                (Ok(()), Ok(())) => Ok(()),
+                (Err(display), Ok(())) => Err(display),
+                (Ok(()), Err(session)) => Err(session),
+                (Err(display), Err(session)) => Err(io::Error::other(format!(
+                    "{display}; Session source teardown also failed: {session}"
+                ))),
+            }
         },
     );
     let close_result = session.close();
 
-    match (dispatch_result, close_result) {
-        (Ok(()), Ok(())) => Ok(()),
-        (Err(dispatch), Ok(())) => Err(dispatch),
-        (Ok(()), Err(close)) => Err(close),
-        (Err(dispatch), Err(close)) => Err(io::Error::other(format!(
+    match (setup_error, dispatch_result, close_result) {
+        (None, Ok(()), Ok(())) => Ok(()),
+        (Some(setup), Ok(()), Ok(())) => Err(setup),
+        (None, Err(dispatch), Ok(())) => Err(dispatch),
+        (Some(setup), Err(dispatch), Ok(())) => Err(io::Error::other(format!(
+            "{setup}; compositor teardown also failed: {dispatch}"
+        ))),
+        (None, Ok(()), Err(close)) => Err(close),
+        (Some(setup), Ok(()), Err(close)) => Err(io::Error::other(format!(
+            "{setup}; Aurea Session shutdown also failed: {close}"
+        ))),
+        (None, Err(dispatch), Err(close)) => Err(io::Error::other(format!(
             "{dispatch}; Aurea Session shutdown also failed: {close}"
+        ))),
+        (Some(setup), Err(dispatch), Err(close)) => Err(io::Error::other(format!(
+            "{setup}; compositor teardown failed: {dispatch}; Aurea Session shutdown failed: {close}"
         ))),
     }
 }
