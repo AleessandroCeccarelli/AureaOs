@@ -15,7 +15,7 @@ use crate::{
     KmsFrameBatchEntry, KmsGenerationAuthority, KmsKernelEvent,
     KmsPageFlipDispatch, KmsPendingSubmission, KmsPresentation, KmsPresentationTargetId,
     KmsPresentationError, KmsScanoutDisableCompletion, KmsSubmissionToken,
-    KmsTokenPageFlipCompletion, ValidatedAtomicRequest, ValidatedScanoutDisableRequest,
+    KmsTokenPageFlipCompletion, LinuxDrmDevice, ValidatedAtomicRequest, ValidatedScanoutDisableRequest,
     submit_scanout_disable_blocking,
 };
 
@@ -189,9 +189,9 @@ impl KmsManager {
     ///
     /// The caller supplies the active Display device generation; the returned
     /// evidence is single-use and must be consumed by the matching detach path.
-    pub fn submit_scanout_disable_blocking<D: AsFd>(
+    pub fn submit_scanout_disable_blocking<F: AsFd>(
         &self,
-        device: &D,
+        device: &LinuxDrmDevice<F>,
         validated: ValidatedScanoutDisableRequest,
         device_generation: u64,
     ) -> Result<KmsScanoutDisableCompletion, String> {
