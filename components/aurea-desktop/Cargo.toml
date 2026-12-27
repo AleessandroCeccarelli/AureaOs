@@ -19,3 +19,4 @@ aurea-shell = { path = "../../Aurea-Shell/aurea-shell" }
 aurea-compositor = { path = "../../Aurea-Platform/aurea-compositor" }
 aurea-input-linux = { path = "../../Aurea-Platform/aurea-input-linux" }
 aurea-session = { path = "../../Aurea-Platform/aurea-session" }
+calloop = "=0.14.5"
