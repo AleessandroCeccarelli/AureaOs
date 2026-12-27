@@ -18,6 +18,16 @@ use gbm::{BufferObject, BufferObjectFlags, Device as GbmDevice, Format, Modifier
 /// Errors returned by the GBM device manager.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum GbmDeviceManagerError {
+    /// The requested pixel format is not a valid DRM fourcc.
+    InvalidPixelFormat(u32),
+
+    /// The selected plane cannot be used with the requested CRTC index.
+    PlaneCrtcUnsupported {
+        node: DrmDeviceIdentity,
+        plane: aurea_drm::DrmPlaneId,
+        crtc_index: u32,
+    },
+
     /// A GBM device is already registered for this AureaOS DRM identity.
     DeviceAlreadyRegistered(DrmDeviceIdentity),
 
@@ -49,6 +59,13 @@ pub enum GbmDeviceManagerError {
 impl fmt::Display for GbmDeviceManagerError {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
+            Self::InvalidPixelFormat(format) => {
+                write!(formatter, "Invalid DRM pixel format: {format:#x}")
+            }
+            Self::PlaneCrtcUnsupported { node, plane, crtc_index } => write!(
+                formatter,
+                "DRM plane {plane} on device {node} cannot target CRTC index {crtc_index}"
+            ),
             Self::DeviceAlreadyRegistered(node) => {
                 write!(formatter, "GBM device is already registered: {node}")
             }
@@ -222,6 +239,30 @@ impl GbmDeviceManager {
                 node,
                 message: error.to_string(),
             })
+    }
+
+    /// Intersects one KMS plane's format/modifier declarations with this
+    /// device's GBM allocation capabilities for the exact usage flags.
+    pub fn scanout_compatibility(
+        &self,
+        node: DrmDeviceIdentity,
+        plane: &crate::routing::PlaneScanoutCapabilities,
+        crtc_index: u32,
+        format_raw: u32,
+        usage: BufferObjectFlags,
+    ) -> Result<super::GbmScanoutCompatibility, GbmDeviceManagerError> {
+        let device = self
+            .devices
+            .get(&node)
+            .ok_or(GbmDeviceManagerError::DeviceNotRegistered(node))?;
+        super::intersect_scanout_capabilities(
+            device,
+            node,
+            plane,
+            crtc_index,
+            format_raw,
+            usage,
+        )
     }
 
     /// Returns a GBM device for the requested DRM node.
