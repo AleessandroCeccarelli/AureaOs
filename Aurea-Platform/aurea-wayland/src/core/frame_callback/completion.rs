@@ -26,13 +26,24 @@ pub struct FrameCompletion {
 
 impl FrameCompletion {
     /// Identifies the exact surface generation whose frame has completed.
-    pub fn new(
+    fn new(
         surface: WaylandSurfaceId,
         callback_generation: u64,
         presentation_generation: u64,
         callback_data: u32,
     ) -> Self {
         Self { surface, callback_generation, presentation_generation, callback_data }
+    }
+
+    /// Creates a completion tied to a submission returned by the Wayland owner.
+    /// The callback data is supplied by the actual presentation completion.
+    pub fn from_submission(submission: &FrameSubmission, callback_data: u32) -> Self {
+        Self::new(
+            submission.surface().clone(),
+            submission.callback_generation(),
+            submission.presentation_generation(),
+            callback_data,
+        )
     }
 
     pub fn surface(&self) -> &WaylandSurfaceId {
