@@ -16,12 +16,14 @@ use aurea_compositor::service::{CompositorSourceControl, CompositorSourceId};
 use aurea_display::{DisplayDeviceRuntime, DisplayDeviceState};
 use aurea_drm::DrmDeviceIdentity;
 use aurea_kms::{
-    GbmDeviceManager, LinuxDrmDevice, create_event_source, receive_kernel_events,
+    GbmDeviceManager, KmsOwnedGbmScanoutFramebuffer, LinuxDrmDevice, create_event_source, receive_kernel_events,
 };
 use aurea_session::SessionDevice;
 
 use super::super::session::SessionOwner;
 use super::AdmittedDrmDevice;
+
+type DesktopDisplayRuntime = DisplayDeviceRuntime<(), KmsOwnedGbmScanoutFramebuffer>;
 
 /// Desktop composition owner for one Session-admitted DRM device.
 ///
@@ -32,7 +34,7 @@ use super::AdmittedDrmDevice;
 pub(crate) struct DisplayDeviceOwner {
     candidate_path: std::path::PathBuf,
     identity: DrmDeviceIdentity,
-    runtime: Rc<RefCell<DisplayDeviceRuntime>>,
+    runtime: Rc<RefCell<DesktopDisplayRuntime>>,
     drm_device: Option<LinuxDrmDevice<OwnedFd>>,
     gbm: Option<GbmDeviceManager>,
     session_device: Option<SessionDevice>,
@@ -73,7 +75,7 @@ impl DisplayDeviceOwner {
                 );
             }
         };
-        let mut display_runtime = DisplayDeviceRuntime::new(identity);
+        let mut display_runtime = DesktopDisplayRuntime::new(identity);
         if let Err(error) = display_runtime.activate_after_session_open() {
             drop(drm_device);
             return close_rejected_session_device(
