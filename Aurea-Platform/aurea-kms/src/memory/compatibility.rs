@@ -16,6 +16,7 @@ use super::gbm::GbmDeviceManagerError;
 /// Allocation choices supported by both the selected KMS plane and GBM.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct GbmScanoutCompatibility {
+    pub device: aurea_drm::DrmDeviceIdentity,
     pub plane_id: aurea_drm::DrmPlaneId,
     pub format: Format,
     /// True only when GETPLANE and GBM both accept the format/usage pair.
@@ -79,6 +80,7 @@ pub(crate) fn intersect_scanout_capabilities(
         .collect();
 
     Ok(GbmScanoutCompatibility {
+        device: node,
         plane_id: plane.plane_id,
         format,
         implicit_supported,
