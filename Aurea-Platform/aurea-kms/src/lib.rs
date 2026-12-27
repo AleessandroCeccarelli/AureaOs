@@ -33,6 +33,8 @@ pub use atomic::{
     ValidatedAtomicRequest, build_atomic_request, build_modeset_writes,
     build_prepared_modeset_writes, build_scanout_disable_plan,
     validate_scanout_disable_plan, KmsScanoutDisableValidationError,
+    ValidatedScanoutDisableRequest, KmsScanoutDisableCompletion,
+    submit_scanout_disable_blocking,
     KmsScanoutDisableBuildError, KmsScanoutDisableObjects, KmsScanoutDisablePlan,
     merge_atomic_property_writes, property_handle_from_id,
     property_write,
