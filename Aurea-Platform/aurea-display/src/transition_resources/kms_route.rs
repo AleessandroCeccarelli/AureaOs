@@ -10,7 +10,6 @@ use aurea_kms::KmsModeBlob;
 use crate::{DisplayPreparedKmsFramebuffer, DisplayTargetRoute, DisplayTransitionIdentity};
 
 /// A route's replacement framebuffer and mode blob, owned independently.
-#[derive(Debug)]
 pub struct DisplayPreparedKmsRouteResources {
     route: DisplayTargetRoute,
     framebuffer: DisplayPreparedKmsFramebuffer,
