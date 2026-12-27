@@ -5,33 +5,29 @@
 
 //! Concrete GBM/KMS framebuffer ownership for a prepared Display route.
 
-use std::os::fd::AsFd;
-
 use aurea_drm::DrmFramebufferId;
-use aurea_kms::KmsGbmScanoutFramebuffer;
+use aurea_kms::KmsOwnedGbmScanoutFramebuffer;
 
 /// One registered scanout framebuffer retained during route preparation.
 ///
-/// The guard borrows the exact session-backed DRM device used for ADDFB2 and
-/// owns the GBM allocation. It must remain alive through submission and scanout
-/// retirement. An unsubmitted package must be explicitly destroyed with
-/// `try_destroy`; callers must retain the returned guard if destruction fails.
-pub struct DisplayPreparedKmsFramebuffer<'device, F: AsFd> {
+/// The guard owns both the GBM allocation and a duplicate of the exact
+/// Session-admitted DRM descriptor used for ADDFB2. It is independent of the
+/// lifetime of Desktop's primary DRM wrapper. Callers must retain a failed
+/// destruction guard until framebuffer removal succeeds or a fail-closed
+/// device teardown explicitly accounts for it.
+pub struct DisplayPreparedKmsFramebuffer {
     framebuffer: DrmFramebufferId,
-    guard: KmsGbmScanoutFramebuffer<'device, F>,
+    guard: KmsOwnedGbmScanoutFramebuffer,
 }
 
 /// Per-device convenience boundary that validates and transfers the complete
 /// GBM/KMS framebuffer set directly into the active transition slot.
-impl<'device, F: AsFd, G> DisplayDeviceRuntime<DisplayPreparedKmsFramebuffer<'device, F>, G> {
+impl<G> DisplayDeviceRuntime<DisplayPreparedKmsFramebuffer, G> {
     pub fn mark_transition_kms_framebuffers_prepared(
         &mut self,
         identity: DisplayTransitionIdentity,
         plan: &DisplayRouteTransitionPlan,
-        framebuffers: Vec<(
-            DisplayTargetRoute,
-            DisplayPreparedKmsFramebuffer<'device, F>,
-        )>,
+        framebuffers: Vec<(DisplayTargetRoute, DisplayPreparedKmsFramebuffer)>,
     ) -> Result<(), DisplayDeviceError> {
         let resources =
             DisplayPreparedResources::from_kms_framebuffers(identity, plan, framebuffers)
@@ -42,31 +38,23 @@ impl<'device, F: AsFd, G> DisplayDeviceRuntime<DisplayPreparedKmsFramebuffer<'de
 
 /// Binds a complete set of already allocated GBM/KMS framebuffers to the
 /// exact additions and reconfigurations in one immutable transition plan.
-///
-/// Allocation policy remains with the KMS/resource owner. This adapter only
-/// transfers ownership into the validated Display preparation bundle; it
-/// does not submit a request, publish a route or change scanout.
-impl<'device, F: AsFd> DisplayPreparedResources<DisplayPreparedKmsFramebuffer<'device, F>> {
+impl DisplayPreparedResources<DisplayPreparedKmsFramebuffer> {
     pub fn from_kms_framebuffers(
         identity: DisplayTransitionIdentity,
         plan: &DisplayRouteTransitionPlan,
-        framebuffers: Vec<(
-            DisplayTargetRoute,
-            DisplayPreparedKmsFramebuffer<'device, F>,
-        )>,
+        framebuffers: Vec<(DisplayTargetRoute, DisplayPreparedKmsFramebuffer)>,
     ) -> Result<Self, DisplayPreparedResourcesError> {
         let resources = framebuffers
             .into_iter()
             .map(|(route, framebuffer)| DisplayPreparedOutputResource::new(route, framebuffer))
             .collect();
-
         Self::new(identity, plan, resources)
     }
 }
 
-impl<'device, F: AsFd> DisplayPreparedKmsFramebuffer<'device, F> {
+impl DisplayPreparedKmsFramebuffer {
     /// Takes ownership of a live framebuffer guard and captures its kernel ID.
-    pub fn new(guard: KmsGbmScanoutFramebuffer<'device, F>) -> Self {
+    pub fn new(guard: KmsOwnedGbmScanoutFramebuffer) -> Self {
         let framebuffer = DrmFramebufferId::new(u32::from(guard.handle()));
         Self { framebuffer, guard }
     }
@@ -75,11 +63,11 @@ impl<'device, F: AsFd> DisplayPreparedKmsFramebuffer<'device, F> {
         self.framebuffer
     }
 
-    pub fn guard(&self) -> &KmsGbmScanoutFramebuffer<'device, F> {
+    pub fn guard(&self) -> &KmsOwnedGbmScanoutFramebuffer {
         &self.guard
     }
 
-    pub fn into_parts(self) -> (DrmFramebufferId, KmsGbmScanoutFramebuffer<'device, F>) {
+    pub fn into_parts(self) -> (DrmFramebufferId, KmsOwnedGbmScanoutFramebuffer) {
         (self.framebuffer, self.guard)
     }
 }
