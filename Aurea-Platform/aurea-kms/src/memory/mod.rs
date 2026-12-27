@@ -15,7 +15,7 @@ mod scanout;
 pub use compatibility::GbmScanoutCompatibility;
 pub use framebuffer::{KmsFramebuffer, KmsFramebufferDestroyError, KmsPlanarFramebuffer};
 pub use gbm::{GbmDeviceManager, GbmDeviceManagerError};
-pub use mode_blob::KmsModeBlob;
+pub use mode_blob::{KmsModeBlob, KmsModeBlobDestroyError};
 pub use owned_framebuffer::KmsOwnedPlanarFramebuffer;
 pub use scanout::{
     KmsGbmScanoutFramebuffer, KmsOwnedGbmScanoutFramebuffer,
