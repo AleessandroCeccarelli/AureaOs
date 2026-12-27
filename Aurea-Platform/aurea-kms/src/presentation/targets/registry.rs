@@ -7,9 +7,9 @@
 
 use std::collections::{HashMap, HashSet};
 
-use crate::{
-    KmsActivePresentationTargetGeneration, KmsGenerationError, KmsPresentationTargetId,
-};
+use crate::{KmsGenerationError, KmsPresentationTargetId};
+
+use super::KmsActivePresentationTargetGeneration;
 
 /// Owns target incarnations and exclusive physical-CRTC presentation leases.
 ///
