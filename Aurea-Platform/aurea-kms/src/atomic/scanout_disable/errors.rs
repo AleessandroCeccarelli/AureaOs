@@ -5,6 +5,8 @@
 
 //! Error types for physical scanout disable preparation and validation.
 
+use super::super::validation::{KmsCrtcStateChangeError, KmsPlaneStateChangeError};
+
 /// Failure while converting a prepared disable plan into a TEST_ONLY-validated request.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum KmsScanoutDisableValidationError {
