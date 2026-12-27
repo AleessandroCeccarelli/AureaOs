@@ -42,6 +42,13 @@ pub enum KmsPresentationError {
     MultiCrtcRoute(KmsMultiCrtcRouteError),
 }
 
+/// Result of dispatching one DRM page-flip event to its owning router.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum KmsPageFlipDispatch {
+    SingleCrtc(KmsTokenPageFlipCompletion, KmsPresentation),
+    MultiCrtc(KmsMultiCrtcPageFlipProgress, KmsPresentation),
+}
+
 /// One physical CRTC's frame reservation inside a multi-CRTC atomic commit.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct KmsFrameBatchEntry {
@@ -635,6 +642,31 @@ impl KmsPresentationCoordinator {
             .map_err(KmsPresentationError::Frame)?;
         target.pending_token = None;
         Ok(Some((progress, presentation)))
+    }
+
+    /// Dispatches a page-flip event using the exact token's owning router.
+    /// The event is never probed against one router and then replayed to another.
+    pub fn dispatch_page_flip_completed(
+        &mut self,
+        event: KmsKernelEvent,
+        generations: &KmsGenerationAuthority,
+    ) -> Result<Option<KmsPageFlipDispatch>, KmsPresentationError> {
+        let KmsKernelEvent::PageFlip { user_data, .. } = &event else {
+            return Ok(None);
+        };
+        let token = KmsSubmissionToken::from_kernel_user_data(*user_data).ok_or(
+            KmsPresentationError::TokenRoute(KmsTokenRouteError::ZeroToken),
+        )?;
+        if self.multi_crtc_tokens.contains_token(token) {
+            return self.multi_crtc_page_flip_completed(event, generations)
+                .map(|completion| completion.map(|(progress, presentation)| {
+                    KmsPageFlipDispatch::MultiCrtc(progress, presentation)
+                }));
+        }
+        self.page_flip_completed(event, generations)
+            .map(|completion| completion.map(|(completion, presentation)| {
+                KmsPageFlipDispatch::SingleCrtc(completion, presentation)
+            }))
     }
 
     /// Applies a kernel event only after checking output lifecycle consistency
