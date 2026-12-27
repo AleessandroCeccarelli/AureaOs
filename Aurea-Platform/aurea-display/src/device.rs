@@ -19,7 +19,7 @@ use aurea_drm::DrmDeviceIdentity;
 use aurea_drm::{DrmConnectorId, DrmCrtcId};
 use aurea_kms::{
     DrmDeviceLifecycle, DrmDeviceLifecycleError, KmsGenerationAuthority, KmsGenerationError,
-    KmsKernelEvent, KmsManager, KmsPresentation, KmsPresentationError, KmsTokenPageFlipCompletion,
+    KmsKernelEvent, KmsManager, KmsPresentation, KmsPresentationError, KmsPresentationTargetId, KmsTokenPageFlipCompletion,
 };
 use std::{collections::HashMap, error::Error, fmt};
 
@@ -49,6 +49,8 @@ pub struct DisplayRetiredOutput {
 #[derive(Debug, Clone)]
 struct DisplayDetachedOutputState {
     generation: u64,
+    presentation_target: KmsPresentationTargetId,
+    presentation_target_generation: u64,
     framebuffers: Vec<aurea_drm::DrmFramebufferId>,
     framebuffers_destroyed: bool,
 }
@@ -354,8 +356,8 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
     /// successful destruction.
     pub fn retire_framebuffer_guards<E>(
         &mut self,
-        output: DisplayOutputId,
-        generation: u64,
+        target: KmsPresentationTargetId,
+        target_generation: u64,
         framebuffers: &[aurea_drm::DrmFramebufferId],
         destroy: impl FnMut(G) -> Result<(), (G, E)>,
     ) -> Result<(), DisplayFramebufferRetirementError<E>> {
@@ -366,8 +368,8 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
         }
         self.framebuffers.retire_after_scanout_detached(
             self.identity,
-            output,
-            generation,
+            target,
+            target_generation,
             framebuffers,
             destroy,
         )
@@ -653,6 +655,8 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
             id,
             DisplayDetachedOutputState {
                 generation,
+                presentation_target: output.presentation_target(),
+                presentation_target_generation: output.presentation_target_generation(),
                 framebuffers: framebuffers.clone(),
                 framebuffers_destroyed: false,
             },
@@ -694,8 +698,8 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
         }
         self.framebuffers.retire_after_scanout_detached(
             self.identity,
-            output,
-            generation,
+            detached.presentation_target,
+            detached.presentation_target_generation,
             &detached.framebuffers,
             destroy,
         )?;
