@@ -35,9 +35,6 @@ The following observations describe the reviewed `Aurea-Shell/aurea-shell/src/ap
 | `ShellRuntime::start()` fails | Shell drops the start sender and joins the compositor worker. | The compositor has not received the dispatch start signal. `ShellRuntime::start()` calls its lifecycle start, then session activation; if activation fails it calls lifecycle stop before returning. This is Shell lifecycle behavior, not AURORA Runtime rollback. |
 | Shutdown-handler registration fails | Shell calls `runtime.stop()`, drops the start sender and joins the worker. | Cleanup errors are propagated before the initialization error, so the original cause can be obscured. |
 | Compositor start-signal send fails | Shell calls `runtime.stop()`, requests shutdown, drops the sender and joins the worker. | Runtime and worker cleanup are both attempted; returned cleanup errors can take precedence over the startup error. |
-| Trusted input-method connection is absent after dispatch starts | Shell attempts `runtime.stop()`, requests compositor shutdown and joins the worker. | The runtime stop error is deliberately ignored on this branch; compositor join error is propagated. |
-| Input-method client creation fails | Shell attempts `runtime.stop()`, requests compositor shutdown and joins the worker. | The runtime stop error is ignored; compositor join error may supersede the client creation error. |
-| Shell event loop exits | Shell stops the input-method client, requests compositor shutdown and joins the worker. | The event-loop result is returned before the compositor result if it is an error. |
 
 The table is an inventory, not an endorsement that every branch preserves the primary failure and every cleanup failure equally. In particular, the capability-handoff failure branch requests shutdown before joining, while other pre-dispatch branches rely on dropping the start sender to release the worker blocked on its start receiver.
 
@@ -114,3 +111,8 @@ Still unresolved: the composition-level error representation, how partial constr
 - [Session Coordinator — Dispatch and Failure Policy](20-SESSION-COORDINATOR-DISPATCH-AND-FAILURE-POLICY.md)
 
 No code, API, test, build, CI, ISO or hardware change is authorized by this document.
+
+
+## 10. Legacy input-method rollback branches retired — 27 December 2026
+
+The Shell private input-method-v2 client and its one-shot stream handoff have been removed after source-use audit. The startup branches that handled a missing trusted connection or failed private-client initialization no longer exist. Normal Shell event-loop exit now requests compositor shutdown and joins the worker directly; no separate private-client stop/join step remains. The modern text-insertion receiver remains a separate, not-yet-connected compositor contract.
