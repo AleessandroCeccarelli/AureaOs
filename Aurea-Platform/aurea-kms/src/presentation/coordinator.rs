@@ -31,6 +31,7 @@ pub enum KmsPresentationError {
     TokenRoute(KmsTokenRouteError),
     Generation(KmsGenerationError),
     TokenExhausted,
+    AtomicBinding(KmsAtomicRequestBindingError),
     Commit(String),
 }
 
@@ -238,9 +239,15 @@ impl KmsPresentationCoordinator {
         device_generation: u64,
         output_id: u128,
         output_generation: u64,
+        plane: DrmPlaneId,
+        framebuffer_property: PropertyHandle,
         framebuffer: DrmFramebufferId,
         request: ValidatedAtomicRequest,
     ) -> Result<KmsPendingSubmission, KmsPresentationError> {
+        request
+            .validate_single_scanout_binding(plane, framebuffer_property, framebuffer)
+            .map_err(KmsPresentationError::AtomicBinding)?;
+
         let output = self
             .outputs
             .get_mut(&output_id)
