@@ -514,3 +514,30 @@ After preflight, the coordinator allocates one shared token, reserves every outp
 `multi_crtc_page_flip_completed` validates the event token, CRTC-to-output pending association and active generation before routing the event. It advances only the matching output lifecycle; the multi-CRTC router retains the aggregate transaction until every expected CRTC event has arrived. The router rejects completion events for a reservation that has not been marked as kernel-submitted. A reserved transaction cannot be cancelled through the pre-submit path after submission; unresolved accepted work remains owned until the event stream is torn down.
 
 This integration is still a KMS presentation-coordinator boundary. It does not yet compose the complete Display route-transition plan, prove that the caller supplied every event-eligible CRTC affected by a full atomic request, manage clone connector fan-out, or integrate transition-slot retirement and framebuffer guard destruction. Those remain explicit Display integration work; this API must not be treated as proof that multi-output presentation is fully wired into the compositor.
+
+
+## 21. Presentation-target identity boundary
+
+The current generation authority, KmsFrameBatchEntry, KmsPendingSubmission and KmsOutputLifecycle use a logical output_id. That identity currently corresponds to a connector-backed Display output. It is not sufficient for a CRTC shared by multiple clone connectors: the event stream has one physical CRTC completion, while the connector registry has multiple physical monitor identities.
+
+The next presentation integration must move KMS lifecycle identity to an opaque Display-issued presentation-target ID. The target ID identifies one scanout owner within one active DRM device generation; its own monotonically increasing target generation distinguishes retirement and recreation. It is not a connector ID, CRTC number, clone-group label, or a connector output ID. The active device generation remains an independent required component of every validation.
+
+The following KMS records and operations must use the same target identity consistently:
+- generation authority registration, lookup, validation and retirement;
+- KmsFrameBatchEntry reservation and rollback;
+- KmsPendingSubmission token records and exact page-flip completion;
+- presentation lifecycle lookup, pending-token ownership and disconnect;
+- framebuffer retirement records returned after scanout detach.
+
+Display remains responsible for mapping one or more connector-backed DisplayOutputId values to exactly one target. KMS must not infer clone membership from connector IDs or clone-group labels. A normal one-connector route maps to one target; every connector in a clone group maps to the same target and therefore the same pending token and framebuffer lifecycle.
+
+The migration must be atomic at the API boundary: no transaction may mix connector output IDs and presentation-target IDs in one generation set, frame batch, event router or retirement operation. Existing single-output callers can be adapted by Display's explicit one-to-one mapping; they must not retain a parallel KMS lifecycle keyed by the connector after the target path becomes authoritative.
+
+The implementation sequence is:
+1. Introduce the opaque target identity and target-generation authority in the KMS/Display shared contract without changing connector identity.
+2. Add Display's validated connector-to-target membership relation and reverse membership lookup, committed with the topology transition.
+3. Migrate KMS registration, batch reservation, event correlation and retirement to target identity as one coherent path.
+4. Only then enable multi-connector clone presentation and remove the temporary clone-group rejection.
+5. Preserve the existing fail-closed behavior until every stage is integrated.
+
+This section defines the migration boundary. The current KMS coordinator still uses connector-backed output IDs and does not yet implement presentation-target ownership.
