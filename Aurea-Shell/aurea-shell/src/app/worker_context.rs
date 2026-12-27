@@ -14,7 +14,7 @@ use aurea_desktop_api::ShutdownSignal;
 /// The context contains only lifecycle synchronization. It deliberately does
 /// not carry domain controllers, service managers or compositor constructor
 /// options. The worker creates and owns its runtime on the receiving thread.
-pub(super) struct CompositorWorkerContext {
+pub struct CompositorWorkerContext {
     shutdown: ShutdownSignal,
     ready_sender: Option<mpsc::SyncSender<String>>,
     start_receiver: mpsc::Receiver<()>,
@@ -34,7 +34,7 @@ impl CompositorWorkerContext {
     }
 
     /// Publishes readiness after owner-thread setup is complete.
-    pub(super) fn signal_ready(&mut self, display_name: String) -> io::Result<()> {
+    pub fn signal_ready(&mut self, display_name: String) -> io::Result<()> {
         let ready_sender = self
             .ready_sender
             .take()
@@ -48,12 +48,12 @@ impl CompositorWorkerContext {
     ///
     /// A disconnected start gate means startup was cancelled; the caller
     /// should return without entering its dispatch loop.
-    pub(super) fn wait_for_start(&self) -> bool {
+    pub fn wait_for_start(&self) -> bool {
         self.start_receiver.recv().is_ok() && !self.shutdown_requested()
     }
 
     /// Returns whether Shell has requested compositor shutdown.
-    pub(super) fn shutdown_requested(&self) -> bool {
+    pub fn shutdown_requested(&self) -> bool {
         self.shutdown.is_shutdown_requested()
     }
 

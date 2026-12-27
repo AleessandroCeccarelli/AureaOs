@@ -5,12 +5,9 @@
 
 //! Desktop composition root.
 
-mod compositor_factory;
+mod composition;
 mod diagnostics;
 
-use aurea_compositor::desktop::{WallpaperAsset, WallpaperFitMode};
-use aurea_desktop::wallpaper_preferences_store::WallpaperPreferencesStore;
-use aurea_desktop_api::desktop::WallpaperScaleMode;
 use aurea_desktop_api::input::keyboard::KeyboardLayoutManager;
 use std::{path::PathBuf, sync::Arc};
 
@@ -52,15 +49,6 @@ fn main() {
             );
             None
         });
-    let wallpaper_preferences = WallpaperPreferencesStore::new()
-        .and_then(|store| store.load_workspaces())
-        .unwrap_or_else(|error| {
-            diagnostics::record(
-                "WARN",
-                &format!("Wallpaper preferences unavailable; using AureaOS defaults: {error}"),
-            );
-            Default::default()
-        });
     let keyboard_layout_manager = {
         let rules_path = std::env::var_os("AUREA_XKB_RULES_PATH")
             .filter(|value| !value.is_empty())
@@ -98,78 +86,11 @@ fn main() {
             None
         }
     };
-    let wallpaper_preferences_sink = WallpaperPreferencesStore::new().ok().map(|store| {
-        Arc::new(store) as Arc<dyn aurea_desktop_api::desktop::WallpaperPreferencesSink>
-    });
-    let compositor_factory =
-        compositor_factory::DesktopCompositorFactory::with_keyboard_layout(selected_layout)
-            .with_keyboard_layout_manager(keyboard_layout_manager.clone());
-    let persisted_workspace_registry =
-        wallpaper_preferences_sink
-            .as_ref()
-            .and_then(|sink| match sink.load_workspace_registry() {
-                Ok(registry) => registry,
-                Err(error) => {
-                    diagnostics::record(
-                        "WARN",
-                        &format!("Workspace registry unavailable; using defaults: {error}"),
-                    );
-                    None
-                }
-            });
-    let compositor_factory = match wallpaper_preferences_sink {
-        Some(sink) => compositor_factory.with_wallpaper_preferences_sink(sink),
-        None => {
-            diagnostics::record(
-                "WARN",
-                "Wallpaper preferences cannot be saved during this session",
-            );
-            compositor_factory
-        }
-    };
-    let compositor_factory = match persisted_workspace_registry {
-        Some((ordered_ids, active_id, next_id)) => {
-            compositor_factory.with_workspace_registry(ordered_ids, active_id, next_id)
-        }
-        None => compositor_factory,
-    };
-    let compositor_factory = match WallpaperAsset::default_wallpaper() {
-        Some(default_asset) => {
-            let wallpapers = wallpaper_preferences.into_iter().map(|preferences| {
-                let fit_mode = match preferences.scale_mode() {
-                    WallpaperScaleMode::Fill => WallpaperFitMode::Fill,
-                    WallpaperScaleMode::Fit => WallpaperFitMode::Fit,
-                    WallpaperScaleMode::Stretch => WallpaperFitMode::Stretch,
-                    WallpaperScaleMode::Center => WallpaperFitMode::Center,
-                };
-                let asset = preferences
-                    .image_path()
-                    .and_then(|path| match WallpaperAsset::from_file(path) {
-                        Ok(asset) => Some(asset),
-                        Err(error) => {
-                            diagnostics::record(
-                                "WARN",
-                                &format!("Workspace wallpaper could not be loaded; using the built-in wallpaper: {error}"),
-                            );
-                            None
-                        }
-                    })
-                    .unwrap_or_else(|| default_asset.clone());
-                (asset, fit_mode)
-            });
-            compositor_factory.with_workspace_wallpapers(wallpapers.collect())
-        }
-        None => {
-            diagnostics::record(
-                "WARN",
-                "Built-in wallpaper unavailable; compositor fallback remains active",
-            );
-            compositor_factory
-        }
-    };
-
-    if let Err(error) =
-        app::run_with_keyboard_layout_manager(config, compositor_factory, keyboard_layout_manager)
+    if let Err(error) = app::run_with_compositor_entry(
+        config,
+        keyboard_layout_manager,
+        composition::run_native_compositor,
+    )
     {
         diagnostics::record("ERROR", &format!("Desktop stopped with an error: {error}"));
         eprintln!("Aurea Desktop error: {error}");

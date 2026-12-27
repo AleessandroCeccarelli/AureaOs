@@ -85,6 +85,68 @@ fn run_with_shutdown_handler_and_keyboard_manager(
     keyboard_layout_manager: Option<Arc<dyn KeyboardLayoutManager>>,
     register_shutdown_handler: impl FnOnce(Box<dyn FnMut() + Send + 'static>) -> bool,
 ) -> Result<(), ShellError> {
+    let entry = move |dependencies, mut context: worker_context::CompositorWorkerContext| {
+        let mut compositor = compositor_factory.create(dependencies)?;
+
+        // Publish readiness only after the compositor runtime is initialized.
+        let display_name = compositor
+            .display_name()
+            .filter(|name| !name.is_empty())
+            .ok_or_else(|| {
+                std::io::Error::other("compositor did not publish a display identity")
+            })?;
+        context.signal_ready(display_name)?;
+
+        if !context.wait_for_start() {
+            return Ok(());
+        }
+
+        compositor.run(context.legacy_shutdown_signal())
+    };
+
+    run_with_shutdown_handler_and_keyboard_manager_and_entry(
+        config,
+        keyboard_layout_manager,
+        register_shutdown_handler,
+        entry,
+    )
+}
+
+/// Starts the Shell around a concrete runtime entry constructed on its owner thread.
+///
+/// The entry receives the existing transitional dependency bundle and the
+/// worker lifecycle capability. It must construct the runtime, publish its
+/// actual display identity, wait for the Shell start gate and dispatch until
+/// shutdown, all on the compositor worker thread.
+pub fn run_with_compositor_entry(
+    config: ShellConfig,
+    keyboard_layout_manager: Option<Arc<dyn KeyboardLayoutManager>>,
+    entry: impl FnOnce(
+            aurea_desktop_api::CompositorCreateInfo,
+            worker_context::CompositorWorkerContext,
+        ) -> std::io::Result<()>
+        + Send
+        + 'static,
+) -> Result<(), ShellError> {
+    run_with_shutdown_handler_and_keyboard_manager_and_entry(
+        config,
+        keyboard_layout_manager,
+        |handler| ctrlc::set_handler(handler).is_ok(),
+        entry,
+    )
+}
+
+fn run_with_shutdown_handler_and_keyboard_manager_and_entry(
+    config: ShellConfig,
+    keyboard_layout_manager: Option<Arc<dyn KeyboardLayoutManager>>,
+    register_shutdown_handler: impl FnOnce(Box<dyn FnMut() + Send + 'static>) -> bool,
+    entry: impl FnOnce(
+            aurea_desktop_api::CompositorCreateInfo,
+            worker_context::CompositorWorkerContext,
+        ) -> std::io::Result<()>
+        + Send
+        + 'static,
+) -> Result<(), ShellError> {
     let display_color = DisplayColorController::new();
     let accessibility = AccessibilityController::new(AccessibilitySnapshot::default());
     let appearance = AppearanceController::new(
@@ -191,23 +253,8 @@ fn run_with_shutdown_handler_and_keyboard_manager(
     // The legacy field bundle remains isolated in this adapter until each
     // domain has moved to its owning service contract. The worker itself now
     // accepts a runtime-independent entry point and owns only lifecycle gates.
-    let worker_entry = move |mut context: worker_context::CompositorWorkerContext| {
-        let mut compositor = compositor_factory.create(compositor_info)?;
-
-        // Publish readiness only after the compositor runtime is initialized.
-        let display_name = compositor
-            .display_name()
-            .filter(|name| !name.is_empty())
-            .ok_or_else(|| {
-                std::io::Error::other("compositor did not publish a display identity")
-            })?;
-        context.signal_ready(display_name)?;
-
-        if !context.wait_for_start() {
-            return Ok(());
-        }
-
-        compositor.run(context.legacy_shutdown_signal())
+    let worker_entry = move |context: worker_context::CompositorWorkerContext| {
+        entry(compositor_info, context)
     };
     let compositor_thread = thread::spawn(move || {
         compositor_worker::run(
