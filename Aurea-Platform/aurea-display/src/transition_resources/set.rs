@@ -193,3 +193,40 @@ impl DisplayPreparedResources<super::DisplayPreparedKmsRouteResources> {
         )
     }
 }
+
+
+impl DisplayPreparedResources<super::DisplayPreparedKmsRouteResources> {
+    /// Transfers the exact route's framebuffer guard for registration after
+    /// publication. The caller must restore it if registry insertion fails.
+    pub fn take_framebuffer_for_route(
+        &mut self,
+        route: DisplayTargetRoute,
+    ) -> Result<(aurea_drm::DrmPlaneId, aurea_drm::DrmFramebufferId, aurea_kms::KmsOwnedGbmScanoutFramebuffer), DisplayPreparedResourcesError> {
+        let Some(entry) = self.resources.iter_mut().find(|entry| entry.route() == route) else {
+            return Err(DisplayPreparedResourcesError::MissingResource {
+                device: route.device,
+                connector: route.connector,
+            });
+        };
+        entry.resource_mut().take_framebuffer_guard().ok_or(
+            DisplayPreparedResourcesError::FramebufferAlreadyTransferred {
+                device: route.device,
+                connector: route.connector,
+            },
+        )
+    }
+
+    /// Restores a guard after a failed active-registry insertion.
+    pub fn restore_framebuffer_for_route(
+        &mut self,
+        route: DisplayTargetRoute,
+        plane: aurea_drm::DrmPlaneId,
+        framebuffer: aurea_drm::DrmFramebufferId,
+        guard: aurea_kms::KmsOwnedGbmScanoutFramebuffer,
+    ) -> Result<(), aurea_kms::KmsOwnedGbmScanoutFramebuffer> {
+        let Some(entry) = self.resources.iter_mut().find(|entry| entry.route() == route) else {
+            return Err(guard);
+        };
+        entry.resource_mut().restore_framebuffer_guard(plane, framebuffer, guard)
+    }
+}
