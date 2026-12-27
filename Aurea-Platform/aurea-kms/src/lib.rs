@@ -48,7 +48,7 @@ pub use events::{
     receive_kernel_events,
 };
 pub use generation::{
-    KmsActiveOutputGeneration, KmsActivePresentationTargetGeneration, KmsGenerationAuthority,
+    KmsActiveOutputGeneration, KmsGenerationAuthority,
     KmsGenerationError,
 };
 pub use memory::{
@@ -76,7 +76,7 @@ pub use routing::{
 
 pub use manager::KmsManager;
 pub use output_routes::{KmsOutputRoute, KmsOutputRouteError, KmsOutputRouteRegistry};
-pub use presentation::{KmsFrameBatchEntry, KmsPresentationError, KmsPresentationTargetId};
+pub use presentation::{KmsActivePresentationTargetGeneration, KmsFrameBatchEntry, KmsPresentationError, KmsPresentationTargetId};
 pub(crate) use presentation::KmsPresentationTargetRegistry;
 pub use presentation::{
     KmsFrameError, KmsFrameSubmission, KmsOutputLifecycle, KmsPresentation, KmsRetiredBuffer,
