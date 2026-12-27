@@ -16,6 +16,7 @@ use crate::{
 };
 
 use super::{SurfaceCommitBufferChange, SurfaceCommitManager};
+use crate::core::frame_callback::FrameCallbackBatch;
 
 /// Owner-thread registry for per-surface commit state.
 #[derive(Clone, Debug, Default)]
@@ -50,7 +51,11 @@ impl SurfaceCommitRegistry {
     pub(in crate::core) fn apply_cached(
         &self,
         id: &WaylandSurfaceId,
-    ) -> Option<(SurfaceBufferCommit, Option<Arc<dyn SurfaceCommitHook>>)> {
+    ) -> Option<(
+        SurfaceBufferCommit,
+        Option<Arc<dyn SurfaceCommitHook>>,
+        Vec<FrameCallbackBatch>,
+    )> {
         let (_, manager, hook) = self.managers.get(id)?;
         let change = manager
             .lock()
@@ -65,7 +70,24 @@ impl SurfaceCommitRegistry {
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
             .clone();
-        Some((change, hook))
+        let batches = manager
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .take_current_frame_callbacks();
+        Some((change, hook, batches))
+    }
+
+    pub(in crate::core) fn take_current_frame_callbacks(
+        &self,
+        id: &WaylandSurfaceId,
+    ) -> Vec<FrameCallbackBatch> {
+        let Some((_, manager, _)) = self.managers.get(id) else {
+            return Vec::new();
+        };
+        manager
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .take_current_frame_callbacks()
     }
 
     pub(in crate::core) fn remove(&mut self, id: &WaylandSurfaceId) -> bool {
