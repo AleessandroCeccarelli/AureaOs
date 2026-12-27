@@ -22,6 +22,15 @@ use crate::{
     },
 };
 
+
+/// Explicit choice between the legacy implicit layout and one exact modifier
+/// returned by the KMS/GBM compatibility intersection.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum KmsScanoutLayout {
+    Implicit,
+    Modifier(Modifier),
+}
+
 /// Failure while preparing a GBM-backed scanout framebuffer.
 #[derive(Debug)]
 pub enum KmsScanoutFramebufferError {
@@ -32,6 +41,7 @@ pub enum KmsScanoutFramebufferError {
     Allocation(GbmDeviceManagerError),
     FramebufferRegistration(String),
     DescriptorClone(String),
+    IncompatibleLayout { plane: aurea_drm::DrmPlaneId },
 }
 
 impl fmt::Display for KmsScanoutFramebufferError {
@@ -42,6 +52,10 @@ impl fmt::Display for KmsScanoutFramebufferError {
                 "GBM/DRM device identity mismatch: expected {expected}, got {actual}"
             ),
             Self::Allocation(error) => write!(formatter, "GBM allocation failed: {error}"),
+            Self::IncompatibleLayout { plane } => write!(
+                formatter,
+                "Requested allocation layout is not compatible with DRM plane {plane}"
+            ),
             Self::DescriptorClone(message) => {
                 write!(formatter, "DRM descriptor duplication failed: {message}")
             }
@@ -130,6 +144,52 @@ impl<'device, F: AsFd> KmsScanoutFramebufferAllocator<'device, F> {
             .is_some_and(|modifier| !matches!(modifier, drm::buffer::DrmModifier::Invalid));
         KmsPlanarFramebuffer::create(self.drm, backing, use_modifiers)
             .map_err(KmsScanoutFramebufferError::FramebufferRegistration)
+    }
+
+
+    /// Allocates an owned framebuffer using a previously computed exact
+    /// KMS/GBM compatibility result. The layout must be explicitly present
+    /// in that result; this method never falls back between layouts.
+    pub fn allocate_owned_compatible(
+        &self,
+        width: u32,
+        height: u32,
+        compatibility: &super::GbmScanoutCompatibility,
+        layout: KmsScanoutLayout,
+        usage: BufferObjectFlags,
+    ) -> Result<KmsOwnedGbmScanoutFramebuffer, KmsScanoutFramebufferError> {
+        if !usage.contains(BufferObjectFlags::SCANOUT) {
+            return Err(KmsScanoutFramebufferError::Allocation(
+                GbmDeviceManagerError::MissingScanoutUsage,
+            ));
+        }
+
+        match layout {
+            KmsScanoutLayout::Implicit if compatibility.implicit_supported => {
+                self.allocate_owned_implicit(
+                    width,
+                    height,
+                    compatibility.format,
+                    usage,
+                )
+            }
+            KmsScanoutLayout::Modifier(modifier)
+                if compatibility.explicit_modifiers.contains(&modifier) =>
+            {
+                self.allocate_owned_with_modifiers(
+                    width,
+                    height,
+                    compatibility.format,
+                    [modifier],
+                    usage,
+                )
+            }
+            KmsScanoutLayout::Implicit | KmsScanoutLayout::Modifier(_) => {
+                Err(KmsScanoutFramebufferError::IncompatibleLayout {
+                    plane: compatibility.plane_id,
+                })
+            }
+        }
     }
 
     /// Allocates and registers a framebuffer with its own duplicate of the
