@@ -19,6 +19,7 @@ const DBUS_PATH: &str = "/org/freedesktop/DBus";
 const DBUS_INTERFACE: &str = "org.freedesktop.DBus";
 const NAME_OWNER_CHANGED: &str = "NameOwnerChanged";
 const MAX_QUEUED_SIGNALS: usize = 32;
+const MAX_QUEUED_OWNER_LOSSES: usize = 256;
 
 /// Owns the signal worker and its cancellation connection.
 ///
@@ -36,7 +37,7 @@ impl ApplicationMenuSenderListener {
     /// from its registry and invalidate that sender's menu/invocations.
     pub fn start(connection: Connection) -> Result<(Self, Receiver<String>), String> {
         let shutdown_connection = connection.clone();
-        let (sender, receiver) = mpsc::channel();
+        let (sender, receiver) = mpsc::sync_channel(MAX_QUEUED_OWNER_LOSSES);
         let (ready_sender, ready_receiver) = mpsc::sync_channel(1);
 
         let worker = thread::Builder::new()
@@ -93,7 +94,11 @@ impl Drop for ApplicationMenuSenderListener {
     }
 }
 
-fn run(connection: Connection, sender: mpsc::Sender<String>, ready: SyncSender<Result<(), String>>) {
+fn run(
+    connection: Connection,
+    sender: SyncSender<String>,
+    ready: SyncSender<Result<(), String>>,
+) {
     let rule = match owner_loss_rule() {
         Ok(rule) => rule,
         Err(error) => {
@@ -123,8 +128,10 @@ fn run(connection: Connection, sender: mpsc::Sender<String>, ready: SyncSender<R
             break;
         };
         if let Some(unique_sender) = lost_unique_sender(&message)
-            && sender.send(unique_sender).is_err()
+            && sender.try_send(unique_sender).is_err()
         {
+            // A full queue is a fail-closed condition: the owner observes
+            // receiver disconnection and must discard the entire registry.
             break;
         }
     }
