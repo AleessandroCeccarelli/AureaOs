@@ -979,7 +979,7 @@ impl<G> DisplayDeviceRuntime<crate::DisplayPreparedKmsRouteResources, G> {
         &mut self,
         identity: DisplayTransitionIdentity,
         route: crate::DisplayTargetRoute,
-    ) -> Result<Option<DisplayActiveMode>, (DisplayDeviceError, Option<aurea_kms::KmsModeBlob>)> {
+    ) -> Result<(), (DisplayDeviceError, Option<aurea_kms::KmsModeBlob>)> {
         let Some(record) = self.transition_slot.active() else {
             return Err((DisplayDeviceError::TransitionSlot(DisplayTransitionSlotError::NoActiveTransition), None));
         };
