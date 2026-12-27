@@ -136,6 +136,14 @@ impl WaylandCoreState {
         self.frame_completions.take_ready_submissions()
     }
 
+    /// Drains cancellation notices for submissions previously handed to the
+    /// frame scheduler but invalidated by surface destruction or client loss.
+    /// The scheduler must discard matching queued/in-flight work and must not
+    /// report a completion for a cancelled token.
+    pub fn take_frame_cancellations(&mut self) -> Vec<FrameSubmission> {
+        self.frame_completions.take_cancellations()
+    }
+
     /// Completes exactly one committed surface generation reported by the
     /// presentation owner. Unknown, duplicate and stale records are rejected.
     pub fn complete_frame(
