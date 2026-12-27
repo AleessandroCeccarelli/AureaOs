@@ -428,5 +428,25 @@ mod tests {
                 actual: 13
             })
         );
+
+        stale = valid;
+        stale.presentation_target_generation += 1;
+        assert_eq!(
+            authority.validate_submission(&stale),
+            Err(KmsGenerationError::PresentationTargetGenerationMismatch {
+                target_id: target_id.raw(),
+                expected: target.generation,
+                actual: target.generation + 1,
+            })
+        );
+
+        stale = valid;
+        stale.presentation_target = KmsPresentationTargetId::from_raw(78).unwrap();
+        assert_eq!(
+            authority.validate_submission(&stale),
+            Err(KmsGenerationError::PresentationTargetNotActive {
+                target_id: stale.presentation_target.raw(),
+            })
+        );
     }
 }
