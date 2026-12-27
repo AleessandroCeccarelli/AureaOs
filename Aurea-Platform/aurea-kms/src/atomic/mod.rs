@@ -23,6 +23,7 @@ pub use request::{
     property_handle_from_id, property_write,
 };
 pub use validation::{
-    KmsAtomicRequestBindingError, ValidatedAtomicRequest, test_atomic_request,
+    KmsAtomicRequestBindingError, KmsCrtcStateBinding, KmsCrtcStateChange,
+    KmsCrtcStateChangeError, ValidatedAtomicRequest, test_atomic_request,
     validate_atomic_request,
 };
