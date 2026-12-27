@@ -540,3 +540,32 @@ Do not register Display as a Pause participant until that layer can prove
 quiescence and report partial cleanup failures. Do not start Input composition
 before Display reaches that boundary. No build, test, CI, ISO or hardware
 validation was performed.
+
+
+## 14. Session-mediated DRM candidate admission — 27 December 2026
+
+Desktop composition now exposes a narrow device-access surface on
+`SessionOwner`: `open_device` returns the Session-bound descriptor token and
+`close_device` returns that token to the same authoritative Session. The
+raw `AureaSession`, `Seat` and mutable session borrow remain private.
+
+The new composition Display admission module accepts a
+`DrmCardCandidate`, opens its path only through `SessionOwner`, derives
+`DrmDeviceIdentity` from the opened descriptor and compares it with the
+identity observed during udev discovery. Invalid, unidentifiable or changed
+identity causes an explicit attempt to return the Session token. A failed
+rollback is preserved in the returned error and is not reported as successful
+admission.
+
+The resulting `AdmittedDrmDevice` retains the discovery candidate, verified
+identity and SessionDevice descriptor token. This is an admission boundary
+only: it does not yet construct `LinuxDrmDevice`, activate
+`DisplayDeviceRuntime`, create GBM resources, register a DRM Calloop source,
+or claim Display readiness. It is not yet a Session pause participant.
+
+The next step must transfer this validated token into a Display-owned live
+device resource owner, while keeping exact Calloop source removal and
+quiescence reporting explicit. The DRM event descriptor must also be proven
+nonblocking before the read callback is integrated; the existing KMS event
+reader documents that requirement but does not itself configure the descriptor.
+No build, test, CI, ISO or hardware validation was performed.
