@@ -1,0 +1,181 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<!-- AureaOS — Copyright (C) 2026 Alessandro Ceccarelli -->
+
+# KMS Scanout Disable and Device Teardown
+
+## Status
+
+Architecture contract and implementation gap analysis. This document does not
+claim that scanout disable is implemented and does not authorize framebuffer,
+GBM, DRM descriptor or Session registration retirement.
+
+## 1. Current implementation boundary
+
+The current KMS atomic path can build canonical property writes, validate the
+exact request with `TEST_ONLY`, and submit a token-bearing nonblocking atomic
+request. The native submission adapter always sets
+`DRM_MODE_ATOMIC_NONBLOCK | DRM_MODE_PAGE_FLIP_EVENT`; a successful ioctl
+return therefore records kernel acceptance, not completion.
+
+The modeset property bundle already identifies the mutable properties needed
+for the inverse operation: connector `CRTC_ID`, CRTC `MODE_ID` and
+`ACTIVE`, and plane `FB_ID` and `CRTC_ID`. The request validator can
+compare zero-valued detach writes with caller-supplied prior-state snapshots.
+However, the repository does not yet assemble a concrete, descriptor-scoped
+property catalog and prior-state snapshot into an executable shutdown path.
+The existing modeset builder only creates an active modeset.
+
+`DisplayDeviceRuntime::disable_output_scanout` is a lifecycle boundary that
+accepts caller-provided confirmation; it does not itself issue the DRM atomic
+disable. It must not be called as if it were the hardware operation.
+
+Unregistering the DRM event source and draining multi-CRTC token routes only
+makes the old event stream unreachable. It does not disable a CRTC, detach a
+plane, or prove that a framebuffer is no longer being scanned out.
+
+## 2. Required ownership and property inputs
+
+The concrete disable executor must run on the serialized Display owner thread
+and use the exact DRM descriptor incarnation owned by the active Session
+admission. It must receive a complete, freshly resolved set of mutable atomic
+properties for each affected object:
+
+- Connector: `CRTC_ID`.
+- CRTC: `MODE_ID`, `ACTIVE`.
+- Every plane currently bound to an affected CRTC: `FB_ID`, `CRTC_ID`.
+
+Property IDs and typed handles are descriptor/object-instance scoped. They
+must be discarded on disconnect, descriptor close, device reactivation or
+object rediscovery. Missing, duplicate, immutable or non-atomic properties
+must fail closed.
+
+The executor must also capture the exact prior connector, CRTC and plane
+bindings from the same descriptor incarnation. A stale snapshot, an unknown
+plane, an unexpected current framebuffer, a generation mismatch, or an
+ownership mismatch prevents submission. Do not infer the affected plane set
+from a logical output alone: enumerate the physical CRTC's current scanout
+bindings and include every plane that must be detached.
+
+## 3. Canonical disable write set
+
+For each physical CRTC being disabled, the intended atomic state transition is:
+
+- Every connector being detached from that CRTC: `CRTC_ID = 0`.
+- Every plane being detached from that CRTC: `FB_ID = 0` and
+  `CRTC_ID = 0`.
+- The CRTC: `ACTIVE = 0` and `MODE_ID = 0`.
+
+Plane source/destination geometry is not needed to express a detached plane;
+do not add geometry writes without a kernel-contract reason. Do not write
+properties for unrelated CRTCs, connectors or planes. If a plane is shared or
+its ownership cannot be proven, reject the request rather than detaching it.
+
+Build one canonical request from the complete affected physical state, reject
+duplicate/conflicting object-property writes, and validate it with
+`TEST_ONLY | ALLOW_MODESET`. TEST_ONLY success is not a hardware state
+change and is never a retirement boundary.
+
+## 4. Submission and completion evidence
+
+The disable path must explicitly distinguish:
+
+1. Prepared: descriptor identity, device/target generations, connector/CRTC/
+   plane bindings, current framebuffer ownership and canonical writes are
+   captured and validated.
+2. Tested: the exact canonical write set passed kernel TEST_ONLY validation.
+3. Submitted: the real atomic ioctl was accepted. All old scanout resources
+   remain retained.
+4. Confirmed disabled: the chosen kernel completion contract proves that the
+   submitted state has taken effect. Only this state can authorize scanout
+   detach in KMS.
+5. Detached: KMS lifecycle ownership is disconnected and returns the exact
+   framebuffer registrations eligible for destruction.
+6. Retired: concrete framebuffer registrations are destroyed successfully,
+   backing allocations and dependent leases are released, then Display output
+   and presentation-target generations may be retired.
+
+Do not assume that `PAGE_FLIP_EVENT` is delivered for a CRTC that is being
+turned off. Do not use event-source teardown, a timeout, ioctl acceptance, a
+vblank from another CRTC, or an unrelated token as completion evidence.
+
+Before implementing submission, verify the Linux DRM atomic UAPI semantics
+and the exact Rust wrapper/ioctl interfaces available in this repository.
+A blocking atomic commit may be a valid completion boundary only if the
+documented kernel contract and wrapper behavior establish that the ioctl
+returns after the state change is complete for this operation. Otherwise use
+a kernel-supported completion mechanism whose delivery is guaranteed for
+disable, or retain the resources in a fail-closed unresolved state. Do not
+silently change the existing presentation ioctl's flags for ordinary flips.
+
+## 5. Multi-CRTC and presentation-target rules
+
+The disable unit is a physical presentation target/CRTC, not a connector
+record. A connector may share a presentation target with other connector
+members. The target may be disabled only when the complete membership policy
+proves that no remaining member requires it. Clone-group presentation remains
+unsupported; this document does not enable it.
+
+For a device-wide shutdown, prepare the complete affected physical CRTC set
+and preserve independent target ownership. A multi-CRTC request must not
+collapse multiple framebuffer lifecycles into one connector owner. The
+executor must record exactly which physical targets and old framebuffer
+registrations are covered by the accepted request. Partial or ambiguous
+completion leaves every possibly scanned-out framebuffer retained.
+
+The event stream may be unregistered before disable only if the selected
+disable completion strategy does not depend on that stream. If completion
+requires DRM events, unregister must happen after those events have been
+consumed and correlated, not before.
+
+## 6. Session and descriptor teardown ordering
+
+The required successful shutdown order is:
+
+1. Stop new Display/KMS submissions and freeze topology mutation.
+2. Execute and confirm atomic scanout disable for every owned physical target.
+3. Disconnect KMS presentation targets and obtain exact framebuffer IDs.
+4. Destroy framebuffer registrations and release GBM backing allocations and
+   dependent renderer/client leases.
+5. Verify Display has no active outputs, targets, framebuffer guards,
+   transitions or pending ownership.
+6. Unregister the DRM event source when no longer needed.
+7. Drop GBM and KMS descriptor duplicates.
+8. Complete Display descriptor close.
+9. Return the original Session device token to Aurea Session.
+10. Close the Session only after every admitted device token has been returned.
+
+The current `DisplayDeviceOwner::shutdown` removes the event source and drains
+multi-CRTC routes before attempting logical Display close. It cannot complete
+while output/framebuffer ownership remains. The current worker then drops the
+owner and calls `SessionOwner::close()` even when Display teardown failed.
+Because `AureaSession::Drop` also attempts best-effort closure of registrations
+still present in its map, merely skipping the explicit close call is not a
+safe quarantine strategy.
+
+The worker must retain the Display owner, Session token and Session itself
+when teardown is unresolved. A future owner-level shutdown result must make
+resource retention explicit and prevent normal Session close while any
+Display consumer still owns or may use the admitted descriptor. Do not use
+`mem::forget`, forced descriptor closure, or Drop as a substitute for
+successful ordered teardown.
+
+## 7. Implementation sequence
+
+1. Introduce a descriptor-scoped scanout-state snapshot and exact property
+   catalog assembly for connectors, CRTCs and all active planes.
+2. Add a small atomic disable write builder with explicit identity and
+   prior-state validation; keep it separate from the active modeset builder.
+3. Verify and document the kernel/wrapper completion contract before choosing
+   blocking or event-based submission.
+4. Add a dedicated KMS disable submission/lifecycle path; do not reuse normal
+   page-flip completion assumptions.
+5. Expose the operation through KmsManager and DisplayDeviceRuntime with
+   target-generation validation and serialized ownership.
+6. Integrate DisplayDeviceOwner shutdown so resources and Session tokens are
+   retained on every incomplete or ambiguous result.
+7. Only then connect confirmed disable to existing framebuffer retirement and
+   output/target generation teardown.
+
+No tests, builds, CI jobs, ISO creation or hardware validation are implied by
+this architecture document. They remain deferred until the migration block is
+complete and the repository is ready for validation.
