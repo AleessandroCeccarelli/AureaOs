@@ -11,6 +11,8 @@ use aurea_compositor::service::WaylandCompositorService;
 use aurea_desktop_api::CompositorCreateInfo;
 use aurea_shell::app::CompositorWorkerContext;
 
+use super::session::SessionOwner;
+
 /// Builds the native Wayland transport on the compositor worker thread.
 ///
 /// The legacy dependency bundle remains alive for the runtime lifetime while
@@ -35,5 +37,13 @@ pub fn run_native_compositor(
         return Ok(());
     }
 
-    runtime.run_until(|| context.shutdown_requested())
+    let session = SessionOwner::register(&mut runtime)?;
+
+    // The runtime removes all registered domain sources before returning,
+    // including on dispatch failure. Only then may the Session owner close.
+    let dispatch_result = runtime.run_until(|| context.shutdown_requested());
+    let close_result = session.close();
+
+    dispatch_result?;
+    close_result
 }
