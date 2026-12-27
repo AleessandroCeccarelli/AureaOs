@@ -518,6 +518,25 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
             return Err(DisplayDeviceError::Kms(error));
         }
 
+        // Presentation targets are activated only after connector-backed KMS
+        // slots exist. Their batch is still private until Display publication.
+        let target_inputs = prepared.presentation_target_inputs();
+        let active_targets = match self.generations.register_presentation_targets_batch(&target_inputs) {
+            Ok(targets) => targets,
+            Err(error) => {
+                let rollback_inputs = active.iter()
+                    .map(|entry| (entry.output_id, entry.generation))
+                    .collect::<Vec<_>>();
+                self.kms.rollback_unpresented_outputs_batch(&rollback_inputs)
+                    .map_err(DisplayDeviceError::KmsBatchRollbackFailed)?;
+                for entry in &active {
+                    self.generations.retire_output(entry.output_id, entry.generation)
+                        .map_err(DisplayDeviceError::GenerationBatchRollbackFailed)?;
+                }
+                return Err(DisplayDeviceError::Generation(error));
+            }
+        };
+
         match registry.publish_prepared_batch(prepared, active.clone()) {
             Ok(outputs) => Ok(outputs),
             Err(error) => {
@@ -531,6 +550,11 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
                 for entry in &active {
                     self.generations
                         .retire_output(entry.output_id, entry.generation)
+                        .map_err(DisplayDeviceError::GenerationBatchRollbackFailed)?;
+                }
+                for target in &active_targets {
+                    self.generations
+                        .retire_presentation_target(target.target_id, target.generation)
                         .map_err(DisplayDeviceError::GenerationBatchRollbackFailed)?;
                 }
                 Err(DisplayDeviceError::Output(error))
