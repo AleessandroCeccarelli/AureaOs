@@ -68,12 +68,8 @@ pub fn frame_accepted_batch(
 
     let mut submissions = Vec::with_capacity(entries.len());
     for (lifecycle, framebuffer) in entries.iter_mut() {
-        // The preflight above proves this cannot fail while exclusive
-        // mutable access to the full batch is retained.
-        let submission = lifecycle
-            .frame_accepted(*framebuffer)
-            .expect("preflighted output lifecycle reservation must succeed");
-        submissions.push(submission);
+        // The preflight above proves this infallible state transition is valid.
+        submissions.push(lifecycle.accept_prevalidated(*framebuffer));
     }
     Ok(submissions)
 }
@@ -142,6 +138,10 @@ impl KmsOutputLifecycle {
         framebuffer: DrmFramebufferId,
     ) -> Result<KmsFrameSubmission, KmsFrameError> {
         self.validate_frame_acceptance()?;
+        Ok(self.accept_prevalidated(framebuffer))
+    }
+
+    fn accept_prevalidated(&mut self, framebuffer: DrmFramebufferId) -> KmsFrameSubmission {
         let sequence = self.next_sequence;
         self.next_sequence += 1;
         let submission = KmsFrameSubmission {
@@ -149,7 +149,7 @@ impl KmsOutputLifecycle {
             framebuffer,
         };
         self.pending = Some(submission);
-        Ok(submission)
+        submission
     }
 
     /// Cancels only the exact pending reservation that has not been presented.
