@@ -13,6 +13,7 @@ use aurea_kms::KmsModeBlob;
 use crate::DisplayTransitionIdentity;
 
 /// One active CRTC mode blob, bound to the device incarnation that created it.
+#[derive(Debug)]
 pub struct DisplayActiveMode {
     crtc: DrmCrtcId,
     device_generation: u64,
@@ -28,7 +29,7 @@ impl DisplayActiveMode {
 
 /// The single owner for active CRTC mode blobs on one DRM device.
 /// It is not a route registry: entries are keyed by physical CRTC identity.
-#[derive(Default)]
+#[derive(Debug, Default)]
 pub struct DisplayActiveModeOwner {
     modes: HashMap<DrmCrtcId, DisplayActiveMode>,
 }
