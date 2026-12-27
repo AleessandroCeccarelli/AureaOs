@@ -9,7 +9,7 @@ use std::{io, path::PathBuf};
 
 use aurea_drm::DrmDeviceIdentity;
 use aurea_drm_linux::DrmCardCandidate;
-use aurea_session::SessionDevice;
+use aurea_session::{SessionDevice, SessionDeviceAccess};
 
 use super::super::session::SessionOwner;
 
@@ -48,7 +48,7 @@ pub(crate) fn admit_drm_candidate(
     session: &SessionOwner,
     candidate: DrmCardCandidate,
 ) -> io::Result<AdmittedDrmDevice> {
-    let descriptor = session.open_device(candidate.path())?;
+    let descriptor = session.open_device(candidate.path(), SessionDeviceAccess::ReadWrite)?;
     let actual_identity = match DrmDeviceIdentity::from_fd(&descriptor) {
         Ok(Some(identity)) => identity,
         Ok(None) => {
