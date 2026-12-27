@@ -889,3 +889,26 @@ yet implement a device-wide multi-output atomic transition executor,
 publication/promotion orchestration, scanout disable sequencing, or complete
 old-resource retirement. No build, test, CI, ISO or hardware validation was
 performed.
+
+
+## 32. Multi-CRTC completion router foundation
+
+The KMS events domain now contains a separate
+`KmsMultiCrtcPageFlipRouter`. It accepts one shared submission token with a
+complete per-CRTC set of output-generation records, validates the whole set
+before admission, and retains the transaction until every expected CRTC has
+reported its exact-token page-flip event. It rejects unexpected and repeated
+CRTC events and leaves the transaction retained when an event is missing.
+
+This primitive does not yet execute a Display transition. In particular, it
+does not derive the expected CRTC set from the canonical atomic request,
+reserve all output framebuffer lifecycles, submit a multi-output ioctl, or
+drive the transition slot's Submitted/Confirmed/Published states. The
+single-output `submit_frame` API remains unchanged and must not be used as a
+multi-output substitute.
+
+Cancellation is available only after the caller has established permanent
+event-stream teardown. Returned submissions remain recovery records; the
+router itself does not authorize framebuffer destruction or old-route
+retirement. No tests were added or run, and no build, CI, ISO or hardware
+validation was performed.
