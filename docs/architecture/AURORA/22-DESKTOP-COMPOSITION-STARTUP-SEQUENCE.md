@@ -17,7 +17,7 @@ This document covers startup ordering and readiness boundaries only. Startup fai
 1. Initializes persistent diagnostics where possible.
 2. Loads locale, keyboard-layout and wallpaper/workspace preferences, using documented fallback behavior when optional preferences are unavailable.
 3. Creates the optional keyboard-layout service from the configured XKB rules path.
-4. Builds the desktop compositor factory and supplies persisted workspace and wallpaper state.
+4. Builds the transitional desktop compositor factory and supplies persisted workspace and wallpaper state. Its current imports reference compositor factory and wallpaper types absent from the current `aurea-compositor` crate; this is a source-level integration gap, not a working runtime path.
 5. Invokes the Shell application entry point.
 
 These are desktop preparation steps. They do not open Aurea Session or start AURORA Runtime.
@@ -30,25 +30,17 @@ This preparation establishes the objects passed between Shell and the compositor
 
 ### 2.3 Compositor construction and readiness
 
-The Shell starts `compositor_worker::run` on a dedicated thread. On that thread:
+The Shell starts `compositor_worker::run` on a dedicated thread. On that thread, the current transitional closure invokes `CompositorFactory::create`, reports readiness through a zero-payload channel, waits for the explicit start signal and invokes `CompositorService::run`. The private input-method-v2 client and one-shot capability handoff have been retired. The concrete `WaylandCompositorService` is not yet used by this Shell startup path.
 
-1. The factory creates the compositor service.
-2. The worker takes the private input-method capability.
-3. The worker transfers that capability to Shell.
-4. The worker reports readiness.
-5. The worker waits for the explicit start signal before entering compositor dispatch.
-
-The current readiness handshake therefore means compositor construction and capability transfer succeeded. It does not mean the compositor event loop is already dispatching.
+The current readiness handshake means only that the transitional factory returned successfully. It carries no socket identity and does not mean the compositor event loop is already dispatching.
 
 If the worker exits before reporting readiness, `readiness::await_compositor_ready` joins it and returns an error rather than detaching the thread.
 
 ### 2.4 Shell runtime and dispatch gate
 
-After compositor readiness and capability handoff, Shell starts its own `ShellRuntime`. It then registers the shutdown handler and sends the start signal to the compositor worker.
+After the current compositor readiness signal, Shell starts its own `ShellRuntime`. It then registers the shutdown handler and sends the start signal to the compositor worker. Shell then enters its event loop. There is no longer a private input-method client creation step.
 
-Only after the worker begins compositor dispatch does Shell create the private input-method client, whose initial Wayland registry roundtrip requires a dispatching server. Shell then enters its event loop.
-
-This order is an observed property of the current Shell implementation. It must not be generalized into a claim that AURORA Runtime or Aurea Session is already part of desktop startup.
+This order is an observed property of the current transitional Shell implementation. It must not be generalized into a claim that the concrete native Wayland runtime, AURORA Runtime or Aurea Session is already part of desktop startup.
 
 ## 3. Future composition constraints
 
@@ -88,13 +80,15 @@ This sequence does not choose:
 
 Those decisions belong to their own focused contracts. In particular, do not insert `AureaSession` into `ServiceLifecycle: Send + Sync`, and do not treat Shell's `DesktopSession` as the libseat session.
 
-## 6. Source status and blocker
+## 6. Source status and blockers
 
 The current desktop manifest does not depend on `aurea-runtime` or `aurea-session`; the current desktop entry point does not construct either. The sequence above therefore distinguishes observed Shell startup from future AURORA composition requirements.
 
-The current `AureaSession::open()` Disable callback still acknowledges inside the callback before consumer quiescence. Documents 18 and 20 define the required target behavior; this source discrepancy remains a blocker to claiming session-aware production startup.
+The Desktop factory still references `WaylandCompositorFactory`, `WallpaperAsset` and `WallpaperFitMode`, for which no definition exists in the current compositor crate. Shell still consumes the legacy `CompositorFactory` / `CompositorCreateInfo` / `CompositorService` contract. The concrete Wayland runtime exposes a bound socket name and owner-thread source registration, but no composition entry currently constructs it and publishes its socket identity to Shell.
 
-No code, API, test, build, CI, ISO or hardware change is authorized by this document.
+The `AureaSession::open()` Disable callback still acknowledges inside the callback before consumer quiescence. Documents 18 and 20 define the required target behavior; this source discrepancy remains a blocker to claiming session-aware production startup.
+
+This document records source-backed behavior and constraints only. No build, test, CI, ISO or hardware validation is claimed.
 
 ## 7. Related contracts
 
@@ -102,3 +96,12 @@ No code, API, test, build, CI, ISO or hardware change is authorized by this docu
 - [Session Disable — Quiescence and Acknowledgement](18-SESSION-DISABLE-QUIESCENCE-ACKNOWLEDGEMENT.md)
 - [Session Pause — Participant Inventory](19-SESSION-PAUSE-PARTICIPANT-INVENTORY.md)
 - [Session Coordinator — Dispatch and Failure Policy](20-SESSION-COORDINATOR-DISPATCH-AND-FAILURE-POLICY.md)
+
+
+## 8. Desktop runtime handoff checkpoint — 27 December 2026
+
+The next implementation seam is a typed readiness payload containing the actual Wayland socket identity obtained from the constructed runtime. The current `SyncSender<()>` / `Receiver<()>` handshake cannot convey it. The owner-thread entry must construct and retain `WaylandCompositorService`, publish only the socket identity to Shell, wait for the existing start gate, then dispatch with the worker shutdown predicate. The service, Calloop handle, source registry capability and all non-`Send` runtime state remain on the worker thread.
+
+Before implementing the handoff, define socket allocation and collision behavior. `WaylandServer` provides `bind_auto`, while `WaylandCompositorService` currently exposes only `bind(socket_name)`. A fixed guessed name is not an acceptable production policy. Also define how Shell makes the published socket available to clients without mutating process-global environment state after other threads may have started. The existing terminal connects through `WAYLAND_DISPLAY`, so this is a real client-facing contract, not just diagnostic metadata.
+
+The public Shell boundary must accept a Desktop-owned worker entry without exposing internal worker synchronization types or reviving `CompositorCreateInfo`. Keep the old adapter isolated until the new path owns each still-required domain interaction. Do not silently drop input, text insertion, clipboard or desktop policy receivers as a shortcut.
