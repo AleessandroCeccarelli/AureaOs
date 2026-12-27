@@ -113,7 +113,11 @@ impl SurfaceTreeManager {
         // A desynchronized child may have no cached commit of its own
         // while one or more synchronized descendants do. Signal a subtree
         // flush if any cached generation exists below this boundary.
-        Ok(self.has_cached_commit_in_subtree(child))
+        let flush = self.has_cached_commit_in_subtree(child);
+        if let Some(relation) = self.relations.get_mut(child) {
+            relation.has_cached_surface_commit = false;
+        }
+        Ok(flush)
     }
 
     fn has_cached_commit_in_subtree(&self, parent: &WaylandSurfaceId) -> bool {
