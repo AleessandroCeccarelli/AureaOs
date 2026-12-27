@@ -7,10 +7,12 @@
 
 mod attachment;
 mod manager;
+mod registry;
 mod snapshot;
 mod transaction;
 
 pub(super) use attachment::BufferAttachmentDelta;
 pub(super) use manager::{SurfaceCommitBufferChange, SurfaceCommitManager};
+pub(super) use registry::SurfaceCommitRegistry;
 pub(super) use snapshot::SurfaceCommitSnapshot;
 pub(super) use transaction::SurfaceCommitTransaction;
