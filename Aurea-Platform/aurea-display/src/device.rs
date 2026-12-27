@@ -21,7 +21,7 @@ use aurea_kms::{
     DrmDeviceLifecycle, DrmDeviceLifecycleError, LinuxDrmDevice, KmsFrameBatchEntry,
     KmsGenerationAuthority, KmsGenerationError,
     KmsKernelEvent, KmsManager, KmsPageFlipDispatch, KmsPendingSubmission, KmsPresentationError,
-    KmsPresentationTargetId, KmsSubmissionToken,
+    KmsPresentationTargetId, KmsScanoutDisableCompletion, KmsSubmissionToken,
     ValidatedAtomicRequest, ValidatedScanoutDisableRequest,
 };
 use std::{collections::HashMap, error::Error, fmt, os::fd::AsFd};
@@ -667,6 +667,12 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
             ));
         }
 
+        if validated.device_identity() != self.identity || validated.device_generation() != active_generation {
+            return Err(DisplayDeviceError::Generation(KmsGenerationError::DeviceGenerationMismatch {
+                expected: active_generation,
+                actual: validated.device_generation(),
+            }));
+        }
         if validated.crtc().raw() != output.crtc().raw() {
             return Err(DisplayDeviceError::Kms(KmsPresentationError::CrtcMismatch {
                 expected: output.crtc().raw(),
@@ -703,6 +709,12 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
         let completion = self.kms
             .submit_scanout_disable_blocking(device, validated, active_generation)
             .map_err(|error| DisplayDeviceError::Kms(KmsPresentationError::Commit(error)))?;
+        if completion.device_identity() != self.identity {
+            return Err(DisplayDeviceError::WrongDevice {
+                expected: self.identity,
+                actual: completion.device_identity(),
+            });
+        }
         let framebuffers = self
             .kms
             .disconnect_after_scanout_disabled(id.raw(), generation, completion, &self.generations)
