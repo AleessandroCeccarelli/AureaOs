@@ -9,7 +9,10 @@ use aurea_desktop_api::display::{
     DisplayId, DisplayIdentityEvidence, DisplayIdentityMatch, DisplayIdentityResolver,
 };
 use aurea_drm::{DrmConnectorId, DrmCrtcId, DrmDeviceIdentity, DrmDisplayMode};
-use aurea_kms::{KmsActiveOutputGeneration, KmsGenerationAuthority, KmsGenerationError};
+use aurea_kms::{
+    KmsActiveOutputGeneration, KmsGenerationAuthority, KmsGenerationError,
+    KmsPresentationTargetId,
+};
 use std::{collections::HashMap, error::Error, fmt, num::NonZeroU128};
 
 /// Stable AureaOS identity for a logical monitor/output, independent of
@@ -55,6 +58,7 @@ pub struct DisplayOutput {
     connector: DrmConnectorId,
     crtc: DrmCrtcId,
     generation: u64,
+    presentation_target: KmsPresentationTargetId,
     identity: DisplayIdentityEvidence,
     route: Option<DisplayOutputRoute>,
 }
@@ -73,6 +77,10 @@ impl DisplayOutput {
     }
     pub const fn generation(&self) -> u64 {
         self.generation
+    }
+    /// Presentation lifecycle owner for this connector route.
+    pub const fn presentation_target(&self) -> KmsPresentationTargetId {
+        self.presentation_target
     }
     pub fn identity_evidence(&self) -> &DisplayIdentityEvidence {
         &self.identity
@@ -157,6 +165,7 @@ impl DisplayOutputIdAllocator {
 pub struct DisplayOutputRegistry {
     ids: DisplayOutputIdAllocator,
     outputs: HashMap<DisplayOutputId, DisplayOutput>,
+    next_presentation_target: Option<NonZeroU128>,
     revision: u64,
 }
 
@@ -166,13 +175,14 @@ pub struct DisplayOutputRegistry {
 pub struct DisplayPreparedOutputBatch {
     base_revision: u64,
     staged_ids: DisplayOutputIdAllocator,
-    entries: Vec<(DisplayOutputId, DisplayOutputRegistration)>,
+    staged_presentation_target: Option<NonZeroU128>,
+    entries: Vec<(DisplayOutputId, KmsPresentationTargetId, DisplayOutputRegistration)>,
 }
 impl DisplayPreparedOutputBatch {
     pub(crate) fn generation_inputs(&self) -> Vec<(u128, u32)> {
         self.entries
             .iter()
-            .map(|(id, registration)| (id.raw(), registration.crtc.raw()))
+            .map(|(id, _, registration)| (id.raw(), registration.crtc.raw()))
             .collect()
     }
     pub(crate) fn is_current(&self, registry: &DisplayOutputRegistry) -> bool {
@@ -218,6 +228,8 @@ impl DisplayOutputRegistry {
             connector,
             crtc,
             generation: active.generation,
+            presentation_target: KmsPresentationTargetId::from_raw(id.raw())
+                .expect("Display output IDs are nonzero"),
             identity,
             route,
         };
@@ -261,13 +273,29 @@ impl DisplayOutputRegistry {
             }
         }
         let mut staged_ids = self.ids;
+        let mut staged_presentation_target = self.next_presentation_target
+            .or(NonZeroU128::new(1));
+        let mut target_by_crtc = HashMap::<DrmCrtcId, KmsPresentationTargetId>::new();
         let mut entries = Vec::with_capacity(registrations.len());
         for registration in registrations {
-            entries.push((staged_ids.allocate()?, registration));
+            let id = staged_ids.allocate()?;
+            let target = if let Some(target) = target_by_crtc.get(&registration.crtc) {
+                *target
+            } else {
+                let raw = staged_presentation_target
+                    .ok_or(DisplayOutputError::IdentityExhausted)?;
+                staged_presentation_target = raw.get().checked_add(1).and_then(NonZeroU128::new);
+                let target = KmsPresentationTargetId::from_raw(raw.get())
+                    .ok_or(DisplayOutputError::IdentityExhausted)?;
+                target_by_crtc.insert(registration.crtc, target);
+                target
+            };
+            entries.push((id, target, registration));
         }
         Ok(DisplayPreparedOutputBatch {
             base_revision: self.revision,
             staged_ids,
+            staged_presentation_target,
             entries,
         })
     }
@@ -300,19 +328,20 @@ impl DisplayOutputRegistry {
         if prepared.base_revision != self.revision || active.len() != prepared.entries.len() {
             return Err(DisplayOutputError::PreparedBatchStale);
         }
-        for ((id, registration), generation) in prepared.entries.iter().zip(&active) {
+        for ((id, _, registration), generation) in prepared.entries.iter().zip(&active) {
             if generation.output_id != id.raw() || generation.crtc_id != registration.crtc.raw() {
                 return Err(DisplayOutputError::PreparedBatchStale);
             }
         }
         let mut outputs = Vec::with_capacity(prepared.entries.len());
-        for ((id, registration), active_generation) in prepared.entries.into_iter().zip(active) {
+        for ((id, presentation_target, registration), active_generation) in prepared.entries.into_iter().zip(active) {
             let output = DisplayOutput {
                 id,
                 device: registration.device,
                 connector: registration.connector,
                 crtc: registration.crtc,
                 generation: active_generation.generation,
+                presentation_target,
                 identity: registration.identity,
                 route: registration.route,
             };
@@ -320,6 +349,7 @@ impl DisplayOutputRegistry {
             outputs.push(output);
         }
         self.ids = prepared.staged_ids;
+        self.next_presentation_target = prepared.staged_presentation_target;
         if !outputs.is_empty() {
             self.revision = self.revision.wrapping_add(1);
         }
@@ -378,6 +408,14 @@ impl DisplayOutputRegistry {
             .map(|output| (DisplayId(output.id.raw()), output.identity.clone()))
             .collect();
         DisplayIdentityResolver::resolve(remembered, &current)
+    }
+
+    /// Returns all connector outputs currently referencing one presentation target.
+    pub fn presentation_target_members(
+        &self,
+        target: KmsPresentationTargetId,
+    ) -> impl Iterator<Item = &DisplayOutput> {
+        self.outputs.values().filter(move |output| output.presentation_target() == target)
     }
 
     pub fn get(&self, id: DisplayOutputId) -> Option<&DisplayOutput> {
