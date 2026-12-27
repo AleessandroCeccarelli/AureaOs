@@ -5,7 +5,7 @@
 
 //! Data types for physical scanout disable preparation.
 
-use aurea_drm::DrmCrtcId;
+use aurea_drm::{DrmCrtcId, DrmDeviceIdentity};
 use drm::control::{connector, crtc, plane};
 
 use super::super::request::DrmAtomicPropertyWrite;
@@ -26,6 +26,8 @@ pub struct KmsScanoutDisableObjects<'a> {
 /// authority associated with the snapshot.
 #[derive(Debug, Clone)]
 pub struct KmsScanoutDisablePlan {
+    pub(super) device_identity: DrmDeviceIdentity,
+    pub(super) device_generation: u64,
     pub(super) writes: Vec<DrmAtomicPropertyWrite>,
     pub(super) crtc_binding: KmsCrtcStateBinding,
     pub(super) plane_bindings: Vec<KmsPlaneStateBinding>,
@@ -36,6 +38,8 @@ pub struct KmsScanoutDisablePlan {
 /// dedicated blocking scanout-disable submission path.
 #[derive(Debug)]
 pub struct ValidatedScanoutDisableRequest {
+    pub(super) device_identity: DrmDeviceIdentity,
+    pub(super) device_generation: u64,
     pub(super) request: ValidatedAtomicRequest,
     pub(super) crtc_id: DrmCrtcId,
 }
@@ -43,6 +47,10 @@ pub struct ValidatedScanoutDisableRequest {
 impl ValidatedScanoutDisableRequest {
     /// Physical CRTC whose scanout disable passed TEST_ONLY.
     pub const fn crtc(&self) -> DrmCrtcId { self.crtc_id }
+
+    pub const fn device_identity(&self) -> DrmDeviceIdentity { self.device_identity }
+
+    pub const fn device_generation(&self) -> u64 { self.device_generation }
 
     /// Canonical writes retained from the exact TEST_ONLY request.
     pub fn writes(&self) -> &[DrmAtomicPropertyWrite] {
@@ -55,6 +63,10 @@ impl ValidatedScanoutDisableRequest {
 }
 
 impl KmsScanoutDisablePlan {
+    pub const fn device_identity(&self) -> DrmDeviceIdentity { self.device_identity }
+
+    pub const fn device_generation(&self) -> u64 { self.device_generation }
+
     /// Returns the immutable canonical writes prepared from the DRM snapshot.
     pub fn writes(&self) -> &[DrmAtomicPropertyWrite] { &self.writes }
 
