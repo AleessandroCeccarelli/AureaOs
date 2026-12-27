@@ -71,7 +71,6 @@ impl LinuxInputSession for AureaSessionInputAccess {
         // receives a typed access requirement, never an opaque flag mask.
         if flags & libc::O_ACCMODE != libc::O_RDWR
             || flags & libc::O_NONBLOCK == 0
-            || flags & libc::O_CLOEXEC == 0
         {
             tracing::error!(requested_flags = flags, "libinput requested unsupported device access flags");
             return Err(libc::EINVAL);
