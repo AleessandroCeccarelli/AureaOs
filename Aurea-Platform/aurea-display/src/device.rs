@@ -71,6 +71,7 @@ pub enum DisplayDeviceError {
     FramebuffersStillOwned(usize),
     OutputAlreadyDetached(DisplayOutputId),
     CloneGroupStillActive { output: DisplayOutputId, members: usize },
+    CloneGroupPresentationUnsupported { group: u64 },
     OutputNotDetached(DisplayOutputId),
     OutputRetirementPending(usize),
     FramebufferRetirementIncomplete(DisplayOutputId),
@@ -104,6 +105,10 @@ impl fmt::Display for DisplayDeviceError {
             Self::FramebuffersStillOwned(count) => {
                 write!(f, "Display device still owns {count} framebuffer guards")
             }
+            Self::CloneGroupPresentationUnsupported { group } => write!(
+                f,
+                "Display clone group {group} cannot be registered until shared presentation ownership is available"
+            ),
             Self::CloneGroupStillActive { output, members } => write!(
                 f,
                 "Display output {} shares its scanout with {members} active clone-group member(s)",
@@ -419,6 +424,19 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
     ) -> Result<Vec<DisplayOutput>, DisplayDeviceError> {
         if !matches!(self.state, DisplayDeviceState::Active { .. }) {
             return Err(DisplayDeviceError::NotActive);
+        }
+
+        // KMS currently allocates one presentation lifecycle per logical
+        // output. A clone group has one physical CRTC and therefore needs one
+        // shared lifecycle, not one lifecycle per connector. Reject the
+        // unsupported topology before IDs, generations or KMS state mutate.
+        if let Some(group) = registrations
+            .iter()
+            .filter(|registration| registration.device == self.identity)
+            .filter_map(|registration| registration.route.and_then(|route| route.clone_group))
+            .min()
+        {
+            return Err(DisplayDeviceError::CloneGroupPresentationUnsupported { group });
         }
 
         let prepared = registry
