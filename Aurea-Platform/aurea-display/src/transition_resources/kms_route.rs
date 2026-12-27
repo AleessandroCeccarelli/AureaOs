@@ -5,14 +5,14 @@
 
 //! Unique KMS resources prepared together for one physical Display route.
 
-use aurea_kms::KmsModeBlob;
+use aurea_kms::{KmsModeBlob, KmsOwnedGbmScanoutFramebuffer};
 
 use crate::{DisplayPreparedKmsFramebuffer, DisplayTargetRoute, DisplayTransitionIdentity};
 
 /// A route's replacement framebuffer and mode blob, owned independently.
 pub struct DisplayPreparedKmsRouteResources {
     route: DisplayTargetRoute,
-    framebuffer: DisplayPreparedKmsFramebuffer,
+    framebuffer: Option<DisplayPreparedKmsFramebuffer>,
     mode_blob: Option<KmsModeBlob>,
 }
 
@@ -34,15 +34,29 @@ impl DisplayPreparedKmsRouteResources {
         if mode_blob.device_generation() != identity.device_generation() {
             return Err((DisplayPreparedKmsRouteError::ModeBlobGenerationMismatch, framebuffer, mode_blob));
         }
-        Ok(Self { route, framebuffer, mode_blob: Some(mode_blob) })
+        Ok(Self { route, framebuffer: Some(framebuffer), mode_blob: Some(mode_blob) })
     }
 
     pub const fn route(&self) -> DisplayTargetRoute {
         self.route
     }
 
-    pub const fn framebuffer(&self) -> &DisplayPreparedKmsFramebuffer {
-        &self.framebuffer
+    pub fn framebuffer(&self) -> Option<&DisplayPreparedKmsFramebuffer> {
+        self.framebuffer.as_ref()
+    }
+
+    /// Transfers the concrete guard after route publication. The caller must
+    /// restore it if registration in the active framebuffer registry fails.
+    pub fn take_framebuffer(&mut self) -> Option<DisplayPreparedKmsFramebuffer> {
+        self.framebuffer.take()
+    }
+
+    pub fn restore_framebuffer(&mut self, framebuffer: DisplayPreparedKmsFramebuffer) -> Result<(), DisplayPreparedKmsFramebuffer> {
+        if self.framebuffer.is_some() {
+            return Err(framebuffer);
+        }
+        self.framebuffer = Some(framebuffer);
+        Ok(())
     }
 
     pub fn mode_blob(&self) -> Option<&KmsModeBlob> {
@@ -55,7 +69,7 @@ impl DisplayPreparedKmsRouteResources {
         self.mode_blob.take()
     }
 
-    pub fn into_parts(self) -> (DisplayTargetRoute, DisplayPreparedKmsFramebuffer, Option<KmsModeBlob>) {
+    pub fn into_parts(self) -> (DisplayTargetRoute, Option<DisplayPreparedKmsFramebuffer>, Option<KmsModeBlob>) {
         (self.route, self.framebuffer, self.mode_blob)
     }
 }
@@ -79,3 +93,23 @@ impl std::fmt::Display for DisplayPreparedKmsRouteError {
 }
 
 impl std::error::Error for DisplayPreparedKmsRouteError {}
+
+
+impl DisplayPreparedKmsRouteResources {
+    pub fn take_framebuffer_guard(&mut self) -> Option<(aurea_drm::DrmPlaneId, aurea_drm::DrmFramebufferId, KmsOwnedGbmScanoutFramebuffer)> {
+        self.framebuffer.take().map(DisplayPreparedKmsFramebuffer::into_parts)
+    }
+
+    pub fn restore_framebuffer_guard(
+        &mut self,
+        plane: aurea_drm::DrmPlaneId,
+        framebuffer: aurea_drm::DrmFramebufferId,
+        guard: KmsOwnedGbmScanoutFramebuffer,
+    ) -> Result<(), KmsOwnedGbmScanoutFramebuffer> {
+        if self.framebuffer.is_some() {
+            return Err(guard);
+        }
+        self.framebuffer = Some(DisplayPreparedKmsFramebuffer::from_parts(plane, framebuffer, guard));
+        Ok(())
+    }
+}
