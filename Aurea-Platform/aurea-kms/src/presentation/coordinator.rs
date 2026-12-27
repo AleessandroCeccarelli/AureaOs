@@ -14,7 +14,7 @@ use drm::control::property::Handle as PropertyHandle;
 use crate::{
     KmsAtomicRequestBindingError, KmsFrameError, KmsGenerationAuthority, KmsGenerationError,
     KmsKernelEvent, KmsOutputLifecycle, KmsPendingSubmission, KmsPresentation,
-    KmsSubmissionToken, KmsSubmissionTokenAllocator, KmsSubmissionTokenExhausted,
+    KmsPresentationTargetId, KmsSubmissionToken, KmsSubmissionTokenAllocator, KmsSubmissionTokenExhausted,
     KmsTokenPageFlipCompletion, KmsTokenPageFlipRouter, KmsTokenRouteError,
     KmsMultiCrtcPageFlipProgress, KmsMultiCrtcPageFlipRouter, KmsMultiCrtcRouteError,
     ValidatedAtomicRequest, submit_atomic_request_with_token,
@@ -51,6 +51,8 @@ pub struct KmsFrameBatchEntry {
 #[derive(Debug, Clone, PartialEq, Eq)]
 struct OutputPresentation {
     generation: u64,
+    presentation_target: KmsPresentationTargetId,
+    presentation_target_generation: u64,
     crtc_id: u32,
     lifecycle: KmsOutputLifecycle,
     pending_token: Option<KmsSubmissionToken>,
@@ -89,6 +91,8 @@ impl KmsPresentationCoordinator {
         &mut self,
         output_id: u128,
         output_generation: u64,
+        presentation_target: KmsPresentationTargetId,
+        presentation_target_generation: u64,
         crtc_id: u32,
         initial_framebuffer: Option<DrmFramebufferId>,
         generations: &KmsGenerationAuthority,
@@ -114,10 +118,29 @@ impl KmsPresentationCoordinator {
                 actual: crtc_id,
             });
         }
+        let active_target = generations.active_presentation_target(presentation_target)
+            .ok_or(KmsPresentationError::Generation(KmsGenerationError::PresentationTargetNotActive {
+                target_id: presentation_target.raw(),
+            }))?;
+        if active_target.generation != presentation_target_generation {
+            return Err(KmsPresentationError::Generation(KmsGenerationError::PresentationTargetGenerationMismatch {
+                target_id: presentation_target.raw(),
+                expected: active_target.generation,
+                actual: presentation_target_generation,
+            }));
+        }
+        if active_target.crtc_id != crtc_id {
+            return Err(KmsPresentationError::CrtcMismatch {
+                expected: active_target.crtc_id,
+                actual: crtc_id,
+            });
+        }
         self.outputs.insert(
             output_id,
             OutputPresentation {
                 generation: output_generation,
+                presentation_target,
+                presentation_target_generation,
                 crtc_id,
                 lifecycle: KmsOutputLifecycle::new(initial_framebuffer),
                 pending_token: None,
@@ -154,11 +177,11 @@ impl KmsPresentationCoordinator {
     /// Validates a complete batch without changing presentation state.
     pub fn validate_outputs_batch(
         &self,
-        outputs: &[(u128, u64, u32)],
+        outputs: &[(u128, u64, KmsPresentationTargetId, u64, u32)],
         generations: &KmsGenerationAuthority,
     ) -> Result<(), KmsPresentationError> {
         let mut seen = HashSet::with_capacity(outputs.len());
-        for (output_id, output_generation, crtc_id) in outputs.iter().copied() {
+        for (output_id, output_generation, presentation_target, presentation_target_generation, crtc_id) in outputs.iter().copied() {
             if !seen.insert(output_id) {
                 return Err(KmsPresentationError::DuplicateOutputInBatch { output_id });
             }
@@ -183,6 +206,23 @@ impl KmsPresentationCoordinator {
                     actual: crtc_id,
                 });
             }
+            let active_target = generations.active_presentation_target(presentation_target)
+                .ok_or(KmsPresentationError::Generation(KmsGenerationError::PresentationTargetNotActive {
+                    target_id: presentation_target.raw(),
+                }))?;
+            if active_target.generation != presentation_target_generation {
+                return Err(KmsPresentationError::Generation(KmsGenerationError::PresentationTargetGenerationMismatch {
+                    target_id: presentation_target.raw(),
+                    expected: active_target.generation,
+                    actual: presentation_target_generation,
+                }));
+            }
+            if active_target.crtc_id != crtc_id {
+                return Err(KmsPresentationError::CrtcMismatch {
+                    expected: active_target.crtc_id,
+                    actual: crtc_id,
+                });
+            }
         }
         Ok(())
     }
@@ -199,11 +239,13 @@ impl KmsPresentationCoordinator {
 
         // All fallible validation is complete. Insertions below are the
         // single serialized owner-thread commit for this presentation batch.
-        for (output_id, output_generation, crtc_id) in outputs.iter().copied() {
+        for (output_id, output_generation, presentation_target, presentation_target_generation, crtc_id) in outputs.iter().copied() {
             self.outputs.insert(
                 output_id,
                 OutputPresentation {
                     generation: output_generation,
+                    presentation_target,
+                    presentation_target_generation,
                     crtc_id,
                     lifecycle: KmsOutputLifecycle::new(None),
                     pending_token: None,
@@ -302,6 +344,8 @@ impl KmsPresentationCoordinator {
             device_generation,
             output_id,
             output_generation,
+            presentation_target: output.presentation_target,
+            presentation_target_generation: output.presentation_target_generation,
             crtc_id: output.crtc_id,
             submission_sequence: frame.sequence(),
         };
@@ -451,6 +495,8 @@ impl KmsPresentationCoordinator {
                 device_generation,
                 output_id: entry.output_id,
                 output_generation: entry.output_generation,
+                presentation_target: self.outputs[&entry.output_id].presentation_target,
+                presentation_target_generation: self.outputs[&entry.output_id].presentation_target_generation,
                 crtc_id,
                 submission_sequence: frame.sequence(),
             });
@@ -535,6 +581,8 @@ impl KmsPresentationCoordinator {
             )?,
             output_id,
             output_generation: output.generation,
+            presentation_target: output.presentation_target,
+            presentation_target_generation: output.presentation_target_generation,
             crtc_id: output.crtc_id,
             submission_sequence: pending.sequence(),
         };
