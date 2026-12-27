@@ -61,7 +61,7 @@ A narrow coordinator may sequence these managers on the owner thread, but must n
 
 ## 6. Current implementation boundary
 
-The current `SurfaceCommitSnapshot` retains a strong `WlBuffer` protocol-resource reference and stores buffer attachment, offset, damage and region values. It has no callback batch and no buffer-use registry. The current Wayland service therefore cannot yet claim frame callback delivery or safe client buffer release.
+The current `SurfaceCommitSnapshot` retains a strong `WlBuffer` protocol-resource reference and stores buffer attachment, offset, damage, region values and generation-scoped frame callback batches. `wl_surface.frame` now creates a client-owned `WlCallback` resource and stages it in a bounded per-surface queue; each successful commit transfers that queue into a batch tagged with the exact `WaylandSurfaceId` and committed generation. Synchronized cached commits retain earlier callback batches when content commits are coalesced. The uncommitted staging limit is 256 registrations per surface; exceeding it terminates the requesting client with `wl_display.no_memory` rather than silently dropping a callback. The aggregate outstanding-batch limit per client and the frame-completion coordinator are not implemented yet, so the service still cannot claim callback delivery. There is also no buffer-use registry, renderer lease or KMS lease, and safe client buffer release is not implemented.
 
 No renderer import, GPU synchronization, KMS scanout lease or presentation completion is introduced by this contract. The XDG and subcompositor globals remain subject to their existing publication gates. No build, test, CI, ISO or hardware verification is authorized during this architecture phase.
 
