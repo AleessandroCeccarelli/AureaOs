@@ -16,6 +16,7 @@ use crate::{
     KmsKernelEvent, KmsOutputLifecycle, KmsPendingSubmission, KmsPresentation,
     KmsSubmissionToken, KmsSubmissionTokenAllocator, KmsSubmissionTokenExhausted,
     KmsTokenPageFlipCompletion, KmsTokenPageFlipRouter, KmsTokenRouteError,
+    KmsMultiCrtcPageFlipRouter, KmsMultiCrtcRouteError,
     ValidatedAtomicRequest, submit_atomic_request_with_token,
 };
 
@@ -33,6 +34,17 @@ pub enum KmsPresentationError {
     TokenExhausted,
     AtomicBinding(KmsAtomicRequestBindingError),
     Commit(String),
+    MultiCrtcRoute(KmsMultiCrtcRouteError),
+}
+
+/// One physical CRTC's frame reservation inside a multi-CRTC atomic commit.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct KmsFrameBatchEntry {
+    pub output_id: u128,
+    pub output_generation: u64,
+    pub plane: DrmPlaneId,
+    pub framebuffer_property: PropertyHandle,
+    pub framebuffer: DrmFramebufferId,
 }
 
 /// One logical output's framebuffer lifecycle and exact pending token.
@@ -51,7 +63,20 @@ struct OutputPresentation {
 pub(crate) struct KmsPresentationCoordinator {
     outputs: HashMap<u128, OutputPresentation>,
     tokens: KmsTokenPageFlipRouter,
+    multi_crtc_tokens: KmsMultiCrtcPageFlipRouter,
     token_allocator: KmsSubmissionTokenAllocator,
+}
+
+fn rollback_frame_batch(
+    outputs: &mut HashMap<u128, OutputPresentation>,
+    submissions: &[KmsPendingSubmission],
+) {
+    for submission in submissions {
+        if let Some(output) = outputs.get_mut(&submission.output_id) {
+            let _ = output.lifecycle.cancel_pending(submission.submission_sequence);
+            output.pending_token = None;
+        }
+    }
 }
 
 impl KmsPresentationCoordinator {
@@ -300,6 +325,144 @@ impl KmsPresentationCoordinator {
         }
 
         Ok(submission)
+    }
+
+    /// Prepares one shared-token reservation spanning distinct physical CRTCs.
+    ///
+    /// This operation reserves output lifecycles and the multi-CRTC event route,
+    /// but deliberately does not submit the atomic ioctl. The caller must submit
+    /// the exact validated request with the returned token, or retain the
+    /// reservation until device event-stream teardown if submission outcome is
+    /// uncertain.
+    pub fn reserve_frame_batch(
+        &mut self,
+        generations: &KmsGenerationAuthority,
+        device_generation: u64,
+        entries: &[KmsFrameBatchEntry],
+        request: &ValidatedAtomicRequest,
+    ) -> Result<(KmsSubmissionToken, Vec<KmsPendingSubmission>), KmsPresentationError> {
+        if entries.is_empty() {
+            return Err(KmsPresentationError::MultiCrtcRoute(
+                KmsMultiCrtcRouteError::EmptySubmission,
+            ));
+        }
+        if generations.active_device_generation() != Some(device_generation) {
+            return Err(KmsPresentationError::Generation(
+                KmsGenerationError::DeviceGenerationMismatch {
+                    expected: generations.active_device_generation().unwrap_or(0),
+                    actual: device_generation,
+                },
+            ));
+        }
+
+        let mut seen_outputs = HashSet::with_capacity(entries.len());
+        let mut seen_crtcs = HashSet::with_capacity(entries.len());
+        let mut seen_planes = HashSet::with_capacity(entries.len());
+        for entry in entries {
+            if !seen_outputs.insert(entry.output_id) {
+                return Err(KmsPresentationError::DuplicateOutputInBatch {
+                    output_id: entry.output_id,
+                });
+            }
+            let output = self.outputs.get(&entry.output_id).ok_or(
+                KmsPresentationError::UnknownOutput {
+                    output_id: entry.output_id,
+                },
+            )?;
+            if output.generation != entry.output_generation {
+                return Err(KmsPresentationError::OutputGenerationMismatch {
+                    expected: output.generation,
+                    actual: entry.output_generation,
+                });
+            }
+            if !seen_crtcs.insert(output.crtc_id) {
+                return Err(KmsPresentationError::MultiCrtcRoute(
+                    KmsMultiCrtcRouteError::DuplicateCrtc {
+                        crtc_id: output.crtc_id,
+                    },
+                ));
+            }
+            if !seen_planes.insert(entry.plane) {
+                return Err(KmsPresentationError::AtomicBinding(
+                    KmsAtomicRequestBindingError::ScanoutFramebufferIdentityMismatch,
+                ));
+            }
+            if output.pending_token.is_some() {
+                return Err(KmsPresentationError::Frame(
+                    KmsFrameError::FrameAlreadyPending,
+                ));
+            }
+            output.lifecycle
+                .validate_frame_acceptance()
+                .map_err(KmsPresentationError::Frame)?;
+            request
+                .validate_single_scanout_binding(
+                    entry.plane,
+                    entry.framebuffer_property,
+                    entry.framebuffer,
+                )
+                .map_err(KmsPresentationError::AtomicBinding)?;
+
+            let active = generations.active_output(entry.output_id).ok_or(
+                KmsPresentationError::Generation(KmsGenerationError::UnknownOutput {
+                    output_id: entry.output_id,
+                }),
+            )?;
+            if active.generation != entry.output_generation {
+                return Err(KmsPresentationError::OutputGenerationMismatch {
+                    expected: active.generation,
+                    actual: entry.output_generation,
+                });
+            }
+            if active.crtc_id != output.crtc_id {
+                return Err(KmsPresentationError::CrtcMismatch {
+                    expected: active.crtc_id,
+                    actual: output.crtc_id,
+                });
+            }
+        }
+
+        let token = self.token_allocator.allocate()
+            .map_err(|_: KmsSubmissionTokenExhausted| KmsPresentationError::TokenExhausted)?;
+        let mut submissions = Vec::with_capacity(entries.len());
+        for entry in entries {
+            let output = self.outputs.get_mut(&entry.output_id)
+                .ok_or(KmsPresentationError::UnknownOutput {
+                    output_id: entry.output_id,
+                })?;
+            let frame = match output.lifecycle.frame_accepted(entry.framebuffer) {
+                Ok(frame) => frame,
+                Err(error) => {
+                    rollback_frame_batch(&mut self.outputs, &submissions);
+                    return Err(KmsPresentationError::Frame(error));
+                }
+            };
+            submissions.push(KmsPendingSubmission {
+                token,
+                device_generation,
+                output_id: entry.output_id,
+                output_generation: entry.output_generation,
+                crtc_id: output.crtc_id,
+                submission_sequence: frame.sequence(),
+            });
+        }
+
+        if let Some(error) = submissions.iter()
+            .find_map(|submission| generations.validate_submission(submission).err())
+        {
+            rollback_frame_batch(&mut self.outputs, &submissions);
+            return Err(KmsPresentationError::Generation(error));
+        }
+        if let Err(error) = self.multi_crtc_tokens.register_transaction(&submissions, generations) {
+            rollback_frame_batch(&mut self.outputs, &submissions);
+            return Err(KmsPresentationError::MultiCrtcRoute(error));
+        }
+        for submission in &submissions {
+            if let Some(output) = self.outputs.get_mut(&submission.output_id) {
+                output.pending_token = Some(token);
+            }
+        }
+        Ok((token, submissions))
     }
 
     /// Applies a kernel event only after checking output lifecycle consistency
