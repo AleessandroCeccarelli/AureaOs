@@ -16,7 +16,7 @@ use crate::{
     KmsKernelEvent, KmsOutputLifecycle, KmsPendingSubmission, KmsPresentation,
     KmsSubmissionToken, KmsSubmissionTokenAllocator, KmsSubmissionTokenExhausted,
     KmsTokenPageFlipCompletion, KmsTokenPageFlipRouter, KmsTokenRouteError,
-    KmsMultiCrtcPageFlipRouter, KmsMultiCrtcRouteError,
+    KmsMultiCrtcPageFlipProgress, KmsMultiCrtcPageFlipRouter, KmsMultiCrtcRouteError,
     ValidatedAtomicRequest, submit_atomic_request_with_token,
 };
 
@@ -346,10 +346,13 @@ impl KmsPresentationCoordinator {
                 KmsMultiCrtcRouteError::EmptySubmission,
             ));
         }
-        if generations.active_device_generation() != Some(device_generation) {
+        let active_device_generation = generations.active_device_generation().ok_or(
+            KmsPresentationError::Generation(KmsGenerationError::DeviceNotActive),
+        )?;
+        if active_device_generation != device_generation {
             return Err(KmsPresentationError::Generation(
                 KmsGenerationError::DeviceGenerationMismatch {
-                    expected: generations.active_device_generation().unwrap_or(0),
+                    expected: active_device_generation,
                     actual: device_generation,
                 },
             ));
@@ -463,6 +466,81 @@ impl KmsPresentationCoordinator {
             }
         }
         Ok((token, submissions))
+    }
+
+    /// Submits a previously reserved batch with its one shared kernel token.
+    ///
+    /// An ioctl rejection cancels only the in-memory reservation because the
+    /// kernel did not accept the commit. Successful submission keeps every
+    /// lifecycle and CRTC route pending until its matching completion arrives.
+    pub fn submit_reserved_frame_batch<D: AsFd>(
+        &mut self,
+        device: &D,
+        token: KmsSubmissionToken,
+        request: ValidatedAtomicRequest,
+    ) -> Result<(), KmsPresentationError> {
+        if let Err(error) = submit_atomic_request_with_token(device, request, token) {
+            let submissions = self.multi_crtc_tokens
+                .cancel_unsubmitted_transaction(token)
+                .map_err(KmsPresentationError::MultiCrtcRoute)?;
+            rollback_frame_batch(&mut self.outputs, &submissions);
+            return Err(KmsPresentationError::Commit(error));
+        }
+        Ok(())
+    }
+
+    /// Routes one exact per-CRTC completion and advances only its output
+    /// lifecycle. The aggregate router retains the transaction until all
+    /// expected CRTC events have arrived.
+    pub fn multi_crtc_page_flip_completed(
+        &mut self,
+        event: KmsKernelEvent,
+        generations: &KmsGenerationAuthority,
+    ) -> Result<Option<(KmsMultiCrtcPageFlipProgress, KmsPresentation)>, KmsPresentationError> {
+        let KmsKernelEvent::PageFlip { user_data, crtc_id, .. } = &event else {
+            return Ok(None);
+        };
+        let token = KmsSubmissionToken::from_kernel_user_data(*user_data).ok_or(
+            KmsPresentationError::MultiCrtcRoute(KmsMultiCrtcRouteError::ZeroToken),
+        )?;
+        let output_id = self.outputs.iter().find_map(|(output_id, output)| {
+            (output.crtc_id == *crtc_id && output.pending_token == Some(token))
+                .then_some(*output_id)
+        }).ok_or(KmsPresentationError::MultiCrtcRoute(
+            KmsMultiCrtcRouteError::UnexpectedCrtc { crtc_id: *crtc_id },
+        ))?;
+        let output = self.outputs.get(&output_id).ok_or(
+            KmsPresentationError::UnknownOutput { output_id },
+        )?;
+        let pending = output.lifecycle.pending().ok_or(
+            KmsPresentationError::Frame(KmsFrameError::NoFramePending),
+        )?;
+        let submission = KmsPendingSubmission {
+            token,
+            device_generation: generations.active_device_generation().ok_or(
+                KmsPresentationError::Generation(KmsGenerationError::DeviceNotActive),
+            )?,
+            output_id,
+            output_generation: output.generation,
+            crtc_id: output.crtc_id,
+            submission_sequence: pending.sequence(),
+        };
+        generations.validate_submission(&submission)
+            .map_err(KmsPresentationError::Generation)?;
+
+        let progress = self.multi_crtc_tokens.route_validated(event, generations)
+            .map_err(KmsPresentationError::MultiCrtcRoute)?
+            .ok_or(KmsPresentationError::MultiCrtcRoute(
+                KmsMultiCrtcRouteError::UnexpectedCrtc { crtc_id: *crtc_id },
+            ))?;
+        let output = self.outputs.get_mut(&output_id).ok_or(
+            KmsPresentationError::UnknownOutput { output_id },
+        )?;
+        let presentation = output.lifecycle
+            .page_flip_completed(progress.completion.submission.submission_sequence)
+            .map_err(KmsPresentationError::Frame)?;
+        output.pending_token = None;
+        Ok(Some((progress, presentation)))
     }
 
     /// Applies a kernel event only after checking output lifecycle consistency
