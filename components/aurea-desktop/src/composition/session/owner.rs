@@ -27,7 +27,7 @@ use super::coordinator::dispatch::dispatch_session_events;
 /// its `run_until` contract removes every domain source before returning.
 pub struct SessionOwner {
     session: Rc<RefCell<AureaSession>>,
-    _source_id: CompositorSourceId,
+    source_id: Option<CompositorSourceId>,
 }
 
 impl SessionOwner {
@@ -53,7 +53,7 @@ impl SessionOwner {
 
         Ok(Self {
             session,
-            _source_id: source_id,
+            source_id: Some(source_id),
         })
     }
 
@@ -91,6 +91,23 @@ impl SessionOwner {
             .map_err(|_| io::Error::other("Aurea Session is already borrowed during device release"))?
             .close_device(device)
             .map_err(|error| io::Error::other(format!("unable to close session device: {error}")))
+    }
+
+    /// Removes the exact Session readiness source before Session descriptors
+    /// are closed. The runtime's final registry cleanup remains a fallback.
+    pub fn unregister_source<State: 'static>(
+        &mut self,
+        control: &aurea_compositor::service::CompositorSourceControl<State>,
+    ) -> io::Result<()> {
+        if let Some(source_id) = self.source_id {
+            control
+                .unregister_source(source_id)
+                .map_err(|error| io::Error::other(format!(
+                    "unable to unregister Aurea Session source: {error}"
+                )))?;
+            self.source_id = None;
+        }
+        Ok(())
     }
 
     /// Releases any remaining Session registrations after the compositor
