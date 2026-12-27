@@ -6,15 +6,16 @@
 //! DRM/GBM backing allocations and kernel resource guards.
 
 mod framebuffer;
-mod owned_framebuffer;
 mod gbm;
 mod mode_blob;
+mod owned_framebuffer;
 mod scanout;
 
 pub use framebuffer::{KmsFramebuffer, KmsFramebufferDestroyError, KmsPlanarFramebuffer};
-pub use owned_framebuffer::KmsOwnedPlanarFramebuffer;
 pub use gbm::{GbmDeviceManager, GbmDeviceManagerError};
 pub use mode_blob::KmsModeBlob;
+pub use owned_framebuffer::KmsOwnedPlanarFramebuffer;
 pub use scanout::{
-    KmsGbmScanoutFramebuffer, KmsOwnedGbmScanoutFramebuffer, KmsScanoutFramebufferAllocator, KmsScanoutFramebufferError,
+    KmsGbmScanoutFramebuffer, KmsOwnedGbmScanoutFramebuffer,
+    KmsScanoutFramebufferAllocator, KmsScanoutFramebufferError,
 };
