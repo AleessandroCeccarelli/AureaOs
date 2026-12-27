@@ -95,25 +95,58 @@ impl DisplayActiveModeOwner {
         Ok(retired)
     }
 
-    /// Removes ownership only after the caller has established that the
-    /// CRTC no longer references this MODE_ID (confirmed detach or replacement).
-    pub(crate) fn take_detached(
+    /// Destroys a detached active mode blob without transferring its guard
+    /// outside the per-device owner. Failed destruction restores the exact
+    /// guard to the retirement queue and keeps device close blocked.
+    pub(crate) fn retire_detached(
         &mut self,
         device: DrmDeviceIdentity,
         generation: u64,
         crtc: DrmCrtcId,
-    ) -> Result<DisplayActiveMode, DisplayActiveModeOwnerError> {
+    ) -> Result<(), DisplayModeRetirementError> {
         let active = self.modes.get(&crtc)
-            .ok_or(DisplayActiveModeOwnerError::UnknownCrtc)?;
+            .ok_or_else(|| DisplayModeRetirementError::validation(
+                DisplayActiveModeOwnerError::UnknownCrtc,
+                self.retiring.len(),
+            ))?;
         if active.blob.device_identity() != device {
-            return Err(DisplayActiveModeOwnerError::DeviceMismatch);
+            return Err(DisplayModeRetirementError::validation(
+                DisplayActiveModeOwnerError::DeviceMismatch,
+                self.retiring.len(),
+            ));
         }
         if active.device_generation != generation
             || active.blob.device_generation() != generation
         {
-            return Err(DisplayActiveModeOwnerError::GenerationMismatch);
+            return Err(DisplayModeRetirementError::validation(
+                DisplayActiveModeOwnerError::GenerationMismatch,
+                self.retiring.len(),
+            ));
         }
-        self.modes.remove(&crtc).ok_or(DisplayActiveModeOwnerError::UnknownCrtc)
+        let mode = self.modes.remove(&crtc).ok_or_else(|| {
+            DisplayModeRetirementError::validation(
+                DisplayActiveModeOwnerError::UnknownCrtc,
+                self.retiring.len(),
+            )
+        })?;
+        let mode_generation = mode.device_generation;
+        match mode.try_destroy() {
+            Ok(()) => Ok(()),
+            Err(error) => {
+                let message = error.message().to_owned();
+                let blob = error.into_guard();
+                self.retiring.push(DisplayActiveMode {
+                    crtc,
+                    device_generation: mode_generation,
+                    blob,
+                });
+                Err(DisplayModeRetirementError {
+                    message,
+                    remaining: self.retiring.len(),
+                    retired: 0,
+                })
+            }
+        }
     }
 }
 
@@ -145,6 +178,14 @@ pub struct DisplayModeRetirementError {
 }
 
 impl DisplayModeRetirementError {
+    fn validation(error: DisplayActiveModeOwnerError, remaining: usize) -> Self {
+        Self {
+            message: error.to_string(),
+            remaining,
+            retired: 0,
+        }
+    }
+
     pub fn message(&self) -> &str { &self.message }
     pub const fn remaining(&self) -> usize { self.remaining }
     pub const fn retired(&self) -> usize { self.retired }
