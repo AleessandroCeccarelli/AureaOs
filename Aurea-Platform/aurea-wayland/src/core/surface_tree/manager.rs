@@ -110,12 +110,25 @@ impl SurfaceTreeManager {
             return Ok(false);
         }
 
-        let relation = self.relations.get_mut(child)
-            .or_else(|| self.pending_relations.get_mut(child))
-            .ok_or(SurfaceTreeError::UnknownSurface)?;
-        let flush = relation.has_cached_surface_commit;
-        relation.has_cached_surface_commit = false;
-        Ok(flush)
+        // A desynchronized child may have no cached commit of its own
+        // while one or more synchronized descendants do. Signal a subtree
+        // flush if any cached generation exists below this boundary.
+        Ok(self.has_cached_commit_in_subtree(child))
+    }
+
+    fn has_cached_commit_in_subtree(&self, parent: &WaylandSurfaceId) -> bool {
+        if self.relations.get(parent)
+            .or_else(|| self.pending_relations.get(parent))
+            .is_some_and(|relation| relation.has_cached_surface_commit)
+        {
+            return true;
+        }
+
+        let Some(node) = self.surfaces.get(parent) else {
+            return false;
+        };
+        node.children_bottom_to_top.iter()
+            .any(|child| self.has_cached_commit_in_subtree(child))
     }
 
     pub(super) fn stage_stacking(
