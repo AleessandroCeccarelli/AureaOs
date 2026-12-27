@@ -1311,52 +1311,20 @@ impl DisplayDeviceRuntime<crate::DisplayPreparedKmsRouteResources, aurea_kms::Km
             }
         }
 
-        let owner_entries = extracted.iter()
-            .map(|(route, blob)| (route.crtc, blob))
-            .collect::<Vec<_>>();
-        let mut owned_entries = Vec::with_capacity(owner_entries.len());
-        for ((route, _), (_, blob)) in extracted.into_iter().zip(owner_entries) {
-            owned_entries.push((route, blob));
-        }
-        let owner_input = owned_entries.iter()
-            .map(|(route, blob)| (route.crtc, blob))
-            .collect::<Vec<_>>();
-        let _ = owner_input;
-
-        // Move all guards into the owner in one operation after complete validation.
-        let mut blobs = Vec::with_capacity(owned_entries.len());
-        for (route, blob) in owned_entries {
-            blobs.push((route, blob));
-        }
-        let mut crtc_blobs = Vec::with_capacity(blobs.len());
-        for (route, blob) in blobs {
-            crtc_blobs.push((route.crtc, blob));
-        }
-
-        match self.active_modes.replace_confirmed_batch(identity, crtc_blobs) {
+        match self.active_modes.replace_confirmed_batch(identity, extracted) {
             Ok(()) => Ok(()),
             Err((error, rejected)) => {
                 let mut unresolved = Vec::new();
-                let prepared = self.transition_slot.active_mut()
-                    .and_then(|record| record.prepared_resources_mut())
-                    .ok_or((DisplayDeviceError::TransitionSlot(DisplayTransitionSlotError::NoActiveTransition), Vec::new()))?;
-                for (crtc, blob) in rejected {
-                    let Some(route) = routes.iter().find(|route| route.crtc == crtc).copied() else {
-                        unresolved.push((crate::DisplayTargetRoute {
-                            device: identity.device(),
-                            connector: aurea_drm::DrmConnectorId::new(0),
-                            crtc,
-                        }, blob));
-                        continue;
-                    };
+                let Some(prepared) = self.transition_slot.active_mut()
+                    .and_then(|record| record.prepared_resources_mut()) else {
+                    return Err((DisplayDeviceError::TransitionSlot(DisplayTransitionSlotError::NoActiveTransition), rejected));
+                };
+                for (route, blob) in rejected {
                     if let Err(blob) = prepared.restore_mode_blob_for_route(route, blob) {
                         unresolved.push((route, blob));
                     }
                 }
-                if !unresolved.is_empty() {
-                    return Err((DisplayDeviceError::ActiveModeOwner(error), unresolved));
-                }
-                Err((DisplayDeviceError::ActiveModeOwner(error), Vec::new()))
+                Err((DisplayDeviceError::ActiveModeOwner(error), unresolved))
             }
         }
     }
