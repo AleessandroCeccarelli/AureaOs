@@ -13,6 +13,7 @@
 //! This crate does not open device nodes, acquire session descriptors, submit
 //! KMS requests or render frames.
 
+mod active_mode;
 mod device;
 mod discovery;
 mod framebuffer_registry;
@@ -23,6 +24,7 @@ mod transition_resources;
 mod transition_slot;
 
 pub use aurea_kms::KmsPresentationTargetId;
+pub use active_mode::{DisplayActiveMode, DisplayActiveModeOwner, DisplayActiveModeOwnerError};
 
 pub use device::{
     DisplayDeviceError, DisplayDeviceRuntime, DisplayDeviceState, DisplayRetiredOutput,
