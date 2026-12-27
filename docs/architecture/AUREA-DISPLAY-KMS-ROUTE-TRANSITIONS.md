@@ -1040,3 +1040,26 @@ references its ID through any CRTC `MODE_ID`. Explicit destruction must use
 `try_destroy`; on failure the returned guard must remain retained in an
 unresolved owner and block device teardown. No build, test, CI, ISO or
 hardware validation was performed.
+
+
+## 15. Prepared KMS route resource composition
+
+Display now has a dedicated `DisplayPreparedKmsRouteResources` payload
+that owns the replacement framebuffer guard and its KMS mode-blob guard as
+separate resources for one target route. It deliberately does not merge their
+destruction semantics: framebuffer registration/removal and CRTC mode-blob
+lifetime remain distinct kernel ownership obligations.
+
+Construction binds the route device and the mode blob's verified device
+identity and generation to the immutable `DisplayTransitionIdentity`.
+A rejected binding returns both guards to the caller unchanged. The payload
+is non-clonable and can be stored in the existing generic
+`DisplayPreparedResources` transition container; no parallel route registry
+or additional device manager is introduced.
+
+This is preparation ownership only. The runtime has not yet gained an
+active-mode owner, a promotion operation at Confirmed/Published, or a
+retirement path that proves no CRTC `MODE_ID` references the old blob.
+Until those are implemented, callers must not treat a prepared mode blob as
+the currently active mode and must not destroy a previous blob based only on
+transition state. No build, test, CI, ISO or hardware validation was performed.
