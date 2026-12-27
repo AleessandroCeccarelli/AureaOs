@@ -936,3 +936,52 @@ The KMS multi-CRTC presentation batch currently admits one logical output lifecy
 A complete Display transition executor must first define the logical ownership model for clone groups: which output lifecycle owns the shared scanout framebuffer, how the other connector identities reference that shared presentation state, and how publication/removal of individual clone members affects the shared CRTC. Until that contract exists, clone-group transitions remain outside the supported multi-CRTC batch path. No connector may independently retire a framebuffer still scanned out by another member of the same clone group.
 
 The route impact set remains topology information, not an event eligibility oracle. The executor must derive event membership from the exact canonical atomic write set and the relevant before/after CRTC and plane state, then correlate each expected physical CRTC with one lifecycle owner. This is a prerequisite to binding the Display transition slot and prepared framebuffer guards to the KMS batch token.
+
+
+## 36. Connector identity versus presentation ownership
+
+The clone-group boundary requires two distinct identities. A connector-backed
+Display output identifies a physical monitor connection and remains the unit
+of connector discovery, monitor identity evidence, route reconciliation and
+user-visible output configuration. A presentation target identifies the one
+scanout lifecycle associated with a physical CRTC for one active device
+generation. These identities must not be aliases of one another.
+
+For an ordinary route, one connector output maps to one presentation target.
+For a clone route, every member connector maps to the same presentation
+target. The target, not each connector member, owns the current scanout
+framebuffer, pending submission sequence, accepted page-flip token and
+retirement authority. A kernel page-flip event for the shared CRTC advances
+that target exactly once; it must never be fanned out into independent
+connector lifecycles.
+
+The presentation target identity must be opaque and generation-scoped. It
+must not be derived from a connector ID, a reusable CRTC number or the
+user-supplied clone-group label alone. Those values are route attributes, not
+proof that two resources belong to the same active device incarnation. The
+target is created only after the device generation and complete route set have
+been validated, and it becomes invalid when that presentation lifecycle is
+fully retired.
+
+Removing or reconfiguring one clone member does not detach shared scanout
+while another member still references the target. Removing the final member
+may retire the target only after the normal atomic detach, event resolution,
+framebuffer registration destruction and backing-allocation release protocol
+has completed. If the connector currently used as the representative member
+is removed while others remain, the target identity and scanout ownership
+remain unchanged; ownership must not be transferred by manufacturing a new
+per-connector lifecycle.
+
+The registry therefore needs an explicit, validated relation from connector
+outputs to presentation targets, plus a reverse membership view. That
+relation is committed transactionally with the topology transition. KMS
+generation validation, frame-batch reservation, event routing and framebuffer
+retirement must consume the presentation-target identity; connector identity
+continues to serve topology and physical-monitor policy. The transition
+executor must derive exactly one event-eligible target for each expected
+physical CRTC from the canonical atomic write set and before/after scanout
+state.
+
+This section defines the ownership contract, not a new public API or an
+implementation claim. Until the relation and target lifecycle are integrated
+through Display and KMS, multi-connector clone presentation remains rejected.
