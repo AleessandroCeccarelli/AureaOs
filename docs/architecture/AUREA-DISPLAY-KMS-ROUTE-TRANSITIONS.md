@@ -822,3 +822,24 @@ This is still preparation only: no plane reservation, atomic property write,
 modeset, page-flip submission or scanout activation is performed. The caller
 must create the prepared Display resource from the exact candidate/layout
 pair it selected. No build, test, CI, ISO or hardware validation was run.
+
+
+## 29. Prepared scanout identity at atomic request construction
+
+The KMS atomic modeset builder now exposes a prepared-resource variant that
+receives the selected `DrmPlaneId` and registered `DrmFramebufferId` alongside
+the current typed DRM handles. Before producing any property writes, it
+compares both kernel object IDs with the identities captured by the prepared
+Display framebuffer package. A mismatch is rejected before request creation.
+
+This makes the selected plane/framebuffer pairing explicit at the boundary
+between Display preparation and KMS atomic construction. The existing generic
+modeset builder remains available for lower-level callers, while transition
+code should use the prepared variant whenever it consumes a
+`DisplayPreparedKmsFramebuffer`.
+
+The helper only constructs canonical property writes. It does not resolve
+property catalogs, create or own a mode blob, run TEST_ONLY, submit an atomic
+commit, reserve the plane, or declare the route active. Those remain separate
+lifecycle steps and must retain the mode blob and framebuffer guard through
+the relevant kernel completion.
