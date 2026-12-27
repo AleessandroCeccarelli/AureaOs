@@ -939,11 +939,42 @@ registered. Display teardown and Session-source teardown are both attempted;
 the runtime's forced registry cleanup remains the fallback before Session
 registration closure.
 
-This stage initializes and owns the GBM device only. It deliberately does not
-expose raw GBM allocations, create framebuffer registrations, select formats
-or modifiers, or activate scanout. Those operations require an explicit
-allocation/guard ownership design: current KMS framebuffer guards borrow the
-DRM control device, while Display's framebuffer registry stores generic guards.
-A future integration must resolve that lifetime boundary without a
-self-referential Desktop owner or an untracked allocation escape. No build,
-test, CI, ISO or hardware validation was run.
+This stage establishes the GBM device owner. The separate KMS allocation
+adapter now also provides an owned framebuffer path, documented in section 23.
+It does not yet select formats/modifiers from a live plane capability
+intersection, import renderer resources or activate scanout. No build, test,
+CI, ISO or hardware validation was run.
+
+
+## 23. Owned framebuffer descriptor boundary — 27 December 2026
+
+`LinuxDrmDevice::try_clone_owned` creates a close-on-exec descriptor duplicate
+from the already admitted Session-backed DRM descriptor and preserves its
+verified device identity. It does not open a device node or create a new
+Session registration.
+
+The KMS memory domain exposes `KmsOwnedPlanarFramebuffer` and the concrete
+`KmsOwnedGbmScanoutFramebuffer` alias. The owned scanout allocation methods
+on `KmsScanoutFramebufferAllocator` allocate through the existing
+`GbmDeviceManager`, duplicate the exact DRM descriptor, and register the
+framebuffer through that duplicate. The resulting guard owns the descriptor,
+kernel framebuffer registration and GBM backing allocation. The existing
+borrowing guard remains available for scoped operations.
+
+Display's `DisplayPreparedKmsFramebuffer` now retains the owned guard without
+a Rust borrow lifetime. The existing transition slot, complete-set route
+validation and framebuffer registry remain the ownership authorities; no
+parallel registry or resource manager was added.
+
+Explicit destruction retains the entire guard and descriptor on failure.
+Successful destruction removes the kernel framebuffer before returning the
+GBM allocation. Drop attempts the same removal; if the kernel refuses it, the
+backing allocation is intentionally leaked rather than returned to a pool
+while scanout safety is unknown. The primary Session registration must remain
+valid until all owned descriptor duplicates, framebuffer guards and GBM
+consumers have been released.
+
+This closes the self-referential lifetime gap only. It does not authorize
+modesetting, scanout submission or renderer imports, and it does not claim
+that active output retirement is implemented. No build, test, CI, ISO or
+hardware validation was run.
