@@ -46,11 +46,11 @@ pub struct DrmPlaneScanoutState {
 /// and rely on atomic TEST_ONLY plus commit-time kernel validation.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DrmScanoutStateSnapshot {
-    pub device_identity: DrmDeviceIdentity,
-    pub device_generation: u64,
-    pub connectors: Vec<DrmConnectorScanoutState>,
-    pub crtcs: Vec<DrmCrtcScanoutState>,
-    pub planes: Vec<DrmPlaneScanoutState>,
+    pub(crate) device_identity: DrmDeviceIdentity,
+    pub(crate) device_generation: u64,
+    pub(crate) connectors: Vec<DrmConnectorScanoutState>,
+    pub(crate) crtcs: Vec<DrmCrtcScanoutState>,
+    pub(crate) planes: Vec<DrmPlaneScanoutState>,
 }
 
 /// Failure to obtain a complete physical scanout observation.
@@ -61,6 +61,7 @@ pub enum DrmScanoutStateScanError {
     CrtcProperties(DrmPropertyScanError),
     PlaneProperties(DrmPropertyScanError),
     MissingProperty { object_id: u32, name: &'static str },
+    InvalidDeviceGeneration,
 }
 
 impl std::fmt::Display for DrmScanoutStateScanError {
@@ -70,6 +71,7 @@ impl std::fmt::Display for DrmScanoutStateScanError {
             Self::ConnectorProperties(error) => write!(f, "{error}"),
             Self::CrtcProperties(error) => write!(f, "{error}"),
             Self::PlaneProperties(error) => write!(f, "{error}"),
+            Self::InvalidDeviceGeneration => f.write_str("DRM scanout snapshot requires a non-zero active device generation"),
             Self::MissingProperty { object_id, name } => {
                 write!(f, "DRM object {object_id} has no {name} state property")
             }
@@ -105,6 +107,9 @@ pub fn scan_physical_scanout_state<F: AsFd>(
     device: &LinuxDrmDevice<F>,
     device_generation: u64,
 ) -> Result<DrmScanoutStateSnapshot, DrmScanoutStateScanError> {
+    if device_generation == 0 {
+        return Err(DrmScanoutStateScanError::InvalidDeviceGeneration);
+    }
     let resources = device.resource_handles()
         .map_err(|error| DrmScanoutStateScanError::Resources(error.to_string()))?;
     let plane_handles = device.plane_handles()
