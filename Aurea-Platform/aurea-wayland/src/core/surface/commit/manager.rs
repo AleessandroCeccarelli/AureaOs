@@ -9,7 +9,11 @@ use super::{
     BufferAttachmentDelta, PendingBufferOffset, PendingSurfaceDamage, SurfaceBufferOffset,
     SurfaceCommitSnapshot, SurfaceCommitTransaction, SurfaceRegionDelta,
 };
-use crate::core::{RegionOperation, frame_callback::{FrameCallbackManager, FrameCallbackRegistration, FrameCallbackBatch}, surface::WaylandSurfaceId};
+use crate::core::{
+    RegionOperation,
+    frame_callback::{FrameCallbackBatch, FrameCallbackManager, FrameCallbackRegistration},
+    surface::WaylandSurfaceId,
+};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(in crate::core) enum SurfaceCommitBufferChange {
