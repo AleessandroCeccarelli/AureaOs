@@ -71,8 +71,14 @@ impl fmt::Display for GbmDeviceManagerError {
             Self::InvalidPixelFormat(format) => {
                 write!(formatter, "Invalid DRM pixel format: {format:#x}")
             }
-            Self::InvalidCrtcIndex(index) => write!(formatter, "Invalid DRM CRTC resource index: {index}"),
-            Self::PlaneCrtcUnsupported { node, plane, crtc_index } => write!(
+            Self::InvalidCrtcIndex(index) => {
+                write!(formatter, "Invalid DRM CRTC resource index: {index}")
+            }
+            Self::PlaneCrtcUnsupported {
+                node,
+                plane,
+                crtc_index,
+            } => write!(
                 formatter,
                 "DRM plane {plane} on device {node} cannot target CRTC index {crtc_index}"
             ),
@@ -291,7 +297,9 @@ impl GbmDeviceManager {
                 format_raw,
                 usage,
             )?;
-            if compatibility.implicit_supported || !compatibility.explicit_modifiers.is_empty() {
+            if compatibility.implicit_supported
+                || !compatibility.explicit_modifiers.is_empty()
+            {
                 candidates.push(compatibility);
             }
         }
