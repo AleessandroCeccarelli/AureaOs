@@ -1,0 +1,28 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// AureaOS — Wayland Services
+// Copyright (C) 2026 Alessandro Ceccarelli
+
+//! Double-buffered wl_region references captured by surface commits.
+
+use crate::core::RegionOperation;
+
+/// One pending region-property update for a surface.
+#[derive(Clone, Debug, Default)]
+pub(in crate::core) enum SurfaceRegionDelta {
+    #[default]
+    Unchanged,
+    Set(Option<Vec<RegionOperation>>),
+}
+
+impl SurfaceRegionDelta {
+    pub(in crate::core) fn apply(
+        self,
+        current: &Option<Vec<RegionOperation>>,
+    ) -> Option<Vec<RegionOperation>> {
+        match self {
+            Self::Unchanged => current.clone(),
+            Self::Set(region) => region,
+        }
+    }
+}

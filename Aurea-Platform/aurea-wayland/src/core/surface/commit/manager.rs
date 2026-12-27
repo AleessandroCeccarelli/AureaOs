@@ -7,8 +7,9 @@
 
 use super::{
     BufferAttachmentDelta, PendingBufferOffset, PendingSurfaceDamage, SurfaceBufferOffset,
-    SurfaceCommitSnapshot, SurfaceCommitTransaction,
+    SurfaceCommitSnapshot, SurfaceCommitTransaction, SurfaceRegionDelta,
 };
+use crate::core::RegionOperation;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(in crate::core) enum SurfaceCommitBufferChange {
@@ -24,6 +25,8 @@ pub(in crate::core) struct SurfaceCommitManager {
     pending_buffer: BufferAttachmentDelta,
     pending_offset: PendingBufferOffset,
     pending_damage: PendingSurfaceDamage,
+    pending_opaque_region: SurfaceRegionDelta,
+    pending_input_region: SurfaceRegionDelta,
     current: SurfaceCommitSnapshot,
     synchronized_cached: Option<SurfaceCommitSnapshot>,
 }
@@ -34,6 +37,8 @@ impl Default for SurfaceCommitManager {
             pending_buffer: BufferAttachmentDelta::Unchanged,
             pending_offset: PendingBufferOffset::default(),
             pending_damage: PendingSurfaceDamage::default(),
+            pending_opaque_region: SurfaceRegionDelta::default(),
+            pending_input_region: SurfaceRegionDelta::default(),
             current: SurfaceCommitSnapshot::initial(),
             synchronized_cached: None,
         }
@@ -41,18 +46,14 @@ impl Default for SurfaceCommitManager {
 }
 
 impl SurfaceCommitManager {
-    /// Replaces the pending attachment delta. A later attach supersedes an
-    /// earlier pending attach without changing the current committed buffer.
     pub(in crate::core) fn stage_attachment(&mut self, attachment: BufferAttachmentDelta) {
         self.pending_buffer = attachment;
     }
 
-    /// Stages a double-buffered surface-content offset.
     pub(in crate::core) fn stage_offset(&mut self, x: i32, y: i32) {
         self.pending_offset.set(x, y);
     }
 
-    /// Stages damage in surface-local coordinates.
     pub(in crate::core) fn stage_surface_damage(
         &mut self,
         x: i32,
@@ -63,13 +64,20 @@ impl SurfaceCommitManager {
         self.pending_damage.add_surface(x, y, width, height);
     }
 
-    /// Stages damage in buffer-pixel coordinates.
     pub(in crate::core) fn stage_buffer_damage(&mut self, x: i32, y: i32, width: i32, height: i32) {
         self.pending_damage.add_buffer(x, y, width, height);
     }
 
-    /// Commits the captured delta. Synchronized commits advance only the
-    /// private cached snapshot; independently applicable commits advance current.
+    /// Replaces the pending opaque-region property; None resets it to the protocol default.
+    pub(in crate::core) fn stage_opaque_region(&mut self, region: Option<Vec<RegionOperation>>) {
+        self.pending_opaque_region = SurfaceRegionDelta::Set(region);
+    }
+
+    /// Replaces the pending input-region property; None resets it to the protocol default.
+    pub(in crate::core) fn stage_input_region(&mut self, region: Option<Vec<RegionOperation>>) {
+        self.pending_input_region = SurfaceRegionDelta::Set(region);
+    }
+
     pub(in crate::core) fn commit(
         &mut self,
         synchronized: bool,
@@ -83,18 +91,20 @@ impl SurfaceCommitManager {
             self.pending_buffer.clone(),
             self.pending_offset,
             self.pending_damage.clone().take(),
+            self.pending_opaque_region.clone(),
+            self.pending_input_region.clone(),
         );
         let base = self.synchronized_cached.as_ref().unwrap_or(&self.current);
         let accumulate_damage = synchronized && self.synchronized_cached.is_some();
         let Some(next) = transaction.build_next(base, accumulate_damage) else {
-            // Preserve pending state rather than silently losing it on
-            // generation exhaustion.
             return None;
         };
 
         self.pending_buffer = BufferAttachmentDelta::Unchanged;
         self.pending_offset = PendingBufferOffset::default();
         self.pending_damage = PendingSurfaceDamage::default();
+        self.pending_opaque_region = SurfaceRegionDelta::default();
+        self.pending_input_region = SurfaceRegionDelta::default();
         if synchronized {
             self.synchronized_cached = Some(next);
         } else {
@@ -104,7 +114,6 @@ impl SurfaceCommitManager {
         Some(change)
     }
 
-    /// Releases the latest synchronized snapshot at its parent commit boundary.
     pub(in crate::core) fn apply_synchronized_cached(
         &mut self,
     ) -> Option<SurfaceCommitBufferChange> {

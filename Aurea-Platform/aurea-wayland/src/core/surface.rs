@@ -251,6 +251,42 @@ impl Dispatch<WlSurface, SurfaceObjectData> for super::WaylandCoreState {
                     .unwrap_or_else(std::sync::PoisonError::into_inner)
                     .stage_offset(x, y);
             }
+            wl_surface::Request::SetOpaqueRegion { region } => {
+                let snapshot = match region {
+                    Some(region) => {
+                        let Some(region_data) = region.data::<RegionObjectData>() else {
+                            return;
+                        };
+                        if region_data.client_id() != data.client_id() {
+                            return;
+                        }
+                        Some(region_data.snapshot())
+                    }
+                    None => None,
+                };
+                data.commit_manager
+                    .lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner)
+                    .stage_opaque_region(snapshot);
+            }
+            wl_surface::Request::SetInputRegion { region } => {
+                let snapshot = match region {
+                    Some(region) => {
+                        let Some(region_data) = region.data::<RegionObjectData>() else {
+                            return;
+                        };
+                        if region_data.client_id() != data.client_id() {
+                            return;
+                        }
+                        Some(region_data.snapshot())
+                    }
+                    None => None,
+                };
+                data.commit_manager
+                    .lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner)
+                    .stage_input_region(snapshot);
+            }
             wl_surface::Request::Damage {
                 x,
                 y,

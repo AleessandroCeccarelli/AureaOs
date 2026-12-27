@@ -7,6 +7,8 @@
 
 use wayland_server::protocol::wl_buffer::WlBuffer;
 
+use crate::core::RegionOperation;
+
 use super::{SurfaceBufferOffset, SurfaceDamage};
 
 /// One committed surface generation and its protocol buffer reference.
@@ -19,6 +21,8 @@ pub(in crate::core) struct SurfaceCommitSnapshot {
     buffer: Option<WlBuffer>,
     buffer_offset: SurfaceBufferOffset,
     damage: Vec<SurfaceDamage>,
+    opaque_region: Option<Vec<RegionOperation>>,
+    input_region: Option<Vec<RegionOperation>>,
 }
 
 impl SurfaceCommitSnapshot {
@@ -28,6 +32,8 @@ impl SurfaceCommitSnapshot {
             buffer: None,
             buffer_offset: SurfaceBufferOffset::default(),
             damage: Vec::new(),
+            opaque_region: None,
+            input_region: None,
         }
     }
 
@@ -47,17 +53,29 @@ impl SurfaceCommitSnapshot {
         self.buffer.as_ref()
     }
 
+    pub(in crate::core) fn opaque_region(&self) -> Option<&[RegionOperation]> {
+        self.opaque_region.as_deref()
+    }
+
+    pub(in crate::core) fn input_region(&self) -> Option<&[RegionOperation]> {
+        self.input_region.as_deref()
+    }
+
     pub(in crate::core) fn next(
         &self,
         buffer: Option<WlBuffer>,
         buffer_offset: SurfaceBufferOffset,
         damage: Vec<SurfaceDamage>,
+        opaque_region: Option<Vec<RegionOperation>>,
+        input_region: Option<Vec<RegionOperation>>,
     ) -> Option<Self> {
         Some(Self {
             generation: self.generation.checked_add(1)?,
             buffer,
             buffer_offset,
             damage,
+            opaque_region,
+            input_region,
         })
     }
 }

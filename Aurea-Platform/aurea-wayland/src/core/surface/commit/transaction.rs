@@ -5,7 +5,10 @@
 
 //! Builds a complete next snapshot from one captured commit delta.
 
-use super::{BufferAttachmentDelta, PendingBufferOffset, SurfaceCommitSnapshot, SurfaceDamage};
+use super::{
+    BufferAttachmentDelta, PendingBufferOffset, SurfaceCommitSnapshot, SurfaceDamage,
+    SurfaceRegionDelta,
+};
 
 /// Pending state captured for one wl_surface.commit boundary.
 #[derive(Clone, Debug)]
@@ -13,6 +16,8 @@ pub(in crate::core) struct SurfaceCommitTransaction {
     buffer: BufferAttachmentDelta,
     offset: PendingBufferOffset,
     damage: Vec<SurfaceDamage>,
+    opaque_region: SurfaceRegionDelta,
+    input_region: SurfaceRegionDelta,
 }
 
 impl SurfaceCommitTransaction {
@@ -20,11 +25,15 @@ impl SurfaceCommitTransaction {
         buffer: BufferAttachmentDelta,
         offset: PendingBufferOffset,
         damage: Vec<SurfaceDamage>,
+        opaque_region: SurfaceRegionDelta,
+        input_region: SurfaceRegionDelta,
     ) -> Self {
         Self {
             buffer,
             offset,
             damage,
+            opaque_region,
+            input_region,
         }
     }
 
@@ -49,6 +58,16 @@ impl SurfaceCommitTransaction {
             Vec::new()
         };
         damage.extend(self.damage);
-        current.next(next_buffer, next_offset, damage)
+        let current_opaque = current.opaque_region().map(|region| region.to_vec());
+        let current_input = current.input_region().map(|region| region.to_vec());
+        let opaque_region = self.opaque_region.apply(&current_opaque);
+        let input_region = self.input_region.apply(&current_input);
+        current.next(
+            next_buffer,
+            next_offset,
+            damage,
+            opaque_region,
+            input_region,
+        )
     }
 }
