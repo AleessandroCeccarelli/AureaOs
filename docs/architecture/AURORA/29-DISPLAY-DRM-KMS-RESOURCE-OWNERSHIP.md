@@ -1031,3 +1031,29 @@ remain with the routing/composition owner. An entry is useful only when its
 implicit layout is supported or its explicit modifier list is non-empty.
 No buffer allocation, plane reservation, KMS property mutation or scanout
 submission occurs during enumeration.
+
+
+## 26. Compatibility-bound owned framebuffer preparation
+
+The KMS scanout allocator now accepts a previously computed
+`GbmScanoutCompatibility` and an explicit `KmsScanoutLayout` choice.
+Implicit allocation is accepted only when the compatibility result explicitly
+marks the legacy layout as supported. Modifier allocation is accepted only
+for a modifier in that result's exact KMS/GBM intersection. There is no
+implicit fallback when an explicit choice is unavailable.
+
+Each compatibility result carries the DRM device identity that produced it.
+The allocator rejects a result from another DRM device before allocating,
+preventing a plane capability snapshot from one GPU being reused against a
+different GBM device. SCANOUT usage remains mandatory.
+
+The resulting owned framebuffer retains its own duplicate of the
+Session-admitted DRM descriptor and the GBM allocation. The Display prepared
+framebuffer package now also retains the selected DRM plane identity alongside
+the framebuffer handle and ownership guard, so later transition/atomic
+preparation does not have to infer which plane was selected.
+
+This is still preparation only: no plane reservation, atomic property write,
+modeset, page-flip submission or scanout activation is performed. The caller
+must create the prepared Display resource from the exact candidate/layout
+pair it selected. No build, test, CI, ISO or hardware validation was run.
