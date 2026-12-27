@@ -1,0 +1,104 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// AureaOS
+// Copyright (C) 2026 Alessandro Ceccarelli
+
+//! Token- and generation-correlated KMS presentation coordination.
+
+use std::collections::{HashMap, HashSet};
+use std::os::fd::AsFd;
+
+use aurea_drm::{DrmFramebufferId, DrmPlaneId};
+use drm::control::property::Handle as PropertyHandle;
+
+#[path = "target_state.rs"]
+mod target_state;
+
+use target_state::KmsTargetPresentationRegistry;
+
+use crate::{
+    KmsAtomicRequestBindingError, KmsFrameError, KmsGenerationAuthority, KmsGenerationError,
+    KmsKernelEvent, KmsPendingSubmission, KmsPresentation,
+    KmsPresentationTargetId, KmsSubmissionToken, KmsSubmissionTokenAllocator, KmsSubmissionTokenExhausted,
+    KmsTokenPageFlipCompletion, KmsTokenPageFlipRouter, KmsTokenRouteError,
+    KmsMultiCrtcPageFlipProgress, KmsMultiCrtcPageFlipRouter, KmsMultiCrtcRouteError,
+    ValidatedAtomicRequest, submit_atomic_request_with_token,
+};
+
+/// Errors returned by the token-based presentation coordinator.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum KmsPresentationError {
+    OutputAlreadyRegistered { output_id: u128 },
+    DuplicateOutputInBatch { output_id: u128 },
+    UnknownOutput { output_id: u128 },
+    OutputGenerationMismatch { expected: u64, actual: u64 },
+    CrtcMismatch { expected: u32, actual: u32 },
+    Frame(KmsFrameError),
+    TokenRoute(KmsTokenRouteError),
+    Generation(KmsGenerationError),
+    TokenExhausted,
+    AtomicBinding(KmsAtomicRequestBindingError),
+    Commit(String),
+    MultiCrtcRoute(KmsMultiCrtcRouteError),
+}
+
+/// Result of dispatching one DRM page-flip event to its owning router.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum KmsPageFlipDispatch {
+    SingleCrtc(KmsTokenPageFlipCompletion, KmsPresentation),
+    MultiCrtc(KmsMultiCrtcPageFlipProgress, KmsPresentation),
+}
+
+/// One physical CRTC's frame reservation inside a multi-CRTC atomic commit.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct KmsFrameBatchEntry {
+    pub output_id: u128,
+    pub output_generation: u64,
+    pub plane: DrmPlaneId,
+    pub framebuffer_property: PropertyHandle,
+    pub framebuffer: DrmFramebufferId,
+}
+
+/// One logical output's binding to a physical presentation target.
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct OutputPresentation {
+    generation: u64,
+    presentation_target: KmsPresentationTargetId,
+    presentation_target_generation: u64,
+    crtc_id: u32,
+}
+
+/// Coordinates atomic submissions using exact kernel tokens and active
+/// device/output generations. All methods are intended for the Display owner
+/// thread; no state is shared across concurrent dispatchers.
+#[derive(Debug, Default)]
+pub(crate) struct KmsPresentationCoordinator {
+    outputs: HashMap<u128, OutputPresentation>,
+    targets: KmsTargetPresentationRegistry,
+    tokens: KmsTokenPageFlipRouter,
+    multi_crtc_tokens: KmsMultiCrtcPageFlipRouter,
+    token_allocator: KmsSubmissionTokenAllocator,
+}
+
+fn rollback_frame_batch(
+    outputs: &mut HashMap<u128, OutputPresentation>,
+    targets: &mut KmsTargetPresentationRegistry,
+    submissions: &[KmsPendingSubmission],
+) {
+    for submission in submissions {
+        if let Some(output) = outputs.get(&submission.output_id) {
+            if let Some(target) = targets.get_mut(output.presentation_target) {
+                let _ = target.lifecycle.cancel_pending(submission.submission_sequence);
+                if target.pending_token == Some(submission.token) {
+                    target.pending_token = None;
+                }
+            }
+        }
+    }
+}
+
+
+mod registration;
+mod submission;
+mod completion;
+mod teardown;
