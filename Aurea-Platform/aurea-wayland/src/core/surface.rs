@@ -258,8 +258,13 @@ impl Dispatch<WlSurface, SurfaceObjectData> for super::WaylandCoreState {
                 // Independently applicable commits may advance parent-owned
                 // position/stacking state and release synchronized descendants.
                 if !commit_is_synchronized {
-                    let _cached_descendant_commits =
-                        state.surface_tree.apply_parent_state(&surface_id);
+                    if let Ok(cached_descendants) =
+                        state.surface_tree.apply_parent_state(&surface_id)
+                    {
+                        for descendant in cached_descendants {
+                            let _ = state.surface_commits.apply_cached(&descendant);
+                        }
+                    }
                 }
 
                 if !commit_is_synchronized {
@@ -272,7 +277,9 @@ impl Dispatch<WlSurface, SurfaceObjectData> for super::WaylandCoreState {
                 }
             }
             wl_surface::Request::Destroy => {
-                state.surface_tree.remove_surface(&WaylandSurfaceId::from_resource(resource));
+                let surface_id = WaylandSurfaceId::from_resource(resource);
+                state.surface_tree.remove_surface(&surface_id);
+                state.surface_commits.remove(&surface_id);
                 data.state
                     .lock()
                     .unwrap_or_else(std::sync::PoisonError::into_inner)
