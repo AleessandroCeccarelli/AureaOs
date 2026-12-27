@@ -141,8 +141,8 @@ impl FrameCompletionCoordinator {
             .cloned()
             .collect::<Vec<_>>();
         let mut removed = 0;
-        for key in keys {
-            if let Some(batch) = self.pending.remove(&key) {
+        for key in &keys {
+            if let Some(batch) = self.pending.remove(key) {
                 if let Some(owner) = batch.registrations().first().map(|item| item.client().clone()) {
                     let count = self.per_client.get(&owner).copied().unwrap_or_default();
                     let remaining = count.saturating_sub(batch.registrations().len());
