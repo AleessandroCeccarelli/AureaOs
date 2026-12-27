@@ -152,10 +152,11 @@ observations for connector, CRTC, plane and framebuffer identifiers, display
 timings and resource snapshots. These are value contracts only: no descriptor,
 kernel object, event source or KMS operation is hidden inside them.
 
-Primary-GPU selection in the compositor now uses the native `udev` crate
-directly: it filters DRM card nodes by seat, prefers PCI `boot_vga=1`, and
-otherwise selects the first sorted card path. This removes legacy compositor backend from that
-discovery decision only.
+Historical compositor-owned primary-GPU discovery used the native `udev`
+crate to filter DRM card nodes by seat, prefer PCI `boot_vga=1`, and otherwise
+select the first sorted card path. The new `aurea-drm-linux` adapter now owns
+that read-only discovery policy as a separate crate; Desktop composition has
+not yet connected it to Aurea Session or the Display runtime.
 
 The compositor hotplug monitor also uses libudev directly. AureaOS enumerates
 seat-filtered DRM card nodes, installs a native udev monitor on Calloop
