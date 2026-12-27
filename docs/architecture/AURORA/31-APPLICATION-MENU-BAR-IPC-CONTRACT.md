@@ -276,3 +276,34 @@ must be called by that future owner as part of its event loop. The exact
 `WaylandClientId` association, authoritative package catalog, focus/window
 selection, per-instance menu storage and unicast invocation router remain
 open prerequisites. No synthetic consumer or focus adapter is introduced.
+
+
+## 14. Compositor-to-Shell identity bridge and focus prerequisite audit
+
+A source audit of the current windowing and compositor boundaries establishes the following:
+
+- `aurea-windowing::WindowingService::focus_snapshot()` returns the focused `WindowId` and monotonic focus generation from one authoritative state read. This remains the only policy focus source.
+- The normative Wayland/window identity adapter contract assigns protocol-to-window correlation to the compositor owner thread. Its registry must retain the exact `WaylandClientId`, exact protocol resource identities, `WindowId`, and adapter lifecycle generation. It must not duplicate window policy.
+- The XDG toplevel lifecycle contract explicitly says the compositor does not allocate a `WindowId` until a supported toplevel reaches the valid initial configure/acknowledge/buffer-map boundary. A bare surface, popup, subsurface or unroled surface is not eligible.
+- The current `aurea-compositor` runtime owns `WaylandCoreState`, the Wayland server and `WaylandPeerIdentityManager`, but its manifest does not yet depend on `aurea-windowing`; the runtime does not compose `WindowingService` or expose a focus snapshot.
+- The current runtime's `verified_peer_for(&WaylandClientId)` returns only the verified process tuple. It does not expose a Shell-facing exact-client capability or a protocol-to-`WindowId` lookup.
+- The existing XDG/window identity documents are contracts, not evidence that the XDG lifecycle, protocol-to-window registry or focus adapter is implemented in production.
+
+### 14.1 Required bridge contract
+
+The future bridge is a narrow, compositor-owned projection, not a shared global identity service:
+
+1. The compositor resolves the authoritative `WindowFocusSnapshot` on its owner thread.
+2. It resolves that snapshot's `WindowId` through the one protocol-to-window registry and obtains the exact live mapped toplevel's `WaylandClientId`. Missing, unmapped, disconnecting or stale records produce no focused owner.
+3. It revalidates the exact Wayland process pin and emits a bounded immutable focus-owner snapshot containing an opaque per-connection identity, the complete process tuple, and the focus generation. The opaque connection identity must be minted by the trusted adapter and must not be constructible from D-Bus payload data.
+4. Shell authenticates the D-Bus unique sender independently, compares the complete process tuple while retaining its D-Bus pidfd, and binds that sender record to the exact opaque connection identity. A tuple match without an unambiguous live connection association is insufficient; multiple matching Wayland connections must fail closed until the bridge can distinguish the intended application connection.
+5. Shell selects the per-instance menu only when both the exact connection identity and current focus generation still match. Any focus-generation change, Wayland disconnect, process exit, D-Bus owner loss, session end or bridge-channel failure invalidates the association and pending invocations.
+6. The bridge carries identity/focus facts only. It does not perform D-Bus authentication, select menus, execute commands or replace Windowing focus policy. D-Bus work remains off the compositor owner thread.
+
+### 14.2 Implementation gate
+
+Do not implement the application-facing `SetMenuBar` / `ClearMenuBar` endpoint or invocation router yet. The required production chain is not present: the XDG toplevel mapping boundary, compositor protocol-to-window registry, composed `WindowingService`, and trusted compositor-to-Shell exact-connection bridge must exist first. Do not add a placeholder `WindowId`, synthetic focus event, PID-only mapping, client-provided token or second focus authority to make the menu endpoint appear operational.
+
+The production installed-application catalog with authoritative AureaOS/RPM provenance remains an independent gate. The sender registry, sender-loss listener and lifecycle manager remain foundations only and must not be described as a production menu service.
+
+No build, tests, formatting, CI, ISO or hardware validation is claimed by this audit update.
