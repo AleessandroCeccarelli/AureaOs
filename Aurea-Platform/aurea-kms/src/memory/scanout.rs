@@ -62,7 +62,7 @@ impl fmt::Display for KmsScanoutFramebufferError {
             ),
             Self::IncompatibleLayout { plane } => write!(
                 formatter,
-                "Requested allocation layout is not compatible with DRM plane {plane}"
+                "Requested allocation layout is not compatible with DRM plane {}", plane.raw()
             ),
             Self::DescriptorClone(message) => {
                 write!(formatter, "DRM descriptor duplication failed: {message}")
