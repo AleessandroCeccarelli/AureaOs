@@ -395,3 +395,81 @@ that behavior can be integrated without deadlocking Shell's join path.
 
 No build, test, formatting, CI, ISO or hardware validation was run for this
 checkpoint.
+
+
+## 16. Worker/Shell recovery protocol — message contract
+
+The source review of `app.rs`, `runtime/lifecycle.rs`,
+`app/worker_context.rs` and `app/compositor_worker.rs` fixes the boundary
+for the next implementation slice.
+
+### Ownership and channel direction
+
+The worker remains the sole owner of the runtime, Display and Session values.
+The Shell thread receives and sends only typed lifecycle messages over
+thread-safe channels. No `Rc`, `RefCell`, descriptor, Session token, GBM
+manager or KMS resource crosses the channel.
+
+The protocol has two independent directions:
+
+- **Worker → Shell report:** startup-ready, teardown-blocked with a bounded
+  diagnostic snapshot, teardown-complete, or worker-failed.
+- **Shell → Worker command:** begin orderly shutdown, retry the currently
+  blocked teardown phase, or select an explicitly defined terminal failure
+  policy. A command must identify the blocked phase/generation it applies to;
+  stale commands are rejected.
+
+A report describes observed state; it is not itself proof that resources were
+released. Only the worker may report teardown-complete, and only after Display
+retirement and Session closure both return success.
+
+### Required worker state machine
+
+The worker protocol must distinguish at least:
+
+1. **Starting** — owner-thread runtime construction and readiness publication.
+2. **Running** — ordinary dispatch.
+3. **ShutdownRequested** — stop normal dispatch and begin teardown.
+4. **TeardownBlocked** — retain all owners, publish the failed phase and wait
+   for an explicit Shell command without dropping those owners.
+5. **Recovering** — re-enter only the failed/recoverable teardown operation;
+   do not resume ordinary desktop dispatch.
+6. **Complete** — publish terminal success, then return normally.
+7. **Failed** — publish a terminal failure only under a separately specified
+   policy; it must not be represented as successful hardware release.
+
+A retry command is not permission to rerun already-consumed operations.
+Each owner must expose its own progress and unresolved states. In particular,
+a libseat close failure whose handle has been consumed is not retryable and
+must remain an unresolved terminal condition until a platform-level recovery
+policy is defined.
+
+### Required Shell coordinator behavior
+
+The ordinary Shell interaction loop must remain stopped after
+`ShutdownPending`. A separate narrow coordinator loop must continue to
+receive worker reports and deliver commands. It must not poll or dispatch
+desktop interactions, accessibility updates, application services or normal
+session work.
+
+The main thread must not join the worker while the worker is in
+TeardownBlocked. It may join only after receiving a terminal report and after
+the worker has begun returning. A disconnected report channel, panic or
+unexpected worker exit is a failure to establish teardown completion, never
+an implicit success.
+
+### Implementation order
+
+1. Add the protocol types and channel ownership to the Shell worker context.
+2. Add the narrow coordinator loop in the application entry point and keep it
+   alive after the ordinary Shell event loop exits.
+3. Change the worker wrapper so it publishes typed terminal outcomes and does
+   not emit ordinary Shell shutdown merely because an entry returned with an
+   error.
+4. Integrate Desktop's retained-owner retry state machine on the worker thread.
+5. Define explicit UX/platform policy for permanently unresolved hardware
+   teardown before adding any automatic retry cadence or terminal escalation.
+
+No worker blocking receive is permitted before steps 1–3 are connected.
+No unbounded retry loop, implicit timeout-to-success, process-global owner,
+resource leak or forced process termination may substitute for this protocol.
