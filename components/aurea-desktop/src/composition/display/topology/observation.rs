@@ -7,13 +7,48 @@
 
 use std::{error::Error, fmt, io};
 
-use aurea_display::{DisplayDeviceDiscoverySnapshot, DisplayDeviceKmsAllocation};
+use aurea_display::{
+    DisplayDeviceDiscoverySnapshot, DisplayDeviceError, DisplayDeviceKmsAllocation,
+};
 use aurea_drm::DrmDeviceIdentity;
 
 use super::{
     DisplayCapabilityProjectionError, DisplayConnectorCapabilitySnapshot,
     DisplayConnectorModeChoice, DisplayDeviceAllocationError, DisplayDeviceModeSelectionError,
 };
+
+
+/// Failure while admitting a device-scoped immutable plan to its owner slot.
+#[derive(Debug)]
+pub(crate) enum DisplayTopologyAdmissionError {
+    WrongDeviceScope {
+        expected: DrmDeviceIdentity,
+        actual: Option<DrmDeviceIdentity>,
+    },
+    RuntimeBorrowed,
+    Runtime(DisplayDeviceError),
+}
+
+impl fmt::Display for DisplayTopologyAdmissionError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::WrongDeviceScope { expected, actual } => {
+                write!(f, "topology plan scope {actual:?} does not match Display owner {expected}")
+            }
+            Self::RuntimeBorrowed => f.write_str("Display runtime is already borrowed during transition admission"),
+            Self::Runtime(error) => write!(f, "Display runtime rejected topology transition: {error}"),
+        }
+    }
+}
+
+impl Error for DisplayTopologyAdmissionError {
+    fn source(&self) -> Option<&(dyn Error + 'static)> {
+        match self {
+            Self::Runtime(error) => Some(error),
+            _ => None,
+        }
+    }
+}
 
 #[derive(Debug)]
 pub(crate) enum DisplayTopologyObservationError {
