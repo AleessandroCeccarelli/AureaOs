@@ -8,7 +8,7 @@
 use std::{error::Error, fmt, os::fd::OwnedFd};
 
 use aurea_drm::{DrmDeviceIdentity, DrmNativeModeSelection};
-use drm::control::{property::Value, Mode};
+use drm::control::{Device as ControlDevice, property::Value, Mode};
 
 use crate::LinuxDrmDevice;
 
