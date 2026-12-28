@@ -491,11 +491,41 @@ AureaOS non deve codificare risoluzioni, rapporti d'aspetto o frequenze predefin
 ### Lacuna critica confermata: configurazione fisica
 `compositor/output_configuration.rs::configure_output` dichiara esplicitamente che aggiorna stato compositor/protocollo ma **non esegue il modeset DRM/KMS**. Quindi oggi una richiesta di cambio risoluzione/frequenza può aggiornare il modello e ciò che viene annunciato ai client senza dimostrare che il monitor sia stato realmente riconfigurato. Non presentare questa API come cambio fisico del display.
 
-### Precisione delle frequenze: verifica necessaria
-`drm/discovery.rs` converte `mode.vrefresh()` in millihertz moltiplicando il valore intero per 1000. Questa rappresentazione perde la distinzione tra frequenze vicine/non intere (ad esempio timing nominali 59,94 Hz e 60,00 Hz) se il valore restituito dal binding è intero. Prima di dichiarare supporto fedele a tutte le frequenze, il modello DRM deve conservare il timing nativo completo oppure calcolare millihertz dai parametri del mode DRM con gestione corretta di interlace, doublescan e vscan. Non correggere con una formula semplificata senza test e senza verificare l'API della versione drm nel Cargo.lock.
+### Precisione delle frequenze: stato corretto dopo verifica sorgente
 
-### Identità delle modalità
-`OutputMode` identifica una modalità soltanto con larghezza, altezza e refresh in millihertz. Due timing DRM distinti con gli stessi tre valori possono quindi collassare nella stessa identità logica; `DrmOutputDescriptor::into_display_output` attualmente rifiuta duplicati. Valutare un identificatore di modalità che mantenga il riferimento/indice del timing DRM nativo, senza perdere la validazione del modello logico.
+La versione attuale di `Aurea-Platform/aurea-kms/src/resources/discovery.rs`
+non usa `mode.vrefresh()`: calcola i millihertz dai parametri DRM
+`clock`, `hsync` e `vsync`, applicando i fattori per INTERLACE,
+DBLSCAN e VSCAN, quindi arrotonda al millihertz più vicino. La precedente
+descrizione basata su `vrefresh()` era obsoleta e viene ritirata.
+
+Il calcolo attuale conserva la distinzione pratica tra 59,94 Hz e 60,00 Hz
+quando i timing DRM sottostanti li distinguono, ma il valore pubblicato è
+comunque un intero in millihertz: non conserva la frequenza razionale esatta.
+La formula e i casi limite devono essere verificati contro l'API DRM
+effettivamente bloccata nel workspace e coperti da test dedicati prima di
+dichiarare fedeltà completa per tutti i timing. Evitare correzioni basate su
+formule semplificate.
+
+### Identità e conservazione dei timing DRM
+
+`DrmDisplayMode` conserva larghezza, altezza, refresh arrotondato in
+millihertz, pixel clock, totali orizzontale/verticale e flags. Non conserva
+l'intera struttura del timing DRM: in particolare non mantiene tutti i campi
+di sincronizzazione e il valore VSCAN originale come campi distinti.
+
+L'API `aurea-desktop-api::display::DisplayMode` identifica invece il modo
+logico soltanto con larghezza, altezza e refresh in millihertz. La politica
+`select_display_mode` esiste già ed è hardware-independent, ma lavora su
+questa rappresentazione logica; non costituisce da sola il collegamento
+sicuro tra la scelta dell'utente e il timing nativo da sottoporre a KMS.
+
+Prima di collegare la selezione al modeset, introdurre un'identità/handle di
+modalità che mantenga il riferimento al timing DRM osservato e impedisca che
+due timing nativi distinti collassino nella stessa scelta logica. La selezione
+deve restituire la modalità logica insieme al riferimento nativo verificato;
+il proprietario KMS deve validare che quel riferimento appartenga ancora allo
+snapshot e alla generazione del dispositivo attivi.
 
 ### Orientamento verticale
 Il modello supporta `Transform` e la geometria logica considera le trasformazioni che scambiano gli assi. Resta da verificare end-to-end che la trasformazione venga applicata anche al KMS plane/CRTC e al rendering, non soltanto pubblicata in Wayland o riflessa nei limiti logici. I test devono coprire rotazioni 90°/270°, mirror, input/puntatore e layout multi-monitor.
