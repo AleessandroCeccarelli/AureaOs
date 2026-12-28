@@ -18,6 +18,9 @@ pub enum DisplayTransitionState {
     Confirmed,
     /// Display published the complete replacement route snapshot.
     Published,
+    /// Both framebuffer and mode-blob ownership transfers have committed.
+    /// Retirement may begin only after this accounting boundary.
+    ResourcesCommitted,
     /// Superseded resources are waiting for their retirement boundaries.
     Retiring,
     /// All resources belonging to the replaced routes reached retirement.
