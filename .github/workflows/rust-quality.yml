@@ -1,4 +1,3 @@
-
 name: AureaOS Rust Quality
 
 # Automatic CI is temporarily paused during the AURORA architecture rebuild.
@@ -10,50 +9,12 @@ permissions:
   contents: read
 
 concurrency:
-  group: aureaos-rust-quality-${{ github.ref }}
+  group: aureaos-rust-quality-\${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  prepare-workspace-metadata:
-    name: Format font cache and resolve Fedora 45 lockfile
-    runs-on: ubuntu-24.04
-    container:
-      image: quay.io/fedora/fedora:45
-    timeout-minutes: 90
-    steps:
-      - name: Install native build dependencies
-        run: |
-          dnf -y install git gcc gcc-c++ make pkgconf-pkg-config rust cargo rpm-devel clang-devel rustfmt clippy
-          dnf -y install libudev-devel libinput-devel libseat-devel ostree-devel
-          dnf -y install wayland-devel libxkbcommon-devel
-          dnf -y install mesa-libEGL-devel mesa-libGLES-devel
-          dnf -y install libdrm-devel libgbm-devel libdisplay-info-devel freetype-devel turbojpeg-devel
-
-      - name: Check out AureaOS branch
-        uses: actions/checkout@v6
-        with:
-          ref: ${{ github.sha }}
-
-      - name: Format font cache and resolve MSRV-compatible dependencies
-        run: |
-          git config --global --add safe.directory "$GITHUB_WORKSPACE"
-          cargo fmt --all
-          cargo generate-lockfile
-          echo "Prepared formatting and Fedora-compatible lockfile for this manual run."
-
-      - name: Upload prepared workspace metadata
-        uses: actions/upload-artifact@v7
-        with:
-          name: aureaos-prepared-workspace-metadata
-          path: |
-            Cargo.lock
-            **/*.rs
-          if-no-files-found: error
-          retention-days: 1
-
   msrv:
-    needs: prepare-workspace-metadata
-    name: Fedora 45 Rust toolchain and workspace metadata
+    name: Fedora 45 Rust toolchain and locked workspace metadata
     runs-on: ubuntu-24.04
     container:
       image: quay.io/fedora/fedora:45
@@ -67,57 +28,43 @@ jobs:
           dnf -y install mesa-libEGL-devel mesa-libGLES-devel
           dnf -y install libdrm-devel libgbm-devel libdisplay-info-devel freetype-devel turbojpeg-devel
 
-      - name: Check out AureaOS branch
+      - name: Check out AureaOS commit
         uses: actions/checkout@v6
         with:
-          ref: ${{ github.sha }}
+          ref: \${{ github.sha }}
 
-      - name: Download prepared workspace metadata
-        uses: actions/download-artifact@v8
-        with:
-          name: aureaos-prepared-workspace-metadata
-          path: .
-
-      - name: Use Fedora 45 Rust toolchain
+      - name: Show Fedora Rust toolchain
         run: |
           rustc --version
           cargo --version
 
-      - name: Validate workspace metadata with Fedora Cargo
+      - name: Validate committed workspace metadata without rewriting it
         run: cargo metadata --locked --format-version 1 --no-deps > /dev/null
 
   rust-format:
-    needs: prepare-workspace-metadata
-    name: Rust formatting
+    name: Verify committed Rust formatting
     runs-on: ubuntu-24.04
     container:
       image: quay.io/fedora/fedora:45
     timeout-minutes: 20
     steps:
       - name: Install Fedora Rust formatter
-        run: dnf -y install rust cargo rustfmt
+        run: dnf -y install git rust cargo rustfmt
 
-      - name: Check out AureaOS branch
+      - name: Check out AureaOS commit
         uses: actions/checkout@v6
         with:
-          ref: ${{ github.sha }}
+          ref: \${{ github.sha }}
 
-      - name: Download prepared workspace metadata
-        uses: actions/download-artifact@v8
-        with:
-          name: aureaos-prepared-workspace-metadata
-          path: .
-
-      - name: Verify canonical Rust formatting
+      - name: Check formatting without modifying sources
         run: cargo fmt --all -- --check
 
   rust-quality:
-    needs: prepare-workspace-metadata
-    name: Workspace tests and DRM/GLES compilation
+    name: Locked workspace checks, tests and DRM/GLES compilation
     runs-on: ubuntu-24.04
     container:
       image: quay.io/fedora/fedora:45
-    timeout-minutes: 90
+    timeout-minutes: 120
     steps:
       - name: Install native build dependencies
         run: |
@@ -127,23 +74,12 @@ jobs:
           dnf -y install mesa-libEGL-devel mesa-libGLES-devel
           dnf -y install libdrm-devel libgbm-devel libdisplay-info-devel freetype-devel turbojpeg-devel
 
-      - name: Check out AureaOS branch
+      - name: Check out AureaOS commit
         uses: actions/checkout@v6
         with:
-          ref: ${{ github.sha }}
+          ref: \${{ github.sha }}
 
-      - name: Download prepared workspace metadata
-        uses: actions/download-artifact@v8
-        with:
-          name: aureaos-prepared-workspace-metadata
-          path: .
-
-      - name: Use Fedora 45 Rust toolchain
-        run: |
-          rustc --version
-          cargo --version
-
-      - name: Show toolchain versions
+      - name: Show Fedora Rust toolchain
         run: |
           rustc --version
           cargo --version
@@ -151,26 +87,15 @@ jobs:
       - name: Enforce AureaOS platform dependency boundaries
         run: bash tools/architecture/check-platform-boundaries.sh
 
-      - name: Resolve and compile the workspace
-        run: |
-          cargo check --workspace --all-targets
+      - name: Compile every workspace target using the committed lockfile
+        run: cargo check --workspace --all-targets --locked
 
-      - name: Preserve resolved Cargo lockfile for review
-        if: always()
-        uses: actions/upload-artifact@v7
-        with:
-          name: aureaos-cargo-lockfile
-          path: Cargo.lock
-          if-no-files-found: error
-          retention-days: 7
-
-      - name: Run the complete workspace test suite
-        run: |
-          cargo test --workspace --all-targets
+      - name: Run every workspace test target using the committed lockfile
+        run: cargo test --workspace --all-targets --locked
 
       - name: Run Clippy across the complete workspace
         if: github.ref_name == 'main'
-        run: cargo clippy --workspace --all-targets -- -D warnings
+        run: cargo clippy --workspace --all-targets --locked -- -D warnings
 
       - name: Check the compositor reconstruction crate boundary
         run: cargo check --locked -p aurea-compositor
