@@ -9,10 +9,7 @@ use std::collections::HashSet;
 
 use aurea_kms::{KmsModeBlob, KmsOwnedGbmScanoutFramebuffer};
 
-use crate::{
-    DisplayActiveModeOwner, DisplayActiveModeOwnerError, DisplayFramebufferRegistry,
-    DisplayFramebufferRegistryError, DisplayTransitionIdentity,
-};
+use crate::{DisplayActiveModeOwner, DisplayFramebufferRegistry, DisplayTransitionIdentity};
 
 use super::DisplayPublishedResourceStaging;
 
@@ -90,46 +87,38 @@ pub fn commit(
 
     let mut seen_framebuffers = HashSet::with_capacity(staging.routes().len());
     let mut seen_crtcs = HashSet::with_capacity(staging.routes().len());
+    let mut validation_failure = None;
     for route in staging.routes() {
         let published = route.published_route();
         let framebuffer = route.framebuffer();
         if !seen_framebuffers.insert(framebuffer) {
-            return Err(DisplayPublishedResourceCommitError::new(
-                DisplayPublishedResourceCommitFailure::DuplicateFramebuffer(framebuffer),
-                staging,
-            ));
+            validation_failure = Some(DisplayPublishedResourceCommitFailure::DuplicateFramebuffer(framebuffer));
+            break;
         }
         if framebuffers.get(identity.device(), framebuffer).is_some() {
-            return Err(DisplayPublishedResourceCommitError::new(
-                DisplayPublishedResourceCommitFailure::FramebufferAlreadyRegistered(framebuffer),
-                staging,
-            ));
+            validation_failure = Some(DisplayPublishedResourceCommitFailure::FramebufferAlreadyRegistered(framebuffer));
+            break;
         }
         if !seen_crtcs.insert(route.route().crtc) {
-            return Err(DisplayPublishedResourceCommitError::new(
-                DisplayPublishedResourceCommitFailure::DuplicateCrtc(route.route().crtc),
-                staging,
-            ));
+            validation_failure = Some(DisplayPublishedResourceCommitFailure::DuplicateCrtc(route.route().crtc));
+            break;
         }
-        let blob: &KmsModeBlob = route.mode_blob();
+        let blob = route.mode_blob();
         if blob.device_identity() != identity.device() {
-            return Err(DisplayPublishedResourceCommitError::new(
-                DisplayPublishedResourceCommitFailure::ModeBlobDeviceMismatch(route.route()),
-                staging,
-            ));
+            validation_failure = Some(DisplayPublishedResourceCommitFailure::ModeBlobDeviceMismatch(route.route()));
+            break;
         }
         if blob.device_generation() != identity.device_generation() {
-            return Err(DisplayPublishedResourceCommitError::new(
-                DisplayPublishedResourceCommitFailure::ModeBlobGenerationMismatch(route.route()),
-                staging,
-            ));
+            validation_failure = Some(DisplayPublishedResourceCommitFailure::ModeBlobGenerationMismatch(route.route()));
+            break;
         }
         if published.route().device != identity.device() {
-            return Err(DisplayPublishedResourceCommitError::new(
-                DisplayPublishedResourceCommitFailure::WrongDevice,
-                staging,
-            ));
+            validation_failure = Some(DisplayPublishedResourceCommitFailure::WrongDevice);
+            break;
         }
+    }
+    if let Some(failure) = validation_failure {
+        return Err(DisplayPublishedResourceCommitError::new(failure, staging));
     }
 
     if framebuffers.reserve_batch_capacity(staging.routes().len()).is_err() {
