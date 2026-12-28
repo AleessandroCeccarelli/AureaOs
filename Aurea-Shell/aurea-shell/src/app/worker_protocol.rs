@@ -9,7 +9,7 @@ use std::sync::mpsc;
 
 /// The owner-thread phase that prevented compositor teardown from completing.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) enum TeardownPhase {
+pub enum TeardownPhase {
     Runtime,
     Display,
     Session,
@@ -18,7 +18,7 @@ pub(super) enum TeardownPhase {
 /// Identifies one observed blocked teardown state. Commands carrying an older
 /// generation are stale and must not be applied to a later failure.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) struct RecoveryTicket {
+pub struct RecoveryTicket {
     pub phase: TeardownPhase,
     pub generation: u64,
 }
@@ -63,7 +63,7 @@ fn bounded_diagnostic(value: &str) -> String {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) enum RecoveryCommand {
+pub enum RecoveryCommand {
     Retry(RecoveryTicket),
 }
 
