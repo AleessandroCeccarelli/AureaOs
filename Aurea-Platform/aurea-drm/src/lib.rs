@@ -11,5 +11,6 @@ pub use edid::{EdidIdentity, EdidIdentityError, parse_edid_identity};
 pub use mode_transition::{EmptyFrameAction, ModeTransitionState, StagedFrameProgress};
 pub use resources::{
     DrmConnectorId, DrmConnectorResources, DrmConnectorStatus, DrmCrtcId, DrmDisplayMode,
-    DrmFramebufferId, DrmNativeModeTiming, DrmPlaneId, DrmResourceSnapshot,
+    DrmFramebufferId, DrmModeCatalogIdentity, DrmNativeModeSelection,
+    DrmNativeModeTiming, DrmPlaneId, DrmResourceSnapshot,
 };
