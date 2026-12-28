@@ -28,7 +28,14 @@ jobs:
       - name: Resolve locked workspace package list
         id: packages
         run: |
-          cargo metadata --locked --format-version 1 > /dev/null
+          cp Cargo.lock "$RUNNER_TEMP/Cargo.lock.committed"
+          if ! cargo metadata --locked --format-version 1 > /dev/null; then
+            echo "::group::Cargo.lock diagnostic (offline resolution)"
+            cargo metadata --offline --format-version 1 > /dev/null || true
+            diff -u "$RUNNER_TEMP/Cargo.lock.committed" Cargo.lock || true
+            echo "::endgroup::"
+            exit 1
+          fi
           cargo metadata --locked --no-deps --format-version 1 > workspace-metadata.json
           python3 - <<'PY' >> "$GITHUB_OUTPUT"
           import json
