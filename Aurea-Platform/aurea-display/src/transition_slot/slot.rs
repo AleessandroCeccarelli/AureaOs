@@ -155,6 +155,13 @@ impl<R> DisplayTransitionSlot<R> {
         self.advance(identity, DisplayTransitionState::Published)
     }
 
+    pub fn mark_resources_committed(
+        &mut self,
+        identity: DisplayTransitionIdentity,
+    ) -> Result<(), DisplayTransitionSlotError> {
+        self.advance(identity, DisplayTransitionState::ResourcesCommitted)
+    }
+
     pub fn begin_retiring(
         &mut self,
         identity: DisplayTransitionIdentity,
@@ -185,6 +192,7 @@ impl<R> DisplayTransitionSlot<R> {
             DisplayTransitionState::Submitted
                 | DisplayTransitionState::Confirmed
                 | DisplayTransitionState::Published
+                | DisplayTransitionState::ResourcesCommitted
                 | DisplayTransitionState::Retiring
         ) {
             return Err(DisplayTransitionSlotError::InvalidState {
@@ -246,6 +254,9 @@ impl<R> DisplayTransitionSlot<R> {
                 DisplayTransitionState::Published
             ) | (
                 DisplayTransitionState::Published,
+                DisplayTransitionState::ResourcesCommitted
+            ) | (
+                DisplayTransitionState::ResourcesCommitted,
                 DisplayTransitionState::Retiring
             ) | (
                 DisplayTransitionState::Retiring,
