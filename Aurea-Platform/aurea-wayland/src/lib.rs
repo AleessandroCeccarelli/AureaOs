@@ -10,9 +10,11 @@
 
 mod client_access;
 mod core;
+mod display_error;
 mod seat;
 mod serials;
 mod server;
+mod shm;
 mod socket;
 pub(crate) mod xdg_shell;
 
@@ -23,6 +25,12 @@ pub use core::{
     SurfaceRoleAssignmentError, SurfaceRoleKind, WaylandCoreState, WaylandSurfaceId,
 };
 pub use server::WaylandServer;
+pub use shm::{
+    AUREA_WL_SHM_VERSION, GeometryError, MAX_SHM_BUFFER_DIMENSION, MAX_SHM_BUFFERS_PER_POOL,
+    MAX_SHM_BYTES_PER_CLIENT, MAX_SHM_POOL_BYTES, MAX_SHM_POOLS_PER_CLIENT, ShmBufferGeometry,
+    ShmBufferInfo, ShmBufferObjectData, ShmFormat, ShmPixels, ShmPoolObjectData, ShmReadError,
+    shm_buffer,
+};
 pub use socket::{MAX_WAYLAND_CLIENTS, validate_socket_name};
 
 pub use seat::{AUREA_WL_SEAT_NAME, AUREA_WL_SEAT_VERSION, SeatObjectData, SeatProtocolState};

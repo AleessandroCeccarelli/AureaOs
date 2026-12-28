@@ -9,6 +9,7 @@ use crate::{
     client_access::WaylandPeerCredentialsRegistry,
     seat::{AUREA_WL_SEAT_NAME, AUREA_WL_SEAT_VERSION, SeatObjectData, SeatProtocolState},
     serials::ServerSerialAllocator,
+    shm::AUREA_WL_SHM_VERSION,
 };
 
 use super::{
@@ -23,7 +24,7 @@ use super::{
 
 use wayland_server::{
     Client, DataInit, Dispatch, DisplayHandle, GlobalDispatch, Resource,
-    protocol::{wl_callback, wl_compositor::WlCompositor, wl_display, wl_seat},
+    protocol::{wl_callback, wl_compositor::WlCompositor, wl_seat, wl_shm::WlShm},
 };
 
 /// State implementing AureaOS's initial Wayland core protocol boundary.
@@ -31,6 +32,7 @@ use wayland_server::{
 pub struct WaylandCoreState {
     compositor_global_created: bool,
     seat: SeatProtocolState,
+    pub(crate) shm: crate::shm::ShmManager,
     serials: ServerSerialAllocator,
     pub(super) surface_tree: SurfaceTreeManager,
     pub(super) surface_commits: SurfaceCommitRegistry,
@@ -50,6 +52,10 @@ impl WaylandCoreState {
         if !self.seat.is_global_created() {
             display.create_global::<Self, wl_seat::WlSeat, _>(AUREA_WL_SEAT_VERSION, ());
             self.seat.mark_global_created();
+        }
+        if !self.shm.is_global_created() {
+            display.create_global::<Self, WlShm, _>(AUREA_WL_SHM_VERSION, ());
+            self.shm.mark_global_created();
         }
         self.compositor_global_created = true;
     }
@@ -137,12 +143,9 @@ impl WaylandCoreState {
                 {
                     owner.kill(
                         display,
-                        wayland_server::backend::protocol::ProtocolError {
-                            code: wl_display::Error::NoMemory as u32,
-                            object_id: 1,
-                            object_interface: "wl_display".to_owned(),
-                            message: "AureaOS outstanding frame callback limit exceeded".to_owned(),
-                        },
+                        crate::display_error::no_memory(
+                            "AureaOS outstanding frame callback limit exceeded",
+                        ),
                     );
                 }
             }
@@ -200,6 +203,7 @@ impl WaylandCoreState {
         self.surface_commits.remove_client(client);
         self.frame_completions.remove_client(client);
         self.peer_credentials.remove(client);
+        self.shm.reconcile_client(client);
         if self.disconnected_clients.len() < crate::MAX_WAYLAND_CLIENTS
             && !self.disconnected_clients.contains(client)
         {

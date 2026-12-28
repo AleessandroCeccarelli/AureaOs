@@ -28,7 +28,7 @@ impl WaylandEventSources {
     /// Both descriptors are duplicated by the server, so Calloop registrations
     /// do not borrow or take ownership of the server's own descriptors.
     /// Callback I/O failures are returned by the event loop's dispatch call.
-    pub fn register<State: 'static>(
+    pub fn register<State: aurea_wayland::WaylandClientLifecycle + 'static>(
         handle: &LoopHandle<'_, State>,
         server: Rc<RefCell<WaylandServer<State>>>,
     ) -> io::Result<Self> {

@@ -12,7 +12,6 @@ use wayland_server::{
     backend::ObjectId,
     protocol::{
         wl_callback::{self, WlCallback},
-        wl_display,
         wl_surface::{self, WlSurface},
     },
 };
@@ -240,12 +239,9 @@ impl Dispatch<WlSurface, SurfaceObjectData> for super::WaylandCoreState {
                 if staged.is_err() {
                     client.kill(
                         display,
-                        wayland_server::backend::protocol::ProtocolError {
-                            code: wl_display::Error::NoMemory as u32,
-                            object_id: 1,
-                            object_interface: "wl_display".to_owned(),
-                            message: "AureaOS frame callback queue limit exceeded".to_owned(),
-                        },
+                        crate::display_error::no_memory(
+                            "AureaOS frame callback queue limit exceeded",
+                        ),
                     );
                 }
             }
