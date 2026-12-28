@@ -5,7 +5,7 @@
 
 //! Startup and shutdown capabilities for the compositor owner thread.
 
-use std::{io, sync::mpsc};
+use std::{io, sync::{atomic::Ordering, mpsc}};
 
 use aurea_desktop_api::ShutdownSignal;
 
@@ -79,7 +79,9 @@ impl CompositorWorkerContext {
         self.protocol
             .reports
             .send(WorkerReport::TeardownComplete)
-            .map_err(|_| io::Error::other("Shell recovery coordinator disconnected"))
+            .map_err(|_| io::Error::other("Shell recovery coordinator disconnected"))?;
+        self.protocol.completion_reported.store(true, Ordering::Release);
+        Ok(())
     }
 
     /// Reports a terminal worker failure without implying resource release.
