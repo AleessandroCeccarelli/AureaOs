@@ -475,6 +475,37 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
     /// Consumes the single-use physical-detach proof and destroys the exact
     /// active CRTC mode blob under Display ownership. On destroy failure the
     /// guard is retained in the mode retirement queue; callers never receive it.
+    /// Records that a detached output had no active mode blob to retire.
+    ///
+    /// This is valid only when the physical CRTC has no active mode owner and
+    /// no deferred mode-blob retirement remains for that CRTC. It does not
+    /// manufacture or destroy a mode resource.
+    pub fn confirm_detached_mode_absent(
+        &mut self,
+        evidence: &DisplayScanoutDetachEvidence,
+    ) -> Result<(), DisplayDeviceError> {
+        let detached = self.detached_outputs.get(&evidence.output)
+            .ok_or(DisplayDeviceError::OutputNotDetached(evidence.output))?;
+        if evidence.device != self.identity
+            || evidence.device_generation != self.active_generation().unwrap_or(0)
+            || detached.generation != evidence.output_generation
+            || detached.presentation_target != evidence.target
+            || detached.presentation_target_generation != evidence.target_generation
+            || detached.crtc != evidence.crtc
+        {
+            return Err(DisplayDeviceError::PublishedRouteMismatch);
+        }
+        if self.active_modes.get(evidence.crtc).is_some()
+            || self.active_modes.has_pending_retirement_for_crtc(evidence.crtc)
+        {
+            return Err(DisplayDeviceError::ModeBlobRetirementIncomplete(evidence.output));
+        }
+        self.detached_outputs.get_mut(&evidence.output)
+            .ok_or(DisplayDeviceError::OutputNotDetached(evidence.output))?
+            .mode_blob_destroyed = true;
+        Ok(())
+    }
+
     pub fn retire_detached_active_mode(
         &mut self,
         evidence: DisplayScanoutDetachEvidence,
