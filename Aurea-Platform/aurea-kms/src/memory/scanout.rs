@@ -166,10 +166,10 @@ impl<'device, F: AsFd> KmsScanoutFramebufferAllocator<'device, F> {
         layout: KmsScanoutLayout,
         usage: BufferObjectFlags,
     ) -> Result<KmsOwnedGbmScanoutFramebuffer, KmsScanoutFramebufferError> {
-        if compatibility.device != self.identity {
+        if compatibility.device() != self.identity {
             return Err(KmsScanoutFramebufferError::CompatibilityDeviceMismatch {
                 expected: self.identity,
-                actual: compatibility.device,
+                actual: compatibility.device(),
             });
         }
         if !usage.contains(BufferObjectFlags::SCANOUT) {
@@ -179,16 +179,16 @@ impl<'device, F: AsFd> KmsScanoutFramebufferAllocator<'device, F> {
         }
 
         match layout {
-            KmsScanoutLayout::Implicit if compatibility.implicit_supported => {
+            KmsScanoutLayout::Implicit if compatibility.implicit_supported() => {
                 self.allocate_owned_implicit(
                     width,
                     height,
-                    compatibility.format,
+                    compatibility.format(),
                     usage,
                 )
             }
             KmsScanoutLayout::Modifier(modifier)
-                if compatibility.explicit_modifiers.contains(&modifier) =>
+                if compatibility.explicit_modifiers().contains(&modifier) =>
             {
                 self.allocate_owned_with_modifiers(
                     width,
@@ -200,7 +200,7 @@ impl<'device, F: AsFd> KmsScanoutFramebufferAllocator<'device, F> {
             }
             KmsScanoutLayout::Implicit | KmsScanoutLayout::Modifier(_) => {
                 Err(KmsScanoutFramebufferError::IncompatibleLayout {
-                    plane: compatibility.plane_id,
+                    plane: compatibility.plane_id(),
                 })
             }
         }
