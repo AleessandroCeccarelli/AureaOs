@@ -40,6 +40,7 @@ pub enum KmsPresentationError {
     AtomicBinding(KmsAtomicRequestBindingError),
     Commit(String),
     MultiCrtcRoute(KmsMultiCrtcRouteError),
+    EventStreamDetached,
 }
 
 /// Result of dispatching one DRM page-flip event to its owning router.
@@ -78,6 +79,7 @@ pub(crate) struct KmsPresentationCoordinator {
     tokens: KmsTokenPageFlipRouter,
     multi_crtc_tokens: KmsMultiCrtcPageFlipRouter,
     token_allocator: KmsSubmissionTokenAllocator,
+    event_stream_detached: bool,
 }
 
 fn rollback_frame_batch(
