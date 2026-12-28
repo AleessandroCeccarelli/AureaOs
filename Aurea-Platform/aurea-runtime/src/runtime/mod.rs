@@ -65,7 +65,7 @@ impl AuroraRuntime {
 
     /// Starts every service in dependency order with reverse-order rollback.
     pub fn start_all(&mut self) -> Result<(), RuntimeError> {
-        super::startup::start_all(
+        startup::start_all(
             &mut self.services,
             &mut self.startup_order,
             &mut self.started,
@@ -75,7 +75,7 @@ impl AuroraRuntime {
 
     /// Stops ready services in reverse dependency order.
     pub fn stop_all(&mut self) -> Result<(), RuntimeError> {
-        super::shutdown::stop_all(
+        shutdown::stop_all(
             &mut self.services,
             &mut self.startup_order,
             &mut self.started,
@@ -105,5 +105,6 @@ impl AuroraRuntime {
 }
 
 #[cfg(test)]
+]
 #[path = "../../tests/unit/runtime_tests.rs"]
 mod tests;
