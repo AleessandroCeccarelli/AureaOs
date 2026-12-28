@@ -9,6 +9,7 @@ use std::{error::Error, fmt, io};
 
 use aurea_display::{
     DisplayDeviceDiscoverySnapshot, DisplayDeviceError, DisplayDeviceKmsAllocation,
+    DisplayNativeRoutePreparationError,
 };
 use aurea_drm::DrmDeviceIdentity;
 
@@ -45,6 +46,46 @@ impl Error for DisplayTopologyAdmissionError {
     fn source(&self) -> Option<&(dyn Error + 'static)> {
         match self {
             Self::Runtime(error) => Some(error),
+            _ => None,
+        }
+    }
+}
+
+
+/// Failure while preparing one native route inside an admitted Planned transition.
+#[derive(Debug)]
+pub(crate) enum DisplayNativeResourcePreparationError {
+    WrongDevice,
+    SnapshotMismatch,
+    RuntimeBorrowed,
+    NoActiveTransition,
+    StaleTransition,
+    InvalidTransitionState,
+    RouteNotInPlan,
+    MissingDrmDescriptor,
+    Native(DisplayNativeRoutePreparationError),
+}
+
+impl fmt::Display for DisplayNativeResourcePreparationError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::WrongDevice => f.write_str("route or snapshot belongs to another DRM device"),
+            Self::SnapshotMismatch => f.write_str("native mode selection does not belong to this discovery snapshot"),
+            Self::RuntimeBorrowed => f.write_str("Display runtime is already borrowed during resource preparation"),
+            Self::NoActiveTransition => f.write_str("no active transition exists for native route preparation"),
+            Self::StaleTransition => f.write_str("transition identity is stale"),
+            Self::InvalidTransitionState => f.write_str("native route resources can only be prepared while transition is Planned"),
+            Self::RouteNotInPlan => f.write_str("route is not an addition or reconfiguration in the admitted plan"),
+            Self::MissingDrmDescriptor => f.write_str("Session-derived DRM descriptor is unavailable"),
+            Self::Native(error) => write!(f, "native KMS route preparation failed: {error}"),
+        }
+    }
+}
+
+impl Error for DisplayNativeResourcePreparationError {
+    fn source(&self) -> Option<&(dyn Error + 'static)> {
+        match self {
+            Self::Native(error) => Some(error),
             _ => None,
         }
     }
