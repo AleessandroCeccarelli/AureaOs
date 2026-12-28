@@ -18,6 +18,7 @@ mod device;
 mod discovery;
 mod framebuffer_registry;
 mod output;
+mod published_resources;
 mod topology;
 mod transition;
 mod transition_resources;
@@ -37,6 +38,10 @@ pub use discovery::{
 pub use framebuffer_registry::{
     DisplayFramebufferRecord, DisplayFramebufferRegistry, DisplayFramebufferRegistryError,
     DisplayFramebufferRetirementError,
+};
+pub use published_resources::{
+    DisplayPublishedResourcePreflight, DisplayPublishedResourcePreflightError,
+    DisplayPublishedResourceRoute,
 };
 pub use output::{
     DisplayOutput, DisplayOutputError, DisplayOutputId, DisplayOutputIdAllocator,
