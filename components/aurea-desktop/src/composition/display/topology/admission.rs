@@ -25,6 +25,7 @@ pub(crate) struct AdmittedDisplayDeviceTransition {
 pub(crate) enum DisplayTopologyAdmissionBatchError {
     DuplicateOwner(DrmDeviceIdentity),
     DuplicatePlan(DrmDeviceIdentity),
+    WrongPlanScope { expected: DrmDeviceIdentity, actual: Option<DrmDeviceIdentity> },
     MissingOwner(DrmDeviceIdentity),
     UnknownOwner(DrmDeviceIdentity),
     Admission {
@@ -39,6 +40,7 @@ impl fmt::Display for DisplayTopologyAdmissionBatchError {
         match self {
             Self::DuplicateOwner(device) => write!(f, "Display owner {device} was supplied more than once"),
             Self::DuplicatePlan(device) => write!(f, "topology contains more than one plan for device {device}"),
+            Self::WrongPlanScope { expected, actual } => write!(f, "plan keyed to {expected} carries scope {actual:?}"),
             Self::MissingOwner(device) => write!(f, "topology plan has no matching Display owner for {device}"),
             Self::UnknownOwner(device) => write!(f, "Display owner {device} has no corresponding topology plan"),
             Self::Admission { device, source, rollback_failures } => {
@@ -83,7 +85,10 @@ pub(crate) fn admit_complete_device_plans(
             return Err(DisplayTopologyAdmissionBatchError::DuplicatePlan(*device));
         }
         if plan.device_scope() != Some(*device) {
-            return Err(DisplayTopologyAdmissionBatchError::DuplicatePlan(*device));
+            return Err(DisplayTopologyAdmissionBatchError::WrongPlanScope {
+                expected: *device,
+                actual: plan.device_scope(),
+            });
         }
         if !owner_ids.contains(device) {
             return Err(DisplayTopologyAdmissionBatchError::MissingOwner(*device));
