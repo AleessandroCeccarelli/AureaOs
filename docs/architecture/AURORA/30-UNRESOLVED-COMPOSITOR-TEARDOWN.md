@@ -824,3 +824,73 @@ Session owner after that failure.
 
 No code change, build, test, formatting, CI, ISO or hardware validation was
 performed in this section.
+## 26. Authority boundary for an unresolved Session
+
+The existing ownership contracts assign the authoritative AureaSession and
+its libseat Seat to the Desktop composition root on the owner thread. Shell
+owns presentation and lifecycle coordination; it does not own Seat, device
+registrations or the authority to declare them released. AURORA Runtime
+owns service lifecycle ordering, not libseat registration closure.
+
+### Decision
+
+1. The Desktop composition root remains the sole authority that may operate
+   on or destroy the authoritative AureaSession.
+2. The Shell may observe a bounded unresolved-state report, keep the worker
+   and coordinator alive, and present diagnostics. It must not receive a
+   Session handle, descriptor, or command that directly destroys the owner.
+3. The existing Retry command is valid only for a currently blocked
+   operation whose owner contract explicitly says it is retryable. It is
+   invalid for a consumed-on-error libseat close.
+4. No owner-release, acknowledge-and-drop, reopen-device, seat-reacquire,
+   or process-exit command is authorized by this decision.
+5. No actor may convert SessionUnresolved into TeardownComplete without
+   new evidence from a separately reviewed platform contract.
+
+### What can and cannot resolve the state
+
+A new open of the same device path is not a resolution: it creates a new
+registration and says nothing about the previous registration. Repeating
+close_all_devices() is also not a resolution when the only remaining record
+is CloseFailed and the original libseat::Device handle has been consumed.
+Drop is a best-effort fallback and cannot provide structured proof.
+
+The repository does not currently define a platform supervisor protocol
+that can establish backend revocation, reacquire the seat, or authorize
+destruction of an unresolved owner. It would be unsafe to invent one in the
+Shell worker protocol. The exact external authority, evidence required,
+and user-visible escalation path therefore remain an explicit platform
+design blocker.
+
+Until that blocker is resolved, the only truthful in-process behavior is
+to keep the Session owner on its owner thread in a non-dispatching
+unresolved state and report that orderly shutdown is incomplete. This
+preserves ownership but intentionally does not promise that the application
+can finish shutting down. It is not a production-complete recovery policy.
+
+### Conditions for a future resolution protocol
+
+A future platform-level resolution design must specify, before code is
+added:
+
+- which component has authority to make the decision and how that authority
+  is authenticated and bound to this exact Session generation;
+- what backend-specific evidence proves that the old registration and all
+  access paths are no longer usable;
+- how outstanding consumer descriptors and dependent workers are proven
+  quiesced, rather than merely assumed gone;
+- whether the libseat backend supports any documented recovery or
+  revocation acknowledgement for this exact failure class;
+- how the owner thread remains alive until the resolution is completed;
+- what happens if the supervisor, control channel, or owner thread fails;
+- how the final outcome is recorded without representing uncertain cleanup
+  as successful release.
+
+No generic supervisor, cross-thread Seat access, forced descriptor close,
+forced process termination, indefinite automatic retry, or silent owner
+drop is selected here. The design must be reviewed against the supported
+libseat backend contract and the actual consumer graph before an
+implementation is authorized.
+
+No code change, build, test, formatting, CI, ISO or hardware validation was
+performed in this section.
