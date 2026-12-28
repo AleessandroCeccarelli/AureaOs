@@ -15,3 +15,11 @@ license = "GPL-3.0-or-later"
 wayland-server = "=0.31.14"
 wayland-protocols = { version = "=0.32.13", features = ["server", "unstable"] }
 calloop = "=0.14.5"
+
+[[test]]
+name = "shm"
+path = "tests/shm/main.rs"
+
+[[test]]
+name = "output"
+path = "tests/output/main.rs"
