@@ -1060,6 +1060,87 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
 
 
 impl DisplayDeviceRuntime<crate::DisplayPreparedKmsRouteResources, aurea_kms::KmsOwnedGbmScanoutFramebuffer> {
+    /// Commits the complete published framebuffer and mode-blob batch as one
+    /// ownership transaction. A staging or commit failure moves the accepted
+    /// transition to Unresolved and returns an error that still owns every
+    /// resource which could not be restored.
+    pub fn commit_published_resources(
+        &mut self,
+        outputs: &DisplayOutputRegistry,
+        identity: DisplayTransitionIdentity,
+        routes: &[(crate::DisplayTargetRoute, DisplayOutputId, u64)],
+    ) -> Result<(), crate::DisplayPublishedResourceTransactionError> {
+        let record = self.transition_slot.active().ok_or(
+            crate::DisplayPublishedResourceTransactionError::TransitionSlot(
+                DisplayTransitionSlotError::NoActiveTransition,
+            ),
+        )?;
+        if record.identity() != identity {
+            return Err(crate::DisplayPublishedResourceTransactionError::TransitionSlot(
+                DisplayTransitionSlotError::StaleIdentity,
+            ));
+        }
+        if record.state() != crate::DisplayTransitionState::Published {
+            return Err(crate::DisplayPublishedResourceTransactionError::TransitionSlot(
+                DisplayTransitionSlotError::InvalidState {
+                    current: record.state(),
+                    requested: crate::DisplayTransitionState::ResourcesCommitted,
+                },
+            ));
+        }
+
+        let prepared = record.prepared_resources().ok_or(
+            crate::DisplayPublishedResourceTransactionError::TransitionSlot(
+                DisplayTransitionSlotError::NoActiveTransition,
+            ),
+        )?;
+        let preflight = crate::DisplayPublishedResourcePreflight::validate(
+            identity,
+            prepared,
+            outputs,
+            &self.framebuffers,
+            routes,
+        )
+        .map_err(crate::DisplayPublishedResourceTransactionError::Preflight)?;
+
+        let staging = {
+            let prepared = self
+                .transition_slot
+                .active_mut()
+                .and_then(|record| record.prepared_resources_mut())
+                .ok_or(crate::DisplayPublishedResourceTransactionError::TransitionSlot(
+                    DisplayTransitionSlotError::NoActiveTransition,
+                ))?;
+            match crate::DisplayPublishedResourceStaging::stage(prepared, &preflight) {
+                Ok(staging) => staging,
+                Err(error) => {
+                    let slot_error = self.transition_slot.mark_unresolved(identity).err();
+                    return Err(crate::DisplayPublishedResourceTransactionError::Staging {
+                        error,
+                        slot_error,
+                    });
+                }
+            }
+        };
+
+        if let Err(error) = crate::commit_published_resources(
+            staging,
+            &mut self.framebuffers,
+            &mut self.active_modes,
+            identity,
+        ) {
+            let slot_error = self.transition_slot.mark_unresolved(identity).err();
+            return Err(crate::DisplayPublishedResourceTransactionError::Commit {
+                error,
+                slot_error,
+            });
+        }
+
+        self.transition_slot
+            .mark_resources_committed(identity)
+            .map_err(crate::DisplayPublishedResourceTransactionError::TransitionSlot)
+    }
+
     /// Atomically transfers every published route framebuffer in one batch.
     /// All route/output identities and all prepared guards are preflighted
     /// before extraction; registry rejection restores every guard in order.
