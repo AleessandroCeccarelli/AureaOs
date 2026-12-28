@@ -244,8 +244,10 @@ impl<'device, F: AsFd> KmsScanoutFramebufferAllocator<'device, F> {
                 self.identity, width, height, format, modifiers, usage,
             )
             .map_err(KmsScanoutFramebufferError::Allocation)?;
-        let use_modifiers = backing.modifier()
-            .is_some_and(|modifier| !matches!(modifier, drm::buffer::DrmModifier::Invalid));
+        let use_modifiers = !matches!(
+            backing.modifier(),
+            drm::buffer::DrmModifier::Invalid
+        );
         let device = self
             .drm
             .try_clone_owned()
