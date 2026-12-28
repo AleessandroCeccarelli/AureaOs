@@ -102,6 +102,9 @@ restoring stale compositor factory symbols.
 
 ## 9. Display topology orchestration — remaining implementation boundary
 
+The global/per-device ownership contract is recorded in
+[Aurea Display — Global topology coordination](../AUREA-DISPLAY-TOPOLOGY-COORDINATION.md).
+
 The platform pieces now exist independently: per-device discovery produces
 `DisplayDeviceDiscoverySnapshot`; KMS route allocation produces
 `DisplayDeviceKmsAllocation`; `DisplayTopologyInput::from_discovery_allocations`
