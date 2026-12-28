@@ -42,6 +42,22 @@ pub struct DisplayActiveModeOwner {
 impl DisplayActiveModeOwner {
     pub fn new() -> Self { Self::default() }
 
+    /// Reserves both active-map and retirement-queue capacity before a
+    /// coordinated published-resource commit. The conservative retirement
+    /// reservation covers the case where every incoming CRTC replaces a mode.
+    pub(crate) fn reserve_batch_capacity(
+        &mut self,
+        additional: usize,
+    ) -> Result<(), DisplayActiveModeOwnerError> {
+        self.modes
+            .try_reserve(additional)
+            .map_err(|_| DisplayActiveModeOwnerError::CapacityReservationFailed)?;
+        self.retiring
+            .try_reserve(additional)
+            .map_err(|_| DisplayActiveModeOwnerError::CapacityReservationFailed)?;
+        Ok(())
+    }
+
     pub fn len(&self) -> usize { self.modes.len() }
     pub fn is_empty(&self) -> bool { self.modes.is_empty() && self.retiring.is_empty() }
     pub fn pending_retirement_count(&self) -> usize { self.retiring.len() }
@@ -203,6 +219,7 @@ pub enum DisplayActiveModeOwnerError {
     GenerationMismatch,
     UnknownCrtc,
     DuplicateCrtc,
+    CapacityReservationFailed,
 }
 
 impl std::fmt::Display for DisplayActiveModeOwnerError {
@@ -212,6 +229,7 @@ impl std::fmt::Display for DisplayActiveModeOwnerError {
             Self::GenerationMismatch => formatter.write_str("active mode blob belongs to another DRM device generation"),
             Self::UnknownCrtc => formatter.write_str("no active mode blob is registered for this CRTC"),
             Self::DuplicateCrtc => formatter.write_str("mode batch contains the same physical CRTC more than once"),
+            Self::CapacityReservationFailed => formatter.write_str("unable to reserve active and retiring mode capacity for a published batch"),
         }
     }
 }
