@@ -121,10 +121,15 @@ not a second mode-selection policy.
 5. `DisplayBoundNativeMode` carries device identity, device generation,
    connector identity, discovery revision, snapshot-local index and complete
    native timing.
-6. The KMS preparation boundary must still revalidate the complete binding
-   against the current connector inventory before creating a mode blob or
-   preparing an atomic modeset. A changed generation, connector or inventory
-   must reject the request as stale.
+6. The KMS boundary now has a dependency-neutral `DrmNativeModeSelection`
+   contract in `aurea-drm`. `DisplayBoundNativeMode::kms_selection()` exports
+   the exact snapshot-local index, logical dimensions/refresh, catalog identity
+   and complete native timing without making KMS depend on `aurea-display`.
+   `aurea-kms::validate_native_mode_selection` checks device identity, active
+   device generation, caller-supplied current discovery revision, connector
+   presence/connected state, exact index membership and equality of all native
+   timing plus logical values. A stale or changed selection is rejected before
+   blob creation.
 
 ### Identity and lifetime rules
 
@@ -150,7 +155,10 @@ not a second mode-selection policy.
 The DRM inventory layer owns native timing identity and snapshot membership.
 The display capability adapter owns logical-to-native correspondence.
 The existing desktop API selector owns policy choice only.
-The per-device KMS owner owns final validation and kernel mode-blob creation.
+The per-device KMS owner owns final validation and kernel mode-blob creation. The
+   first validation boundary is now implemented; native `drm::control::Mode`
+   reconstruction and guarded blob creation from the validated selection are
+   still outstanding.
 The global topology owner transports immutable per-device plans but does not
 choose modes or retain native kernel resources.
 
