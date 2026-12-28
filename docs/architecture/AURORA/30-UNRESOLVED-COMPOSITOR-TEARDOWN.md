@@ -213,3 +213,71 @@ This confirms the implementation order: first define the Shell lifecycle
 transition and its event-loop behavior, then add the typed worker channel,
 then connect Desktop's retained-owner state machine. Do not add a worker
 command receiver in isolation.
+
+
+## 11. Shell shutdown must be a two-phase lifecycle — 28 December 2026
+
+Inspection of the current Shell source confirms that the shutdown event is
+currently terminal for the Shell runtime:
+
+- `ShellEvent::ShutdownRequested` is dispatched as `RuntimeCommand::Shutdown`.
+- `ShellRuntime::handle_event` immediately calls `ShellRuntime::stop`.
+- `stop` completes the desktop session stop, clears pending responses and
+  consent state, and transitions `ShellLifecycle` to `Stopped`.
+- The main application requests the compositor shutdown signal only after
+  `run_event_loop_with_accessibility` returns, then joins the worker.
+
+This ordering must change before a recovery command channel can be useful.
+The Shell owner currently stops being an active coordinator before it knows
+whether the compositor worker completed teardown or became blocked.
+
+### Required lifecycle distinction
+
+The Shell lifecycle needs a non-terminal shutdown-pending phase between
+`Running` and `Stopped`. Its semantics must be:
+
+1. A user/system shutdown request enters **Shutdown pending**; it is not yet
+   equivalent to successful Shell stop.
+2. The application signals the compositor worker to begin orderly teardown
+   while retaining the Shell-side coordinator.
+3. The coordinator stops accepting ordinary desktop interactions and does
+   not continue normal application/session work. It remains alive only to
+   receive typed worker lifecycle reports and issue explicitly permitted
+   recovery commands.
+4. A worker **Teardown blocked** report keeps the coordinator and worker
+   alive. It must not be translated into Shell stop or worker join.
+5. A worker **Teardown complete** report is the only normal transition that
+   permits the Shell to finish stopping and join the already-terminating
+   worker.
+6. A worker panic, lost control channel or unexpected worker exit is an
+   unresolved/fatal condition, not evidence of successful hardware release.
+
+The recovery coordinator is a lifecycle mechanism, not a continuation of the
+ordinary desktop event loop. It must not dispatch normal Shell interactions,
+reopen applications, or imply that the Wayland compositor is still usable.
+Whether the user receives a recovery UI, a system-level notification, or a
+controlled operator-facing diagnostic is a separate UX/platform decision and
+must be settled before implementation.
+
+### Ordering invariant
+
+The shutdown signal must be delivered to the worker before waiting for its
+terminal report. The Shell coordinator must remain available until that
+report arrives. The worker must not publish the ordinary terminal Shell
+shutdown event merely because its entry returned with an error; it must
+publish a typed terminal outcome first. The main thread must never call
+`join` while the worker is waiting for a command that only that same main
+thread can send.
+
+### Implementation boundary
+
+Do not change `ShellRuntime::stop` to mean both "begin shutdown" and
+"shutdown completed". Keep those operations distinct. Introduce the
+intermediate lifecycle state and its transition rules first; then define the
+worker status/command messages and the coordinator loop against those rules.
+Only after that should Desktop retain its hardware owners across a blocked
+attempt.
+
+This is an architecture decision, not an implementation claim. No source
+code, tests, build, formatting, CI, ISO or hardware validation was changed
+or run in this step.
