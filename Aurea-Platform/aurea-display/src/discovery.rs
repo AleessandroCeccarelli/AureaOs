@@ -17,9 +17,10 @@ use aurea_drm::{
 use aurea_kms::{
     DrmConnectorEdidError, DrmConnectorRoutingObservation, DrmConnectorRoutingScanError,
     DrmConnectorSysfsError, DrmConnectorSysfsPath, DrmResourceScanError,
-    KmsConnectorRouteCandidate, LinuxDrmDevice, scan_connector_edid_identity,
+    DrmPlaneCapabilityScanError, KmsConnectorRouteCandidate, LinuxDrmDevice,
+    PlaneScanoutCapabilities, scan_connector_edid_identity,
     scan_connector_routing_with_crtcs, scan_connector_sysfs_path,
-    scan_resources_with_connector_handles,
+    scan_plane_capabilities_for_handles, scan_resources_with_connector_handles,
 };
 use std::{os::fd::AsFd, sync::atomic::{AtomicU64, Ordering}};
 
@@ -90,6 +91,8 @@ pub struct DisplayDeviceDiscoverySnapshot {
     discovery_revision: u64,
     pub resources: DrmResourceSnapshot,
     pub connectors: Vec<DisplayConnectorDiscovery>,
+    /// Plane formats, modifiers and CRTC masks scanned from this snapshot's exact handles.
+    pub plane_capabilities: Vec<PlaneScanoutCapabilities>,
 }
 
 impl DisplayDeviceDiscoverySnapshot {
@@ -101,6 +104,7 @@ impl DisplayDeviceDiscoverySnapshot {
 #[derive(Debug)]
 pub enum DisplayDeviceDiscoveryError {
     ResourceScan(DrmResourceScanError),
+    PlaneCapabilityScan(DrmPlaneCapabilityScanError),
     ConnectorMissingFromSnapshot { connector: u32 },
     RevisionExhausted,
 }
@@ -109,6 +113,7 @@ impl std::fmt::Display for DisplayDeviceDiscoveryError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             Self::ResourceScan(error) => write!(f, "DRM inventory scan failed: {error}"),
+            Self::PlaneCapabilityScan(error) => write!(f, "DRM plane capability scan failed: {error}"),
             Self::ConnectorMissingFromSnapshot { connector } => write!(
                 f,
                 "DRM connector {connector} handle is absent from its resource snapshot"
@@ -131,6 +136,9 @@ pub fn discover_display_device<F: AsFd>(
 ) -> Result<DisplayDeviceDiscoverySnapshot, DisplayDeviceDiscoveryError> {
     let scan = scan_resources_with_connector_handles(device)
         .map_err(DisplayDeviceDiscoveryError::ResourceScan)?;
+
+    let plane_capabilities = scan_plane_capabilities_for_handles(device, &scan.plane_handles)
+        .map_err(DisplayDeviceDiscoveryError::PlaneCapabilityScan)?;
 
     let mut connectors = Vec::with_capacity(scan.connector_handles.len());
     for handle in &scan.connector_handles {
@@ -170,5 +178,6 @@ pub fn discover_display_device<F: AsFd>(
         discovery_revision,
         resources: scan.snapshot,
         connectors,
+        plane_capabilities,
     })
 }
