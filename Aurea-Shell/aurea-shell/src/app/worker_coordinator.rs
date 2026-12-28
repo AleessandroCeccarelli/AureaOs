@@ -76,6 +76,38 @@ impl WorkerCoordinator {
         }
     }
 
+    /// Waits for the next worker report without polling or spinning.
+    ///
+    /// Blocked reports are non-terminal: the caller must retain the worker
+    /// handle and decide how to resolve the reported phase.
+    pub fn wait_for_update(&mut self) -> CoordinatorUpdate {
+        if self.terminal {
+            return CoordinatorUpdate::Pending;
+        }
+
+        match self.endpoint.reports.recv() {
+            Ok(WorkerReport::TeardownBlocked { ticket, diagnostic }) => {
+                self.blocked_ticket = Some(ticket);
+                CoordinatorUpdate::TeardownBlocked { ticket, diagnostic }
+            }
+            Ok(WorkerReport::TeardownComplete) => {
+                self.blocked_ticket = None;
+                self.terminal = true;
+                CoordinatorUpdate::TeardownComplete
+            }
+            Ok(WorkerReport::Failed { ticket, diagnostic }) => {
+                self.blocked_ticket = None;
+                self.terminal = true;
+                CoordinatorUpdate::Failed { ticket, diagnostic }
+            }
+            Err(_) => {
+                self.blocked_ticket = None;
+                self.terminal = true;
+                CoordinatorUpdate::WorkerDisconnected
+            }
+        }
+    }
+
     /// Sends a retry only for the exact currently blocked phase and generation.
     pub fn request_retry(&mut self, ticket: RecoveryTicket) -> Result<(), RetryRequestError> {
         if self.terminal {
