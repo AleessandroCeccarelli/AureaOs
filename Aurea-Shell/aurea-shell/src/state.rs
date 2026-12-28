@@ -12,6 +12,10 @@ use crate::error::ShellError;
 pub enum ShellState {
     Created,
     Running,
+    /// Shutdown was requested, but the compositor has not reported a
+    /// terminal teardown outcome yet. Shell remains available only to
+    /// coordinate that lifecycle and must not be treated as stopped.
+    ShutdownPending,
     Stopped,
 }
 
@@ -46,7 +50,42 @@ impl ShellLifecycle {
         }
     }
 
-    /// Stops the shell if it is currently running.
+    /// Enters the non-terminal shutdown phase.
+    ///
+    /// Repeated requests are idempotent so duplicate shutdown events cannot
+    /// bypass the compositor's teardown report.
+    pub fn begin_shutdown(&mut self) -> Result<(), ShellError> {
+        match self.state {
+            ShellState::Running => {
+                self.state = ShellState::ShutdownPending;
+                Ok(())
+            }
+            ShellState::ShutdownPending => Ok(()),
+            _ => Err(ShellError::InvalidLifecycleTransition(
+                "Shell shutdown can only begin from the Running state",
+            )),
+        }
+    }
+
+    /// Marks Shell stopped only after the owner has received terminal
+    /// compositor teardown completion.
+    pub fn complete_shutdown(&mut self) -> Result<(), ShellError> {
+        match self.state {
+            ShellState::ShutdownPending => {
+                self.state = ShellState::Stopped;
+                Ok(())
+            }
+            _ => Err(ShellError::InvalidLifecycleTransition(
+                "Shell shutdown can only complete from the ShutdownPending state",
+            )),
+        }
+    }
+
+    /// Performs an immediate local stop.
+    ///
+    /// This remains for startup rollback paths that have not entered the
+    /// normal compositor shutdown protocol. Runtime shutdown requests must
+    /// use begin_shutdown and complete_shutdown instead.
     pub fn stop(&mut self) -> Result<(), ShellError> {
         match self.state {
             ShellState::Running => {
@@ -54,7 +93,7 @@ impl ShellLifecycle {
                 Ok(())
             }
             _ => Err(ShellError::InvalidLifecycleTransition(
-                "Shell can only stop from the Running state",
+                "Shell can only stop immediately from the Running state",
             )),
         }
     }
