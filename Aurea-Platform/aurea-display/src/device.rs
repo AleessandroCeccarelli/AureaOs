@@ -23,6 +23,7 @@ use aurea_kms::{
     KmsGenerationAuthority, KmsGenerationError,
     KmsKernelEvent, KmsManager, KmsPageFlipDispatch, KmsPendingSubmission, KmsPresentationError,
     KmsPresentationTargetId, KmsScanoutDisableCompletion, KmsSubmissionToken,
+    KmsNativeModeBlobCreateError, create_validated_native_mode_blob,
     ValidatedAtomicRequest, ValidatedScanoutDisableRequest,
 };
 use std::{collections::HashMap, error::Error, fmt, os::fd::AsFd};
@@ -115,6 +116,7 @@ pub enum DisplayDeviceError {
     DetachEvidenceMismatch,
     PublishedRouteMismatch,
     Topology(DisplayTopologyError),
+    NativeModeBlobCreate(KmsNativeModeBlobCreateError),
 }
 
 impl fmt::Display for DisplayDeviceError {
@@ -195,6 +197,7 @@ impl fmt::Display for DisplayDeviceError {
             Self::DetachEvidenceMismatch => f.write_str("scanout detach evidence does not match the retained output and active mode owner"),
             Self::PublishedRouteMismatch => f.write_str("published route does not match its output identity or prepared transition set"),
             Self::Topology(error) => write!(f, "Display topology registration error: {error:?}"),
+            Self::NativeModeBlobCreate(error) => write!(f, "Display native mode preparation failed: {error}"),
         }
     }
 }
@@ -238,6 +241,35 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
     pub fn generations(&self) -> &KmsGenerationAuthority {
         &self.generations
     }
+    /// Creates a native mode blob through this runtime's active device
+    /// generation authority. The discovery snapshot must belong to this exact
+    /// device; KMS revalidates the selection against its connector mode list.
+    pub fn create_native_mode_blob<D: AsFd>(
+        &self,
+        device: &LinuxDrmDevice<D>,
+        selection: aurea_drm::DrmNativeModeSelection,
+        discovery_revision: u64,
+        snapshot: &crate::DisplayDeviceDiscoverySnapshot,
+    ) -> Result<aurea_kms::KmsModeBlob, DisplayDeviceError> {
+        if !matches!(self.state, DisplayDeviceState::Active { .. }) {
+            return Err(DisplayDeviceError::NotActive);
+        }
+        self.verify_identity(device.identity())?;
+        if snapshot.device != self.identity {
+            return Err(DisplayDeviceError::WrongDevice {
+                expected: self.identity,
+                actual: snapshot.device,
+            });
+        }
+        create_validated_native_mode_blob(
+            device,
+            selection,
+            &self.generations,
+            discovery_revision,
+            &snapshot.resources,
+        ).map_err(DisplayDeviceError::NativeModeBlobCreate)
+    }
+
     /// KMS presentation manager owned by this Display device runtime.
     /// Access is restricted to the serialized Display/compositor owner thread.
     pub fn kms_manager_mut(&mut self) -> &mut KmsManager {
