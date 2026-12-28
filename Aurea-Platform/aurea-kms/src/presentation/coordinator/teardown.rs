@@ -50,6 +50,7 @@ pub fn cancel_multi_crtc_routes_after_event_stream_teardown(
                 target.pending_token = None;
             }
         }
+        self.refresh_event_stream_detached();
         Ok(drained.len())
     }
 
@@ -90,7 +91,13 @@ pub fn cancel_single_crtc_routes_after_event_stream_teardown(
             target.pending_token = None;
         }
     }
+    self.refresh_event_stream_detached();
     Ok(drained.len())
+}
+
+fn refresh_event_stream_detached(&mut self) {
+    self.event_stream_detached = self.tokens.pending_count() == 0
+        && self.multi_crtc_tokens.pending_crtc_count() == 0;
 }
 
 pub fn validate_scanout_disable(
@@ -115,10 +122,14 @@ pub fn validate_scanout_disable(
         let target = self.targets.get(output.presentation_target).ok_or(
             KmsPresentationError::Frame(KmsFrameError::NoFramePending),
         )?;
-        if target.pending_token.is_some() || target.lifecycle.pending().is_some()
+        if target.pending_token.is_some()
+            || (target.lifecycle.pending().is_some() && !self.event_stream_detached)
             || target.lifecycle.is_disconnected()
         {
             return Err(KmsPresentationError::Frame(KmsFrameError::FrameAlreadyPending));
+        }
+        if target.lifecycle.pending().is_some() && !self.event_stream_detached {
+            return Err(KmsPresentationError::EventStreamDetached);
         }
         Ok(())
     }
