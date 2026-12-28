@@ -18,10 +18,6 @@ aurea-font-services = { path = "../../Aurea-APIs/aurea-font-services" }
 aurea-human-interfaces = { path = "../../components/aurea-human-interfaces" }
 aurea-media = { path = "../../components/aurea-media" }
 aurea-panel-raster = { path = "../../components/aurea-panel-raster" }
-freetype-rs = "=0.38.0"
 fontdue = { version = "=0.9.5", default-features = false, features = ["std", "simd"] }
 rustybuzz = { version = "=0.14.1", default-features = false, features = ["std"] }
-unicode-bidi = "=0.3.18"
-unicode-segmentation = "=1.14.0"
-tracing = "0.1"
 png = "0.18"
