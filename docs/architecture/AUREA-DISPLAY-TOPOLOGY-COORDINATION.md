@@ -166,9 +166,14 @@ The display capability adapter owns logical-to-native correspondence.
 The existing desktop API selector owns policy choice only.
 The per-device KMS owner owns final validation and kernel mode-blob creation.
    Validation and guarded blob creation are implemented in KMS and exposed
-   through `DisplayDeviceRuntime`. The caller still has to feed the resulting
-   guard into `DisplayPreparedKmsRouteResources` while preparing the exact
-   route; the complete mode-selection-to-atomic-request path is not yet wired.
+   through `DisplayDeviceRuntime`. `DisplayPreparedKmsRouteResources::new_for_native_selection`
+   now checks that the blob carries the exact same selection and that its
+   connector, logical dimensions, rounded refresh and complete native timing
+   match the target route. The existing generic constructor remains available
+   for non-native/legacy resource paths and does not provide this provenance
+   guarantee. The discovery revision is still supplied by the discovery
+   coordinator; the snapshot type does not yet own that revision. The complete
+   mode-selection-to-atomic-request path is not yet wired.
 The global topology owner transports immutable per-device plans but does not
 choose modes or retain native kernel resources.
 
