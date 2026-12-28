@@ -254,3 +254,28 @@ Desktop composition now provides the adjacent `mode_selection.rs` adapter. It ac
 `DisplayTopologyOwner::collect_complete_input` now provides the batch collection boundary: it accepts the active per-device owners paired with explicit policy inputs, rejects duplicate owners, asks each owner for one complete snapshot/allocation pair, and only then delegates to the existing complete-input validator. A discovery or policy failure aborts the entire batch; no partial observation is returned. The per-device preparation boundary now preserves typed failure categories in `DisplayTopologyObservationError`: inactive/borrowed runtime, missing Session-derived descriptor, discovery I/O failure, snapshot identity mismatch, mode-selection failure and KMS allocation failure remain distinguishable. `DisplayTopologyCollectionError` retains that typed source instead of flattening it into a string, so the owner thread can report the actual failing stage without treating it as connector removal. The method is ready for the compositor owner thread, but the worker still has no authoritative source for per-connector descriptors/settings and continues to admit only the primary card. The owner and adapter are therefore real lifetime, provenance and input-validation boundaries, not a claim of operational multi-GPU topology. The next integration step must connect the existing policy inputs to these adapters on the serialized compositor owner thread.
 
 No build, test, CI, ISO or hardware validation was performed or authorized.
+
+The composition layer now has a worker-level resource installation boundary,
+`install_complete_device_resources`. It accepts the admitted transition
+identities and one caller-prepared complete route-resource set for each
+admitted device. Before mutating any transition slot it rejects duplicate
+owners, duplicate transition identities, missing owners, duplicate resource
+sets and resource sets for devices that were not admitted. It then installs
+each per-device set through that device's owner; the existing
+`DisplayPreparedResources::new` and slot validation remain authoritative for
+exact route coverage and transition identity.
+
+If an installation fails, the coordinator attempts to abort every admitted
+transition in reverse admission order, including devices whose resources have
+not yet been installed and devices already moved to Prepared. The error keeps
+the original installation failure and separately reports every rollback
+failure. A rollback failure means that device's slot remains occupied; the
+coordinator does not claim global rollback succeeded. Resource guards remain
+owned by the prepared transition until a successful abort detaches the record,
+after which RAII releases them. This is a pre-submit preparation boundary only:
+it neither submits KMS requests nor makes hardware state atomic across devices.
+
+The caller must supply framebuffer-backed route resources explicitly. This
+coordinator does not allocate GBM buffers, select renderer planes, infer policy
+or fabricate missing route resources. The worker has not yet wired this stage
+to a renderer/resource provider, and no atomic submission path is implied.
