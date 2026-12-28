@@ -38,7 +38,7 @@ impl GbmScanoutCompatibility {
 /// The CRTC argument is an index into the current DRM resource ordering, not
 /// a CRTC object ID. Explicit modifiers are accepted only from exact
 /// (format, modifier) pairs reported by IN_FORMATS and accepted by GBM.
-pub(super) fn intersect_scanout_capabilities(
+pub(crate) fn intersect_scanout_capabilities(
     device: &Device<OwnedFd>,
     node: aurea_drm::DrmDeviceIdentity,
     plane: &PlaneScanoutCapabilities,
