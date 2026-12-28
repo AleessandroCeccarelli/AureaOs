@@ -117,21 +117,30 @@ pub fn scan_connector_routing_with_crtcs<D: ControlDevice>(
                 message: error.to_string(),
             }
         })?;
-        let mask = info.possible_crtcs().0;
-        if crtc_handles.len() < u32::BITS as usize && mask >> crtc_handles.len() != 0 {
+        if crtc_handles.len() > u32::BITS as usize {
             return Err(DrmConnectorRoutingScanError::InvalidCrtcMask {
                 connector_id,
                 encoder_id,
-                mask,
+                mask: 0,
+                crtc_count: crtc_handles.len(),
+            });
+        }
+        let resources = device.resource_handles().map_err(|error| {
+            DrmConnectorRoutingScanError::ResourceHandles(error.to_string())
+        })?;
+        let allowed_crtcs = resources.filter_crtcs(info.possible_crtcs());
+        if allowed_crtcs.iter().any(|handle| !crtc_handles.contains(handle)) {
+            return Err(DrmConnectorRoutingScanError::InvalidCrtcMask {
+                connector_id,
+                encoder_id,
+                mask: 0,
                 crtc_count: crtc_handles.len(),
             });
         }
         let compatible_crtcs = crtc_handles
             .iter()
-            .enumerate()
-            .filter_map(|(index, handle)| {
-                (mask & (1_u32 << index) != 0).then_some(DrmCrtcId::new(u32::from(*handle)))
-            })
+            .filter(|handle| allowed_crtcs.contains(handle))
+            .map(|handle| DrmCrtcId::new(u32::from(*handle)))
             .collect();
         let current_crtc = info.crtc().map(|handle| DrmCrtcId::new(u32::from(handle)));
         encoders.push(DrmEncoderRoutingObservation {
