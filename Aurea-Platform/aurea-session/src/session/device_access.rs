@@ -81,15 +81,22 @@ impl AureaSession {
         next_id: u64,
         reason: impl ToString,
     ) -> SessionResult<SessionDevice> {
+        let reason = reason.to_string();
         match self.seat.close_device(device) {
             Ok(()) => Err(SessionError::new("Session device admission rejected", reason)),
             Err(close_error) => {
                 let id = self.next_device_id;
                 self.next_device_id = next_id;
-                self.devices.insert(id, DeviceRegistration::CloseFailed);
+                let diagnostic = format!("{reason}; rollback: {close_error}");
+                self.devices.insert(
+                    id,
+                    DeviceRegistration::CloseFailed {
+                        diagnostic: diagnostic.clone(),
+                    },
+                );
                 Err(SessionError::new(
                     "Session device admission failed and libseat rollback remains unresolved",
-                    format!("{reason}; rollback: {close_error}"),
+                    diagnostic,
                 ))
             }
         }
