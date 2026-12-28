@@ -473,3 +473,31 @@ an implicit success.
 No worker blocking receive is permitted before steps 1–3 are connected.
 No unbounded retry loop, implicit timeout-to-success, process-global owner,
 resource leak or forced process termination may substitute for this protocol.
+
+## 17. Shell protocol types and endpoint ownership
+
+The first implementation slice adds `app/worker_protocol.rs` with typed
+teardown phases, generation-bearing recovery tickets, bounded diagnostic
+reports, and explicit retry commands. Its channel factory creates separate
+worker and Shell endpoints. Only these lifecycle messages cross the thread
+boundary; compositor resources remain worker-owned.
+
+`CompositorWorkerContext` now owns the worker endpoint and exposes reporting
+capabilities for blocked teardown, terminal completion and terminal failure.
+It also exposes a recovery-command receive method, but no current worker path
+calls that blocking method. The worker wrapper receives the endpoint, and
+`app.rs` retains the complementary Shell endpoint for the lifetime of the
+application call.
+
+This is deliberately protocol plumbing, not the recovery coordinator. The
+Shell endpoint is not yet consuming reports or sending commands; no retry
+loop, generation allocator, terminal hardware-failure policy or retained-owner
+worker loop is implemented. The current join behavior therefore remains
+unchanged and this slice must not be interpreted as fixing teardown failure.
+
+The diagnostic snapshot is capped at 512 Unicode characters before it is
+sent. A retry command carries the exact phase and generation ticket; stale
+ticket validation remains the responsibility of the coordinator/worker
+integration that follows.
+
+No build, test, formatting, CI, ISO or hardware validation was run.
