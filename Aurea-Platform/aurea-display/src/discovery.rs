@@ -21,7 +21,9 @@ use aurea_kms::{
     scan_connector_routing_with_crtcs, scan_connector_sysfs_path,
     scan_resources_with_connector_handles,
 };
-use std::os::fd::AsFd;
+use std::{os::fd::AsFd, sync::atomic::{AtomicU64, Ordering}};
+
+static NEXT_DISCOVERY_REVISION: AtomicU64 = AtomicU64::new(1);
 
 /// Connector-local observations collected during one device discovery pass.
 ///
@@ -85,8 +87,14 @@ impl DisplayConnectorDiscovery {
 #[derive(Debug)]
 pub struct DisplayDeviceDiscoverySnapshot {
     pub device: DrmDeviceIdentity,
+    discovery_revision: u64,
     pub resources: DrmResourceSnapshot,
     pub connectors: Vec<DisplayConnectorDiscovery>,
+}
+
+impl DisplayDeviceDiscoverySnapshot {
+    /// Monotonic identity assigned only after a complete discovery pass.
+    pub const fn discovery_revision(&self) -> u64 { self.discovery_revision }
 }
 
 /// A failure that prevents declaring the device inventory scan complete.
@@ -94,6 +102,7 @@ pub struct DisplayDeviceDiscoverySnapshot {
 pub enum DisplayDeviceDiscoveryError {
     ResourceScan(DrmResourceScanError),
     ConnectorMissingFromSnapshot { connector: u32 },
+    RevisionExhausted,
 }
 
 impl std::fmt::Display for DisplayDeviceDiscoveryError {
@@ -151,9 +160,13 @@ pub fn discover_display_device<F: AsFd>(
         });
     }
     connectors.sort_by_key(|item| item.connector);
+    let discovery_revision = NEXT_DISCOVERY_REVISION
+        .fetch_update(Ordering::Relaxed, Ordering::Relaxed, |current| current.checked_add(1))
+        .map_err(|_| DisplayDeviceDiscoveryError::RevisionExhausted)?;
 
     Ok(DisplayDeviceDiscoverySnapshot {
         device: device.identity(),
+        discovery_revision,
         resources: scan.snapshot,
         connectors,
     })
