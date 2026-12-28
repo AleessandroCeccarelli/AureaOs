@@ -10,7 +10,7 @@ use std::{collections::HashSet, error::Error, fmt};
 use aurea_display::{
     DisplayDeviceDiscoverySnapshot, DisplayDeviceKmsAllocation, DisplayOutputRegistry,
     DisplayRouteTransitionError, DisplayRouteTransitionPlan, DisplayTopologyError,
-    DisplayTopologyInput,
+    DisplayTopologyInput, DisplayTopologyObservation,
 };
 use aurea_drm::DrmDeviceIdentity;
 
@@ -154,7 +154,7 @@ impl DisplayTopologyOwner {
             }
         }
 
-        let input = DisplayTopologyInput::from_discovery_allocations(snapshots, allocations)
+        let input = DisplayTopologyObservation::from_discovery_allocations(snapshots, allocations)
             .map_err(DisplayTopologyBatchError::Input)?;
 
         let observed = input
