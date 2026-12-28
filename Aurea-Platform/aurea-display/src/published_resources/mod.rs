@@ -5,10 +5,12 @@
 
 //! Coordinated ownership transfer for resources belonging to published routes.
 
+mod commit;
 mod error;
 mod preflight;
 mod staging;
 
+pub use commit::{commit as commit_published_resources, DisplayPublishedResourceCommitError, DisplayPublishedResourceCommitFailure};
 pub use error::DisplayPublishedResourcePreflightError;
 pub use preflight::{DisplayPublishedResourcePreflight, DisplayPublishedResourceRoute};
 pub use staging::{
