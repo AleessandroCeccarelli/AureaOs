@@ -96,5 +96,6 @@ pub use presentation::{
 pub use transaction::{KmsModePhase, KmsModeTransaction, KmsTransactionError};
 
 pub use mode_selection::{
-    KmsNativeModeSelectionError, validate_native_mode_selection,
+    KmsNativeModeBlobCreateError, KmsNativeModeSelectionError,
+    create_validated_native_mode_blob, validate_native_mode_selection,
 };
