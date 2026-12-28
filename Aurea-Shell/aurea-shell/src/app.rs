@@ -334,5 +334,9 @@ fn run_with_shutdown_handler_and_keyboard_manager_and_entry(
     runtime_result?;
     compositor_result?;
 
+    // Shell reaches Stopped only after the compositor worker has returned
+    // successfully from its terminal teardown path.
+    runtime.complete_shutdown()?;
+
     Ok(())
 }
