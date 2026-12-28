@@ -86,10 +86,9 @@ impl WindowingService {
         if self.workspaces.index_of(workspace).is_none() {
             return Err(WindowingServiceError::UnknownWorkspace);
         }
-        let window = self
-            .windows
-            .get(&id)
-            .ok_or(WindowingServiceError::UnknownWindow)?;
+        if !self.windows.contains_key(&id) {
+            return Err(WindowingServiceError::UnknownWindow);
+        }
         let moved_focused_window =
             self.focused == Some(id) && workspace != self.workspaces.active();
         if moved_focused_window {
