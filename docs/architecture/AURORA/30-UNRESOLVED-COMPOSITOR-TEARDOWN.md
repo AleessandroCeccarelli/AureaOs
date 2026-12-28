@@ -316,3 +316,26 @@ receive is introduced.
 
 No build, test, formatting, CI, ISO or hardware validation was run for this
 checkpoint.
+
+
+## 13. Session owner close API — retained-on-error groundwork
+
+`SessionOwner::close` now borrows the owner mutably instead of consuming it.
+A failed `RefCell` borrow or a reported unresolved registration therefore
+does not consume the composition root's `SessionOwner` value at the method
+boundary.
+
+The API documentation also makes the underlying libseat limitation explicit:
+when `AureaSession::close_all_devices` receives a libseat close failure, it
+retains a `CloseFailed` marker, not the already-consumed libseat device
+handle. A later call can report that unresolved marker; it cannot retry the
+consumed libseat close operation. This must remain an unresolved outcome and
+must never be reported as successful release.
+
+This change is only an ownership-preserving API prerequisite. The current
+Desktop worker still drops its local `SessionOwner` when the entry returns,
+and still drops `DisplayDeviceOwner` after a failed Display teardown. The
+worker recovery protocol and retained-owner loop are not implemented yet.
+No claim of safe failed-teardown retention is made.
+
+No build, test, formatting, CI, ISO or hardware validation was run.
