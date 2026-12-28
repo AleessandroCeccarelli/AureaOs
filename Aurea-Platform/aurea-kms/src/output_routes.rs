@@ -187,6 +187,11 @@ impl KmsOutputRouteRegistry {
         let Some(previous) = self.routes.get(&route.output_id).copied() else {
             return Err(KmsOutputRouteError::OutputNotRouted);
         };
+        if let Some(group) = previous.clone_group {
+            if route.clone_group != Some(group) && self.clone_group_member_count(group) > 1 {
+                return Err(KmsOutputRouteError::CloneGroupConflict);
+            }
+        }
         self.validate_candidate(route, Some(route.output_id))?;
         self.routes.insert(route.output_id, route);
         Ok(previous)
