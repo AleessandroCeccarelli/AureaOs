@@ -42,6 +42,18 @@ impl<G> DisplayFramebufferRegistry<G> {
         Self::default()
     }
 
+    /// Reserves map capacity before a coordinated multi-owner commit.
+    /// A successful reservation makes subsequent insertion allocation-free
+    /// for at least `additional` new framebuffer records.
+    pub(crate) fn reserve_batch_capacity(
+        &mut self,
+        additional: usize,
+    ) -> Result<(), DisplayFramebufferRegistryError> {
+        self.records
+            .try_reserve(additional)
+            .map_err(|_| DisplayFramebufferRegistryError::CapacityReservationFailed)
+    }
+
     /// Retains a guard only for a currently active output generation.
     pub fn insert(
         &mut self,
