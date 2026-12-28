@@ -635,3 +635,41 @@ slice must connect a deliberate Shell recovery decision to
 `WorkerCoordinator::request_retry`; no automatic retry cadence is introduced.
 
 No build, test, formatting, CI, ISO or hardware validation was run.
+
+
+## 23. Shell recovery policy injection point
+
+The Shell application now exposes
+`run_with_compositor_entry_and_recovery` and the
+`TeardownRecoveryDecision` contract. The recovery policy is invoked on the
+Shell owner thread after the ordinary desktop event loop has stopped. It
+receives only the worker's bounded diagnostic and exact phase/generation
+ticket; it never receives Display, Session, DRM, GBM or KMS resources.
+
+The policy has two explicit outcomes:
+
+- `Retry` asks the coordinator to deliver the exact currently blocked ticket
+  through `WorkerCoordinator::request_retry`. The coordinator still rejects
+  stale, unsolicited or terminal requests.
+- `KeepBlocked` declines retry. The Shell retains its coordinator and worker
+  handle, and the worker retains its thread-confined owners. No success state,
+  timeout or automatic retry is inferred.
+
+Existing application entry points select `KeepBlocked` by default. This is
+deliberately fail-closed: adding the injection point does not invent an
+automatic recovery policy or imply that a graphical recovery surface already
+exists. A future Shell surface or platform supervisor can supply the policy
+and collect an explicit operator decision.
+
+The policy callback is synchronous and may itself wait for a decision from
+its owning integration. Returning `KeepBlocked` means the current application
+call remains in its non-terminal shutdown wait; it does not mean that the
+worker is released or that shutdown completed.
+
+**Remaining limitation:** the Session close failure path is still reported as
+a terminal worker failure by the current Desktop entry. Since the libseat
+handle has been consumed, it cannot be retried through the current command.
+A dedicated unresolved-Session quarantine/terminal platform policy remains
+necessary before claiming complete failure-safe shutdown.
+
+No build, test, formatting, CI, ISO or hardware validation was run.
