@@ -15,5 +15,8 @@ mod set;
 pub use error::DisplayPreparedResourcesError;
 pub use kms_framebuffer::DisplayPreparedKmsFramebuffer;
 pub use resource::DisplayPreparedOutputResource;
-pub use kms_route::{DisplayPreparedKmsRouteError, DisplayPreparedKmsRouteResources};
+pub use kms_route::{
+    DisplayNativeRoutePreparationError, DisplayPreparedKmsRouteError,
+    DisplayPreparedKmsRouteResources,
+};
 pub use set::DisplayPreparedResources;
