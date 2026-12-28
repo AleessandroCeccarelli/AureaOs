@@ -91,7 +91,66 @@ callback, or renderer plane/modifier negotiation. Do not claim physical mode
 application: the compositor output-configuration path has separately been
 documented as model/protocol publication without a completed DRM/KMS modeset.
 
-## 5. Transaction and publication boundary
+## 5. Native mode binding contract
+
+The bridge from the existing logical selector to KMS must be snapshot-scoped,
+not a second mode-selection policy.
+
+### Required value flow
+
+1. A connector discovery snapshot retains its advertised native mode records
+   in their original enumeration order, including all fields needed to
+   distinguish timings that share width, height and rounded refresh.
+2. The capability adapter derives the logical `DisplayMode` list from those
+   records. It must retain an explicit mapping from each logical entry to its
+   native record; it must not reconstruct a DRM mode from three logical
+   numbers.
+3. `select_display_mode` continues to choose the logical mode using the
+   existing manual/automatic policy.
+4. A narrow binding step resolves that exact selected logical entry to one
+   native record. If multiple native records map to the same logical value,
+   the result is ambiguous unless the caller supplied a stable selection
+   handle identifying one of them.
+5. The resolved selection carries the device identity, device generation,
+   connector identity, discovery revision and native timing identity into the
+   KMS preparation boundary.
+6. KMS revalidates the complete binding against the still-current connector
+   inventory before creating the mode blob or preparing an atomic modeset.
+   A changed generation, connector or inventory rejects the request as stale.
+
+### Identity and lifetime rules
+
+- A list index alone is not a persistent mode identity. It is valid only
+  within the exact immutable discovery snapshot that produced it.
+- A content fingerprint must include the complete native timing fields
+  exposed by the pinned DRM binding, not only width/height/refresh or the
+  rounded millihertz value.
+- Identical duplicate records in one connector list must remain distinguishable
+  by snapshot-local occurrence identity, or be rejected as ambiguous; silently
+  collapsing them is forbidden.
+- The native mode value is data, not a live kernel handle. The per-device KMS
+  owner remains responsible for creating and owning the kernel mode blob.
+- User settings may persist the logical preference, but must never persist a
+  connector object ID, enumeration index, device generation or native mode
+  token as a cross-session identity.
+- A mode that is no longer advertised after hotplug or a fresh resource scan
+  must fail resolution. Do not silently substitute the nearest timing for a
+  manual request.
+
+### Module ownership
+
+The DRM inventory layer owns native timing identity and snapshot membership.
+The display capability adapter owns logical-to-native correspondence.
+The existing desktop API selector owns policy choice only.
+The per-device KMS owner owns final validation and kernel mode-blob creation.
+The global topology owner transports immutable per-device plans but does not
+choose modes or retain native kernel resources.
+
+This contract intentionally does not prescribe a fingerprint implementation
+until the exact public field accessors in the pinned `drm = 0.14.1` API have
+been checked. Do not add a partial fingerprint or a guessed reconstruction.
+
+## 6. Transaction and publication boundary
 
 Topology planning is read-only. It does not publish outputs and does not imply that a route is active.
 
@@ -103,7 +162,7 @@ The output registry's existing batch registration and update operations remain t
 
 A multi-device topology update is not automatically one cross-device kernel transaction. The orchestrator must retain per-device outcomes and must not report global convergence while any affected device remains unresolved or has not reached its required publication boundary. Cross-device rollback semantics are a separate decision and must not be implied by the existence of a global plan.
 
-## 6. Snapshot and stale-plan rules
+## 7. Snapshot and stale-plan rules
 
 - Every input set must contain one complete observation for every device considered active by the composition owner.
 - Device identity is checked at every join; connector IDs are never treated as globally unique.
@@ -113,7 +172,7 @@ A multi-device topology update is not automatically one cross-device kernel tran
 - Physical identity ambiguity, missing EDID/path evidence, or missing CRTC assignment remains unresolved. It must not be converted into a guessed route or a removal.
 - Removal is actionable only after a complete observation establishes absence and the affected device completes its own scanout disable and retirement sequence.
 
-## 7. Modular implementation boundaries
+## 8. Modular implementation boundaries
 
 Keep implementation split by responsibility:
 
@@ -125,7 +184,7 @@ Keep implementation split by responsibility:
 
 Do not create a universal Display manager, a second device inventory, a second route allocator, or a monolithic topology file. Reuse the existing `aurea-display` contracts.
 
-## 8. Current implementation status
+## 9. Current implementation status
 
 The platform primitives listed in sections 3 and 4 already exist in `aurea-display`. Desktop currently constructs one primary `DisplayDeviceOwner` and wires its DRM event source to the compositor loop. It does not yet retain a global `DisplayOutputRegistry`, gather complete snapshots for all active devices, or drive the per-device transition pipeline.
 
