@@ -24,6 +24,9 @@ pub fn register_output(
         initial_framebuffer: Option<DrmFramebufferId>,
         generations: &KmsGenerationAuthority,
     ) -> Result<(), KmsPresentationError> {
+        if self.event_stream_detached {
+            return Err(KmsPresentationError::EventStreamDetached);
+        }
         if self.outputs.contains_key(&output_id) {
             return Err(KmsPresentationError::OutputAlreadyRegistered { output_id });
         }
@@ -101,6 +104,9 @@ pub fn validate_outputs_batch(
         outputs: &[(u128, u64, KmsPresentationTargetId, u64, u32)],
         generations: &KmsGenerationAuthority,
     ) -> Result<(), KmsPresentationError> {
+        if self.event_stream_detached {
+            return Err(KmsPresentationError::EventStreamDetached);
+        }
         let mut seen = HashSet::with_capacity(outputs.len());
         for (output_id, output_generation, presentation_target, presentation_target_generation, crtc_id) in outputs.iter().copied() {
             if !seen.insert(output_id) {
