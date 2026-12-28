@@ -27,6 +27,7 @@ impl DisplayStagedPublishedRoute {
     pub const fn published_route(&self) -> DisplayPublishedResourceRoute { self.route }
     pub const fn plane(&self) -> DrmPlaneId { self.plane }
     pub const fn framebuffer(&self) -> DrmFramebufferId { self.framebuffer }
+    pub fn mode_blob(&self) -> &KmsModeBlob { &self.mode_blob }
 
     pub fn into_parts(self) -> (
         DisplayPublishedResourceRoute,
