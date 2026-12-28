@@ -15,17 +15,10 @@ use aurea_panel_raster::{InkExtent, PanelStyle, RasterSurface, TextPainter, Text
 use crate::buffer::ShmBufferSnapshot;
 use crate::theme::DesktopTheme;
 
-struct PreviewTextPainter {
-    backend: OnceLock<Result<crate::text::PreviewFontBackend, String>>,
-}
+static PREVIEW_FONT_BACKEND: OnceLock<Result<crate::text::PreviewFontBackend, String>> =
+    OnceLock::new();
 
-impl Default for PreviewTextPainter {
-    fn default() -> Self {
-        Self {
-            backend: OnceLock::new(),
-        }
-    }
-}
+struct PreviewTextPainter;
 
 impl TextPainter for PreviewTextPainter {
     fn draw(
@@ -34,8 +27,7 @@ impl TextPainter for PreviewTextPainter {
         size: (usize, usize),
         run: &TextRun<'_>,
     ) -> Result<(), String> {
-        let backend = self
-            .backend
+        let backend = PREVIEW_FONT_BACKEND
             .get_or_init(crate::text::PreviewFontBackend::load)
             .as_ref()
             .map_err(Clone::clone)?;
@@ -58,7 +50,7 @@ impl TextPainter for PreviewTextPainter {
 
 pub(crate) fn style(theme: DesktopTheme, locale: Locale, raster_scale: usize) -> PanelStyle {
     PanelStyle {
-        painter: Arc::new(PreviewTextPainter::default()),
+        painter: Arc::new(PreviewTextPainter),
         raster_scale,
         scheme: theme.scheme(),
         locale,
