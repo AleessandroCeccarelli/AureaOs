@@ -10,7 +10,7 @@ use crate::{DisplayPreparedResources, DisplayRouteTransitionPlan};
 use super::{DisplayTransitionIdentity, DisplayTransitionState};
 
 /// One device transition. Its identity and plan never change after admission.
-#[derive(Debug)
+#[derive(Debug)]
 pub struct DisplayTransitionRecord<R = ()> {
     identity: DisplayTransitionIdentity,
     plan: DisplayRouteTransitionPlan,
