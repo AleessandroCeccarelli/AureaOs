@@ -54,7 +54,26 @@ The global pass consumes only complete, successful per-device results:
 
 No global plan may be prepared from a partial set of active-device observations. A failed scan or allocation must not be interpreted as a disconnected monitor or a removal.
 
-## 4. Transaction and publication boundary
+## 4. Mode-selection prerequisite
+
+Discovery deliberately does not choose a display timing. Its
+`route_candidate` adapter requires the caller to supply a
+`DrmDisplayMode`, and `allocate_connector_routes` allocates only the
+encoder/CRTC route for that already-selected mode.
+
+Before the global snapshot pipeline can be driven automatically, AureaOS must
+define the owner and policy for selecting a mode from each connector's
+advertised timings. That policy must account for the requested desktop mode,
+monitor capabilities, preferred timing, refresh-rate constraints and explicit
+user configuration. It must not silently choose an arbitrary first timing.
+The policy should produce a typed selection result or an explicit unresolved
+reason when no acceptable mode can be selected.
+
+This is separate from the renderer's scanout-format/modifier negotiation and
+plane allocation. Neither mode selection nor renderer capability negotiation
+belongs in the global identity registry or in the per-device event callback.
+
+## 5. Transaction and publication boundary
 
 Topology planning is read-only. It does not publish outputs and does not imply that a route is active.
 
@@ -66,7 +85,7 @@ The output registry's existing batch registration and update operations remain t
 
 A multi-device topology update is not automatically one cross-device kernel transaction. The orchestrator must retain per-device outcomes and must not report global convergence while any affected device remains unresolved or has not reached its required publication boundary. Cross-device rollback semantics are a separate decision and must not be implied by the existence of a global plan.
 
-## 5. Snapshot and stale-plan rules
+## 6. Snapshot and stale-plan rules
 
 - Every input set must contain one complete observation for every device considered active by the composition owner.
 - Device identity is checked at every join; connector IDs are never treated as globally unique.
@@ -76,7 +95,7 @@ A multi-device topology update is not automatically one cross-device kernel tran
 - Physical identity ambiguity, missing EDID/path evidence, or missing CRTC assignment remains unresolved. It must not be converted into a guessed route or a removal.
 - Removal is actionable only after a complete observation establishes absence and the affected device completes its own scanout disable and retirement sequence.
 
-## 6. Modular implementation boundaries
+## 7. Modular implementation boundaries
 
 Keep implementation split by responsibility:
 
@@ -88,7 +107,7 @@ Keep implementation split by responsibility:
 
 Do not create a universal Display manager, a second device inventory, a second route allocator, or a monolithic topology file. Reuse the existing `aurea-display` contracts.
 
-## 7. Current implementation status
+## 8. Current implementation status
 
 The platform primitives listed in sections 3 and 4 already exist in `aurea-display`. Desktop currently constructs one primary `DisplayDeviceOwner` and wires its DRM event source to the compositor loop. It does not yet retain a global `DisplayOutputRegistry`, gather complete snapshots for all active devices, or drive the per-device transition pipeline.
 
