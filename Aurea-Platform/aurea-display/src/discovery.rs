@@ -113,6 +113,7 @@ impl std::fmt::Display for DisplayDeviceDiscoveryError {
                 f,
                 "DRM connector {connector} handle is absent from its resource snapshot"
             ),
+            Self::RevisionExhausted => f.write_str("Display discovery revision space is exhausted"),
         }
     }
 }
