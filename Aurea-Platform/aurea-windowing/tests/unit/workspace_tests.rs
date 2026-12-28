@@ -39,17 +39,23 @@ fn workspace_creation_switching_and_window_movement_keep_membership_consistent()
 #[test]
 fn removing_workspace_migrates_its_windows_to_the_replacement() {
     let mut service = WindowingService::new();
-    let original = service.active_workspace();
     let created = service.create_workspace().unwrap();
+    let expected_replacement = *service
+        .workspaces()
+        .ordered()
+        .iter()
+        .rev()
+        .nth(1)
+        .expect("the default registry has a preceding workspace");
     let window = service
         .register_window(WindowGeometry::new(0, 0, 640, 480))
         .unwrap();
     service.map_window(window).unwrap();
 
     let replacement = service.remove_workspace(created).unwrap();
-    assert_eq!(replacement, original);
-    assert_eq!(service.active_workspace(), original);
-    assert_eq!(service.window(window).unwrap().workspace, original);
+    assert_eq!(replacement, expected_replacement);
+    assert_eq!(service.active_workspace(), expected_replacement);
+    assert_eq!(service.window(window).unwrap().workspace, expected_replacement);
     assert_eq!(service.snapshot().len(), 1);
 }
 
