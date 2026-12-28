@@ -86,6 +86,7 @@ pub fn run_native_compositor(
     let mut dispatch_error = None;
 
     loop {
+        let mut owner_teardown_complete = false;
         let dispatch_result = runtime.run_until_with_source_teardown(
             || setup_error.is_some() || context.shutdown_requested(),
             |control| {
@@ -96,7 +97,10 @@ pub fn run_native_compositor(
                 let session_source_result = session.unregister_source(control);
 
                 match (display_result, session_source_result) {
-                    (Ok(()), Ok(())) => Ok(()),
+                    (Ok(()), Ok(())) => {
+                        owner_teardown_complete = true;
+                        Ok(())
+                    },
                     (Err(display), Ok(())) => Err(display),
                     (Ok(()), Err(session)) => Err(session),
                     (Err(display), Err(session)) => Err(io::Error::other(format!(
@@ -112,6 +116,14 @@ pub fn run_native_compositor(
                 break;
             }
             Err(error) => {
+                // A dispatch failure can coexist with successful owner teardown.
+                // The runtime has already closed its event sources in that case;
+                // do not attempt to dispatch or tear it down a second time.
+                if owner_teardown_complete {
+                    dispatch_error = Some(error);
+                    break;
+                }
+
                 dispatch_error = Some(error);
                 generation = generation.checked_add(1).ok_or_else(|| {
                     io::Error::other("compositor teardown recovery generation exhausted")
@@ -127,7 +139,10 @@ pub fn run_native_compositor(
                     generation,
                 };
 
-                context.report_teardown_blocked(ticket, dispatch_error.as_ref().unwrap().to_string())?;
+                context.report_teardown_blocked(
+                    ticket,
+                    dispatch_error.as_ref().map(ToString::to_string).unwrap_or_default(),
+                )?;
                 match context.wait_for_recovery_command() {
                     Some(aurea_shell::app::worker_protocol::RecoveryCommand::Retry(received))
                         if received == ticket => {}
