@@ -63,7 +63,7 @@ impl fmt::Display for DisplayTopologyCollectionError {
             Self::DuplicateActiveDevice(device) => {
                 write!(f, "Display owner {device} was supplied more than once")
             }
-            Self::DeviceDiscovery { device, message } => {
+            Self::DeviceDiscovery { device, source } => {
                 write!(f, "unable to collect topology from Display owner {device}: {source}")
             }
             Self::Batch(error) => write!(f, "incomplete Display topology batch: {error}"),
