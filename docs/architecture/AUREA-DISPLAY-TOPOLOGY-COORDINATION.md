@@ -286,3 +286,19 @@ its batch key, and every supplied route must belong to that resource set's
 device. A malformed cross-device identity or route is rejected during the
 initial validation pass rather than being discovered after an earlier device
 has already entered Prepared.
+
+## 10. Scanout framebuffer provider boundary
+
+The GBM/KMS primitives required to allocate an owned scanout framebuffer already exist; the missing work is the route-scoped policy/provider bridge, not a second allocator:
+
+- `GbmDeviceManager` owns the GBM device for the admitted DRM identity and exposes format/usage allocation plus KMS/GBM scanout compatibility intersection.
+- `KmsScanoutFramebufferAllocator::allocate_owned_compatible` accepts an exact `GbmScanoutCompatibility` result and an explicit `KmsScanoutLayout`. It rejects a device mismatch, missing SCANOUT usage, and layouts absent from the compatibility result. The returned `KmsOwnedGbmScanoutFramebuffer` owns its GBM backing and a duplicate of the Session-derived DRM descriptor used for framebuffer registration.
+- `DisplayPreparedKmsFramebuffer` already wraps that guard with the selected plane ID and kernel framebuffer ID. The native route preparation boundary accepts this owned wrapper and returns it on preflight or mode-binding failure.
+
+There is an important missing contract between route allocation and scanout allocation. `DisplayDeviceKmsAllocation` and `DisplayKmsRouteObservation` currently carry connector, encoder, CRTC, mode and clone-group data, but no selected plane. KMS separately exposes plane capability discovery, `select_scanout_plane`, and GBM compatibility checks. No current owner composes those inputs into a generation/snapshot-bound per-route plane choice. Therefore a framebuffer provider must not choose the first plane, assume a primary plane, infer a CRTC index from an object ID, or select a format/modifier without an explicit policy input.
+
+The next implementation boundary is a small per-device scanout-preparation adapter, after its inputs are defined: it must bind the active discovery/resource snapshot, the exact route's CRTC and DRM resource index, a policy-selected plane, a validated format/usage choice, and the exact GBM/KMS compatibility result. It can then call the existing owned allocator and wrap the returned guard as `DisplayPreparedKmsFramebuffer`. The adapter must preserve the guard on every later preparation failure and must not submit an atomic request.
+
+The renderer side is a separate prerequisite, not something this adapter can fake. The current `WaylandCompositorService` explicitly remains a transport/event-loop foundation without surface buffer ownership, scene rendering, or KMS presentation. The repository's current architecture selects AureaOS-owned EGL/OpenGL ES rendering, but a renderer-owned output buffer/import/lease contract is not yet connected to this transition provider. Do not equate a GBM scanout allocation with a rendered frame, renderer import, client-buffer release, or completed presentation.
+
+Accordingly, the immediate work remains limited to defining and validating the missing plane/format/usage provenance and resource ownership handoff. Do not wire the worker, submit atomic KMS requests, publish outputs, or claim scanout activation until the renderer buffer lifecycle and the complete route-resource batch can be driven by authoritative inputs. No build, test, CI, ISO or hardware validation is implied by this documentation update.
