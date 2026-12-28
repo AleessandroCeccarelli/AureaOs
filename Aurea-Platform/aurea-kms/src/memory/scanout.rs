@@ -149,7 +149,7 @@ impl<'device, F: AsFd> KmsScanoutFramebufferAllocator<'device, F> {
             .map_err(KmsScanoutFramebufferError::Allocation)?;
         let use_modifiers = backing
             .modifier()
-            .is_some_and(|modifier| !matches!(modifier, drm::buffer::DrmModifier::Invalid));
+            !matches!(backing.modifier(), drm::buffer::DrmModifier::Invalid);
         KmsPlanarFramebuffer::create(self.drm, backing, use_modifiers)
             .map_err(KmsScanoutFramebufferError::FramebufferRegistration)
     }
@@ -193,7 +193,7 @@ impl<'device, F: AsFd> KmsScanoutFramebufferAllocator<'device, F> {
                 self.allocate_owned_with_modifiers(
                     width,
                     height,
-                    compatibility.format,
+                    compatibility.format(),
                     [modifier],
                     usage,
                 )
