@@ -599,3 +599,39 @@ will wait rather than retry automatically. This is intentionally fail-safe,
 but it is not yet a complete interactive recovery workflow.
 
 No build, test, formatting, CI, ISO or hardware validation was run.
+
+
+## 22. Desktop worker retains owners across explicit teardown retries
+
+The native Desktop worker no longer drops `DisplayDeviceOwner` immediately
+after a failed owner teardown and no longer proceeds directly to Session
+closure after that failure. Runtime, Display and Session remain local to the
+compositor owner thread while a failed Runtime/Display teardown is reported
+to Shell with a generation-bearing recovery ticket.
+
+The worker accepts only a `Retry` command carrying the exact ticket it
+published. It then re-enters the owner-thread teardown hook; it does not
+resume ordinary compositor dispatch. Display's own progress markers make
+already completed sub-steps idempotent, while the Runtime keeps its source
+registry and Wayland event sources available when the owner hook fails.
+
+The worker distinguishes a dispatch failure from an owner teardown failure.
+If dispatch failed but the owner teardown hook completed, Runtime has already
+removed its sources and must not be entered a second time. The dispatch error
+remains a failed worker outcome; it is not converted into teardown success.
+
+After Display and the Session readiness source have been released, the worker
+attempts Session closure. A libseat close failure remains non-retryable because
+the underlying handle has been consumed and AureaSession retains only its
+unresolved marker. It is not reported as successful teardown.
+
+**Integration limitation:** the Shell application currently receives
+`TeardownBlocked` and waits, but no user-facing recovery decision surface
+sends `request_retry` yet. Therefore a blocked worker is retained safely
+while the coordinator remains connected, but it cannot currently be resumed
+through the running application. A disconnected coordinator or mismatched
+command remains an error path and is not proof of resource release. The next
+slice must connect a deliberate Shell recovery decision to
+`WorkerCoordinator::request_retry`; no automatic retry cadence is introduced.
+
+No build, test, formatting, CI, ISO or hardware validation was run.
