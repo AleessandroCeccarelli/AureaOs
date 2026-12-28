@@ -524,3 +524,29 @@ for a terminal report while preserving the worker and Shell owners on
 non-terminal blocked reports.
 
 No build, test, formatting, CI, ISO or hardware validation was run.
+
+## 19. Worker terminal outcome reporting — explicit completion proof
+
+The compositor worker wrapper now retains a report sender independently of
+the entry context and converts entry outcomes into typed terminal reports:
+
+- an entry error publishes `Failed` with a bounded diagnostic;
+- a panic publishes `Failed` before the panic is resumed for the joiner;
+- a normal return without an explicit completion report is also `Failed`;
+- a normal return is accepted only when the owner-thread entry has explicitly
+  sent `TeardownComplete` after verifying that all owned resources were
+  released.
+
+The completion method marks a shared atomic acknowledgement only after the
+typed completion message has been successfully sent. This prevents a plain
+`Ok(())` from being interpreted as proof of hardware teardown.
+
+The existing Shell shutdown event is still emitted as a wake/quiesce signal
+for the ordinary event loop; it is not a terminal-success signal. The typed
+worker report remains the authority for teardown outcome. The post-event-loop
+coordinator has not yet been connected, and the current compositor entry has
+not yet been migrated to call the completion method at the verified end of
+its retained-owner teardown path. Consequently, its ordinary return is
+conservatively reported as unverified failure until that integration lands.
+
+No build, test, formatting, CI, ISO or hardware validation was run.
