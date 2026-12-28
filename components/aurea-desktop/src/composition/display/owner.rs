@@ -15,8 +15,10 @@ use std::{
 use aurea_compositor::service::{CompositorSourceControl, CompositorSourceId};
 use aurea_display::{
     DisplayDeviceDiscoverySnapshot, DisplayDeviceRuntime, DisplayDeviceState,
-    DisplayRouteTransitionPlan, DisplayTransitionIdentity,
-    DisplayPreparedKmsRouteResources, discover_display_device,
+    DisplayRouteTransitionPlan, DisplayTransitionIdentity, DisplayTransitionState,
+    DisplayBoundNativeMode, DisplayNativeRoutePreparationError, DisplayPreparedKmsFramebuffer,
+    DisplayPreparedKmsRouteResources, DisplayTargetRoute,
+    discover_display_device,
 };
 use aurea_drm::DrmDeviceIdentity;
 use aurea_kms::{
@@ -26,7 +28,7 @@ use aurea_session::SessionDevice;
 
 use super::super::session::SessionOwner;
 use super::topology::{
-    DisplayConnectorModePolicy, DisplayTopologyAdmissionError, DisplayTopologyObservationError,
+    DisplayConnectorModePolicy, DisplayNativeResourcePreparationError, DisplayTopologyAdmissionError, DisplayTopologyObservationError,
     PreparedTopologyObservation,
     allocate_device_routes, project_connector_capabilities, select_device_mode_choices,
 };
@@ -250,6 +252,56 @@ impl DisplayDeviceOwner {
             .map_err(|_| DisplayTopologyAdmissionError::RuntimeBorrowed)?;
         runtime.begin_transition(plan)
             .map_err(DisplayTopologyAdmissionError::Runtime)
+    }
+
+    /// Prepares one route's native KMS mode blob and binds it to a caller-provided
+    /// GBM/KMS framebuffer guard. The guard is returned unchanged on failure.
+    /// This does not mark the transition Prepared; the complete route set must
+    /// be assembled and validated before it is installed in the slot.
+    pub(crate) fn prepare_native_route_resource(
+        &self,
+        identity: DisplayTransitionIdentity,
+        snapshot: &DisplayDeviceDiscoverySnapshot,
+        route: DisplayTargetRoute,
+        framebuffer: DisplayPreparedKmsFramebuffer,
+        selected_mode: DisplayBoundNativeMode,
+    ) -> Result<DisplayPreparedKmsRouteResources,
+        (DisplayNativeResourcePreparationError, DisplayPreparedKmsFramebuffer, Option<aurea_kms::KmsModeBlob>)>
+    {
+        if route.device != self.identity || snapshot.device != self.identity {
+            return Err((DisplayNativeResourcePreparationError::WrongDevice, framebuffer, None));
+        }
+        if selected_mode.catalog().device() != self.identity
+            || selected_mode.catalog().discovery_revision() != snapshot.discovery_revision()
+            || selected_mode.catalog().connector() != route.connector
+        {
+            return Err((DisplayNativeResourcePreparationError::SnapshotMismatch, framebuffer, None));
+        }
+
+        let runtime = self.runtime
+            .try_borrow()
+            .map_err(|_| (DisplayNativeResourcePreparationError::RuntimeBorrowed, framebuffer, None))?;
+        let record = runtime.transition_slot().active()
+            .ok_or((DisplayNativeResourcePreparationError::NoActiveTransition, framebuffer, None))?;
+        if record.identity() != identity {
+            return Err((DisplayNativeResourcePreparationError::StaleTransition, framebuffer, None));
+        }
+        if record.state() != DisplayTransitionState::Planned {
+            return Err((DisplayNativeResourcePreparationError::InvalidTransitionState, framebuffer, None));
+        }
+        let planned_route = record.plan().additions.iter().any(|item| item.route == route)
+            || record.plan().reconfigurations.iter().any(|item| item.route == route);
+        if !planned_route {
+            return Err((DisplayNativeResourcePreparationError::RouteNotInPlan, framebuffer, None));
+        }
+
+        let device = self.drm_device.as_ref()
+            .ok_or((DisplayNativeResourcePreparationError::MissingDrmDescriptor, framebuffer, None))?;
+        runtime.prepare_native_kms_route_resources(
+            identity, device, snapshot, route, framebuffer, selected_mode,
+        ).map_err(|(error, framebuffer, blob)| (
+            DisplayNativeResourcePreparationError::Native(error), framebuffer, blob,
+        ))
     }
 
     /// Rolls back a Planned/Prepared transition that has not been submitted.
