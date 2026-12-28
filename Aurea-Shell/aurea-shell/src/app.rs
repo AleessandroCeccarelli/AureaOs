@@ -28,6 +28,7 @@ use crate::error::ShellError;
 use crate::event_bus::EventBus;
 use crate::runtime::ShellRuntime;
 use self::worker_coordinator::CoordinatorUpdate;
+use self::worker_protocol::RecoveryTicket;
 use aurea_desktop_api::tiling::TilingSettingsController;
 
 mod clipboard_services;
@@ -42,6 +43,16 @@ pub mod worker_protocol;
 pub mod worker_coordinator;
 
 pub use worker_context::CompositorWorkerContext;
+
+/// Decision returned by the Shell-owned compositor recovery policy.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum TeardownRecoveryDecision {
+    /// Retry the exact blocked phase and generation reported by the worker.
+    Retry,
+    /// Keep all worker-owned resources quarantined and wait for another
+    /// externally coordinated decision. This is never treated as success.
+    KeepBlocked,
+}
 
 /// Starts the Aurea Shell application using the system Ctrl-C handler.
 pub fn run(
@@ -114,6 +125,7 @@ fn run_with_shutdown_handler_and_keyboard_manager(
         keyboard_layout_manager,
         register_shutdown_handler,
         entry,
+        |_, _| TeardownRecoveryDecision::KeepBlocked,
     )
 }
 
@@ -132,12 +144,39 @@ pub fn run_with_compositor_entry(
         ) -> std::io::Result<()>
         + Send
         + 'static,
+    mut recovery_policy: impl FnMut(RecoveryTicket, &str) -> TeardownRecoveryDecision,
 ) -> Result<(), ShellError> {
     run_with_shutdown_handler_and_keyboard_manager_and_entry(
         config,
         keyboard_layout_manager,
         |handler| ctrlc::set_handler(handler).is_ok(),
         entry,
+        |_, _| TeardownRecoveryDecision::KeepBlocked,
+    )
+}
+
+/// Starts a concrete compositor entry with an explicit teardown recovery policy.
+///
+/// The policy runs on the Shell owner thread after the ordinary desktop event
+/// loop has stopped. It receives only a bounded diagnostic and a typed ticket;
+/// no compositor resource or hardware handle crosses the thread boundary.
+pub fn run_with_compositor_entry_and_recovery(
+    config: ShellConfig,
+    keyboard_layout_manager: Option<Arc<dyn KeyboardLayoutManager>>,
+    entry: impl FnOnce(
+            aurea_desktop_api::CompositorCreateInfo,
+            CompositorWorkerContext,
+        ) -> std::io::Result<()>
+        + Send
+        + 'static,
+    mut recovery_policy: impl FnMut(RecoveryTicket, &str) -> TeardownRecoveryDecision,
+) -> Result<(), ShellError> {
+    run_with_shutdown_handler_and_keyboard_manager_and_entry(
+        config,
+        keyboard_layout_manager,
+        |handler| ctrlc::set_handler(handler).is_ok(),
+        entry,
+        move |ticket, diagnostic| recovery_policy(ticket, diagnostic),
     )
 }
 
@@ -345,8 +384,19 @@ fn run_with_shutdown_handler_and_keyboard_manager_and_entry(
                     "Compositor teardown blocked at {:?} generation {}: {}",
                     ticket.phase, ticket.generation, diagnostic
                 );
-                // Recovery policy/UI is not connected yet. Keep both the
-                // coordinator and worker alive rather than losing ownership.
+                match recovery_policy(ticket, &diagnostic) {
+                    TeardownRecoveryDecision::Retry => {
+                        worker_coordinator.request_retry(ticket).map_err(|error| {
+                            ShellError::Compositor(std::io::Error::other(format!(
+                                "unable to deliver compositor recovery command: {error:?}"
+                            )))
+                        })?;
+                    }
+                    TeardownRecoveryDecision::KeepBlocked => {
+                        // The policy has explicitly declined a retry. The worker,
+                        // coordinator and all owner-thread resources remain alive.
+                    }
+                }
             }
             CoordinatorUpdate::TeardownComplete => break,
             CoordinatorUpdate::Failed { ticket, diagnostic } => {
