@@ -953,3 +953,56 @@ unimplemented. The existing worker still has a terminal failure path after
 Session close failure; this change does not close that lifecycle gap.
 
 No build, test, formatting, CI, ISO or hardware validation was run.
+## 29. Quarantine entry and retention contract — implementation remains gated
+
+The source trace confirms the remaining lifetime defect: after
+SessionOwner::close() returns an unresolved registration error,
+run_native_compositor() combines that error into its final io::Result and
+returns. The worker wrapper then publishes WorkerReport::Failed; the entry
+stack unwinds and drops SessionOwner. The structured SessionTeardownReport
+introduced in section 28 is not yet connected to this failure path.
+
+### Required behavior once the platform gate is lifted
+
+1. The Desktop composition root detects unresolved_close_failures() after
+   the close attempt and builds the typed SessionTeardownReport while it
+   still owns SessionOwner.
+2. It must not call close_all_devices() again for those consumed handles.
+3. It must stop normal compositor dispatch and retain SessionOwner,
+   AureaSession and all other still-owned lifetime guards on the original
+   owner thread.
+4. It must publish a distinct non-terminal SessionUnresolved observation
+   to Shell. That observation is diagnostic only and carries no resource
+   handle, descriptor, retry ticket or owner-release authority.
+5. The worker must not return from its entry point while unresolved
+   ownership is being retained. TeardownComplete must remain impossible.
+6. Shell must retain the worker handle and must not run the ordinary join
+   path or convert this observation into a successful shutdown.
+
+### Control-channel and process-lifetime constraints
+
+The current RecoveryCommand::Retry protocol cannot be reused for this
+state. A consumed libseat close has no retry operation, and a stale or
+unsolicited retry must not release the owner. A disconnected Shell channel
+also cannot authorize owner destruction. Any future waiting mechanism must
+retain the owner even when the Shell endpoint disappears; it must not
+return an error merely because the observer has disconnected.
+
+This describes a deliberate non-dispatching retained-owner state, not a
+complete application shutdown policy. The process may remain unable to
+finish orderly shutdown until a separately reviewed platform authority
+provides valid backend-specific evidence and a disposition. No timeout,
+Drop fallback, process exit, new open of the same path, or generic retry
+may be interpreted as that evidence.
+
+### Gate remains open
+
+This section records the worker-lifetime contract but does not implement
+the new Shell report or the quarantine wait state. The authority, evidence
+and final disposition required by sections 25 and 26 remain unspecified.
+Implementation must wait for that platform decision; otherwise a
+diagnostic protocol could accidentally become an unsafe owner-release
+mechanism.
+
+No code change, build, test, formatting, CI, ISO or hardware validation was
+performed in this section.
