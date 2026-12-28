@@ -184,6 +184,8 @@ the blob guard. This factory is a preparation primitive only: no current Desktop
 composition call site drives it yet, and it does not allocate the framebuffer
 or select renderer import/lease resources.
 
+`DisplayTopologyOwner::prepare_complete_device_plans` now composes the global plan from a complete observation batch and derives one immutable device-scoped partition for every active device captured by that batch. The returned `DisplayTopologyDevicePlans` retains the global diff and the `(DrmDeviceIdentity, scoped plan)` pairs together. This operation is still planning-only: it does not admit a transition slot, allocate framebuffer resources, create mode blobs, submit atomic requests or publish outputs. Those remain later per-device lifecycle stages.
+
 The global topology owner transports immutable per-device plans but does not
 choose modes or retain native kernel resources.
 
