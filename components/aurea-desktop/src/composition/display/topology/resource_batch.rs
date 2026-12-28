@@ -5,7 +5,7 @@
 
 //! Coordinates complete per-device resource installation before KMS submission.
 
-use std::{collections::HashSet, error::Error, fmt};
+use std::{collections::{HashMap, HashSet}, error::Error, fmt};
 
 use aurea_display::{DisplayPreparedKmsRouteResources, DisplayTargetRoute};
 use aurea_drm::DrmDeviceIdentity;
@@ -107,12 +107,13 @@ pub(crate) fn install_complete_device_resources(
         }
     }
 
-    let mut pending = resource_sets.into_iter();
+    let mut pending = resource_sets.into_iter().collect::<HashMap<_, _>>();
     for transition in admitted {
-        let Some((device, resources)) = pending.find(|(device, _)| *device == transition.device) else {
+        let Some(resources) = pending.remove(&transition.device) else {
             // Coverage was validated above; retain a defensive typed failure.
             return Err(DisplayTopologyResourceBatchError::MissingResourceSet(transition.device));
         };
+        let device = transition.device;
         let owner = owners.iter().copied()
             .find(|owner| owner.identity() == device)
             .ok_or(DisplayTopologyResourceBatchError::MissingOwner(device))?;
