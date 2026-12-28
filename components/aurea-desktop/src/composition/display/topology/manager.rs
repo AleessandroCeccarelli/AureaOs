@@ -18,6 +18,7 @@ use super::super::DisplayDeviceOwner;
 use super::observation::DisplayTopologyObservationError;
 use super::capabilities::DisplayConnectorCapabilitySnapshot;
 use super::mode_selection::DisplayConnectorModePolicy;
+use super::allocation::DisplayConnectorModeChoice;
 
 /// Failure to assemble a complete worker-wide topology observation.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -80,6 +81,7 @@ pub(crate) struct DisplayTopologyObservationBatch {
     pub(crate) input: DisplayTopologyInput,
     pub(crate) active_devices: Vec<DrmDeviceIdentity>,
     pub(crate) capabilities: Vec<DisplayConnectorCapabilitySnapshot>,
+    pub(crate) mode_choices: Vec<DisplayConnectorModeChoice>,
 }
 
 /// Composition-owned coordinator shared by every admitted Display device.
@@ -156,6 +158,7 @@ impl DisplayTopologyOwner {
         let mut snapshots = Vec::with_capacity(owners.len());
         let mut allocations = Vec::with_capacity(owners.len());
         let mut capabilities = Vec::new();
+        let mut mode_choices = Vec::new();
 
         for (owner, policies) in owners {
             let identity = owner.identity();
@@ -172,6 +175,7 @@ impl DisplayTopologyOwner {
                 })?;
             snapshots.push(observation.snapshot);
             allocations.push(observation.allocation);
+            mode_choices.extend(observation.mode_choices);
             capabilities.extend(observation.capabilities);
         }
 
@@ -182,6 +186,7 @@ impl DisplayTopologyOwner {
             input,
             active_devices,
             capabilities,
+            mode_choices,
         })
     }
 
