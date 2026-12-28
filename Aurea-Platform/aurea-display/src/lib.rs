@@ -17,6 +17,7 @@ mod active_mode;
 mod device;
 mod discovery;
 mod framebuffer_registry;
+mod mode_catalog;
 mod output;
 mod published_resources;
 mod topology;
