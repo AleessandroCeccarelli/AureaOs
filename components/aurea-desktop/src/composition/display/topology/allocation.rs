@@ -7,6 +7,7 @@
 
 use std::{collections::HashMap, error::Error, fmt};
 
+use aurea_desktop_api::display::ActiveRefreshStrategy;
 use aurea_display::{
     DisplayBoundNativeMode, DisplayDeviceDiscoverySnapshot, DisplayDeviceKmsAllocation,
 };
@@ -17,6 +18,7 @@ use aurea_kms::{KmsRouteAllocationError, allocate_connector_routes};
 #[derive(Debug, Clone, Copy)]
 pub(crate) struct DisplayConnectorModeChoice {
     pub(crate) mode: DisplayBoundNativeMode,
+    pub(crate) refresh_strategy: ActiveRefreshStrategy,
     pub(crate) clone_group: Option<u64>,
 }
 
