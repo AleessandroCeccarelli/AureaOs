@@ -122,10 +122,7 @@ pub fn validate_scanout_disable(
         let target = self.targets.get(output.presentation_target).ok_or(
             KmsPresentationError::Frame(KmsFrameError::NoFramePending),
         )?;
-        if target.pending_token.is_some()
-            || (target.lifecycle.pending().is_some() && !self.event_stream_detached)
-            || target.lifecycle.is_disconnected()
-        {
+        if target.pending_token.is_some() || target.lifecycle.is_disconnected() {
             return Err(KmsPresentationError::Frame(KmsFrameError::FrameAlreadyPending));
         }
         if target.lifecycle.pending().is_some() && !self.event_stream_detached {
