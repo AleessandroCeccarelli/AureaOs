@@ -8,7 +8,7 @@
 use std::{collections::HashMap, error::Error, fmt};
 
 use aurea_desktop_api::display::{
-    ActiveRefreshStrategy, DisplayDescriptor, DisplayManagementMode, DisplayMode, DisplayPolicyContext,
+    DisplayDescriptor, DisplayManagementMode, DisplayMode, DisplayPolicyContext,
     DisplayRefreshPolicy, DisplayModeSelectionError, select_display_mode,
 };
 use aurea_display::{
