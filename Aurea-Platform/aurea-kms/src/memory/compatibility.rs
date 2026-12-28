@@ -87,3 +87,23 @@ pub(crate) fn intersect_scanout_capabilities(
         explicit_modifiers,
     })
 }
+
+
+/// Selects the first non-reserved plane with a real KMS/GBM scanout
+/// intersection, preserving the caller's candidate priority.
+///
+/// The returned compatibility record retains every usable layout choice;
+/// this function does not choose implicit versus explicit modifiers.
+/// Candidates with neither an implicit layout nor an explicit modifier are
+/// rejected. Duplicate plane IDs after the first occurrence are ignored.
+pub fn select_gbm_scanout_candidate<'a>(
+    candidates: &'a [GbmScanoutCompatibility],
+    reserved: &[aurea_drm::DrmPlaneId],
+) -> Option<&'a GbmScanoutCompatibility> {
+    let mut seen = HashSet::new();
+    candidates.iter().find(|candidate| {
+        !reserved.contains(&candidate.plane_id)
+            && seen.insert(candidate.plane_id)
+            && (candidate.implicit_supported || !candidate.explicit_modifiers.is_empty())
+    })
+}
