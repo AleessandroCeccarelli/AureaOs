@@ -324,6 +324,15 @@ as production-ready. No tests or builds were run.
 
 ## 14. Display-owned blocking disable sequence
 
+A detached output may legitimately have no active mode blob when it
+was registered but never modeset. The Display runtime exposes
+`confirm_detached_mode_absent` for this case. It accepts the detach evidence
+only when the matching CRTC has neither an active mode owner nor a deferred
+mode-blob retirement. It marks the mode-retirement portion complete without
+creating, destroying or transferring a mode resource. Outputs with an active
+or deferred mode blob must continue through the normal explicit destruction
+path.
+
 The Display runtime now owns the ordered operation through one method:
 `disable_output_scanout(device, registry, output, generation, validated)`.
 It verifies the active device and output generations, checks that the
