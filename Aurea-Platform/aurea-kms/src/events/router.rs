@@ -278,6 +278,25 @@ impl KmsTokenPageFlipRouter {
         Ok(submission)
     }
 
+    /// Returns a stable snapshot of every submission still owned by this router.
+    pub fn pending_submissions(&self) -> Vec<KmsPendingSubmission> {
+        let mut submissions = self.pending.values().copied().collect::<Vec<_>>();
+        submissions.sort_by_key(|submission| (submission.crtc_id, submission.token.raw()));
+        submissions
+    }
+
+    /// Drains pending submissions only after the device event stream has been
+    /// quiesced and permanently detached. This does not confirm scanout disable
+    /// and does not authorize framebuffer retirement by itself.
+    pub fn cancel_all_after_event_stream_teardown(&mut self) -> Vec<KmsPendingSubmission> {
+        let mut submissions = std::mem::take(&mut self.pending)
+            .into_values()
+            .collect::<Vec<_>>();
+        self.by_crtc.clear();
+        submissions.sort_by_key(|submission| (submission.crtc_id, submission.token.raw()));
+        submissions
+    }
+
     pub fn pending_count(&self) -> usize {
         self.pending.len()
     }
