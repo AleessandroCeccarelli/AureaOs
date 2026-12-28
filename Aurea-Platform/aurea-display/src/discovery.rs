@@ -99,24 +99,27 @@ impl DisplayDeviceDiscoverySnapshot {
     /// Monotonic identity assigned only after a complete discovery pass.
     pub const fn discovery_revision(&self) -> u64 { self.discovery_revision }
 
+    /// Returns the kernel resource-array index for this CRTC.
+    ///
+    /// Plane masks use this index, never the CRTC object ID. Indices outside
+    /// the DRM 32-bit plane-mask range are rejected.
+    pub fn crtc_resource_index(&self, crtc: aurea_drm::DrmCrtcId) -> Option<u32> {
+        let index = self.resources.crtcs().iter().position(|candidate| *candidate == crtc)?;
+        let index = u32::try_from(index).ok()?;
+        (index < u32::BITS).then_some(index)
+    }
+
     /// Returns the planes whose kernel CRTC mask includes this exact CRTC.
     ///
-    /// The mask is indexed by the CRTC's position in this snapshot's original
-    /// DRM resource ordering, not by its object ID. An unknown CRTC or an index
-    /// outside the mask width returns `None`; an empty vector means the CRTC
-    /// exists but no discovered plane advertises compatibility with it.
-    ///
-    /// This is a route-scoped capability view only. It does not choose a plane,
-    /// apply reservation policy, or establish GBM format/modifier compatibility.
+    /// An unknown CRTC or an index outside the mask width returns `None`;
+    /// an empty vector means the CRTC exists but no discovered plane advertises
+    /// compatibility with it. This does not select a plane, apply reservation
+    /// policy, or establish GBM format/modifier compatibility.
     pub fn compatible_planes_for_crtc(
         &self,
         crtc: aurea_drm::DrmCrtcId,
     ) -> Option<Vec<&PlaneScanoutCapabilities>> {
-        let crtc_index = self.resources.crtcs().iter().position(|candidate| *candidate == crtc)?;
-        let crtc_index = u32::try_from(crtc_index).ok()?;
-        if crtc_index >= u32::BITS {
-            return None;
-        }
+        let crtc_index = self.crtc_resource_index(crtc)?;
         let crtc_bit = 1_u32 << crtc_index;
         Some(
             self.plane_capabilities
