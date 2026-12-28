@@ -5,7 +5,7 @@
 
 use aurea_drm::{
     DrmConnectorId, DrmConnectorResources, DrmConnectorStatus, DrmCrtcId, DrmDisplayMode,
-    DrmPlaneId, DrmResourceSnapshot,
+    DrmNativeModeTiming, DrmPlaneId, DrmResourceSnapshot,
 };
 use drm::control::{self, Device as ControlDevice, Mode, ModeFlags};
 /// Errors returned while reading a kernel DRM resource snapshot.
@@ -66,18 +66,26 @@ fn refresh_millihz(mode: Mode) -> u32 {
 }
 
 fn convert_mode(mode: Mode) -> Option<DrmDisplayMode> {
+    let (horizontal_sync_start, horizontal_sync_end, horizontal_total) = mode.hsync();
+    let (vertical_sync_start, vertical_sync_end, vertical_total) = mode.vsync();
     let (width, height) = mode.size();
-    let (_, _, horizontal_total) = mode.hsync();
-    let (_, _, vertical_total) = mode.vsync();
-    DrmDisplayMode::new(
-        u32::from(width),
-        u32::from(height),
-        refresh_millihz(mode),
+    let native = DrmNativeModeTiming::new(
         mode.clock(),
-        u32::from(horizontal_total),
-        u32::from(vertical_total),
+        width,
+        horizontal_sync_start,
+        horizontal_sync_end,
+        horizontal_total,
+        mode.hskew(),
+        height,
+        vertical_sync_start,
+        vertical_sync_end,
+        vertical_total,
+        mode.vscan(),
+        mode.vrefresh(),
         mode.flags().bits(),
-    )
+        mode.mode_type().bits(),
+    );
+    DrmDisplayMode::with_native_timing(refresh_millihz(mode), native)
 }
 
 /// Reads connectors, CRTCs and planes directly through drm-rs.
