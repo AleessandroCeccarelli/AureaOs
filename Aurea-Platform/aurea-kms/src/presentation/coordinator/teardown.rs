@@ -53,6 +53,46 @@ pub fn cancel_multi_crtc_routes_after_event_stream_teardown(
         Ok(drained.len())
     }
 
+/// Cancels single-CRTC token routes only after the event source has
+/// been quiesced and permanently detached. Lifecycle and output provenance
+/// are validated for the entire batch before either router or target state
+/// is mutated. Scanout disable and framebuffer retirement remain separate.
+pub fn cancel_single_crtc_routes_after_event_stream_teardown(
+    &mut self,
+) -> Result<usize, KmsPresentationError> {
+    let submissions = self.tokens.pending_submissions();
+
+    for submission in &submissions {
+        let output = self.outputs.get(&submission.output_id).ok_or(
+            KmsPresentationError::UnknownOutput { output_id: submission.output_id },
+        )?;
+        if output.generation != submission.output_generation
+            || output.presentation_target != submission.presentation_target
+            || output.presentation_target_generation != submission.presentation_target_generation
+            || output.crtc_id != submission.crtc_id
+        {
+            return Err(KmsPresentationError::Frame(KmsFrameError::UnexpectedSequence));
+        }
+        let target = self.targets.get(submission.presentation_target).ok_or(
+            KmsPresentationError::Frame(KmsFrameError::NoFramePending),
+        )?;
+        if target.pending_token != Some(submission.token)
+            || target.lifecycle.pending().map(|frame| frame.sequence())
+                != Some(submission.submission_sequence)
+        {
+            return Err(KmsPresentationError::Frame(KmsFrameError::UnexpectedSequence));
+        }
+    }
+
+    let drained = self.tokens.cancel_all_after_event_stream_teardown();
+    for submission in &drained {
+        if let Some(target) = self.targets.get_mut(submission.presentation_target) {
+            target.pending_token = None;
+        }
+    }
+    Ok(drained.len())
+}
+
 pub fn validate_scanout_disable(
         &self,
         output_id: u128,
