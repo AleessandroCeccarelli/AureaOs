@@ -12,6 +12,7 @@ use aurea_drm::{DrmConnectorId, DrmCrtcId, DrmFramebufferId};
 pub enum DisplayPublishedResourcePreflightError {
     WrongDevice,
     PreparedRouteCountMismatch,
+    PreparedSnapshotChanged,
     DuplicateRoute { connector: DrmConnectorId },
     DuplicateOutput(DisplayOutputId),
     DuplicateCrtc(DrmCrtcId),
@@ -33,6 +34,7 @@ impl std::fmt::Display for DisplayPublishedResourcePreflightError {
         match self {
             Self::WrongDevice => f.write_str("published-resource batch belongs to another DRM device"),
             Self::PreparedRouteCountMismatch => f.write_str("published-resource route count differs from the prepared set"),
+            Self::PreparedSnapshotChanged => f.write_str("prepared resources no longer match the validated published-resource snapshot"),
             Self::DuplicateRoute { connector } => write!(f, "connector {} occurs more than once in the published-resource batch", connector.raw()),
             Self::DuplicateOutput(output) => write!(f, "output {} occurs more than once in the published-resource batch", output.raw()),
             Self::DuplicateCrtc(crtc) => write!(f, "CRTC {} occurs more than once in the published-resource batch", crtc.raw()),
