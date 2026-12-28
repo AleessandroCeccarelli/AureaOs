@@ -232,3 +232,41 @@ speculative participant framework.
   https://docs.rs/libseat/0.2.4/src/libseat/ffi_seat_listener.rs.html
 
 No build, test, CI, ISO or hardware campaign is authorized by this document.
+
+## 10. Backend-specific correction — logind PauseDevice completion
+
+The generic deferred-acknowledgement sequence in sections 1–9 is not
+sufficient for the AureaOS Live profile, which explicitly selects
+`LIBSEAT_BACKEND=logind`.
+
+In upstream seatd/libseat 0.9.3
+(`libseat/backend/logind.c`), a logind `PauseDevice` signal of type
+`pause` causes the backend to invoke the registered Disable callback and,
+after that callback returns, send `PauseDeviceComplete` itself.
+The logind backend's `disable_seat()` implementation is a no-op. Therefore
+a later call to `AureaSession::acknowledge_disable()` does not gate or defer
+that per-device completion.
+
+The current AureaSession callback only queues `SessionEvent::Pause`.
+The Desktop composition processes that event after dispatch returns, so
+participant teardown currently happens too late to be proven complete
+before the backend's PauseDeviceComplete call.
+
+**This backend-specific source finding supersedes the assumption in sections
+1–9 that the later explicit `Seat::disable()` call is the acknowledgement
+gate for logind.** The callback/dispatch separation remains necessary to
+avoid RefCell reentrancy, but it is not sufficient for the logind protocol.
+
+Before production Input/Display participant orchestration is enabled under
+the Live logind profile, a compatible owner-thread protocol must be designed
+and verified against the exact native libseat build and logind behavior.
+It must distinguish graceful `pause`, forced `force`, and `gone`, and
+must not claim graceful quiescence if the backend has already revoked
+access or completed the pause notification.
+
+Reference:
+https://github.com/kennylevinsen/seatd/blob/0.9.3/libseat/backend/logind.c
+
+See also [Unresolved Compositor Teardown, section 32](30-UNRESOLVED-COMPOSITOR-TEARDOWN.md).
+
+No implementation or runtime validation was performed.
