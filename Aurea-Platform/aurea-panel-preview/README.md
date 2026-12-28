@@ -8,17 +8,19 @@ panels can be inspected without booting an image.
 cargo run -p aurea-panel-preview -- /tmp/aurea-preview [raster-scale 1..8, default 2]
 ```
 
-Needs `rsvg-convert` (Fluent glyphs) and the AureaOS UI font at
-`/usr/share/fonts/aureaos/noto-sans/NotoSans-Variable.ttf` — on a development
-machine, link it from `Aurea-Design/fonts/source/google-fonts/noto-sans/`.
+Needs `rsvg-convert` (Fluent glyphs) and the AureaOS UI font catalog under
+`/usr/share/fonts/aureaos`. Set `AUREA_FONT_ROOT` to use another catalog root
+during development.
 
 ## What is real and what is recomposed
 
 Real: the toast, OSD, notification-center and Quick Settings builders
-(`components/aurea-panel-raster`, the same crate the compositor presents), plus
-the shared layout and token crates. Only glyph rasterization is still loaded
-from the compositor sources (`render/text*`, see `build.rs`) as a temporary
-text painter until the shared font service exists.
+(`components/aurea-panel-raster`), plus the shared layout and token crates.
+Font inventory and immutable font bytes come from `aurea-font-services`;
+Rustybuzz shaping and Fontdue glyph rasterization are isolated in this
+developer tool. The current adapter handles left-to-right preview copy; full
+paragraph bidi itemization and multi-face grapheme fallback remain future
+shared text-rendering work.
 
 Recomposed here: the panel material, the wallpaper and Fluent glyph placement.
 There is no GPU presenter, shadow or backdrop blur. The output is a faithful
