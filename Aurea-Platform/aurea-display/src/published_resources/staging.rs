@@ -56,10 +56,10 @@ impl DisplayPublishedResourceStaging {
         preflight: &DisplayPublishedResourcePreflight,
     ) -> Result<Self, DisplayPublishedResourceStagingError> {
         if prepared.identity() != preflight.identity() {
-            return Err(DisplayPublishedResourceStagingError::IdentityMismatch);
+            return Err(DisplayPublishedResourceStagingError::new(DisplayPublishedResourceStagingFailure::IdentityMismatch));
         }
         if !preflight.matches_prepared(prepared) {
-            return Err(DisplayPublishedResourceStagingError::StalePreparedSnapshot);
+            return Err(DisplayPublishedResourceStagingError::new(DisplayPublishedResourceStagingFailure::StalePreparedSnapshot));
         }
 
         let mut staged = Vec::with_capacity(preflight.routes().len());
@@ -114,6 +114,8 @@ impl DisplayPublishedResourceStaging {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DisplayPublishedResourceStagingFailure {
+    IdentityMismatch,
+    StalePreparedSnapshot,
     FramebufferExtraction(DisplayTargetRoute),
     ModeBlobExtraction(DisplayTargetRoute),
 }
