@@ -4,7 +4,6 @@
 // Copyright (C) 2026 Alessandro Ceccarelli
 
 use super::properties::{DrmPropertyScanError, scan_object_properties};
-use aurea_drm::DrmPlaneId;
 use drm::control::Device as ControlDevice;
 /// Converts drm-rs' opaque CRTC filter into the kernel resource-order mask
 /// consumed by AureaOS routing and GBM contracts.
@@ -72,7 +71,8 @@ pub fn scan_plane_formats<D: ControlDevice>(
             plane_id,
             message: error.to_string(),
         })?;
-    let possible_crtcs_mask = crtc_mask_for_filter(device, info.possible_crtcs())\n        .map_err(|message| DrmPlaneFormatScanError { plane_id, message })?;
+    let possible_crtcs_mask = crtc_mask_for_filter(device, info.possible_crtcs())
+        .map_err(|message| DrmPlaneFormatScanError { plane_id, message })?;
     let mut formats = info.formats().to_vec();
     formats.sort_unstable();
     formats.dedup();
