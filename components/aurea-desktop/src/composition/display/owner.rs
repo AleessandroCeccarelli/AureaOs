@@ -24,6 +24,9 @@ use aurea_kms::{
 use aurea_session::SessionDevice;
 
 use super::super::session::SessionOwner;
+use super::topology::{
+    DisplayConnectorModePolicy, allocate_device_routes, select_device_mode_choices,
+};
 use super::AdmittedDrmDevice;
 
 type DesktopDisplayRuntime = DisplayDeviceRuntime<DisplayPreparedKmsRouteResources, KmsOwnedGbmScanoutFramebuffer>;
@@ -199,6 +202,27 @@ impl DisplayDeviceOwner {
         }
 
         Ok((snapshot, generation))
+    }
+
+    /// Runs this device's read-only discovery, applies the supplied display
+    /// policy inputs, and produces its complete KMS allocation result.
+    /// No registry mutation, transition or KMS ioctl occurs in this method.
+    pub(crate) fn prepare_topology_observation(
+        &self,
+        policies: &[DisplayConnectorModePolicy],
+    ) -> io::Result<(DisplayDeviceDiscoverySnapshot, aurea_display::DisplayDeviceKmsAllocation)> {
+        let (snapshot, generation) = self.discover_topology_snapshot()?;
+        let choices = select_device_mode_choices(&snapshot, generation, policies)
+            .map_err(|error| io::Error::other(format!(
+                "display mode selection failed for {}: {error}",
+                self.candidate_path.display()
+            )))?;
+        let allocation = allocate_device_routes(&snapshot, &choices)
+            .map_err(|error| io::Error::other(format!(
+                "KMS route allocation failed for {}: {error}",
+                self.candidate_path.display()
+            )))?;
+        Ok((snapshot, allocation))
     }
 
     /// Performs ordered teardown. If a step fails, the still-owned resources
