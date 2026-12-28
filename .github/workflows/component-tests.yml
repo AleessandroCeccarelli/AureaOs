@@ -7,12 +7,36 @@ permissions:
   contents: read
 
 concurrency:
-  group: aureaos-component-tests-${{ github.ref }}
+  group: aureaos-component-tests-\${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
+  discover-packages:
+    name: Discover every workspace package
+    runs-on: ubuntu-latest
+    container:
+      image: fedora:45
+    outputs:
+      packages: \${{ steps.packages.outputs.matrix }}
+    steps:
+      - name: Install Fedora Cargo and Python
+        run: dnf -y install git rust cargo python3
+      - name: Check out AureaOS
+        uses: actions/checkout@v6
+      - name: Resolve locked workspace package list
+        id: packages
+        run: |
+          cargo metadata --locked --no-deps --format-version 1 > workspace-metadata.json
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import json
+          with open("workspace-metadata.json", encoding="utf-8") as stream:
+              metadata = json.load(stream)
+          packages = sorted({package["name"] for package in metadata["packages"]})
+          print("matrix=" + json.dumps(packages, separators=(",", ":")))
+          PY
+
   test-layout-audit:
-    name: Enforce tests outside src
+    name: Enforce tests outside production source
     runs-on: ubuntu-latest
     container:
       image: fedora:45
@@ -21,12 +45,12 @@ jobs:
         run: dnf -y install git python3
       - name: Check out AureaOS
         uses: actions/checkout@v6
-      - name: Reject inline test bodies under src
+      - name: Reject test bodies outside tests directories
         run: python3 tools/tests/audit-test-layout.py
 
   component-tests:
-    needs: test-layout-audit
-    name: Test ${{ matrix.package }}
+    needs: [discover-packages, test-layout-audit]
+    name: Test \${{ matrix.package }}
     runs-on: ubuntu-latest
     container:
       image: fedora:45
@@ -34,31 +58,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        package:
-          - aurea-capture
-          - aurea-color
-          - aurea-desktop-api
-          - aurea-security
-          - aurea-storage-local
-          - aurea-system-status
-          - aurea-clipboard
-          - aurea-storage
-          - aurea-shell
-          - aurea-compositor
-          - aurea-desktop
-          - aurea-media
-          - aurea-text-services
-          - aurea-font-services
-          - aurea-terminal-core
-          - aurea-terminal-vt
-          - aurea-terminal-screen
-          - aurea-terminal-completion
-          - aurea-terminal-runtime
-          - aurea-terminal-app
-          - aurea-terminal-wayland
-          - aurea-power-manager
-          - aurea-human-interfaces
-          - aurea-intelligence-host
+        package: \${{ fromJSON(needs.discover-packages.outputs.packages) }}
     steps:
       - name: Install Fedora 45 build dependencies
         run: |
@@ -72,4 +72,4 @@ jobs:
         uses: actions/checkout@v6
 
       - name: Run isolated component suite
-        run: tools/tests/test-manager.sh --package "${{ matrix.package }}"
+        run: tools/tests/test-manager.sh --package "\${{ matrix.package }}"
