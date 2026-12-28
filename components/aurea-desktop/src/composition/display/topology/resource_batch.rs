@@ -22,6 +22,8 @@ pub(crate) enum DisplayTopologyResourceBatchError {
     DuplicateOwner(DrmDeviceIdentity),
     DuplicateTransition(DrmDeviceIdentity),
     DuplicateResourceSet(DrmDeviceIdentity),
+    TransitionIdentityDeviceMismatch { expected: DrmDeviceIdentity, actual: DrmDeviceIdentity },
+    ResourceRouteDeviceMismatch { batch_device: DrmDeviceIdentity, route_device: DrmDeviceIdentity, connector: aurea_drm::DrmConnectorId },
     MissingOwner(DrmDeviceIdentity),
     MissingResourceSet(DrmDeviceIdentity),
     UnexpectedResourceSet(DrmDeviceIdentity),
@@ -38,6 +40,8 @@ impl fmt::Display for DisplayTopologyResourceBatchError {
             Self::DuplicateOwner(device) => write!(f, "Display owner {device} was supplied more than once"),
             Self::DuplicateTransition(device) => write!(f, "more than one admitted transition was supplied for {device}"),
             Self::DuplicateResourceSet(device) => write!(f, "more than one prepared resource set was supplied for {device}"),
+            Self::TransitionIdentityDeviceMismatch { expected, actual } => write!(f, "admitted transition identity belongs to {actual}, not its declared device {expected}"),
+            Self::ResourceRouteDeviceMismatch { batch_device, route_device, connector } => write!(f, "resource batch for {batch_device} contains route {route_device}/{connector:?}"),
             Self::MissingOwner(device) => write!(f, "no Display owner exists for admitted device {device}"),
             Self::MissingResourceSet(device) => write!(f, "no complete prepared resource set was supplied for {device}"),
             Self::UnexpectedResourceSet(device) => write!(f, "prepared resources were supplied for unadmitted device {device}"),
@@ -93,7 +97,7 @@ pub(crate) fn install_complete_device_resources(
     }
 
     let mut resource_ids = HashSet::with_capacity(resource_sets.len());
-    for (device, _) in &resource_sets {
+    for (device, resources) in &resource_sets {
         if !resource_ids.insert(*device) {
             return Err(DisplayTopologyResourceBatchError::DuplicateResourceSet(*device));
         }
