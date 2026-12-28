@@ -296,17 +296,12 @@ impl std::error::Error for DrmPlaneCapabilityScanError {}
 /// CRTC compatibility is preserved as the kernel's bitmask; callers must use
 /// the CRTC's index in the current resource ordering, never its object ID.
 /// A plane without IN_FORMATS is retained with no explicit modifier pairs.
-pub fn scan_plane_capabilities<D: ControlDevice>(
+pub fn scan_plane_capabilities_for_handles<D: ControlDevice>(
     device: &D,
+    handles: &[drm::control::plane::Handle],
 ) -> Result<Vec<crate::routing::PlaneScanoutCapabilities>, DrmPlaneCapabilityScanError> {
-    let handles = device
-        .plane_handles()
-        .map_err(|error| DrmPlaneCapabilityScanError {
-            plane_id: None,
-            message: error.to_string(),
-        })?;
     let mut capabilities = Vec::with_capacity(handles.len());
-    for handle in handles {
+    for handle in handles.iter().copied() {
         let plane_id = u32::from(handle);
         let info = device
             .get_plane(handle)
@@ -340,4 +335,21 @@ pub fn scan_plane_capabilities<D: ControlDevice>(
     }
     capabilities.sort_by_key(|plane| plane.plane_id);
     Ok(capabilities)
+}
+
+
+/// Enumerates plane handles and scans their capabilities as a standalone pass.
+///
+/// Callers composing a larger resource snapshot should prefer
+/// `scan_plane_capabilities_for_handles` with handles retained by that scan.
+pub fn scan_plane_capabilities<D: ControlDevice>(
+    device: &D,
+) -> Result<Vec<crate::routing::PlaneScanoutCapabilities>, DrmPlaneCapabilityScanError> {
+    let handles = device
+        .plane_handles()
+        .map_err(|error| DrmPlaneCapabilityScanError {
+            plane_id: None,
+            message: error.to_string(),
+        })?;
+    scan_plane_capabilities_for_handles(device, &handles)
 }
