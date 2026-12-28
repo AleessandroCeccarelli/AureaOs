@@ -34,6 +34,7 @@ pub struct WaylandCoreState {
     seat: SeatProtocolState,
     pub(crate) shm: crate::shm::ShmManager,
     pub(crate) outputs: crate::output::OutputManager,
+    pub(crate) activation: crate::activation::ActivationManager,
     serials: ServerSerialAllocator,
     pub(super) surface_tree: SurfaceTreeManager,
     pub(super) surface_commits: SurfaceCommitRegistry,
@@ -58,7 +59,33 @@ impl WaylandCoreState {
             display.create_global::<Self, WlShm, _>(AUREA_WL_SHM_VERSION, ());
             self.shm.mark_global_created();
         }
+        if !self.activation.is_global_created() {
+            display.create_global::<Self, wayland_protocols::xdg::activation::v1::server::xdg_activation_v1::XdgActivationV1, _>(
+                crate::activation::AUREA_XDG_ACTIVATION_VERSION,
+                (),
+            );
+            self.activation.mark_global_created();
+        }
         self.compositor_global_created = true;
+    }
+
+    /// Issues a trusted activation token for the compositor to hand to an
+    /// application, for example after the user clicked its notification.
+    /// `None` when the token budget is spent or no random source exists.
+    pub fn issue_activation_token(&mut self, app_id: Option<String>) -> Option<String> {
+        self.activation.issue_for_compositor(app_id).ok()
+    }
+
+    /// Records that the seat sent `serial` (a key press, button press or
+    /// touch down) to `client`, so a token request citing it is trusted.
+    pub fn record_input_serial(&mut self, client: &crate::WaylandClientId, serial: u32) {
+        self.activation.record_input_serial(client, serial);
+    }
+
+    /// Transfers the activation requests made with valid tokens to the window
+    /// policy.
+    pub fn take_activation_requests(&mut self) -> Vec<crate::ActivationRequest> {
+        self.activation.take_requests()
     }
 
     /// Publishes the complete list of outputs as `wl_output` and xdg-output
@@ -215,6 +242,7 @@ impl WaylandCoreState {
         self.frame_completions.remove_client(client);
         self.peer_credentials.remove(client);
         self.shm.reconcile_client(client);
+        self.activation.reconcile_client(client);
         if self.disconnected_clients.len() < crate::MAX_WAYLAND_CLIENTS
             && !self.disconnected_clients.contains(client)
         {

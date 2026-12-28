@@ -13,7 +13,7 @@ license = "GPL-3.0-or-later"
 
 [dependencies]
 wayland-server = "=0.31.14"
-wayland-protocols = { version = "=0.32.13", features = ["server", "unstable"] }
+wayland-protocols = { version = "=0.32.13", features = ["server", "unstable", "staging"] }
 calloop = "=0.14.5"
 
 [[test]]
@@ -23,3 +23,7 @@ path = "tests/shm/main.rs"
 [[test]]
 name = "output"
 path = "tests/output/main.rs"
+
+[[test]]
+name = "activation"
+path = "tests/activation/main.rs"

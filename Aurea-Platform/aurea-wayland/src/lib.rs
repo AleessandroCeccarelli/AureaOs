@@ -8,6 +8,7 @@
 //! This crate uses the native Wayland protocol implementation directly. It
 //! deliberately contains no compositor framework dependency.
 
+mod activation;
 mod client_access;
 mod core;
 mod display_error;
@@ -19,6 +20,12 @@ pub mod shm;
 mod socket;
 pub(crate) mod xdg_shell;
 
+pub use activation::{
+    AUREA_XDG_ACTIVATION_VERSION, ActivationOrigin, ActivationRequest, ActivationRequestQueue,
+    ActivationTokenRecord, ActivationTokenStore, IssueError, MAX_ACTIVATION_APP_ID_BYTES,
+    MAX_ACTIVATION_REQUESTS, MAX_ACTIVATION_TOKENS, MAX_ACTIVATION_TOKENS_PER_CLIENT,
+    MAX_INPUT_SERIALS_PER_CLIENT, UserInputProof, generate_token_secret,
+};
 pub use client_access::{WaylandClientId, WaylandClientLifecycle, WaylandPeerCredentials};
 pub use core::{
     AUREA_WL_COMPOSITOR_VERSION, CompositorObjectData, FrameCompletion, FrameCompletionError,
