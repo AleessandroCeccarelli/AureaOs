@@ -217,15 +217,13 @@ impl WaylandCompositorService {
         // Do not invalidate domain registrations when their owner reports
         // incomplete teardown. The runtime remains usable on this same thread
         // so the composition root can retain owners and retry recovery.
-        teardown_result.as_ref().map_err(|error| {
-            io::Error::other(format!("compositor domain teardown remains incomplete: {error}"))
-        })?;
+        if teardown_result.is_ok() {
+            let handle = self.event_loop.handle();
+            self.source_registry.close(&handle);
 
-        let handle = self.event_loop.handle();
-        self.source_registry.close(&handle);
-
-        if let Some(event_sources) = self.event_sources.take() {
-            event_sources.unregister(&handle);
+            if let Some(event_sources) = self.event_sources.take() {
+                event_sources.unregister(&handle);
+            }
         }
 
         match (dispatch_result, teardown_result) {
