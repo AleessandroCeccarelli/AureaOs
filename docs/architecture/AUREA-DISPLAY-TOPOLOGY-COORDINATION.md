@@ -171,8 +171,7 @@ The per-device KMS owner owns final validation and kernel mode-blob creation.
    connector, logical dimensions, rounded refresh and complete native timing
    match the target route. The existing generic constructor remains available
    for non-native/legacy resource paths and does not provide this provenance
-   guarantee. The discovery revision is still supplied by the discovery
-   coordinator; the snapshot type does not yet own that revision. The complete
+   guarantee. Each completed `discover_display_device` pass now receives a non-zero, process-monotonic discovery revision stored in its immutable `DisplayDeviceDiscoverySnapshot`. `DisplayDeviceRuntime::create_native_mode_blob` reads that revision from the snapshot instead of accepting a separate integer, so KMS validates against the exact snapshot passed to the runtime. Revision exhaustion is reported rather than wrapping and reusing an identity. The complete
    mode-selection-to-atomic-request path is not yet wired.
 The global topology owner transports immutable per-device plans but does not
 choose modes or retain native kernel resources.
