@@ -349,6 +349,7 @@ name = "aurea-panel-preview"
 version = "0.1.0"
 dependencies = [
  "aurea-desktop-api",
+ "aurea-font-services",
  "aurea-human-interfaces",
  "aurea-media",
  "aurea-panel-raster",
