@@ -7,7 +7,7 @@ use std::{error::Error, fmt, io, path::PathBuf};
 
 #[derive(Debug)]
 pub enum DrmDiscoveryError {
-    Udev(udev::Error),
+    Udev(io::Error),
     InvalidDeviceIdentity(PathBuf),
     Io { path: PathBuf, source: io::Error },
 }
@@ -36,8 +36,8 @@ impl Error for DrmDiscoveryError {
     }
 }
 
-impl From<udev::Error> for DrmDiscoveryError {
-    fn from(error: udev::Error) -> Self {
+impl From<io::Error> for DrmDiscoveryError {
+    fn from(error: io::Error) -> Self {
         Self::Udev(error)
     }
 }
