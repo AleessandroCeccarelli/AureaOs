@@ -13,7 +13,6 @@ use crate::{DisplayPreparedResources, DisplayTargetRoute};
 use super::{DisplayPublishedResourcePreflight, DisplayPublishedResourceRoute};
 
 /// Both resource classes for one already-published route, held by one owner.
-#[derive(Debug)]
 pub struct DisplayStagedPublishedRoute {
     route: DisplayPublishedResourceRoute,
     plane: DrmPlaneId,
@@ -122,7 +121,6 @@ pub enum DisplayPublishedResourceStagingFailure {
 }
 
 /// Failed staging retains every resource that could not be put back.
-#[derive(Debug)]
 pub struct DisplayPublishedResourceStagingError {
     failure: DisplayPublishedResourceStagingFailure,
     unresolved_framebuffers: Vec<(DisplayTargetRoute, DrmPlaneId, DrmFramebufferId, KmsOwnedGbmScanoutFramebuffer)>,
@@ -181,4 +179,25 @@ fn restore_staged(
         }
     }
     error
+}
+
+impl std::fmt::Debug for DisplayStagedPublishedRoute {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("DisplayStagedPublishedRoute")
+            .field("route", &self.route)
+            .field("plane", &self.plane)
+            .field("framebuffer", &self.framebuffer)
+            .field("mode_blob", &self.mode_blob)
+            .finish_non_exhaustive()
+    }
+}
+
+impl std::fmt::Debug for DisplayPublishedResourceStagingError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("DisplayPublishedResourceStagingError")
+            .field("failure", &self.failure)
+            .field("unresolved_framebuffer_count", &self.unresolved_framebuffers.len())
+            .field("unresolved_mode_blob_count", &self.unresolved_mode_blobs.len())
+            .finish()
+    }
 }
