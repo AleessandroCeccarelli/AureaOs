@@ -354,11 +354,8 @@ dependencies = [
  "aurea-media",
  "aurea-panel-raster",
  "fontdue",
- "freetype-rs",
  "png",
  "rustybuzz",
- "tracing",
- "unicode-bidi",
  "unicode-segmentation",
 ]
 
