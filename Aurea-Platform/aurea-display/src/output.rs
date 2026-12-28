@@ -10,8 +10,7 @@ use aurea_desktop_api::display::{
 };
 use aurea_drm::{DrmConnectorId, DrmCrtcId, DrmDeviceIdentity, DrmDisplayMode};
 use aurea_kms::{
-    KmsActiveOutputGeneration, KmsGenerationAuthority, KmsGenerationError,
-    KmsPresentationTargetId,
+    KmsActiveOutputGeneration, KmsGenerationAuthority, KmsGenerationError, KmsPresentationTargetId,
 };
 use std::{collections::HashMap, error::Error, fmt, num::NonZeroU128};
 
@@ -139,7 +138,9 @@ impl fmt::Display for DisplayOutputError {
                 "Output generation mismatch: expected {expected}, got {actual}"
             ),
             Self::PreparedBatchStale => f.write_str("Prepared Display output batch is stale"),
-            Self::RevisionExhausted => f.write_str("Display output registry revision space is exhausted"),
+            Self::RevisionExhausted => {
+                f.write_str("Display output registry revision space is exhausted")
+            }
             Self::Generation(error) => write!(f, "KMS generation error: {error:?}"),
         }
     }
@@ -193,7 +194,11 @@ pub struct DisplayPreparedOutputBatch {
     base_revision: u64,
     staged_ids: DisplayOutputIdAllocator,
     staged_presentation_target: Option<NonZeroU128>,
-    entries: Vec<(DisplayOutputId, KmsPresentationTargetId, DisplayOutputRegistration)>,
+    entries: Vec<(
+        DisplayOutputId,
+        KmsPresentationTargetId,
+        DisplayOutputRegistration,
+    )>,
 }
 impl DisplayPreparedOutputBatch {
     pub(crate) fn generation_inputs(&self) -> Vec<(u128, u32)> {
@@ -223,11 +228,14 @@ impl DisplayPreparedOutputBatch {
         if active_outputs.len() != self.entries.len() {
             return None;
         }
-        let target_generations = active_targets.iter()
+        let target_generations = active_targets
+            .iter()
             .map(|target| (target.target_id, (target.generation, target.crtc_id)))
             .collect::<HashMap<_, _>>();
         let mut bindings = Vec::with_capacity(self.entries.len());
-        for ((id, target, registration), output_generation) in self.entries.iter().zip(active_outputs) {
+        for ((id, target, registration), output_generation) in
+            self.entries.iter().zip(active_outputs)
+        {
             if output_generation.output_id != id.raw()
                 || output_generation.crtc_id != registration.crtc.raw()
             {
@@ -282,7 +290,8 @@ impl DisplayOutputRegistry {
             return Err(DisplayOutputError::InvalidCloneGroup);
         }
         let id = self.ids.allocate()?;
-        let target_raw = self.next_presentation_target
+        let target_raw = self
+            .next_presentation_target
             .ok_or(DisplayOutputError::IdentityExhausted)?;
         let next_target = target_raw.get().checked_add(1).and_then(NonZeroU128::new);
         let presentation_target = KmsPresentationTargetId::from_raw(target_raw.get())
@@ -290,14 +299,16 @@ impl DisplayOutputRegistry {
         let active: KmsActiveOutputGeneration = generations
             .register_output(id.raw(), crtc.raw())
             .map_err(DisplayOutputError::Generation)?;
-        let active_target = match generations.register_presentation_target(presentation_target, crtc.raw()) {
-            Ok(target) => target,
-            Err(error) => {
-                generations.retire_output(id.raw(), active.generation)
-                    .map_err(DisplayOutputError::Generation)?;
-                return Err(DisplayOutputError::Generation(error));
-            }
-        };
+        let active_target =
+            match generations.register_presentation_target(presentation_target, crtc.raw()) {
+                Ok(target) => target,
+                Err(error) => {
+                    generations
+                        .retire_output(id.raw(), active.generation)
+                        .map_err(DisplayOutputError::Generation)?;
+                    return Err(DisplayOutputError::Generation(error));
+                }
+            };
         let output = DisplayOutput {
             id,
             device,
@@ -358,8 +369,8 @@ impl DisplayOutputRegistry {
             let target = if let Some(target) = target_by_crtc.get(&registration.crtc) {
                 *target
             } else {
-                let raw = staged_presentation_target
-                    .ok_or(DisplayOutputError::IdentityExhausted)?;
+                let raw =
+                    staged_presentation_target.ok_or(DisplayOutputError::IdentityExhausted)?;
                 staged_presentation_target = raw.get().checked_add(1).and_then(NonZeroU128::new);
                 let target = KmsPresentationTargetId::from_raw(raw.get())
                     .ok_or(DisplayOutputError::IdentityExhausted)?;
@@ -396,7 +407,8 @@ impl DisplayOutputRegistry {
             Ok(targets) => targets,
             Err(error) => {
                 for output in &active {
-                    generations.retire_output(output.output_id, output.generation)
+                    generations
+                        .retire_output(output.output_id, output.generation)
                         .map_err(DisplayOutputError::Generation)?;
                 }
                 return Err(DisplayOutputError::Generation(error));
@@ -406,11 +418,13 @@ impl DisplayOutputRegistry {
             Ok(outputs) => Ok(outputs),
             Err(error) => {
                 for target in &active_targets {
-                    generations.retire_presentation_target(target.target_id, target.generation)
+                    generations
+                        .retire_presentation_target(target.target_id, target.generation)
                         .map_err(DisplayOutputError::Generation)?;
                 }
                 for output in &active {
-                    generations.retire_output(output.output_id, output.generation)
+                    generations
+                        .retire_output(output.output_id, output.generation)
                         .map_err(DisplayOutputError::Generation)?;
                 }
                 Err(error)
@@ -432,26 +446,33 @@ impl DisplayOutputRegistry {
         let next_revision = if prepared.entries.is_empty() {
             self.revision
         } else {
-            self.revision.checked_add(1).ok_or(DisplayOutputError::RevisionExhausted)?
+            self.revision
+                .checked_add(1)
+                .ok_or(DisplayOutputError::RevisionExhausted)?
         };
         for ((id, _, registration), generation) in prepared.entries.iter().zip(&active) {
             if generation.output_id != id.raw() || generation.crtc_id != registration.crtc.raw() {
                 return Err(DisplayOutputError::PreparedBatchStale);
             }
         }
-        let target_generations = active_targets.into_iter()
+        let target_generations = active_targets
+            .into_iter()
             .map(|target| (target.target_id, (target.generation, target.crtc_id)))
             .collect::<HashMap<_, _>>();
         let expected_targets = prepared.presentation_target_inputs();
         if target_generations.len() != expected_targets.len()
             || expected_targets.iter().any(|(target, crtc)| {
-                target_generations.get(target).is_none_or(|(_, actual_crtc)| actual_crtc != crtc)
+                target_generations
+                    .get(target)
+                    .is_none_or(|(_, actual_crtc)| actual_crtc != crtc)
             })
         {
             return Err(DisplayOutputError::PreparedBatchStale);
         }
         let mut outputs = Vec::with_capacity(prepared.entries.len());
-        for ((id, presentation_target, registration), active_generation) in prepared.entries.into_iter().zip(active) {
+        for ((id, presentation_target, registration), active_generation) in
+            prepared.entries.into_iter().zip(active)
+        {
             let output = DisplayOutput {
                 id,
                 device: registration.device,
@@ -503,7 +524,9 @@ impl DisplayOutputRegistry {
                 actual: generation,
             });
         }
-        let next_revision = self.revision.checked_add(1)
+        let next_revision = self
+            .revision
+            .checked_add(1)
             .ok_or(DisplayOutputError::RevisionExhausted)?;
         let is_last_target_member = self.outputs.values().all(|member| {
             member.id() == id || member.presentation_target() != output.presentation_target()
@@ -530,10 +553,12 @@ impl DisplayOutputRegistry {
             .retire_output(id.raw(), generation)
             .map_err(DisplayOutputError::Generation)?;
         if is_last_target_member {
-            generations.retire_presentation_target(
-                output.presentation_target(),
-                output.presentation_target_generation(),
-            ).map_err(DisplayOutputError::Generation)?;
+            generations
+                .retire_presentation_target(
+                    output.presentation_target(),
+                    output.presentation_target_generation(),
+                )
+                .map_err(DisplayOutputError::Generation)?;
         }
         self.outputs.remove(&id);
         self.revision = next_revision;
@@ -560,7 +585,9 @@ impl DisplayOutputRegistry {
         &self,
         target: KmsPresentationTargetId,
     ) -> impl Iterator<Item = &DisplayOutput> {
-        self.outputs.values().filter(move |output| output.presentation_target() == target)
+        self.outputs
+            .values()
+            .filter(move |output| output.presentation_target() == target)
     }
 
     pub fn get(&self, id: DisplayOutputId) -> Option<&DisplayOutput> {

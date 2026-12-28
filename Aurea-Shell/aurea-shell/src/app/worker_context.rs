@@ -5,7 +5,10 @@
 
 //! Startup and shutdown capabilities for the compositor owner thread.
 
-use std::{io, sync::{atomic::Ordering, mpsc}};
+use std::{
+    io,
+    sync::{atomic::Ordering, mpsc},
+};
 
 use aurea_desktop_api::ShutdownSignal;
 
@@ -80,7 +83,9 @@ impl CompositorWorkerContext {
     /// returns `Ok(())`, preventing a later error or panic from following an
     /// already-published success report.
     pub fn mark_teardown_complete(&self) {
-        self.protocol.completion_reported.store(true, Ordering::Release);
+        self.protocol
+            .completion_reported
+            .store(true, Ordering::Release);
     }
 
     /// Reports a terminal worker failure without implying resource release.

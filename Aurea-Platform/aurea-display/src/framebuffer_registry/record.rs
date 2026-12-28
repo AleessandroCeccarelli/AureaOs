@@ -68,7 +68,15 @@ impl<G> DisplayFramebufferRecord<G> {
     }
     pub(crate) fn into_parts(
         self,
-    ) -> (DrmDeviceIdentity, DrmFramebufferId, KmsPresentationTargetId, u64, DisplayOutputId, u64, G) {
+    ) -> (
+        DrmDeviceIdentity,
+        DrmFramebufferId,
+        KmsPresentationTargetId,
+        u64,
+        DisplayOutputId,
+        u64,
+        G,
+    ) {
         (
             self.device,
             self.framebuffer,

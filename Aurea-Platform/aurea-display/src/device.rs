@@ -19,12 +19,11 @@ use aurea_desktop_api::display::DisplayIdentityEvidence;
 use aurea_drm::DrmDeviceIdentity;
 use aurea_drm::{DrmConnectorId, DrmCrtcId};
 use aurea_kms::{
-    DrmDeviceLifecycle, DrmDeviceLifecycleError, LinuxDrmDevice, KmsFrameBatchEntry,
-    KmsGenerationAuthority, KmsGenerationError,
-    KmsKernelEvent, KmsManager, KmsPageFlipDispatch, KmsPendingSubmission, KmsPresentationError,
-    KmsPresentationTargetId, KmsScanoutDisableCompletion, KmsSubmissionToken,
-    KmsNativeModeBlobCreateError, create_validated_native_mode_blob,
-    ValidatedAtomicRequest, ValidatedScanoutDisableRequest,
+    DrmDeviceLifecycle, DrmDeviceLifecycleError, KmsFrameBatchEntry, KmsGenerationAuthority,
+    KmsGenerationError, KmsKernelEvent, KmsManager, KmsNativeModeBlobCreateError,
+    KmsPageFlipDispatch, KmsPendingSubmission, KmsPresentationError, KmsPresentationTargetId,
+    KmsScanoutDisableCompletion, KmsSubmissionToken, LinuxDrmDevice, ValidatedAtomicRequest,
+    ValidatedScanoutDisableRequest, create_validated_native_mode_blob,
 };
 use std::{collections::HashMap, error::Error, fmt, os::fd::AsFd};
 
@@ -58,8 +57,12 @@ pub struct DisplayScanoutDetachEvidence {
 }
 
 impl DisplayScanoutDetachEvidence {
-    pub const fn output(&self) -> DisplayOutputId { self.output }
-    pub const fn crtc(&self) -> DrmCrtcId { self.crtc }
+    pub const fn output(&self) -> DisplayOutputId {
+        self.output
+    }
+    pub const fn crtc(&self) -> DrmCrtcId {
+        self.crtc
+    }
 }
 
 /// Output whose scanout is detached and whose framebuffer guards were
@@ -100,10 +103,19 @@ pub enum DisplayDeviceError {
     FramebuffersStillOwned(usize),
     FramebufferRegistry(DisplayFramebufferRegistryError),
     OutputAlreadyDetached(DisplayOutputId),
-    CloneGroupStillActive { output: DisplayOutputId, members: usize },
-    CloneGroupPresentationUnsupported { group: u64 },
-    CloneGroupRouteConflict { group: u64 },
-    CrtcRouteOwnershipConflict { crtc: DrmCrtcId },
+    CloneGroupStillActive {
+        output: DisplayOutputId,
+        members: usize,
+    },
+    CloneGroupPresentationUnsupported {
+        group: u64,
+    },
+    CloneGroupRouteConflict {
+        group: u64,
+    },
+    CrtcRouteOwnershipConflict {
+        crtc: DrmCrtcId,
+    },
     OutputNotDetached(DisplayOutputId),
     OutputRetirementPending(usize),
     FramebufferRetirementIncomplete(DisplayOutputId),
@@ -144,7 +156,9 @@ impl fmt::Display for DisplayDeviceError {
             Self::FramebuffersStillOwned(count) => {
                 write!(f, "Display device still owns {count} framebuffer guards")
             }
-            Self::FramebufferRegistry(error) => write!(f, "Display framebuffer registry error: {error}"),
+            Self::FramebufferRegistry(error) => {
+                write!(f, "Display framebuffer registry error: {error}")
+            }
             Self::CloneGroupRouteConflict { group } => write!(
                 f,
                 "Display clone group {group} contains inconsistent CRTC or mode assignments"
@@ -191,13 +205,24 @@ impl fmt::Display for DisplayDeviceError {
             Self::PreparedResources(error) => {
                 write!(f, "Display prepared resources error: {error}")
             }
-            Self::ActiveModeOwner(error) => write!(f, "Display active mode ownership error: {error}"),
+            Self::ActiveModeOwner(error) => {
+                write!(f, "Display active mode ownership error: {error}")
+            }
             Self::ModeRetirement(error) => write!(f, "Display mode retirement error: {error}"),
-            Self::ActiveModesStillOwned(count) => write!(f, "Display device still owns {count} active CRTC mode blob(s)"),
-            Self::DetachEvidenceMismatch => f.write_str("scanout detach evidence does not match the retained output and active mode owner"),
-            Self::PublishedRouteMismatch => f.write_str("published route does not match its output identity or prepared transition set"),
+            Self::ActiveModesStillOwned(count) => write!(
+                f,
+                "Display device still owns {count} active CRTC mode blob(s)"
+            ),
+            Self::DetachEvidenceMismatch => f.write_str(
+                "scanout detach evidence does not match the retained output and active mode owner",
+            ),
+            Self::PublishedRouteMismatch => f.write_str(
+                "published route does not match its output identity or prepared transition set",
+            ),
             Self::Topology(error) => write!(f, "Display topology registration error: {error:?}"),
-            Self::NativeModeBlobCreate(error) => write!(f, "Display native mode preparation failed: {error}"),
+            Self::NativeModeBlobCreate(error) => {
+                write!(f, "Display native mode preparation failed: {error}")
+            }
         }
     }
 }
@@ -266,7 +291,8 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
             &self.generations,
             snapshot.discovery_revision(),
             &snapshot.resources,
-        ).map_err(DisplayDeviceError::NativeModeBlobCreate)
+        )
+        .map_err(DisplayDeviceError::NativeModeBlobCreate)
     }
 
     /// KMS presentation manager owned by this Display device runtime.
@@ -302,7 +328,8 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
         if !matches!(self.state, DisplayDeviceState::Active { .. }) {
             return Err(DisplayDeviceError::NotActive);
         }
-        self.kms.reserve_frame_batch(&self.generations, device_generation, entries, request)
+        self.kms
+            .reserve_frame_batch(&self.generations, device_generation, entries, request)
             .map_err(DisplayDeviceError::Kms)
     }
 
@@ -314,7 +341,8 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
         if !matches!(self.state, DisplayDeviceState::Active { .. }) {
             return Err(DisplayDeviceError::NotActive);
         }
-        self.kms.cancel_reserved_frame_batch(token)
+        self.kms
+            .cancel_reserved_frame_batch(token)
             .map_err(DisplayDeviceError::Kms)
     }
 
@@ -328,7 +356,8 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
         if !matches!(self.state, DisplayDeviceState::Active { .. }) {
             return Err(DisplayDeviceError::NotActive);
         }
-        self.kms.submit_reserved_frame_batch(device, token, request)
+        self.kms
+            .submit_reserved_frame_batch(device, token, request)
             .map_err(DisplayDeviceError::Kms)
     }
     /// Per-device serialized route-transition slot. Access is confined to the Display owner thread.
@@ -432,11 +461,15 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
 
     /// Explicitly retires superseded mode blobs. Failed destruction restores
     /// the guard to the per-device owner and keeps close blocked.
-    pub fn retire_pending_mode_blobs(&mut self) -> Result<usize, crate::DisplayModeRetirementError> {
+    pub fn retire_pending_mode_blobs(
+        &mut self,
+    ) -> Result<usize, crate::DisplayModeRetirementError> {
         let retired = self.active_modes.retire_pending()?;
         for detached in self.detached_outputs.values_mut() {
             if detached.mode_retirement_started
-                && !self.active_modes.has_pending_retirement_for_crtc(detached.crtc)
+                && !self
+                    .active_modes
+                    .has_pending_retirement_for_crtc(detached.crtc)
             {
                 detached.mode_blob_destroyed = true;
             }
@@ -457,18 +490,28 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
         blob: aurea_kms::KmsModeBlob,
     ) -> Result<(), (DisplayDeviceError, aurea_kms::KmsModeBlob)> {
         let Some(record) = self.transition_slot.active() else {
-            return Err((DisplayDeviceError::TransitionSlot(DisplayTransitionSlotError::NoActiveTransition), blob));
+            return Err((
+                DisplayDeviceError::TransitionSlot(DisplayTransitionSlotError::NoActiveTransition),
+                blob,
+            ));
         };
         if record.identity() != identity {
-            return Err((DisplayDeviceError::TransitionSlot(DisplayTransitionSlotError::StaleIdentity), blob));
+            return Err((
+                DisplayDeviceError::TransitionSlot(DisplayTransitionSlotError::StaleIdentity),
+                blob,
+            ));
         }
         if record.state() != crate::DisplayTransitionState::Published {
-            return Err((DisplayDeviceError::TransitionSlot(DisplayTransitionSlotError::InvalidState {
-                current: record.state(),
-                requested: crate::DisplayTransitionState::Published,
-            }), blob));
+            return Err((
+                DisplayDeviceError::TransitionSlot(DisplayTransitionSlotError::InvalidState {
+                    current: record.state(),
+                    requested: crate::DisplayTransitionState::Published,
+                }),
+                blob,
+            ));
         }
-        self.active_modes.replace_confirmed(identity, crtc, blob)
+        self.active_modes
+            .replace_confirmed(identity, crtc, blob)
             .map_err(|(error, blob)| (DisplayDeviceError::ActiveModeOwner(error), blob))
     }
 
@@ -484,7 +527,9 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
         &mut self,
         evidence: &DisplayScanoutDetachEvidence,
     ) -> Result<(), DisplayDeviceError> {
-        let detached = self.detached_outputs.get(&evidence.output)
+        let detached = self
+            .detached_outputs
+            .get(&evidence.output)
             .ok_or(DisplayDeviceError::OutputNotDetached(evidence.output))?;
         if evidence.device != self.identity
             || evidence.device_generation != self.active_generation().unwrap_or(0)
@@ -496,11 +541,16 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
             return Err(DisplayDeviceError::PublishedRouteMismatch);
         }
         if self.active_modes.get(evidence.crtc).is_some()
-            || self.active_modes.has_pending_retirement_for_crtc(evidence.crtc)
+            || self
+                .active_modes
+                .has_pending_retirement_for_crtc(evidence.crtc)
         {
-            return Err(DisplayDeviceError::ModeBlobRetirementIncomplete(evidence.output));
+            return Err(DisplayDeviceError::ModeBlobRetirementIncomplete(
+                evidence.output,
+            ));
         }
-        self.detached_outputs.get_mut(&evidence.output)
+        self.detached_outputs
+            .get_mut(&evidence.output)
             .ok_or(DisplayDeviceError::OutputNotDetached(evidence.output))?
             .mode_blob_destroyed = true;
         Ok(())
@@ -510,7 +560,9 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
         &mut self,
         evidence: DisplayScanoutDetachEvidence,
     ) -> Result<(), DisplayDeviceError> {
-        let detached = self.detached_outputs.get(&evidence.output)
+        let detached = self
+            .detached_outputs
+            .get(&evidence.output)
             .ok_or(DisplayDeviceError::OutputNotDetached(evidence.output))?;
         if evidence.device != self.identity
             || evidence.device_generation != self.active_generation().unwrap_or(0)
@@ -521,8 +573,12 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
         {
             return Err(DisplayDeviceError::PublishedRouteMismatch);
         }
-        let active = self.active_modes.get(evidence.crtc)
-            .ok_or(DisplayDeviceError::ActiveModeOwner(DisplayActiveModeOwnerError::UnknownCrtc))?;
+        let active =
+            self.active_modes
+                .get(evidence.crtc)
+                .ok_or(DisplayDeviceError::ActiveModeOwner(
+                    DisplayActiveModeOwnerError::UnknownCrtc,
+                ))?;
         if active.device_generation() != evidence.device_generation
             || active.blob().device_identity() != evidence.device
         {
@@ -534,14 +590,16 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
             evidence.crtc,
         ) {
             Ok(()) => {
-                self.detached_outputs.get_mut(&evidence.output)
+                self.detached_outputs
+                    .get_mut(&evidence.output)
                     .ok_or(DisplayDeviceError::OutputNotDetached(evidence.output))?
                     .mode_blob_destroyed = true;
                 Ok(())
             }
             Err(error) => {
                 if error.guard_retained() {
-                    self.detached_outputs.get_mut(&evidence.output)
+                    self.detached_outputs
+                        .get_mut(&evidence.output)
                         .ok_or(DisplayDeviceError::OutputNotDetached(evidence.output))?
                         .mode_retirement_started = true;
                 }
@@ -673,22 +731,25 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
             .iter()
             .filter(|output| output.device() == self.identity)
             .filter_map(|output| output.route().map(|route| (output.crtc(), route)))
-            .chain(registrations.iter().filter(|item| item.device == self.identity)
-                .filter_map(|item| item.route.map(|route| (item.crtc, route)))
+            .chain(
+                registrations
+                    .iter()
+                    .filter(|item| item.device == self.identity)
+                    .filter_map(|item| item.route.map(|route| (item.crtc, route))),
             )
         {
             if let Some(group) = route.clone_group {
                 *clone_members.entry(group).or_default() += 1;
-                if clone_routes.insert(group, (crtc, route.mode))
+                if clone_routes
+                    .insert(group, (crtc, route.mode))
                     .is_some_and(|previous| previous != (crtc, route.mode))
                 {
                     return Err(DisplayDeviceError::CloneGroupRouteConflict { group });
                 }
             }
-            if crtc_routes.insert(crtc, (route.clone_group, route.mode))
-                .is_some_and(|previous| {
-                    previous.0 != route.clone_group || previous.1 != route.mode
-                })
+            if crtc_routes
+                .insert(crtc, (route.clone_group, route.mode))
+                .is_some_and(|previous| previous.0 != route.clone_group || previous.1 != route.mode)
             {
                 return Err(DisplayDeviceError::CrtcRouteOwnershipConflict { crtc });
             }
@@ -727,11 +788,15 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
         // connector binding. KMS registration must never observe an output
         // whose scanout owner has not yet acquired an active generation.
         let target_inputs = prepared.presentation_target_inputs();
-        let active_targets = match self.generations.register_presentation_targets_batch(&target_inputs) {
+        let active_targets = match self
+            .generations
+            .register_presentation_targets_batch(&target_inputs)
+        {
             Ok(targets) => targets,
             Err(error) => {
                 for entry in &active {
-                    self.generations.retire_output(entry.output_id, entry.generation)
+                    self.generations
+                        .retire_output(entry.output_id, entry.generation)
                         .map_err(DisplayDeviceError::GenerationBatchRollbackFailed)?;
                 }
                 return Err(DisplayDeviceError::Generation(error));
@@ -749,7 +814,9 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
                     .retire_output(entry.output_id, entry.generation)
                     .map_err(DisplayDeviceError::GenerationBatchRollbackFailed)?;
             }
-            return Err(DisplayDeviceError::Output(DisplayOutputError::PreparedBatchStale));
+            return Err(DisplayDeviceError::Output(
+                DisplayOutputError::PreparedBatchStale,
+            ));
         };
 
         if let Err(error) = self
@@ -885,35 +952,50 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
             ));
         }
 
-        if validated.device_identity() != self.identity || validated.device_generation() != active_generation {
-            return Err(DisplayDeviceError::Generation(KmsGenerationError::DeviceGenerationMismatch {
-                expected: active_generation,
-                actual: validated.device_generation(),
-            }));
+        if validated.device_identity() != self.identity
+            || validated.device_generation() != active_generation
+        {
+            return Err(DisplayDeviceError::Generation(
+                KmsGenerationError::DeviceGenerationMismatch {
+                    expected: active_generation,
+                    actual: validated.device_generation(),
+                },
+            ));
         }
         if validated.crtc().raw() != output.crtc().raw() {
-            return Err(DisplayDeviceError::Kms(KmsPresentationError::CrtcMismatch {
-                expected: output.crtc().raw(),
-                actual: validated.crtc().raw(),
-            }));
+            return Err(DisplayDeviceError::Kms(
+                KmsPresentationError::CrtcMismatch {
+                    expected: output.crtc().raw(),
+                    actual: validated.crtc().raw(),
+                },
+            ));
         }
 
         // A connector is not an independent scanout owner when another
         // published connector shares its explicit clone group and physical
         // CRTC. Until group-level presentation ownership is implemented,
         // refuse connector-local detach rather than disabling shared scanout.
-        let shared_crtc_members = registry.iter()
-            .filter(|member| member.id() != id && member.device() == output.device() && member.crtc() == output.crtc())
+        let shared_crtc_members = registry
+            .iter()
+            .filter(|member| {
+                member.id() != id
+                    && member.device() == output.device()
+                    && member.crtc() == output.crtc()
+            })
             .count();
         if shared_crtc_members > 0 {
-            return Err(DisplayDeviceError::CloneGroupStillActive { output: id, members: shared_crtc_members });
+            return Err(DisplayDeviceError::CloneGroupStillActive {
+                output: id,
+                members: shared_crtc_members,
+            });
         }
 
         self.kms
             .validate_scanout_disable(id.raw(), generation)
             .map_err(DisplayDeviceError::Kms)?;
 
-        let completion = self.kms
+        let completion = self
+            .kms
             .submit_scanout_disable_blocking(device, validated, active_generation)
             .map_err(|error| DisplayDeviceError::Kms(KmsPresentationError::Commit(error)))?;
         if completion.device_identity() != self.identity {
@@ -1070,7 +1152,9 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
             ));
         }
         if !self.active_modes.is_empty() {
-            return Err(DisplayDeviceError::ActiveModesStillOwned(self.active_modes.len()));
+            return Err(DisplayDeviceError::ActiveModesStillOwned(
+                self.active_modes.len(),
+            ));
         }
         if !self.framebuffers.is_empty() {
             return Err(DisplayDeviceError::FramebuffersStillOwned(
@@ -1134,8 +1218,12 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
     }
 }
 
-
-impl DisplayDeviceRuntime<crate::DisplayPreparedKmsRouteResources, aurea_kms::KmsOwnedGbmScanoutFramebuffer> {
+impl
+    DisplayDeviceRuntime<
+        crate::DisplayPreparedKmsRouteResources,
+        aurea_kms::KmsOwnedGbmScanoutFramebuffer,
+    >
+{
     /// Commits the complete published framebuffer and mode-blob batch as one
     /// ownership transaction. A staging or commit failure moves the accepted
     /// transition to Unresolved and returns an error that still owns every
@@ -1152,17 +1240,21 @@ impl DisplayDeviceRuntime<crate::DisplayPreparedKmsRouteResources, aurea_kms::Km
             ),
         )?;
         if record.identity() != identity {
-            return Err(crate::DisplayPublishedResourceTransactionError::TransitionSlot(
-                DisplayTransitionSlotError::StaleIdentity,
-            ));
+            return Err(
+                crate::DisplayPublishedResourceTransactionError::TransitionSlot(
+                    DisplayTransitionSlotError::StaleIdentity,
+                ),
+            );
         }
         if record.state() != crate::DisplayTransitionState::Published {
-            return Err(crate::DisplayPublishedResourceTransactionError::TransitionSlot(
-                DisplayTransitionSlotError::InvalidState {
-                    current: record.state(),
-                    requested: crate::DisplayTransitionState::ResourcesCommitted,
-                },
-            ));
+            return Err(
+                crate::DisplayPublishedResourceTransactionError::TransitionSlot(
+                    DisplayTransitionSlotError::InvalidState {
+                        current: record.state(),
+                        requested: crate::DisplayTransitionState::ResourcesCommitted,
+                    },
+                ),
+            );
         }
 
         let prepared = record.prepared_resources().ok_or(
@@ -1184,9 +1276,11 @@ impl DisplayDeviceRuntime<crate::DisplayPreparedKmsRouteResources, aurea_kms::Km
                 .transition_slot
                 .active_mut()
                 .and_then(|record| record.prepared_resources_mut())
-                .ok_or(crate::DisplayPublishedResourceTransactionError::TransitionSlot(
-                    DisplayTransitionSlotError::NoActiveTransition,
-                ))?;
+                .ok_or(
+                    crate::DisplayPublishedResourceTransactionError::TransitionSlot(
+                        DisplayTransitionSlotError::NoActiveTransition,
+                    ),
+                )?;
             crate::DisplayPublishedResourceStaging::stage(prepared, &preflight)
         };
         let staging = match staging_result {
@@ -1229,21 +1323,30 @@ impl DisplayDeviceRuntime<crate::DisplayPreparedKmsRouteResources, aurea_kms::Km
         identity: DisplayTransitionIdentity,
         routes: &[(crate::DisplayTargetRoute, DisplayOutputId, u64)],
     ) -> Result<(), DisplayDeviceError> {
-        let record = self.transition_slot.active().ok_or(
-            DisplayDeviceError::TransitionSlot(DisplayTransitionSlotError::NoActiveTransition),
-        )?;
+        let record = self
+            .transition_slot
+            .active()
+            .ok_or(DisplayDeviceError::TransitionSlot(
+                DisplayTransitionSlotError::NoActiveTransition,
+            ))?;
         if record.identity() != identity {
-            return Err(DisplayDeviceError::TransitionSlot(DisplayTransitionSlotError::StaleIdentity));
+            return Err(DisplayDeviceError::TransitionSlot(
+                DisplayTransitionSlotError::StaleIdentity,
+            ));
         }
         if record.state() != crate::DisplayTransitionState::Published {
-            return Err(DisplayDeviceError::TransitionSlot(DisplayTransitionSlotError::InvalidState {
-                current: record.state(),
-                requested: crate::DisplayTransitionState::Published,
-            }));
+            return Err(DisplayDeviceError::TransitionSlot(
+                DisplayTransitionSlotError::InvalidState {
+                    current: record.state(),
+                    requested: crate::DisplayTransitionState::Published,
+                },
+            ));
         }
-        let resources = record.prepared_resources().ok_or(
-            DisplayDeviceError::TransitionSlot(DisplayTransitionSlotError::NoActiveTransition),
-        )?;
+        let resources = record
+            .prepared_resources()
+            .ok_or(DisplayDeviceError::TransitionSlot(
+                DisplayTransitionSlotError::NoActiveTransition,
+            ))?;
         if routes.len() != resources.resources().len() {
             return Err(DisplayDeviceError::PublishedRouteMismatch);
         }
@@ -1251,14 +1354,15 @@ impl DisplayDeviceRuntime<crate::DisplayPreparedKmsRouteResources, aurea_kms::Km
         let mut seen_routes = std::collections::HashSet::with_capacity(routes.len());
         let mut seen_outputs = std::collections::HashSet::with_capacity(routes.len());
         for (route, output, generation) in routes {
-            if route.device != self.identity || !seen_routes.insert((route.device, route.connector))
+            if route.device != self.identity
+                || !seen_routes.insert((route.device, route.connector))
                 || !seen_outputs.insert(*output)
             {
                 return Err(DisplayDeviceError::DetachEvidenceMismatch);
             }
-            let published = outputs.get(*output).ok_or(
-                DisplayDeviceError::Output(DisplayOutputError::UnknownOutput(*output)),
-            )?;
+            let published = outputs.get(*output).ok_or(DisplayDeviceError::Output(
+                DisplayOutputError::UnknownOutput(*output),
+            ))?;
             if published.device() != route.device
                 || published.connector() != route.connector
                 || published.crtc() != route.crtc
@@ -1266,7 +1370,11 @@ impl DisplayDeviceRuntime<crate::DisplayPreparedKmsRouteResources, aurea_kms::Km
             {
                 return Err(DisplayDeviceError::DetachEvidenceMismatch);
             }
-            let Some(prepared) = resources.resources().iter().find(|entry| entry.route() == *route) else {
+            let Some(prepared) = resources
+                .resources()
+                .iter()
+                .find(|entry| entry.route() == *route)
+            else {
                 return Err(DisplayDeviceError::PreparedResources(
                     crate::DisplayPreparedResourcesError::MissingResource {
                         device: route.device,
@@ -1286,9 +1394,13 @@ impl DisplayDeviceRuntime<crate::DisplayPreparedKmsRouteResources, aurea_kms::Km
 
         let mut transferred = Vec::with_capacity(routes.len());
         {
-            let resources = self.transition_slot.active_mut()
+            let resources = self
+                .transition_slot
+                .active_mut()
                 .and_then(|record| record.prepared_resources_mut())
-                .ok_or(DisplayDeviceError::TransitionSlot(DisplayTransitionSlotError::NoActiveTransition))?;
+                .ok_or(DisplayDeviceError::TransitionSlot(
+                    DisplayTransitionSlotError::NoActiveTransition,
+                ))?;
             for (route, output, generation) in routes {
                 match resources.take_framebuffer_for_route(*route) {
                     Ok((plane, framebuffer, guard)) => {
@@ -1296,7 +1408,12 @@ impl DisplayDeviceRuntime<crate::DisplayPreparedKmsRouteResources, aurea_kms::Km
                     }
                     Err(error) => {
                         for (route, _, _, plane, framebuffer, guard) in transferred.drain(..) {
-                            let _ = resources.restore_framebuffer_for_route(route, plane, framebuffer, guard);
+                            let _ = resources.restore_framebuffer_for_route(
+                                route,
+                                plane,
+                                framebuffer,
+                                guard,
+                            );
                         }
                         return Err(DisplayDeviceError::PreparedResources(error));
                     }
@@ -1304,10 +1421,12 @@ impl DisplayDeviceRuntime<crate::DisplayPreparedKmsRouteResources, aurea_kms::Km
             }
         }
 
-        let restore_metadata = transferred.iter()
+        let restore_metadata = transferred
+            .iter()
             .map(|(route, _, _, plane, framebuffer, _)| (*route, *plane, *framebuffer))
             .collect::<Vec<_>>();
-        let registry_entries = transferred.into_iter()
+        let registry_entries = transferred
+            .into_iter()
             .map(|(_, output, generation, _, framebuffer, guard)| {
                 (output, generation, framebuffer, guard)
             })
@@ -1317,11 +1436,19 @@ impl DisplayDeviceRuntime<crate::DisplayPreparedKmsRouteResources, aurea_kms::Km
             Ok(()) => Ok(()),
             Err((error, guards)) => {
                 let mut restore_error = false;
-                let resources = self.transition_slot.active_mut()
+                let resources = self
+                    .transition_slot
+                    .active_mut()
                     .and_then(|record| record.prepared_resources_mut())
-                    .ok_or(DisplayDeviceError::TransitionSlot(DisplayTransitionSlotError::NoActiveTransition))?;
-                for ((route, plane, framebuffer), guard) in restore_metadata.into_iter().zip(guards) {
-                    if resources.restore_framebuffer_for_route(route, plane, framebuffer, guard).is_err() {
+                    .ok_or(DisplayDeviceError::TransitionSlot(
+                        DisplayTransitionSlotError::NoActiveTransition,
+                    ))?;
+                for ((route, plane, framebuffer), guard) in restore_metadata.into_iter().zip(guards)
+                {
+                    if resources
+                        .restore_framebuffer_for_route(route, plane, framebuffer, guard)
+                        .is_err()
+                    {
                         restore_error = true;
                     }
                 }
@@ -1334,7 +1461,12 @@ impl DisplayDeviceRuntime<crate::DisplayPreparedKmsRouteResources, aurea_kms::Km
     }
 }
 
-impl DisplayDeviceRuntime<crate::DisplayPreparedKmsRouteResources, aurea_kms::KmsOwnedGbmScanoutFramebuffer> {
+impl
+    DisplayDeviceRuntime<
+        crate::DisplayPreparedKmsRouteResources,
+        aurea_kms::KmsOwnedGbmScanoutFramebuffer,
+    >
+{
     /// Transfers a published route's framebuffer guard into the active
     /// per-device registry. On registry rejection the exact guard is restored
     /// to the prepared bundle, so ownership is never dropped on this path.
@@ -1346,21 +1478,28 @@ impl DisplayDeviceRuntime<crate::DisplayPreparedKmsRouteResources, aurea_kms::Km
         output: DisplayOutputId,
         generation: u64,
     ) -> Result<(), DisplayDeviceError> {
-        let record = self.transition_slot.active().ok_or(
-            DisplayDeviceError::TransitionSlot(DisplayTransitionSlotError::NoActiveTransition),
-        )?;
+        let record = self
+            .transition_slot
+            .active()
+            .ok_or(DisplayDeviceError::TransitionSlot(
+                DisplayTransitionSlotError::NoActiveTransition,
+            ))?;
         if record.identity() != identity {
-            return Err(DisplayDeviceError::TransitionSlot(DisplayTransitionSlotError::StaleIdentity));
+            return Err(DisplayDeviceError::TransitionSlot(
+                DisplayTransitionSlotError::StaleIdentity,
+            ));
         }
         if record.state() != crate::DisplayTransitionState::Published {
-            return Err(DisplayDeviceError::TransitionSlot(DisplayTransitionSlotError::InvalidState {
-                current: record.state(),
-                requested: crate::DisplayTransitionState::Published,
-            }));
+            return Err(DisplayDeviceError::TransitionSlot(
+                DisplayTransitionSlotError::InvalidState {
+                    current: record.state(),
+                    requested: crate::DisplayTransitionState::Published,
+                },
+            ));
         }
-        let published = outputs.get(output).ok_or(
-            DisplayDeviceError::Output(DisplayOutputError::UnknownOutput(output)),
-        )?;
+        let published = outputs.get(output).ok_or(DisplayDeviceError::Output(
+            DisplayOutputError::UnknownOutput(output),
+        ))?;
         if published.device() != route.device
             || published.connector() != route.connector
             || published.crtc() != route.crtc
@@ -1371,23 +1510,35 @@ impl DisplayDeviceRuntime<crate::DisplayPreparedKmsRouteResources, aurea_kms::Km
         }
 
         let (plane, framebuffer, guard) = {
-            let resources = self.transition_slot.active_mut()
+            let resources = self
+                .transition_slot
+                .active_mut()
                 .and_then(|record| record.prepared_resources_mut())
-                .ok_or(DisplayDeviceError::TransitionSlot(DisplayTransitionSlotError::NoActiveTransition))?;
-            resources.take_framebuffer_for_route(route)
+                .ok_or(DisplayDeviceError::TransitionSlot(
+                    DisplayTransitionSlotError::NoActiveTransition,
+                ))?;
+            resources
+                .take_framebuffer_for_route(route)
                 .map_err(DisplayDeviceError::PreparedResources)?
         };
 
         match self.register_framebuffer_guard(outputs, output, generation, framebuffer, guard) {
             Ok(()) => Ok(()),
             Err((error, guard)) => {
-                let restored = self.transition_slot.active_mut()
+                let restored = self
+                    .transition_slot
+                    .active_mut()
                     .and_then(|record| record.prepared_resources_mut())
-                    .ok_or(DisplayDeviceError::TransitionSlot(DisplayTransitionSlotError::NoActiveTransition))?
+                    .ok_or(DisplayDeviceError::TransitionSlot(
+                        DisplayTransitionSlotError::NoActiveTransition,
+                    ))?
                     .restore_framebuffer_for_route(route, plane, framebuffer, guard);
                 if restored.is_err() {
                     return Err(DisplayDeviceError::FramebufferRegistry(
-                        DisplayFramebufferRegistryError::DuplicateFramebuffer { device: self.identity, framebuffer },
+                        DisplayFramebufferRegistryError::DuplicateFramebuffer {
+                            device: self.identity,
+                            framebuffer,
+                        },
                     ));
                 }
                 Err(DisplayDeviceError::FramebufferRegistry(error))
@@ -1402,21 +1553,39 @@ impl DisplayDeviceRuntime<crate::DisplayPreparedKmsRouteResources, aurea_kms::Km
         &mut self,
         identity: DisplayTransitionIdentity,
         routes: &[crate::DisplayTargetRoute],
-    ) -> Result<(), (DisplayDeviceError, Vec<(crate::DisplayTargetRoute, aurea_kms::KmsModeBlob)>)> {
+    ) -> Result<
+        (),
+        (
+            DisplayDeviceError,
+            Vec<(crate::DisplayTargetRoute, aurea_kms::KmsModeBlob)>,
+        ),
+    > {
         let Some(record) = self.transition_slot.active() else {
-            return Err((DisplayDeviceError::TransitionSlot(DisplayTransitionSlotError::NoActiveTransition), Vec::new()));
+            return Err((
+                DisplayDeviceError::TransitionSlot(DisplayTransitionSlotError::NoActiveTransition),
+                Vec::new(),
+            ));
         };
         if record.identity() != identity {
-            return Err((DisplayDeviceError::TransitionSlot(DisplayTransitionSlotError::StaleIdentity), Vec::new()));
+            return Err((
+                DisplayDeviceError::TransitionSlot(DisplayTransitionSlotError::StaleIdentity),
+                Vec::new(),
+            ));
         }
         if record.state() != crate::DisplayTransitionState::Published {
-            return Err((DisplayDeviceError::TransitionSlot(DisplayTransitionSlotError::InvalidState {
-                current: record.state(),
-                requested: crate::DisplayTransitionState::Published,
-            }), Vec::new()));
+            return Err((
+                DisplayDeviceError::TransitionSlot(DisplayTransitionSlotError::InvalidState {
+                    current: record.state(),
+                    requested: crate::DisplayTransitionState::Published,
+                }),
+                Vec::new(),
+            ));
         }
         let Some(prepared) = record.prepared_resources() else {
-            return Err((DisplayDeviceError::TransitionSlot(DisplayTransitionSlotError::NoActiveTransition), Vec::new()));
+            return Err((
+                DisplayDeviceError::TransitionSlot(DisplayTransitionSlotError::NoActiveTransition),
+                Vec::new(),
+            ));
         };
         if routes.len() != prepared.resources().len() {
             return Err((DisplayDeviceError::PublishedRouteMismatch, Vec::new()));
@@ -1431,35 +1600,63 @@ impl DisplayDeviceRuntime<crate::DisplayPreparedKmsRouteResources, aurea_kms::Km
             {
                 return Err((DisplayDeviceError::PublishedRouteMismatch, Vec::new()));
             }
-            let Some(entry) = prepared.resources().iter().find(|entry| entry.route() == *route) else {
-                return Err((DisplayDeviceError::PreparedResources(
-                    crate::DisplayPreparedResourcesError::MissingResource {
-                        device: route.device,
-                        connector: route.connector,
-                    },
-                ), Vec::new()));
+            let Some(entry) = prepared
+                .resources()
+                .iter()
+                .find(|entry| entry.route() == *route)
+            else {
+                return Err((
+                    DisplayDeviceError::PreparedResources(
+                        crate::DisplayPreparedResourcesError::MissingResource {
+                            device: route.device,
+                            connector: route.connector,
+                        },
+                    ),
+                    Vec::new(),
+                ));
             };
             let Some(blob) = entry.resource().mode_blob() else {
-                return Err((DisplayDeviceError::PreparedResources(
-                    crate::DisplayPreparedResourcesError::ModeBlobAlreadyTransferred {
-                        device: route.device,
-                        connector: route.connector,
-                    },
-                ), Vec::new()));
+                return Err((
+                    DisplayDeviceError::PreparedResources(
+                        crate::DisplayPreparedResourcesError::ModeBlobAlreadyTransferred {
+                            device: route.device,
+                            connector: route.connector,
+                        },
+                    ),
+                    Vec::new(),
+                ));
             };
             if blob.device_identity() != identity.device() {
-                return Err((DisplayDeviceError::ActiveModeOwner(DisplayActiveModeOwnerError::DeviceMismatch), Vec::new()));
+                return Err((
+                    DisplayDeviceError::ActiveModeOwner(
+                        DisplayActiveModeOwnerError::DeviceMismatch,
+                    ),
+                    Vec::new(),
+                ));
             }
             if blob.device_generation() != identity.device_generation() {
-                return Err((DisplayDeviceError::ActiveModeOwner(DisplayActiveModeOwnerError::GenerationMismatch), Vec::new()));
+                return Err((
+                    DisplayDeviceError::ActiveModeOwner(
+                        DisplayActiveModeOwnerError::GenerationMismatch,
+                    ),
+                    Vec::new(),
+                ));
             }
         }
 
         let mut extracted = Vec::with_capacity(routes.len());
         {
-            let Some(prepared) = self.transition_slot.active_mut()
-                .and_then(|record| record.prepared_resources_mut()) else {
-                return Err((DisplayDeviceError::TransitionSlot(DisplayTransitionSlotError::NoActiveTransition), Vec::new()));
+            let Some(prepared) = self
+                .transition_slot
+                .active_mut()
+                .and_then(|record| record.prepared_resources_mut())
+            else {
+                return Err((
+                    DisplayDeviceError::TransitionSlot(
+                        DisplayTransitionSlotError::NoActiveTransition,
+                    ),
+                    Vec::new(),
+                ));
             };
             for route in routes {
                 match prepared.take_mode_blob_for_route(*route) {
@@ -1467,7 +1664,9 @@ impl DisplayDeviceRuntime<crate::DisplayPreparedKmsRouteResources, aurea_kms::Km
                     Err(error) => {
                         let mut unresolved = Vec::new();
                         for (restore_route, blob) in extracted.drain(..) {
-                            if let Err(blob) = prepared.restore_mode_blob_for_route(restore_route, blob) {
+                            if let Err(blob) =
+                                prepared.restore_mode_blob_for_route(restore_route, blob)
+                            {
                                 unresolved.push((restore_route, blob));
                             }
                         }
@@ -1477,13 +1676,24 @@ impl DisplayDeviceRuntime<crate::DisplayPreparedKmsRouteResources, aurea_kms::Km
             }
         }
 
-        match self.active_modes.replace_confirmed_batch(identity, extracted) {
+        match self
+            .active_modes
+            .replace_confirmed_batch(identity, extracted)
+        {
             Ok(()) => Ok(()),
             Err((error, rejected)) => {
                 let mut unresolved = Vec::new();
-                let Some(prepared) = self.transition_slot.active_mut()
-                    .and_then(|record| record.prepared_resources_mut()) else {
-                    return Err((DisplayDeviceError::TransitionSlot(DisplayTransitionSlotError::NoActiveTransition), rejected));
+                let Some(prepared) = self
+                    .transition_slot
+                    .active_mut()
+                    .and_then(|record| record.prepared_resources_mut())
+                else {
+                    return Err((
+                        DisplayDeviceError::TransitionSlot(
+                            DisplayTransitionSlotError::NoActiveTransition,
+                        ),
+                        rejected,
+                    ));
                 };
                 for (route, blob) in rejected {
                     if let Err(blob) = prepared.restore_mode_blob_for_route(route, blob) {
@@ -1504,23 +1714,41 @@ impl DisplayDeviceRuntime<crate::DisplayPreparedKmsRouteResources, aurea_kms::Km
         route: crate::DisplayTargetRoute,
     ) -> Result<(), (DisplayDeviceError, Option<aurea_kms::KmsModeBlob>)> {
         let Some(record) = self.transition_slot.active() else {
-            return Err((DisplayDeviceError::TransitionSlot(DisplayTransitionSlotError::NoActiveTransition), None));
+            return Err((
+                DisplayDeviceError::TransitionSlot(DisplayTransitionSlotError::NoActiveTransition),
+                None,
+            ));
         };
         if record.identity() != identity {
-            return Err((DisplayDeviceError::TransitionSlot(DisplayTransitionSlotError::StaleIdentity), None));
+            return Err((
+                DisplayDeviceError::TransitionSlot(DisplayTransitionSlotError::StaleIdentity),
+                None,
+            ));
         }
         if record.state() != crate::DisplayTransitionState::Published {
-            return Err((DisplayDeviceError::TransitionSlot(DisplayTransitionSlotError::InvalidState {
-                current: record.state(),
-                requested: crate::DisplayTransitionState::Published,
-            }), None));
+            return Err((
+                DisplayDeviceError::TransitionSlot(DisplayTransitionSlotError::InvalidState {
+                    current: record.state(),
+                    requested: crate::DisplayTransitionState::Published,
+                }),
+                None,
+            ));
         }
-        let Some(resources) = self.transition_slot.active_mut().and_then(|record| record.prepared_resources_mut()) else {
-            return Err((DisplayDeviceError::TransitionSlot(DisplayTransitionSlotError::NoActiveTransition), None));
+        let Some(resources) = self
+            .transition_slot
+            .active_mut()
+            .and_then(|record| record.prepared_resources_mut())
+        else {
+            return Err((
+                DisplayDeviceError::TransitionSlot(DisplayTransitionSlotError::NoActiveTransition),
+                None,
+            ));
         };
-        let blob = resources.take_mode_blob_for_route(route)
+        let blob = resources
+            .take_mode_blob_for_route(route)
             .map_err(|error| (DisplayDeviceError::PreparedResources(error), None))?;
-        self.active_modes.replace_confirmed(identity, route.crtc, blob)
+        self.active_modes
+            .replace_confirmed(identity, route.crtc, blob)
             .map_err(|(error, blob)| (DisplayDeviceError::ActiveModeOwner(error), Some(blob)))
     }
 }

@@ -9,7 +9,7 @@ use std::{error::Error, fmt};
 
 use aurea_desktop_api::display::{DisplayIdentityEvidence, DisplayMode};
 use aurea_display::DisplayDeviceDiscoverySnapshot;
-use aurea_drm::{DrmConnectorId, DrmConnectorStatus, DrmDisplayMode, DrmDeviceIdentity};
+use aurea_drm::{DrmConnectorId, DrmConnectorStatus, DrmDeviceIdentity, DrmDisplayMode};
 
 /// Hardware facts observed for one connector in one discovery revision.
 ///
@@ -57,12 +57,18 @@ impl fmt::Display for DisplayCapabilityProjectionError {
                 "connector {} current mode is absent from its advertised mode list",
                 connector.raw()
             ),
-            Self::MissingNativeTiming { connector, mode_index } => write!(
+            Self::MissingNativeTiming {
+                connector,
+                mode_index,
+            } => write!(
                 f,
                 "connector {} mode {mode_index} has no native timing",
                 connector.raw()
             ),
-            Self::InvalidLogicalMode { connector, mode_index } => write!(
+            Self::InvalidLogicalMode {
+                connector,
+                mode_index,
+            } => write!(
                 f,
                 "connector {} mode {mode_index} has invalid logical values",
                 connector.raw()
@@ -84,11 +90,12 @@ fn logical_mode(
             mode_index,
         });
     }
-    DisplayMode::new(mode.width(), mode.height(), mode.refresh_millihz())
-        .ok_or(DisplayCapabilityProjectionError::InvalidLogicalMode {
+    DisplayMode::new(mode.width(), mode.height(), mode.refresh_millihz()).ok_or(
+        DisplayCapabilityProjectionError::InvalidLogicalMode {
             connector,
             mode_index,
-        })
+        },
+    )
 }
 
 /// Projects only facts present in the exact discovery snapshot.
@@ -101,7 +108,9 @@ pub(crate) fn project_connector_capabilities(
     let mut projected = Vec::with_capacity(snapshot.connectors.len());
 
     for discovery in &snapshot.connectors {
-        let resources = snapshot.resources.connectors()
+        let resources = snapshot
+            .resources
+            .connectors()
             .iter()
             .find(|item| item.connector() == discovery.connector)
             .ok_or(DisplayCapabilityProjectionError::MissingResourceConnector(
@@ -117,7 +126,10 @@ pub(crate) fn project_connector_capabilities(
         }
 
         if let Some(mode) = resources.current_mode() {
-            let index = resources.modes().iter().position(|candidate| *candidate == mode)
+            let index = resources
+                .modes()
+                .iter()
+                .position(|candidate| *candidate == mode)
                 .ok_or(DisplayCapabilityProjectionError::CurrentModeNotAdvertised {
                     connector: discovery.connector,
                 })?;

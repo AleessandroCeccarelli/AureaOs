@@ -34,19 +34,33 @@ pub enum DisplayPublishedResourceTransactionError {
 impl fmt::Display for DisplayPublishedResourceTransactionError {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::TransitionSlot(error) => write!(formatter, "published-resource transition rejected: {error}"),
-            Self::Preflight(error) => write!(formatter, "published-resource preflight rejected: {error}"),
+            Self::TransitionSlot(error) => {
+                write!(formatter, "published-resource transition rejected: {error}")
+            }
+            Self::Preflight(error) => {
+                write!(formatter, "published-resource preflight rejected: {error}")
+            }
             Self::Staging { error, slot_error } => {
                 write!(formatter, "published-resource staging failed: {error}")?;
                 if let Some(slot_error) = slot_error {
-                    write!(formatter, "; unable to mark transition unresolved: {slot_error}")?;
+                    write!(
+                        formatter,
+                        "; unable to mark transition unresolved: {slot_error}"
+                    )?;
                 }
                 Ok(())
             }
             Self::Commit { error, slot_error } => {
-                write!(formatter, "published-resource commit failed: {:?}", error.failure())?;
+                write!(
+                    formatter,
+                    "published-resource commit failed: {:?}",
+                    error.failure()
+                )?;
                 if let Some(slot_error) = slot_error {
-                    write!(formatter, "; unable to mark transition unresolved: {slot_error}")?;
+                    write!(
+                        formatter,
+                        "; unable to mark transition unresolved: {slot_error}"
+                    )?;
                 }
                 Ok(())
             }

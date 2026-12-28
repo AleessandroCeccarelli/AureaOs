@@ -27,19 +27,16 @@ mod routing;
 mod transaction;
 
 pub use atomic::{
-    AureaAtomicRequest, DrmAtomicBuildError, DrmAtomicPropertyWrite,
-    KmsAtomicRequestBindingError, KmsCrtcStateBinding, KmsCrtcStateChange,
-    KmsCrtcStateChangeError, KmsPlaneStateBinding, KmsPlaneStateChange,
-    KmsPlaneStateChangeError, KmsModesetBuildError, KmsModesetProperties,
-    ValidatedAtomicRequest, build_atomic_request, build_modeset_writes,
-    build_prepared_modeset_writes, build_scanout_disable_plan,
-    validate_scanout_disable_plan, KmsScanoutDisableValidationError,
-    ValidatedScanoutDisableRequest, KmsScanoutDisableCompletion,
-    submit_scanout_disable_blocking,
-    KmsScanoutDisableBuildError, KmsScanoutDisableObjects, KmsScanoutDisablePlan,
-    merge_atomic_property_writes, property_handle_from_id,
-    property_write,
-    submit_atomic_request_with_token, test_atomic_request, validate_atomic_request,
+    AureaAtomicRequest, DrmAtomicBuildError, DrmAtomicPropertyWrite, KmsAtomicRequestBindingError,
+    KmsCrtcStateBinding, KmsCrtcStateChange, KmsCrtcStateChangeError, KmsModesetBuildError,
+    KmsModesetProperties, KmsPlaneStateBinding, KmsPlaneStateChange, KmsPlaneStateChangeError,
+    KmsScanoutDisableBuildError, KmsScanoutDisableCompletion, KmsScanoutDisableObjects,
+    KmsScanoutDisablePlan, KmsScanoutDisableValidationError, ValidatedAtomicRequest,
+    ValidatedScanoutDisableRequest, build_atomic_request, build_modeset_writes,
+    build_prepared_modeset_writes, build_scanout_disable_plan, merge_atomic_property_writes,
+    property_handle_from_id, property_write, submit_atomic_request_with_token,
+    submit_scanout_disable_blocking, test_atomic_request, validate_atomic_request,
+    validate_scanout_disable_plan,
 };
 pub use atomic::{KmsAtomicPropertyError, resolve_atomic_property};
 pub use device::{
@@ -47,36 +44,30 @@ pub use device::{
     DrmDevicePhase, DrmDeviceResource, LinuxDrmDevice, scan_connector_sysfs_path,
 };
 pub use events::{
-    KmsEventDecodeError, KmsKernelEvent, KmsMultiCrtcPageFlipProgress,
-    KmsMultiCrtcPageFlipRouter, KmsMultiCrtcRouteError, KmsPendingSubmission, KmsSubmissionToken,
-    KmsSubmissionTokenAllocator, KmsSubmissionTokenExhausted, KmsTokenPageFlipCompletion,
-    KmsTokenPageFlipRouter, KmsTokenRouteError, create_event_source, decode_kernel_events,
-    receive_kernel_events,
+    KmsEventDecodeError, KmsKernelEvent, KmsMultiCrtcPageFlipProgress, KmsMultiCrtcPageFlipRouter,
+    KmsMultiCrtcRouteError, KmsPendingSubmission, KmsSubmissionToken, KmsSubmissionTokenAllocator,
+    KmsSubmissionTokenExhausted, KmsTokenPageFlipCompletion, KmsTokenPageFlipRouter,
+    KmsTokenRouteError, create_event_source, decode_kernel_events, receive_kernel_events,
 };
-pub use generation::{
-    KmsActiveOutputGeneration, KmsGenerationAuthority,
-    KmsGenerationError,
-};
+pub use generation::{KmsActiveOutputGeneration, KmsGenerationAuthority, KmsGenerationError};
 pub use memory::{
-    GbmDeviceManager, GbmDeviceManagerError, GbmScanoutCompatibility,
-    select_gbm_scanout_candidate, KmsFramebuffer,
-    KmsFramebufferDestroyError,
-    KmsGbmScanoutFramebuffer, KmsModeBlob, KmsModeBlobDestroyError, KmsOwnedGbmScanoutFramebuffer,
-    KmsOwnedPlanarFramebuffer, KmsPlanarFramebuffer, KmsScanoutFramebufferAllocator,
-    KmsScanoutFramebufferError, KmsScanoutLayout,
+    GbmDeviceManager, GbmDeviceManagerError, GbmScanoutCompatibility, KmsFramebuffer,
+    KmsFramebufferDestroyError, KmsGbmScanoutFramebuffer, KmsModeBlob, KmsModeBlobDestroyError,
+    KmsOwnedGbmScanoutFramebuffer, KmsOwnedPlanarFramebuffer, KmsPlanarFramebuffer,
+    KmsScanoutFramebufferAllocator, KmsScanoutFramebufferError, KmsScanoutLayout,
+    select_gbm_scanout_candidate,
 };
 pub use resources::{
     DrmConnectorEdidError, DrmConnectorRoutingObservation, DrmConnectorRoutingScanError,
-    DrmEncoderRoutingObservation, DrmObjectKind, DrmPlaneCapabilityScanError,
-    DrmPlaneFormatModifier, DrmPlaneFormatScanError, DrmPlaneFormatSupport,
-    DrmPlaneModifierScanError, DrmPlaneModifierSupport, DrmPropertyDescriptor,
-    DrmPropertyScanError, DrmResourceScan, DrmResourceScanError, parse_in_formats_blob,
+    DrmConnectorScanoutState, DrmCrtcScanoutState, DrmEncoderRoutingObservation, DrmObjectKind,
+    DrmPlaneCapabilityScanError, DrmPlaneFormatModifier, DrmPlaneFormatScanError,
+    DrmPlaneFormatSupport, DrmPlaneModifierScanError, DrmPlaneModifierSupport,
+    DrmPlaneScanoutState, DrmPropertyDescriptor, DrmPropertyScanError, DrmResourceScan,
+    DrmResourceScanError, DrmScanoutStateScanError, DrmScanoutStateSnapshot, parse_in_formats_blob,
     scan_connector_edid_identity, scan_connector_routing, scan_connector_routing_with_crtcs,
-    scan_object_properties, scan_plane_capabilities, scan_plane_capabilities_for_handles,
-    scan_plane_formats, scan_plane_modifiers,
-    DrmConnectorScanoutState, DrmCrtcScanoutState, DrmPlaneScanoutState,
-    DrmScanoutStateScanError, DrmScanoutStateSnapshot, scan_physical_scanout_state,
-    scan_resources, scan_resources_with_connector_handles,
+    scan_object_properties, scan_physical_scanout_state, scan_plane_capabilities,
+    scan_plane_capabilities_for_handles, scan_plane_formats, scan_plane_modifiers, scan_resources,
+    scan_resources_with_connector_handles,
 };
 pub use routing::{
     KmsConnectorRouteAssignment, KmsConnectorRouteCandidate, KmsRouteAllocationError,
@@ -86,11 +77,11 @@ pub use routing::{
 
 pub use manager::KmsManager;
 pub use output_routes::{KmsOutputRoute, KmsOutputRouteError, KmsOutputRouteRegistry};
-pub use presentation::{
-    KmsActivePresentationTargetGeneration, KmsFrameBatchEntry, KmsPageFlipDispatch, KmsPresentationError,
-    KmsPresentationTargetId,
-};
 pub(crate) use presentation::KmsPresentationTargetRegistry;
+pub use presentation::{
+    KmsActivePresentationTargetGeneration, KmsFrameBatchEntry, KmsPageFlipDispatch,
+    KmsPresentationError, KmsPresentationTargetId,
+};
 pub use presentation::{
     KmsFrameError, KmsFrameSubmission, KmsOutputLifecycle, KmsPresentation, KmsRetiredBuffer,
     frame_accepted_batch,
@@ -98,6 +89,6 @@ pub use presentation::{
 pub use transaction::{KmsModePhase, KmsModeTransaction, KmsTransactionError};
 
 pub use mode_selection::{
-    KmsNativeModeBlobCreateError, KmsNativeModeSelectionError,
-    create_validated_native_mode_blob, validate_native_mode_selection,
+    KmsNativeModeBlobCreateError, KmsNativeModeSelectionError, create_validated_native_mode_blob,
+    validate_native_mode_selection,
 };

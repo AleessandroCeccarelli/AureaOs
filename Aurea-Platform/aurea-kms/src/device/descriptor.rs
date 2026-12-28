@@ -5,7 +5,10 @@
 
 //! Session-supplied DRM descriptor integration.
 
-use std::{io, os::fd::{AsFd, BorrowedFd, OwnedFd}};
+use std::{
+    io,
+    os::fd::{AsFd, BorrowedFd, OwnedFd},
+};
 
 use aurea_drm::DrmDeviceIdentity;
 
@@ -25,15 +28,24 @@ impl<F: AsFd> LinuxDrmDevice<F> {
         descriptor: F,
         expected_identity: DrmDeviceIdentity,
     ) -> io::Result<Self> {
-        let actual_identity = DrmDeviceIdentity::from_fd(&descriptor)?
-            .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidData,
-                "Session descriptor has no non-zero DRM device identity"))?;
+        let actual_identity = DrmDeviceIdentity::from_fd(&descriptor)?.ok_or_else(|| {
+            io::Error::new(
+                io::ErrorKind::InvalidData,
+                "Session descriptor has no non-zero DRM device identity",
+            )
+        })?;
         if actual_identity != expected_identity {
-            return Err(io::Error::new(io::ErrorKind::InvalidData, format!(
-                "Session descriptor identity mismatch: expected {expected_identity}, got {actual_identity}"
-            )));
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidData,
+                format!(
+                    "Session descriptor identity mismatch: expected {expected_identity}, got {actual_identity}"
+                ),
+            ));
         }
-        Ok(Self { descriptor, identity: actual_identity })
+        Ok(Self {
+            descriptor,
+            identity: actual_identity,
+        })
     }
 
     /// Returns AureaOS's stable kernel-device identity.

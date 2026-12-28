@@ -17,11 +17,9 @@ use gbm::{BufferObject, BufferObjectFlags, Format, Modifier};
 use crate::{
     device::LinuxDrmDevice,
     memory::{
-        GbmDeviceManager, GbmDeviceManagerError, KmsOwnedPlanarFramebuffer,
-        KmsPlanarFramebuffer,
+        GbmDeviceManager, GbmDeviceManagerError, KmsOwnedPlanarFramebuffer, KmsPlanarFramebuffer,
     },
 };
-
 
 /// Explicit choice between the legacy implicit layout and one exact modifier
 /// returned by the KMS/GBM compatibility intersection.
@@ -41,7 +39,9 @@ pub enum KmsScanoutFramebufferError {
     Allocation(GbmDeviceManagerError),
     FramebufferRegistration(String),
     DescriptorClone(String),
-    IncompatibleLayout { plane: aurea_drm::DrmPlaneId },
+    IncompatibleLayout {
+        plane: aurea_drm::DrmPlaneId,
+    },
     CompatibilityDeviceMismatch {
         expected: DrmDeviceIdentity,
         actual: DrmDeviceIdentity,
@@ -62,7 +62,8 @@ impl fmt::Display for KmsScanoutFramebufferError {
             ),
             Self::IncompatibleLayout { plane } => write!(
                 formatter,
-                "Requested allocation layout is not compatible with DRM plane {}", plane.raw()
+                "Requested allocation layout is not compatible with DRM plane {}",
+                plane.raw()
             ),
             Self::DescriptorClone(message) => {
                 write!(formatter, "DRM descriptor duplication failed: {message}")
@@ -147,14 +148,10 @@ impl<'device, F: AsFd> KmsScanoutFramebufferAllocator<'device, F> {
                 usage,
             )
             .map_err(KmsScanoutFramebufferError::Allocation)?;
-        let use_modifiers = !matches!(
-            backing.modifier(),
-            drm::buffer::DrmModifier::Invalid
-        );
+        let use_modifiers = !matches!(backing.modifier(), drm::buffer::DrmModifier::Invalid);
         KmsPlanarFramebuffer::create(self.drm, backing, use_modifiers)
             .map_err(KmsScanoutFramebufferError::FramebufferRegistration)
     }
-
 
     /// Allocates an owned framebuffer using a previously computed exact
     /// KMS/GBM compatibility result. The layout must be explicitly present
@@ -181,12 +178,7 @@ impl<'device, F: AsFd> KmsScanoutFramebufferAllocator<'device, F> {
 
         match layout {
             KmsScanoutLayout::Implicit if compatibility.implicit_supported() => {
-                self.allocate_owned_implicit(
-                    width,
-                    height,
-                    compatibility.format(),
-                    usage,
-                )
+                self.allocate_owned_implicit(width, height, compatibility.format(), usage)
             }
             KmsScanoutLayout::Modifier(modifier)
                 if compatibility.explicit_modifiers().contains(&modifier) =>
@@ -241,13 +233,15 @@ impl<'device, F: AsFd> KmsScanoutFramebufferAllocator<'device, F> {
         let backing = self
             .gbm
             .allocate_buffer_object_with_modifiers::<()>(
-                self.identity, width, height, format, modifiers, usage,
+                self.identity,
+                width,
+                height,
+                format,
+                modifiers,
+                usage,
             )
             .map_err(KmsScanoutFramebufferError::Allocation)?;
-        let use_modifiers = !matches!(
-            backing.modifier(),
-            drm::buffer::DrmModifier::Invalid
-        );
+        let use_modifiers = !matches!(backing.modifier(), drm::buffer::DrmModifier::Invalid);
         let device = self
             .drm
             .try_clone_owned()

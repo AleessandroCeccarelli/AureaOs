@@ -23,12 +23,12 @@ use aurea_desktop_api::{
     text_services::text_insertion_channel,
 };
 
+use self::worker_coordinator::CoordinatorUpdate;
+use self::worker_protocol::RecoveryTicket;
 use crate::config::ShellConfig;
 use crate::error::ShellError;
 use crate::event_bus::EventBus;
 use crate::runtime::ShellRuntime;
-use self::worker_coordinator::CoordinatorUpdate;
-use self::worker_protocol::RecoveryTicket;
 use aurea_desktop_api::tiling::TilingSettingsController;
 
 mod clipboard_services;
@@ -39,8 +39,8 @@ mod shutdown;
 mod system_surfaces;
 mod text_services;
 mod worker_context;
-pub mod worker_protocol;
 pub mod worker_coordinator;
+pub mod worker_protocol;
 
 pub use worker_context::CompositorWorkerContext;
 
@@ -139,11 +139,11 @@ pub fn run_with_compositor_entry(
     config: ShellConfig,
     keyboard_layout_manager: Option<Arc<dyn KeyboardLayoutManager>>,
     entry: impl FnOnce(
-            aurea_desktop_api::CompositorCreateInfo,
-            CompositorWorkerContext,
-        ) -> std::io::Result<()>
-        + Send
-        + 'static,
+        aurea_desktop_api::CompositorCreateInfo,
+        CompositorWorkerContext,
+    ) -> std::io::Result<()>
+    + Send
+    + 'static,
 ) -> Result<(), ShellError> {
     run_with_shutdown_handler_and_keyboard_manager_and_entry(
         config,
@@ -163,11 +163,11 @@ pub fn run_with_compositor_entry_and_recovery(
     config: ShellConfig,
     keyboard_layout_manager: Option<Arc<dyn KeyboardLayoutManager>>,
     entry: impl FnOnce(
-            aurea_desktop_api::CompositorCreateInfo,
-            CompositorWorkerContext,
-        ) -> std::io::Result<()>
-        + Send
-        + 'static,
+        aurea_desktop_api::CompositorCreateInfo,
+        CompositorWorkerContext,
+    ) -> std::io::Result<()>
+    + Send
+    + 'static,
     mut recovery_policy: impl FnMut(RecoveryTicket, &str) -> TeardownRecoveryDecision,
 ) -> Result<(), ShellError> {
     run_with_shutdown_handler_and_keyboard_manager_and_entry(
@@ -184,11 +184,11 @@ fn run_with_shutdown_handler_and_keyboard_manager_and_entry(
     keyboard_layout_manager: Option<Arc<dyn KeyboardLayoutManager>>,
     register_shutdown_handler: impl FnOnce(Box<dyn FnMut() + Send + 'static>) -> bool,
     entry: impl FnOnce(
-            aurea_desktop_api::CompositorCreateInfo,
-            CompositorWorkerContext,
-        ) -> std::io::Result<()>
-        + Send
-        + 'static,
+        aurea_desktop_api::CompositorCreateInfo,
+        CompositorWorkerContext,
+    ) -> std::io::Result<()>
+    + Send
+    + 'static,
     mut recovery_policy: impl FnMut(RecoveryTicket, &str) -> TeardownRecoveryDecision,
 ) -> Result<(), ShellError> {
     let display_color = DisplayColorController::new();
@@ -299,9 +299,8 @@ fn run_with_shutdown_handler_and_keyboard_manager_and_entry(
     // The legacy field bundle remains isolated in this adapter until each
     // domain has moved to its owning service contract. The worker itself now
     // accepts a runtime-independent entry point and owns only lifecycle gates.
-    let worker_entry = move |context: worker_context::CompositorWorkerContext| {
-        entry(compositor_info, context)
-    };
+    let worker_entry =
+        move |context: worker_context::CompositorWorkerContext| entry(compositor_info, context);
     let compositor_thread = thread::spawn(move || {
         compositor_worker::run(
             worker_entry,

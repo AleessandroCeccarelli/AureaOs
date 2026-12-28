@@ -126,7 +126,6 @@ pub fn build_modeset_writes(
     ])
 }
 
-
 /// Builds a modeset only when the supplied kernel handles match the exact
 /// plane and framebuffer identities retained by the prepared Display resource.
 ///

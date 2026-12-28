@@ -11,13 +11,26 @@ fn identity() -> DisplayModeCatalogIdentity {
         3,
         DrmConnectorId::new(7),
         9,
-    ).unwrap()
+    )
+    .unwrap()
 }
 
 fn mode(sync_start: u16) -> DrmDisplayMode {
     let native = DrmNativeModeTiming::new(
-        148_500, 1920, sync_start, 2052, 2200, 0,
-        1080, 1084, 1089, 1125, 0, 60, 0, 1 << 3,
+        148_500,
+        1920,
+        sync_start,
+        2052,
+        2200,
+        0,
+        1080,
+        1084,
+        1089,
+        1125,
+        0,
+        60,
+        0,
+        1 << 3,
     );
     DrmDisplayMode::with_native_timing(60_000, native).unwrap()
 }

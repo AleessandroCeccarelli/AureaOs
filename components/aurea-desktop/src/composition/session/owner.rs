@@ -5,16 +5,9 @@
 
 //! Owns the one Aurea Session instance attached to the compositor event loop.
 
-use std::{
-    cell::RefCell,
-    io,
-    rc::Rc,
-};
+use std::{cell::RefCell, io, rc::Rc};
 
-use aurea_compositor::service::{
-    CompositorSourceId,
-    WaylandCompositorService,
-};
+use aurea_compositor::service::{CompositorSourceId, WaylandCompositorService};
 use aurea_session::{AureaSession, SessionDevice, SessionDeviceAccess};
 
 use super::diagnostics::SessionTeardownReport;
@@ -38,9 +31,9 @@ impl SessionOwner {
     pub fn register(runtime: &mut WaylandCompositorService) -> io::Result<Self> {
         let mut session = AureaSession::open()
             .map_err(|error| io::Error::other(format!("unable to open Aurea Session: {error}")))?;
-        let source = session
-            .create_event_source()
-            .map_err(|error| io::Error::other(format!("unable to create Aurea Session source: {error}")))?;
+        let source = session.create_event_source().map_err(|error| {
+            io::Error::other(format!("unable to create Aurea Session source: {error}"))
+        })?;
         let session = Rc::new(RefCell::new(session));
         let callback_session = Rc::clone(&session);
 
@@ -64,7 +57,9 @@ impl SessionOwner {
         self.session
             .try_borrow()
             .map(|session| session.seat_name().to_owned())
-            .map_err(|_| io::Error::other("Aurea Session is already borrowed while reading its seat"))
+            .map_err(|_| {
+                io::Error::other("Aurea Session is already borrowed while reading its seat")
+            })
     }
 
     /// Opens a device through the one authoritative libseat session.
@@ -78,7 +73,9 @@ impl SessionOwner {
     ) -> io::Result<SessionDevice> {
         self.session
             .try_borrow_mut()
-            .map_err(|_| io::Error::other("Aurea Session is already borrowed during device admission"))?
+            .map_err(|_| {
+                io::Error::other("Aurea Session is already borrowed during device admission")
+            })?
             .open_device(path, access)
             .map_err(|error| io::Error::other(format!("unable to open session device: {error}")))
     }
@@ -90,7 +87,9 @@ impl SessionOwner {
     pub fn close_device(&self, device: SessionDevice) -> io::Result<()> {
         self.session
             .try_borrow_mut()
-            .map_err(|_| io::Error::other("Aurea Session is already borrowed during device release"))?
+            .map_err(|_| {
+                io::Error::other("Aurea Session is already borrowed during device release")
+            })?
             .close_device(device)
             .map_err(|error| io::Error::other(format!("unable to close session device: {error}")))
     }
@@ -102,11 +101,11 @@ impl SessionOwner {
         control: &aurea_compositor::service::CompositorSourceControl<State>,
     ) -> io::Result<()> {
         if let Some(source_id) = self.source_id {
-            control
-                .unregister_source(source_id)
-                .map_err(|error| io::Error::other(format!(
+            control.unregister_source(source_id).map_err(|error| {
+                io::Error::other(format!(
                     "unable to unregister Aurea Session source: {error}"
-                )))?;
+                ))
+            })?;
             self.source_id = None;
         }
         Ok(())
@@ -117,13 +116,13 @@ impl SessionOwner {
         self.session
             .try_borrow()
             .map(|session| {
-                SessionTeardownReport::from_close_failures(
-                    session.unresolved_close_failures(),
+                SessionTeardownReport::from_close_failures(session.unresolved_close_failures())
+            })
+            .map_err(|_| {
+                io::Error::other(
+                    "Aurea Session is already borrowed while collecting teardown diagnostics",
                 )
             })
-            .map_err(|_| io::Error::other(
-                "Aurea Session is already borrowed while collecting teardown diagnostics",
-            ))
     }
 
     /// Attempts to close the remaining Session registrations after the

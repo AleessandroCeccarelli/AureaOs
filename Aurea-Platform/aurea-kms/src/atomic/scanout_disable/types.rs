@@ -33,7 +33,6 @@ pub struct KmsScanoutDisablePlan {
     pub(super) plane_bindings: Vec<KmsPlaneStateBinding>,
 }
 
-
 /// A disable request that passed TEST_ONLY and is restricted to the
 /// dedicated blocking scanout-disable submission path.
 #[derive(Debug)]
@@ -46,11 +45,17 @@ pub struct ValidatedScanoutDisableRequest {
 
 impl ValidatedScanoutDisableRequest {
     /// Physical CRTC whose scanout disable passed TEST_ONLY.
-    pub const fn crtc(&self) -> DrmCrtcId { self.crtc_id }
+    pub const fn crtc(&self) -> DrmCrtcId {
+        self.crtc_id
+    }
 
-    pub const fn device_identity(&self) -> DrmDeviceIdentity { self.device_identity }
+    pub const fn device_identity(&self) -> DrmDeviceIdentity {
+        self.device_identity
+    }
 
-    pub const fn device_generation(&self) -> u64 { self.device_generation }
+    pub const fn device_generation(&self) -> u64 {
+        self.device_generation
+    }
 
     /// Canonical writes retained from the exact TEST_ONLY request.
     pub fn writes(&self) -> &[DrmAtomicPropertyWrite] {
@@ -63,17 +68,26 @@ impl ValidatedScanoutDisableRequest {
 }
 
 impl KmsScanoutDisablePlan {
-    pub const fn device_identity(&self) -> DrmDeviceIdentity { self.device_identity }
+    pub const fn device_identity(&self) -> DrmDeviceIdentity {
+        self.device_identity
+    }
 
-    pub const fn device_generation(&self) -> u64 { self.device_generation }
+    pub const fn device_generation(&self) -> u64 {
+        self.device_generation
+    }
 
     /// Returns the immutable canonical writes prepared from the DRM snapshot.
-    pub fn writes(&self) -> &[DrmAtomicPropertyWrite] { &self.writes }
+    pub fn writes(&self) -> &[DrmAtomicPropertyWrite] {
+        &self.writes
+    }
 
     /// Returns the prior CRTC state used to validate the disable transition.
-    pub const fn crtc_binding(&self) -> KmsCrtcStateBinding { self.crtc_binding }
+    pub const fn crtc_binding(&self) -> KmsCrtcStateBinding {
+        self.crtc_binding
+    }
 
     /// Returns prior plane bindings used to validate the disable transition.
-    pub fn plane_bindings(&self) -> &[KmsPlaneStateBinding] { &self.plane_bindings }
+    pub fn plane_bindings(&self) -> &[KmsPlaneStateBinding] {
+        &self.plane_bindings
+    }
 }
-

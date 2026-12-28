@@ -9,8 +9,8 @@ use std::{os::fd::AsFd, path::Path};
 
 use libseat::Device;
 use rustix::{
-    fs::{fcntl_getfl, fcntl_setfl, OFlags},
-    io::{fcntl_getfd, fcntl_setfd, FdFlags},
+    fs::{OFlags, fcntl_getfl, fcntl_setfl},
+    io::{FdFlags, fcntl_getfd, fcntl_setfd},
 };
 
 use super::DeviceRegistration;
@@ -83,7 +83,10 @@ impl AureaSession {
     ) -> SessionResult<SessionDevice> {
         let reason = reason.to_string();
         match self.seat.close_device(device) {
-            Ok(()) => Err(SessionError::new("Session device admission rejected", reason)),
+            Ok(()) => Err(SessionError::new(
+                "Session device admission rejected",
+                reason,
+            )),
             Err(close_error) => {
                 let id = self.next_device_id;
                 self.next_device_id = next_id;
@@ -103,10 +106,7 @@ impl AureaSession {
     }
 }
 
-fn prepare_device_descriptor(
-    device: &Device,
-    access: SessionDeviceAccess,
-) -> Result<(), String> {
+fn prepare_device_descriptor(device: &Device, access: SessionDeviceAccess) -> Result<(), String> {
     let current = fcntl_getfl(device)
         .map_err(|error| format!("unable to inspect session device access flags: {error}"))?;
 

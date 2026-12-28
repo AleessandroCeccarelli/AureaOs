@@ -57,12 +57,26 @@ pub enum KmsGenerationError {
     UnknownOutput {
         output_id: u128,
     },
-    PresentationTargetAlreadyActive { target_id: u128 },
-    DuplicatePresentationTargetInBatch { target_id: u128 },
-    PresentationTargetCrtcAlreadyOwned { crtc_id: u32 },
-    PresentationTargetNotActive { target_id: u128 },
-    PresentationTargetGenerationExhausted { target_id: u128 },
-    PresentationTargetGenerationMismatch { target_id: u128, expected: u64, actual: u64 },
+    PresentationTargetAlreadyActive {
+        target_id: u128,
+    },
+    DuplicatePresentationTargetInBatch {
+        target_id: u128,
+    },
+    PresentationTargetCrtcAlreadyOwned {
+        crtc_id: u32,
+    },
+    PresentationTargetNotActive {
+        target_id: u128,
+    },
+    PresentationTargetGenerationExhausted {
+        target_id: u128,
+    },
+    PresentationTargetGenerationMismatch {
+        target_id: u128,
+        expected: u64,
+        actual: u64,
+    },
 }
 
 /// Authoritative active-generation registry for one KMS device lifecycle.
@@ -306,7 +320,9 @@ impl KmsGenerationAuthority {
                 actual: submission.crtc_id,
             });
         }
-        let active_target = self.presentation_targets.active(submission.presentation_target)
+        let active_target = self
+            .presentation_targets
+            .active(submission.presentation_target)
             .ok_or(KmsGenerationError::PresentationTargetNotActive {
                 target_id: submission.presentation_target.raw(),
             })?;

@@ -8,7 +8,14 @@ use super::blend_mask;
 #[test]
 fn glyph_mask_blends_as_premultiplied_rgba_and_clips_at_edges() {
     let mut pixels = vec![0_u8; 2 * 2 * 4];
-    blend_mask(&mut pixels, (2, 2), &[255, 128, 64, 0], (2, 2), (-1, 0), [200, 100, 50]);
+    blend_mask(
+        &mut pixels,
+        (2, 2),
+        &[255, 128, 64, 0],
+        (2, 2),
+        (-1, 0),
+        [200, 100, 50],
+    );
     assert_eq!(&pixels[0..4], &[100, 50, 25, 128]);
     assert_eq!(&pixels[4..8], &[0, 0, 0, 0]);
     assert_eq!(&pixels[8..12], &[0, 0, 0, 0]);

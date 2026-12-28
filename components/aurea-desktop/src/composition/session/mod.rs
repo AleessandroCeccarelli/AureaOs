@@ -10,8 +10,8 @@ mod diagnostics;
 mod owner;
 
 pub use diagnostics::{
-    SessionResourceOwner, SessionTeardownIssue, SessionTeardownOutcome,
-    SessionTeardownPhase, SessionTeardownReport, SessionRetryability,
+    SessionResourceOwner, SessionRetryability, SessionTeardownIssue, SessionTeardownOutcome,
+    SessionTeardownPhase, SessionTeardownReport,
 };
 
 pub use owner::SessionOwner;

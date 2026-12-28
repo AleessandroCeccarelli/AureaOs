@@ -64,7 +64,8 @@ pub fn create_validated_native_mode_blob<D: AsFd>(
         generations,
         current_discovery_revision,
         snapshot,
-    ).map_err(KmsNativeModeBlobCreateError::Validation)?;
+    )
+    .map_err(KmsNativeModeBlobCreateError::Validation)?;
 
     let mode = reconstruct_native_mode(selection);
     KmsModeBlob::create_for_native_selection(device, selection, &mode)
@@ -104,7 +105,8 @@ pub fn validate_native_mode_selection(
     if catalog.device() != device {
         return Err(KmsNativeModeSelectionError::DeviceMismatch);
     }
-    let active = generations.active_device_generation()
+    let active = generations
+        .active_device_generation()
         .ok_or(KmsNativeModeSelectionError::DeviceNotActive)?;
     if catalog.device_generation() != active {
         return Err(KmsNativeModeSelectionError::DeviceGenerationMismatch {
@@ -118,11 +120,15 @@ pub fn validate_native_mode_selection(
             actual: catalog.discovery_revision(),
         });
     }
-    let connector = snapshot.connectors().iter()
+    let connector = snapshot
+        .connectors()
+        .iter()
         .find(|entry| entry.connector() == catalog.connector())
         .filter(|entry| entry.status() == aurea_drm::DrmConnectorStatus::Connected)
         .ok_or(KmsNativeModeSelectionError::ConnectorUnavailable)?;
-    let mode = connector.modes().get(selection.snapshot_index())
+    let mode = connector
+        .modes()
+        .get(selection.snapshot_index())
         .ok_or(KmsNativeModeSelectionError::SnapshotIndexUnavailable)?;
     if mode.native_timing() != Some(selection.timing())
         || mode.width() != selection.width()

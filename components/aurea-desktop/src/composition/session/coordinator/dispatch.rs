@@ -19,9 +19,7 @@ use aurea_session::{AureaSession, SessionEvent};
 /// When a real session-bound consumer is composed, it must be added to the
 /// pause inventory before it can open devices; this empty-inventory path
 /// must then be replaced by explicit participant outcomes.
-pub(crate) fn dispatch_session_events(
-    session: &Rc<RefCell<AureaSession>>,
-) -> io::Result<()> {
+pub(crate) fn dispatch_session_events(session: &Rc<RefCell<AureaSession>>) -> io::Result<()> {
     let transitions = {
         let mut session = session
             .try_borrow_mut()
@@ -34,11 +32,13 @@ pub(crate) fn dispatch_session_events(
     for transition in transitions {
         match transition {
             SessionEvent::Pause => {
-                let mut session = session
-                    .try_borrow_mut()
-                    .map_err(|_| io::Error::other("Aurea Session is borrowed while acknowledging Disable"))?;
+                let mut session = session.try_borrow_mut().map_err(|_| {
+                    io::Error::other("Aurea Session is borrowed while acknowledging Disable")
+                })?;
                 session.acknowledge_disable().map_err(|error| {
-                    io::Error::other(format!("Aurea Session Disable acknowledgement failed: {error}"))
+                    io::Error::other(format!(
+                        "Aurea Session Disable acknowledgement failed: {error}"
+                    ))
                 })?;
             }
             SessionEvent::Activate => {

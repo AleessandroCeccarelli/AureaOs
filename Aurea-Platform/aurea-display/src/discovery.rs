@@ -16,13 +16,15 @@ use aurea_drm::{
 };
 use aurea_kms::{
     DrmConnectorEdidError, DrmConnectorRoutingObservation, DrmConnectorRoutingScanError,
-    DrmConnectorSysfsError, DrmConnectorSysfsPath, DrmResourceScanError,
-    DrmPlaneCapabilityScanError, KmsConnectorRouteCandidate, LinuxDrmDevice,
-    PlaneScanoutCapabilities, scan_connector_edid_identity,
-    scan_connector_routing_with_crtcs, scan_connector_sysfs_path,
+    DrmConnectorSysfsError, DrmConnectorSysfsPath, DrmPlaneCapabilityScanError,
+    DrmResourceScanError, KmsConnectorRouteCandidate, LinuxDrmDevice, PlaneScanoutCapabilities,
+    scan_connector_edid_identity, scan_connector_routing_with_crtcs, scan_connector_sysfs_path,
     scan_plane_capabilities_for_handles, scan_resources_with_connector_handles,
 };
-use std::{os::fd::AsFd, sync::atomic::{AtomicU64, Ordering}};
+use std::{
+    os::fd::AsFd,
+    sync::atomic::{AtomicU64, Ordering},
+};
 
 static NEXT_DISCOVERY_REVISION: AtomicU64 = AtomicU64::new(1);
 
@@ -97,14 +99,20 @@ pub struct DisplayDeviceDiscoverySnapshot {
 
 impl DisplayDeviceDiscoverySnapshot {
     /// Monotonic identity assigned only after a complete discovery pass.
-    pub const fn discovery_revision(&self) -> u64 { self.discovery_revision }
+    pub const fn discovery_revision(&self) -> u64 {
+        self.discovery_revision
+    }
 
     /// Returns the kernel resource-array index for this CRTC.
     ///
     /// Plane masks use this index, never the CRTC object ID. Indices outside
     /// the DRM 32-bit plane-mask range are rejected.
     pub fn crtc_resource_index(&self, crtc: aurea_drm::DrmCrtcId) -> Option<u32> {
-        let index = self.resources.crtcs().iter().position(|candidate| *candidate == crtc)?;
+        let index = self
+            .resources
+            .crtcs()
+            .iter()
+            .position(|candidate| *candidate == crtc)?;
         let index = u32::try_from(index).ok()?;
         (index < u32::BITS).then_some(index)
     }
@@ -143,7 +151,9 @@ impl std::fmt::Display for DisplayDeviceDiscoveryError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             Self::ResourceScan(error) => write!(f, "DRM inventory scan failed: {error}"),
-            Self::PlaneCapabilityScan(error) => write!(f, "DRM plane capability scan failed: {error}"),
+            Self::PlaneCapabilityScan(error) => {
+                write!(f, "DRM plane capability scan failed: {error}")
+            }
             Self::ConnectorMissingFromSnapshot { connector } => write!(
                 f,
                 "DRM connector {connector} handle is absent from its resource snapshot"
@@ -200,7 +210,9 @@ pub fn discover_display_device<F: AsFd>(
     }
     connectors.sort_by_key(|item| item.connector);
     let discovery_revision = NEXT_DISCOVERY_REVISION
-        .fetch_update(Ordering::Relaxed, Ordering::Relaxed, |current| current.checked_add(1))
+        .fetch_update(Ordering::Relaxed, Ordering::Relaxed, |current| {
+            current.checked_add(1)
+        })
         .map_err(|_| DisplayDeviceDiscoveryError::RevisionExhausted)?;
 
     Ok(DisplayDeviceDiscoverySnapshot {

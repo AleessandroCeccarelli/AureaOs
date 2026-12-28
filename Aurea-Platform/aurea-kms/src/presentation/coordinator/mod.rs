@@ -18,11 +18,11 @@ use target_state::KmsTargetPresentationRegistry;
 
 use crate::{
     KmsAtomicRequestBindingError, KmsFrameError, KmsGenerationAuthority, KmsGenerationError,
-    KmsKernelEvent, KmsPendingSubmission, KmsPresentation,
-    KmsPresentationTargetId, KmsSubmissionToken, KmsSubmissionTokenAllocator, KmsSubmissionTokenExhausted,
-    KmsTokenPageFlipCompletion, KmsTokenPageFlipRouter, KmsTokenRouteError,
-    KmsMultiCrtcPageFlipProgress, KmsMultiCrtcPageFlipRouter, KmsMultiCrtcRouteError,
-    KmsScanoutDisableCompletion, ValidatedAtomicRequest, submit_atomic_request_with_token,
+    KmsKernelEvent, KmsMultiCrtcPageFlipProgress, KmsMultiCrtcPageFlipRouter,
+    KmsMultiCrtcRouteError, KmsPendingSubmission, KmsPresentation, KmsPresentationTargetId,
+    KmsScanoutDisableCompletion, KmsSubmissionToken, KmsSubmissionTokenAllocator,
+    KmsSubmissionTokenExhausted, KmsTokenPageFlipCompletion, KmsTokenPageFlipRouter,
+    KmsTokenRouteError, ValidatedAtomicRequest, submit_atomic_request_with_token,
 };
 
 /// Errors returned by the token-based presentation coordinator.
@@ -91,7 +91,9 @@ fn rollback_frame_batch(
     for submission in submissions {
         if let Some(output) = outputs.get(&submission.output_id) {
             if let Some(target) = targets.get_mut(output.presentation_target) {
-                let _ = target.lifecycle.cancel_pending(submission.submission_sequence);
+                let _ = target
+                    .lifecycle
+                    .cancel_pending(submission.submission_sequence);
                 if target.pending_token == Some(submission.token) {
                     target.pending_token = None;
                 }
@@ -100,8 +102,7 @@ fn rollback_frame_batch(
     }
 }
 
-
+mod completion;
 mod registration;
 mod submission;
-mod completion;
 mod teardown;

@@ -12,8 +12,5 @@ pub fn belongs_to_seat(device: &Device, requested_seat: &str) -> bool {
     let assigned_seat = device
         .property_value("ID_SEAT")
         .map(|value| value.to_string_lossy());
-    assigned_seat
-        .as_deref()
-        .unwrap_or(DEFAULT_SEAT)
-        == requested_seat
+    assigned_seat.as_deref().unwrap_or(DEFAULT_SEAT) == requested_seat
 }

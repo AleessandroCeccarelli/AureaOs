@@ -14,27 +14,25 @@ use crate::{DrmPropertyDescriptor, DrmScanoutStateSnapshot};
 use super::super::properties::{KmsAtomicPropertyError, resolve_atomic_property};
 use super::super::request::{property_handle_from_id, property_write};
 use super::super::validation::{KmsCrtcStateBinding, KmsPlaneStateBinding};
-use super::types::{KmsScanoutDisableObjects, KmsScanoutDisablePlan};
 use super::errors::KmsScanoutDisableBuildError;
+use super::types::{KmsScanoutDisableObjects, KmsScanoutDisablePlan};
 
 fn property_id(
     object_id: u32,
     properties: &[DrmPropertyDescriptor],
     name: &'static str,
 ) -> Result<drm::control::property::Handle, KmsScanoutDisableBuildError> {
-    let id = resolve_atomic_property(object_id, properties, name)
-        .map_err(|error| match error {
-            KmsAtomicPropertyError::Missing { .. } => KmsScanoutDisableBuildError::MissingProperty {
-                object_id,
-                name: name.to_owned(),
-            },
-            other => KmsScanoutDisableBuildError::Property(other.to_string()),
-        })?;
-    property_handle_from_id(id)
-        .ok_or_else(|| KmsScanoutDisableBuildError::InvalidPropertyHandle {
+    let id = resolve_atomic_property(object_id, properties, name).map_err(|error| match error {
+        KmsAtomicPropertyError::Missing { .. } => KmsScanoutDisableBuildError::MissingProperty {
             object_id,
             name: name.to_owned(),
-        })
+        },
+        other => KmsScanoutDisableBuildError::Property(other.to_string()),
+    })?;
+    property_handle_from_id(id).ok_or_else(|| KmsScanoutDisableBuildError::InvalidPropertyHandle {
+        object_id,
+        name: name.to_owned(),
+    })
 }
 
 /// Builds the complete detach write set for one active physical CRTC.
@@ -54,14 +52,21 @@ pub fn build_scanout_disable_plan(
     let mut all_crtc_ids = HashSet::with_capacity(snapshot.crtcs.len());
     for state in &snapshot.crtcs {
         if state.object_id == 0 {
-            return Err(KmsScanoutDisableBuildError::ZeroObjectId("CRTC snapshot object"));
+            return Err(KmsScanoutDisableBuildError::ZeroObjectId(
+                "CRTC snapshot object",
+            ));
         }
         if !all_crtc_ids.insert(state.object_id) {
             return Err(KmsScanoutDisableBuildError::DuplicateCrtc(state.object_id));
         }
     }
-    let mut matching_crtcs = snapshot.crtcs.iter().filter(|state| state.object_id == crtc_id);
-    let crtc_state = matching_crtcs.next().ok_or(KmsScanoutDisableBuildError::MissingCrtc(crtc_id))?;
+    let mut matching_crtcs = snapshot
+        .crtcs
+        .iter()
+        .filter(|state| state.object_id == crtc_id);
+    let crtc_state = matching_crtcs
+        .next()
+        .ok_or(KmsScanoutDisableBuildError::MissingCrtc(crtc_id))?;
     if matching_crtcs.next().is_some() {
         return Err(KmsScanoutDisableBuildError::DuplicateCrtc(crtc_id));
     }
@@ -81,10 +86,16 @@ pub fn build_scanout_disable_plan(
             return Err(KmsScanoutDisableBuildError::ZeroObjectId("connector"));
         }
         if !connector_ids.insert(state.object_id) {
-            return Err(KmsScanoutDisableBuildError::DuplicateConnectorState(state.object_id));
+            return Err(KmsScanoutDisableBuildError::DuplicateConnectorState(
+                state.object_id,
+            ));
         }
     }
-    let known_crtcs: HashSet<u64> = snapshot.crtcs.iter().map(|state| u64::from(state.object_id)).collect();
+    let known_crtcs: HashSet<u64> = snapshot
+        .crtcs
+        .iter()
+        .map(|state| u64::from(state.object_id))
+        .collect();
     for state in &snapshot.connectors {
         if state.crtc_id != 0 && !known_crtcs.contains(&state.crtc_id) {
             return Err(KmsScanoutDisableBuildError::DanglingConnectorCrtc {
@@ -99,7 +110,9 @@ pub fn build_scanout_disable_plan(
             return Err(KmsScanoutDisableBuildError::ZeroObjectId("plane"));
         }
         if !plane_ids.insert(state.object_id) {
-            return Err(KmsScanoutDisableBuildError::DuplicatePlaneState(state.object_id));
+            return Err(KmsScanoutDisableBuildError::DuplicatePlaneState(
+                state.object_id,
+            ));
         }
     }
 
@@ -112,7 +125,9 @@ pub fn build_scanout_disable_plan(
         }
     }
 
-    let expected_connectors: HashSet<u32> = snapshot.connectors.iter()
+    let expected_connectors: HashSet<u32> = snapshot
+        .connectors
+        .iter()
         .filter(|state| state.crtc_id == u64::from(crtc_id))
         .map(|state| state.object_id)
         .collect();
@@ -120,7 +135,9 @@ pub fn build_scanout_disable_plan(
     for handle in objects.connectors {
         let id = u32::from(*handle);
         if id == 0 {
-            return Err(KmsScanoutDisableBuildError::ZeroObjectId("connector handle"));
+            return Err(KmsScanoutDisableBuildError::ZeroObjectId(
+                "connector handle",
+            ));
         }
         if !supplied_connectors.insert(id) {
             return Err(KmsScanoutDisableBuildError::DuplicateConnectorHandle(id));
@@ -133,7 +150,9 @@ pub fn build_scanout_disable_plan(
         return Err(KmsScanoutDisableBuildError::MissingConnectorHandle(*id));
     }
 
-    let expected_planes: HashSet<u32> = snapshot.planes.iter()
+    let expected_planes: HashSet<u32> = snapshot
+        .planes
+        .iter()
         .filter(|state| state.crtc_id == u64::from(crtc_id))
         .map(|state| state.object_id)
         .collect();
@@ -160,7 +179,10 @@ pub fn build_scanout_disable_plan(
 
     for handle in objects.connectors {
         let id = u32::from(*handle);
-        let state = snapshot.connectors.iter().find(|state| state.object_id == id)
+        let state = snapshot
+            .connectors
+            .iter()
+            .find(|state| state.object_id == id)
             .ok_or(KmsScanoutDisableBuildError::MissingConnectorHandle(id))?;
         let binding = property_id(id, &state.properties, "CRTC_ID")?;
         writes.push(property_write(*handle, binding, 0_u64));
@@ -169,7 +191,10 @@ pub fn build_scanout_disable_plan(
     let mut plane_bindings = Vec::with_capacity(objects.planes.len());
     for handle in objects.planes {
         let id = u32::from(*handle);
-        let state = snapshot.planes.iter().find(|state| state.object_id == id)
+        let state = snapshot
+            .planes
+            .iter()
+            .find(|state| state.object_id == id)
             .ok_or(KmsScanoutDisableBuildError::MissingPlaneHandle(id))?;
         let framebuffer = property_id(id, &state.properties, "FB_ID")?;
         let plane_crtc = property_id(id, &state.properties, "CRTC_ID")?;

@@ -31,7 +31,9 @@ fn reservation_registration_and_invalid_geometry_are_transactional() {
 fn mapping_focus_minimize_restore_and_removal_preserve_lifecycle_invariants() {
     let mut service = WindowingService::new();
     let first = service.register_window(geometry()).unwrap();
-    let second = service.register_window(WindowGeometry::new(100, 80, 640, 480)).unwrap();
+    let second = service
+        .register_window(WindowGeometry::new(100, 80, 640, 480))
+        .unwrap();
 
     service.map_window(first).unwrap();
     assert_eq!(service.focused_window(), Some(first));
@@ -57,7 +59,9 @@ fn mapping_focus_minimize_restore_and_removal_preserve_lifecycle_invariants() {
     assert!(service.window(first).unwrap().mapped);
     assert_eq!(service.window(first).unwrap().state, WindowState::Normal);
 
-    service.maximize_window_to_geometry(first, WindowGeometry::new(0, 0, 1920, 1080)).unwrap();
+    service
+        .maximize_window_to_geometry(first, WindowGeometry::new(0, 0, 1920, 1080))
+        .unwrap();
     assert!(service.is_maximized(first));
     assert_eq!(service.window(first).unwrap().state, WindowState::Maximized);
     service.restore_maximized_window(first).unwrap();

@@ -53,7 +53,8 @@ where
     }
 
     pub fn handle(&self) -> framebuffer::Handle {
-        self.handle.expect("live owned framebuffer must own its handle")
+        self.handle
+            .expect("live owned framebuffer must own its handle")
     }
 
     pub fn backing(&self) -> &B {
@@ -65,12 +66,21 @@ where
     /// Removes the kernel registration before returning the GBM allocation.
     /// On failure, the error retains the complete guard and descriptor.
     pub fn try_destroy(mut self) -> Result<B, KmsFramebufferDestroyError<Self>> {
-        let handle = self.handle.take().expect("live owned framebuffer must own its handle");
-        let device = self.device.as_ref().expect("live owned framebuffer must own its device");
+        let handle = self
+            .handle
+            .take()
+            .expect("live owned framebuffer must own its handle");
+        let device = self
+            .device
+            .as_ref()
+            .expect("live owned framebuffer must own its device");
         match device.destroy_framebuffer(handle) {
             Ok(()) => {
                 self.device.take();
-                Ok(self.backing.take().expect("live owned framebuffer must own its backing buffer"))
+                Ok(self
+                    .backing
+                    .take()
+                    .expect("live owned framebuffer must own its backing buffer"))
             }
             Err(error) => {
                 self.handle = Some(handle);
@@ -80,7 +90,8 @@ where
     }
 
     pub fn destroy(self) -> Result<B, String> {
-        self.try_destroy().map_err(|error| error.message().to_owned())
+        self.try_destroy()
+            .map_err(|error| error.message().to_owned())
     }
 }
 

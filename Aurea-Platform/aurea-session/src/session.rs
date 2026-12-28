@@ -228,12 +228,10 @@ impl AureaSession {
             .iter()
             .filter_map(|(id, registration)| match registration {
                 DeviceRegistration::Open(_) => None,
-                DeviceRegistration::CloseFailed { diagnostic } => {
-                    Some(SessionDeviceCloseFailure {
-                        id: *id,
-                        diagnostic: diagnostic.clone(),
-                    })
-                }
+                DeviceRegistration::CloseFailed { diagnostic } => Some(SessionDeviceCloseFailure {
+                    id: *id,
+                    diagnostic: diagnostic.clone(),
+                }),
             })
             .collect()
     }

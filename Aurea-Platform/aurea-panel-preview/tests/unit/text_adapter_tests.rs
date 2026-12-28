@@ -14,7 +14,11 @@ fn shaped_glyph_positions_are_finite_and_nonempty_for_latin_text() {
     let backend = crate::text::PreviewFontBackend::load().unwrap();
     let glyphs = shape(&backend, "AureaOS", 18.0).unwrap();
     assert!(!glyphs.is_empty());
-    assert!(glyphs.iter().all(|glyph| glyph.x.is_finite() && glyph.y.is_finite()));
+    assert!(
+        glyphs
+            .iter()
+            .all(|glyph| glyph.x.is_finite() && glyph.y.is_finite())
+    );
 }
 
 #[test]

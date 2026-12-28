@@ -48,7 +48,8 @@ pub enum DisplayFramebufferRegistryError {
 impl fmt::Display for DisplayFramebufferRegistryError {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::CapacityReservationFailed => formatter.write_str("unable to reserve framebuffer registry capacity for a published batch"),
+            Self::CapacityReservationFailed => formatter
+                .write_str("unable to reserve framebuffer registry capacity for a published batch"),
             Self::DeviceNotActive => formatter
                 .write_str("cannot register or retire framebuffers for an inactive Display device"),
             Self::OutputNotDetached(output) => write!(

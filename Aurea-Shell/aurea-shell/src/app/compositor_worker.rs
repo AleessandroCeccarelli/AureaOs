@@ -45,13 +45,10 @@ pub(super) fn run(
             if completion_reported.load(Ordering::Acquire) {
                 match reports.send(WorkerReport::TeardownComplete) {
                     Ok(()) => Ok(()),
-                    Err(_) => Err(io::Error::other(
-                        "Shell recovery coordinator disconnected",
-                    )),
+                    Err(_) => Err(io::Error::other("Shell recovery coordinator disconnected")),
                 }
             } else {
-                let diagnostic =
-                    "worker entry returned without verified teardown completion";
+                let diagnostic = "worker entry returned without verified teardown completion";
                 let _ = reports.send(WorkerReport::failed(None, diagnostic));
                 Err(io::Error::other(diagnostic))
             }

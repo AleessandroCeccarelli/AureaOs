@@ -47,10 +47,7 @@ impl WorkerReport {
         }
     }
 
-    pub fn failed(
-        ticket: Option<RecoveryTicket>,
-        diagnostic: impl AsRef<str>,
-    ) -> Self {
+    pub fn failed(ticket: Option<RecoveryTicket>, diagnostic: impl AsRef<str>) -> Self {
         Self::Failed {
             ticket,
             diagnostic: bounded_diagnostic(diagnostic.as_ref()),

@@ -55,7 +55,9 @@ impl std::fmt::Display for DrmAtomicBuildError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             Self::EmptyRequest => f.write_str("DRM atomic request has no property writes"),
-            Self::WriteCountOverflow => f.write_str("DRM atomic request exceeds the kernel property-write limit"),
+            Self::WriteCountOverflow => {
+                f.write_str("DRM atomic request exceeds the kernel property-write limit")
+            }
             Self::DuplicateProperty {
                 object_id,
                 property_id,
@@ -132,7 +134,9 @@ pub fn merge_atomic_property_writes(
     groups: &[Vec<DrmAtomicPropertyWrite>],
 ) -> Result<Vec<DrmAtomicPropertyWrite>, DrmAtomicBuildError> {
     let write_count = groups.iter().try_fold(0_usize, |count, group| {
-        count.checked_add(group.len()).ok_or(DrmAtomicBuildError::WriteCountOverflow)
+        count
+            .checked_add(group.len())
+            .ok_or(DrmAtomicBuildError::WriteCountOverflow)
     })?;
     if write_count > u32::MAX as usize {
         return Err(DrmAtomicBuildError::WriteCountOverflow);

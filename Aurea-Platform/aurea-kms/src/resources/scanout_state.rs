@@ -8,8 +8,8 @@
 use drm::control::Device as ControlDevice;
 use std::os::fd::AsFd;
 
-use aurea_drm::DrmDeviceIdentity;
 use crate::LinuxDrmDevice;
+use aurea_drm::DrmDeviceIdentity;
 
 use super::properties::{DrmPropertyDescriptor, DrmPropertyScanError, scan_object_properties};
 
@@ -54,15 +54,25 @@ pub struct DrmScanoutStateSnapshot {
 }
 
 impl DrmScanoutStateSnapshot {
-    pub const fn device_identity(&self) -> DrmDeviceIdentity { self.device_identity }
+    pub const fn device_identity(&self) -> DrmDeviceIdentity {
+        self.device_identity
+    }
 
-    pub const fn device_generation(&self) -> u64 { self.device_generation }
+    pub const fn device_generation(&self) -> u64 {
+        self.device_generation
+    }
 
-    pub fn connectors(&self) -> &[DrmConnectorScanoutState] { &self.connectors }
+    pub fn connectors(&self) -> &[DrmConnectorScanoutState] {
+        &self.connectors
+    }
 
-    pub fn crtcs(&self) -> &[DrmCrtcScanoutState] { &self.crtcs }
+    pub fn crtcs(&self) -> &[DrmCrtcScanoutState] {
+        &self.crtcs
+    }
 
-    pub fn planes(&self) -> &[DrmPlaneScanoutState] { &self.planes }
+    pub fn planes(&self) -> &[DrmPlaneScanoutState] {
+        &self.planes
+    }
 }
 
 /// Failure to obtain a complete physical scanout observation.
@@ -79,11 +89,15 @@ pub enum DrmScanoutStateScanError {
 impl std::fmt::Display for DrmScanoutStateScanError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            Self::Resources(message) => write!(f, "DRM scanout resource enumeration failed: {message}"),
+            Self::Resources(message) => {
+                write!(f, "DRM scanout resource enumeration failed: {message}")
+            }
             Self::ConnectorProperties(error) => write!(f, "{error}"),
             Self::CrtcProperties(error) => write!(f, "{error}"),
             Self::PlaneProperties(error) => write!(f, "{error}"),
-            Self::InvalidDeviceGeneration => f.write_str("DRM scanout snapshot requires a non-zero active device generation"),
+            Self::InvalidDeviceGeneration => {
+                f.write_str("DRM scanout snapshot requires a non-zero active device generation")
+            }
             Self::MissingProperty { object_id, name } => {
                 write!(f, "DRM object {object_id} has no {name} state property")
             }
@@ -98,10 +112,9 @@ fn required_value(
     name: &'static str,
 ) -> Result<u64, DrmScanoutStateScanError> {
     let mut matches = properties.iter().filter(|property| property.name == name);
-    let value = matches.next().ok_or(DrmScanoutStateScanError::MissingProperty {
-        object_id,
-        name,
-    })?;
+    let value = matches
+        .next()
+        .ok_or(DrmScanoutStateScanError::MissingProperty { object_id, name })?;
     if matches.next().is_some() {
         return Err(DrmScanoutStateScanError::Resources(format!(
             "DRM object {object_id} exposes duplicate {name} properties"
@@ -122,9 +135,11 @@ pub fn scan_physical_scanout_state<F: AsFd>(
     if device_generation == 0 {
         return Err(DrmScanoutStateScanError::InvalidDeviceGeneration);
     }
-    let resources = device.resource_handles()
+    let resources = device
+        .resource_handles()
         .map_err(|error| DrmScanoutStateScanError::Resources(error.to_string()))?;
-    let plane_handles = device.plane_handles()
+    let plane_handles = device
+        .plane_handles()
         .map_err(|error| DrmScanoutStateScanError::Resources(error.to_string()))?;
 
     let mut connectors = Vec::with_capacity(resources.connectors().len());
@@ -133,7 +148,11 @@ pub fn scan_physical_scanout_state<F: AsFd>(
         let properties = scan_object_properties(device, *handle, object_id)
             .map_err(DrmScanoutStateScanError::ConnectorProperties)?;
         let crtc_id = required_value(object_id, &properties, "CRTC_ID")?;
-        connectors.push(DrmConnectorScanoutState { object_id, crtc_id, properties });
+        connectors.push(DrmConnectorScanoutState {
+            object_id,
+            crtc_id,
+            properties,
+        });
     }
 
     let mut crtcs = Vec::with_capacity(resources.crtcs().len());
@@ -143,7 +162,12 @@ pub fn scan_physical_scanout_state<F: AsFd>(
             .map_err(DrmScanoutStateScanError::CrtcProperties)?;
         let mode_blob_id = required_value(object_id, &properties, "MODE_ID")?;
         let active = required_value(object_id, &properties, "ACTIVE")?;
-        crtcs.push(DrmCrtcScanoutState { object_id, mode_blob_id, active, properties });
+        crtcs.push(DrmCrtcScanoutState {
+            object_id,
+            mode_blob_id,
+            active,
+            properties,
+        });
     }
 
     let mut planes = Vec::with_capacity(plane_handles.len());
@@ -153,7 +177,12 @@ pub fn scan_physical_scanout_state<F: AsFd>(
             .map_err(DrmScanoutStateScanError::PlaneProperties)?;
         let framebuffer_id = required_value(object_id, &properties, "FB_ID")?;
         let crtc_id = required_value(object_id, &properties, "CRTC_ID")?;
-        planes.push(DrmPlaneScanoutState { object_id, framebuffer_id, crtc_id, properties });
+        planes.push(DrmPlaneScanoutState {
+            object_id,
+            framebuffer_id,
+            crtc_id,
+            properties,
+        });
     }
 
     connectors.sort_by_key(|state| state.object_id);

@@ -12,11 +12,10 @@ use drm::control::property::Handle as PropertyHandle;
 
 use crate::presentation::KmsPresentationCoordinator;
 use crate::{
-    KmsFrameBatchEntry, KmsGenerationAuthority, KmsKernelEvent,
-    KmsPageFlipDispatch, KmsPendingSubmission, KmsPresentation, KmsPresentationTargetId,
-    KmsPresentationError, KmsScanoutDisableCompletion, KmsSubmissionToken,
-    KmsTokenPageFlipCompletion, LinuxDrmDevice, ValidatedAtomicRequest, ValidatedScanoutDisableRequest,
-    submit_scanout_disable_blocking,
+    KmsFrameBatchEntry, KmsGenerationAuthority, KmsKernelEvent, KmsPageFlipDispatch,
+    KmsPendingSubmission, KmsPresentation, KmsPresentationError, KmsPresentationTargetId,
+    KmsScanoutDisableCompletion, KmsSubmissionToken, KmsTokenPageFlipCompletion, LinuxDrmDevice,
+    ValidatedAtomicRequest, ValidatedScanoutDisableRequest, submit_scanout_disable_blocking,
 };
 
 /// Service-level owner for KMS presentation.
@@ -138,7 +137,8 @@ impl KmsManager {
         entries: &[KmsFrameBatchEntry],
         request: &ValidatedAtomicRequest,
     ) -> Result<(KmsSubmissionToken, Vec<KmsPendingSubmission>), KmsPresentationError> {
-        self.presentation.reserve_frame_batch(generations, device_generation, entries, request)
+        self.presentation
+            .reserve_frame_batch(generations, device_generation, entries, request)
     }
 
     /// Cancels a batch only when no atomic ioctl was submitted.
@@ -156,7 +156,8 @@ impl KmsManager {
         token: KmsSubmissionToken,
         request: ValidatedAtomicRequest,
     ) -> Result<(), KmsPresentationError> {
-        self.presentation.submit_reserved_frame_batch(device, token, request)
+        self.presentation
+            .submit_reserved_frame_batch(device, token, request)
     }
 
     /// Routes each page flip by its token owner (single-CRTC or multi-CRTC).
@@ -165,7 +166,8 @@ impl KmsManager {
         event: KmsKernelEvent,
         generations: &KmsGenerationAuthority,
     ) -> Result<Option<KmsPageFlipDispatch>, KmsPresentationError> {
-        self.presentation.dispatch_page_flip_completed(event, generations)
+        self.presentation
+            .dispatch_page_flip_completed(event, generations)
     }
 
     /// Call only after this device's DRM event source is permanently
@@ -173,7 +175,8 @@ impl KmsManager {
     pub fn cancel_multi_crtc_routes_after_event_stream_teardown(
         &mut self,
     ) -> Result<usize, KmsPresentationError> {
-        self.presentation.cancel_multi_crtc_routes_after_event_stream_teardown()
+        self.presentation
+            .cancel_multi_crtc_routes_after_event_stream_teardown()
     }
 
     /// Drains single-CRTC token routes after the event source is permanently
@@ -181,7 +184,8 @@ impl KmsManager {
     pub fn cancel_single_crtc_routes_after_event_stream_teardown(
         &mut self,
     ) -> Result<usize, KmsPresentationError> {
-        self.presentation.cancel_single_crtc_routes_after_event_stream_teardown()
+        self.presentation
+            .cancel_single_crtc_routes_after_event_stream_teardown()
     }
 
     /// Preflights lifecycle ownership before the physical disable ioctl.
@@ -190,7 +194,8 @@ impl KmsManager {
         output_id: u128,
         output_generation: u64,
     ) -> Result<(), KmsPresentationError> {
-        self.presentation.validate_scanout_disable(output_id, output_generation)
+        self.presentation
+            .validate_scanout_disable(output_id, output_generation)
     }
 
     /// Executes the dedicated blocking physical scanout-disable ioctl.

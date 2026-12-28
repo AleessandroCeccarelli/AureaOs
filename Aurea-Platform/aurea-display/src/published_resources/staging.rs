@@ -22,20 +22,38 @@ pub struct DisplayStagedPublishedRoute {
 }
 
 impl DisplayStagedPublishedRoute {
-    pub const fn route(&self) -> DisplayTargetRoute { self.route.route() }
-    pub const fn published_route(&self) -> DisplayPublishedResourceRoute { self.route }
-    pub const fn plane(&self) -> DrmPlaneId { self.plane }
-    pub const fn framebuffer(&self) -> DrmFramebufferId { self.framebuffer }
-    pub fn mode_blob(&self) -> &KmsModeBlob { &self.mode_blob }
+    pub const fn route(&self) -> DisplayTargetRoute {
+        self.route.route()
+    }
+    pub const fn published_route(&self) -> DisplayPublishedResourceRoute {
+        self.route
+    }
+    pub const fn plane(&self) -> DrmPlaneId {
+        self.plane
+    }
+    pub const fn framebuffer(&self) -> DrmFramebufferId {
+        self.framebuffer
+    }
+    pub fn mode_blob(&self) -> &KmsModeBlob {
+        &self.mode_blob
+    }
 
-    pub fn into_parts(self) -> (
+    pub fn into_parts(
+        self,
+    ) -> (
         DisplayPublishedResourceRoute,
         DrmPlaneId,
         DrmFramebufferId,
         KmsOwnedGbmScanoutFramebuffer,
         KmsModeBlob,
     ) {
-        (self.route, self.plane, self.framebuffer, self.framebuffer_guard, self.mode_blob)
+        (
+            self.route,
+            self.plane,
+            self.framebuffer,
+            self.framebuffer_guard,
+            self.mode_blob,
+        )
     }
 }
 
@@ -56,10 +74,14 @@ impl DisplayPublishedResourceStaging {
         preflight: &DisplayPublishedResourcePreflight,
     ) -> Result<Self, DisplayPublishedResourceStagingError> {
         if prepared.identity() != preflight.identity() {
-            return Err(DisplayPublishedResourceStagingError::new(DisplayPublishedResourceStagingFailure::IdentityMismatch));
+            return Err(DisplayPublishedResourceStagingError::new(
+                DisplayPublishedResourceStagingFailure::IdentityMismatch,
+            ));
         }
         if !preflight.matches_prepared(prepared) {
-            return Err(DisplayPublishedResourceStagingError::new(DisplayPublishedResourceStagingFailure::StalePreparedSnapshot));
+            return Err(DisplayPublishedResourceStagingError::new(
+                DisplayPublishedResourceStagingFailure::StalePreparedSnapshot,
+            ));
         }
 
         let mut staged = Vec::with_capacity(preflight.routes().len());
@@ -80,9 +102,9 @@ impl DisplayPublishedResourceStaging {
                 Err(_) => {
                     let (plane, framebuffer_id, guard) = framebuffer;
                     let mut current = Vec::new();
-                    if let Err(guard) = prepared.restore_framebuffer_for_route(
-                        route, plane, framebuffer_id, guard,
-                    ) {
+                    if let Err(guard) =
+                        prepared.restore_framebuffer_for_route(route, plane, framebuffer_id, guard)
+                    {
                         current.push((route, plane, framebuffer_id, guard));
                     }
                     let mut error = restore_staged(
@@ -104,12 +126,21 @@ impl DisplayPublishedResourceStaging {
             });
         }
 
-        Ok(Self { identity: preflight.identity(), routes: staged })
+        Ok(Self {
+            identity: preflight.identity(),
+            routes: staged,
+        })
     }
 
-    pub const fn identity(&self) -> crate::DisplayTransitionIdentity { self.identity }
-    pub fn routes(&self) -> &[DisplayStagedPublishedRoute] { &self.routes }
-    pub fn into_routes(self) -> Vec<DisplayStagedPublishedRoute> { self.routes }
+    pub const fn identity(&self) -> crate::DisplayTransitionIdentity {
+        self.identity
+    }
+    pub fn routes(&self) -> &[DisplayStagedPublishedRoute] {
+        &self.routes
+    }
+    pub fn into_routes(self) -> Vec<DisplayStagedPublishedRoute> {
+        self.routes
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -123,28 +154,52 @@ pub enum DisplayPublishedResourceStagingFailure {
 /// Failed staging retains every resource that could not be put back.
 pub struct DisplayPublishedResourceStagingError {
     failure: DisplayPublishedResourceStagingFailure,
-    unresolved_framebuffers: Vec<(DisplayTargetRoute, DrmPlaneId, DrmFramebufferId, KmsOwnedGbmScanoutFramebuffer)>,
+    unresolved_framebuffers: Vec<(
+        DisplayTargetRoute,
+        DrmPlaneId,
+        DrmFramebufferId,
+        KmsOwnedGbmScanoutFramebuffer,
+    )>,
     unresolved_mode_blobs: Vec<(DisplayTargetRoute, KmsModeBlob)>,
 }
 
 impl DisplayPublishedResourceStagingError {
     fn new(failure: DisplayPublishedResourceStagingFailure) -> Self {
-        Self { failure, unresolved_framebuffers: Vec::new(), unresolved_mode_blobs: Vec::new() }
+        Self {
+            failure,
+            unresolved_framebuffers: Vec::new(),
+            unresolved_mode_blobs: Vec::new(),
+        }
     }
 
-    pub const fn failure(&self) -> DisplayPublishedResourceStagingFailure { self.failure }
-    pub fn unresolved_framebuffer_count(&self) -> usize { self.unresolved_framebuffers.len() }
-    pub fn unresolved_mode_blob_count(&self) -> usize { self.unresolved_mode_blobs.len() }
+    pub const fn failure(&self) -> DisplayPublishedResourceStagingFailure {
+        self.failure
+    }
+    pub fn unresolved_framebuffer_count(&self) -> usize {
+        self.unresolved_framebuffers.len()
+    }
+    pub fn unresolved_mode_blob_count(&self) -> usize {
+        self.unresolved_mode_blobs.len()
+    }
 
     /// Transfers unresolved guards to a caller-owned recovery path.
     pub fn into_unresolved(
         self,
     ) -> (
         DisplayPublishedResourceStagingFailure,
-        Vec<(DisplayTargetRoute, DrmPlaneId, DrmFramebufferId, KmsOwnedGbmScanoutFramebuffer)>,
+        Vec<(
+            DisplayTargetRoute,
+            DrmPlaneId,
+            DrmFramebufferId,
+            KmsOwnedGbmScanoutFramebuffer,
+        )>,
         Vec<(DisplayTargetRoute, KmsModeBlob)>,
     ) {
-        (self.failure, self.unresolved_framebuffers, self.unresolved_mode_blobs)
+        (
+            self.failure,
+            self.unresolved_framebuffers,
+            self.unresolved_mode_blobs,
+        )
     }
 }
 
@@ -171,8 +226,11 @@ fn restore_staged(
     for entry in staged.into_iter().rev() {
         let (published, plane, framebuffer, guard, blob) = entry.into_parts();
         let route = published.route();
-        if let Err(guard) = prepared.restore_framebuffer_for_route(route, plane, framebuffer, guard) {
-            error.unresolved_framebuffers.push((route, plane, framebuffer, guard));
+        if let Err(guard) = prepared.restore_framebuffer_for_route(route, plane, framebuffer, guard)
+        {
+            error
+                .unresolved_framebuffers
+                .push((route, plane, framebuffer, guard));
         }
         if let Err(blob) = prepared.restore_mode_blob_for_route(route, blob) {
             error.unresolved_mode_blobs.push((route, blob));
@@ -196,8 +254,14 @@ impl std::fmt::Debug for DisplayPublishedResourceStagingError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("DisplayPublishedResourceStagingError")
             .field("failure", &self.failure)
-            .field("unresolved_framebuffer_count", &self.unresolved_framebuffers.len())
-            .field("unresolved_mode_blob_count", &self.unresolved_mode_blobs.len())
+            .field(
+                "unresolved_framebuffer_count",
+                &self.unresolved_framebuffers.len(),
+            )
+            .field(
+                "unresolved_mode_blob_count",
+                &self.unresolved_mode_blobs.len(),
+            )
             .finish()
     }
 }

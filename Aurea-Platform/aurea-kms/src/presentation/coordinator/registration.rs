@@ -10,11 +10,11 @@
 use super::*;
 
 impl KmsPresentationCoordinator {
-pub fn new() -> Self {
+    pub fn new() -> Self {
         Self::default()
     }
 
-pub fn register_output(
+    pub fn register_output(
         &mut self,
         output_id: u128,
         output_generation: u64,
@@ -48,16 +48,21 @@ pub fn register_output(
                 actual: crtc_id,
             });
         }
-        let active_target = generations.active_presentation_target(presentation_target)
-            .ok_or(KmsPresentationError::Generation(KmsGenerationError::PresentationTargetNotActive {
-                target_id: presentation_target.raw(),
-            }))?;
+        let active_target = generations
+            .active_presentation_target(presentation_target)
+            .ok_or(KmsPresentationError::Generation(
+                KmsGenerationError::PresentationTargetNotActive {
+                    target_id: presentation_target.raw(),
+                },
+            ))?;
         if active_target.generation != presentation_target_generation {
-            return Err(KmsPresentationError::Generation(KmsGenerationError::PresentationTargetGenerationMismatch {
-                target_id: presentation_target.raw(),
-                expected: active_target.generation,
-                actual: presentation_target_generation,
-            }));
+            return Err(KmsPresentationError::Generation(
+                KmsGenerationError::PresentationTargetGenerationMismatch {
+                    target_id: presentation_target.raw(),
+                    expected: active_target.generation,
+                    actual: presentation_target_generation,
+                },
+            ));
         }
         if active_target.crtc_id != crtc_id {
             return Err(KmsPresentationError::CrtcMismatch {
@@ -65,7 +70,13 @@ pub fn register_output(
                 actual: crtc_id,
             });
         }
-        self.targets.register(presentation_target, presentation_target_generation, crtc_id, initial_framebuffer)
+        self.targets
+            .register(
+                presentation_target,
+                presentation_target_generation,
+                crtc_id,
+                initial_framebuffer,
+            )
             .map_err(KmsPresentationError::Frame)?;
         self.outputs.insert(
             output_id,
@@ -79,7 +90,7 @@ pub fn register_output(
         Ok(())
     }
 
-pub fn validate_output_slots_batch(
+    pub fn validate_output_slots_batch(
         &self,
         outputs: &[(u128, u32)],
         generations: &KmsGenerationAuthority,
@@ -99,7 +110,7 @@ pub fn validate_output_slots_batch(
         Ok(())
     }
 
-pub fn validate_outputs_batch(
+    pub fn validate_outputs_batch(
         &self,
         outputs: &[(u128, u64, KmsPresentationTargetId, u64, u32)],
         generations: &KmsGenerationAuthority,
@@ -108,7 +119,14 @@ pub fn validate_outputs_batch(
             return Err(KmsPresentationError::EventStreamAlreadyDetached);
         }
         let mut seen = HashSet::with_capacity(outputs.len());
-        for (output_id, output_generation, presentation_target, presentation_target_generation, crtc_id) in outputs.iter().copied() {
+        for (
+            output_id,
+            output_generation,
+            presentation_target,
+            presentation_target_generation,
+            crtc_id,
+        ) in outputs.iter().copied()
+        {
             if !seen.insert(output_id) {
                 return Err(KmsPresentationError::DuplicateOutputInBatch { output_id });
             }
@@ -133,16 +151,21 @@ pub fn validate_outputs_batch(
                     actual: crtc_id,
                 });
             }
-            let active_target = generations.active_presentation_target(presentation_target)
-                .ok_or(KmsPresentationError::Generation(KmsGenerationError::PresentationTargetNotActive {
-                    target_id: presentation_target.raw(),
-                }))?;
+            let active_target = generations
+                .active_presentation_target(presentation_target)
+                .ok_or(KmsPresentationError::Generation(
+                    KmsGenerationError::PresentationTargetNotActive {
+                        target_id: presentation_target.raw(),
+                    },
+                ))?;
             if active_target.generation != presentation_target_generation {
-                return Err(KmsPresentationError::Generation(KmsGenerationError::PresentationTargetGenerationMismatch {
-                    target_id: presentation_target.raw(),
-                    expected: active_target.generation,
-                    actual: presentation_target_generation,
-                }));
+                return Err(KmsPresentationError::Generation(
+                    KmsGenerationError::PresentationTargetGenerationMismatch {
+                        target_id: presentation_target.raw(),
+                        expected: active_target.generation,
+                        actual: presentation_target_generation,
+                    },
+                ));
             }
             if active_target.crtc_id != crtc_id {
                 return Err(KmsPresentationError::CrtcMismatch {
@@ -151,13 +174,18 @@ pub fn validate_outputs_batch(
                 });
             }
             self.targets
-                .validate_registration(presentation_target, presentation_target_generation, crtc_id, None)
+                .validate_registration(
+                    presentation_target,
+                    presentation_target_generation,
+                    crtc_id,
+                    None,
+                )
                 .map_err(KmsPresentationError::Frame)?;
         }
         Ok(())
     }
 
-pub fn register_outputs_batch(
+    pub fn register_outputs_batch(
         &mut self,
         outputs: &[(u128, u64, KmsPresentationTargetId, u64, u32)],
         generations: &KmsGenerationAuthority,
@@ -166,8 +194,21 @@ pub fn register_outputs_batch(
 
         // All fallible validation is complete. Insertions below are the
         // single serialized owner-thread commit for this presentation batch.
-        for (output_id, output_generation, presentation_target, presentation_target_generation, crtc_id) in outputs.iter().copied() {
-            self.targets.register(presentation_target, presentation_target_generation, crtc_id, None)
+        for (
+            output_id,
+            output_generation,
+            presentation_target,
+            presentation_target_generation,
+            crtc_id,
+        ) in outputs.iter().copied()
+        {
+            self.targets
+                .register(
+                    presentation_target,
+                    presentation_target_generation,
+                    crtc_id,
+                    None,
+                )
                 .map_err(KmsPresentationError::Frame)?;
             self.outputs.insert(
                 output_id,
@@ -182,7 +223,7 @@ pub fn register_outputs_batch(
         Ok(())
     }
 
-pub fn rollback_unpresented_outputs_batch(
+    pub fn rollback_unpresented_outputs_batch(
         &mut self,
         outputs: &[(u128, u64)],
     ) -> Result<(), KmsPresentationError> {
@@ -201,7 +242,9 @@ pub fn rollback_unpresented_outputs_batch(
                     actual: generation,
                 });
             }
-            let target = self.targets.get(output.presentation_target)
+            let target = self
+                .targets
+                .get(output.presentation_target)
                 .ok_or(KmsPresentationError::Frame(KmsFrameError::NoFramePending))?;
             if target.pending_token.is_some()
                 || target.lifecycle.pending().is_some()
@@ -215,7 +258,10 @@ pub fn rollback_unpresented_outputs_batch(
         }
         for (output_id, _) in outputs.iter().copied() {
             if let Some(output) = self.outputs.remove(&output_id) {
-                let target_still_bound = self.outputs.values().any(|entry| entry.presentation_target == output.presentation_target);
+                let target_still_bound = self
+                    .outputs
+                    .values()
+                    .any(|entry| entry.presentation_target == output.presentation_target);
                 if !target_still_bound {
                     self.targets.remove(output.presentation_target);
                 }

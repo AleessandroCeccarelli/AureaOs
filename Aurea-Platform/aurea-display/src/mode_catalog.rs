@@ -30,13 +30,26 @@ impl DisplayModeCatalogIdentity {
         if device_generation == 0 || discovery_revision == 0 {
             return None;
         }
-        Some(Self { device, device_generation, connector, discovery_revision })
+        Some(Self {
+            device,
+            device_generation,
+            connector,
+            discovery_revision,
+        })
     }
 
-    pub const fn device(self) -> DrmDeviceIdentity { self.device }
-    pub const fn device_generation(self) -> u64 { self.device_generation }
-    pub const fn connector(self) -> DrmConnectorId { self.connector }
-    pub const fn discovery_revision(self) -> u64 { self.discovery_revision }
+    pub const fn device(self) -> DrmDeviceIdentity {
+        self.device
+    }
+    pub const fn device_generation(self) -> u64 {
+        self.device_generation
+    }
+    pub const fn connector(self) -> DrmConnectorId {
+        self.connector
+    }
+    pub const fn discovery_revision(self) -> u64 {
+        self.discovery_revision
+    }
 }
 
 /// Native timing selected from one exact discovery catalog.
@@ -49,10 +62,18 @@ pub struct DisplayBoundNativeMode {
 }
 
 impl DisplayBoundNativeMode {
-    pub const fn catalog(self) -> DisplayModeCatalogIdentity { self.catalog }
-    pub const fn snapshot_index(self) -> usize { self.snapshot_index }
-    pub const fn logical_mode(self) -> DisplayMode { self.logical_mode }
-    pub const fn native_timing(self) -> DrmNativeModeTiming { self.native_timing }
+    pub const fn catalog(self) -> DisplayModeCatalogIdentity {
+        self.catalog
+    }
+    pub const fn snapshot_index(self) -> usize {
+        self.snapshot_index
+    }
+    pub const fn logical_mode(self) -> DisplayMode {
+        self.logical_mode
+    }
+    pub const fn native_timing(self) -> DrmNativeModeTiming {
+        self.native_timing
+    }
 
     /// Converts the Display-owned binding into the dependency-neutral contract
     /// accepted by KMS for final snapshot and generation validation.
@@ -62,7 +83,8 @@ impl DisplayBoundNativeMode {
             self.catalog.device_generation(),
             self.catalog.connector(),
             self.catalog.discovery_revision(),
-        ).expect("Display catalog identity is already validated");
+        )
+        .expect("Display catalog identity is already validated");
         DrmNativeModeSelection::new(
             catalog,
             self.snapshot_index,
@@ -70,7 +92,8 @@ impl DisplayBoundNativeMode {
             self.logical_mode.height(),
             self.logical_mode.refresh_millihz(),
             self.native_timing,
-        ).expect("catalog logical mode must match its native timing")
+        )
+        .expect("catalog logical mode must match its native timing")
     }
 }
 
@@ -100,20 +123,19 @@ impl DisplayNativeModeCatalog {
     ) -> Result<Self, DisplayModeCatalogError> {
         let mut entries = Vec::with_capacity(modes.len());
         for (snapshot_index, mode) in modes.iter().copied().enumerate() {
-            let native = mode.native_timing().ok_or(
-                DisplayModeCatalogError::MissingNativeTiming { snapshot_index },
-            )?;
-            let logical = DisplayMode::new(
-                mode.width(),
-                mode.height(),
-                mode.refresh_millihz(),
-            ).expect("validated DRM display mode must form a logical display mode");
+            let native = mode
+                .native_timing()
+                .ok_or(DisplayModeCatalogError::MissingNativeTiming { snapshot_index })?;
+            let logical = DisplayMode::new(mode.width(), mode.height(), mode.refresh_millihz())
+                .expect("validated DRM display mode must form a logical display mode");
             entries.push((logical, native));
         }
         Ok(Self { identity, entries })
     }
 
-    pub const fn identity(&self) -> DisplayModeCatalogIdentity { self.identity }
+    pub const fn identity(&self) -> DisplayModeCatalogIdentity {
+        self.identity
+    }
 
     /// Returns logical modes in original connector enumeration order.
     pub fn supported_modes(&self) -> Vec<DisplayMode> {
@@ -125,13 +147,20 @@ impl DisplayNativeModeCatalog {
         &self,
         selected: DisplayMode,
     ) -> Result<DisplayBoundNativeMode, DisplayModeCatalogError> {
-        let mut matches = self.entries.iter().enumerate()
+        let mut matches = self
+            .entries
+            .iter()
+            .enumerate()
             .filter(|(_, (logical, _))| *logical == selected);
         let Some((snapshot_index, (_, native_timing))) = matches.next() else {
             return Err(DisplayModeCatalogError::LogicalModeUnavailable);
         };
         if matches.next().is_some() {
-            let count = self.entries.iter().filter(|(logical, _)| *logical == selected).count();
+            let count = self
+                .entries
+                .iter()
+                .filter(|(logical, _)| *logical == selected)
+                .count();
             return Err(DisplayModeCatalogError::AmbiguousLogicalMode { matches: count });
         }
         Ok(DisplayBoundNativeMode {

@@ -7,7 +7,10 @@
 
 use std::{collections::HashMap, time::Duration};
 
-use crate::{KmsGenerationAuthority, KmsGenerationError, KmsKernelEvent, KmsPresentationTargetId, KmsSubmissionToken};
+use crate::{
+    KmsGenerationAuthority, KmsGenerationError, KmsKernelEvent, KmsPresentationTargetId,
+    KmsSubmissionToken,
+};
 
 /// A page-flip completion correlated to one AureaOS submission.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

@@ -141,15 +141,9 @@ fn pointer_axis_rejects_empty_samples_but_keeps_one_valid_axis() {
         .is_none()
     );
 
-    let event = normalize_pointer_scroll_values(
-        11,
-        f64::NAN,
-        -2.5,
-        None,
-        None,
-        InputAxisSource::Finger,
-    )
-    .expect("one valid axis must be retained");
+    let event =
+        normalize_pointer_scroll_values(11, f64::NAN, -2.5, None, None, InputAxisSource::Finger)
+            .expect("one valid axis must be retained");
     match event {
         AureaInputEvent::PointerAxis { axis, .. } => {
             assert_eq!(axis.horizontal, None);

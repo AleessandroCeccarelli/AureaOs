@@ -57,19 +57,15 @@ pub fn run_native_compositor(
         let seat = session.seat_name()?;
         let inventory = DrmCardInventoryManager::new(seat)
             .discover()
-            .map_err(|error| io::Error::other(format!(
-                "unable to discover seat DRM cards: {error}"
-            )))?;
+            .map_err(|error| {
+                io::Error::other(format!("unable to discover seat DRM cards: {error}"))
+            })?;
 
         match inventory.primary().cloned() {
             Some(candidate) => {
                 let admitted = admit_drm_candidate(&session, candidate)?;
-                DisplayDeviceOwner::register(
-                    admitted,
-                    &runtime.source_control(),
-                    &session,
-                )
-                .map(Some)
+                DisplayDeviceOwner::register(admitted, &runtime.source_control(), &session)
+                    .map(Some)
             }
             None => Ok(None),
         }
@@ -101,7 +97,7 @@ pub fn run_native_compositor(
                     (Ok(()), Ok(())) => {
                         owner_teardown_complete = true;
                         Ok(())
-                    },
+                    }
                     (Err(display), Ok(())) => {
                         blocked_phase = aurea_shell::app::worker_protocol::TeardownPhase::Display;
                         Err(display)
@@ -115,7 +111,7 @@ pub fn run_native_compositor(
                         Err(io::Error::other(format!(
                             "{display}; Session source teardown also failed: {session}"
                         )))
-                    },
+                    }
                 }
             },
         );
@@ -146,7 +142,10 @@ pub fn run_native_compositor(
 
                 context.report_teardown_blocked(
                     ticket,
-                    dispatch_error.as_ref().map(ToString::to_string).unwrap_or_default(),
+                    dispatch_error
+                        .as_ref()
+                        .map(ToString::to_string)
+                        .unwrap_or_default(),
                 )?;
                 match context.wait_for_recovery_command() {
                     Some(aurea_shell::app::worker_protocol::RecoveryCommand::Retry(received))

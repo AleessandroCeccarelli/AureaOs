@@ -86,9 +86,9 @@ pub use channel::{
     DesktopInteractionReceiver, DesktopInteractionSender, desktop_interaction_channel,
 };
 pub use clipboard_history_panel::{
-    CLIPBOARD_PANEL_MAX_ENTRIES, CLIPBOARD_PANEL_PREVIEW_CHARS, CLIPBOARD_PANEL_SEARCH_CHARS, ClipboardHistoryPanelController,
-    ClipboardHistoryPanelEntry, ClipboardHistoryPanelRequest, ClipboardHistoryPanelSnapshot,
-    ClipboardPanelHighlight,
+    CLIPBOARD_PANEL_MAX_ENTRIES, CLIPBOARD_PANEL_PREVIEW_CHARS, CLIPBOARD_PANEL_SEARCH_CHARS,
+    ClipboardHistoryPanelController, ClipboardHistoryPanelEntry, ClipboardHistoryPanelRequest,
+    ClipboardHistoryPanelSnapshot, ClipboardPanelHighlight,
 };
 pub use emoji_picker::{EmojiPickerRecentsController, EmojiPickerSearchController};
 pub use hardware_keys::{HardwareKey, HardwareKeyController};

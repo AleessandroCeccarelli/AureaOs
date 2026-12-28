@@ -69,10 +69,11 @@ impl LinuxInputSession for AureaSessionInputAccess {
     fn open_device(&mut self, path: &Path, flags: i32) -> Result<OwnedFd, i32> {
         // Translate libinput's raw request at the provider boundary. Aurea Session
         // receives a typed access requirement, never an opaque flag mask.
-        if flags & libc::O_ACCMODE != libc::O_RDWR
-            || flags & libc::O_NONBLOCK == 0
-        {
-            tracing::error!(requested_flags = flags, "libinput requested unsupported device access flags");
+        if flags & libc::O_ACCMODE != libc::O_RDWR || flags & libc::O_NONBLOCK == 0 {
+            tracing::error!(
+                requested_flags = flags,
+                "libinput requested unsupported device access flags"
+            );
             return Err(libc::EINVAL);
         }
         // Never admit a new registration while an earlier close callback is

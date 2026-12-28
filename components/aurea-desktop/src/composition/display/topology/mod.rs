@@ -14,24 +14,26 @@ mod observation;
 mod resource_batch;
 
 pub(crate) use admission::{
-    AdmittedDisplayDeviceTransition, DisplayTopologyAdmissionBatchError, admit_complete_device_plans,
+    AdmittedDisplayDeviceTransition, DisplayTopologyAdmissionBatchError,
+    admit_complete_device_plans,
+};
+pub(crate) use allocation::{
+    DisplayConnectorModeChoice, DisplayDeviceAllocationError, allocate_device_routes,
 };
 pub(crate) use capabilities::{
     DisplayCapabilityProjectionError, DisplayConnectorCapabilitySnapshot,
     project_connector_capabilities,
 };
-pub(crate) use allocation::{
-    DisplayConnectorModeChoice, DisplayDeviceAllocationError, allocate_device_routes,
-};
 pub(crate) use manager::{
-    DisplayTopologyBatchError, DisplayTopologyCollectionError, DisplayTopologyDevicePlans, DisplayTopologyObservationBatch, DisplayTopologyOwner,
+    DisplayTopologyBatchError, DisplayTopologyCollectionError, DisplayTopologyDevicePlans,
+    DisplayTopologyObservationBatch, DisplayTopologyOwner,
+};
+pub(crate) use mode_selection::{
+    DisplayConnectorModePolicy, DisplayDeviceModeSelectionError, select_device_mode_choices,
 };
 pub(crate) use observation::{
     DisplayNativeResourcePreparationError, DisplayTopologyAdmissionError,
     DisplayTopologyObservationError, PreparedTopologyObservation,
-};
-pub(crate) use mode_selection::{
-    DisplayConnectorModePolicy, DisplayDeviceModeSelectionError, select_device_mode_choices,
 };
 
 pub(crate) use resource_batch::{

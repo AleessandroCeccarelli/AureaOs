@@ -12,8 +12,8 @@ fn evidence(serial: Option<&str>, connector: &str) -> DisplayIdentityEvidence {
 }
 
 fn active_device(device_number: u64) -> DisplayDeviceRuntime {
-    let identity = DrmDeviceIdentity::from_device_number(device_number)
-        .expect("nonzero DRM device number");
+    let identity =
+        DrmDeviceIdentity::from_device_number(device_number).expect("nonzero DRM device number");
     let mut device = DisplayDeviceRuntime::new(identity);
     device
         .activate_after_session_open()

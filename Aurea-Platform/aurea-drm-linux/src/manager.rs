@@ -29,7 +29,9 @@ impl DrmCardInventory {
 
     pub fn primary(&self) -> Option<&DrmCardCandidate> {
         let identity = self.primary?;
-        self.candidates.iter().find(|candidate| candidate.identity() == identity)
+        self.candidates
+            .iter()
+            .find(|candidate| candidate.identity() == identity)
     }
 }
 

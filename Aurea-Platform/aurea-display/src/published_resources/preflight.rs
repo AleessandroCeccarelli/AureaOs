@@ -30,12 +30,24 @@ pub struct DisplayPublishedResourceRoute {
 }
 
 impl DisplayPublishedResourceRoute {
-    pub const fn route(self) -> DisplayTargetRoute { self.route }
-    pub const fn output(self) -> DisplayOutputId { self.output }
-    pub const fn output_generation(self) -> u64 { self.output_generation }
-    pub const fn presentation_target(self) -> KmsPresentationTargetId { self.presentation_target }
-    pub const fn presentation_target_generation(self) -> u64 { self.presentation_target_generation }
-    pub const fn framebuffer(self) -> DrmFramebufferId { self.framebuffer }
+    pub const fn route(self) -> DisplayTargetRoute {
+        self.route
+    }
+    pub const fn output(self) -> DisplayOutputId {
+        self.output
+    }
+    pub const fn output_generation(self) -> u64 {
+        self.output_generation
+    }
+    pub const fn presentation_target(self) -> KmsPresentationTargetId {
+        self.presentation_target
+    }
+    pub const fn presentation_target_generation(self) -> u64 {
+        self.presentation_target_generation
+    }
+    pub const fn framebuffer(self) -> DrmFramebufferId {
+        self.framebuffer
+    }
 }
 
 /// Immutable result of a successful read-only preflight.
@@ -60,7 +72,8 @@ impl DisplayPublishedResourcePreflight {
             return Err(Error::PreparedRouteCountMismatch);
         }
 
-        let mut seen_routes = HashSet::<(aurea_drm::DrmDeviceIdentity, DrmConnectorId)>::with_capacity(routes.len());
+        let mut seen_routes =
+            HashSet::<(aurea_drm::DrmDeviceIdentity, DrmConnectorId)>::with_capacity(routes.len());
         let mut seen_outputs = HashSet::<DisplayOutputId>::with_capacity(routes.len());
         let mut seen_crtcs = HashSet::<DrmCrtcId>::with_capacity(routes.len());
         let mut seen_framebuffers = HashSet::<DrmFramebufferId>::with_capacity(routes.len());
@@ -71,7 +84,9 @@ impl DisplayPublishedResourcePreflight {
                 return Err(Error::WrongDevice);
             }
             if !seen_routes.insert((route.device, route.connector)) {
-                return Err(Error::DuplicateRoute { connector: route.connector });
+                return Err(Error::DuplicateRoute {
+                    connector: route.connector,
+                });
             }
             if !seen_outputs.insert(*output_id) {
                 return Err(Error::DuplicateOutput(*output_id));
@@ -80,39 +95,61 @@ impl DisplayPublishedResourcePreflight {
                 return Err(Error::DuplicateCrtc(route.crtc));
             }
 
-            let Some(entry) = prepared.resources().iter().find(|entry| entry.route() == *route) else {
+            let Some(entry) = prepared
+                .resources()
+                .iter()
+                .find(|entry| entry.route() == *route)
+            else {
                 let same_connector = prepared.resources().iter().any(|entry| {
-                    entry.route().device == route.device && entry.route().connector == route.connector
+                    entry.route().device == route.device
+                        && entry.route().connector == route.connector
                 });
                 return Err(if same_connector {
-                    Error::RouteMismatch { connector: route.connector }
+                    Error::RouteMismatch {
+                        connector: route.connector,
+                    }
                 } else {
-                    Error::UnexpectedPreparedRoute { connector: route.connector }
+                    Error::UnexpectedPreparedRoute {
+                        connector: route.connector,
+                    }
                 });
             };
 
             let Some(framebuffer) = entry.resource().framebuffer() else {
-                return Err(Error::FramebufferAlreadyTransferred { connector: route.connector });
+                return Err(Error::FramebufferAlreadyTransferred {
+                    connector: route.connector,
+                });
             };
             let framebuffer_id = framebuffer.framebuffer();
             if !seen_framebuffers.insert(framebuffer_id) {
                 return Err(Error::DuplicateFramebuffer(framebuffer_id));
             }
-            if framebuffers.get(identity.device(), framebuffer_id).is_some() {
+            if framebuffers
+                .get(identity.device(), framebuffer_id)
+                .is_some()
+            {
                 return Err(Error::FramebufferAlreadyRegistered(framebuffer_id));
             }
 
             let Some(mode_blob) = entry.resource().mode_blob() else {
-                return Err(Error::ModeBlobAlreadyTransferred { connector: route.connector });
+                return Err(Error::ModeBlobAlreadyTransferred {
+                    connector: route.connector,
+                });
             };
             if mode_blob.device_identity() != identity.device() {
-                return Err(Error::ModeBlobDeviceMismatch { connector: route.connector });
+                return Err(Error::ModeBlobDeviceMismatch {
+                    connector: route.connector,
+                });
             }
             if mode_blob.device_generation() != identity.device_generation() {
-                return Err(Error::ModeBlobGenerationMismatch { connector: route.connector });
+                return Err(Error::ModeBlobGenerationMismatch {
+                    connector: route.connector,
+                });
             }
 
-            let output = outputs.get(*output_id).ok_or(Error::UnknownOutput(*output_id))?;
+            let output = outputs
+                .get(*output_id)
+                .ok_or(Error::UnknownOutput(*output_id))?;
             if output.device() != route.device
                 || output.connector() != route.connector
                 || output.crtc() != route.crtc
@@ -134,16 +171,25 @@ impl DisplayPublishedResourcePreflight {
         // Prove exact set equality, not just equal lengths or connector membership.
         for entry in prepared.resources() {
             if !seen_routes.contains(&(entry.route().device, entry.route().connector)) {
-                return Err(Error::MissingPreparedRoute { connector: entry.route().connector });
+                return Err(Error::MissingPreparedRoute {
+                    connector: entry.route().connector,
+                });
             }
         }
 
         validated.sort_by_key(|entry| (entry.route.device, entry.route.connector));
-        Ok(Self { identity, routes: validated })
+        Ok(Self {
+            identity,
+            routes: validated,
+        })
     }
 
-    pub const fn identity(&self) -> DisplayTransitionIdentity { self.identity }
-    pub fn routes(&self) -> &[DisplayPublishedResourceRoute] { &self.routes }
+    pub const fn identity(&self) -> DisplayTransitionIdentity {
+        self.identity
+    }
+    pub fn routes(&self) -> &[DisplayPublishedResourceRoute] {
+        &self.routes
+    }
 
     /// Confirms that the prepared bundle is still the exact resource snapshot
     /// validated earlier. Identity alone is insufficient because a bundle can

@@ -11,7 +11,10 @@ mod preflight;
 mod staging;
 mod transaction;
 
-pub use commit::{commit as commit_published_resources, DisplayPublishedResourceCommitError, DisplayPublishedResourceCommitFailure};
+pub use commit::{
+    DisplayPublishedResourceCommitError, DisplayPublishedResourceCommitFailure,
+    commit as commit_published_resources,
+};
 pub use error::DisplayPublishedResourcePreflightError;
 pub use preflight::{DisplayPublishedResourcePreflight, DisplayPublishedResourceRoute};
 pub use staging::{

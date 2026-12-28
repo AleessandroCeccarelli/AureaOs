@@ -105,11 +105,7 @@ fn is_boot_vga(device: &Device) -> bool {
         .parent_with_subsystem("pci")
         .ok()
         .flatten()
-        .and_then(|parent| {
-            parent
-                .attribute_value("boot_vga")
-                .map(OsString::from)
-        });
+        .and_then(|parent| parent.attribute_value("boot_vga").map(OsString::from));
 
     attribute.is_some_and(|value| value.to_string_lossy() == "1")
 }

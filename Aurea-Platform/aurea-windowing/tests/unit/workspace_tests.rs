@@ -55,7 +55,10 @@ fn removing_workspace_migrates_its_windows_to_the_replacement() {
     let replacement = service.remove_workspace(created).unwrap();
     assert_eq!(replacement, expected_replacement);
     assert_eq!(service.active_workspace(), expected_replacement);
-    assert_eq!(service.window(window).unwrap().workspace, expected_replacement);
+    assert_eq!(
+        service.window(window).unwrap().workspace,
+        expected_replacement
+    );
     assert_eq!(service.snapshot().len(), 1);
 }
 
@@ -79,7 +82,10 @@ fn persisted_workspace_state_rejects_invalid_or_busy_restoration() {
         service.restore_workspace_registry(&[1], 1, 2),
         Err(WindowingServiceError::UnknownWorkspace)
     );
-    assert_eq!(service.window(window).unwrap().workspace, WorkspaceId::new(20).unwrap());
+    assert_eq!(
+        service.window(window).unwrap().workspace,
+        WorkspaceId::new(20).unwrap()
+    );
 }
 
 #[test]

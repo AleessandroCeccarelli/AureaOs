@@ -15,11 +15,26 @@ fn size_validation_and_snap_regions_handle_bounds_and_odd_dimensions() {
     assert!(WindowSize::validated(16_385, 10).is_none());
 
     let area = WindowGeometry::new(100, 50, 101, 81);
-    assert_eq!(area.snap_region(SnapEdge::Left), Some(WindowGeometry::new(100, 50, 50, 81)));
-    assert_eq!(area.snap_region(SnapEdge::Right), Some(WindowGeometry::new(150, 50, 51, 81)));
-    assert_eq!(area.snap_region(SnapEdge::Top), Some(WindowGeometry::new(100, 50, 101, 40)));
-    assert_eq!(area.snap_region(SnapEdge::Bottom), Some(WindowGeometry::new(100, 90, 101, 41)));
-    assert_eq!(WindowGeometry::new(0, 0, 1, 10).snap_region(SnapEdge::Left), None);
+    assert_eq!(
+        area.snap_region(SnapEdge::Left),
+        Some(WindowGeometry::new(100, 50, 50, 81))
+    );
+    assert_eq!(
+        area.snap_region(SnapEdge::Right),
+        Some(WindowGeometry::new(150, 50, 51, 81))
+    );
+    assert_eq!(
+        area.snap_region(SnapEdge::Top),
+        Some(WindowGeometry::new(100, 50, 101, 40))
+    );
+    assert_eq!(
+        area.snap_region(SnapEdge::Bottom),
+        Some(WindowGeometry::new(100, 90, 101, 41))
+    );
+    assert_eq!(
+        WindowGeometry::new(0, 0, 1, 10).snap_region(SnapEdge::Left),
+        None
+    );
 }
 
 #[test]
@@ -53,14 +68,20 @@ fn relocation_plan_is_bounded_and_rejected_when_source_state_changes() {
 
     let source = WindowGeometry::new(0, 0, 1920, 1080);
     let destination = WindowGeometry::new(1920, 0, 1280, 720);
-    let plan = service.plan_window_relocation(id, source, destination).unwrap();
+    let plan = service
+        .plan_window_relocation(id, source, destination)
+        .unwrap();
     assert!(plan.geometry.x >= destination.x);
     assert!(plan.geometry.y >= destination.y);
-    assert!(plan.geometry.x + plan.geometry.size.width as i32
-        <= destination.x + destination.size.width as i32);
+    assert!(
+        plan.geometry.x + plan.geometry.size.width as i32
+            <= destination.x + destination.size.width as i32
+    );
     service.commit_window_relocation(plan).unwrap();
 
-    let stale = service.plan_window_relocation(id, destination, source).unwrap();
+    let stale = service
+        .plan_window_relocation(id, destination, source)
+        .unwrap();
     service
         .commit_window_geometry(id, WindowGeometry::new(2000, 100, 400, 300))
         .unwrap();

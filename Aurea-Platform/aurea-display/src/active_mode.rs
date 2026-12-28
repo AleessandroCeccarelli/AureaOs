@@ -21,10 +21,18 @@ pub struct DisplayActiveMode {
 }
 
 impl DisplayActiveMode {
-    pub const fn crtc(&self) -> DrmCrtcId { self.crtc }
-    pub const fn device_generation(&self) -> u64 { self.device_generation }
-    pub const fn blob(&self) -> &KmsModeBlob { &self.blob }
-    pub fn into_blob(self) -> KmsModeBlob { self.blob }
+    pub const fn crtc(&self) -> DrmCrtcId {
+        self.crtc
+    }
+    pub const fn device_generation(&self) -> u64 {
+        self.device_generation
+    }
+    pub const fn blob(&self) -> &KmsModeBlob {
+        &self.blob
+    }
+    pub fn into_blob(self) -> KmsModeBlob {
+        self.blob
+    }
 
     fn try_destroy(self) -> Result<(), aurea_kms::KmsModeBlobDestroyError> {
         self.blob.try_destroy()
@@ -40,7 +48,9 @@ pub struct DisplayActiveModeOwner {
 }
 
 impl DisplayActiveModeOwner {
-    pub fn new() -> Self { Self::default() }
+    pub fn new() -> Self {
+        Self::default()
+    }
 
     /// Reserves both active-map and retirement-queue capacity before a
     /// coordinated published-resource commit. The conservative retirement
@@ -58,9 +68,15 @@ impl DisplayActiveModeOwner {
         Ok(())
     }
 
-    pub fn len(&self) -> usize { self.modes.len() }
-    pub fn is_empty(&self) -> bool { self.modes.is_empty() && self.retiring.is_empty() }
-    pub fn pending_retirement_count(&self) -> usize { self.retiring.len() }
+    pub fn len(&self) -> usize {
+        self.modes.len()
+    }
+    pub fn is_empty(&self) -> bool {
+        self.modes.is_empty() && self.retiring.is_empty()
+    }
+    pub fn pending_retirement_count(&self) -> usize {
+        self.retiring.len()
+    }
 
     /// Reports whether a failed detached-mode destroy still retains this physical CRTC's guard.
     pub(crate) fn has_pending_retirement_for_crtc(&self, crtc: DrmCrtcId) -> bool {
@@ -85,11 +101,14 @@ impl DisplayActiveModeOwner {
         if blob.device_generation() != identity.device_generation() {
             return Err((DisplayActiveModeOwnerError::GenerationMismatch, blob));
         }
-        let previous = self.modes.insert(crtc, DisplayActiveMode {
+        let previous = self.modes.insert(
             crtc,
-            device_generation: identity.device_generation(),
-            blob,
-        });
+            DisplayActiveMode {
+                crtc,
+                device_generation: identity.device_generation(),
+                blob,
+            },
+        );
         if let Some(previous) = previous {
             self.retiring.push(previous);
         }
@@ -104,11 +123,14 @@ impl DisplayActiveModeOwner {
         entries: Vec<(crate::DisplayTargetRoute, KmsModeBlob)>,
     ) {
         for (route, blob) in entries {
-            let previous = self.modes.insert(route.crtc, DisplayActiveMode {
-                crtc: route.crtc,
-                device_generation: identity.device_generation(),
-                blob,
-            });
+            let previous = self.modes.insert(
+                route.crtc,
+                DisplayActiveMode {
+                    crtc: route.crtc,
+                    device_generation: identity.device_generation(),
+                    blob,
+                },
+            );
             if let Some(previous) = previous {
                 self.retiring.push(previous);
             }
@@ -122,7 +144,13 @@ impl DisplayActiveModeOwner {
         &mut self,
         identity: DisplayTransitionIdentity,
         entries: Vec<(crate::DisplayTargetRoute, KmsModeBlob)>,
-    ) -> Result<(), (DisplayActiveModeOwnerError, Vec<(crate::DisplayTargetRoute, KmsModeBlob)>)> {
+    ) -> Result<
+        (),
+        (
+            DisplayActiveModeOwnerError,
+            Vec<(crate::DisplayTargetRoute, KmsModeBlob)>,
+        ),
+    > {
         let mut seen = std::collections::HashSet::with_capacity(entries.len());
         let mut validation_error = None;
         for (route, blob) in &entries {
@@ -144,11 +172,14 @@ impl DisplayActiveModeOwner {
         }
 
         for (route, blob) in entries {
-            let previous = self.modes.insert(route.crtc, DisplayActiveMode {
-                crtc: route.crtc,
-                device_generation: identity.device_generation(),
-                blob,
-            });
+            let previous = self.modes.insert(
+                route.crtc,
+                DisplayActiveMode {
+                    crtc: route.crtc,
+                    device_generation: identity.device_generation(),
+                    blob,
+                },
+            );
             if let Some(previous) = previous {
                 self.retiring.push(previous);
             }
@@ -168,8 +199,17 @@ impl DisplayActiveModeOwner {
                 Err(error) => {
                     let message = error.message().to_owned();
                     let blob = error.into_guard();
-                    self.retiring.push(DisplayActiveMode { crtc, device_generation: generation, blob });
-                    return Err(DisplayModeRetirementError { message, remaining: self.retiring.len(), retired, guard_retained: true });
+                    self.retiring.push(DisplayActiveMode {
+                        crtc,
+                        device_generation: generation,
+                        blob,
+                    });
+                    return Err(DisplayModeRetirementError {
+                        message,
+                        remaining: self.retiring.len(),
+                        retired,
+                        guard_retained: true,
+                    });
                 }
             }
         }
@@ -185,20 +225,19 @@ impl DisplayActiveModeOwner {
         generation: u64,
         crtc: DrmCrtcId,
     ) -> Result<(), DisplayModeRetirementError> {
-        let active = self.modes.get(&crtc)
-            .ok_or_else(|| DisplayModeRetirementError::validation(
+        let active = self.modes.get(&crtc).ok_or_else(|| {
+            DisplayModeRetirementError::validation(
                 DisplayActiveModeOwnerError::UnknownCrtc,
                 self.retiring.len(),
-            ))?;
+            )
+        })?;
         if active.blob.device_identity() != device {
             return Err(DisplayModeRetirementError::validation(
                 DisplayActiveModeOwnerError::DeviceMismatch,
                 self.retiring.len(),
             ));
         }
-        if active.device_generation != generation
-            || active.blob.device_generation() != generation
-        {
+        if active.device_generation != generation || active.blob.device_generation() != generation {
             return Err(DisplayModeRetirementError::validation(
                 DisplayActiveModeOwnerError::GenerationMismatch,
                 self.retiring.len(),
@@ -244,17 +283,26 @@ pub enum DisplayActiveModeOwnerError {
 impl std::fmt::Display for DisplayActiveModeOwnerError {
     fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            Self::DeviceMismatch => formatter.write_str("active mode blob belongs to another DRM device"),
-            Self::GenerationMismatch => formatter.write_str("active mode blob belongs to another DRM device generation"),
-            Self::UnknownCrtc => formatter.write_str("no active mode blob is registered for this CRTC"),
-            Self::DuplicateCrtc => formatter.write_str("mode batch contains the same physical CRTC more than once"),
-            Self::CapacityReservationFailed => formatter.write_str("unable to reserve active and retiring mode capacity for a published batch"),
+            Self::DeviceMismatch => {
+                formatter.write_str("active mode blob belongs to another DRM device")
+            }
+            Self::GenerationMismatch => {
+                formatter.write_str("active mode blob belongs to another DRM device generation")
+            }
+            Self::UnknownCrtc => {
+                formatter.write_str("no active mode blob is registered for this CRTC")
+            }
+            Self::DuplicateCrtc => {
+                formatter.write_str("mode batch contains the same physical CRTC more than once")
+            }
+            Self::CapacityReservationFailed => formatter.write_str(
+                "unable to reserve active and retiring mode capacity for a published batch",
+            ),
         }
     }
 }
 
 impl std::error::Error for DisplayActiveModeOwnerError {}
-
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DisplayModeRetirementError {
@@ -274,16 +322,28 @@ impl DisplayModeRetirementError {
         }
     }
 
-    pub const fn guard_retained(&self) -> bool { self.guard_retained }
+    pub const fn guard_retained(&self) -> bool {
+        self.guard_retained
+    }
 
-    pub fn message(&self) -> &str { &self.message }
-    pub const fn remaining(&self) -> usize { self.remaining }
-    pub const fn retired(&self) -> usize { self.retired }
+    pub fn message(&self) -> &str {
+        &self.message
+    }
+    pub const fn remaining(&self) -> usize {
+        self.remaining
+    }
+    pub const fn retired(&self) -> usize {
+        self.retired
+    }
 }
 
 impl std::fmt::Display for DisplayModeRetirementError {
     fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(formatter, "mode blob retirement failed ({} retained, {} retired): {}", self.remaining, self.retired, self.message)
+        write!(
+            formatter,
+            "mode blob retirement failed ({} retained, {} retired): {}",
+            self.remaining, self.retired, self.message
+        )
     }
 }
 

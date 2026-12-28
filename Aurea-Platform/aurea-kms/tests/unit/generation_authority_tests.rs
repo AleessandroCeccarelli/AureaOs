@@ -65,7 +65,9 @@ fn submission_validation_checks_device_output_and_crtc_generations() {
     authority.activate_device(4).unwrap();
     let output = authority.register_output(99, 12).unwrap();
     let target_id = KmsPresentationTargetId::from_raw(77).unwrap();
-    let target = authority.register_presentation_target(target_id, 12).unwrap();
+    let target = authority
+        .register_presentation_target(target_id, 12)
+        .unwrap();
     let valid = KmsPendingSubmission {
         token: crate::KmsSubmissionToken::from_kernel_user_data(7).unwrap(),
         device_generation: 4,

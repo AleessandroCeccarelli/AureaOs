@@ -77,27 +77,65 @@ impl DrmNativeModeTiming {
         mode_type: u32,
     ) -> Self {
         Self {
-            clock_khz, horizontal_active, horizontal_sync_start, horizontal_sync_end,
-            horizontal_total, horizontal_skew, vertical_active, vertical_sync_start,
-            vertical_sync_end, vertical_total, vertical_scan, reported_refresh_hz,
-            flags, mode_type,
+            clock_khz,
+            horizontal_active,
+            horizontal_sync_start,
+            horizontal_sync_end,
+            horizontal_total,
+            horizontal_skew,
+            vertical_active,
+            vertical_sync_start,
+            vertical_sync_end,
+            vertical_total,
+            vertical_scan,
+            reported_refresh_hz,
+            flags,
+            mode_type,
         }
     }
 
-    pub const fn clock_khz(self) -> u32 { self.clock_khz }
-    pub const fn horizontal_active(self) -> u16 { self.horizontal_active }
-    pub const fn horizontal_sync_start(self) -> u16 { self.horizontal_sync_start }
-    pub const fn horizontal_sync_end(self) -> u16 { self.horizontal_sync_end }
-    pub const fn horizontal_total(self) -> u16 { self.horizontal_total }
-    pub const fn horizontal_skew(self) -> u16 { self.horizontal_skew }
-    pub const fn vertical_active(self) -> u16 { self.vertical_active }
-    pub const fn vertical_sync_start(self) -> u16 { self.vertical_sync_start }
-    pub const fn vertical_sync_end(self) -> u16 { self.vertical_sync_end }
-    pub const fn vertical_total(self) -> u16 { self.vertical_total }
-    pub const fn vertical_scan(self) -> u16 { self.vertical_scan }
-    pub const fn reported_refresh_hz(self) -> u32 { self.reported_refresh_hz }
-    pub const fn flags(self) -> u32 { self.flags }
-    pub const fn mode_type(self) -> u32 { self.mode_type }
+    pub const fn clock_khz(self) -> u32 {
+        self.clock_khz
+    }
+    pub const fn horizontal_active(self) -> u16 {
+        self.horizontal_active
+    }
+    pub const fn horizontal_sync_start(self) -> u16 {
+        self.horizontal_sync_start
+    }
+    pub const fn horizontal_sync_end(self) -> u16 {
+        self.horizontal_sync_end
+    }
+    pub const fn horizontal_total(self) -> u16 {
+        self.horizontal_total
+    }
+    pub const fn horizontal_skew(self) -> u16 {
+        self.horizontal_skew
+    }
+    pub const fn vertical_active(self) -> u16 {
+        self.vertical_active
+    }
+    pub const fn vertical_sync_start(self) -> u16 {
+        self.vertical_sync_start
+    }
+    pub const fn vertical_sync_end(self) -> u16 {
+        self.vertical_sync_end
+    }
+    pub const fn vertical_total(self) -> u16 {
+        self.vertical_total
+    }
+    pub const fn vertical_scan(self) -> u16 {
+        self.vertical_scan
+    }
+    pub const fn reported_refresh_hz(self) -> u32 {
+        self.reported_refresh_hz
+    }
+    pub const fn flags(self) -> u32 {
+        self.flags
+    }
+    pub const fn mode_type(self) -> u32 {
+        self.mode_type
+    }
 }
 
 /// A display timing expressed in logical dimensions plus its optional native record.
@@ -189,7 +227,6 @@ impl DrmDisplayMode {
     }
 }
 
-
 /// Snapshot-scoped identity for one connector's native mode inventory.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct DrmModeCatalogIdentity {
@@ -206,13 +243,28 @@ impl DrmModeCatalogIdentity {
         connector: DrmConnectorId,
         discovery_revision: u64,
     ) -> Option<Self> {
-        if device_generation == 0 || discovery_revision == 0 { return None; }
-        Some(Self { device, device_generation, connector, discovery_revision })
+        if device_generation == 0 || discovery_revision == 0 {
+            return None;
+        }
+        Some(Self {
+            device,
+            device_generation,
+            connector,
+            discovery_revision,
+        })
     }
-    pub const fn device(self) -> crate::DrmDeviceIdentity { self.device }
-    pub const fn device_generation(self) -> u64 { self.device_generation }
-    pub const fn connector(self) -> DrmConnectorId { self.connector }
-    pub const fn discovery_revision(self) -> u64 { self.discovery_revision }
+    pub const fn device(self) -> crate::DrmDeviceIdentity {
+        self.device
+    }
+    pub const fn device_generation(self) -> u64 {
+        self.device_generation
+    }
+    pub const fn connector(self) -> DrmConnectorId {
+        self.connector
+    }
+    pub const fn discovery_revision(self) -> u64 {
+        self.discovery_revision
+    }
 }
 
 /// Exact native timing selection carried across the Display/KMS crate boundary.
@@ -235,18 +287,41 @@ impl DrmNativeModeSelection {
         refresh_millihz: u32,
         timing: DrmNativeModeTiming,
     ) -> Option<Self> {
-        if width == 0 || height == 0 || refresh_millihz == 0
+        if width == 0
+            || height == 0
+            || refresh_millihz == 0
             || width != timing.horizontal_active as u32
             || height != timing.vertical_active as u32
-        { return None; }
-        Some(Self { catalog, snapshot_index, width, height, refresh_millihz, timing })
+        {
+            return None;
+        }
+        Some(Self {
+            catalog,
+            snapshot_index,
+            width,
+            height,
+            refresh_millihz,
+            timing,
+        })
     }
-    pub const fn catalog(self) -> DrmModeCatalogIdentity { self.catalog }
-    pub const fn snapshot_index(self) -> usize { self.snapshot_index }
-    pub const fn width(self) -> u32 { self.width }
-    pub const fn height(self) -> u32 { self.height }
-    pub const fn refresh_millihz(self) -> u32 { self.refresh_millihz }
-    pub const fn timing(self) -> DrmNativeModeTiming { self.timing }
+    pub const fn catalog(self) -> DrmModeCatalogIdentity {
+        self.catalog
+    }
+    pub const fn snapshot_index(self) -> usize {
+        self.snapshot_index
+    }
+    pub const fn width(self) -> u32 {
+        self.width
+    }
+    pub const fn height(self) -> u32 {
+        self.height
+    }
+    pub const fn refresh_millihz(self) -> u32 {
+        self.refresh_millihz
+    }
+    pub const fn timing(self) -> DrmNativeModeTiming {
+        self.timing
+    }
 }
 
 /// Connection state reported for a physical connector.

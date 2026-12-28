@@ -13,8 +13,7 @@ use std::sync::{
 fn lifecycle_cancellation_signals_every_live_paste() {
     let first = Arc::new(AtomicBool::new(false));
     let second = Arc::new(AtomicBool::new(false));
-    let mut pending: Vec<Weak<AtomicBool>> =
-        vec![Arc::downgrade(&first), Arc::downgrade(&second)];
+    let mut pending: Vec<Weak<AtomicBool>> = vec![Arc::downgrade(&first), Arc::downgrade(&second)];
 
     cancel_registered_clipboard_operations(&mut pending);
 
@@ -27,8 +26,7 @@ fn lifecycle_cancellation_signals_every_live_paste() {
 fn lifecycle_cancellation_ignores_dropped_paste_tokens() {
     let live = Arc::new(AtomicBool::new(false));
     let expired = Arc::new(AtomicBool::new(false));
-    let mut pending: Vec<Weak<AtomicBool>> =
-        vec![Arc::downgrade(&live), Arc::downgrade(&expired)];
+    let mut pending: Vec<Weak<AtomicBool>> = vec![Arc::downgrade(&live), Arc::downgrade(&expired)];
     drop(expired);
 
     cancel_registered_clipboard_operations(&mut pending);

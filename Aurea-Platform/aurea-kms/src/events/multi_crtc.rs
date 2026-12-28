@@ -72,7 +72,9 @@ impl KmsMultiCrtcPageFlipRouter {
         submissions: &[KmsPendingSubmission],
         generations: &KmsGenerationAuthority,
     ) -> Result<(), KmsMultiCrtcRouteError> {
-        let first = submissions.first().ok_or(KmsMultiCrtcRouteError::EmptySubmission)?;
+        let first = submissions
+            .first()
+            .ok_or(KmsMultiCrtcRouteError::EmptySubmission)?;
         let token = first.token;
         let device_generation = first.device_generation;
 
@@ -122,7 +124,9 @@ impl KmsMultiCrtcPageFlipRouter {
         &mut self,
         token: KmsSubmissionToken,
     ) -> Result<(), KmsMultiCrtcRouteError> {
-        let transaction = self.pending.get_mut(&token)
+        let transaction = self
+            .pending
+            .get_mut(&token)
             .ok_or(KmsMultiCrtcRouteError::UnknownToken)?;
         if transaction.submitted {
             return Err(KmsMultiCrtcRouteError::TransactionAlreadySubmitted);
@@ -137,7 +141,9 @@ impl KmsMultiCrtcPageFlipRouter {
     }
 
     pub fn is_reserved_unsubmitted(&self, token: KmsSubmissionToken) -> bool {
-        self.pending.get(&token).is_some_and(|transaction| !transaction.submitted)
+        self.pending
+            .get(&token)
+            .is_some_and(|transaction| !transaction.submitted)
     }
 
     /// Cancels a transaction that has been reserved but not submitted.
@@ -175,9 +181,7 @@ impl KmsMultiCrtcPageFlipRouter {
         generations: &KmsGenerationAuthority,
     ) -> Result<Option<KmsMultiCrtcPageFlipProgress>, KmsMultiCrtcRouteError> {
         let KmsKernelEvent::PageFlip {
-            user_data,
-            crtc_id,
-            ..
+            user_data, crtc_id, ..
         } = &event
         else {
             return Ok(None);
@@ -194,14 +198,16 @@ impl KmsMultiCrtcPageFlipRouter {
             return Err(KmsMultiCrtcRouteError::TransactionNotSubmitted);
         }
 
-        let submission = transaction
-            .submissions
-            .get(&event_crtc_id)
-            .copied()
-            .ok_or(KmsMultiCrtcRouteError::UnexpectedCrtc { crtc_id: event_crtc_id })?;
+        let submission = transaction.submissions.get(&event_crtc_id).copied().ok_or(
+            KmsMultiCrtcRouteError::UnexpectedCrtc {
+                crtc_id: event_crtc_id,
+            },
+        )?;
 
         if transaction.completed_crtcs.contains(&event_crtc_id) {
-            return Err(KmsMultiCrtcRouteError::DuplicateCrtcEvent { crtc_id: event_crtc_id });
+            return Err(KmsMultiCrtcRouteError::DuplicateCrtcEvent {
+                crtc_id: event_crtc_id,
+            });
         }
 
         generations
@@ -251,7 +257,8 @@ impl KmsMultiCrtcPageFlipRouter {
     /// Returns a stable snapshot of all submissions still owned by
     /// incomplete multi-CRTC transactions.
     pub fn pending_submissions(&self) -> Vec<KmsPendingSubmission> {
-        let mut submissions = self.pending
+        let mut submissions = self
+            .pending
             .values()
             .flat_map(|transaction| transaction.submissions.values().copied())
             .collect::<Vec<_>>();
@@ -265,9 +272,7 @@ impl KmsMultiCrtcPageFlipRouter {
     /// The returned submissions remain lifecycle-owned by the presentation
     /// coordinator. Callers must still confirm scanout disable before
     /// disconnecting targets or releasing framebuffer resources.
-    pub fn cancel_all_after_event_stream_teardown(
-        &mut self,
-    ) -> Vec<KmsPendingSubmission> {
+    pub fn cancel_all_after_event_stream_teardown(&mut self) -> Vec<KmsPendingSubmission> {
         let transactions = std::mem::take(&mut self.pending);
         self.by_crtc.clear();
         let mut submissions = transactions
@@ -302,14 +307,10 @@ impl KmsMultiCrtcPageFlipRouter {
 
     /// Reports whether one member CRTC has already delivered its flip event
     /// while the aggregate transaction is still incomplete.
-    pub fn is_crtc_completed(
-        &self,
-        token: KmsSubmissionToken,
-        crtc_id: u32,
-    ) -> bool {
-        self.pending.get(&token).is_some_and(|transaction| {
-            transaction.completed_crtcs.contains(&crtc_id)
-        })
+    pub fn is_crtc_completed(&self, token: KmsSubmissionToken, crtc_id: u32) -> bool {
+        self.pending
+            .get(&token)
+            .is_some_and(|transaction| transaction.completed_crtcs.contains(&crtc_id))
     }
 
     /// Returns whether a CRTC is still owned by an incomplete transaction.

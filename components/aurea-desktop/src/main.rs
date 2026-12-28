@@ -90,8 +90,7 @@ fn main() {
         config,
         keyboard_layout_manager,
         composition::run_native_compositor,
-    )
-    {
+    ) {
         diagnostics::record("ERROR", &format!("Desktop stopped with an error: {error}"));
         eprintln!("Aurea Desktop error: {error}");
         std::process::exit(1);

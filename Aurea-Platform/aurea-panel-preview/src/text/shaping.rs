@@ -26,11 +26,9 @@ pub(crate) fn shape(
     if text.len() > 16 * 1024 {
         return Err("preview text exceeds the 16 KiB shaping limit".to_owned());
     }
-    let face = rustybuzz::Face::from_slice(
-        backend.face.font_data(),
-        backend.face.info().face_index,
-    )
-    .ok_or_else(|| "Rustybuzz could not parse the selected font face".to_owned())?;
+    let face =
+        rustybuzz::Face::from_slice(backend.face.font_data(), backend.face.info().face_index)
+            .ok_or_else(|| "Rustybuzz could not parse the selected font face".to_owned())?;
     let units_per_em = face.units_per_em() as f32;
     if units_per_em <= 0.0 {
         return Err("font has an invalid units-per-em value".to_owned());

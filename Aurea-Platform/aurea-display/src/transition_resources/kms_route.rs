@@ -14,7 +14,6 @@ use crate::{
     DisplayTransitionIdentity,
 };
 
-
 /// Failure while preparing one route from a snapshot-bound native mode.
 #[derive(Debug)]
 pub enum DisplayNativeRoutePreparationError {
@@ -26,9 +25,13 @@ pub enum DisplayNativeRoutePreparationError {
 impl fmt::Display for DisplayNativeRoutePreparationError {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::SnapshotMismatch => formatter.write_str("native mode selection belongs to another discovery snapshot"),
+            Self::SnapshotMismatch => {
+                formatter.write_str("native mode selection belongs to another discovery snapshot")
+            }
             Self::Blob(error) => write!(formatter, "native mode blob creation failed: {error}"),
-            Self::Route(error) => write!(formatter, "native route resource binding failed: {error}"),
+            Self::Route(error) => {
+                write!(formatter, "native route resource binding failed: {error}")
+            }
         }
     }
 }
@@ -48,22 +51,40 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
         selected_mode: DisplayBoundNativeMode,
     ) -> Result<
         DisplayPreparedKmsRouteResources,
-        (DisplayNativeRoutePreparationError, DisplayPreparedKmsFramebuffer, Option<KmsModeBlob>),
+        (
+            DisplayNativeRoutePreparationError,
+            DisplayPreparedKmsFramebuffer,
+            Option<KmsModeBlob>,
+        ),
     > {
         let selection = selected_mode.kms_selection();
         if selected_mode.catalog().device() != snapshot.device
             || selected_mode.catalog().discovery_revision() != snapshot.discovery_revision()
         {
-            return Err((DisplayNativeRoutePreparationError::SnapshotMismatch, framebuffer, None));
+            return Err((
+                DisplayNativeRoutePreparationError::SnapshotMismatch,
+                framebuffer,
+                None,
+            ));
         }
 
         let mode_blob = match self.create_native_mode_blob(device, selection, snapshot) {
             Ok(blob) => blob,
-            Err(error) => return Err((DisplayNativeRoutePreparationError::Blob(error), framebuffer, None)),
+            Err(error) => {
+                return Err((
+                    DisplayNativeRoutePreparationError::Blob(error),
+                    framebuffer,
+                    None,
+                ));
+            }
         };
 
         match DisplayPreparedKmsRouteResources::new_for_native_selection(
-            identity, route, framebuffer, mode_blob, selection,
+            identity,
+            route,
+            framebuffer,
+            mode_blob,
+            selection,
         ) {
             Ok(resources) => Ok(resources),
             Err((error, framebuffer, mode_blob)) => Err((
@@ -90,17 +111,40 @@ impl DisplayPreparedKmsRouteResources {
         route: DisplayTargetRoute,
         framebuffer: DisplayPreparedKmsFramebuffer,
         mode_blob: KmsModeBlob,
-    ) -> Result<Self, (DisplayPreparedKmsRouteError, DisplayPreparedKmsFramebuffer, KmsModeBlob)> {
+    ) -> Result<
+        Self,
+        (
+            DisplayPreparedKmsRouteError,
+            DisplayPreparedKmsFramebuffer,
+            KmsModeBlob,
+        ),
+    > {
         if route.device != identity.device() {
-            return Err((DisplayPreparedKmsRouteError::RouteDeviceMismatch, framebuffer, mode_blob));
+            return Err((
+                DisplayPreparedKmsRouteError::RouteDeviceMismatch,
+                framebuffer,
+                mode_blob,
+            ));
         }
         if mode_blob.device_identity() != identity.device() {
-            return Err((DisplayPreparedKmsRouteError::ModeBlobDeviceMismatch, framebuffer, mode_blob));
+            return Err((
+                DisplayPreparedKmsRouteError::ModeBlobDeviceMismatch,
+                framebuffer,
+                mode_blob,
+            ));
         }
         if mode_blob.device_generation() != identity.device_generation() {
-            return Err((DisplayPreparedKmsRouteError::ModeBlobGenerationMismatch, framebuffer, mode_blob));
+            return Err((
+                DisplayPreparedKmsRouteError::ModeBlobGenerationMismatch,
+                framebuffer,
+                mode_blob,
+            ));
         }
-        Ok(Self { route, framebuffer: Some(framebuffer), mode_blob: Some(mode_blob) })
+        Ok(Self {
+            route,
+            framebuffer: Some(framebuffer),
+            mode_blob: Some(mode_blob),
+        })
     }
 
     /// Binds a validated native mode blob to the exact connector route and
@@ -112,13 +156,28 @@ impl DisplayPreparedKmsRouteResources {
         framebuffer: DisplayPreparedKmsFramebuffer,
         mode_blob: KmsModeBlob,
         selection: aurea_drm::DrmNativeModeSelection,
-    ) -> Result<Self, (DisplayPreparedKmsRouteError, DisplayPreparedKmsFramebuffer, KmsModeBlob)> {
+    ) -> Result<
+        Self,
+        (
+            DisplayPreparedKmsRouteError,
+            DisplayPreparedKmsFramebuffer,
+            KmsModeBlob,
+        ),
+    > {
         let catalog = selection.catalog();
         if catalog.device() != identity.device() || route.device != identity.device() {
-            return Err((DisplayPreparedKmsRouteError::RouteDeviceMismatch, framebuffer, mode_blob));
+            return Err((
+                DisplayPreparedKmsRouteError::RouteDeviceMismatch,
+                framebuffer,
+                mode_blob,
+            ));
         }
         if catalog.device_generation() != identity.device_generation() {
-            return Err((DisplayPreparedKmsRouteError::ModeBlobGenerationMismatch, framebuffer, mode_blob));
+            return Err((
+                DisplayPreparedKmsRouteError::ModeBlobGenerationMismatch,
+                framebuffer,
+                mode_blob,
+            ));
         }
         if catalog.connector() != route.connector
             || selection.width() != route.mode.width()
@@ -126,10 +185,18 @@ impl DisplayPreparedKmsRouteResources {
             || selection.refresh_millihz() != route.mode.refresh_millihz()
             || route.mode.native_timing() != Some(selection.timing())
         {
-            return Err((DisplayPreparedKmsRouteError::NativeSelectionRouteMismatch, framebuffer, mode_blob));
+            return Err((
+                DisplayPreparedKmsRouteError::NativeSelectionRouteMismatch,
+                framebuffer,
+                mode_blob,
+            ));
         }
         if mode_blob.native_selection() != Some(selection) {
-            return Err((DisplayPreparedKmsRouteError::NativeSelectionBlobMismatch, framebuffer, mode_blob));
+            return Err((
+                DisplayPreparedKmsRouteError::NativeSelectionBlobMismatch,
+                framebuffer,
+                mode_blob,
+            ));
         }
         Self::new(identity, route, framebuffer, mode_blob)
     }
@@ -148,7 +215,10 @@ impl DisplayPreparedKmsRouteResources {
         self.framebuffer.take()
     }
 
-    pub fn restore_framebuffer(&mut self, framebuffer: DisplayPreparedKmsFramebuffer) -> Result<(), DisplayPreparedKmsFramebuffer> {
+    pub fn restore_framebuffer(
+        &mut self,
+        framebuffer: DisplayPreparedKmsFramebuffer,
+    ) -> Result<(), DisplayPreparedKmsFramebuffer> {
         if self.framebuffer.is_some() {
             return Err(framebuffer);
         }
@@ -177,7 +247,13 @@ impl DisplayPreparedKmsRouteResources {
         self.mode_blob.take()
     }
 
-    pub fn into_parts(self) -> (DisplayTargetRoute, Option<DisplayPreparedKmsFramebuffer>, Option<KmsModeBlob>) {
+    pub fn into_parts(
+        self,
+    ) -> (
+        DisplayTargetRoute,
+        Option<DisplayPreparedKmsFramebuffer>,
+        Option<KmsModeBlob>,
+    ) {
         (self.route, self.framebuffer, self.mode_blob)
     }
 }
@@ -195,21 +271,37 @@ pub enum DisplayPreparedKmsRouteError {
 impl std::fmt::Display for DisplayPreparedKmsRouteError {
     fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            Self::RouteDeviceMismatch => formatter.write_str("prepared route belongs to another DRM device"),
-            Self::ModeBlobDeviceMismatch => formatter.write_str("mode blob belongs to another DRM device"),
-            Self::ModeBlobGenerationMismatch => formatter.write_str("mode blob belongs to another DRM device generation"),
-            Self::NativeSelectionRouteMismatch => formatter.write_str("native mode selection does not identify this connector route and timing"),
-            Self::NativeSelectionBlobMismatch => formatter.write_str("mode blob was not created from this exact native mode selection"),
+            Self::RouteDeviceMismatch => {
+                formatter.write_str("prepared route belongs to another DRM device")
+            }
+            Self::ModeBlobDeviceMismatch => {
+                formatter.write_str("mode blob belongs to another DRM device")
+            }
+            Self::ModeBlobGenerationMismatch => {
+                formatter.write_str("mode blob belongs to another DRM device generation")
+            }
+            Self::NativeSelectionRouteMismatch => formatter.write_str(
+                "native mode selection does not identify this connector route and timing",
+            ),
+            Self::NativeSelectionBlobMismatch => formatter
+                .write_str("mode blob was not created from this exact native mode selection"),
         }
     }
 }
 
 impl std::error::Error for DisplayPreparedKmsRouteError {}
 
-
 impl DisplayPreparedKmsRouteResources {
-    pub fn take_framebuffer_guard(&mut self) -> Option<(aurea_drm::DrmPlaneId, aurea_drm::DrmFramebufferId, KmsOwnedGbmScanoutFramebuffer)> {
-        self.framebuffer.take().map(DisplayPreparedKmsFramebuffer::into_parts)
+    pub fn take_framebuffer_guard(
+        &mut self,
+    ) -> Option<(
+        aurea_drm::DrmPlaneId,
+        aurea_drm::DrmFramebufferId,
+        KmsOwnedGbmScanoutFramebuffer,
+    )> {
+        self.framebuffer
+            .take()
+            .map(DisplayPreparedKmsFramebuffer::into_parts)
     }
 
     pub fn restore_framebuffer_guard(
@@ -221,7 +313,11 @@ impl DisplayPreparedKmsRouteResources {
         if self.framebuffer.is_some() {
             return Err(guard);
         }
-        self.framebuffer = Some(DisplayPreparedKmsFramebuffer::from_parts(plane, framebuffer, guard));
+        self.framebuffer = Some(DisplayPreparedKmsFramebuffer::from_parts(
+            plane,
+            framebuffer,
+            guard,
+        ));
         Ok(())
     }
 }

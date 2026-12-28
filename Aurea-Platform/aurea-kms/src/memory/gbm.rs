@@ -291,15 +291,9 @@ impl GbmDeviceManager {
                 continue;
             }
             let compatibility = super::intersect_scanout_capabilities(
-                device,
-                node,
-                plane,
-                crtc_index,
-                format_raw,
-                usage,
+                device, node, plane, crtc_index, format_raw, usage,
             )?;
-            if compatibility.implicit_supported()
-                || !compatibility.explicit_modifiers().is_empty()
+            if compatibility.implicit_supported() || !compatibility.explicit_modifiers().is_empty()
             {
                 candidates.push(compatibility);
             }
@@ -321,14 +315,7 @@ impl GbmDeviceManager {
             .devices
             .get(&node)
             .ok_or(GbmDeviceManagerError::DeviceNotRegistered(node))?;
-        super::intersect_scanout_capabilities(
-            device,
-            node,
-            plane,
-            crtc_index,
-            format_raw,
-            usage,
-        )
+        super::intersect_scanout_capabilities(device, node, plane, crtc_index, format_raw, usage)
     }
 
     /// Returns a GBM device for the requested DRM node.

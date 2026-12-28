@@ -63,7 +63,11 @@ impl DisplayPreparedKmsFramebuffer {
     /// Takes ownership of a live framebuffer guard and captures its kernel ID.
     pub fn new(plane: aurea_drm::DrmPlaneId, guard: KmsOwnedGbmScanoutFramebuffer) -> Self {
         let framebuffer = DrmFramebufferId::new(u32::from(guard.handle()));
-        Self { plane, framebuffer, guard }
+        Self {
+            plane,
+            framebuffer,
+            guard,
+        }
     }
 
     pub(crate) fn from_parts(
@@ -71,7 +75,11 @@ impl DisplayPreparedKmsFramebuffer {
         framebuffer: DrmFramebufferId,
         guard: KmsOwnedGbmScanoutFramebuffer,
     ) -> Self {
-        Self { plane, framebuffer, guard }
+        Self {
+            plane,
+            framebuffer,
+            guard,
+        }
     }
 
     pub const fn plane(&self) -> aurea_drm::DrmPlaneId {
@@ -88,7 +96,11 @@ impl DisplayPreparedKmsFramebuffer {
 
     pub fn into_parts(
         self,
-    ) -> (aurea_drm::DrmPlaneId, DrmFramebufferId, KmsOwnedGbmScanoutFramebuffer) {
+    ) -> (
+        aurea_drm::DrmPlaneId,
+        DrmFramebufferId,
+        KmsOwnedGbmScanoutFramebuffer,
+    ) {
         (self.plane, self.framebuffer, self.guard)
     }
 }

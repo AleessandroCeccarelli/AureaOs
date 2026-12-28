@@ -15,10 +15,10 @@ use aurea_display::{
 use aurea_drm::DrmDeviceIdentity;
 
 use super::super::DisplayDeviceOwner;
-use super::observation::DisplayTopologyObservationError;
+use super::allocation::DisplayConnectorModeChoice;
 use super::capabilities::DisplayConnectorCapabilitySnapshot;
 use super::mode_selection::DisplayConnectorModePolicy;
-use super::allocation::DisplayConnectorModeChoice;
+use super::observation::DisplayTopologyObservationError;
 
 /// Failure to assemble a complete worker-wide topology observation.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -33,13 +33,22 @@ impl fmt::Display for DisplayTopologyBatchError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::DuplicateActiveDevice(device) => {
-                write!(f, "active Display device {device} was listed more than once")
+                write!(
+                    f,
+                    "active Display device {device} was listed more than once"
+                )
             }
             Self::MissingActiveSnapshot(device) => {
-                write!(f, "complete topology batch is missing discovery for active device {device}")
+                write!(
+                    f,
+                    "complete topology batch is missing discovery for active device {device}"
+                )
             }
             Self::SnapshotForInactiveDevice(device) => {
-                write!(f, "topology batch contains discovery for inactive device {device}")
+                write!(
+                    f,
+                    "topology batch contains discovery for inactive device {device}"
+                )
             }
             Self::Input(error) => write!(f, "invalid Display topology input: {error:?}"),
         }
@@ -66,7 +75,10 @@ impl fmt::Display for DisplayTopologyCollectionError {
                 write!(f, "Display owner {device} was supplied more than once")
             }
             Self::DeviceDiscovery { device, source } => {
-                write!(f, "unable to collect topology from Display owner {device}: {source}")
+                write!(
+                    f,
+                    "unable to collect topology from Display owner {device}: {source}"
+                )
             }
             Self::Batch(error) => write!(f, "incomplete Display topology batch: {error}"),
         }
@@ -123,7 +135,8 @@ impl DisplayTopologyOwner {
         &self,
         device: DrmDeviceIdentity,
     ) -> Vec<aurea_display::DisplayOutput> {
-        let mut outputs = self.registry
+        let mut outputs = self
+            .registry
             .iter()
             .filter(|output| output.device() == device)
             .cloned()
@@ -168,7 +181,9 @@ impl DisplayTopologyOwner {
             return Err(DisplayTopologyBatchError::MissingActiveSnapshot(*device));
         }
         if let Some(device) = observed.difference(&expected).next() {
-            return Err(DisplayTopologyBatchError::SnapshotForInactiveDevice(*device));
+            return Err(DisplayTopologyBatchError::SnapshotForInactiveDevice(
+                *device,
+            ));
         }
 
         Ok(input)
@@ -189,7 +204,9 @@ impl DisplayTopologyOwner {
         for (owner, policies) in owners {
             let identity = owner.identity();
             if active_devices.contains(&identity) {
-                return Err(DisplayTopologyCollectionError::DuplicateActiveDevice(identity));
+                return Err(DisplayTopologyCollectionError::DuplicateActiveDevice(
+                    identity,
+                ));
             }
             active_devices.push(identity);
 
@@ -235,7 +252,6 @@ impl DisplayTopologyOwner {
     ) -> Result<DisplayRouteTransitionPlan, DisplayRouteTransitionError> {
         self.prepare_plan(&batch.input, &batch.active_devices)
     }
-
 
     /// Prepares the global diff and partitions it for every device captured
     /// by the complete batch. No per-device transition slot is mutated here.

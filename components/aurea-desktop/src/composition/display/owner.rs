@@ -5,37 +5,33 @@
 
 //! Owns one admitted DRM device and its compositor-loop event registration.
 
-use std::{
-    cell::RefCell,
-    io,
-    os::fd::OwnedFd,
-    rc::Rc,
-};
+use std::{cell::RefCell, io, os::fd::OwnedFd, rc::Rc};
 
 use aurea_compositor::service::{CompositorSourceControl, CompositorSourceId};
 use aurea_display::{
-    DisplayDeviceDiscoverySnapshot, DisplayDeviceRuntime, DisplayDeviceState,
-    DisplayRouteTransitionPlan, DisplayTransitionIdentity, DisplayTransitionState,
-    DisplayBoundNativeMode, DisplayNativeRoutePreparationError, DisplayPreparedKmsFramebuffer,
+    DisplayBoundNativeMode, DisplayDeviceDiscoverySnapshot, DisplayDeviceRuntime,
+    DisplayDeviceState, DisplayNativeRoutePreparationError, DisplayPreparedKmsFramebuffer,
     DisplayPreparedKmsRouteResources, DisplayPreparedOutputResource, DisplayPreparedResources,
-    DisplayPreparedResourcesError, DisplayTargetRoute,
-    discover_display_device,
+    DisplayPreparedResourcesError, DisplayRouteTransitionPlan, DisplayTargetRoute,
+    DisplayTransitionIdentity, DisplayTransitionState, discover_display_device,
 };
 use aurea_drm::DrmDeviceIdentity;
 use aurea_kms::{
-    GbmDeviceManager, KmsOwnedGbmScanoutFramebuffer, LinuxDrmDevice, create_event_source, receive_kernel_events,
+    GbmDeviceManager, KmsOwnedGbmScanoutFramebuffer, LinuxDrmDevice, create_event_source,
+    receive_kernel_events,
 };
 use aurea_session::SessionDevice;
 
 use super::super::session::SessionOwner;
+use super::AdmittedDrmDevice;
 use super::topology::{
-    DisplayConnectorModePolicy, DisplayNativeResourcePreparationError, DisplayTopologyAdmissionError, DisplayTopologyObservationError,
-    PreparedTopologyObservation,
+    DisplayConnectorModePolicy, DisplayNativeResourcePreparationError,
+    DisplayTopologyAdmissionError, DisplayTopologyObservationError, PreparedTopologyObservation,
     allocate_device_routes, project_connector_capabilities, select_device_mode_choices,
 };
-use super::AdmittedDrmDevice;
 
-type DesktopDisplayRuntime = DisplayDeviceRuntime<DisplayPreparedKmsRouteResources, KmsOwnedGbmScanoutFramebuffer>;
+type DesktopDisplayRuntime =
+    DisplayDeviceRuntime<DisplayPreparedKmsRouteResources, KmsOwnedGbmScanoutFramebuffer>;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum SessionDeviceCloseState {
@@ -91,7 +87,9 @@ impl DisplayDeviceOwner {
                     session,
                     candidate_path,
                     session_device,
-                    io::Error::other(format!("Session DRM descriptor identity validation failed: {error}")),
+                    io::Error::other(format!(
+                        "Session DRM descriptor identity validation failed: {error}"
+                    )),
                 );
             }
         };
@@ -139,15 +137,14 @@ impl DisplayDeviceOwner {
         let runtime = Rc::new(RefCell::new(display_runtime));
         let callback_runtime = Rc::clone(&runtime);
         let source_id = match control.register_source(source, move |_readiness, descriptor, _| {
-            let events = receive_kernel_events(descriptor)
-                .map_err(io::Error::other)?;
-            let mut display = callback_runtime
-                .try_borrow_mut()
-                .map_err(|_| io::Error::other("Display device is already borrowed during KMS dispatch"))?;
+            let events = receive_kernel_events(descriptor).map_err(io::Error::other)?;
+            let mut display = callback_runtime.try_borrow_mut().map_err(|_| {
+                io::Error::other("Display device is already borrowed during KMS dispatch")
+            })?;
             for event in events {
-                display
-                    .dispatch_kms_event(event)
-                    .map_err(|error| io::Error::other(format!("Display rejected DRM event: {error}")))?;
+                display.dispatch_kms_event(event).map_err(|error| {
+                    io::Error::other(format!("Display rejected DRM event: {error}"))
+                })?;
             }
             Ok(calloop::PostAction::Continue)
         }) {
@@ -195,7 +192,8 @@ impl DisplayDeviceOwner {
         &self,
     ) -> Result<(DisplayDeviceDiscoverySnapshot, u64), DisplayTopologyObservationError> {
         let generation = {
-            let runtime = self.runtime
+            let runtime = self
+                .runtime
                 .try_borrow()
                 .map_err(|_| DisplayTopologyObservationError::RuntimeBorrowed)?;
             match runtime.state() {
@@ -204,13 +202,16 @@ impl DisplayDeviceOwner {
             }
         };
 
-        let device = self.drm_device.as_ref()
+        let device = self
+            .drm_device
+            .as_ref()
             .ok_or(DisplayTopologyObservationError::MissingDrmDescriptor)?;
-        let snapshot = discover_display_device(device)
-            .map_err(|source| DisplayTopologyObservationError::Discovery {
+        let snapshot = discover_display_device(device).map_err(|source| {
+            DisplayTopologyObservationError::Discovery {
                 device: self.identity,
                 source: io::Error::other(source.to_string()),
-            })?;
+            }
+        })?;
         if snapshot.device != self.identity {
             return Err(DisplayTopologyObservationError::SnapshotDeviceMismatch {
                 expected: self.identity,
@@ -256,10 +257,12 @@ impl DisplayDeviceOwner {
             });
         }
 
-        let mut runtime = self.runtime
+        let mut runtime = self
+            .runtime
             .try_borrow_mut()
             .map_err(|_| DisplayTopologyAdmissionError::RuntimeBorrowed)?;
-        runtime.begin_transition(plan)
+        runtime
+            .begin_transition(plan)
             .map_err(DisplayTopologyAdmissionError::Runtime)
     }
 
@@ -274,48 +277,110 @@ impl DisplayDeviceOwner {
         route: DisplayTargetRoute,
         framebuffer: DisplayPreparedKmsFramebuffer,
         selected_mode: DisplayBoundNativeMode,
-    ) -> Result<DisplayPreparedKmsRouteResources,
-        (DisplayNativeResourcePreparationError, DisplayPreparedKmsFramebuffer, Option<aurea_kms::KmsModeBlob>)>
-    {
+    ) -> Result<
+        DisplayPreparedKmsRouteResources,
+        (
+            DisplayNativeResourcePreparationError,
+            DisplayPreparedKmsFramebuffer,
+            Option<aurea_kms::KmsModeBlob>,
+        ),
+    > {
         if route.device != self.identity || snapshot.device != self.identity {
-            return Err((DisplayNativeResourcePreparationError::WrongDevice, framebuffer, None));
+            return Err((
+                DisplayNativeResourcePreparationError::WrongDevice,
+                framebuffer,
+                None,
+            ));
         }
         if selected_mode.catalog().device() != self.identity
             || selected_mode.catalog().discovery_revision() != snapshot.discovery_revision()
             || selected_mode.catalog().connector() != route.connector
         {
-            return Err((DisplayNativeResourcePreparationError::SnapshotMismatch, framebuffer, None));
+            return Err((
+                DisplayNativeResourcePreparationError::SnapshotMismatch,
+                framebuffer,
+                None,
+            ));
         }
 
         let runtime = match self.runtime.try_borrow() {
             Ok(runtime) => runtime,
-            Err(_) => return Err((DisplayNativeResourcePreparationError::RuntimeBorrowed, framebuffer, None)),
+            Err(_) => {
+                return Err((
+                    DisplayNativeResourcePreparationError::RuntimeBorrowed,
+                    framebuffer,
+                    None,
+                ));
+            }
         };
         let record = match runtime.transition_slot().active() {
             Some(record) => record,
-            None => return Err((DisplayNativeResourcePreparationError::NoActiveTransition, framebuffer, None)),
+            None => {
+                return Err((
+                    DisplayNativeResourcePreparationError::NoActiveTransition,
+                    framebuffer,
+                    None,
+                ));
+            }
         };
         if record.identity() != identity {
-            return Err((DisplayNativeResourcePreparationError::StaleTransition, framebuffer, None));
+            return Err((
+                DisplayNativeResourcePreparationError::StaleTransition,
+                framebuffer,
+                None,
+            ));
         }
         if record.state() != DisplayTransitionState::Planned {
-            return Err((DisplayNativeResourcePreparationError::InvalidTransitionState, framebuffer, None));
+            return Err((
+                DisplayNativeResourcePreparationError::InvalidTransitionState,
+                framebuffer,
+                None,
+            ));
         }
-        let planned_route = record.plan().additions.iter().any(|item| item.route == route)
-            || record.plan().reconfigurations.iter().any(|item| item.route == route);
+        let planned_route = record
+            .plan()
+            .additions
+            .iter()
+            .any(|item| item.route == route)
+            || record
+                .plan()
+                .reconfigurations
+                .iter()
+                .any(|item| item.route == route);
         if !planned_route {
-            return Err((DisplayNativeResourcePreparationError::RouteNotInPlan, framebuffer, None));
+            return Err((
+                DisplayNativeResourcePreparationError::RouteNotInPlan,
+                framebuffer,
+                None,
+            ));
         }
 
         let device = match self.drm_device.as_ref() {
             Some(device) => device,
-            None => return Err((DisplayNativeResourcePreparationError::MissingDrmDescriptor, framebuffer, None)),
+            None => {
+                return Err((
+                    DisplayNativeResourcePreparationError::MissingDrmDescriptor,
+                    framebuffer,
+                    None,
+                ));
+            }
         };
-        runtime.prepare_native_kms_route_resources(
-            identity, device, snapshot, route, framebuffer, selected_mode,
-        ).map_err(|(error, framebuffer, blob)| (
-            DisplayNativeResourcePreparationError::Native(error), framebuffer, blob,
-        ))
+        runtime
+            .prepare_native_kms_route_resources(
+                identity,
+                device,
+                snapshot,
+                route,
+                framebuffer,
+                selected_mode,
+            )
+            .map_err(|(error, framebuffer, blob)| {
+                (
+                    DisplayNativeResourcePreparationError::Native(error),
+                    framebuffer,
+                    blob,
+                )
+            })
     }
 
     /// Validates a complete route list against the active Planned transition
@@ -325,10 +390,13 @@ impl DisplayDeviceOwner {
         identity: DisplayTransitionIdentity,
         routes: &[DisplayTargetRoute],
     ) -> Result<(), DisplayNativeResourcePreparationError> {
-        let runtime = self.runtime
+        let runtime = self
+            .runtime
             .try_borrow()
             .map_err(|_| DisplayNativeResourcePreparationError::RuntimeBorrowed)?;
-        let record = runtime.transition_slot().active()
+        let record = runtime
+            .transition_slot()
+            .active()
             .ok_or(DisplayNativeResourcePreparationError::NoActiveTransition)?;
         if record.identity() != identity {
             return Err(DisplayNativeResourcePreparationError::StaleTransition);
@@ -339,7 +407,8 @@ impl DisplayDeviceOwner {
         DisplayPreparedResources::<DisplayPreparedKmsRouteResources>::validate_routes(
             record.plan(),
             routes,
-        ).map_err(DisplayNativeResourcePreparationError::PreparedSet)
+        )
+        .map_err(DisplayNativeResourcePreparationError::PreparedSet)
     }
 
     /// Installs a complete native route-resource set into the admitted slot.
@@ -350,11 +419,14 @@ impl DisplayDeviceOwner {
         identity: DisplayTransitionIdentity,
         resources: Vec<(DisplayTargetRoute, DisplayPreparedKmsRouteResources)>,
     ) -> Result<(), DisplayNativeResourcePreparationError> {
-        let mut runtime = self.runtime
+        let mut runtime = self
+            .runtime
             .try_borrow_mut()
             .map_err(|_| DisplayNativeResourcePreparationError::RuntimeBorrowed)?;
         let plan = {
-            let record = runtime.transition_slot().active()
+            let record = runtime
+                .transition_slot()
+                .active()
                 .ok_or(DisplayNativeResourcePreparationError::NoActiveTransition)?;
             if record.identity() != identity {
                 return Err(DisplayNativeResourcePreparationError::StaleTransition);
@@ -364,12 +436,14 @@ impl DisplayDeviceOwner {
             }
             record.plan().clone()
         };
-        let resources = resources.into_iter()
+        let resources = resources
+            .into_iter()
             .map(|(route, resource)| DisplayPreparedOutputResource::new(route, resource))
             .collect();
         let prepared = DisplayPreparedResources::new(identity, &plan, resources)
             .map_err(DisplayNativeResourcePreparationError::PreparedSet)?;
-        runtime.mark_transition_prepared(identity, prepared)
+        runtime
+            .mark_transition_prepared(identity, prepared)
             .map_err(DisplayNativeResourcePreparationError::Runtime)
     }
 
@@ -379,10 +453,12 @@ impl DisplayDeviceOwner {
         &self,
         identity: DisplayTransitionIdentity,
     ) -> Result<(), DisplayTopologyAdmissionError> {
-        let mut runtime = self.runtime
+        let mut runtime = self
+            .runtime
             .try_borrow_mut()
             .map_err(|_| DisplayTopologyAdmissionError::RuntimeBorrowed)?;
-        let record = runtime.abort_unsubmitted_transition(identity)
+        let record = runtime
+            .abort_unsubmitted_transition(identity)
             .map_err(DisplayTopologyAdmissionError::Runtime)?;
         drop(record);
         Ok(())
@@ -400,22 +476,21 @@ impl DisplayDeviceOwner {
         session: &SessionOwner,
     ) -> io::Result<()> {
         if let Some(source_id) = self.source_id {
-            control
-                .unregister_source(source_id)
-                .map_err(|error| io::Error::other(format!(
+            control.unregister_source(source_id).map_err(|error| {
+                io::Error::other(format!(
                     "unable to unregister DRM source for {}: {error}",
                     self.candidate_path.display()
-                )))?;
+                ))
+            })?;
             self.source_id = None;
         }
 
         // A successful half of this pair is harmless to revisit: the KMS
         // coordinators validate and drain only submissions still pending.
         {
-            let mut runtime = self
-                .runtime
-                .try_borrow_mut()
-                .map_err(|_| io::Error::other("Display device is borrowed during multi-CRTC teardown"))?;
+            let mut runtime = self.runtime.try_borrow_mut().map_err(|_| {
+                io::Error::other("Display device is borrowed during multi-CRTC teardown")
+            })?;
             if matches!(runtime.state(), DisplayDeviceState::Active { .. }) {
                 runtime
                     .cancel_single_crtc_routes_after_event_stream_teardown()
@@ -429,12 +504,12 @@ impl DisplayDeviceOwner {
                         "unable to recover multi-CRTC routes for {} after event teardown: {error}",
                         self.candidate_path.display()
                     )))?;
-                runtime
-                    .begin_close()
-                    .map_err(|error| io::Error::other(format!(
+                runtime.begin_close().map_err(|error| {
+                    io::Error::other(format!(
                         "Display device {} still owns resources: {error}",
                         self.identity
-                    )))?;
+                    ))
+                })?;
             }
         }
 
@@ -444,7 +519,7 @@ impl DisplayDeviceOwner {
             if !gbm.remove(self.identity) {
                 self.gbm = Some(gbm);
                 return Err(io::Error::other(
-                    "GBM device registration disappeared before Display teardown"
+                    "GBM device registration disappeared before Display teardown",
                 ));
             }
             drop(gbm);
@@ -462,14 +537,18 @@ impl DisplayDeviceOwner {
         if matches!(state, DisplayDeviceState::Closing { .. }) {
             self.runtime
                 .try_borrow_mut()
-                .map_err(|_| io::Error::other("Display device is borrowed while completing shutdown"))?
+                .map_err(|_| {
+                    io::Error::other("Display device is borrowed while completing shutdown")
+                })?
                 .complete_close_after_descriptor_closed()
-                .map_err(|error| io::Error::other(format!(
-                    "unable to complete Display device shutdown: {error}"
-                )))?;
+                .map_err(|error| {
+                    io::Error::other(format!(
+                        "unable to complete Display device shutdown: {error}"
+                    ))
+                })?;
         } else if !matches!(state, DisplayDeviceState::Closed) {
             return Err(io::Error::other(
-                "Display device remained active after descriptor teardown"
+                "Display device remained active after descriptor teardown",
             ));
         }
 
@@ -477,7 +556,7 @@ impl DisplayDeviceOwner {
             SessionDeviceCloseState::Returned => return Ok(()),
             SessionDeviceCloseState::Unresolved => {
                 return Err(io::Error::other(
-                    "Session device close previously failed; AureaSession retains an unresolved registration"
+                    "Session device close previously failed; AureaSession retains an unresolved registration",
                 ));
             }
             SessionDeviceCloseState::Pending => {}
@@ -533,7 +612,11 @@ fn rollback_active_device<T>(
         .try_borrow_mut()
         .map_err(|_| io::Error::other("Display device is borrowed during setup rollback"))?
         .begin_close()
-        .map_err(|error| io::Error::other(format!("Display setup rollback could not begin close: {error}")));
+        .map_err(|error| {
+            io::Error::other(format!(
+                "Display setup rollback could not begin close: {error}"
+            ))
+        });
     if let Err(error) = close_result {
         return Err(io::Error::other(format!(
             "DRM device {} setup failed: {cause}; Display rollback failed: {error}; Session registration remains owned until Session shutdown",
@@ -572,4 +655,3 @@ impl Drop for DisplayDeviceOwner {
         self.drm_device.take();
     }
 }
-

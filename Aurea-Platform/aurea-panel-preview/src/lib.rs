@@ -14,8 +14,7 @@ mod buffer;
 pub mod compose;
 pub mod scenes;
 mod snapshots;
-mod theme;
 mod text;
+mod theme;
 
 pub use theme::DesktopTheme;
-

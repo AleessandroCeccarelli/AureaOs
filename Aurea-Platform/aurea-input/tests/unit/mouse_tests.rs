@@ -4,9 +4,7 @@
 // Copyright (C) 2026 Alessandro Ceccarelli
 
 use super::*;
-use aurea_desktop_api::input::{
-    InputDeviceCapabilities, InputDeviceDescriptor, InputDeviceEvent,
-};
+use aurea_desktop_api::input::{InputDeviceCapabilities, InputDeviceDescriptor, InputDeviceEvent};
 use std::sync::mpsc::Receiver;
 
 struct Devices(Vec<InputDeviceDescriptor>);
@@ -22,9 +20,7 @@ impl InputDeviceProvider for Devices {
         let (_sender, receiver) = std::sync::mpsc::channel();
         receiver
     }
-    fn snapshot_and_subscribe(
-        &self,
-    ) -> (Vec<InputDeviceDescriptor>, Receiver<InputDeviceEvent>) {
+    fn snapshot_and_subscribe(&self) -> (Vec<InputDeviceDescriptor>, Receiver<InputDeviceEvent>) {
         let (sender, receiver) = std::sync::mpsc::channel();
         drop(sender);
         (self.devices(), receiver)

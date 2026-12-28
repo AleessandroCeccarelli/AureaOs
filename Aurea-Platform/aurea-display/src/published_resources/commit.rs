@@ -54,14 +54,32 @@ impl std::fmt::Display for DisplayPublishedResourceCommitFailure {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             Self::WrongDevice => f.write_str("staged batch belongs to another DRM device"),
-            Self::DuplicateFramebuffer(id) => write!(f, "staged batch repeats framebuffer {}", id.raw()),
-            Self::FramebufferAlreadyRegistered(id) => write!(f, "framebuffer {} is already registered", id.raw()),
+            Self::DuplicateFramebuffer(id) => {
+                write!(f, "staged batch repeats framebuffer {}", id.raw())
+            }
+            Self::FramebufferAlreadyRegistered(id) => {
+                write!(f, "framebuffer {} is already registered", id.raw())
+            }
             Self::DuplicateCrtc(id) => write!(f, "staged batch repeats CRTC {}", id.raw()),
-            Self::ModeBlobDeviceMismatch(route) => write!(f, "mode blob for connector {} belongs to another device", route.connector.raw()),
-            Self::ModeBlobGenerationMismatch(route) => write!(f, "mode blob for connector {} belongs to another device generation", route.connector.raw()),
-            Self::FramebufferCapacityReservation => f.write_str("unable to reserve framebuffer registry capacity"),
-            Self::ActiveModeCapacityReservation => f.write_str("unable to reserve active and retiring mode capacity"),
-            Self::CommitBufferCapacityReservation => f.write_str("unable to reserve temporary ownership transfer buffers"),
+            Self::ModeBlobDeviceMismatch(route) => write!(
+                f,
+                "mode blob for connector {} belongs to another device",
+                route.connector.raw()
+            ),
+            Self::ModeBlobGenerationMismatch(route) => write!(
+                f,
+                "mode blob for connector {} belongs to another device generation",
+                route.connector.raw()
+            ),
+            Self::FramebufferCapacityReservation => {
+                f.write_str("unable to reserve framebuffer registry capacity")
+            }
+            Self::ActiveModeCapacityReservation => {
+                f.write_str("unable to reserve active and retiring mode capacity")
+            }
+            Self::CommitBufferCapacityReservation => {
+                f.write_str("unable to reserve temporary ownership transfer buffers")
+            }
         }
     }
 }
@@ -94,24 +112,33 @@ pub fn commit(
         let published = route.published_route();
         let framebuffer = route.framebuffer();
         if !seen_framebuffers.insert(framebuffer) {
-            validation_failure = Some(DisplayPublishedResourceCommitFailure::DuplicateFramebuffer(framebuffer));
+            validation_failure = Some(DisplayPublishedResourceCommitFailure::DuplicateFramebuffer(
+                framebuffer,
+            ));
             break;
         }
         if framebuffers.get(identity.device(), framebuffer).is_some() {
-            validation_failure = Some(DisplayPublishedResourceCommitFailure::FramebufferAlreadyRegistered(framebuffer));
+            validation_failure = Some(
+                DisplayPublishedResourceCommitFailure::FramebufferAlreadyRegistered(framebuffer),
+            );
             break;
         }
         if !seen_crtcs.insert(route.route().crtc) {
-            validation_failure = Some(DisplayPublishedResourceCommitFailure::DuplicateCrtc(route.route().crtc));
+            validation_failure = Some(DisplayPublishedResourceCommitFailure::DuplicateCrtc(
+                route.route().crtc,
+            ));
             break;
         }
         let blob = route.mode_blob();
         if blob.device_identity() != identity.device() {
-            validation_failure = Some(DisplayPublishedResourceCommitFailure::ModeBlobDeviceMismatch(route.route()));
+            validation_failure =
+                Some(DisplayPublishedResourceCommitFailure::ModeBlobDeviceMismatch(route.route()));
             break;
         }
         if blob.device_generation() != identity.device_generation() {
-            validation_failure = Some(DisplayPublishedResourceCommitFailure::ModeBlobGenerationMismatch(route.route()));
+            validation_failure = Some(
+                DisplayPublishedResourceCommitFailure::ModeBlobGenerationMismatch(route.route()),
+            );
             break;
         }
         if published.route().device != identity.device() {
@@ -125,7 +152,9 @@ pub fn commit(
 
     let mut framebuffer_entries = Vec::new();
     let mut mode_entries = Vec::new();
-    if framebuffer_entries.try_reserve(staging.routes().len()).is_err()
+    if framebuffer_entries
+        .try_reserve(staging.routes().len())
+        .is_err()
         || mode_entries.try_reserve(staging.routes().len()).is_err()
     {
         return Err(DisplayPublishedResourceCommitError::new(
@@ -133,13 +162,19 @@ pub fn commit(
             staging,
         ));
     }
-    if framebuffers.reserve_batch_capacity(staging.routes().len()).is_err() {
+    if framebuffers
+        .reserve_batch_capacity(staging.routes().len())
+        .is_err()
+    {
         return Err(DisplayPublishedResourceCommitError::new(
             DisplayPublishedResourceCommitFailure::FramebufferCapacityReservation,
             staging,
         ));
     }
-    if active_modes.reserve_batch_capacity(staging.routes().len()).is_err() {
+    if active_modes
+        .reserve_batch_capacity(staging.routes().len())
+        .is_err()
+    {
         return Err(DisplayPublishedResourceCommitError::new(
             DisplayPublishedResourceCommitFailure::ActiveModeCapacityReservation,
             staging,

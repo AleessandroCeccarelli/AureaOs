@@ -70,14 +70,26 @@ impl<G> DisplayFramebufferRegistry<G> {
         )>,
     ) {
         for (device, framebuffer, target, target_generation, output, generation, guard) in entries {
-            let key = DisplayFramebufferKey { device, framebuffer };
+            let key = DisplayFramebufferKey {
+                device,
+                framebuffer,
+            };
             let previous = self.records.insert(
                 key,
                 DisplayFramebufferRecord::new(
-                    device, framebuffer, target, target_generation, output, generation, guard,
+                    device,
+                    framebuffer,
+                    target,
+                    target_generation,
+                    output,
+                    generation,
+                    guard,
                 ),
             );
-            debug_assert!(previous.is_none(), "prevalidated framebuffer key became occupied");
+            debug_assert!(
+                previous.is_none(),
+                "prevalidated framebuffer key became occupied"
+            );
         }
     }
 

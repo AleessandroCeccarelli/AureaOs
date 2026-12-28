@@ -10,7 +10,7 @@
 use super::*;
 
 impl KmsPresentationCoordinator {
-pub fn submit_frame<D: AsFd>(
+    pub fn submit_frame<D: AsFd>(
         &mut self,
         device: &D,
         generations: &KmsGenerationAuthority,
@@ -39,8 +39,12 @@ pub fn submit_frame<D: AsFd>(
                 actual: output_generation,
             });
         }
-        if self.targets.get(output.presentation_target)
-            .and_then(|target| target.pending_token).is_some() {
+        if self
+            .targets
+            .get(output.presentation_target)
+            .and_then(|target| target.pending_token)
+            .is_some()
+        {
             return Err(KmsPresentationError::Frame(
                 KmsFrameError::FrameAlreadyPending,
             ));
@@ -50,9 +54,13 @@ pub fn submit_frame<D: AsFd>(
             .token_allocator
             .allocate()
             .map_err(|_: KmsSubmissionTokenExhausted| KmsPresentationError::TokenExhausted)?;
-        let target = self.targets.get_mut(output.presentation_target)
+        let target = self
+            .targets
+            .get_mut(output.presentation_target)
             .ok_or(KmsPresentationError::Frame(KmsFrameError::NoFramePending))?;
-        let frame = target.lifecycle.frame_accepted(framebuffer)
+        let frame = target
+            .lifecycle
+            .frame_accepted(framebuffer)
             .map_err(KmsPresentationError::Frame)?;
         let submission = KmsPendingSubmission {
             token,
@@ -86,7 +94,7 @@ pub fn submit_frame<D: AsFd>(
         Ok(submission)
     }
 
-pub fn reserve_frame_batch(
+    pub fn reserve_frame_batch(
         &mut self,
         generations: &KmsGenerationAuthority,
         device_generation: u64,
@@ -101,9 +109,12 @@ pub fn reserve_frame_batch(
                 KmsMultiCrtcRouteError::EmptySubmission,
             ));
         }
-        let active_device_generation = generations.active_device_generation().ok_or(
-            KmsPresentationError::Generation(KmsGenerationError::DeviceNotActive),
-        )?;
+        let active_device_generation =
+            generations
+                .active_device_generation()
+                .ok_or(KmsPresentationError::Generation(
+                    KmsGenerationError::DeviceNotActive,
+                ))?;
         if active_device_generation != device_generation {
             return Err(KmsPresentationError::Generation(
                 KmsGenerationError::DeviceGenerationMismatch {
@@ -122,11 +133,12 @@ pub fn reserve_frame_batch(
                     output_id: entry.output_id,
                 });
             }
-            let output = self.outputs.get(&entry.output_id).ok_or(
-                KmsPresentationError::UnknownOutput {
-                    output_id: entry.output_id,
-                },
-            )?;
+            let output =
+                self.outputs
+                    .get(&entry.output_id)
+                    .ok_or(KmsPresentationError::UnknownOutput {
+                        output_id: entry.output_id,
+                    })?;
             if output.generation != entry.output_generation {
                 return Err(KmsPresentationError::OutputGenerationMismatch {
                     expected: output.generation,
@@ -145,16 +157,21 @@ pub fn reserve_frame_batch(
                     KmsAtomicRequestBindingError::ScanoutFramebufferIdentityMismatch,
                 ));
             }
-            if self.targets.get(output.presentation_target)
-                .and_then(|target| target.pending_token).is_some()
+            if self
+                .targets
+                .get(output.presentation_target)
+                .and_then(|target| target.pending_token)
+                .is_some()
             {
                 return Err(KmsPresentationError::Frame(
                     KmsFrameError::FrameAlreadyPending,
                 ));
             }
-            self.targets.get(output.presentation_target)
+            self.targets
+                .get(output.presentation_target)
                 .ok_or(KmsPresentationError::Frame(KmsFrameError::NoFramePending))?
-                .lifecycle.validate_frame_acceptance()
+                .lifecycle
+                .validate_frame_acceptance()
                 .map_err(KmsPresentationError::Frame)?;
             request
                 .validate_single_scanout_binding(
@@ -183,19 +200,24 @@ pub fn reserve_frame_batch(
             }
         }
 
-        let token = self.token_allocator.allocate()
+        let token = self
+            .token_allocator
+            .allocate()
             .map_err(|_: KmsSubmissionTokenExhausted| KmsPresentationError::TokenExhausted)?;
         let mut submissions = Vec::with_capacity(entries.len());
         for entry in entries {
             let (frame_result, crtc_id) = {
-                let output = self.outputs.get_mut(&entry.output_id)
-                    .ok_or(KmsPresentationError::UnknownOutput {
+                let output = self.outputs.get_mut(&entry.output_id).ok_or(
+                    KmsPresentationError::UnknownOutput {
                         output_id: entry.output_id,
-                    })?;
+                    },
+                )?;
                 (
-                    self.targets.get_mut(output.presentation_target)
+                    self.targets
+                        .get_mut(output.presentation_target)
                         .ok_or(KmsPresentationError::Frame(KmsFrameError::NoFramePending))?
-                        .lifecycle.frame_accepted(entry.framebuffer),
+                        .lifecycle
+                        .frame_accepted(entry.framebuffer),
                     output.crtc_id,
                 )
             };
@@ -212,19 +234,24 @@ pub fn reserve_frame_batch(
                 output_id: entry.output_id,
                 output_generation: entry.output_generation,
                 presentation_target: self.outputs[&entry.output_id].presentation_target,
-                presentation_target_generation: self.outputs[&entry.output_id].presentation_target_generation,
+                presentation_target_generation: self.outputs[&entry.output_id]
+                    .presentation_target_generation,
                 crtc_id,
                 submission_sequence: frame.sequence(),
             });
         }
 
-        if let Some(error) = submissions.iter()
+        if let Some(error) = submissions
+            .iter()
             .find_map(|submission| generations.validate_submission(submission).err())
         {
             rollback_frame_batch(&mut self.outputs, &mut self.targets, &submissions);
             return Err(KmsPresentationError::Generation(error));
         }
-        if let Err(error) = self.multi_crtc_tokens.register_transaction(&submissions, generations) {
+        if let Err(error) = self
+            .multi_crtc_tokens
+            .register_transaction(&submissions, generations)
+        {
             rollback_frame_batch(&mut self.outputs, &mut self.targets, &submissions);
             return Err(KmsPresentationError::MultiCrtcRoute(error));
         }
@@ -236,11 +263,12 @@ pub fn reserve_frame_batch(
         Ok((token, submissions))
     }
 
-pub fn cancel_reserved_frame_batch(
+    pub fn cancel_reserved_frame_batch(
         &mut self,
         token: KmsSubmissionToken,
     ) -> Result<usize, KmsPresentationError> {
-        let submissions = self.multi_crtc_tokens
+        let submissions = self
+            .multi_crtc_tokens
             .cancel_unsubmitted_transaction(token)
             .map_err(KmsPresentationError::MultiCrtcRoute)?;
         let count = submissions.len();
@@ -248,7 +276,7 @@ pub fn cancel_reserved_frame_batch(
         Ok(count)
     }
 
-pub fn submit_reserved_frame_batch<D: AsFd>(
+    pub fn submit_reserved_frame_batch<D: AsFd>(
         &mut self,
         device: &D,
         token: KmsSubmissionToken,
@@ -263,13 +291,15 @@ pub fn submit_reserved_frame_batch<D: AsFd>(
             ));
         }
         if let Err(error) = submit_atomic_request_with_token(device, request, token) {
-            let submissions = self.multi_crtc_tokens
+            let submissions = self
+                .multi_crtc_tokens
                 .cancel_unsubmitted_transaction(token)
                 .map_err(KmsPresentationError::MultiCrtcRoute)?;
             rollback_frame_batch(&mut self.outputs, &mut self.targets, &submissions);
             return Err(KmsPresentationError::Commit(error));
         }
-        self.multi_crtc_tokens.mark_submitted(token)
+        self.multi_crtc_tokens
+            .mark_submitted(token)
             .map_err(KmsPresentationError::MultiCrtcRoute)?;
         Ok(())
     }

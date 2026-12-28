@@ -24,11 +24,11 @@ pub use properties::{
     DrmConnectorEdidError, DrmObjectKind, DrmPropertyDescriptor, DrmPropertyScanError,
     scan_connector_edid_identity, scan_object_properties,
 };
-pub use scanout_state::{
-    DrmConnectorScanoutState, DrmCrtcScanoutState, DrmPlaneScanoutState,
-    DrmScanoutStateScanError, DrmScanoutStateSnapshot, scan_physical_scanout_state,
-};
 pub use routing::{
     DrmConnectorRoutingObservation, DrmConnectorRoutingScanError, DrmEncoderRoutingObservation,
     scan_connector_routing, scan_connector_routing_with_crtcs,
+};
+pub use scanout_state::{
+    DrmConnectorScanoutState, DrmCrtcScanoutState, DrmPlaneScanoutState, DrmScanoutStateScanError,
+    DrmScanoutStateSnapshot, scan_physical_scanout_state,
 };

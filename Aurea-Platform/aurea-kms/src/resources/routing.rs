@@ -125,11 +125,14 @@ pub fn scan_connector_routing_with_crtcs<D: ControlDevice>(
                 crtc_count: crtc_handles.len(),
             });
         }
-        let resources = device.resource_handles().map_err(|error| {
-            DrmConnectorRoutingScanError::ResourceHandles(error.to_string())
-        })?;
+        let resources = device
+            .resource_handles()
+            .map_err(|error| DrmConnectorRoutingScanError::ResourceHandles(error.to_string()))?;
         let allowed_crtcs = resources.filter_crtcs(info.possible_crtcs());
-        if allowed_crtcs.iter().any(|handle| !crtc_handles.contains(handle)) {
+        if allowed_crtcs
+            .iter()
+            .any(|handle| !crtc_handles.contains(handle))
+        {
             return Err(DrmConnectorRoutingScanError::InvalidCrtcMask {
                 connector_id,
                 encoder_id,

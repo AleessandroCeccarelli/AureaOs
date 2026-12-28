@@ -10,8 +10,8 @@ use std::os::fd::AsFd;
 use drm_sys::{DRM_IOCTL_BASE, DRM_MODE_ATOMIC_ALLOW_MODESET, drm_mode_atomic};
 use rustix::ioctl::{Updater, ioctl, opcode};
 
-use aurea_drm::DrmDeviceIdentity;
 use crate::LinuxDrmDevice;
+use aurea_drm::DrmDeviceIdentity;
 
 use super::scanout_disable::ValidatedScanoutDisableRequest;
 
@@ -59,10 +59,18 @@ pub fn submit_scanout_disable_blocking<F: AsFd>(
 ) -> Result<KmsScanoutDisableCompletion, String> {
     let request = validated.validated_request();
     if device.identity() != validated.device_identity() {
-        return Err(format!("scanout disable descriptor identity mismatch: expected {}, got {}", validated.device_identity(), device.identity()));
+        return Err(format!(
+            "scanout disable descriptor identity mismatch: expected {}, got {}",
+            validated.device_identity(),
+            device.identity()
+        ));
     }
     if device_generation != validated.device_generation() {
-        return Err(format!("scanout disable generation mismatch: validated {}, submitted {}", validated.device_generation(), device_generation));
+        return Err(format!(
+            "scanout disable generation mismatch: validated {}, submitted {}",
+            validated.device_generation(),
+            device_generation
+        ));
     }
     if !request.allows_modeset() {
         return Err("scanout disable request was not validated with ALLOW_MODESET".into());
@@ -99,7 +107,11 @@ pub fn submit_scanout_disable_blocking<F: AsFd>(
         || property_counts.len() != objects.len()
         || properties.len() != values.len()
         || properties.len() != writes.len()
-        || property_counts.iter().map(|count| *count as usize).sum::<usize>() != properties.len()
+        || property_counts
+            .iter()
+            .map(|count| *count as usize)
+            .sum::<usize>()
+            != properties.len()
     {
         return Err("DRM atomic property arrays are internally inconsistent".into());
     }

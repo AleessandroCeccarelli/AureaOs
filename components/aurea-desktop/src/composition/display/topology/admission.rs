@@ -7,8 +7,8 @@
 
 use std::{collections::HashSet, error::Error, fmt};
 
-use aurea_drm::DrmDeviceIdentity;
 use aurea_display::DisplayTransitionIdentity;
+use aurea_drm::DrmDeviceIdentity;
 
 use super::super::DisplayDeviceOwner;
 use super::manager::DisplayTopologyDevicePlans;
@@ -25,7 +25,10 @@ pub(crate) struct AdmittedDisplayDeviceTransition {
 pub(crate) enum DisplayTopologyAdmissionBatchError {
     DuplicateOwner(DrmDeviceIdentity),
     DuplicatePlan(DrmDeviceIdentity),
-    WrongPlanScope { expected: DrmDeviceIdentity, actual: Option<DrmDeviceIdentity> },
+    WrongPlanScope {
+        expected: DrmDeviceIdentity,
+        actual: Option<DrmDeviceIdentity>,
+    },
     MissingOwner(DrmDeviceIdentity),
     UnknownOwner(DrmDeviceIdentity),
     Admission {
@@ -38,15 +41,36 @@ pub(crate) enum DisplayTopologyAdmissionBatchError {
 impl fmt::Display for DisplayTopologyAdmissionBatchError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::DuplicateOwner(device) => write!(f, "Display owner {device} was supplied more than once"),
-            Self::DuplicatePlan(device) => write!(f, "topology contains more than one plan for device {device}"),
-            Self::WrongPlanScope { expected, actual } => write!(f, "plan keyed to {expected} carries scope {actual:?}"),
-            Self::MissingOwner(device) => write!(f, "topology plan has no matching Display owner for {device}"),
-            Self::UnknownOwner(device) => write!(f, "Display owner {device} has no corresponding topology plan"),
-            Self::Admission { device, source, rollback_failures } => {
+            Self::DuplicateOwner(device) => {
+                write!(f, "Display owner {device} was supplied more than once")
+            }
+            Self::DuplicatePlan(device) => write!(
+                f,
+                "topology contains more than one plan for device {device}"
+            ),
+            Self::WrongPlanScope { expected, actual } => {
+                write!(f, "plan keyed to {expected} carries scope {actual:?}")
+            }
+            Self::MissingOwner(device) => write!(
+                f,
+                "topology plan has no matching Display owner for {device}"
+            ),
+            Self::UnknownOwner(device) => write!(
+                f,
+                "Display owner {device} has no corresponding topology plan"
+            ),
+            Self::Admission {
+                device,
+                source,
+                rollback_failures,
+            } => {
                 write!(f, "transition admission failed for {device}: {source}")?;
                 if !rollback_failures.is_empty() {
-                    write!(f, "; {} earlier admission(s) could not be rolled back", rollback_failures.len())?;
+                    write!(
+                        f,
+                        "; {} earlier admission(s) could not be rolled back",
+                        rollback_failures.len()
+                    )?;
                 }
                 Ok(())
             }
@@ -102,28 +126,27 @@ pub(crate) fn admit_complete_device_plans(
         Vec::with_capacity(plans.devices.len());
 
     for (device, plan) in plans.devices {
-        let owner = owners.iter().copied()
+        let owner = owners
+            .iter()
+            .copied()
             .find(|owner| owner.identity() == device)
             .ok_or(DisplayTopologyAdmissionBatchError::MissingOwner(device))?;
 
         // A no-op partition must not reserve a slot and block future changes.
-        if plan.additions.is_empty()
-            && plan.reconfigurations.is_empty()
-            && plan.removals.is_empty()
+        if plan.additions.is_empty() && plan.reconfigurations.is_empty() && plan.removals.is_empty()
         {
             continue;
         }
 
         match owner.admit_topology_transition(plan) {
-            Ok(identity) => admitted.push((
-                owner,
-                AdmittedDisplayDeviceTransition { device, identity },
-            )),
+            Ok(identity) => {
+                admitted.push((owner, AdmittedDisplayDeviceTransition { device, identity }))
+            }
             Err(source) => {
                 let mut rollback_failures = Vec::new();
                 for (admitted_owner, transition) in admitted.drain(..).rev() {
-                    if let Err(error) = admitted_owner
-                        .abort_unsubmitted_topology_transition(transition.identity)
+                    if let Err(error) =
+                        admitted_owner.abort_unsubmitted_topology_transition(transition.identity)
                     {
                         rollback_failures.push((transition.device, error));
                     }
@@ -137,5 +160,8 @@ pub(crate) fn admit_complete_device_plans(
         }
     }
 
-    Ok(admitted.into_iter().map(|(_, transition)| transition).collect())
+    Ok(admitted
+        .into_iter()
+        .map(|(_, transition)| transition)
+        .collect())
 }

@@ -50,9 +50,7 @@ impl KmsPresentationTargetRegistry {
                 });
             }
             if self.active.contains_key(&target_id) {
-                return Err(KmsGenerationError::PresentationTargetAlreadyActive {
-                    target_id: raw,
-                });
+                return Err(KmsGenerationError::PresentationTargetAlreadyActive { target_id: raw });
             }
             if !seen_crtcs.insert(crtc_id)
                 || self.active.values().any(|active| active.crtc_id == crtc_id)

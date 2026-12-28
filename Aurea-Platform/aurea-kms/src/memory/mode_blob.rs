@@ -8,7 +8,7 @@
 use std::{error::Error, fmt, os::fd::OwnedFd};
 
 use aurea_drm::{DrmDeviceIdentity, DrmNativeModeSelection};
-use drm::control::{Device as ControlDevice, property::Value, Mode};
+use drm::control::{Device as ControlDevice, Mode, property::Value};
 
 use crate::LinuxDrmDevice;
 
@@ -111,11 +111,7 @@ impl KmsModeBlob {
         selection: DrmNativeModeSelection,
         mode: &Mode,
     ) -> Result<Self, String> {
-        let mut blob = Self::create(
-            device,
-            selection.catalog().device_generation(),
-            mode,
-        )?;
+        let mut blob = Self::create(device, selection.catalog().device_generation(), mode)?;
         blob.native_selection = Some(selection);
         Ok(blob)
     }
@@ -150,7 +146,10 @@ impl KmsModeBlob {
     /// invoking this method. A failed ioctl returns the intact guard so the
     /// owner can retry or keep the device in a fail-closed teardown state.
     pub fn try_destroy(mut self) -> Result<(), KmsModeBlobDestroyError> {
-        let id = self.id.take().expect("live KMS mode blob must own its kernel identifier");
+        let id = self
+            .id
+            .take()
+            .expect("live KMS mode blob must own its kernel identifier");
         match self.device.destroy_property_blob(id) {
             Ok(()) => Ok(()),
             Err(error) => {

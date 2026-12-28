@@ -54,12 +54,15 @@ impl KmsTargetPresentationRegistry {
         if self.targets.contains_key(&id) {
             return Ok(());
         }
-        self.targets.insert(id, KmsTargetPresentation {
-            generation,
-            crtc_id,
-            lifecycle: KmsOutputLifecycle::new(initial_framebuffer),
-            pending_token: None,
-        });
+        self.targets.insert(
+            id,
+            KmsTargetPresentation {
+                generation,
+                crtc_id,
+                lifecycle: KmsOutputLifecycle::new(initial_framebuffer),
+                pending_token: None,
+            },
+        );
         Ok(())
     }
 
@@ -67,7 +70,10 @@ impl KmsTargetPresentationRegistry {
         self.targets.get(&id)
     }
 
-    pub(super) fn get_mut(&mut self, id: KmsPresentationTargetId) -> Option<&mut KmsTargetPresentation> {
+    pub(super) fn get_mut(
+        &mut self,
+        id: KmsPresentationTargetId,
+    ) -> Option<&mut KmsTargetPresentation> {
         self.targets.get_mut(&id)
     }
 

@@ -219,9 +219,7 @@ impl DisplayRouteTransitionPlan {
 
         for reconfiguration in &self.reconfigurations {
             let previous = registry.get(reconfiguration.output).ok_or(
-                DisplayRouteTransitionError::MissingRouteForRetainedOutput(
-                    reconfiguration.output,
-                ),
+                DisplayRouteTransitionError::MissingRouteForRetainedOutput(reconfiguration.output),
             )?;
             if previous.device() == device {
                 crtcs.insert(previous.crtc());

@@ -18,7 +18,6 @@ use super::{
     DisplayConnectorModeChoice, DisplayDeviceAllocationError, DisplayDeviceModeSelectionError,
 };
 
-
 /// Failure while admitting a device-scoped immutable plan to its owner slot.
 #[derive(Debug)]
 pub(crate) enum DisplayTopologyAdmissionError {
@@ -34,10 +33,17 @@ impl fmt::Display for DisplayTopologyAdmissionError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::WrongDeviceScope { expected, actual } => {
-                write!(f, "topology plan scope {actual:?} does not match Display owner {expected}")
+                write!(
+                    f,
+                    "topology plan scope {actual:?} does not match Display owner {expected}"
+                )
             }
-            Self::RuntimeBorrowed => f.write_str("Display runtime is already borrowed during transition admission"),
-            Self::Runtime(error) => write!(f, "Display runtime rejected topology transition: {error}"),
+            Self::RuntimeBorrowed => {
+                f.write_str("Display runtime is already borrowed during transition admission")
+            }
+            Self::Runtime(error) => {
+                write!(f, "Display runtime rejected topology transition: {error}")
+            }
         }
     }
 }
@@ -50,7 +56,6 @@ impl Error for DisplayTopologyAdmissionError {
         }
     }
 }
-
 
 /// Failure while preparing one native route inside an admitted Planned transition.
 #[derive(Debug)]
@@ -72,16 +77,34 @@ impl fmt::Display for DisplayNativeResourcePreparationError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::WrongDevice => f.write_str("route or snapshot belongs to another DRM device"),
-            Self::SnapshotMismatch => f.write_str("native mode selection does not belong to this discovery snapshot"),
-            Self::RuntimeBorrowed => f.write_str("Display runtime is already borrowed during resource preparation"),
-            Self::NoActiveTransition => f.write_str("no active transition exists for native route preparation"),
+            Self::SnapshotMismatch => {
+                f.write_str("native mode selection does not belong to this discovery snapshot")
+            }
+            Self::RuntimeBorrowed => {
+                f.write_str("Display runtime is already borrowed during resource preparation")
+            }
+            Self::NoActiveTransition => {
+                f.write_str("no active transition exists for native route preparation")
+            }
             Self::StaleTransition => f.write_str("transition identity is stale"),
-            Self::InvalidTransitionState => f.write_str("native route resources can only be prepared while transition is Planned"),
-            Self::RouteNotInPlan => f.write_str("route is not an addition or reconfiguration in the admitted plan"),
-            Self::MissingDrmDescriptor => f.write_str("Session-derived DRM descriptor is unavailable"),
+            Self::InvalidTransitionState => f.write_str(
+                "native route resources can only be prepared while transition is Planned",
+            ),
+            Self::RouteNotInPlan => {
+                f.write_str("route is not an addition or reconfiguration in the admitted plan")
+            }
+            Self::MissingDrmDescriptor => {
+                f.write_str("Session-derived DRM descriptor is unavailable")
+            }
             Self::Native(error) => write!(f, "native KMS route preparation failed: {error}"),
-            Self::PreparedSet(error) => write!(f, "complete native transition resource set rejected: {error}"),
-            Self::Runtime(error) => write!(f, "Display runtime rejected prepared transition resources: {error}"),
+            Self::PreparedSet(error) => write!(
+                f,
+                "complete native transition resource set rejected: {error}"
+            ),
+            Self::Runtime(error) => write!(
+                f,
+                "Display runtime rejected prepared transition resources: {error}"
+            ),
         }
     }
 }
@@ -102,7 +125,10 @@ pub(crate) enum DisplayTopologyObservationError {
     RuntimeBorrowed,
     DeviceNotActive,
     MissingDrmDescriptor,
-    Discovery { device: DrmDeviceIdentity, source: io::Error },
+    Discovery {
+        device: DrmDeviceIdentity,
+        source: io::Error,
+    },
     SnapshotDeviceMismatch {
         expected: DrmDeviceIdentity,
         actual: DrmDeviceIdentity,
@@ -117,10 +143,17 @@ impl fmt::Display for DisplayTopologyObservationError {
         match self {
             Self::RuntimeBorrowed => f.write_str("Display runtime is already borrowed"),
             Self::DeviceNotActive => f.write_str("Display device is not active"),
-            Self::MissingDrmDescriptor => f.write_str("Session-derived DRM descriptor is unavailable"),
-            Self::Discovery { device, source } => write!(f, "DRM discovery failed for {device}: {source}"),
+            Self::MissingDrmDescriptor => {
+                f.write_str("Session-derived DRM descriptor is unavailable")
+            }
+            Self::Discovery { device, source } => {
+                write!(f, "DRM discovery failed for {device}: {source}")
+            }
             Self::SnapshotDeviceMismatch { expected, actual } => {
-                write!(f, "DRM snapshot identity mismatch: expected {expected}, got {actual}")
+                write!(
+                    f,
+                    "DRM snapshot identity mismatch: expected {expected}, got {actual}"
+                )
             }
             Self::CapabilityProjection(error) => write!(f, "capability projection failed: {error}"),
             Self::ModeSelection(error) => write!(f, "mode selection failed: {error}"),

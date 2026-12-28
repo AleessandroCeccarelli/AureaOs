@@ -7,9 +7,7 @@
 
 use std::sync::mpsc::{self, TryRecvError};
 
-use super::worker_protocol::{
-    RecoveryCommand, RecoveryTicket, ShellEndpoint, WorkerReport,
-};
+use super::worker_protocol::{RecoveryCommand, RecoveryTicket, ShellEndpoint, WorkerReport};
 
 /// One update observed by the Shell coordinator.
 #[derive(Debug, PartialEq, Eq)]

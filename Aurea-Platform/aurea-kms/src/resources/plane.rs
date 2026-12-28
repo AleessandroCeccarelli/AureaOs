@@ -11,7 +11,9 @@ fn crtc_mask_for_filter<D: ControlDevice>(
     device: &D,
     filter: drm::control::CrtcListFilter,
 ) -> Result<u32, String> {
-    let resources = device.resource_handles().map_err(|error| error.to_string())?;
+    let resources = device
+        .resource_handles()
+        .map_err(|error| error.to_string())?;
     let crtcs = resources.crtcs();
     if crtcs.len() > u32::BITS as usize {
         return Err("DRM resource snapshot exposes more than 32 CRTCs".into());
@@ -349,7 +351,12 @@ pub fn scan_plane_capabilities_for_handles<D: ControlDevice>(
         };
         capabilities.push(crate::routing::PlaneScanoutCapabilities {
             plane_id: aurea_drm::DrmPlaneId::new(plane_id),
-            possible_crtcs_mask: crtc_mask_for_filter(device, info.possible_crtcs()).map_err(|message| DrmPlaneCapabilityScanError { plane_id: Some(plane_id), message })?,
+            possible_crtcs_mask: crtc_mask_for_filter(device, info.possible_crtcs()).map_err(
+                |message| DrmPlaneCapabilityScanError {
+                    plane_id: Some(plane_id),
+                    message,
+                },
+            )?,
             formats,
             format_modifiers,
         });
@@ -357,7 +364,6 @@ pub fn scan_plane_capabilities_for_handles<D: ControlDevice>(
     capabilities.sort_by_key(|plane| plane.plane_id);
     Ok(capabilities)
 }
-
 
 /// Enumerates plane handles and scans their capabilities as a standalone pass.
 ///

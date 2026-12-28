@@ -148,15 +148,14 @@ impl ValidatedAtomicRequest {
             }
 
             let writes = self.canonical.writes();
-            let crtc_writes = writes.iter().filter(|write| {
-                u32::from(write.object_id()) == binding.crtc.raw()
-            });
-            let mut mode_values = crtc_writes.clone().filter(|write| {
-                write.property() == binding.mode_id_property
-            });
-            let mut active_values = crtc_writes.filter(|write| {
-                write.property() == binding.active_property
-            });
+            let crtc_writes = writes
+                .iter()
+                .filter(|write| u32::from(write.object_id()) == binding.crtc.raw());
+            let mut mode_values = crtc_writes
+                .clone()
+                .filter(|write| write.property() == binding.mode_id_property);
+            let mut active_values =
+                crtc_writes.filter(|write| write.property() == binding.active_property);
 
             let mode_write = mode_values.next();
             if mode_values.next().is_some() {
@@ -221,15 +220,14 @@ impl ValidatedAtomicRequest {
             }
 
             let writes = self.canonical.writes();
-            let plane_writes = writes.iter().filter(|write| {
-                u32::from(write.object_id()) == binding.plane.raw()
-            });
-            let mut framebuffer_writes = plane_writes.clone().filter(|write| {
-                write.property() == binding.framebuffer_property
-            });
-            let mut crtc_writes = plane_writes.filter(|write| {
-                write.property() == binding.crtc_property
-            });
+            let plane_writes = writes
+                .iter()
+                .filter(|write| u32::from(write.object_id()) == binding.plane.raw());
+            let mut framebuffer_writes = plane_writes
+                .clone()
+                .filter(|write| write.property() == binding.framebuffer_property);
+            let mut crtc_writes =
+                plane_writes.filter(|write| write.property() == binding.crtc_property);
 
             let framebuffer_write = framebuffer_writes.next();
             if framebuffer_writes.next().is_some() {
@@ -291,9 +289,7 @@ impl ValidatedAtomicRequest {
         let write = writes
             .iter()
             .find(|write| write.property() == framebuffer_property)
-            .ok_or(KmsAtomicRequestBindingError::ScanoutFramebufferWriteCount {
-                actual: 0,
-            })?;
+            .ok_or(KmsAtomicRequestBindingError::ScanoutFramebufferWriteCount { actual: 0 })?;
         if u32::from(write.object_id()) != plane.raw()
             || u64::from(write.value()) != u64::from(framebuffer.raw())
         {

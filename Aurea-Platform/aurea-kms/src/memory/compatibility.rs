@@ -26,11 +26,21 @@ pub struct GbmScanoutCompatibility {
 }
 
 impl GbmScanoutCompatibility {
-    pub const fn device(&self) -> aurea_drm::DrmDeviceIdentity { self.device }
-    pub const fn plane_id(&self) -> aurea_drm::DrmPlaneId { self.plane_id }
-    pub const fn format(&self) -> Format { self.format }
-    pub const fn implicit_supported(&self) -> bool { self.implicit_supported }
-    pub fn explicit_modifiers(&self) -> &[Modifier] { &self.explicit_modifiers }
+    pub const fn device(&self) -> aurea_drm::DrmDeviceIdentity {
+        self.device
+    }
+    pub const fn plane_id(&self) -> aurea_drm::DrmPlaneId {
+        self.plane_id
+    }
+    pub const fn format(&self) -> Format {
+        self.format
+    }
+    pub const fn implicit_supported(&self) -> bool {
+        self.implicit_supported
+    }
+    pub fn explicit_modifiers(&self) -> &[Modifier] {
+        &self.explicit_modifiers
+    }
 }
 
 /// Intersects KMS plane declarations with the actual GBM device capabilities.
@@ -95,7 +105,6 @@ pub(crate) fn intersect_scanout_capabilities(
         explicit_modifiers,
     })
 }
-
 
 /// Selects the first non-reserved plane with a real KMS/GBM scanout
 /// intersection, preserving the caller's candidate priority.

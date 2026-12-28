@@ -11,9 +11,9 @@ mod targets;
 
 pub(crate) use coordinator::KmsPresentationCoordinator;
 pub use coordinator::{KmsFrameBatchEntry, KmsPageFlipDispatch, KmsPresentationError};
-pub use targets::{KmsActivePresentationTargetGeneration, KmsPresentationTargetId};
-pub(crate) use targets::KmsPresentationTargetRegistry;
 pub use output::{
     KmsFrameError, KmsFrameSubmission, KmsOutputLifecycle, KmsPresentation, KmsRetiredBuffer,
     frame_accepted_batch,
 };
+pub(crate) use targets::KmsPresentationTargetRegistry;
+pub use targets::{KmsActivePresentationTargetGeneration, KmsPresentationTargetId};

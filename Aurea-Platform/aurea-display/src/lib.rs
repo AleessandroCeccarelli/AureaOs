@@ -25,37 +25,40 @@ mod transition;
 mod transition_resources;
 mod transition_slot;
 
+pub use active_mode::{
+    DisplayActiveMode, DisplayActiveModeOwner, DisplayActiveModeOwnerError,
+    DisplayModeRetirementError,
+};
 pub use aurea_kms::KmsPresentationTargetId;
-pub use active_mode::{DisplayActiveMode, DisplayActiveModeOwner, DisplayActiveModeOwnerError, DisplayModeRetirementError};
 
 pub use device::{
     DisplayDeviceError, DisplayDeviceRuntime, DisplayDeviceState, DisplayRetiredOutput,
-    DisplayScanoutDetachedOutput, DisplayScanoutDetachEvidence,
+    DisplayScanoutDetachEvidence, DisplayScanoutDetachedOutput,
 };
 pub use discovery::{
     DisplayConnectorDiscovery, DisplayDeviceDiscoveryError, DisplayDeviceDiscoverySnapshot,
     discover_display_device,
 };
-pub use mode_catalog::{
-    DisplayBoundNativeMode, DisplayModeCatalogError, DisplayModeCatalogIdentity,
-    DisplayNativeModeCatalog,
-};
 pub use framebuffer_registry::{
     DisplayFramebufferRecord, DisplayFramebufferRegistry, DisplayFramebufferRegistryError,
     DisplayFramebufferRetirementError,
 };
-pub use published_resources::{
-    commit_published_resources, DisplayPublishedResourceCommitError,
-    DisplayPublishedResourceCommitFailure,
-    DisplayPublishedResourcePreflight, DisplayPublishedResourcePreflightError,
-    DisplayPublishedResourceRoute, DisplayPublishedResourceStaging,
-    DisplayPublishedResourceStagingError, DisplayPublishedResourceStagingFailure,
-    DisplayStagedPublishedRoute, DisplayPublishedResourceTransactionError,
+pub use mode_catalog::{
+    DisplayBoundNativeMode, DisplayModeCatalogError, DisplayModeCatalogIdentity,
+    DisplayNativeModeCatalog,
 };
 pub use output::{
     DisplayOutput, DisplayOutputError, DisplayOutputId, DisplayOutputIdAllocator,
     DisplayOutputRegistration, DisplayOutputRegistry, DisplayOutputRoute,
     DisplayPreparedOutputBatch,
+};
+pub use published_resources::{
+    DisplayPublishedResourceCommitError, DisplayPublishedResourceCommitFailure,
+    DisplayPublishedResourcePreflight, DisplayPublishedResourcePreflightError,
+    DisplayPublishedResourceRoute, DisplayPublishedResourceStaging,
+    DisplayPublishedResourceStagingError, DisplayPublishedResourceStagingFailure,
+    DisplayPublishedResourceTransactionError, DisplayStagedPublishedRoute,
+    commit_published_resources,
 };
 
 pub use topology::{
@@ -67,9 +70,8 @@ pub use topology::{
 
 pub use transition_resources::{
     DisplayNativeRoutePreparationError, DisplayPreparedKmsFramebuffer,
-    DisplayPreparedKmsRouteError, DisplayPreparedKmsRouteResources,
-    DisplayPreparedOutputResource, DisplayPreparedResources,
-    DisplayPreparedResourcesError,
+    DisplayPreparedKmsRouteError, DisplayPreparedKmsRouteResources, DisplayPreparedOutputResource,
+    DisplayPreparedResources, DisplayPreparedResourcesError,
 };
 
 pub use transition::{

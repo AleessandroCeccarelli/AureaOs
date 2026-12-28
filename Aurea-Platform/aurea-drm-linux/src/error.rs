@@ -17,10 +17,18 @@ impl fmt::Display for DrmDiscoveryError {
         match self {
             Self::Udev(error) => write!(formatter, "Unable to enumerate DRM devices: {error}"),
             Self::InvalidDeviceIdentity(path) => {
-                write!(formatter, "DRM card node has no valid kernel identity: {}", path.display())
+                write!(
+                    formatter,
+                    "DRM card node has no valid kernel identity: {}",
+                    path.display()
+                )
             }
             Self::Io { path, source } => {
-                write!(formatter, "Unable to inspect DRM card node {}: {source}", path.display())
+                write!(
+                    formatter,
+                    "Unable to inspect DRM card node {}: {source}",
+                    path.display()
+                )
             }
         }
     }
