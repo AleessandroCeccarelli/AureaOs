@@ -744,3 +744,83 @@ terminal failure, and do not claim failure-safe shutdown. No code change is
 made by this decision record.
 
 No build, test, formatting, CI, ISO or hardware validation was run.
+## 25. Quarantine must be a worker lifetime state, not an error return
+
+The current source audit confirms that the retained-owner guarantee stops at
+the SessionOwner method boundary:
+
+1. SessionOwner::close(&mut self) leaves its Rc<RefCell<AureaSession>>
+   reachable when close_all_devices() reports an unresolved registration.
+2. run_native_compositor() currently stores that result in close_result,
+   combines it into the final result and returns Err.
+3. The Shell worker wrapper converts every entry Err into a terminal
+   WorkerReport::Failed.
+4. The worker entry then leaves scope, dropping SessionOwner; the Session's
+   Drop implementation performs only best-effort cleanup and reports
+   unresolved markers to stderr.
+
+Therefore the current path does not retain Session ownership after a failed
+libseat close. The fact that close() takes &mut self is necessary but
+not sufficient.
+
+### Required state distinction
+
+A future implementation must represent these outcomes separately:
+
+- RecoverableBlocked — a Runtime or Display operation failed while its
+  owner still has a meaningful retry operation. The existing exact-ticket
+  retry model may apply.
+- SessionUnresolved — ordinary Runtime/Display teardown has reached its
+  required boundary, but one or more Session registrations have an
+  unresolved close result. This state is non-retryable with the current
+  consumed libseat handle.
+- TeardownComplete — all required owner operations have succeeded. This
+  must never be emitted for SessionUnresolved.
+- WorkerFatal — the worker can no longer preserve its owner-thread
+  invariants, such as an unrecoverable panic or loss of the control channel.
+  This is a failure to guarantee retention, not successful release.
+
+SessionUnresolved must be a non-returning owner-thread lifecycle state until
+an explicit platform disposition has been designed and authorized. In that
+state, the worker retains SessionOwner and the underlying AureaSession; it
+does not call close() again, does not drop the owner, and does not accept the
+existing Retry command as a resolution.
+
+### Shell coordination requirements
+
+The Shell must receive a distinct non-terminal unresolved report and keep the
+worker handle and coordinator alive. The current two-choice policy
+(Retry / KeepBlocked) is insufficient to resolve this state safely:
+Retry is invalid, while KeepBlocked merely leaves the synchronous
+application call waiting for another report. It is not a later decision
+channel or a user interface.
+
+No acknowledgement command, owner-release command, process-exit command or
+seat-reacquisition command is defined here. Adding one before its platform
+semantics are reviewed would turn a message into an unsafe authorization to
+destroy or abandon the only remaining Session owner.
+
+### Owner-thread and failure constraints
+
+- The libseat Seat remains on its existing non-Send owner thread.
+- The Shell receives only a typed state and bounded diagnostic, never a
+  Seat, Device, descriptor or owner reference.
+- The unresolved worker must not resume normal compositor dispatch.
+- The worker must not spin, retry the consumed close, or infer success from a
+  timeout.
+- A panic or control-channel loss cannot be represented as retained
+  quarantine; it must remain an explicit failure to preserve the owner.
+- Process termination and seat reacquisition remain undecided platform
+  policies, not implicit fallbacks.
+
+### Implementation gate
+
+Do not implement the new report/command variants until the platform owner
+lifetime and terminal disposition are specified. The next design decision is
+who has authority to resolve SessionUnresolved and what evidence is required
+before the owner may be destroyed. Until then, the current code remains
+known-incomplete: it reports failure truthfully, but it does not retain the
+Session owner after that failure.
+
+No code change, build, test, formatting, CI, ISO or hardware validation was
+performed in this section.
