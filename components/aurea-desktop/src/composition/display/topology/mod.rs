@@ -7,4 +7,4 @@
 
 mod manager;
 
-pub(crate) use manager::DisplayTopologyOwner;
+pub(crate) use manager::{DisplayTopologyBatchError, DisplayTopologyOwner};
