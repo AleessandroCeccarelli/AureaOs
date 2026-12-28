@@ -200,7 +200,7 @@ For each device, the later transition pipeline remains:
 
 `Planned -> Prepared -> Submitted -> Confirmed -> Published -> ResourcesCommitted -> Retiring -> Completed`
 
-The output registry's existing batch registration and update operations remain the only publication boundary. The published framebuffer/mode ownership transaction remains per-device and must complete before retirement. The global coordinator must not reproduce those resource-owner internals.
+The output registry's existing batch registration and update operations remain the only publication boundary. Its revision is a stale-batch guard: it advances with checked arithmetic and reports exhaustion rather than wrapping and making an old prepared batch appear current. The published framebuffer/mode ownership transaction remains per-device and must complete before retirement. The global coordinator must not reproduce those resource-owner internals.
 
 A multi-device topology update is not automatically one cross-device kernel transaction. The orchestrator must retain per-device outcomes and must not report global convergence while any affected device remains unresolved or has not reached its required publication boundary. Cross-device rollback semantics are a separate decision and must not be implied by the existence of a global plan.
 
