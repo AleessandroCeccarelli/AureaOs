@@ -7,7 +7,7 @@
 
 use std::{error::Error, fmt, os::fd::OwnedFd};
 
-use aurea_drm::DrmDeviceIdentity;
+use aurea_drm::{DrmDeviceIdentity, DrmNativeModeSelection};
 use drm::control::{property::Value, Mode};
 
 use crate::LinuxDrmDevice;
@@ -58,6 +58,7 @@ pub struct KmsModeBlob {
     device_identity: DrmDeviceIdentity,
     device_generation: u64,
     id: Option<u64>,
+    native_selection: Option<DrmNativeModeSelection>,
 }
 
 impl fmt::Debug for KmsModeBlob {
@@ -96,10 +97,33 @@ impl KmsModeBlob {
                 device_identity,
                 device_generation,
                 id: Some(id),
+                native_selection: None,
             }),
             Value::Blob(_) => Err("kernel returned a zero DRM mode-blob ID".into()),
             _ => Err("kernel returned a non-blob value for a DRM mode blob".into()),
         }
+    }
+
+    /// Creates a blob and retains the exact validated native selection that
+    /// produced it. Display can later bind this evidence to one route.
+    pub fn create_for_native_selection<D: std::os::fd::AsFd>(
+        device: &LinuxDrmDevice<D>,
+        selection: DrmNativeModeSelection,
+        mode: &Mode,
+    ) -> Result<Self, String> {
+        let mut blob = Self::create(
+            device,
+            selection.catalog().device_generation(),
+            mode,
+        )?;
+        blob.native_selection = Some(selection);
+        Ok(blob)
+    }
+
+    /// Returns the native selection provenance, when this blob was created
+    /// through the validated native-mode path.
+    pub const fn native_selection(&self) -> Option<DrmNativeModeSelection> {
+        self.native_selection
     }
 
     pub const fn device_identity(&self) -> DrmDeviceIdentity {
