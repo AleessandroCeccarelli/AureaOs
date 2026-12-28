@@ -317,6 +317,7 @@ impl XkbKeyboardState {
             logo: active("Mod4"),
             caps_lock: active("Lock"),
             num_lock: active("Mod2"),
+            scroll_lock: active("ScrollLock"),
             // Resolve virtual modifiers by semantic name, not a physical Mod index.
             iso_level3_shift: active("LevelThree"),
             iso_level5_shift: active("LevelFive"),
