@@ -38,6 +38,7 @@ mod system_surfaces;
 mod text_services;
 mod worker_context;
 pub mod worker_protocol;
+pub mod worker_coordinator;
 
 pub use worker_context::CompositorWorkerContext;
 
@@ -232,7 +233,8 @@ fn run_with_shutdown_handler_and_keyboard_manager_and_entry(
 
     let (ready_sender, ready_receiver) = mpsc::sync_channel(0);
     let (start_sender, start_receiver) = mpsc::sync_channel(0);
-    let (worker_protocol, _shell_protocol) = worker_protocol::channel();
+    let (worker_protocol, shell_protocol) = worker_protocol::channel();
+    let _worker_coordinator = worker_coordinator::WorkerCoordinator::new(shell_protocol);
 
     let compositor_info = CompositorCreateInfo {
         application_menus,
