@@ -58,6 +58,9 @@ impl DisplayPublishedResourceStaging {
         if prepared.identity() != preflight.identity() {
             return Err(DisplayPublishedResourceStagingError::IdentityMismatch);
         }
+        if !preflight.matches_prepared(prepared) {
+            return Err(DisplayPublishedResourceStagingError::StalePreparedSnapshot);
+        }
 
         let mut staged = Vec::with_capacity(preflight.routes().len());
         for published in preflight.routes() {
@@ -131,6 +134,17 @@ impl DisplayPublishedResourceStagingError {
     pub const fn failure(&self) -> DisplayPublishedResourceStagingFailure { self.failure }
     pub fn unresolved_framebuffer_count(&self) -> usize { self.unresolved_framebuffers.len() }
     pub fn unresolved_mode_blob_count(&self) -> usize { self.unresolved_mode_blobs.len() }
+
+    /// Transfers unresolved guards to a caller-owned recovery path.
+    pub fn into_unresolved(
+        self,
+    ) -> (
+        DisplayPublishedResourceStagingFailure,
+        Vec<(DisplayTargetRoute, DrmPlaneId, DrmFramebufferId, KmsOwnedGbmScanoutFramebuffer)>,
+        Vec<(DisplayTargetRoute, KmsModeBlob)>,
+    ) {
+        (self.failure, self.unresolved_framebuffers, self.unresolved_mode_blobs)
+    }
 }
 
 impl std::fmt::Display for DisplayPublishedResourceStagingError {
