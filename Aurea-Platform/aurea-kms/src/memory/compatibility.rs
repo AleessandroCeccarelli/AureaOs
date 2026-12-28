@@ -16,13 +16,21 @@ use super::gbm::GbmDeviceManagerError;
 /// Allocation choices supported by both the selected KMS plane and GBM.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct GbmScanoutCompatibility {
-    pub device: aurea_drm::DrmDeviceIdentity,
-    pub plane_id: aurea_drm::DrmPlaneId,
-    pub format: Format,
+    device: aurea_drm::DrmDeviceIdentity,
+    plane_id: aurea_drm::DrmPlaneId,
+    format: Format,
     /// True only when GETPLANE and GBM both accept the format/usage pair.
-    pub implicit_supported: bool,
+    implicit_supported: bool,
     /// Exact IN_FORMATS pairs also accepted by this GBM device.
-    pub explicit_modifiers: Vec<Modifier>,
+    explicit_modifiers: Vec<Modifier>,
+}
+
+impl GbmScanoutCompatibility {
+    pub const fn device(&self) -> aurea_drm::DrmDeviceIdentity { self.device }
+    pub const fn plane_id(&self) -> aurea_drm::DrmPlaneId { self.plane_id }
+    pub const fn format(&self) -> Format { self.format }
+    pub const fn implicit_supported(&self) -> bool { self.implicit_supported }
+    pub fn explicit_modifiers(&self) -> &[Modifier] { &self.explicit_modifiers }
 }
 
 /// Intersects KMS plane declarations with the actual GBM device capabilities.
