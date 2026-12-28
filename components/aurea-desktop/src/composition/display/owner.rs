@@ -310,6 +310,30 @@ impl DisplayDeviceOwner {
         ))
     }
 
+    /// Validates a complete route list against the active Planned transition
+    /// without consuming resources or changing slot state.
+    pub(crate) fn validate_native_transition_resource_routes(
+        &self,
+        identity: DisplayTransitionIdentity,
+        routes: &[DisplayTargetRoute],
+    ) -> Result<(), DisplayNativeResourcePreparationError> {
+        let runtime = self.runtime
+            .try_borrow()
+            .map_err(|_| DisplayNativeResourcePreparationError::RuntimeBorrowed)?;
+        let record = runtime.transition_slot().active()
+            .ok_or(DisplayNativeResourcePreparationError::NoActiveTransition)?;
+        if record.identity() != identity {
+            return Err(DisplayNativeResourcePreparationError::StaleTransition);
+        }
+        if record.state() != DisplayTransitionState::Planned {
+            return Err(DisplayNativeResourcePreparationError::InvalidTransitionState);
+        }
+        DisplayPreparedResources::<DisplayPreparedKmsRouteResources>::validate_routes(
+            &record.plan(),
+            routes,
+        ).map_err(DisplayNativeResourcePreparationError::PreparedSet)
+    }
+
     /// Installs a complete native route-resource set into the admitted slot.
     /// The platform bundle validates exact route coverage before the slot can
     /// advance from Planned to Prepared.
