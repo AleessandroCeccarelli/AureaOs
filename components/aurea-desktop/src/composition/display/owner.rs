@@ -17,7 +17,8 @@ use aurea_display::{
     DisplayDeviceDiscoverySnapshot, DisplayDeviceRuntime, DisplayDeviceState,
     DisplayRouteTransitionPlan, DisplayTransitionIdentity, DisplayTransitionState,
     DisplayBoundNativeMode, DisplayNativeRoutePreparationError, DisplayPreparedKmsFramebuffer,
-    DisplayPreparedKmsRouteResources, DisplayTargetRoute,
+    DisplayPreparedKmsRouteResources, DisplayPreparedOutputResource, DisplayPreparedResources,
+    DisplayPreparedResourcesError, DisplayTargetRoute,
     discover_display_device,
 };
 use aurea_drm::DrmDeviceIdentity;
@@ -307,6 +308,37 @@ impl DisplayDeviceOwner {
         ).map_err(|(error, framebuffer, blob)| (
             DisplayNativeResourcePreparationError::Native(error), framebuffer, blob,
         ))
+    }
+
+    /// Installs a complete native route-resource set into the admitted slot.
+    /// The platform bundle validates exact route coverage before the slot can
+    /// advance from Planned to Prepared.
+    pub(crate) fn install_native_transition_resources(
+        &self,
+        identity: DisplayTransitionIdentity,
+        resources: Vec<(DisplayTargetRoute, DisplayPreparedKmsRouteResources)>,
+    ) -> Result<(), DisplayNativeResourcePreparationError> {
+        let mut runtime = self.runtime
+            .try_borrow_mut()
+            .map_err(|_| DisplayNativeResourcePreparationError::RuntimeBorrowed)?;
+        let plan = {
+            let record = runtime.transition_slot().active()
+                .ok_or(DisplayNativeResourcePreparationError::NoActiveTransition)?;
+            if record.identity() != identity {
+                return Err(DisplayNativeResourcePreparationError::StaleTransition);
+            }
+            if record.state() != DisplayTransitionState::Planned {
+                return Err(DisplayNativeResourcePreparationError::InvalidTransitionState);
+            }
+            record.plan().clone()
+        };
+        let resources = resources.into_iter()
+            .map(|(route, resource)| DisplayPreparedOutputResource::new(route, resource))
+            .collect();
+        let prepared = DisplayPreparedResources::new(identity, &plan, resources)
+            .map_err(DisplayNativeResourcePreparationError::PreparedSet)?;
+        runtime.mark_transition_prepared(identity, prepared)
+            .map_err(DisplayNativeResourcePreparationError::Runtime)
     }
 
     /// Rolls back a Planned/Prepared transition that has not been submitted.
