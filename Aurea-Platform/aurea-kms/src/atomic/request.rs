@@ -55,6 +55,7 @@ impl std::fmt::Display for DrmAtomicBuildError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             Self::EmptyRequest => f.write_str("DRM atomic request has no property writes"),
+            Self::WriteCountOverflow => f.write_str("DRM atomic request exceeds the kernel property-write limit"),
             Self::DuplicateProperty {
                 object_id,
                 property_id,
@@ -121,6 +122,45 @@ pub fn build_atomic_request(
         }
     }
     Ok(AureaAtomicRequest { writes: ordered })
+}
+
+/// Merges per-route property-write groups into one deterministic device request.
+///
+/// Identical writes to a shared object/property are coalesced. Conflicting
+/// values for the same object/property are rejected before request creation.
+pub fn merge_atomic_property_writes(
+    groups: &[Vec<DrmAtomicPropertyWrite>],
+) -> Result<Vec<DrmAtomicPropertyWrite>, DrmAtomicBuildError> {
+    let write_count = groups.iter().try_fold(0_usize, |count, group| {
+        count.checked_add(group.len()).ok_or(DrmAtomicBuildError::WriteCountOverflow)
+    })?;
+    if write_count > u32::MAX as usize {
+        return Err(DrmAtomicBuildError::WriteCountOverflow);
+    }
+    if write_count == 0 {
+        return Err(DrmAtomicBuildError::EmptyRequest);
+    }
+
+    let mut ordered = Vec::with_capacity(write_count);
+    ordered.extend(groups.iter().flatten().copied());
+    ordered.sort_by_key(|write| (u32::from(write.object_id), u32::from(write.property)));
+
+    let mut merged: Vec<DrmAtomicPropertyWrite> = Vec::with_capacity(ordered.len());
+    for write in ordered {
+        if let Some(previous) = merged.last() {
+            if previous.object_id == write.object_id && previous.property == write.property {
+                if previous.value != write.value {
+                    return Err(DrmAtomicBuildError::ConflictingPropertyValue {
+                        object_id: u32::from(write.object_id),
+                        property_id: u32::from(write.property),
+                    });
+                }
+                continue;
+            }
+        }
+        merged.push(write);
+    }
+    Ok(merged)
 }
 
 /// Converts a property ID observed in the current DRM object's catalog into
