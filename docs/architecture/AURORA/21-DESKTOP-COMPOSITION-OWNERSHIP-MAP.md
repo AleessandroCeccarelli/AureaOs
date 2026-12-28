@@ -55,44 +55,74 @@ Each document must link to the others instead of copying their contracts. Do not
 This map does not define Rust traits, coordinator structs, channels, state enums, timeout values or new runtime APIs. It does not authorize code changes, builds, tests, CI, ISO generation or hardware validation.
 
 
-## 7. DRM event-source composition blocker
+## 7. Session-backed DRM/Display event-source assembly
 
-Source review on 26 December 2026 confirms that `aurea-kms::create_event_source`
-creates a Calloop `Generic<OwnedFd>` from a duplicate of the session-derived
-DRM descriptor, and `aurea-kms::receive_kernel_events` decodes a complete
-read batch before returning events. `aurea-display::DisplayDeviceRuntime`
-owns the `KmsManager` and generation authority and now exposes
-`dispatch_kms_event` as the validated Display-owned event entry point.
+The current Desktop worker constructs `WaylandCompositorService`, creates one
+`SessionOwner` on that worker, admits the primary DRM candidate through
+Session, and passes the admitted descriptor identity/token into
+`DisplayDeviceOwner::register`. The Display owner creates its
+`DisplayDeviceRuntime`, initializes GBM from a duplicate of the admitted
+descriptor, creates the KMS Calloop source, and registers it on the existing
+compositor loop. The callback decodes complete kernel-event batches and
+dispatches them through `DisplayDeviceRuntime::dispatch_kms_event`.
 
-The missing link is not another event decoder or another event loop. It is the
-composition-owned lifetime joining: (1) the DRM source registration token on
-the compositor owner thread, (2) the Display runtime that receives decoded
-events, and (3) the Session device registration that must remain alive until
-the source is unregistered and its duplicate is dropped. Current desktop and
-Shell manifests do not assemble these owners. The compositor crate has no
-Display dependency or DRM source adapter. `DisplayDeviceRuntime::begin_close`
-also has no registered-source ledger, so it cannot yet reject close while a
-Calloop registration remains live.
+Teardown unregisters the DRM source before releasing GBM and the DRM wrapper
+descriptor, and returns the original Session token only afterward. This is a
+real composition-owned lifetime; it is not a second event loop or a compositor
+dependency on Display.
 
-Do not add a standalone compositor adapter or mark Display as a session
-participant until the desktop composition root and its session coordinator
-exist. The next implementation block is the composition-owned Session/Display
-assembly and its explicit source-registration teardown contract; only then
-can a DRM Calloop adapter be wired without inventing a second owner or leaving
-an untracked duplicate descriptor.
+The remaining Session integration gap is pause/resume coordination. The
+current worker owns the Session source and Display owner but does not yet
+coordinate Session Disable/Enable acknowledgements, participant quiescence,
+or restoration of scanout after resume. Keep that work in the Session
+coordinator contract, not in the DRM event callback.
 
-
-## 8. Wayland runtime status — 26 December 2026
-
-The compositor now exports `WaylandCompositorService`, which owns one `CompositorEventLoop<WaylandCoreState>`, the `WaylandServer`, persistent protocol state and the Wayland Calloop registration tokens. `run_until` dispatches that loop and explicitly unregisters the Wayland sources before returning. This establishes a concrete owner-thread runtime; it does not yet expose a composition-facing registration boundary for Session or Display sources.
-
-The current Desktop factory still imports `aurea_compositor::service::WaylandCompositorFactory` and legacy wallpaper types, while the compositor service module exports only `WaylandCompositorService`. Shell still constructs the compositor through `CompositorFactory::create(CompositorCreateInfo)` and dispatches it through `CompositorService::run`. Therefore the new runtime is not yet the service used by the running Desktop path, and the legacy aggregate contract must be migrated deliberately rather than renamed or recreated.
-
-The next implementation boundary is to reconcile the Desktop/Shell factory and worker contract with the concrete runtime, while keeping the event loop on the compositor worker. Only after the composition root can own the runtime and register owner-thread sources should it construct the single `AureaSession`, reuse `AureaSession::create_event_source()`, dispatch Session events, and coordinate participant outcomes. Do not add Session as a compositor dependency, a second event loop, or a second Seat owner.
+The separate Display topology gap is also still open: Desktop has no
+composition-owned multi-device `DisplayOutputRegistry`/topology coordinator
+that joins discovery snapshots, KMS allocations, route plans and per-device
+transition slots. The single-device event source must not grow into that
+global manager.
 
 
-## 9. Desktop factory/runtime seam re-audit — 27 December 2026
+## 8. Wayland runtime and worker status — 28 December 2026
 
-The source search finds no definition of `WaylandCompositorFactory`, `WallpaperAsset` or `WallpaperFitMode` in the current compositor crate; `service/mod.rs` exports only `WaylandCompositorService`. The Desktop factory therefore remains a stale adapter, not an implementation of the new runtime. The Shell API still requires the transitional `CompositorFactory` / `CompositorCreateInfo` path, while the concrete runtime offers `bind`, source registration and `run_until` but does not publish a ready socket through Shell's startup handshake.
+The Desktop worker entry constructs `WaylandCompositorService` directly
+and retains it on the compositor worker. It publishes the actual socket name
+to Shell before waiting for the start gate, then dispatches the same runtime
+with an explicit source-teardown callback. The DRM source registration and
+Session owner are assembled inside this worker path; neither the runtime nor
+its Calloop handles cross threads.
 
-The next seam must be explicit about readiness data, not merely a boolean: the owner-thread entry constructs the runtime, obtains its actual bound socket name, publishes that identity to Shell, then waits for Shell's start gate and dispatches. This contract must not transfer the runtime, Calloop handle, Session Seat or Display resources across threads. The stale wallpaper builder calls must be migrated to their actual owner rather than restored in the compositor as compatibility shims.
+This closes the earlier factory/runtime mismatch for the worker entry path.
+It does not prove that every legacy Desktop factory or wallpaper call site
+has been migrated, nor does it complete Session pause/resume coordination.
+Those remain separate source-audit items and must not be papered over by
+restoring stale compositor factory symbols.
+
+
+## 9. Display topology orchestration — remaining implementation boundary
+
+The platform pieces now exist independently: per-device discovery produces
+`DisplayDeviceDiscoverySnapshot`; KMS route allocation produces
+`DisplayDeviceKmsAllocation`; `DisplayTopologyInput::from_discovery_allocations`
+joins them; `DisplayRouteTransitionPlan::prepare` reconciles the desired
+snapshot against the logical output registry; and each
+`DisplayDeviceRuntime` admits a device-scoped plan.
+
+The Desktop composition path currently registers one primary DRM device and
+dispatches its events, but it does not own the global
+`DisplayOutputRegistry` or an orchestrator that drives those platform pieces.
+The registry is currently supplied by callers to Display methods. The next
+Display implementation must first define the lifetime and owner of the global
+registry and the per-device owner collection. It must not place multi-device
+topology state inside `DisplayDeviceOwner`, which represents one DRM device.
+
+The published-resource transaction is implemented inside Display, including
+the `ResourcesCommitted` retirement gate. It is not yet called by a Desktop
+route-publication path because that path does not exist. Do not claim the
+transition pipeline is live until discovery, allocation, route planning,
+resource preparation, KMS submission/completion, output publication,
+coordinated resource commit and retirement are wired in order.
+
+No build, test, CI, ISO or hardware validation was performed or authorized
+during this architecture/refactoring step.
