@@ -12,6 +12,7 @@ mod mode_blob;
 mod owned_framebuffer;
 mod scanout;
 
+pub(super) use compatibility::intersect_scanout_capabilities;
 pub use compatibility::{GbmScanoutCompatibility, select_gbm_scanout_candidate};
 pub use framebuffer::{KmsFramebuffer, KmsFramebufferDestroyError, KmsPlanarFramebuffer};
 pub use gbm::{GbmDeviceManager, GbmDeviceManagerError};
