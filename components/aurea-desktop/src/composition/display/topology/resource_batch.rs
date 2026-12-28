@@ -91,6 +91,12 @@ pub(crate) fn install_complete_device_resources(
         if !transition_ids.insert(transition.device) {
             return Err(DisplayTopologyResourceBatchError::DuplicateTransition(transition.device));
         }
+        if transition.identity.device() != transition.device {
+            return Err(DisplayTopologyResourceBatchError::TransitionIdentityDeviceMismatch {
+                expected: transition.device,
+                actual: transition.identity.device(),
+            });
+        }
         if !owner_ids.contains(&transition.device) {
             return Err(DisplayTopologyResourceBatchError::MissingOwner(transition.device));
         }
@@ -103,6 +109,13 @@ pub(crate) fn install_complete_device_resources(
         }
         if !transition_ids.contains(device) {
             return Err(DisplayTopologyResourceBatchError::UnexpectedResourceSet(*device));
+        }
+        if let Some((route, _)) = resources.iter().find(|(route, _)| route.device != *device) {
+            return Err(DisplayTopologyResourceBatchError::ResourceRouteDeviceMismatch {
+                batch_device: *device,
+                route_device: route.device,
+                connector: route.connector,
+            });
         }
     }
     for transition in admitted {
