@@ -45,7 +45,7 @@ pub use published_resources::{
     DisplayPublishedResourcePreflight, DisplayPublishedResourcePreflightError,
     DisplayPublishedResourceRoute, DisplayPublishedResourceStaging,
     DisplayPublishedResourceStagingError, DisplayPublishedResourceStagingFailure,
-    DisplayStagedPublishedRoute,
+    DisplayStagedPublishedRoute, DisplayPublishedResourceTransactionError,
 };
 pub use output::{
     DisplayOutput, DisplayOutputError, DisplayOutputId, DisplayOutputIdAllocator,
