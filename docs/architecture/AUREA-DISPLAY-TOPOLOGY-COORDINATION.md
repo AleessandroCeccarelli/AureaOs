@@ -135,6 +135,10 @@ not a second mode-selection policy.
    The descriptive mode name is zero-filled; all timing, refresh, flag and type
    fields are copied exactly. Blob ownership retains device identity and
    generation through the existing `KmsModeBlob` guard.
+9. `DisplayDeviceRuntime::create_native_mode_blob` now exposes this operation
+   through the active per-device owner. It checks the runtime is active, checks
+   both the supplied DRM descriptor and discovery snapshot belong to that
+   device, and supplies its own generation authority to KMS.
 
 ### Identity and lifetime rules
 
@@ -161,9 +165,10 @@ The DRM inventory layer owns native timing identity and snapshot membership.
 The display capability adapter owns logical-to-native correspondence.
 The existing desktop API selector owns policy choice only.
 The per-device KMS owner owns final validation and kernel mode-blob creation.
-   Both validation and guarded blob creation from the native selection are now
-   implemented as a KMS service operation. Wiring that operation into Display's
-   prepared route-resource construction remains outstanding.
+   Validation and guarded blob creation are implemented in KMS and exposed
+   through `DisplayDeviceRuntime`. The caller still has to feed the resulting
+   guard into `DisplayPreparedKmsRouteResources` while preparing the exact
+   route; the complete mode-selection-to-atomic-request path is not yet wired.
 The global topology owner transports immutable per-device plans but does not
 choose modes or retain native kernel resources.
 
