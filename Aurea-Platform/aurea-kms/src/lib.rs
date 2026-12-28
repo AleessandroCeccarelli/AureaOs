@@ -13,6 +13,7 @@ mod atomic;
 mod device;
 mod generation;
 mod memory;
+mod mode_selection;
 
 mod events;
 
@@ -93,3 +94,7 @@ pub use presentation::{
     frame_accepted_batch,
 };
 pub use transaction::{KmsModePhase, KmsModeTransaction, KmsTransactionError};
+
+pub use mode_selection::{
+    KmsNativeModeSelectionError, validate_native_mode_selection,
+};
