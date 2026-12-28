@@ -6,10 +6,15 @@
 //! Global Display topology ownership, separate from per-device resources.
 
 mod allocation;
+mod capabilities;
 mod manager;
 mod mode_selection;
 mod observation;
 
+pub(crate) use capabilities::{
+    DisplayCapabilityProjectionError, DisplayConnectorCapabilitySnapshot,
+    project_connector_capabilities,
+};
 pub(crate) use allocation::{
     DisplayConnectorModeChoice, DisplayDeviceAllocationError, allocate_device_routes,
 };
