@@ -1,0 +1,122 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// AureaOS — Desktop composition
+// Copyright (C) 2026 Alessandro Ceccarelli
+
+//! Snapshot-bound projection of verified connector mode capabilities.
+
+use std::{error::Error, fmt};
+
+use aurea_desktop_api::display::{DisplayIdentityEvidence, DisplayMode};
+use aurea_display::DisplayDeviceDiscoverySnapshot;
+use aurea_drm::{DrmConnectorId, DrmConnectorStatus, DrmDisplayMode, DrmDeviceIdentity};
+
+/// Hardware facts observed for one connector in one discovery revision.
+///
+/// This deliberately is not a user-facing `DisplayDescriptor`: stable output
+/// IDs, connector naming/type, and effective VRR/HDR capabilities belong to
+/// their authoritative providers and are not fabricated from a DRM object ID.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct DisplayConnectorCapabilitySnapshot {
+    pub(crate) device: DrmDeviceIdentity,
+    pub(crate) connector: DrmConnectorId,
+    pub(crate) discovery_revision: u64,
+    pub(crate) status: DrmConnectorStatus,
+    pub(crate) supported_modes: Vec<DisplayMode>,
+    pub(crate) current_mode: Option<DisplayMode>,
+    pub(crate) identity_evidence: Option<DisplayIdentityEvidence>,
+}
+
+/// A connector mode could not be represented without losing native provenance.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum DisplayCapabilityProjectionError {
+    MissingNativeTiming {
+        connector: DrmConnectorId,
+        mode_index: usize,
+    },
+    InvalidLogicalMode {
+        connector: DrmConnectorId,
+        mode_index: usize,
+    },
+}
+
+impl fmt::Display for DisplayCapabilityProjectionError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::MissingNativeTiming { connector, mode_index } => write!(
+                f,
+                "connector {} mode {mode_index} has no native timing",
+                connector.raw()
+            ),
+            Self::InvalidLogicalMode { connector, mode_index } => write!(
+                f,
+                "connector {} mode {mode_index} has invalid logical values",
+                connector.raw()
+            ),
+        }
+    }
+}
+
+impl Error for DisplayCapabilityProjectionError {}
+
+fn logical_mode(
+    connector: DrmConnectorId,
+    mode_index: usize,
+    mode: DrmDisplayMode,
+) -> Result<DisplayMode, DisplayCapabilityProjectionError> {
+    if mode.native_timing().is_none() {
+        return Err(DisplayCapabilityProjectionError::MissingNativeTiming {
+            connector,
+            mode_index,
+        });
+    }
+    DisplayMode::new(mode.width(), mode.height(), mode.refresh_millihz())
+        .ok_or(DisplayCapabilityProjectionError::InvalidLogicalMode {
+            connector,
+            mode_index,
+        })
+}
+
+/// Projects only facts present in the exact discovery snapshot.
+///
+/// Native timing is required for every advertised mode so downstream policy
+/// can bind a logical choice back to the same snapshot without guessing.
+pub(crate) fn project_connector_capabilities(
+    snapshot: &DisplayDeviceDiscoverySnapshot,
+) -> Result<Vec<DisplayConnectorCapabilitySnapshot>, DisplayCapabilityProjectionError> {
+    let mut projected = Vec::with_capacity(snapshot.connectors.len());
+
+    for discovery in &snapshot.connectors {
+        let resources = snapshot.resources.connectors()
+            .iter()
+            .find(|item| item.connector() == discovery.connector);
+
+        let mut supported_modes = Vec::new();
+        let mut current_mode = None;
+
+        if let Some(resources) = resources {
+            supported_modes.reserve(resources.modes().len());
+            for (index, mode) in resources.modes().iter().copied().enumerate() {
+                supported_modes.push(logical_mode(discovery.connector, index, mode)?);
+            }
+
+            if let Some(mode) = resources.current_mode() {
+                let index = resources.modes().iter().position(|candidate| *candidate == mode)
+                    .unwrap_or(resources.modes().len());
+                current_mode = Some(logical_mode(discovery.connector, index, mode)?);
+            }
+        }
+
+        projected.push(DisplayConnectorCapabilitySnapshot {
+            device: snapshot.device,
+            connector: discovery.connector,
+            discovery_revision: snapshot.discovery_revision(),
+            status: discovery.status,
+            supported_modes,
+            current_mode,
+            identity_evidence: discovery.identity_evidence(),
+        });
+    }
+
+    Ok(projected)
+}
