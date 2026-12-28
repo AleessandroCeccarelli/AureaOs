@@ -65,19 +65,25 @@ DRM-to-KMS selection pipeline.
 The current boundaries are:
 
 - KMS discovery converts kernel timings into `DrmDisplayMode` values and
-  retains the connector's advertised list and current mode.
-- `DrmDisplayMode` retains useful timing metadata, but not every field of
-  the native DRM mode structure.
-- Desktop API `DisplayMode` identifies a logical mode by width, height and
-  integer millihertz only.
-- The policy selects that logical value; it does not carry a generation-bound
-  reference to the exact native timing that KMS must apply.
+  retains the connector's advertised list and current mode in enumeration
+  order.
+- `DrmDisplayMode` now optionally carries `DrmNativeModeTiming`, an owned,
+  hardware-independent value containing every timing field exposed by the
+  pinned `drm::control::Mode` accessors: pixel clock, active dimensions,
+  sync starts/ends/totals, horizontal skew, vertical scan, driver-reported
+  refresh, mode flags and mode-type flags.
+- The logical desktop API `DisplayMode` still identifies a mode only by
+  width, height and integer millihertz.
+- The policy still does not carry a generation-bound reference to the exact
+  native timing that KMS must apply.
 
-Therefore the next implementation step is not to invent another selector.
-It is to define a small, validated bridge between the existing policy result
-and the exact native DRM timing. The bridge must reject stale or ambiguous
-mode references and prove that the selected native timing belongs to the
-current connector snapshot and device generation.
+The native timing payload is now preserved, but the logical-to-native binding
+is not implemented yet. The next step is a small capability adapter that
+retains an explicit snapshot-local association for every advertised entry,
+then resolves the selector's result without collapsing duplicate logical
+values. It must reject stale or ambiguous references and prove that the
+selected native timing belongs to the current connector snapshot and device
+generation.
 
 The KMS discovery calculation currently derives millihertz from pixel clock,
 horizontal/vertical totals and INTERLACE/DBLSCAN/VSCAN factors, rounding to
@@ -98,12 +104,14 @@ not a second mode-selection policy.
 
 ### Required value flow
 
-1. A connector discovery snapshot retains its advertised native mode records
-   in their original enumeration order, including all fields needed to
-   distinguish timings that share width, height and rounded refresh.
-2. The capability adapter derives the logical `DisplayMode` list from those
-   records. It must retain an explicit mapping from each logical entry to its
-   native record; it must not reconstruct a DRM mode from three logical
+1. KMS discovery now retains each advertised mode's complete owned
+   `DrmNativeModeTiming` value inside `DrmDisplayMode`, preserving the
+   connector's original enumeration order. The timing payload contains all
+   fields exposed by the pinned drm-rs `Mode` accessors.
+2. The capability adapter must derive the logical `DisplayMode` list from
+   those records and retain an explicit snapshot-local association from each
+   logical entry to its native record. This adapter and association are not
+   implemented yet; it must not reconstruct a DRM mode from three logical
    numbers.
 3. `select_display_mode` continues to choose the logical mode using the
    existing manual/automatic policy.
@@ -146,9 +154,11 @@ The per-device KMS owner owns final validation and kernel mode-blob creation.
 The global topology owner transports immutable per-device plans but does not
 choose modes or retain native kernel resources.
 
-This contract intentionally does not prescribe a fingerprint implementation
-until the exact public field accessors in the pinned `drm = 0.14.1` API have
-been checked. Do not add a partial fingerprint or a guessed reconstruction.
+The pinned `drm = 0.14.1` public accessors have now been checked against the
+crate documentation. A future fingerprint must include every field in
+`DrmNativeModeTiming`; the snapshot-local occurrence identity is still
+required to distinguish byte-for-byte identical duplicate entries. Do not
+substitute a partial logical-mode fingerprint for that identity.
 
 ## 6. Transaction and publication boundary
 
