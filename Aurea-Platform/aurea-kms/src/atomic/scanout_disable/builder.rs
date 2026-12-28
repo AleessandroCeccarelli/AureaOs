@@ -12,7 +12,7 @@ use aurea_drm::{DrmCrtcId, DrmPlaneId};
 use crate::{DrmPropertyDescriptor, DrmScanoutStateSnapshot};
 
 use super::super::properties::{KmsAtomicPropertyError, resolve_atomic_property};
-use super::super::request::{DrmAtomicPropertyWrite, property_handle_from_id, property_write};
+use super::super::request::{property_handle_from_id, property_write};
 use super::super::validation::{KmsCrtcStateBinding, KmsPlaneStateBinding};
 use super::types::{KmsScanoutDisableObjects, KmsScanoutDisablePlan};
 use super::errors::KmsScanoutDisableBuildError;
