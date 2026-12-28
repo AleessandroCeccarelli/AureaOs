@@ -133,8 +133,8 @@ impl<R> DisplayPreparedResources<R> {
                 && pair[0].route().connector == pair[1].route().connector
             {
                 return Err(DisplayPreparedResourcesError::DuplicateResourceRoute {
-                    device: pair[0].route.device,
-                    connector: pair[0].route.connector,
+                    device: pair[0].route().device,
+                    connector: pair[0].route().connector,
                 });
             }
         }
@@ -173,8 +173,8 @@ impl<R> DisplayPreparedResources<R> {
                 }
                 (None, Some(resource)) => {
                     return Err(DisplayPreparedResourcesError::UnexpectedResource {
-                        device: resource.route.device,
-                        connector: resource.route.connector,
+                        device: resource.route().device,
+                        connector: resource.route().connector,
                     });
                 }
                 (None, None) => break,
@@ -227,21 +227,21 @@ impl<R> DisplayPreparedResources<R> {
             }
             if let Some(resource) = self.resources.get(expected.len()) {
                 return Err(DisplayPreparedResourcesError::UnexpectedResource {
-                    device: resource.route.device,
-                    connector: resource.route.connector,
+                    device: resource.route().device,
+                    connector: resource.route().connector,
                 });
             }
         }
         for (expected_route, resource) in expected.iter().zip(self.resources.iter()) {
-            if expected_route.device != resource.route.device
-                || expected_route.connector != resource.route.connector
+            if expected_route.device != resource.route().device
+                || expected_route.connector != resource.route().connector
             {
                 return Err(DisplayPreparedResourcesError::RouteMismatch {
                     device: expected_route.device,
                     connector: expected_route.connector,
                 });
             }
-            if *expected_route != resource.route {
+            if *expected_route != *resource.route() {
                 return Err(DisplayPreparedResourcesError::RouteMismatch {
                     device: expected_route.device,
                     connector: expected_route.connector,
