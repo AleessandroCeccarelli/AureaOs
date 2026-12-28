@@ -80,55 +80,93 @@ pub fn run_native_compositor(
         Err(error) => (None, Some(error)),
     };
 
-    // Display releases its exact source and GBM/DRM descriptors before
-    // Session closes the original libseat registrations. Session's own
-    // readiness source is then explicitly removed as well.
-    let dispatch_result = runtime.run_until_with_source_teardown(
-        || setup_error.is_some() || context.shutdown_requested(),
-        |control| {
-            let display_result = match display_owner.as_mut() {
-                Some(owner) => owner.shutdown(control, &session),
-                None => Ok(()),
-            };
-            let session_source_result = session.unregister_source(control);
+    // Teardown stays on this owner thread. A failed Runtime/Display step
+    // keeps every owner alive and is retried only after an exact Shell command.
+    let mut generation = 0_u64;
+    let mut dispatch_error = None;
 
-            match (display_result, session_source_result) {
-                (Ok(()), Ok(())) => Ok(()),
-                (Err(display), Ok(())) => Err(display),
-                (Ok(()), Err(session)) => Err(session),
-                (Err(display), Err(session)) => Err(io::Error::other(format!(
-                    "{display}; Session source teardown also failed: {session}"
-                ))),
+    loop {
+        let dispatch_result = runtime.run_until_with_source_teardown(
+            || setup_error.is_some() || context.shutdown_requested(),
+            |control| {
+                let display_result = match display_owner.as_mut() {
+                    Some(owner) => owner.shutdown(control, &session),
+                    None => Ok(()),
+                };
+                let session_source_result = session.unregister_source(control);
+
+                match (display_result, session_source_result) {
+                    (Ok(()), Ok(())) => Ok(()),
+                    (Err(display), Ok(())) => Err(display),
+                    (Ok(()), Err(session)) => Err(session),
+                    (Err(display), Err(session)) => Err(io::Error::other(format!(
+                        "{display}; Session source teardown also failed: {session}"
+                    ))),
+                }
+            },
+        );
+
+        match dispatch_result {
+            Ok(()) => break,
+            Err(error) => {
+                dispatch_error = Some(error);
+                generation = generation.checked_add(1).ok_or_else(|| {
+                    io::Error::other("compositor teardown recovery generation exhausted")
+                })?;
+
+                let phase = if display_owner.is_some() {
+                    aurea_shell::app::worker_protocol::TeardownPhase::Display
+                } else {
+                    aurea_shell::app::worker_protocol::TeardownPhase::Runtime
+                };
+                let ticket = aurea_shell::app::worker_protocol::RecoveryTicket {
+                    phase,
+                    generation,
+                };
+
+                context.report_teardown_blocked(ticket, dispatch_error.as_ref().unwrap().to_string())?;
+                match context.wait_for_recovery_command() {
+                    Some(aurea_shell::app::worker_protocol::RecoveryCommand::Retry(received))
+                        if received == ticket => {}
+                    Some(_) => {
+                        return Err(io::Error::other(
+                            "Shell sent a stale or mismatched compositor recovery command",
+                        ));
+                    }
+                    None => {
+                        return Err(io::Error::other(
+                            "Shell recovery coordinator disconnected while compositor owners remained retained",
+                        ));
+                    }
+                }
             }
-        },
-    );
+        }
+    }
 
-    // If Display teardown reported an error, dropping its owner still releases
-    // GBM before the DRM duplicate. Do this before Session closes registrations.
-    drop(display_owner);
+    // Display teardown is now complete. Only now may Session close its
+    // remaining registrations. A libseat close failure is non-retryable.
     let close_result = session.close();
 
-    let result = match (setup_error, dispatch_result, close_result) {
-        (None, Ok(()), Ok(())) => Ok(()),
-        (Some(setup), Ok(()), Ok(())) => Err(setup),
-        (None, Err(dispatch), Ok(())) => Err(dispatch),
-        (Some(setup), Err(dispatch), Ok(())) => Err(io::Error::other(format!(
+    let result = match (setup_error, dispatch_error, close_result) {
+        (None, None, Ok(())) => Ok(()),
+        (Some(setup), None, Ok(())) => Err(setup),
+        (None, Some(dispatch), Ok(())) => Err(dispatch),
+        (Some(setup), Some(dispatch), Ok(())) => Err(io::Error::other(format!(
             "{setup}; compositor teardown also failed: {dispatch}"
         ))),
-        (None, Ok(()), Err(close)) => Err(close),
-        (Some(setup), Ok(()), Err(close)) => Err(io::Error::other(format!(
+        (None, None, Err(close)) => Err(close),
+        (Some(setup), None, Err(close)) => Err(io::Error::other(format!(
             "{setup}; Aurea Session shutdown also failed: {close}"
         ))),
-        (None, Err(dispatch), Err(close)) => Err(io::Error::other(format!(
+        (None, Some(dispatch), Err(close)) => Err(io::Error::other(format!(
             "{dispatch}; Aurea Session shutdown also failed: {close}"
         ))),
-        (Some(setup), Err(dispatch), Err(close)) => Err(io::Error::other(format!(
+        (Some(setup), Some(dispatch), Err(close)) => Err(io::Error::other(format!(
             "{setup}; compositor teardown failed: {dispatch}; Aurea Session shutdown failed: {close}"
         ))),
     };
 
     if result.is_ok() {
-        // The wrapper publishes terminal success only after this entry returns.
         context.mark_teardown_complete();
     }
 
