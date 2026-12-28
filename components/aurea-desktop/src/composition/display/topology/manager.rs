@@ -15,6 +15,7 @@ use aurea_display::{
 use aurea_drm::DrmDeviceIdentity;
 
 use super::super::DisplayDeviceOwner;
+use super::observation::DisplayTopologyObservationError;
 use super::mode_selection::DisplayConnectorModePolicy;
 
 /// Failure to assemble a complete worker-wide topology observation.
@@ -51,7 +52,7 @@ pub(crate) enum DisplayTopologyCollectionError {
     DuplicateActiveDevice(DrmDeviceIdentity),
     DeviceDiscovery {
         device: DrmDeviceIdentity,
-        message: String,
+        source: DisplayTopologyObservationError,
     },
     Batch(DisplayTopologyBatchError),
 }
@@ -63,7 +64,7 @@ impl fmt::Display for DisplayTopologyCollectionError {
                 write!(f, "Display owner {device} was supplied more than once")
             }
             Self::DeviceDiscovery { device, message } => {
-                write!(f, "unable to collect topology from Display owner {device}: {message}")
+                write!(f, "unable to collect topology from Display owner {device}: {source}")
             }
             Self::Batch(error) => write!(f, "incomplete Display topology batch: {error}"),
         }
@@ -157,7 +158,7 @@ impl DisplayTopologyOwner {
                 .prepare_topology_observation(policies)
                 .map_err(|error| DisplayTopologyCollectionError::DeviceDiscovery {
                     device: identity,
-                    message: error.to_string(),
+                    source: error,
                 })?;
             snapshots.push(snapshot);
             allocations.push(allocation);
