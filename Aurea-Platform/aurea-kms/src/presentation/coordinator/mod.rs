@@ -40,7 +40,8 @@ pub enum KmsPresentationError {
     AtomicBinding(KmsAtomicRequestBindingError),
     Commit(String),
     MultiCrtcRoute(KmsMultiCrtcRouteError),
-    EventStreamDetached,
+    EventStreamAlreadyDetached,
+    EventStreamNotDetached,
 }
 
 /// Result of dispatching one DRM page-flip event to its owning router.
