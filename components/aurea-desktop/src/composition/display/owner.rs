@@ -37,6 +37,13 @@ use super::AdmittedDrmDevice;
 
 type DesktopDisplayRuntime = DisplayDeviceRuntime<DisplayPreparedKmsRouteResources, KmsOwnedGbmScanoutFramebuffer>;
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum SessionDeviceCloseState {
+    Pending,
+    Returned,
+    Unresolved,
+}
+
 /// Desktop composition owner for one Session-admitted DRM device.
 ///
 /// The Calloop source, the descriptor used by the KMS wrapper, and the original
@@ -51,6 +58,7 @@ pub(crate) struct DisplayDeviceOwner {
     gbm: Option<GbmDeviceManager>,
     session_device: Option<SessionDevice>,
     source_id: Option<CompositorSourceId>,
+    session_close: SessionDeviceCloseState,
 }
 
 impl DisplayDeviceOwner {
@@ -166,6 +174,7 @@ impl DisplayDeviceOwner {
             gbm: Some(gbm),
             session_device: Some(session_device),
             source_id: Some(source_id),
+            session_close: SessionDeviceCloseState::Pending,
         })
     }
 
@@ -380,8 +389,12 @@ impl DisplayDeviceOwner {
         Ok(())
     }
 
-    /// Performs ordered teardown. If a step fails, the still-owned resources
-    /// remain in this owner so the caller can report the failure accurately.
+    /// Performs ordered teardown while retaining every step's progress.
+    ///
+    /// The method is safe to call again after a recoverable Display-side
+    /// failure. A libseat close failure is terminal for this token: AureaSession
+    /// consumes the handle and records an unresolved registration, so this
+    /// owner records that outcome rather than pretending it can retry it.
     pub(crate) fn shutdown<State: 'static>(
         &mut self,
         control: &CompositorSourceControl<State>,
@@ -397,9 +410,8 @@ impl DisplayDeviceOwner {
             self.source_id = None;
         }
 
-        // The event stream is now permanently detached. Recover multi-CRTC
-        // routes before attempting logical device close; this does not disable
-        // scanout or release any framebuffer/lifecycle ownership.
+        // A successful half of this pair is harmless to revisit: the KMS
+        // coordinators validate and drain only submissions still pending.
         {
             let mut runtime = self
                 .runtime
@@ -418,52 +430,76 @@ impl DisplayDeviceOwner {
                         "unable to recover multi-CRTC routes for {} after event teardown: {error}",
                         self.candidate_path.display()
                     )))?;
-            }
-        }
-
-        {
-            let mut runtime = self
-                .runtime
-                .try_borrow_mut()
-                .map_err(|_| io::Error::other("Display device is borrowed during shutdown"))?;
-            if matches!(runtime.state(), DisplayDeviceState::Active { .. }) {
                 runtime
                     .begin_close()
                     .map_err(|error| io::Error::other(format!(
                         "Display device {} still owns resources: {error}",
                         self.identity
                     )))?;
-            } else if !matches!(runtime.state(), DisplayDeviceState::Closing { .. }) {
-                return Err(io::Error::other("Display device is not active during shutdown"));
             }
         }
 
-        // No framebuffer guards or pending presentation may remain when
-        // begin_close succeeds. GBM must be dropped before the DRM wrapper.
-        let mut gbm = self
-            .gbm
-            .take()
-            .ok_or_else(|| io::Error::other("Display device lost its GBM owner"))?;
-        if !gbm.remove(self.identity) {
-            self.gbm = Some(gbm);
-            return Err(io::Error::other("GBM device registration disappeared before Display teardown"));
+        // GBM must be released before the wrapper's DRM descriptor. Keep the
+        // GBM manager in the owner if its registration cannot be removed.
+        if let Some(mut gbm) = self.gbm.take() {
+            if !gbm.remove(self.identity) {
+                self.gbm = Some(gbm);
+                return Err(io::Error::other(
+                    "GBM device registration disappeared before Display teardown"
+                ));
+            }
+            drop(gbm);
         }
-        drop(gbm);
 
-        // unregister_source removes the Calloop-owned duplicate. GBM and then
-        // the wrapper duplicate are gone before the original Session token.
         self.drm_device.take();
-        self.runtime
-            .try_borrow_mut()
-            .map_err(|_| io::Error::other("Display device is borrowed while completing shutdown"))?
-            .complete_close_after_descriptor_closed()
-            .map_err(|error| io::Error::other(format!("unable to complete Display device shutdown: {error}")))?;
+
+        // Descriptor release may already have completed on an earlier call.
+        // In that case the lifecycle is Closed and completion must not run twice.
+        let state = self
+            .runtime
+            .try_borrow()
+            .map_err(|_| io::Error::other("Display device is borrowed while inspecting shutdown"))?
+            .state();
+        if matches!(state, DisplayDeviceState::Closing { .. }) {
+            self.runtime
+                .try_borrow_mut()
+                .map_err(|_| io::Error::other("Display device is borrowed while completing shutdown"))?
+                .complete_close_after_descriptor_closed()
+                .map_err(|error| io::Error::other(format!(
+                    "unable to complete Display device shutdown: {error}"
+                )))?;
+        } else if !matches!(state, DisplayDeviceState::Closed) {
+            return Err(io::Error::other(
+                "Display device remained active after descriptor teardown"
+            ));
+        }
+
+        match self.session_close {
+            SessionDeviceCloseState::Returned => return Ok(()),
+            SessionDeviceCloseState::Unresolved => {
+                return Err(io::Error::other(
+                    "Session device close previously failed; AureaSession retains an unresolved registration"
+                ));
+            }
+            SessionDeviceCloseState::Pending => {}
+        }
 
         let session_device = self
             .session_device
             .take()
-            .ok_or_else(|| io::Error::other("Display device lost its Session token"))?;
-        session.close_device(session_device)
+            .ok_or_else(|| io::Error::other("Display device lost its pending Session token"))?;
+        match session.close_device(session_device) {
+            Ok(()) => {
+                self.session_close = SessionDeviceCloseState::Returned;
+                Ok(())
+            }
+            Err(error) => {
+                self.session_close = SessionDeviceCloseState::Unresolved;
+                Err(io::Error::other(format!(
+                    "unable to return Display device registration to Session: {error}"
+                )))
+            }
+        }
     }
 }
 
