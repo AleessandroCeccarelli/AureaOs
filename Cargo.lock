@@ -222,9 +222,15 @@ version = "0.1.0"
 dependencies = [
  "aurea-compositor",
  "aurea-desktop-api",
+ "aurea-display",
+ "aurea-drm",
+ "aurea-drm-linux",
  "aurea-human-interfaces",
  "aurea-input-linux",
+ "aurea-kms",
+ "aurea-session",
  "aurea-shell",
+ "calloop",
 ]
 
 [[package]]
@@ -253,6 +259,14 @@ dependencies = [
 [[package]]
 name = "aurea-drm"
 version = "0.1.0"
+
+[[package]]
+name = "aurea-drm-linux"
+version = "0.1.0"
+dependencies = [
+ "aurea-drm",
+ "udev",
+]
 
 [[package]]
 name = "aurea-font-services"
