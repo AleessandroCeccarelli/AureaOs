@@ -5,11 +5,42 @@
 
 //! Global Display topology registry and immutable planning boundary.
 
+use std::{collections::HashSet, error::Error, fmt};
+
 use aurea_display::{
-    DisplayOutputRegistry, DisplayRouteTransitionError, DisplayRouteTransitionPlan,
+    DisplayDeviceDiscoverySnapshot, DisplayDeviceKmsAllocation, DisplayOutputRegistry,
+    DisplayRouteTransitionError, DisplayRouteTransitionPlan, DisplayTopologyError,
     DisplayTopologyInput,
 };
 use aurea_drm::DrmDeviceIdentity;
+
+/// Failure to assemble a complete worker-wide topology observation.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum DisplayTopologyBatchError {
+    DuplicateActiveDevice(DrmDeviceIdentity),
+    MissingActiveSnapshot(DrmDeviceIdentity),
+    SnapshotForInactiveDevice(DrmDeviceIdentity),
+    Input(DisplayTopologyError),
+}
+
+impl fmt::Display for DisplayTopologyBatchError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::DuplicateActiveDevice(device) => {
+                write!(f, "active Display device {device} was listed more than once")
+            }
+            Self::MissingActiveSnapshot(device) => {
+                write!(f, "complete topology batch is missing discovery for active device {device}")
+            }
+            Self::SnapshotForInactiveDevice(device) => {
+                write!(f, "topology batch contains discovery for inactive device {device}")
+            }
+            Self::Input(error) => write!(f, "invalid Display topology input: {error:?}"),
+        }
+    }
+}
+
+impl Error for DisplayTopologyBatchError {}
 
 /// Composition-owned coordinator shared by every admitted Display device.
 ///
@@ -37,6 +68,42 @@ impl DisplayTopologyOwner {
     /// that publishes or retires outputs through their owning device runtime.
     pub(crate) fn registry_mut(&mut self) -> &mut DisplayOutputRegistry {
         &mut self.registry
+    }
+
+    /// Joins discovery and KMS allocation results only when every active
+    /// device has one complete snapshot. The platform adapter additionally
+    /// requires exactly one allocation result per snapshot, including an
+    /// explicit empty result for a device with no assigned routes.
+    pub(crate) fn assemble_complete_input(
+        snapshots: &[DisplayDeviceDiscoverySnapshot],
+        allocations: &[DisplayDeviceKmsAllocation],
+        active_devices: &[DrmDeviceIdentity],
+    ) -> Result<DisplayTopologyInput, DisplayTopologyBatchError> {
+        let mut expected = HashSet::with_capacity(active_devices.len());
+        for device in active_devices {
+            if !expected.insert(*device) {
+                return Err(DisplayTopologyBatchError::DuplicateActiveDevice(*device));
+            }
+        }
+
+        let input = DisplayTopologyInput::from_discovery_allocations(snapshots, allocations)
+            .map_err(DisplayTopologyBatchError::Input)?;
+
+        let observed = input
+            .observation
+            .observed_devices
+            .iter()
+            .copied()
+            .collect::<HashSet<_>>();
+
+        if let Some(device) = expected.difference(&observed).next() {
+            return Err(DisplayTopologyBatchError::MissingActiveSnapshot(*device));
+        }
+        if let Some(device) = observed.difference(&expected).next() {
+            return Err(DisplayTopologyBatchError::SnapshotForInactiveDevice(*device));
+        }
+
+        Ok(input)
     }
 
     /// Prepares one immutable global diff from a complete, validated input.
