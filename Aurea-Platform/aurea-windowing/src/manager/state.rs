@@ -46,8 +46,4 @@ impl WindowingService {
                 .and_then(|window| (window.mapped && window.workspace == workspace).then_some(*id))
         })
     }
-
-    pub(crate) fn topmost_mapped_in_active_workspace(&self) -> Option<WindowId> {
-        self.topmost_mapped_in_workspace(self.workspaces.active(), None)
-    }
 }
