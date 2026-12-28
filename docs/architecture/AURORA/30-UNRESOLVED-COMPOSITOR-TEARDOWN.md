@@ -550,3 +550,29 @@ its retained-owner teardown path. Consequently, its ordinary return is
 conservatively reported as unverified failure until that integration lands.
 
 No build, test, formatting, CI, ISO or hardware validation was run.
+
+## 20. Completion publication moved to the worker wrapper
+
+The completion acknowledgement is now an owner-entry assertion rather than a
+terminal report. `CompositorWorkerContext::mark_teardown_complete()` only sets
+the shared acknowledgement after the concrete entry has completed its
+resource teardown. The worker wrapper publishes `TeardownComplete` only after
+the entry has returned `Ok(())` and the acknowledgement is present.
+
+This ordering prevents a later error or panic from following an already
+published success report. A failure to deliver the terminal report is itself
+returned as a worker error; the wrapper still emits the ordinary Shell
+wake/quiesce event after resolving the outcome.
+
+The Desktop `worker_entry.rs` marks completion only when its combined
+setup/Runtime/Display/Session result is successful. Startup cancellation before
+Session construction is also marked complete because that path acquired no
+Session, Display or domain source resources.
+
+This closes the false-positive completion window, but it does not yet solve
+retention and retry after a failed Display teardown: `worker_entry.rs` still
+drops the Display owner and closes Session after the first teardown attempt.
+The Shell coordinator loop and worker-side recovery wait remain unconnected.
+Do not interpret this slice as a complete teardown recovery implementation.
+
+No build, test, formatting, CI, ISO or hardware validation was run.
