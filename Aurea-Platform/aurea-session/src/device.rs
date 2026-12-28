@@ -59,23 +59,5 @@ impl AsFd for SessionDevice {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::SessionDeviceId;
-
-    #[test]
-    fn stable_identity_preserves_registration_number() {
-        let identity = SessionDeviceId::new(42);
-        assert_eq!(identity.get(), 42);
-    }
-
-    #[test]
-    fn identities_are_distinct_and_hashable() {
-        use std::collections::HashSet;
-        let first = SessionDeviceId::new(1);
-        let second = SessionDeviceId::new(2);
-        let identities = HashSet::from([first, second]);
-        assert_eq!(identities.len(), 2);
-        assert!(identities.contains(&first));
-        assert!(identities.contains(&second));
-    }
-}
+#[path = "../tests/unit/device_tests.rs"]
+mod tests;

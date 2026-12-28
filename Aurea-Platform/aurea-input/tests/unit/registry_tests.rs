@@ -12,6 +12,7 @@ fn descriptor(id: u64, kind: InputDeviceKind) -> InputDeviceDescriptor {
         product_id: None,
         persistent_id: None,
         capabilities: InputDeviceCapabilities::new([StandardInputCapability::PointerMotion]),
+        tablet_model: None,
     }
 }
 

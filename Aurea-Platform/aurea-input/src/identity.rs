@@ -11,19 +11,5 @@
 pub use aurea_desktop_api::input::{BackendInstanceId, DeviceInstanceId, DeviceRuntimeKey};
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn runtime_keys_are_scoped_to_backend_instances() {
-        let first = DeviceRuntimeKey::new(BackendInstanceId(1), 42);
-        let second = DeviceRuntimeKey::new(BackendInstanceId(2), 42);
-        assert_ne!(first, second);
-    }
-
-    #[test]
-    fn generations_distinguish_reconnected_device_instances() {
-        let key = DeviceRuntimeKey::new(BackendInstanceId(1), 42);
-        assert_ne!(DeviceInstanceId::new(key, 1), DeviceInstanceId::new(key, 2));
-    }
-}
+#[path = "../tests/unit/identity_tests.rs"]
+mod tests;
