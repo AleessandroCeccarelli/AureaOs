@@ -100,6 +100,7 @@ pub struct DrmResourceScan {
     pub snapshot: DrmResourceSnapshot,
     pub connector_handles: Vec<drm::control::connector::Handle>,
     pub crtc_handles: Vec<drm::control::crtc::Handle>,
+    pub plane_handles: Vec<drm::control::plane::Handle>,
 }
 
 /// Scans DRM resources once and preserves connector handles from that scan.
@@ -175,7 +176,8 @@ pub fn scan_resources_with_connector_handles<D: ControlDevice>(
         .map(|handle| DrmCrtcId::new(u32::from(*handle)))
         .collect();
     let planes = plane_handles
-        .into_iter()
+        .iter()
+        .copied()
         .map(|handle| DrmPlaneId::new(u32::from(handle)))
         .collect();
     let connector_handles = resources.connectors().to_vec();
@@ -184,6 +186,7 @@ pub fn scan_resources_with_connector_handles<D: ControlDevice>(
         snapshot: DrmResourceSnapshot::new(connectors, crtcs, planes),
         connector_handles,
         crtc_handles,
+        plane_handles,
     })
 }
 
