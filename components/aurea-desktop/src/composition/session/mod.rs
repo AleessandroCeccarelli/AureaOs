@@ -5,6 +5,7 @@
 
 //! Owner-thread composition of the authoritative Aurea Session.
 
+mod coordinator;
 mod diagnostics;
 mod owner;
 
