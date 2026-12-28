@@ -8,7 +8,7 @@
 use std::{collections::HashMap, error::Error, fmt};
 
 use aurea_desktop_api::display::{
-    DisplayDescriptor, DisplayManagementMode, DisplayMode, DisplayPolicyContext,
+    ActiveRefreshStrategy, DisplayDescriptor, DisplayManagementMode, DisplayMode, DisplayPolicyContext,
     DisplayRefreshPolicy, DisplayModeSelectionError, select_display_mode,
 };
 use aurea_display::{
@@ -143,6 +143,7 @@ pub(crate) fn select_device_mode_choices(
 
         choices.push(DisplayConnectorModeChoice {
             mode,
+            refresh_strategy: selected.refresh_strategy(),
             clone_group: policy.clone_group,
         });
     }
