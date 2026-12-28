@@ -77,13 +77,14 @@ The current boundaries are:
 - The policy still does not carry a generation-bound reference to the exact
   native timing that KMS must apply.
 
-The native timing payload is now preserved, but the logical-to-native binding
-is not implemented yet. The next step is a small capability adapter that
-retains an explicit snapshot-local association for every advertised entry,
-then resolves the selector's result without collapsing duplicate logical
-values. It must reject stale or ambiguous references and prove that the
-selected native timing belongs to the current connector snapshot and device
-generation.
+The native timing payload is now preserved. `aurea-display` also contains
+`DisplayNativeModeCatalog`, which builds the logical mode list in native
+enumeration order and resolves a selected logical value only when exactly
+one native record matches. It rejects records without native timing and
+duplicate logical values instead of guessing. The catalog identity carries
+device identity, device generation, connector identity and discovery
+revision; the resolved `DisplayBoundNativeMode` retains that identity and
+the snapshot-local index with the full native timing.
 
 The KMS discovery calculation currently derives millihertz from pixel clock,
 horizontal/vertical totals and INTERLACE/DBLSCAN/VSCAN factors, rounding to
@@ -108,23 +109,22 @@ not a second mode-selection policy.
    `DrmNativeModeTiming` value inside `DrmDisplayMode`, preserving the
    connector's original enumeration order. The timing payload contains all
    fields exposed by the pinned drm-rs `Mode` accessors.
-2. The capability adapter must derive the logical `DisplayMode` list from
-   those records and retain an explicit snapshot-local association from each
-   logical entry to its native record. This adapter and association are not
-   implemented yet; it must not reconstruct a DRM mode from three logical
-   numbers.
+2. `DisplayNativeModeCatalog` derives the logical `DisplayMode` list in
+   native enumeration order and keeps each entry paired with its native
+   timing. It does not reconstruct DRM timing from logical numbers.
 3. `select_display_mode` continues to choose the logical mode using the
    existing manual/automatic policy.
-4. A narrow binding step resolves that exact selected logical entry to one
-   native record. If multiple native records map to the same logical value,
-   the result is ambiguous unless the caller supplied a stable selection
-   handle identifying one of them.
-5. The resolved selection carries the device identity, device generation,
-   connector identity, discovery revision and native timing identity into the
-   KMS preparation boundary.
-6. KMS revalidates the complete binding against the still-current connector
-   inventory before creating the mode blob or preparing an atomic modeset.
-   A changed generation, connector or inventory rejects the request as stale.
+4. `DisplayNativeModeCatalog::resolve` binds that logical result only if
+   exactly one native entry matches. Duplicate logical values return an
+   explicit ambiguity error; synthetic entries without native timing are
+   rejected when building the catalog.
+5. `DisplayBoundNativeMode` carries device identity, device generation,
+   connector identity, discovery revision, snapshot-local index and complete
+   native timing.
+6. The KMS preparation boundary must still revalidate the complete binding
+   against the current connector inventory before creating a mode blob or
+   preparing an atomic modeset. A changed generation, connector or inventory
+   must reject the request as stale.
 
 ### Identity and lifetime rules
 
