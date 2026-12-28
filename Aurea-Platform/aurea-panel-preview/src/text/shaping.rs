@@ -23,6 +23,9 @@ pub(crate) fn shape(
     if text.is_empty() {
         return Ok(Vec::new());
     }
+    if text.len() > 16 * 1024 {
+        return Err("preview text exceeds the 16 KiB shaping limit".to_owned());
+    }
     let face = rustybuzz::Face::from_slice(
         backend.face.font_data(),
         backend.face.info().face_index,
