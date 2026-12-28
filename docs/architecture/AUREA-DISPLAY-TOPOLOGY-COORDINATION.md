@@ -54,24 +54,42 @@ The global pass consumes only complete, successful per-device results:
 
 No global plan may be prepared from a partial set of active-device observations. A failed scan or allocation must not be interpreted as a disconnected monitor or a removal.
 
-## 4. Mode-selection prerequisite
+## 4. Mode-selection integration prerequisite
 
-Discovery deliberately does not choose a display timing. Its
-`route_candidate` adapter requires the caller to supply a
-`DrmDisplayMode`, and `allocate_connector_routes` allocates only the
-encoder/CRTC route for that already-selected mode.
+A hardware-independent policy already exists in
+`aurea-desktop-api::display::select_display_mode`. It supports manual exact
+selection and automatic selection from a `DisplayDescriptor`'s supported
+logical modes, and returns a refresh strategy. It is not yet the native
+DRM-to-KMS selection pipeline.
 
-Before the global snapshot pipeline can be driven automatically, AureaOS must
-define the owner and policy for selecting a mode from each connector's
-advertised timings. That policy must account for the requested desktop mode,
-monitor capabilities, preferred timing, refresh-rate constraints and explicit
-user configuration. It must not silently choose an arbitrary first timing.
-The policy should produce a typed selection result or an explicit unresolved
-reason when no acceptable mode can be selected.
+The current boundaries are:
 
-This is separate from the renderer's scanout-format/modifier negotiation and
-plane allocation. Neither mode selection nor renderer capability negotiation
-belongs in the global identity registry or in the per-device event callback.
+- KMS discovery converts kernel timings into `DrmDisplayMode` values and
+  retains the connector's advertised list and current mode.
+- `DrmDisplayMode` retains useful timing metadata, but not every field of
+  the native DRM mode structure.
+- Desktop API `DisplayMode` identifies a logical mode by width, height and
+  integer millihertz only.
+- The policy selects that logical value; it does not carry a generation-bound
+  reference to the exact native timing that KMS must apply.
+
+Therefore the next implementation step is not to invent another selector.
+It is to define a small, validated bridge between the existing policy result
+and the exact native DRM timing. The bridge must reject stale or ambiguous
+mode references and prove that the selected native timing belongs to the
+current connector snapshot and device generation.
+
+The KMS discovery calculation currently derives millihertz from pixel clock,
+horizontal/vertical totals and INTERLACE/DBLSCAN/VSCAN factors, rounding to
+the nearest millihertz. This is more precise than the obsolete audit note
+about integer `vrefresh()`, but it is still a rounded representation rather
+than an exact rational refresh value. See
+`PROJECT-MAINTENANCE-AND-AUDIT.md` for the corrected audit boundary.
+
+Do not place mode policy in the global identity registry, per-device event
+callback, or renderer plane/modifier negotiation. Do not claim physical mode
+application: the compositor output-configuration path has separately been
+documented as model/protocol publication without a completed DRM/KMS modeset.
 
 ## 5. Transaction and publication boundary
 
