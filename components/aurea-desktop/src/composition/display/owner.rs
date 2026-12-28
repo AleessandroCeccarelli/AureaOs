@@ -138,8 +138,7 @@ impl DisplayDeviceOwner {
 
         let runtime = Rc::new(RefCell::new(display_runtime));
         let callback_runtime = Rc::clone(&runtime);
-        let source_id = match control.register_source(source, move |event, descriptor, _| {
-            event?;
+        let source_id = match control.register_source(source, move |_readiness, descriptor, _| {
             let events = receive_kernel_events(descriptor)
                 .map_err(io::Error::other)?;
             let mut display = callback_runtime
@@ -210,7 +209,7 @@ impl DisplayDeviceOwner {
         let snapshot = discover_display_device(device)
             .map_err(|source| DisplayTopologyObservationError::Discovery {
                 device: self.identity,
-                source,
+                source: io::Error::other(source.to_string()),
             })?;
         if snapshot.device != self.identity {
             return Err(DisplayTopologyObservationError::SnapshotDeviceMismatch {
@@ -527,7 +526,7 @@ fn rollback_active_device<T>(
     device: SessionDevice,
     drm_device: LinuxDrmDevice<OwnedFd>,
     gbm: GbmDeviceManager,
-    runtime: Rc<RefCell<DisplayDeviceRuntime>>,
+    runtime: Rc<RefCell<DesktopDisplayRuntime>>,
     cause: io::Error,
 ) -> io::Result<T> {
     let close_result = runtime
