@@ -19,8 +19,9 @@ Exactly one composition-owned global topology owner is responsible for:
 - the single `DisplayOutputRegistry` shared across all managed DRM devices;
 - resolving physical monitor identity across GPUs;
 - preparing one immutable global `DisplayRouteTransitionPlan` from a complete topology input;
-- deriving device-scoped plans from that immutable plan;
-- retaining global topology revision/observation context needed to reject stale orchestration.
+- deriving device-scoped plans from that immutable plan.
+
+The first Desktop owner now exists in `composition/display/topology/manager.rs`. It owns the registry for the compositor worker lifetime and exposes narrow registry-borrow, global-plan preparation and per-device plan-scoping operations. It does not yet retain an in-flight plan revision or observation context; stale-plan orchestration remains a later integration step.
 
 It must not own DRM descriptors, GBM devices, KMS managers, event-source registrations, mode blobs, framebuffer guards, or per-device transition slots.
 
@@ -228,8 +229,8 @@ Do not create a universal Display manager, a second device inventory, a second r
 
 ## 9. Current implementation status
 
-The platform primitives listed in sections 3 and 4 already exist in `aurea-display`. Desktop currently constructs one primary `DisplayDeviceOwner` and wires its DRM event source to the compositor loop. It does not yet retain a global `DisplayOutputRegistry`, gather complete snapshots for all active devices, or drive the per-device transition pipeline.
+The platform primitives listed in sections 3 and 4 already exist in `aurea-display`. Desktop now constructs one `DisplayTopologyOwner` at the compositor-worker boundary; that owner retains the single `DisplayOutputRegistry` independently of the primary per-device `DisplayDeviceOwner`. Its manager delegates planning to `DisplayRouteTransitionPlan::prepare` and scoping to `for_device`, rather than reimplementing reconciliation.
 
-The next code change should introduce the narrow global registry/plan owner at the Desktop composition boundary. It must not claim to implement multi-GPU discovery or live route transitions until the complete device collection and each subsequent lifecycle stage are wired.
+The worker still admits only the primary DRM device. It does not yet gather complete discovery snapshots and KMS allocations, call the planning methods, or drive the per-device transition pipeline. The owner is therefore a real lifetime/ownership boundary, not a claim of operational multi-GPU topology. The next integration step must provide complete per-device observations and allocations before invoking it.
 
 No build, test, CI, ISO or hardware validation was performed or authorized.
