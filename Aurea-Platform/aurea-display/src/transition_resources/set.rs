@@ -23,6 +23,89 @@ pub struct DisplayPreparedResources<R> {
 }
 
 impl<R> DisplayPreparedResources<R> {
+    /// Validates route coverage without taking ownership of prepared resources.
+    ///
+    /// This lets a multi-device coordinator validate every device partition
+    /// before mutating any transition slot.
+    pub fn validate_routes(
+        identity: DisplayTransitionIdentity,
+        plan: &DisplayRouteTransitionPlan,
+        routes: &[DisplayTargetRoute],
+    ) -> Result<(), DisplayPreparedResourcesError> {
+        let mut expected: Vec<DisplayTargetRoute> = plan
+            .additions
+            .iter()
+            .map(|addition| addition.route)
+            .chain(plan.reconfigurations.iter().map(|change| change.route))
+            .collect();
+        expected.sort_by_key(|route| (route.device, route.connector));
+
+        for pair in expected.windows(2) {
+            if pair[0].device == pair[1].device && pair[0].connector == pair[1].connector {
+                return Err(DisplayPreparedResourcesError::DuplicatePlannedRoute {
+                    device: pair[0].device,
+                    connector: pair[0].connector,
+                });
+            }
+        }
+
+        let mut actual = routes.to_vec();
+        actual.sort_by_key(|route| (route.device, route.connector));
+        for pair in actual.windows(2) {
+            if pair[0].device == pair[1].device && pair[0].connector == pair[1].connector {
+                return Err(DisplayPreparedResourcesError::DuplicateResourceRoute {
+                    device: pair[0].device,
+                    connector: pair[0].connector,
+                });
+            }
+        }
+
+        let mut expected_iter = expected.iter();
+        let mut actual_iter = actual.iter();
+        loop {
+            match (expected_iter.next(), actual_iter.next()) {
+                (Some(expected_route), Some(actual_route)) => {
+                    let expected_key = (expected_route.device, expected_route.connector);
+                    let actual_key = (actual_route.device, actual_route.connector);
+                    if actual_key < expected_key {
+                        return Err(DisplayPreparedResourcesError::UnexpectedResource {
+                            device: actual_key.0,
+                            connector: actual_key.1,
+                        });
+                    }
+                    if expected_key < actual_key {
+                        return Err(DisplayPreparedResourcesError::MissingResource {
+                            device: expected_key.0,
+                            connector: expected_key.1,
+                        });
+                    }
+                    if *expected_route != *actual_route {
+                        return Err(DisplayPreparedResourcesError::RouteMismatch {
+                            device: expected_key.0,
+                            connector: expected_key.1,
+                        });
+                    }
+                }
+                (Some(route), None) => {
+                    return Err(DisplayPreparedResourcesError::MissingResource {
+                        device: route.device,
+                        connector: route.connector,
+                    });
+                }
+                (None, Some(route)) => {
+                    return Err(DisplayPreparedResourcesError::UnexpectedResource {
+                        device: route.device,
+                        connector: route.connector,
+                    });
+                }
+                (None, None) => break,
+            }
+        }
+
+        let _ = identity;
+        Ok(())
+    }
+
     pub fn new(
         identity: DisplayTransitionIdentity,
         plan: &DisplayRouteTransitionPlan,
