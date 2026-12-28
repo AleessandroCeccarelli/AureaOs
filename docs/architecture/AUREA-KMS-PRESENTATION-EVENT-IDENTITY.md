@@ -571,3 +571,9 @@ presentation maps or move ownership into the manager. The public
 `presentation/mod.rs` continues to expose the same coordinator API to
 `KmsManager`. This was a structural refactor only; no tests or builds were
 run.
+
+### Single-CRTC teardown drain
+
+The single-CRTC token router now exposes a stable pending-submission snapshot and a drain operation that is callable only by its owner after the DRM event stream has been permanently detached. The presentation coordinator validates every pending record against its current output generation, presentation target, CRTC and target lifecycle before draining any token. Only after the complete validation pass does it clear the router indexes and each matching target's pending-token marker. The KMS manager and Display runtime expose this operation separately from the existing multi-CRTC drain, and Desktop teardown invokes both after unregistering the Calloop DRM source.
+
+This drain is not a page-flip completion and does not prove that scanout is disabled. It does not release framebuffer guards, disconnect outputs or retire output generations. Those still require the confirmed scanout-disable and framebuffer-retirement sequence. A failed validation leaves the pending token table intact and causes teardown to fail closed.
