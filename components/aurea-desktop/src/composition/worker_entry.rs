@@ -87,6 +87,7 @@ pub fn run_native_compositor(
 
     loop {
         let mut owner_teardown_complete = false;
+        let mut blocked_phase = aurea_shell::app::worker_protocol::TeardownPhase::Runtime;
         let dispatch_result = runtime.run_until_with_source_teardown(
             || setup_error.is_some() || context.shutdown_requested(),
             |control| {
@@ -101,11 +102,20 @@ pub fn run_native_compositor(
                         owner_teardown_complete = true;
                         Ok(())
                     },
-                    (Err(display), Ok(())) => Err(display),
-                    (Ok(()), Err(session)) => Err(session),
-                    (Err(display), Err(session)) => Err(io::Error::other(format!(
-                        "{display}; Session source teardown also failed: {session}"
-                    ))),
+                    (Err(display), Ok(())) => {
+                        blocked_phase = aurea_shell::app::worker_protocol::TeardownPhase::Display;
+                        Err(display)
+                    }
+                    (Ok(()), Err(session)) => {
+                        blocked_phase = aurea_shell::app::worker_protocol::TeardownPhase::Session;
+                        Err(session)
+                    }
+                    (Err(display), Err(session)) => {
+                        blocked_phase = aurea_shell::app::worker_protocol::TeardownPhase::Display;
+                        Err(io::Error::other(format!(
+                            "{display}; Session source teardown also failed: {session}"
+                        )))
+                    },
                 }
             },
         );
@@ -129,13 +139,8 @@ pub fn run_native_compositor(
                     io::Error::other("compositor teardown recovery generation exhausted")
                 })?;
 
-                let phase = if display_owner.is_some() {
-                    aurea_shell::app::worker_protocol::TeardownPhase::Display
-                } else {
-                    aurea_shell::app::worker_protocol::TeardownPhase::Runtime
-                };
                 let ticket = aurea_shell::app::worker_protocol::RecoveryTicket {
-                    phase,
+                    phase: blocked_phase,
                     generation,
                 };
 
