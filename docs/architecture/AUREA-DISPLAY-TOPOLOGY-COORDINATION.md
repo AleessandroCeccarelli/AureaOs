@@ -302,3 +302,18 @@ The next implementation boundary is a small per-device scanout-preparation adapt
 The renderer side is a separate prerequisite, not something this adapter can fake. The current `WaylandCompositorService` explicitly remains a transport/event-loop foundation without surface buffer ownership, scene rendering, or KMS presentation. The repository's current architecture selects AureaOS-owned EGL/OpenGL ES rendering, but a renderer-owned output buffer/import/lease contract is not yet connected to this transition provider. Do not equate a GBM scanout allocation with a rendered frame, renderer import, client-buffer release, or completed presentation.
 
 Accordingly, the immediate work remains limited to defining and validating the missing plane/format/usage provenance and resource ownership handoff. Do not wire the worker, submit atomic KMS requests, publish outputs, or claim scanout activation until the renderer buffer lifecycle and the complete route-resource batch can be driven by authoritative inputs. No build, test, CI, ISO or hardware validation is implied by this documentation update.
+
+
+The resource batch now performs a non-consuming route-coverage preflight for
+every device before installing the first resource set. The platform contract
+`DisplayPreparedResources::validate_routes` compares the exact planned
+addition/reconfiguration routes with the supplied routes, rejecting missing,
+unexpected, duplicate or mismatched routes without taking ownership of the
+framebuffer or mode-blob guards. Each per-device owner verifies that the
+transition identity is still active and Planned before invoking this check.
+If any preflight fails, all admitted but unsubmitted transitions are aborted
+in reverse admission order and rollback failures remain explicit. Only after
+every device passes preflight does installation begin. This removes the
+previous avoidable case where a later device's incomplete route set could be
+discovered after an earlier device had already entered Prepared. It remains
+pre-submit orchestration, not cross-device KMS atomicity.
