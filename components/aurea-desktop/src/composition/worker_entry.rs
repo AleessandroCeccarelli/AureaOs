@@ -107,7 +107,10 @@ pub fn run_native_compositor(
         );
 
         match dispatch_result {
-            Ok(()) => break,
+            Ok(()) => {
+                dispatch_error = None;
+                break;
+            }
             Err(error) => {
                 dispatch_error = Some(error);
                 generation = generation.checked_add(1).ok_or_else(|| {
