@@ -106,7 +106,7 @@ impl KmsModeBlob {
 
     /// Creates a blob and retains the exact validated native selection that
     /// produced it. Display can later bind this evidence to one route.
-    pub fn create_for_native_selection<D: std::os::fd::AsFd>(
+    pub(crate) fn create_for_native_selection<D: std::os::fd::AsFd>(
         device: &LinuxDrmDevice<D>,
         selection: DrmNativeModeSelection,
         mode: &Mode,
