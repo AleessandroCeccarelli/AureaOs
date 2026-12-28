@@ -297,8 +297,8 @@ impl GbmDeviceManager {
                 format_raw,
                 usage,
             )?;
-            if compatibility.implicit_supported
-                || !compatibility.explicit_modifiers.is_empty()
+            if compatibility.implicit_supported()
+                || !compatibility.explicit_modifiers().is_empty()
             {
                 candidates.push(compatibility);
             }
