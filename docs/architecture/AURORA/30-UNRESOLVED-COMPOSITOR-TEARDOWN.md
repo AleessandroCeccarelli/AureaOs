@@ -1,0 +1,180 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+
+# Unresolved compositor teardown — retained ownership contract
+
+**Status:** architecture decision record; implementation not started.  
+**Scope:** Desktop worker, Wayland runtime, Display device owner and Aurea Session.  
+**Validation:** source inspection only. No build, test, CI, ISO or hardware validation.
+
+## 1. Problem statement
+
+A failed Display teardown must not be followed by destruction of the objects
+that still own or authorize its hardware resources.
+
+The current worker entry calls `DisplayDeviceOwner::shutdown`, then drops the
+owner regardless of the result, and finally consumes `SessionOwner` through
+`close(self)`. This is unsafe when Display still owns scanout, framebuffer,
+mode-blob, GBM or descriptor-derived resources.
+
+The failure cannot be repaired by merely skipping `SessionOwner::close`:
+`AureaSession::Drop` attempts best-effort closure of remaining open
+registrations. Likewise, `DisplayDeviceOwner::Drop` releases its GBM and DRM
+owners. Returning from the worker entry therefore destroys the stack-owned
+owners even if an error is returned to Shell.
+
+## 2. Source-backed lifecycle constraints
+
+The current source establishes these constraints:
+
+- `WaylandCompositorService::run_until_with_source_teardown` invokes the
+  domain teardown hook, then closes the source registry and removes all
+  remaining domain sources even when the hook fails.
+- `WaylandCompositorService::Drop` repeats source-registry closure as a
+  fallback. The runtime cannot be used as a live Calloop retry loop after its
+  shutdown method returns.
+- Shell's compositor worker wraps the complete entry in `catch_unwind`,
+  publishes Shell shutdown after every return or panic, and then lets the
+  caller join the worker.
+- `CompositorWorkerContext` currently exposes readiness, the start gate and
+  a shutdown observation. It has no recovery command channel or retained
+  worker-exit protocol.
+- `SessionOwner::close(self)` consumes the owner. Its inner
+  `AureaSession::Drop` attempts best-effort closure of still-open registrations.
+- `DisplayDeviceOwner::Drop` releases GBM before its DRM descriptor duplicate.
+  It does not prove scanout disabled, retire framebuffer guards or preserve
+  unresolved resources.
+
+These constraints rule out a local early-return fix in `worker_entry.rs`.
+
+## 3. Required ownership invariant
+
+Until Display teardown has positively established that all device-owned
+resources are retired:
+
+1. `DisplayDeviceOwner` remains alive and remains the owner of its runtime,
+   GBM manager, DRM descriptor duplicate, framebuffer/mode guards and
+   Session device token.
+2. `SessionOwner` remains alive and remains the owner of the authoritative
+   Aurea Session and original libseat registrations.
+3. No code path consumes `SessionOwner`, drops `DisplayDeviceOwner`, or
+   acknowledges successful device closure.
+4. A failed operation retains its exact resource guard or unresolved state.
+   An error must not be translated into success or treated as evidence that
+   scanout is disabled.
+5. No `mem::forget`, unsafe leak, process-global hidden owner, or Drop-based
+   substitute is permitted.
+
+The worker thread is the natural ownership boundary because these owners
+contain `Rc`/ `RefCell` state and are deliberately owner-thread confined.
+They must not be moved into a cross-thread quarantine.
+
+## 4. Lifecycle phases
+
+The composition root must distinguish these phases explicitly:
+
+1. **Dispatching** — Wayland and domain sources are registered and active.
+2. **Shutdown requested** — Shell has requested orderly shutdown.
+3. **Transport detached** — Display and Session sources have been explicitly
+   unregistered; the runtime has removed any remaining source registrations.
+4. **Display quiescing** — submissions are stopped and every physically owned
+   scanout target is being disabled and retired using confirmed evidence.
+5. **Teardown blocked** — at least one operation failed or ownership remains
+   unresolved. Display and Session owners remain alive on the worker thread.
+6. **Display retired** — all scanout targets are disabled, KMS framebuffer
+   registrations and backing guards are retired, mode blobs are destroyed or
+   proven absent, output generations are retired, and Display close completes.
+7. **Session closing** — only after Display retirement, original Session
+   registrations are closed.
+8. **Closed** — all owners may be dropped and the worker may return.
+
+A transition from **Teardown blocked** to a terminal state requires a new
+explicit recovery attempt and fresh validation. It must not be inferred from
+elapsed time, a prior failed attempt, source removal, or Drop.
+
+## 5. Recovery control boundary
+
+The current Shell worker context is insufficient to coordinate a blocked
+teardown. A follow-up design must provide an explicit, typed recovery-control
+path while preserving thread affinity.
+
+The control contract must allow the owner thread to:
+- report a structured blocked-teardown status to Shell without destroying
+  Display or Session ownership;
+- remain alive after the Wayland source registry has closed;
+- receive an explicit retry or abort/recovery decision from the lifecycle
+  owner;
+- retry only operations whose APIs preserve ownership on failure;
+- report terminal success only after Display retirement and Session closure.
+
+The control channel must not transfer `Rc`, `RefCell`, DRM descriptors,
+GBM objects, KMS guards, Session tokens or domain managers across threads.
+Only typed status and commands may cross the boundary.
+
+The exact Shell-facing API, shutdown UX and policy for a permanently
+unrecoverable kernel/device failure remain design work. Do not invent a
+retry-count limit or silently spin. A bounded backoff and operator-visible
+blocked state may be considered only as part of that explicit policy.
+
+## 6. Display retirement remains a separate prerequisite
+
+This worker contract does not implement scanout teardown. The Display path
+must still orchestrate, for every physically owned target:
+
+- stop new presentation submissions and freeze topology mutation;
+- establish exact CRTC/connector/plane ownership and reject unsupported
+  shared-target ambiguity;
+- perform and confirm blocking atomic scanout disable;
+- detach KMS lifecycle state only after confirmed disable;
+- explicitly destroy every detached framebuffer registration while retaining
+  guards on failure;
+- retire active mode blobs or validate evidence that no blob was ever owned;
+- release GBM backing allocations only after framebuffer destruction;
+- retire output registry entries and device generations only after all
+  resource owners are resolved;
+- complete Display close before returning the Session token.
+
+A per-output disable helper is not a device-wide shutdown coordinator.
+Cross-device atomicity is not assumed.
+
+## 7. Implementation sequence
+
+Work in this order; do not combine unrelated domains:
+
+1. Define the typed worker recovery status and command protocol in Shell,
+   preserving the existing worker's thread ownership and join semantics.
+2. Refactor Desktop worker lifetime so Display and Session owners stay on the
+   compositor thread while teardown is blocked; do not yet change the KMS
+   disable policy in this step.
+3. Make Session closure retryable at the owner boundary without consuming the
+   owner on a failed borrow or close result. Preserve the existing
+   `AureaSession` close-failure semantics; do not claim a libseat
+   `CloseFailed` registration can be retried if the underlying handle has
+   already been consumed.
+4. Integrate the complete Display scanout-disable and resource-retirement
+   sequence for all owned targets.
+5. Only after each phase has an explicit failure-retention contract, connect
+   the complete worker shutdown path and document terminal states.
+
+Each step must be source-reviewed before the next. No tests, builds, formatting,
+CI, ISO or hardware checks are part of this architecture-only sequence unless
+explicitly authorized.
+
+## 8. Explicit non-goals
+
+This design does not:
+- add multi-GPU activation or change primary-device admission;
+- invent connector, mode, clone-group, plane or VRR policy;
+- duplicate the existing video/display policy domains;
+- treat event-token draining as proof of scanout disable;
+- use process exit or object destruction as a hardware teardown mechanism;
+- reintroduce Smithay or any Smithay dependency.
+
+## 9. Current implementation status
+
+The source currently has the ordered source-teardown hook, per-device Display
+owner, event-token drain, per-output scanout-disable primitives and several
+explicit resource-retirement APIs. The complete device-wide retirement path
+and the Shell/Desktop retained-owner recovery protocol are not integrated.
+
+This document records the required ownership contract only. It does not claim
+that unresolved teardown is currently safe or implemented.
