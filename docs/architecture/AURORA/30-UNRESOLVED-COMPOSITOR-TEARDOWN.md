@@ -673,3 +673,74 @@ A dedicated unresolved-Session quarantine/terminal platform policy remains
 necessary before claiming complete failure-safe shutdown.
 
 No build, test, formatting, CI, ISO or hardware validation was run.
+
+## 24. Session close failure — unresolved registration quarantine boundary
+
+The current owner-thread path has a distinct terminal gap after Runtime and
+Display teardown have succeeded:
+
+- `SessionOwner::close()` borrows the retained `AureaSession` and calls
+  `close_all_devices()`.
+- `AureaSession::close_all_devices()` takes the registration map, attempts
+  every still-open libseat device, and reinserts `CloseFailed` markers for
+  failed closes. Existing `CloseFailed` markers are retained and reported
+  again.
+- The failed `libseat::Device` handle is consumed by the close attempt and is
+  not retained. Re-entering `close_all_devices()` therefore cannot retry that
+  close; it can only report the unresolved marker.
+- If the owner is eventually dropped, `AureaSession::Drop` attempts
+  best-effort closure of registrations still represented as `Open`, reports
+  unresolved markers to stderr, and then allows the Session/Seat value to be
+  destroyed. Drop cannot return a structured release result to the
+  composition root.
+
+The Desktop worker currently calls `session.close()` after Runtime and
+Display teardown. If that call fails, the entry returns an error; the worker
+wrapper reports terminal failure and the retained Session owner then leaves
+scope. This is not a quarantine protocol and must not be described as one.
+The Session's best-effort Drop path is not proof that the unresolved
+registration has been released.
+
+### Required safety boundary
+
+A failed libseat close is not a retryable phase. The existing
+`RecoveryCommand::Retry` must not be used to repeat it, and the worker must
+not report `TeardownComplete`. No automatic retry cadence, timeout-to-success,
+`mem::forget`, forced descriptor closure, process-global owner, or forced
+process termination is an acceptable substitute.
+
+A future quarantine implementation must retain the authoritative Session
+owner on its owner thread while the platform-level disposition remains
+unresolved. It must expose a distinct unresolved outcome to Shell and must
+not offer a Retry action for the consumed close operation. The Shell-side
+decision surface must distinguish at least:
+
+- recoverable Runtime/Display teardown, where an exact-ticket retry may be
+  meaningful;
+- unresolved Session close, where retry is not meaningful and a separately
+  designed platform disposition is required;
+- confirmed teardown completion, which remains unavailable until every
+  required release operation has actually succeeded.
+
+The current Shell recovery callback offers only `Retry` and `KeepBlocked`.
+It is a synchronous policy hook, not a persistent UI or supervisor channel:
+after it returns `KeepBlocked`, the application waits for another worker
+report, and there is no independent later command path in this API. Do not
+claim that an external UI can resume this callback or send a later decision
+through it.
+
+### Decisions intentionally left open
+
+This source audit does not establish a safe platform-level disposition for a
+consumed libseat close failure. In particular, it does not establish whether
+the process can safely continue, whether the seat can be reacquired, or what
+user-visible intervention is required. Those choices require an explicit
+platform/session policy and a defined owner lifetime; they must not be
+inferred from Rust Drop behavior.
+
+Until that policy is designed, the implementation must remain conservative:
+preserve the distinction between unresolved and released, surface the
+terminal failure, and do not claim failure-safe shutdown. No code change is
+made by this decision record.
+
+No build, test, formatting, CI, ISO or hardware validation was run.
