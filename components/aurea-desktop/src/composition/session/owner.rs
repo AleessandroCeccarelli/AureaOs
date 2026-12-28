@@ -110,17 +110,26 @@ impl SessionOwner {
         Ok(())
     }
 
-    /// Releases any remaining Session registrations after the compositor
-    /// runtime has removed the Calloop callback and its duplicated source FD.
-    pub fn close(self) -> io::Result<()> {
-        let result = self
-            .session
+    /// Attempts to close the remaining Session registrations after the
+    /// compositor runtime has removed the Calloop callback and its duplicated
+    /// source FD.
+    ///
+    /// The owner is borrowed rather than consumed so a failed RefCell borrow
+    /// or unresolved close result cannot destroy the composition's reference
+    /// to the authoritative Session. The caller must retain this owner when
+    /// the method returns an error.
+    ///
+    /// A libseat close failure is represented by AureaSession as an unresolved
+    /// registration. The underlying libseat handle has already been consumed,
+    /// so calling this method again reports that unresolved state; it does
+    /// not pretend that the failed close can be retried.
+    pub fn close(&mut self) -> io::Result<()> {
+        self.session
             .try_borrow_mut()
             .map_err(|_| io::Error::other("Aurea Session is still borrowed during shutdown"))?
             .close_all_devices()
             .map_err(|error| {
                 io::Error::other(format!("unable to close Aurea Session devices: {error}"))
-            });
-        result
+            })
     }
 }
