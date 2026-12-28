@@ -310,7 +310,7 @@ impl DisplayOutputRegistry {
             route,
         };
         self.next_presentation_target = next_target;
-        self.outputs.insert(id, output);
+        self.outputs.insert(id, output.clone());
         Ok(output)
     }
 
