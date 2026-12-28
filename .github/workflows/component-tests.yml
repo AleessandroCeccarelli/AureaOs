@@ -28,6 +28,7 @@ jobs:
       - name: Resolve locked workspace package list
         id: packages
         run: |
+          cargo metadata --locked --format-version 1 > /dev/null
           cargo metadata --locked --no-deps --format-version 1 > workspace-metadata.json
           python3 - <<'PY' >> "$GITHUB_OUTPUT"
           import json
