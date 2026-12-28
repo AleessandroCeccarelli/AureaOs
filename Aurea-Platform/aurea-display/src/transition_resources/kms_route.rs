@@ -37,6 +37,37 @@ impl DisplayPreparedKmsRouteResources {
         Ok(Self { route, framebuffer: Some(framebuffer), mode_blob: Some(mode_blob) })
     }
 
+    /// Binds a validated native mode blob to the exact connector route and
+    /// logical/native timing selected for that route. Rejection preserves
+    /// both owned resource guards.
+    pub fn new_for_native_selection(
+        identity: DisplayTransitionIdentity,
+        route: DisplayTargetRoute,
+        framebuffer: DisplayPreparedKmsFramebuffer,
+        mode_blob: KmsModeBlob,
+        selection: aurea_drm::DrmNativeModeSelection,
+    ) -> Result<Self, (DisplayPreparedKmsRouteError, DisplayPreparedKmsFramebuffer, KmsModeBlob)> {
+        let catalog = selection.catalog();
+        if catalog.device() != identity.device() || route.device != identity.device() {
+            return Err((DisplayPreparedKmsRouteError::RouteDeviceMismatch, framebuffer, mode_blob));
+        }
+        if catalog.device_generation() != identity.device_generation() {
+            return Err((DisplayPreparedKmsRouteError::ModeBlobGenerationMismatch, framebuffer, mode_blob));
+        }
+        if catalog.connector() != route.connector
+            || selection.width() != route.mode.width()
+            || selection.height() != route.mode.height()
+            || selection.refresh_millihz() != route.mode.refresh_millihz()
+            || route.mode.native_timing() != Some(selection.timing())
+        {
+            return Err((DisplayPreparedKmsRouteError::NativeSelectionRouteMismatch, framebuffer, mode_blob));
+        }
+        if mode_blob.native_selection() != Some(selection) {
+            return Err((DisplayPreparedKmsRouteError::NativeSelectionBlobMismatch, framebuffer, mode_blob));
+        }
+        Self::new(identity, route, framebuffer, mode_blob)
+    }
+
     pub const fn route(&self) -> DisplayTargetRoute {
         self.route
     }
@@ -91,6 +122,8 @@ pub enum DisplayPreparedKmsRouteError {
     RouteDeviceMismatch,
     ModeBlobDeviceMismatch,
     ModeBlobGenerationMismatch,
+    NativeSelectionRouteMismatch,
+    NativeSelectionBlobMismatch,
 }
 
 impl std::fmt::Display for DisplayPreparedKmsRouteError {
@@ -99,6 +132,8 @@ impl std::fmt::Display for DisplayPreparedKmsRouteError {
             Self::RouteDeviceMismatch => formatter.write_str("prepared route belongs to another DRM device"),
             Self::ModeBlobDeviceMismatch => formatter.write_str("mode blob belongs to another DRM device"),
             Self::ModeBlobGenerationMismatch => formatter.write_str("mode blob belongs to another DRM device generation"),
+            Self::NativeSelectionRouteMismatch => formatter.write_str("native mode selection does not identify this connector route and timing"),
+            Self::NativeSelectionBlobMismatch => formatter.write_str("mode blob was not created from this exact native mode selection"),
         }
     }
 }
