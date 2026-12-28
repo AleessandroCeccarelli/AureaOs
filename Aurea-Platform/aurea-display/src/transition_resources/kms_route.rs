@@ -5,9 +5,75 @@
 
 //! Unique KMS resources prepared together for one physical Display route.
 
-use aurea_kms::{KmsModeBlob, KmsOwnedGbmScanoutFramebuffer};
+use aurea_kms::{KmsModeBlob, KmsOwnedGbmScanoutFramebuffer, LinuxDrmDevice};
+use std::{error::Error, fmt, os::fd::AsFd};
 
-use crate::{DisplayPreparedKmsFramebuffer, DisplayTargetRoute, DisplayTransitionIdentity};
+use crate::{
+    DisplayBoundNativeMode, DisplayDeviceDiscoverySnapshot, DisplayDeviceError,
+    DisplayDeviceRuntime, DisplayPreparedKmsFramebuffer, DisplayTargetRoute,
+    DisplayTransitionIdentity,
+};
+
+
+/// Failure while preparing one route from a snapshot-bound native mode.
+#[derive(Debug)]
+pub enum DisplayNativeRoutePreparationError {
+    SnapshotMismatch,
+    Blob(DisplayDeviceError),
+    Route(DisplayPreparedKmsRouteError),
+}
+
+impl fmt::Display for DisplayNativeRoutePreparationError {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::SnapshotMismatch => formatter.write_str("native mode selection belongs to another discovery snapshot"),
+            Self::Blob(error) => write!(formatter, "native mode blob creation failed: {error}"),
+            Self::Route(error) => write!(formatter, "native route resource binding failed: {error}"),
+        }
+    }
+}
+
+impl Error for DisplayNativeRoutePreparationError {}
+
+/// Per-device factory: validates and binds a route's framebuffer and native
+/// mode blob without transferring either guard on failure.
+impl<R, G> DisplayDeviceRuntime<R, G> {
+    pub fn prepare_native_kms_route_resources<D: AsFd>(
+        &self,
+        identity: DisplayTransitionIdentity,
+        device: &LinuxDrmDevice<D>,
+        snapshot: &DisplayDeviceDiscoverySnapshot,
+        route: DisplayTargetRoute,
+        framebuffer: DisplayPreparedKmsFramebuffer,
+        selected_mode: DisplayBoundNativeMode,
+    ) -> Result<
+        DisplayPreparedKmsRouteResources,
+        (DisplayNativeRoutePreparationError, DisplayPreparedKmsFramebuffer, Option<KmsModeBlob>),
+    > {
+        let selection = selected_mode.kms_selection();
+        if selected_mode.catalog().device() != snapshot.device
+            || selected_mode.catalog().discovery_revision() != snapshot.discovery_revision()
+        {
+            return Err((DisplayNativeRoutePreparationError::SnapshotMismatch, framebuffer, None));
+        }
+
+        let mode_blob = match self.create_native_mode_blob(device, selection, snapshot) {
+            Ok(blob) => blob,
+            Err(error) => return Err((DisplayNativeRoutePreparationError::Blob(error), framebuffer, None)),
+        };
+
+        match DisplayPreparedKmsRouteResources::new_for_native_selection(
+            identity, route, framebuffer, mode_blob, selection,
+        ) {
+            Ok(resources) => Ok(resources),
+            Err((error, framebuffer, mode_blob)) => Err((
+                DisplayNativeRoutePreparationError::Route(error),
+                framebuffer,
+                Some(mode_blob),
+            )),
+        }
+    }
+}
 
 /// A route's replacement framebuffer and mode blob, owned independently.
 pub struct DisplayPreparedKmsRouteResources {
