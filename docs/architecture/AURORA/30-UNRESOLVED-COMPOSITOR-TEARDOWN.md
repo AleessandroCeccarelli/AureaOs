@@ -925,3 +925,31 @@ quarantine owner lifetime, or resolve the platform disposition defined as
 open in sections 25 and 26.
 
 No build, test, formatting, CI, ISO or hardware validation was run.
+## 28. Typed Session teardown diagnostics at the Desktop boundary
+
+The Session library now exposes registration-local unresolved-close
+snapshots. Desktop composition converts those snapshots into
+SessionTeardownReport and SessionTeardownIssue values. Each issue records
+the Session-local registration ID, lifecycle phase, responsible owner,
+outcome, retryability classification and retained diagnostic.
+
+The report is observational. It contains no libseat Device, Seat, file
+descriptor, path, or command capability. The Desktop SessionOwner remains
+the only component able to query the authoritative Session and construct
+the report. The report's diagnostic_summary() is intended for local
+composition diagnostics; any future forwarding to Shell must still apply
+an explicit redaction and bounded-size policy.
+
+The initial classification is deliberately narrow: a consumed libseat
+device-close failure is Unresolved and NotRetryable under the current
+repository contract. This is not a claim that the backend resource has
+been revoked or released. Other teardown phases must receive their own
+typed classifications rather than being coerced into this Session issue
+type.
+
+The structured report is now available from SessionOwner, but the worker
+lifetime quarantine and a distinct Shell SessionUnresolved report remain
+unimplemented. The existing worker still has a terminal failure path after
+Session close failure; this change does not close that lifecycle gap.
+
+No build, test, formatting, CI, ISO or hardware validation was run.
