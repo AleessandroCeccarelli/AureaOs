@@ -788,6 +788,20 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
     /// This does not disable scanout or release framebuffer guards. Every
     /// affected output must still pass through confirmed scanout disable and
     /// the normal framebuffer-retirement sequence.
+    /// Drains exact-token single-CRTC submissions after the DRM event source
+    /// has been permanently detached. This does not disable scanout or release
+    /// framebuffer guards; normal confirmed retirement remains mandatory.
+    pub fn cancel_single_crtc_routes_after_event_stream_teardown(
+        &mut self,
+    ) -> Result<usize, DisplayDeviceError> {
+        if !matches!(self.state, DisplayDeviceState::Active { .. }) {
+            return Err(DisplayDeviceError::NotActive);
+        }
+        self.kms
+            .cancel_single_crtc_routes_after_event_stream_teardown()
+            .map_err(DisplayDeviceError::Kms)
+    }
+
     pub fn cancel_multi_crtc_routes_after_event_stream_teardown(
         &mut self,
     ) -> Result<usize, DisplayDeviceError> {
