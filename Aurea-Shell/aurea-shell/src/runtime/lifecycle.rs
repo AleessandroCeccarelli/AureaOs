@@ -57,7 +57,11 @@ impl ShellRuntime {
             match receiver.recv_timeout(Duration::from_millis(50)) {
                 Ok(event) => self.handle_event(event)?,
                 Err(RecvTimeoutError::Timeout) => {}
-                Err(RecvTimeoutError::Disconnected) => self.stop()?,
+                Err(RecvTimeoutError::Disconnected) => self.begin_shutdown()?,
+            }
+
+            if self.state() != ShellState::Running {
+                break;
             }
 
             self.poll_accessibility_updates();
@@ -343,12 +347,27 @@ impl ShellRuntime {
         match dispatcher::dispatch(event) {
             RuntimeCommand::LockSession => self.session.lock(),
             RuntimeCommand::UnlockSession => self.session.unlock(),
-            RuntimeCommand::Shutdown => self.stop(),
+            RuntimeCommand::Shutdown => self.begin_shutdown(),
         }
     }
 
-    /// Stops the desktop session and then the runtime.
-    pub fn stop(&mut self) -> Result<(), ShellError> {
+    /// Begins the non-terminal shutdown phase and quiesces ordinary Shell work.
+    ///
+    /// The Shell lifecycle remains alive in ShutdownPending until the
+    /// compositor worker reports successful terminal teardown.
+    pub fn begin_shutdown(&mut self) -> Result<(), ShellError> {
+        self.stop_desktop_session()?;
+        self.lifecycle.begin_shutdown()
+    }
+
+    /// Completes Shell shutdown after the compositor worker has been joined
+    /// successfully and reported terminal teardown completion.
+    pub fn complete_shutdown(&mut self) -> Result<(), ShellError> {
+        self.lifecycle.complete_shutdown()
+    }
+
+    /// Stops the desktop session and cancels outstanding interactive work.
+    fn stop_desktop_session(&mut self) -> Result<(), ShellError> {
         match self.session.state() {
             SessionState::Active | SessionState::Locked => {
                 self.session.stop()?;
@@ -378,6 +397,13 @@ impl ShellRuntime {
         self.permission_consent = None;
         self.permission_consent_presentation = None;
         self.permission_consent_adapter = None;
+        Ok(())
+    }
+
+    /// Performs an immediate local stop for startup rollback paths that have
+    /// not entered the compositor shutdown protocol.
+    pub fn stop(&mut self) -> Result<(), ShellError> {
+        self.stop_desktop_session()?;
         self.lifecycle.stop()
     }
 }
