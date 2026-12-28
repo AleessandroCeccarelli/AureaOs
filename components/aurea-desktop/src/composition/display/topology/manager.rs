@@ -14,6 +14,9 @@ use aurea_display::{
 };
 use aurea_drm::DrmDeviceIdentity;
 
+use super::super::DisplayDeviceOwner;
+use super::mode_selection::DisplayConnectorModePolicy;
+
 /// Failure to assemble a complete worker-wide topology observation.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum DisplayTopologyBatchError {
@@ -41,6 +44,33 @@ impl fmt::Display for DisplayTopologyBatchError {
 }
 
 impl Error for DisplayTopologyBatchError {}
+
+/// Failure while collecting a complete observation from the active owners.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) enum DisplayTopologyCollectionError {
+    DuplicateActiveDevice(DrmDeviceIdentity),
+    DeviceDiscovery {
+        device: DrmDeviceIdentity,
+        message: String,
+    },
+    Batch(DisplayTopologyBatchError),
+}
+
+impl fmt::Display for DisplayTopologyCollectionError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::DuplicateActiveDevice(device) => {
+                write!(f, "Display owner {device} was supplied more than once")
+            }
+            Self::DeviceDiscovery { device, message } => {
+                write!(f, "unable to collect topology from Display owner {device}: {message}")
+            }
+            Self::Batch(error) => write!(f, "incomplete Display topology batch: {error}"),
+        }
+    }
+}
+
+impl Error for DisplayTopologyCollectionError {}
 
 /// Composition-owned coordinator shared by every admitted Display device.
 ///
@@ -104,6 +134,37 @@ impl DisplayTopologyOwner {
         }
 
         Ok(input)
+    }
+
+    /// Collects one complete per-device snapshot/allocation pair from
+    /// every active owner. The supplied policy slice is explicit per device;
+    /// no settings or capability defaults are fabricated here.
+    pub(crate) fn collect_complete_input(
+        owners: &[(&DisplayDeviceOwner, &[DisplayConnectorModePolicy])],
+    ) -> Result<DisplayTopologyInput, DisplayTopologyCollectionError> {
+        let mut active_devices = Vec::with_capacity(owners.len());
+        let mut snapshots = Vec::with_capacity(owners.len());
+        let mut allocations = Vec::with_capacity(owners.len());
+
+        for (owner, policies) in owners {
+            let identity = owner.identity();
+            if active_devices.contains(&identity) {
+                return Err(DisplayTopologyCollectionError::DuplicateActiveDevice(identity));
+            }
+            active_devices.push(identity);
+
+            let (snapshot, allocation) = owner
+                .prepare_topology_observation(policies)
+                .map_err(|error| DisplayTopologyCollectionError::DeviceDiscovery {
+                    device: identity,
+                    message: error.to_string(),
+                })?;
+            snapshots.push(snapshot);
+            allocations.push(allocation);
+        }
+
+        Self::assemble_complete_input(&snapshots, &allocations, &active_devices)
+            .map_err(DisplayTopologyCollectionError::Batch)
     }
 
     /// Prepares one immutable global diff from a complete, validated input.
