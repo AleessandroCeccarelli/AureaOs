@@ -16,6 +16,6 @@ pub(crate) use topology::{
     project_connector_capabilities,
     DisplayConnectorModeChoice, DisplayDeviceAllocationError, DisplayTopologyBatchError, DisplayTopologyDevicePlans,
     DisplayTopologyOwner, DisplayTopologyObservationBatch, DisplayConnectorModePolicy, DisplayDeviceModeSelectionError, DisplayTopologyCollectionError,
-    DisplayTopologyObservationError,
+    DisplayTopologyAdmissionError, DisplayTopologyObservationError,
     select_device_mode_choices, allocate_device_routes,
 };
