@@ -36,6 +36,10 @@ pub use discovery::{
     DisplayConnectorDiscovery, DisplayDeviceDiscoveryError, DisplayDeviceDiscoverySnapshot,
     discover_display_device,
 };
+pub use mode_catalog::{
+    DisplayBoundNativeMode, DisplayModeCatalogError, DisplayModeCatalogIdentity,
+    DisplayNativeModeCatalog,
+};
 pub use framebuffer_registry::{
     DisplayFramebufferRecord, DisplayFramebufferRegistry, DisplayFramebufferRegistryError,
     DisplayFramebufferRetirementError,
