@@ -231,6 +231,8 @@ Do not create a universal Display manager, a second device inventory, a second r
 
 The platform primitives listed in sections 3 and 4 already exist in `aurea-display`. Desktop now constructs one `DisplayTopologyOwner` at the compositor-worker boundary; that owner retains the single `DisplayOutputRegistry` independently of the primary per-device `DisplayDeviceOwner`. Its manager delegates planning to `DisplayRouteTransitionPlan::prepare` and scoping to `for_device`, rather than reimplementing reconciliation.
 
-The worker still admits only the primary DRM device. It does not yet gather complete discovery snapshots and KMS allocations, call the planning methods, or drive the per-device transition pipeline. The owner is therefore a real lifetime/ownership boundary, not a claim of operational multi-GPU topology. The next integration step must provide complete per-device observations and allocations before invoking it.
+The worker still admits only the primary DRM device. The owner now also exposes `assemble_complete_input`, which joins discovery snapshots and KMS allocations only when the supplied active-device set matches the completed snapshots exactly. The platform adapter requires one allocation per snapshot, including an explicit empty allocation for a device with no assigned routes. Duplicate active identities, missing active snapshots and snapshots for inactive devices are rejected before planning.
+
+The worker does not yet gather these snapshots and allocations or call the planning methods, and it does not drive the per-device transition pipeline. The owner is therefore a real lifetime and input-validation boundary, not a claim of operational multi-GPU topology. The next integration step must supply real per-device discovery and policy-selected KMS allocations.
 
 No build, test, CI, ISO or hardware validation was performed or authorized.
