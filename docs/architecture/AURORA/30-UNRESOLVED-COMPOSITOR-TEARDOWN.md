@@ -1280,3 +1280,169 @@ device identity, FD lifetime and failure reporting explicitly.
 
 No code, package, service, backend-selection, build, test, formatting, CI,
 ISO or hardware change was made.
+
+## 34. DRM descriptor lifetime across logind pause and resume
+
+This section compares the actual AureaOS descriptor ownership graph with the
+systemd logind protocol. It is an architecture finding, not a runtime test.
+
+### Current AureaOS descriptor ownership graph
+
+The source currently establishes this ownership chain:
+
+1. `AureaSession::open_device()` obtains one `libseat::Device`, validates
+   its access/status/descriptor flags, clones its FD into an owned
+   `SessionDevice`, and retains the original `libseat::Device`
+   registration inside AureaSession.
+2. `DisplayDeviceOwner::register()` clones the SessionDevice descriptor
+   into `LinuxDrmDevice<OwnedFd>`.
+3. `GbmDeviceManager::register()` creates its own GBM device registration
+   from the already admitted DRM descriptor; it does not open the card node
+   or obtain a separate Session registration.
+4. The DRM event source is created from the Display DRM wrapper and
+   registered on the compositor loop.
+5. The Display owner also retains the original `SessionDevice` token.
+
+The descriptor graph is therefore at least:
+- the original backend/libseat device FD held by `libseat::Device`;
+- the SessionDevice owned duplicate;
+- the Display DRM wrapper duplicate;
+- the GBM-owned device/FD resources created from the DRM wrapper;
+- any additional FD references held by GBM/driver internals.
+
+The exact internal GBM duplicate count and kernel-driver reference graph
+must be confirmed from the relevant GBM implementation and runtime
+instrumentation; this source audit does not infer a fixed count.
+
+The normal Display shutdown order is correctly explicit in the current
+owner: unregister the DRM event source; drain/cancel pending KMS routes;
+begin Display close; remove and drop GBM; drop the DRM wrapper; complete
+Display close after descriptor release; finally return the SessionDevice
+token to AureaSession to close the original libseat registration.
+
+This is a sound normal-close ownership order. It is not a complete logind
+pause/resume protocol.
+
+### What logind promises
+
+The systemd login1 API specifies:
+- `PauseDevice("pause")` is a request to pause within a limited interval;
+  the controller must call `PauseDeviceComplete()`.
+- `PauseDevice("force")` is an asynchronous notification that access was
+  already revoked.
+- `PauseDevice("gone")` indicates physical removal; no
+  `ReleaseDevice()` is required.
+- `ResumeDevice()` carries a new open file descriptor. The controller
+  should switch to that new descriptor and close the old one; the two are
+  not generally guaranteed to refer to the same underlying open file
+  description.
+- A session Active property alone is not proof that every device is resumed;
+  a device may remain paused while the session is Active.
+
+### What the selected libseat 0.9.3 logind backend exposes
+
+Inspection of upstream seatd/libseat 0.9.3
+(`libseat/backend/logind.c`) shows that the backend:
+- calls logind `TakeDevice()` and duplicates the returned FD;
+- registers a D-Bus match for `PauseDevice`;
+- registers a D-Bus match for session `PropertiesChanged`;
+- translates session Active property changes into libseat Enable/Disable
+  callbacks;
+- does not register a `ResumeDevice` D-Bus signal match in this source;
+- does not expose a per-device ResumeDevice callback or a replacement-FD
+  handoff through the Rust libseat 0.2.4 API.
+
+The public Rust wrapper's `SeatEvent` contains only Enable and Disable.
+Its `Device` is an owned wrapper around the original libseat device ID and
+raw FD; the API does not provide a replacement-device-FD event or method to
+atomically swap a device's underlying FD after ResumeDevice.
+
+Consequently, AureaOS cannot implement the documented logind replacement-FD
+handoff using only the currently pinned `libseat = 0.2.4` API and the
+inspected upstream native backend. A session Enable callback is not
+sufficient evidence that the old DRM descriptor is valid for reuse.
+
+This is a second independent logind integration blocker, in addition to
+PauseDeviceComplete ordering.
+
+### Required Display policy by event
+
+**Graceful pause (`pause`):**
+- stop new KMS submissions and new Display resource acquisition immediately;
+- stop the DRM event source from dispatching new work;
+- resolve or cancel in-flight page-flip and atomic transactions using
+  backend/driver-supported outcomes;
+- disable or relinquish scanout only through a proven protocol that is
+  valid before PauseDeviceComplete;
+- do not close/reopen the DRM registration merely to simulate pause;
+- report quiescence only when all users of the old descriptor are known
+  safe for the backend's pause semantics.
+
+**Forced pause (`force`):**
+- treat access as already revoked, not as a graceful window;
+- stop submissions and mark all in-flight results potentially indeterminate;
+- do not infer that every duplicated userspace FD has been closed;
+- invalidate the current Display device generation and keep Display
+  unavailable until a supported recovery path supplies and validates
+  usable device access.
+
+**Device removal (`gone`):**
+- invalidate the device identity/generation and stop all dependent work;
+- do not issue `ReleaseDevice()` for the removed registration as though
+  it were a normal pause;
+- retire userspace resources only through safe driver-supported teardown;
+- treat reappearance as a new device observation and new admission.
+
+**Resume:**
+- do not reactivate the old Display generation merely because the session
+  Active callback arrived;
+- require a fresh, authoritative descriptor for the resumed device;
+- validate device identity, access mode, descriptor flags and DRM
+  capabilities before creating a new Display generation;
+- recreate GBM and KMS resources against that new descriptor;
+- rebuild event-source registration and output/scanout state from fresh
+  discovery; do not reuse old framebuffer, mode-blob, page-flip or event
+  tokens unless their driver contracts explicitly prove they remain valid.
+
+### Architectural decision gate
+
+The current libseat abstraction does not expose enough per-device protocol
+to prove both the logind PauseDevice completion order and replacement-FD
+resume semantics for DRM. Do not paper over this by retaining the old FD,
+reopening `/dev/dri/cardN` directly, using a raw `dup()`, or treating
+`Enable` as a replacement descriptor.
+
+Before enabling production Display pause/resume under logind, choose and
+source-verify one of:
+1. an upstream-supported libseat extension that exposes per-device pause,
+   resume and replacement-FD handoff with the required completion ordering;
+2. a narrowly maintained native integration layer implementing the
+   documented login1 protocol while retaining one AureaOS Session authority;
+3. a deliberately different backend whose descriptor lifetime and
+   pause/resume contract are explicitly adopted and whose deployment
+   services are qualified.
+
+The chosen path must define how libseat registrations are released, how
+replacement FDs are transferred to Session/Display without cross-thread
+ownership, and how all GBM/KMS consumers switch atomically before the old
+FD is closed. No direct DRM node open outside AureaSession is permitted.
+
+### Sources
+
+- systemd login1 API, PauseDevice/ResumeDevice semantics:
+  https://www.freedesktop.org/software/systemd/man/latest/org.freedesktop.login1.html
+- systemd login1 XML source:
+  https://github.com/systemd/systemd/blob/main/man/org.freedesktop.login1.xml
+- libseat 0.9.3 logind backend:
+  https://github.com/kennylevinsen/seatd/blob/0.9.3/libseat/backend/logind.c
+- Rust libseat 0.2.4 API:
+  https://github.com/PolyMeilex/libseat-rs/blob/v0.2.4/src/lib.rs
+- AureaOS session device ownership:
+  `Aurea-Platform/aurea-session/src/session/device_access.rs`
+  `Aurea-Platform/aurea-session/src/device.rs`
+- AureaOS Display device owner:
+  `components/aurea-desktop/src/composition/display/owner.rs`
+- AureaOS Display runtime:
+  `Aurea-Platform/aurea-display/src/device.rs`
+
+No code, build, test, formatting, CI, ISO or hardware validation was run.
