@@ -12,7 +12,7 @@ use aurea_drm::DrmDeviceIdentity;
 
 use super::{
     DisplayCapabilityProjectionError, DisplayConnectorCapabilitySnapshot,
-    DisplayDeviceAllocationError, DisplayDeviceModeSelectionError,
+    DisplayConnectorModeChoice, DisplayDeviceAllocationError, DisplayDeviceModeSelectionError,
 };
 
 #[derive(Debug)]
@@ -62,5 +62,6 @@ impl Error for DisplayTopologyObservationError {
 pub(crate) struct PreparedTopologyObservation {
     pub(crate) snapshot: DisplayDeviceDiscoverySnapshot,
     pub(crate) allocation: DisplayDeviceKmsAllocation,
+    pub(crate) mode_choices: Vec<DisplayConnectorModeChoice>,
     pub(crate) capabilities: Vec<DisplayConnectorCapabilitySnapshot>,
 }
