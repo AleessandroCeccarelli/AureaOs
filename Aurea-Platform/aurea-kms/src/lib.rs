@@ -58,7 +58,8 @@ pub use generation::{
     KmsGenerationError,
 };
 pub use memory::{
-    GbmDeviceManager, GbmDeviceManagerError, GbmScanoutCompatibility, KmsFramebuffer,
+    GbmDeviceManager, GbmDeviceManagerError, GbmScanoutCompatibility,
+    select_gbm_scanout_candidate, KmsFramebuffer,
     KmsFramebufferDestroyError,
     KmsGbmScanoutFramebuffer, KmsModeBlob, KmsModeBlobDestroyError, KmsOwnedGbmScanoutFramebuffer,
     KmsOwnedPlanarFramebuffer, KmsPlanarFramebuffer, KmsScanoutFramebufferAllocator,
