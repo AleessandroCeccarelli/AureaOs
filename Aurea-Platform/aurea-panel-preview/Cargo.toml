@@ -14,6 +14,7 @@ publish = false
 
 [dependencies]
 aurea-desktop-api = { path = "../../Aurea-APIs/aurea-desktop-api" }
+aurea-font-services = { path = "../../Aurea-APIs/aurea-font-services" }
 aurea-human-interfaces = { path = "../../components/aurea-human-interfaces" }
 aurea-media = { path = "../../components/aurea-media" }
 aurea-panel-raster = { path = "../../components/aurea-panel-raster" }
