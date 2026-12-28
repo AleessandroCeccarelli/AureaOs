@@ -6,4 +6,4 @@ mod session;
 pub use device::{SessionDevice, SessionDeviceId};
 pub use error::{SessionError, SessionResult};
 pub use event::SessionEvent;
-pub use session::{AureaSession, SessionDeviceAccess};
+pub use session::{AureaSession, SessionDeviceAccess, SessionDeviceCloseFailure};
