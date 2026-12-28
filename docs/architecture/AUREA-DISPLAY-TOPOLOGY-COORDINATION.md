@@ -184,6 +184,8 @@ the blob guard. This factory is a preparation primitive only: no current Desktop
 composition call site drives it yet, and it does not allocate the framebuffer
 or select renderer import/lease resources.
 
+The per-device composition owner now exposes `admit_topology_transition`. It accepts only a plan whose private device scope exactly matches that owner's `DrmDeviceIdentity`, then delegates admission to `DisplayDeviceRuntime::begin_transition`, which supplies its own active-generation authority and transition-slot serialization. Runtime-borrow conflicts, inactive-device rejection and slot errors remain typed through `DisplayTopologyAdmissionError`. This is admission only: the method does not prepare framebuffer/mode resources, submit an atomic request, confirm a page flip or publish output state. The operation is deliberately per-device; a cross-device all-or-nothing admission protocol has not been introduced and must not be implied.
+
 `DisplayTopologyOwner::prepare_complete_device_plans` now composes the global plan from a complete observation batch and derives one immutable device-scoped partition for every active device captured by that batch. The returned `DisplayTopologyDevicePlans` retains the global diff and the `(DrmDeviceIdentity, scoped plan)` pairs together. This operation is still planning-only: it does not admit a transition slot, allocate framebuffer resources, create mode blobs, submit atomic requests or publish outputs. Those remain later per-device lifecycle stages.
 
 The global topology owner transports immutable per-device plans but does not
