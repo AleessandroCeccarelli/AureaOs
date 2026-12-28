@@ -380,3 +380,30 @@ The generation is supplied by the serialized Display owner at snapshot time;
 the scanout snapshot remains a point-in-time observation, not a reservation.
 TEST_ONLY and the real atomic commit remain separate kernel validation
 boundaries. No tests or builds were run.
+
+
+## 16. Event-stream teardown proof and pending-frame retirement
+
+The KMS presentation coordinator now records an explicit event-stream teardown
+state. The state is established only by the existing single-CRTC or multi-CRTC
+route-drain entry points, whose caller contract requires that the DRM event
+source has already been permanently unregistered. After each drain, KMS
+recomputes the state from both routers; it becomes detached only when neither
+router retains a pending CRTC submission.
+
+A pending lifecycle frame is not cancelled when its token route is drained.
+Its framebuffer remains owned by the lifecycle. Scanout-disable preflight may
+accept that pending frame only after the event-stream teardown proof is
+established and the target has no pending token. The blocking atomic disable
+must still return matching completion evidence before
+`disconnect_after_scanout_disabled` can consume the lifecycle and return both
+pending and current framebuffer identities.
+
+Once the event stream is detached, KMS rejects new output registration and
+frame submissions for that coordinator. This prevents a stale owner from
+restarting presentation after teardown has begun. The event-stream proof does
+not itself authorize framebuffer destruction, mode retirement, descriptor
+close or Session token return.
+
+No tests, builds, formatting, CI jobs, ISO creation or hardware validation
+were run for this change.
