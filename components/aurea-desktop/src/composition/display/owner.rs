@@ -329,7 +329,7 @@ impl DisplayDeviceOwner {
             return Err(DisplayNativeResourcePreparationError::InvalidTransitionState);
         }
         DisplayPreparedResources::<DisplayPreparedKmsRouteResources>::validate_routes(
-            &record.plan(),
+            record.plan(),
             routes,
         ).map_err(DisplayNativeResourcePreparationError::PreparedSet)
     }
