@@ -43,6 +43,9 @@ pub(super) fn run(
     let worker_result = match result {
         Ok(Ok(())) => {
             if completion_reported.load(Ordering::Acquire) {
+                reports
+                    .send(WorkerReport::TeardownComplete)
+                    .map_err(|_| io::Error::other("Shell recovery coordinator disconnected"))?;
                 Ok(())
             } else {
                 let diagnostic =
