@@ -407,6 +407,12 @@ impl DisplayDeviceOwner {
                 .map_err(|_| io::Error::other("Display device is borrowed during multi-CRTC teardown"))?;
             if matches!(runtime.state(), DisplayDeviceState::Active { .. }) {
                 runtime
+                    .cancel_single_crtc_routes_after_event_stream_teardown()
+                    .map_err(|error| io::Error::other(format!(
+                        "unable to recover single-CRTC routes for {} after event teardown: {error}",
+                        self.candidate_path.display()
+                    )))?;
+                runtime
                     .cancel_multi_crtc_routes_after_event_stream_teardown()
                     .map_err(|error| io::Error::other(format!(
                         "unable to recover multi-CRTC routes for {} after event teardown: {error}",
