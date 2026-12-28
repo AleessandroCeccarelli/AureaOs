@@ -121,15 +121,20 @@ not a second mode-selection policy.
 5. `DisplayBoundNativeMode` carries device identity, device generation,
    connector identity, discovery revision, snapshot-local index and complete
    native timing.
-6. The KMS boundary now has a dependency-neutral `DrmNativeModeSelection`
+6. The KMS boundary has a dependency-neutral `DrmNativeModeSelection`
    contract in `aurea-drm`. `DisplayBoundNativeMode::kms_selection()` exports
    the exact snapshot-local index, logical dimensions/refresh, catalog identity
    and complete native timing without making KMS depend on `aurea-display`.
-   `aurea-kms::validate_native_mode_selection` checks device identity, active
+7. `aurea-kms::validate_native_mode_selection` checks device identity, active
    device generation, caller-supplied current discovery revision, connector
    presence/connected state, exact index membership and equality of all native
-   timing plus logical values. A stale or changed selection is rejected before
-   blob creation.
+   timing plus logical values. A stale or changed selection is rejected.
+8. `aurea-kms::create_validated_native_mode_blob` now performs that validation
+   immediately before reconstructing `drm::control::Mode` from the exact native
+   timing and creating the owned `KmsModeBlob` on the same admitted device.
+   The descriptive mode name is zero-filled; all timing, refresh, flag and type
+   fields are copied exactly. Blob ownership retains device identity and
+   generation through the existing `KmsModeBlob` guard.
 
 ### Identity and lifetime rules
 
@@ -155,10 +160,10 @@ not a second mode-selection policy.
 The DRM inventory layer owns native timing identity and snapshot membership.
 The display capability adapter owns logical-to-native correspondence.
 The existing desktop API selector owns policy choice only.
-The per-device KMS owner owns final validation and kernel mode-blob creation. The
-   first validation boundary is now implemented; native `drm::control::Mode`
-   reconstruction and guarded blob creation from the validated selection are
-   still outstanding.
+The per-device KMS owner owns final validation and kernel mode-blob creation.
+   Both validation and guarded blob creation from the native selection are now
+   implemented as a KMS service operation. Wiring that operation into Display's
+   prepared route-resource construction remains outstanding.
 The global topology owner transports immutable per-device plans but does not
 choose modes or retain native kernel resources.
 
