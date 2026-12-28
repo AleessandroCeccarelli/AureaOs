@@ -7,6 +7,8 @@
 
 mod admission;
 mod owner;
+mod topology;
 
 pub(crate) use admission::{AdmittedDrmDevice, admit_drm_candidate};
 pub(crate) use owner::DisplayDeviceOwner;
+pub(crate) use topology::DisplayTopologyOwner;
