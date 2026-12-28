@@ -248,7 +248,6 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
         &self,
         device: &LinuxDrmDevice<D>,
         selection: aurea_drm::DrmNativeModeSelection,
-        discovery_revision: u64,
         snapshot: &crate::DisplayDeviceDiscoverySnapshot,
     ) -> Result<aurea_kms::KmsModeBlob, DisplayDeviceError> {
         if !matches!(self.state, DisplayDeviceState::Active { .. }) {
@@ -265,7 +264,7 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
             device,
             selection,
             &self.generations,
-            discovery_revision,
+            snapshot.discovery_revision(),
             &snapshot.resources,
         ).map_err(DisplayDeviceError::NativeModeBlobCreate)
     }
