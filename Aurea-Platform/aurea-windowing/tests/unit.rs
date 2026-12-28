@@ -3,6 +3,9 @@
 // AureaOS
 // Copyright (C) 2026 Alessandro Ceccarelli
 
+#[path = "unit/activation_tests.rs"]
+mod activation_tests;
+
 #[path = "unit/geometry_tests.rs"]
 mod geometry_tests;
 

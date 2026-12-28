@@ -5,6 +5,8 @@
 
 //! Windowing service coordinator and shared state.
 
+mod activation;
+pub use activation::WindowActivationOutcome;
 mod focus;
 pub use focus::WindowFocusSnapshot;
 mod geometry;
@@ -38,6 +40,7 @@ pub struct WindowingService {
     pub(super) restore_geometries: BTreeMap<WindowId, WindowGeometry>,
     pub(super) stacking: Vec<WindowId>,
     pub(super) focused: Option<WindowId>,
+    pub(super) attention: BTreeSet<WindowId>,
     pub(super) focus_generation: u64,
     pub(super) next_window_id: u64,
     pub(super) next_stacking_order: u64,
@@ -52,6 +55,7 @@ impl Default for WindowingService {
             restore_geometries: BTreeMap::new(),
             stacking: Vec::new(),
             focused: None,
+            attention: BTreeSet::new(),
             focus_generation: 0,
             next_window_id: 1,
             next_stacking_order: 0,

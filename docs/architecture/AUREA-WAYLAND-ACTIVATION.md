@@ -38,6 +38,22 @@ window as wanting attention. At most 64 requests wait; the oldest is dropped.
 
 - The seat does not exist yet, so nothing calls `record_input_serial`: client
   tokens are untrusted for now (the safe default).
-- The window policy that consumes `ActivationRequest` does not exist yet.
+- The link from a Wayland surface to a `WindowId` does not exist yet, so nothing calls `WindowingService::request_activation` with a drained `ActivationRequest`.
 - Tests are in `tests/activation/` (store, input proof, secrets, core API);
   the protocol glue is compiled but not exercised by a real client.
+
+## Window policy (`aurea-windowing`, `manager/activation.rs`)
+
+`WindowingService::request_activation(window, trusted)`:
+
+| Request | Effect |
+|---|---|
+| trusted | its workspace becomes active, it is restored if minimized, raised and focused |
+| untrusted | focus, workspace and minimized state stay as they are; the window is marked as wanting attention |
+| window already focused | nothing changes |
+| unknown, or hidden by its client | `UnknownWindow` |
+
+The attention mark is cleared when the window gets focus or is removed.
+`requests_attention`, `windows_requesting_attention` and `clear_attention`
+expose it to the shell (taskbar and dock highlight). Tests:
+`aurea-windowing/tests/unit/activation_tests.rs`.

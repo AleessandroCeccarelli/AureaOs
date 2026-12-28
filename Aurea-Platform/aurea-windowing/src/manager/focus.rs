@@ -36,6 +36,9 @@ impl WindowingService {
             .checked_add(1)
             .ok_or(WindowingServiceError::FocusGenerationExhausted)?;
         self.focused = next;
+        if let Some(id) = next {
+            self.attention.remove(&id);
+        }
         self.focus_generation = generation;
         Ok(true)
     }

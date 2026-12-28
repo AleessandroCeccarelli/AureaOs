@@ -163,6 +163,7 @@ impl WindowingService {
         }
         self.windows.remove(&id);
         self.restore_geometries.remove(&id);
+        self.attention.remove(&id);
         self.stacking.retain(|candidate| *candidate != id);
         Ok(())
     }
