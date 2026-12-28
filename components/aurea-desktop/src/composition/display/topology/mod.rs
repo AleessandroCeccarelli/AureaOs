@@ -7,8 +7,12 @@
 
 mod allocation;
 mod manager;
+mod mode_selection;
 
 pub(crate) use allocation::{
     DisplayConnectorModeChoice, DisplayDeviceAllocationError, allocate_device_routes,
 };
 pub(crate) use manager::{DisplayTopologyBatchError, DisplayTopologyOwner};
+pub(crate) use mode_selection::{
+    DisplayConnectorModePolicy, DisplayDeviceModeSelectionError, select_device_mode_choices,
+};
