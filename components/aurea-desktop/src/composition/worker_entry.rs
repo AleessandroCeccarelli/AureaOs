@@ -39,6 +39,8 @@ pub fn run_native_compositor(
     context.signal_ready(display_name)?;
 
     if !context.wait_for_start() {
+        // No Session, Display or domain source was created on this path.
+        context.mark_teardown_complete();
         return Ok(());
     }
 
@@ -106,7 +108,7 @@ pub fn run_native_compositor(
     drop(display_owner);
     let close_result = session.close();
 
-    match (setup_error, dispatch_result, close_result) {
+    let result = match (setup_error, dispatch_result, close_result) {
         (None, Ok(()), Ok(())) => Ok(()),
         (Some(setup), Ok(()), Ok(())) => Err(setup),
         (None, Err(dispatch), Ok(())) => Err(dispatch),
@@ -123,5 +125,12 @@ pub fn run_native_compositor(
         (Some(setup), Err(dispatch), Err(close)) => Err(io::Error::other(format!(
             "{setup}; compositor teardown failed: {dispatch}; Aurea Session shutdown failed: {close}"
         ))),
+    };
+
+    if result.is_ok() {
+        // The wrapper publishes terminal success only after this entry returns.
+        context.mark_teardown_complete();
     }
+
+    result
 }
