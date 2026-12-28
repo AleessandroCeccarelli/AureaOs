@@ -24,7 +24,7 @@ impl WindowingService {
     }
 
     /// Changes focus atomically. No-op transitions do not consume a generation.
-    pub(super) fn transition_focus(
+    pub(crate) fn transition_focus(
         &mut self,
         next: Option<WindowId>,
     ) -> Result<bool, WindowingServiceError> {
