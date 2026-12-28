@@ -13,7 +13,10 @@ use std::{
 };
 
 use aurea_compositor::service::{CompositorSourceControl, CompositorSourceId};
-use aurea_display::{DisplayDeviceRuntime, DisplayDeviceState, DisplayPreparedKmsRouteResources};
+use aurea_display::{
+    DisplayDeviceDiscoverySnapshot, DisplayDeviceRuntime, DisplayDeviceState,
+    DisplayPreparedKmsRouteResources, discover_display_device,
+};
 use aurea_drm::DrmDeviceIdentity;
 use aurea_kms::{
     GbmDeviceManager, KmsOwnedGbmScanoutFramebuffer, LinuxDrmDevice, create_event_source, receive_kernel_events,
@@ -166,6 +169,36 @@ impl DisplayDeviceOwner {
             .try_borrow()
             .map(|runtime| runtime.state())
             .map_err(|_| io::Error::other("Display device is borrowed"))
+    }
+
+    /// Captures a complete read-only DRM snapshot from this owner's
+    /// Session-admitted descriptor and binds it to the active device
+    /// generation. The runtime borrow ends before kernel discovery begins.
+    pub(crate) fn discover_topology_snapshot(
+        &self,
+    ) -> io::Result<(DisplayDeviceDiscoverySnapshot, u64)> {
+        let generation = {
+            let runtime = self.runtime
+                .try_borrow()
+                .map_err(|_| io::Error::other("Display device is borrowed during discovery"))?;
+            match runtime.state() {
+                DisplayDeviceState::Active { generation } => generation,
+                _ => return Err(io::Error::other("Display device is not active during discovery")),
+            }
+        };
+
+        let device = self.drm_device.as_ref()
+            .ok_or_else(|| io::Error::other("Display device lost its Session-derived DRM descriptor"))?;
+        let snapshot = discover_display_device(device)
+            .map_err(|error| io::Error::other(format!(
+                "DRM discovery failed for {}: {error}",
+                self.candidate_path.display()
+            )))?;
+        if snapshot.device != self.identity {
+            return Err(io::Error::other("DRM discovery returned a snapshot for another device"));
+        }
+
+        Ok((snapshot, generation))
     }
 
     /// Performs ordered teardown. If a step fails, the still-owned resources
