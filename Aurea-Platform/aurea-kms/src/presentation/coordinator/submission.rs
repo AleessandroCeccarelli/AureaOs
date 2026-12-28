@@ -22,6 +22,9 @@ pub fn submit_frame<D: AsFd>(
         framebuffer: DrmFramebufferId,
         request: ValidatedAtomicRequest,
     ) -> Result<KmsPendingSubmission, KmsPresentationError> {
+        if self.event_stream_detached {
+            return Err(KmsPresentationError::EventStreamDetached);
+        }
         request
             .validate_single_scanout_binding(plane, framebuffer_property, framebuffer)
             .map_err(KmsPresentationError::AtomicBinding)?;
@@ -90,6 +93,9 @@ pub fn reserve_frame_batch(
         entries: &[KmsFrameBatchEntry],
         request: &ValidatedAtomicRequest,
     ) -> Result<(KmsSubmissionToken, Vec<KmsPendingSubmission>), KmsPresentationError> {
+        if self.event_stream_detached {
+            return Err(KmsPresentationError::EventStreamDetached);
+        }
         if entries.is_empty() {
             return Err(KmsPresentationError::MultiCrtcRoute(
                 KmsMultiCrtcRouteError::EmptySubmission,
@@ -248,6 +254,9 @@ pub fn submit_reserved_frame_batch<D: AsFd>(
         token: KmsSubmissionToken,
         request: ValidatedAtomicRequest,
     ) -> Result<(), KmsPresentationError> {
+        if self.event_stream_detached {
+            return Err(KmsPresentationError::EventStreamDetached);
+        }
         if !self.multi_crtc_tokens.is_reserved_unsubmitted(token) {
             return Err(KmsPresentationError::MultiCrtcRoute(
                 KmsMultiCrtcRouteError::UnknownToken,
