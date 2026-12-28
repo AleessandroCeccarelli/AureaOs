@@ -15,3 +15,7 @@ mod shaping;
 pub(crate) use backend::PreviewFontBackend;
 pub(crate) use raster::draw;
 pub(crate) use shaping::ShapedGlyph;
+
+#[cfg(test)]
+#[path = "../../tests/unit/text_adapter_tests.rs"]
+mod tests;
