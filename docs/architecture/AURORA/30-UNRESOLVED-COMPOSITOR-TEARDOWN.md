@@ -364,3 +364,34 @@ and Session owner in a worker-owned recovery state until teardown succeeds
 or a separately designed terminal policy takes responsibility.
 
 No tests, builds, formatting, CI, ISO or hardware validation were run.
+
+
+## 15. Display owner teardown progress — retryable local steps
+
+`DisplayDeviceOwner::shutdown` now preserves progress across repeated calls
+on the same owner-thread value:
+
+- source unregistration is represented by the existing optional source ID;
+- single- and multi-CRTC event-token drains may be revisited while the device
+  remains Active, and the transition to Closing is performed only after both
+  drains succeed;
+- GBM removal retains the manager in the owner if its registration cannot be
+  removed;
+- the DRM descriptor is released only after GBM removal succeeds;
+- Display close completion is retried while the lifecycle remains Closing,
+  and is not invoked a second time after the lifecycle reaches Closed;
+- the original Session token is consumed exactly once. If libseat close
+  fails, the owner records an Unresolved result because AureaSession has
+  already consumed the underlying handle and retained only its unresolved
+  registration marker.
+
+This makes the Display owner's local teardown steps progress-aware; it does
+**not** yet make the system shutdown safe. The current
+`run_native_compositor` still calls `drop(display_owner)` and proceeds to
+Session close after the first error. No worker recovery coordinator currently
+reinvokes `shutdown` while retaining the runtime, Display owner and Session
+owner. The required Shell lifecycle protocol remains the prerequisite before
+that behavior can be integrated without deadlocking Shell's join path.
+
+No build, test, formatting, CI, ISO or hardware validation was run for this
+checkpoint.
