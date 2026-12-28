@@ -40,6 +40,8 @@ pub use framebuffer_registry::{
     DisplayFramebufferRetirementError,
 };
 pub use published_resources::{
+    commit_published_resources, DisplayPublishedResourceCommitError,
+    DisplayPublishedResourceCommitFailure,
     DisplayPublishedResourcePreflight, DisplayPublishedResourcePreflightError,
     DisplayPublishedResourceRoute, DisplayPublishedResourceStaging,
     DisplayPublishedResourceStagingError, DisplayPublishedResourceStagingFailure,
