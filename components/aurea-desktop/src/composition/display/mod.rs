@@ -19,4 +19,5 @@ pub(crate) use topology::{
     DisplayTopologyOwner, DisplayTopologyObservationBatch, DisplayConnectorModePolicy, DisplayDeviceModeSelectionError, DisplayTopologyCollectionError,
     DisplayNativeResourcePreparationError, DisplayTopologyAdmissionError, DisplayTopologyObservationError,
     select_device_mode_choices, allocate_device_routes,
+    DisplayTopologyResourceBatchError, install_complete_device_resources,
 };
