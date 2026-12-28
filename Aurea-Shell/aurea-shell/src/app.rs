@@ -26,7 +26,8 @@ use aurea_desktop_api::{
 use crate::config::ShellConfig;
 use crate::error::ShellError;
 use crate::event_bus::EventBus;
-use crate::runtime::ShellRuntime;\nuse self::worker_coordinator::CoordinatorUpdate;
+use crate::runtime::ShellRuntime;
+use self::worker_coordinator::CoordinatorUpdate;
 use aurea_desktop_api::tiling::TilingSettingsController;
 
 mod clipboard_services;
