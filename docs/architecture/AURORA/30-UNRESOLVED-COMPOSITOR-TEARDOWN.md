@@ -339,3 +339,28 @@ worker recovery protocol and retained-owner loop are not implemented yet.
 No claim of safe failed-teardown retention is made.
 
 No build, test, formatting, CI, ISO or hardware validation was run.
+
+
+## 14. Runtime preservation after failed domain teardown
+
+`WaylandCompositorService::run_until_with_source_teardown` no longer closes
+its domain source registry or unregisters the Wayland event sources when the
+owner-thread teardown hook returns an error. It returns the combined dispatch
+and teardown result while leaving the runtime on its owner thread and the
+source registry open. The composition root can retain its domain owners,
+repair the failed lifecycle step, and invoke the teardown method again.
+
+This removes the runtime's previous unconditional forced source cleanup from
+the failed-owner path. A domain owner must not be invalidated merely because
+its teardown callback reported an error.
+
+Important limitation: the current `run_native_compositor` caller has not yet
+been migrated to a retained-owner recovery loop. It still returns after the
+first teardown error, at which point ordinary Rust scope destruction will
+drop its local owners and runtime. Therefore this runtime API change is a
+necessary enabling contract, not completion of the worker-level quarantine
+protocol. The next implementation step is to keep the runtime, Display owner,
+and Session owner in a worker-owned recovery state until teardown succeeds
+or a separately designed terminal policy takes responsibility.
+
+No tests, builds, formatting, CI, ISO or hardware validation were run.
