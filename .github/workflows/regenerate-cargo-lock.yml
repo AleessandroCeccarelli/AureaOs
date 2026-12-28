@@ -6,6 +6,13 @@ on:
 permissions:
   contents: write
 
+env:
+  HOME: /root
+
+defaults:
+  run:
+    working-directory: ${{ github.workspace }}
+
 jobs:
   regenerate:
     name: Synchronize Cargo.lock with workspace
@@ -27,7 +34,7 @@ jobs:
       - name: Synchronize lockfile without upgrading existing dependencies
         run: |
           cargo metadata --format-version 1 > /dev/null
-          cargo metadata --locked --format-version 1 --no-deps > /dev/null
+          cargo metadata --locked --format-version 1 > /dev/null
           git diff --check
           git diff -- Cargo.lock
 
