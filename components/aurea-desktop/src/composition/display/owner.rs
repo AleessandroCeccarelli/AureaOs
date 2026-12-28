@@ -278,11 +278,14 @@ impl DisplayDeviceOwner {
             return Err((DisplayNativeResourcePreparationError::SnapshotMismatch, framebuffer, None));
         }
 
-        let runtime = self.runtime
-            .try_borrow()
-            .map_err(|_| (DisplayNativeResourcePreparationError::RuntimeBorrowed, framebuffer, None))?;
-        let record = runtime.transition_slot().active()
-            .ok_or((DisplayNativeResourcePreparationError::NoActiveTransition, framebuffer, None))?;
+        let runtime = match self.runtime.try_borrow() {
+            Ok(runtime) => runtime,
+            Err(_) => return Err((DisplayNativeResourcePreparationError::RuntimeBorrowed, framebuffer, None)),
+        };
+        let record = match runtime.transition_slot().active() {
+            Some(record) => record,
+            None => return Err((DisplayNativeResourcePreparationError::NoActiveTransition, framebuffer, None)),
+        };
         if record.identity() != identity {
             return Err((DisplayNativeResourcePreparationError::StaleTransition, framebuffer, None));
         }
@@ -295,8 +298,10 @@ impl DisplayDeviceOwner {
             return Err((DisplayNativeResourcePreparationError::RouteNotInPlan, framebuffer, None));
         }
 
-        let device = self.drm_device.as_ref()
-            .ok_or((DisplayNativeResourcePreparationError::MissingDrmDescriptor, framebuffer, None))?;
+        let device = match self.drm_device.as_ref() {
+            Some(device) => device,
+            None => return Err((DisplayNativeResourcePreparationError::MissingDrmDescriptor, framebuffer, None)),
+        };
         runtime.prepare_native_kms_route_resources(
             identity, device, snapshot, route, framebuffer, selected_mode,
         ).map_err(|(error, framebuffer, blob)| (
