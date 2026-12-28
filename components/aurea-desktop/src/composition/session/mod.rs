@@ -5,6 +5,12 @@
 
 //! Owner-thread composition of the authoritative Aurea Session.
 
+mod diagnostics;
 mod owner;
+
+pub use diagnostics::{
+    SessionResourceOwner, SessionTeardownIssue, SessionTeardownOutcome,
+    SessionTeardownPhase, SessionTeardownReport, SessionRetryability,
+};
 
 pub use owner::SessionOwner;
