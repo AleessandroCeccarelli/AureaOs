@@ -279,3 +279,10 @@ The caller must supply framebuffer-backed route resources explicitly. This
 coordinator does not allocate GBM buffers, select renderer planes, infer policy
 or fabricate missing route resources. The worker has not yet wired this stage
 to a renderer/resource provider, and no atomic submission path is implied.
+
+The resource-batch boundary additionally validates provenance before any slot
+mutation: each admitted transition identity must name the same DRM device as
+its batch key, and every supplied route must belong to that resource set's
+device. A malformed cross-device identity or route is rejected during the
+initial validation pass rather than being discovered after an earlier device
+has already entered Prepared.
