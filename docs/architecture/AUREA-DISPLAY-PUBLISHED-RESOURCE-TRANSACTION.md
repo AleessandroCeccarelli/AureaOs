@@ -2,7 +2,7 @@
 
 # Aurea Display published-resource transaction
 
-**Status:** architecture contract; implementation not yet complete.
+**Status:** runtime transaction integrated; hardware lifecycle and retirement wiring remain separate work.
 
 ## 1. Purpose
 
@@ -99,6 +99,8 @@ The implementation belongs under
 - `staging.rs`: extraction of both resource classes and exact restoration;
 - `commit.rs`: capacity reservation and the non-fallible two-owner commit;
 - `error.rs`: typed errors that retain all resources not restored;
+- `transaction.rs`: typed runtime transaction errors that preserve ownership
+  of unresolved guards;
 - `mod.rs`: narrow coordinator and type exports.
 
 The coordinator owns sequencing only. It must not duplicate framebuffer
@@ -113,8 +115,17 @@ implementation must represent the intermediate resource-accounting phase
 explicitly (initially named `PublishedResourcesPending`) or use an equivalent
 typed pending record.
 
-The state may advance to the next lifecycle phase only after both the
-framebuffer registry and active-mode owner have accepted the complete batch.
+The runtime now exposes `DisplayDeviceRuntime::commit_published_resources`.
+It performs the read-only preflight, stages both resource classes under one
+owner, and commits the framebuffer registry and active-mode owner as one
+serialized operation. Only after both owners accept the complete batch does
+the transition slot advance from `Published` to `ResourcesCommitted`.
+
+`begin_transition_retirement` now accepts only `ResourcesCommitted`; a direct
+`Published -> Retiring` transition is rejected. Completion remains reachable
+only through `Retiring`. A staging or commit failure moves the slot to
+`Unresolved` and returns an error that retains all guards not restored to the
+prepared bundle.
 A failure that cannot restore all guards moves the transition to
 `Unresolved`, retaining the exact outstanding resources.
 
@@ -133,19 +144,15 @@ This work does not enable clone presentation, alter KMS submission semantics,
 change physical scanout-disable behavior, or introduce tests/build/CI/ISO
 activity during the current architecture phase.
 
-## 7. Known implementation defects to close
+## 7. Remaining integration work
 
-- The current framebuffer batch extraction rollback ignores the result of
-  `restore_framebuffer_for_route`. This can discard a guard if restoration
-  fails. The coordinated staging path must preserve the returned guard.
-- The current framebuffer and mode batches do not share one preflight.
-  In particular, route/output uniqueness and physical CRTC uniqueness must
-  be checked once for the combined batch.
-- The current mode batch validates the requested route count and membership,
-  but the combined transaction must additionally prove that the supplied set
-  is an exact permutation of all prepared routes.
-- The single-route promotion API is not suitable for a multi-route
-  publication transaction and must not be used as a fallback for a partially
-  accepted batch.
+- The production publication caller must now be switched to
+  `commit_published_resources`; the legacy independent promotion methods must
+  not be used for a multi-route publication path.
+- Recovery orchestration must consume the retained staging/commit errors and
+  keep their guards under an explicit unresolved owner until safe recovery or
+  device teardown can account for them.
+- The transition must remain unresolved if resource accounting succeeds but
+  any later publication/retirement invariant cannot be proven.
 
 No build, test, CI, ISO or hardware validation is implied by this contract.
