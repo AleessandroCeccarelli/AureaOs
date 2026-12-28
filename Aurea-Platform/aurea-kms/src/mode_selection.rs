@@ -67,7 +67,7 @@ pub fn create_validated_native_mode_blob<D: AsFd>(
     ).map_err(KmsNativeModeBlobCreateError::Validation)?;
 
     let mode = reconstruct_native_mode(selection);
-    KmsModeBlob::create(device, selection.catalog().device_generation(), &mode)
+    KmsModeBlob::create_for_native_selection(device, selection, &mode)
         .map_err(KmsNativeModeBlobCreateError::Blob)
 }
 
