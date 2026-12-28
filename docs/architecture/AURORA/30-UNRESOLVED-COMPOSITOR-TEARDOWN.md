@@ -576,3 +576,26 @@ The Shell coordinator loop and worker-side recovery wait remain unconnected.
 Do not interpret this slice as a complete teardown recovery implementation.
 
 No build, test, formatting, CI, ISO or hardware validation was run.
+
+## 21. Shell waits for typed worker terminal outcome
+
+The ordinary Shell event loop now ends independently from compositor worker
+termination. After requesting compositor shutdown, the application blocks on
+the typed worker report channel instead of immediately joining the thread.
+Only `TeardownComplete` permits the normal join-and-complete path.
+
+A `Failed` report and report-channel disconnection are treated as errors; the
+worker is joined only to reap its completed thread, and Shell does not mark
+its lifecycle as successfully stopped. A `TeardownBlocked` report is
+non-terminal: Shell records its phase/generation diagnostic and continues
+holding the coordinator and worker handle. It does not join, drop the worker
+or pretend that resources were released.
+
+This removes the immediate join race and establishes a safe waiting boundary.
+The worker does not yet publish `TeardownBlocked` from the concrete Display
+and Session teardown path, and no user-facing retry decision surface is
+connected. If a blocked report is emitted in this intermediate state, Shell
+will wait rather than retry automatically. This is intentionally fail-safe,
+but it is not yet a complete interactive recovery workflow.
+
+No build, test, formatting, CI, ISO or hardware validation was run.
