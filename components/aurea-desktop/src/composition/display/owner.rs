@@ -25,7 +25,8 @@ use aurea_session::SessionDevice;
 
 use super::super::session::SessionOwner;
 use super::topology::{
-    DisplayConnectorModePolicy, allocate_device_routes, select_device_mode_choices,
+    DisplayConnectorModePolicy, DisplayTopologyObservationError, PreparedTopologyObservation,
+    allocate_device_routes, select_device_mode_choices,
 };
 use super::AdmittedDrmDevice;
 
@@ -179,49 +180,45 @@ impl DisplayDeviceOwner {
     /// generation. The runtime borrow ends before kernel discovery begins.
     pub(crate) fn discover_topology_snapshot(
         &self,
-    ) -> io::Result<(DisplayDeviceDiscoverySnapshot, u64)> {
+    ) -> Result<(DisplayDeviceDiscoverySnapshot, u64), DisplayTopologyObservationError> {
         let generation = {
             let runtime = self.runtime
                 .try_borrow()
-                .map_err(|_| io::Error::other("Display device is borrowed during discovery"))?;
+                .map_err(|_| DisplayTopologyObservationError::RuntimeBorrowed)?;
             match runtime.state() {
                 DisplayDeviceState::Active { generation } => generation,
-                _ => return Err(io::Error::other("Display device is not active during discovery")),
+                _ => return Err(DisplayTopologyObservationError::DeviceNotActive),
             }
         };
 
         let device = self.drm_device.as_ref()
-            .ok_or_else(|| io::Error::other("Display device lost its Session-derived DRM descriptor"))?;
+            .ok_or(DisplayTopologyObservationError::MissingDrmDescriptor)?;
         let snapshot = discover_display_device(device)
-            .map_err(|error| io::Error::other(format!(
-                "DRM discovery failed for {}: {error}",
-                self.candidate_path.display()
-            )))?;
+            .map_err(|source| DisplayTopologyObservationError::Discovery {
+                device: self.identity,
+                source,
+            })?;
         if snapshot.device != self.identity {
-            return Err(io::Error::other("DRM discovery returned a snapshot for another device"));
+            return Err(DisplayTopologyObservationError::SnapshotDeviceMismatch {
+                expected: self.identity,
+                actual: snapshot.device,
+            });
         }
 
         Ok((snapshot, generation))
     }
 
-    /// Runs this device's read-only discovery, applies the supplied display
-    /// policy inputs, and produces its complete KMS allocation result.
-    /// No registry mutation, transition or KMS ioctl occurs in this method.
+    /// Runs this device's read-only discovery, applies explicit display policy
+    /// inputs, and produces its complete KMS allocation result.
     pub(crate) fn prepare_topology_observation(
         &self,
         policies: &[DisplayConnectorModePolicy],
-    ) -> io::Result<(DisplayDeviceDiscoverySnapshot, aurea_display::DisplayDeviceKmsAllocation)> {
+    ) -> Result<PreparedTopologyObservation, DisplayTopologyObservationError> {
         let (snapshot, generation) = self.discover_topology_snapshot()?;
         let choices = select_device_mode_choices(&snapshot, generation, policies)
-            .map_err(|error| io::Error::other(format!(
-                "display mode selection failed for {}: {error}",
-                self.candidate_path.display()
-            )))?;
+            .map_err(DisplayTopologyObservationError::ModeSelection)?;
         let allocation = allocate_device_routes(&snapshot, &choices)
-            .map_err(|error| io::Error::other(format!(
-                "KMS route allocation failed for {}: {error}",
-                self.candidate_path.display()
-            )))?;
+            .map_err(DisplayTopologyObservationError::Allocation)?;
         Ok((snapshot, allocation))
     }
 
