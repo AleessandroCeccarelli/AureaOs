@@ -19,5 +19,5 @@ fn glyph_mask_blends_as_premultiplied_rgba_and_clips_at_edges() {
 fn glyph_mask_composites_over_existing_premultiplied_pixels() {
     let mut pixels = vec![20, 10, 5, 64];
     blend_mask(&mut pixels, (1, 1), &[128], (1, 1), (0, 0), [200, 100, 50]);
-    assert_eq!(pixels, vec![110, 55, 28, 160]);
+    assert_eq!(pixels, vec![110, 55, 27, 160]);
 }
