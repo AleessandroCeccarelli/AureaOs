@@ -2,7 +2,7 @@
 
 # Unresolved compositor teardown — retained ownership contract
 
-**Status:** architecture decision record; implementation not started.  
+**Status:** architecture decision record; Shell lifecycle groundwork partially implemented.  
 **Scope:** Desktop worker, Wayland runtime, Display device owner and Aurea Session.  
 **Validation:** source inspection only. No build, test, CI, ISO or hardware validation.
 
@@ -281,3 +281,38 @@ attempt.
 This is an architecture decision, not an implementation claim. No source
 code, tests, build, formatting, CI, ISO or hardware validation was changed
 or run in this step.
+
+
+## 12. Implementation checkpoint — Shell lifecycle groundwork
+
+The first lifecycle slice is now present in the Shell source:
+
+- `ShellState::ShutdownPending` is an explicit non-terminal state.
+- `ShellLifecycle::begin_shutdown()` enters that state and is idempotent
+  for duplicate shutdown requests.
+- `ShellLifecycle::complete_shutdown()` is the only normal transition from
+  `ShutdownPending` to `Stopped`.
+- `ShellRuntime::handle_event()` routes shutdown requests through
+  `begin_shutdown()`, quiesces the desktop session and cancels pending
+  interactive responses.
+- The ordinary Shell event loop stops processing desktop work once shutdown
+  becomes pending.
+- The application marks Shell stopped only after the compositor worker join
+  returns successfully. Startup rollback retains its separate immediate-stop
+  path.
+
+This is lifecycle groundwork, not the recovery protocol. The application
+currently requests worker shutdown and joins immediately after the ordinary
+event loop exits. There is not yet a Shell-owned recovery/status loop, typed
+worker report/command channel, or retained-owner behavior in Desktop. In
+particular, the current Desktop worker still drops Display and closes Session
+after a failed teardown; this remains unsafe and unresolved.
+
+Therefore the implementation must not claim safe blocked-teardown handling.
+The next slice must define the typed worker outcome/control protocol together
+with the Shell recovery coordinator, so the Shell owner remains able to
+receive reports and issue permitted commands before any worker-side blocking
+receive is introduced.
+
+No build, test, formatting, CI, ISO or hardware validation was run for this
+checkpoint.
