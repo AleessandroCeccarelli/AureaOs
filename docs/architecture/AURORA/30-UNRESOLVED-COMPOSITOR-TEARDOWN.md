@@ -1006,3 +1006,75 @@ mechanism.
 
 No code change, build, test, formatting, CI, ISO or hardware validation was
 performed in this section.
+## 30. libseat 0.2.4 evidence boundary and backend-specific disposition gate
+
+The pinned Rust dependency is libseat 0.2.4. Inspection of its upstream
+tagged source establishes the following API facts:
+
+- Seat::open() delegates to libseat_open_seat(). Its documented selection
+  behavior uses LIBSEAT_BACKEND when set; otherwise libseat selects the
+  first backend that successfully opens. The Rust Seat API does not expose
+  a getter identifying which backend was actually selected.
+- SeatRef::close_device(Device) consumes Device by value and returns only
+  Result<(), Errno>. The wrapper forwards the libseat_close_device()
+  result. It does not expose a post-error registration query, a retry token,
+  or a backend revocation receipt.
+- Device contains a libseat device ID and raw descriptor value. The wrapper
+  has no Drop implementation that could report a structured close result.
+- Seat::drop() calls libseat_close_seat() and ignores its return value. It
+  cannot be used as evidence that each unresolved device registration was
+  individually closed or revoked.
+- The public open_device() documentation notes that a device may be
+  revoked in some situations, including a forced session switch. It does
+  not define a backend-independent way to query that revocation after a
+  close error.
+
+### Consequences for AureaOS
+
+1. An Errno returned by close_device() is evidence that the close request
+   failed, not evidence that the device remains open and not evidence that
+   it was successfully revoked. The state remains Unknown/Unresolved.
+2. A new Seat::open() cannot be treated as recovery of the previous Seat.
+   Backend selection may differ when automatic selection is used, and a
+   new session does not prove the old registration's disposition.
+3. The current public Rust API cannot by itself authorize conversion of
+   SessionUnresolved into Released or TeardownComplete.
+4. Seat destruction is a final libseat seat-close operation with no
+   per-registration success report. It is not a substitute for proof of
+   individual registration release.
+
+### Required platform decision before quarantine implementation
+
+The supported deployment must define its backend policy before a
+backend-specific disposition protocol can be implemented:
+
+- whether AureaOS will require an explicitly configured libseat backend
+  instead of accepting automatic backend selection;
+- which backend(s) are officially supported and what authoritative
+  backend-side evidence, if any, can establish forced revocation or
+  release for one exact device registration;
+- how the selected backend identity and session generation are captured
+  at acquisition time without guessing from environment variables after
+  the fact;
+- what the platform does when the backend provides no such evidence;
+- who, within the platform composition authority, may accept that evidence
+  and authorize the final owner disposition.
+
+The Desktop composition root remains the sole in-process owner and
+coordinator. This does not create a generic supervisor and does not grant
+Shell authority to release the Session. If a supported backend cannot
+provide sufficient evidence, the state remains unresolved; AureaOS must
+not manufacture a successful outcome.
+
+No backend-specific recovery, retry, forced close, owner-release command,
+or process-termination policy is selected by this section. The gate remains
+open until supported backend policy and evidence are explicitly chosen.
+
+### Upstream API references
+
+- libseat 0.2.4 Rust source, Seat::open, SeatRef::close_device and
+  Seat::drop: https://github.com/PolyMeilex/libseat-rs/blob/v0.2.4/src/lib.rs
+- libseat 0.2.4 Seat API: https://docs.rs/libseat/0.2.4/libseat/struct.Seat.html
+- libseat 0.2.4 Device API: https://docs.rs/libseat/0.2.4/libseat/struct.Device.html
+
+No code, build, test, formatting, CI, ISO or hardware validation was run.
