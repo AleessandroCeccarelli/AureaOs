@@ -178,3 +178,38 @@ and the Shell/Desktop retained-owner recovery protocol are not integrated.
 
 This document records the required ownership contract only. It does not claim
 that unresolved teardown is currently safe or implemented.
+
+
+## 10. Shell event-loop constraint — 28 December 2026
+
+Further source inspection of `ShellRuntime::run_event_loop_with_interactions`
+shows that the current Shell event loop exits when the Shell lifecycle leaves
+`Running`. The current application then requests compositor shutdown and
+joins the compositor worker. The worker wrapper publishes Shell shutdown as
+soon as its entry returns.
+
+Consequently, a worker-only command receiver is insufficient: after normal
+Shell shutdown, the Shell event loop that could present status and collect a
+recovery decision has already stopped. A blocked worker waiting for a command
+would make the join wait indefinitely without a live command producer.
+
+The recovery protocol must therefore be integrated as a distinct Shell
+lifecycle phase, not appended after the existing event loop:
+
+- Shell must distinguish an ordinary shutdown request from a compositor
+  teardown that has reported **Teardown blocked**.
+- The Shell owner must continue a narrowly scoped recovery/status loop while
+  the compositor worker retains Display and Session ownership.
+- That loop must expose only structured state and typed commands; it must not
+  gain access to hardware owners or their thread-confined resources.
+- The worker may return and trigger the existing Shell shutdown publication
+  only after it reports terminal teardown completion, or after a separately
+  specified process-level fatal policy has been explicitly selected.
+- The UI/runtime policy for presenting and resolving a blocked shutdown is
+  not implemented. It must be designed before adding a blocking receive to
+  the worker, otherwise Shell can deadlock on join.
+
+This confirms the implementation order: first define the Shell lifecycle
+transition and its event-loop behavior, then add the typed worker channel,
+then connect Desktop's retained-owner state machine. Do not add a worker
+command receiver in isolation.
