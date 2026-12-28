@@ -144,7 +144,6 @@ pub fn run_with_compositor_entry(
         ) -> std::io::Result<()>
         + Send
         + 'static,
-    mut recovery_policy: impl FnMut(RecoveryTicket, &str) -> TeardownRecoveryDecision,
 ) -> Result<(), ShellError> {
     run_with_shutdown_handler_and_keyboard_manager_and_entry(
         config,
@@ -190,6 +189,7 @@ fn run_with_shutdown_handler_and_keyboard_manager_and_entry(
         ) -> std::io::Result<()>
         + Send
         + 'static,
+    mut recovery_policy: impl FnMut(RecoveryTicket, &str) -> TeardownRecoveryDecision,
 ) -> Result<(), ShellError> {
     let display_color = DisplayColorController::new();
     let accessibility = AccessibilityController::new(AccessibilitySnapshot::default());
