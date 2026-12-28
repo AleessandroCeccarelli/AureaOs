@@ -6,7 +6,10 @@
 //! Snapshot-scoped bridge from logical desktop modes to native DRM timings.
 
 use aurea_desktop_api::display::DisplayMode;
-use aurea_drm::{DrmConnectorId, DrmDeviceIdentity, DrmDisplayMode, DrmNativeModeTiming};
+use aurea_drm::{
+    DrmConnectorId, DrmDeviceIdentity, DrmDisplayMode, DrmModeCatalogIdentity,
+    DrmNativeModeSelection, DrmNativeModeTiming,
+};
 
 /// Identity of the discovery incarnation that produced a native mode catalog.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -50,6 +53,25 @@ impl DisplayBoundNativeMode {
     pub const fn snapshot_index(self) -> usize { self.snapshot_index }
     pub const fn logical_mode(self) -> DisplayMode { self.logical_mode }
     pub const fn native_timing(self) -> DrmNativeModeTiming { self.native_timing }
+
+    /// Converts the Display-owned binding into the dependency-neutral contract
+    /// accepted by KMS for final snapshot and generation validation.
+    pub fn kms_selection(self) -> DrmNativeModeSelection {
+        let catalog = DrmModeCatalogIdentity::new(
+            self.catalog.device(),
+            self.catalog.device_generation(),
+            self.catalog.connector(),
+            self.catalog.discovery_revision(),
+        ).expect("Display catalog identity is already validated");
+        DrmNativeModeSelection::new(
+            catalog,
+            self.snapshot_index,
+            self.logical_mode.width(),
+            self.logical_mode.height(),
+            self.logical_mode.refresh_millihz(),
+            self.native_timing,
+        ).expect("catalog logical mode must match its native timing")
+    }
 }
 
 /// Why a logical mode cannot be bound to one exact native timing.
