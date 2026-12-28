@@ -163,10 +163,18 @@ impl WaylandCompositorService {
     ///
     /// Domain owners use the supplied narrow capability to unregister their
     /// exact Calloop source and release dependent resources in the required
-    /// order. If the hook fails, the runtime still closes the registry and
-    /// removes every remaining source; the error is returned to the caller.
-    /// Dispatch and teardown errors are both preserved when both occur; forced
-    /// source cleanup always runs after the hook has had its opportunity.
+    /// order. If the hook fails, this method returns without closing the
+    /// domain source registry or unregistering the Wayland event sources.
+    /// The caller can therefore retain its domain owners and runtime, repair
+    /// or retry teardown, and call this method again on the same owner thread.
+    ///
+    /// The runtime does not silently force-close domain sources after a failed
+    /// owner teardown: doing so could invalidate descriptors still owned by a
+    /// domain owner. The caller must not drop the runtime after an error until
+    /// it has established a safe owner-specific recovery policy.
+    ///
+    /// Dispatch and teardown errors are both preserved when both occur. A
+    /// dispatch error does not prevent the owner teardown hook from running.
     pub fn run_until_with_source_teardown(
         &mut self,
         mut shutdown_requested: impl FnMut() -> bool,
@@ -205,6 +213,13 @@ impl WaylandCompositorService {
         let teardown_result = before_source_teardown(&self.source_control()).map_err(|error| {
             io::Error::other(format!("compositor domain teardown failed: {error}"))
         });
+
+        // Do not invalidate domain registrations when their owner reports
+        // incomplete teardown. The runtime remains usable on this same thread
+        // so the composition root can retain owners and retry recovery.
+        teardown_result.as_ref().map_err(|error| {
+            io::Error::other(format!("compositor domain teardown remains incomplete: {error}"))
+        })?;
 
         let handle = self.event_loop.handle();
         self.source_registry.close(&handle);
