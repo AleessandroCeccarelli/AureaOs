@@ -6,6 +6,27 @@
 use super::properties::{DrmPropertyScanError, scan_object_properties};
 use aurea_drm::DrmPlaneId;
 use drm::control::Device as ControlDevice;
+/// Converts drm-rs' opaque CRTC filter into the kernel resource-order mask
+/// consumed by AureaOS routing and GBM contracts.
+fn crtc_mask_for_filter<D: ControlDevice>(
+    device: &D,
+    filter: drm::control::CrtcListFilter,
+) -> Result<u32, String> {
+    let resources = device.resource_handles().map_err(|error| error.to_string())?;
+    let crtcs = resources.crtcs();
+    if crtcs.len() > u32::BITS as usize {
+        return Err("DRM resource snapshot exposes more than 32 CRTCs".into());
+    }
+    let supported = resources.filter_crtcs(filter);
+    Ok(crtcs.iter().enumerate().fold(0_u32, |mask, (index, crtc)| {
+        if supported.contains(crtc) {
+            mask | (1_u32 << index)
+        } else {
+            mask
+        }
+    }))
+}
+
 /// One DRM plane's basic scanout capability, as reported by GETPLANE.
 ///
 /// This list contains pixel formats only. It does not imply support for any
@@ -51,7 +72,7 @@ pub fn scan_plane_formats<D: ControlDevice>(
             plane_id,
             message: error.to_string(),
         })?;
-    let possible_crtcs_mask = info.possible_crtcs().0;
+    let possible_crtcs_mask = crtc_mask_for_filter(device, info.possible_crtcs())\n        .map_err(|message| DrmPlaneFormatScanError { plane_id, message })?;
     let mut formats = info.formats().to_vec();
     formats.sort_unstable();
     formats.dedup();
@@ -328,7 +349,7 @@ pub fn scan_plane_capabilities_for_handles<D: ControlDevice>(
         };
         capabilities.push(crate::routing::PlaneScanoutCapabilities {
             plane_id: aurea_drm::DrmPlaneId::new(plane_id),
-            possible_crtcs_mask: info.possible_crtcs().0,
+            possible_crtcs_mask: crtc_mask_for_filter(device, info.possible_crtcs()).map_err(|message| DrmPlaneCapabilityScanError { plane_id: Some(plane_id), message })?,
             formats,
             format_modifiers,
         });
