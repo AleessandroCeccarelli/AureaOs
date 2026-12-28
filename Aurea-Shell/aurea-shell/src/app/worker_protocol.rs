@@ -5,7 +5,7 @@
 
 //! Typed, thread-safe messages for compositor teardown recovery.
 
-use std::sync::mpsc;
+use std::sync::{Arc, atomic::AtomicBool, mpsc};
 
 /// The owner-thread phase that prevented compositor teardown from completing.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -72,6 +72,7 @@ pub enum RecoveryCommand {
 pub(super) struct WorkerEndpoint {
     pub reports: mpsc::Sender<WorkerReport>,
     pub commands: mpsc::Receiver<RecoveryCommand>,
+    pub completion_reported: Arc<AtomicBool>,
 }
 
 pub(super) struct ShellEndpoint {
@@ -82,11 +83,13 @@ pub(super) struct ShellEndpoint {
 pub(super) fn channel() -> (WorkerEndpoint, ShellEndpoint) {
     let (report_sender, report_receiver) = mpsc::channel();
     let (command_sender, command_receiver) = mpsc::channel();
+    let completion_reported = Arc::new(AtomicBool::new(false));
 
     (
         WorkerEndpoint {
             reports: report_sender,
             commands: command_receiver,
+            completion_reported,
         },
         ShellEndpoint {
             reports: report_receiver,
