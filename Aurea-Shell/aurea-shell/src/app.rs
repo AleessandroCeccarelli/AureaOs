@@ -26,7 +26,7 @@ use aurea_desktop_api::{
 use crate::config::ShellConfig;
 use crate::error::ShellError;
 use crate::event_bus::EventBus;
-use crate::runtime::ShellRuntime;
+use crate::runtime::ShellRuntime;\nuse app::worker_coordinator::CoordinatorUpdate;
 use aurea_desktop_api::tiling::TilingSettingsController;
 
 mod clipboard_services;
@@ -234,7 +234,7 @@ fn run_with_shutdown_handler_and_keyboard_manager_and_entry(
     let (ready_sender, ready_receiver) = mpsc::sync_channel(0);
     let (start_sender, start_receiver) = mpsc::sync_channel(0);
     let (worker_protocol, shell_protocol) = worker_protocol::channel();
-    let _worker_coordinator = worker_coordinator::WorkerCoordinator::new(shell_protocol);
+    let mut worker_coordinator = worker_coordinator::WorkerCoordinator::new(shell_protocol);
 
     let compositor_info = CompositorCreateInfo {
         application_menus,
@@ -331,8 +331,42 @@ fn run_with_shutdown_handler_and_keyboard_manager_and_entry(
         appearance,
     );
 
-    // Always request compositor shutdown before joining its thread.
+    // Wake the compositor, then wait for its typed terminal outcome.
+    // A blocked report is deliberately non-terminal: never join or discard
+    // the worker while it may still own Runtime, Display or Session resources.
     shutdown.request_shutdown();
+
+    loop {
+        match worker_coordinator.wait_for_update() {
+            CoordinatorUpdate::Pending => continue,
+            CoordinatorUpdate::TeardownBlocked { ticket, diagnostic } => {
+                eprintln!(
+                    "Compositor teardown blocked at {:?} generation {}: {}",
+                    ticket.phase, ticket.generation, diagnostic
+                );
+                // Recovery policy/UI is not connected yet. Keep both the
+                // coordinator and worker alive rather than losing ownership.
+            }
+            CoordinatorUpdate::TeardownComplete => break,
+            CoordinatorUpdate::Failed { ticket, diagnostic } => {
+                let compositor_result = shutdown::join_compositor_thread(compositor_thread);
+                runtime_result?;
+                compositor_result?;
+                return Err(ShellError::Compositor(std::io::Error::other(format!(
+                    "compositor worker reported terminal failure {:?}: {}",
+                    ticket, diagnostic
+                ))));
+            }
+            CoordinatorUpdate::WorkerDisconnected => {
+                let compositor_result = shutdown::join_compositor_thread(compositor_thread);
+                runtime_result?;
+                compositor_result?;
+                return Err(ShellError::InitializationFailed(
+                    "Compositor worker disconnected before reporting teardown completion",
+                ));
+            }
+        }
+    }
 
     let compositor_result = shutdown::join_compositor_thread(compositor_thread);
 
