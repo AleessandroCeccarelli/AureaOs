@@ -176,6 +176,14 @@ impl KmsManager {
         self.presentation.cancel_multi_crtc_routes_after_event_stream_teardown()
     }
 
+    /// Drains single-CRTC token routes after the event source is permanently
+    /// unregistered and no further events can be dispatched.
+    pub fn cancel_single_crtc_routes_after_event_stream_teardown(
+        &mut self,
+    ) -> Result<usize, KmsPresentationError> {
+        self.presentation.cancel_single_crtc_routes_after_event_stream_teardown()
+    }
+
     /// Preflights lifecycle ownership before the physical disable ioctl.
     pub fn validate_scanout_disable(
         &self,
