@@ -91,3 +91,7 @@ fn blend_mask(
         }
     }
 }
+
+#[cfg(test)]
+#[path = "../../../tests/unit/text_raster_tests.rs"]
+mod tests;
