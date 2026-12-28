@@ -1103,7 +1103,7 @@ impl DisplayDeviceRuntime<crate::DisplayPreparedKmsRouteResources, aurea_kms::Km
         )
         .map_err(crate::DisplayPublishedResourceTransactionError::Preflight)?;
 
-        let staging = {
+        let staging_result = {
             let prepared = self
                 .transition_slot
                 .active_mut()
@@ -1111,15 +1111,16 @@ impl DisplayDeviceRuntime<crate::DisplayPreparedKmsRouteResources, aurea_kms::Km
                 .ok_or(crate::DisplayPublishedResourceTransactionError::TransitionSlot(
                     DisplayTransitionSlotError::NoActiveTransition,
                 ))?;
-            match crate::DisplayPublishedResourceStaging::stage(prepared, &preflight) {
-                Ok(staging) => staging,
-                Err(error) => {
-                    let slot_error = self.transition_slot.mark_unresolved(identity).err();
-                    return Err(crate::DisplayPublishedResourceTransactionError::Staging {
-                        error,
-                        slot_error,
-                    });
-                }
+            crate::DisplayPublishedResourceStaging::stage(prepared, &preflight)
+        };
+        let staging = match staging_result {
+            Ok(staging) => staging,
+            Err(error) => {
+                let slot_error = self.transition_slot.mark_unresolved(identity).err();
+                return Err(crate::DisplayPublishedResourceTransactionError::Staging {
+                    error,
+                    slot_error,
+                });
             }
         };
 
@@ -1136,9 +1137,11 @@ impl DisplayDeviceRuntime<crate::DisplayPreparedKmsRouteResources, aurea_kms::Km
             });
         }
 
-        self.transition_slot
-            .mark_resources_committed(identity)
-            .map_err(crate::DisplayPublishedResourceTransactionError::TransitionSlot)
+        if let Err(error) = self.transition_slot.mark_resources_committed(identity) {
+            let _ = self.transition_slot.mark_unresolved(identity);
+            return Err(crate::DisplayPublishedResourceTransactionError::TransitionSlot(error));
+        }
+        Ok(())
     }
 
     /// Atomically transfers every published route framebuffer in one batch.
