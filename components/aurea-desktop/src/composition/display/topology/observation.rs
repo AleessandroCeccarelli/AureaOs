@@ -9,7 +9,7 @@ use std::{error::Error, fmt, io};
 
 use aurea_display::{
     DisplayDeviceDiscoverySnapshot, DisplayDeviceError, DisplayDeviceKmsAllocation,
-    DisplayNativeRoutePreparationError,
+    DisplayNativeRoutePreparationError, DisplayPreparedResourcesError, DisplayDeviceError,
 };
 use aurea_drm::DrmDeviceIdentity;
 
@@ -64,6 +64,8 @@ pub(crate) enum DisplayNativeResourcePreparationError {
     RouteNotInPlan,
     MissingDrmDescriptor,
     Native(DisplayNativeRoutePreparationError),
+    PreparedSet(DisplayPreparedResourcesError),
+    Runtime(DisplayDeviceError),
 }
 
 impl fmt::Display for DisplayNativeResourcePreparationError {
@@ -78,6 +80,8 @@ impl fmt::Display for DisplayNativeResourcePreparationError {
             Self::RouteNotInPlan => f.write_str("route is not an addition or reconfiguration in the admitted plan"),
             Self::MissingDrmDescriptor => f.write_str("Session-derived DRM descriptor is unavailable"),
             Self::Native(error) => write!(f, "native KMS route preparation failed: {error}"),
+            Self::PreparedSet(error) => write!(f, "complete native transition resource set rejected: {error}"),
+            Self::Runtime(error) => write!(f, "Display runtime rejected prepared transition resources: {error}"),
         }
     }
 }
@@ -86,6 +90,8 @@ impl Error for DisplayNativeResourcePreparationError {
     fn source(&self) -> Option<&(dyn Error + 'static)> {
         match self {
             Self::Native(error) => Some(error),
+            Self::PreparedSet(error) => Some(error),
+            Self::Runtime(error) => Some(error),
             _ => None,
         }
     }
