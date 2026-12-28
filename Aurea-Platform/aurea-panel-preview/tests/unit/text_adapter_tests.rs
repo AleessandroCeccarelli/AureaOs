@@ -3,7 +3,7 @@
 // AureaOS — Panel Preview
 // Copyright (C) 2026 Alessandro Ceccarelli
 
-use super::text::shaping::{ShapedGlyph, shape};
+use super::shaping::shape;
 
 #[test]
 fn shaped_glyph_positions_are_finite_and_nonempty_for_latin_text() {
