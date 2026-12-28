@@ -144,4 +144,28 @@ impl DisplayPublishedResourcePreflight {
 
     pub const fn identity(&self) -> DisplayTransitionIdentity { self.identity }
     pub fn routes(&self) -> &[DisplayPublishedResourceRoute] { &self.routes }
+
+    /// Confirms that the prepared bundle is still the exact resource snapshot
+    /// validated earlier. Identity alone is insufficient because a bundle can
+    /// be partially transferred and restored while retaining the same identity.
+    pub(crate) fn matches_prepared(
+        &self,
+        prepared: &DisplayPreparedResources<DisplayPreparedKmsRouteResources>,
+    ) -> bool {
+        if prepared.identity() != self.identity || prepared.resources().len() != self.routes.len() {
+            return false;
+        }
+        self.routes.iter().all(|published| {
+            prepared.resources().iter().any(|entry| {
+                if entry.route() != published.route {
+                    return false;
+                }
+                let Some(framebuffer) = entry.resource().framebuffer() else {
+                    return false;
+                };
+                framebuffer.framebuffer() == published.framebuffer
+                    && entry.resource().mode_blob().is_some()
+            })
+        })
+    }
 }
