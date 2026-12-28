@@ -38,7 +38,14 @@ Do not commit that generated directory.
 
 ## Migration status
 
-The repository-wide migration is incremental. Existing external test files remain
-where they are until their module wiring is updated and verified. Inline test
-bodies still present in `src/` are migration debt and must be moved into the
-crate's `tests/` tree before the policy is considered complete.
+The current `main` tree contains dedicated Rust test files under crate-level
+`tests/` directories; the repository tree inventory found no test files stored
+under `src/`. Unit-test declarations retained in production modules are wiring
+only and point to files under `tests/`, preserving access to private implementation
+items without keeping test bodies in production source.
+
+`tools/tests/audit-test-layout.py` enforces this boundary across production Rust
+files, including `build.rs` and other Rust entry points outside `src/`. Run the
+audit as a separate pre-test gate; its result must be recorded before the test
+campaign. This migration status describes the source-tree inventory, not a claim
+that the audit or any test suite has already been executed.
