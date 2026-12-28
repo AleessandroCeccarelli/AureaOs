@@ -9,6 +9,6 @@ mod error;
 mod record;
 mod registry;
 
-pub use error::DisplayFramebufferRegistryError;
+pub use error::{DisplayFramebufferRegistryError, DisplayFramebufferRetirementError};
 pub use record::DisplayFramebufferRecord;
 pub use registry::DisplayFramebufferRegistry;
