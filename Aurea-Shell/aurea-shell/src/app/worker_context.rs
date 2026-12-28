@@ -9,6 +9,8 @@ use std::{io, sync::mpsc};
 
 use aurea_desktop_api::ShutdownSignal;
 
+use super::worker_protocol::{RecoveryCommand, RecoveryTicket, WorkerEndpoint, WorkerReport};
+
 /// Capabilities granted to the compositor worker entry point.
 ///
 /// The context contains only lifecycle synchronization. It deliberately does
@@ -18,6 +20,7 @@ pub struct CompositorWorkerContext {
     shutdown: ShutdownSignal,
     ready_sender: Option<mpsc::SyncSender<String>>,
     start_receiver: mpsc::Receiver<()>,
+    protocol: WorkerEndpoint,
 }
 
 impl CompositorWorkerContext {
@@ -25,11 +28,13 @@ impl CompositorWorkerContext {
         shutdown: ShutdownSignal,
         ready_sender: mpsc::SyncSender<String>,
         start_receiver: mpsc::Receiver<()>,
+        protocol: WorkerEndpoint,
     ) -> Self {
         Self {
             shutdown,
             ready_sender: Some(ready_sender),
             start_receiver,
+            protocol,
         }
     }
 
@@ -55,6 +60,44 @@ impl CompositorWorkerContext {
     /// Returns whether Shell has requested compositor shutdown.
     pub fn shutdown_requested(&self) -> bool {
         self.shutdown.is_shutdown_requested()
+    }
+
+    /// Reports that teardown is blocked while retaining all owner-thread resources.
+    pub fn report_teardown_blocked(
+        &self,
+        ticket: RecoveryTicket,
+        diagnostic: impl AsRef<str>,
+    ) -> io::Result<()> {
+        self.protocol
+            .reports
+            .send(WorkerReport::blocked(ticket, diagnostic))
+            .map_err(|_| io::Error::other("Shell recovery coordinator disconnected"))
+    }
+
+    /// Reports terminal teardown success after all owned resources are released.
+    pub fn report_teardown_complete(&self) -> io::Result<()> {
+        self.protocol
+            .reports
+            .send(WorkerReport::TeardownComplete)
+            .map_err(|_| io::Error::other("Shell recovery coordinator disconnected"))
+    }
+
+    /// Reports a terminal worker failure without implying resource release.
+    pub fn report_failure(
+        &self,
+        ticket: Option<RecoveryTicket>,
+        diagnostic: impl AsRef<str>,
+    ) -> io::Result<()> {
+        self.protocol
+            .reports
+            .send(WorkerReport::failed(ticket, diagnostic))
+            .map_err(|_| io::Error::other("Shell recovery coordinator disconnected"))
+    }
+
+    /// Receives one explicit recovery command. This is intentionally not used
+    /// until the Shell coordinator loop is connected.
+    pub fn wait_for_recovery_command(&self) -> Option<RecoveryCommand> {
+        self.protocol.commands.recv().ok()
     }
 
     /// Borrows the legacy shutdown signal while the current service adapter
