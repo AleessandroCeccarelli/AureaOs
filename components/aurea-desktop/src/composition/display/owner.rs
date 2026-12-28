@@ -224,6 +224,7 @@ impl DisplayDeviceOwner {
         Ok(PreparedTopologyObservation {
             snapshot,
             allocation,
+            mode_choices: choices,
             capabilities,
         })
     }
