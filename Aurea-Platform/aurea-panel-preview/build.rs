@@ -41,8 +41,8 @@ fn main() {
     .expect("write text module declaration");
 }
 
-/// Copies a compositor source file, dropping its `#[cfg(test)] #[path = ".../tests/unit/..."] mod tests;`
-/// trailer: those tests live in the compositor crate and run there.
+/// Copies a compositor source file, dropping the conditional test-module declaration
+/// that points into the compositor crate test tree; those tests run in that crate.
 fn copy_without_compositor_tests(source: &PathBuf, destination: &PathBuf) {
     let text = fs::read_to_string(source).expect("read compositor source");
     let lines: Vec<&str> = text.lines().collect();
