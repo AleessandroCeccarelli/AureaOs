@@ -15,6 +15,7 @@ use std::{
 use aurea_compositor::service::{CompositorSourceControl, CompositorSourceId};
 use aurea_display::{
     DisplayDeviceDiscoverySnapshot, DisplayDeviceRuntime, DisplayDeviceState,
+    DisplayRouteTransitionPlan, DisplayTransitionIdentity,
     DisplayPreparedKmsRouteResources, discover_display_device,
 };
 use aurea_drm::DrmDeviceIdentity;
@@ -25,7 +26,8 @@ use aurea_session::SessionDevice;
 
 use super::super::session::SessionOwner;
 use super::topology::{
-    DisplayConnectorModePolicy, DisplayTopologyObservationError, PreparedTopologyObservation,
+    DisplayConnectorModePolicy, DisplayTopologyAdmissionError, DisplayTopologyObservationError,
+    PreparedTopologyObservation,
     allocate_device_routes, project_connector_capabilities, select_device_mode_choices,
 };
 use super::AdmittedDrmDevice;
@@ -227,6 +229,27 @@ impl DisplayDeviceOwner {
             mode_choices: choices,
             capabilities,
         })
+    }
+
+    /// Admits only a plan explicitly scoped to this exact DRM device.
+    /// Runtime generation and transition-slot availability are validated by
+    /// DisplayDeviceRuntime; no KMS request or resource allocation is started.
+    pub(crate) fn admit_topology_transition(
+        &self,
+        plan: DisplayRouteTransitionPlan,
+    ) -> Result<DisplayTransitionIdentity, DisplayTopologyAdmissionError> {
+        if plan.device_scope() != Some(self.identity) {
+            return Err(DisplayTopologyAdmissionError::WrongDeviceScope {
+                expected: self.identity,
+                actual: plan.device_scope(),
+            });
+        }
+
+        let mut runtime = self.runtime
+            .try_borrow_mut()
+            .map_err(|_| DisplayTopologyAdmissionError::RuntimeBorrowed)?;
+        runtime.begin_transition(plan)
+            .map_err(DisplayTopologyAdmissionError::Runtime)
     }
 
     /// Performs ordered teardown. If a step fails, the still-owned resources
