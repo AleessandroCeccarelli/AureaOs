@@ -26,7 +26,7 @@ use aurea_session::SessionDevice;
 use super::super::session::SessionOwner;
 use super::topology::{
     DisplayConnectorModePolicy, DisplayTopologyObservationError, PreparedTopologyObservation,
-    allocate_device_routes, select_device_mode_choices,
+    allocate_device_routes, project_connector_capabilities, select_device_mode_choices,
 };
 use super::AdmittedDrmDevice;
 
@@ -215,11 +215,17 @@ impl DisplayDeviceOwner {
         policies: &[DisplayConnectorModePolicy],
     ) -> Result<PreparedTopologyObservation, DisplayTopologyObservationError> {
         let (snapshot, generation) = self.discover_topology_snapshot()?;
+        let capabilities = project_connector_capabilities(&snapshot)
+            .map_err(DisplayTopologyObservationError::CapabilityProjection)?;
         let choices = select_device_mode_choices(&snapshot, generation, policies)
             .map_err(DisplayTopologyObservationError::ModeSelection)?;
         let allocation = allocate_device_routes(&snapshot, &choices)
             .map_err(DisplayTopologyObservationError::Allocation)?;
-        Ok((snapshot, allocation))
+        Ok(PreparedTopologyObservation {
+            snapshot,
+            allocation,
+            capabilities,
+        })
     }
 
     /// Performs ordered teardown. If a step fails, the still-owned resources
