@@ -9,7 +9,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: aureaos-rust-quality-\${{ github.ref }}
+  group: aureaos-rust-quality-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -31,7 +31,7 @@ jobs:
       - name: Check out AureaOS commit
         uses: actions/checkout@v6
         with:
-          ref: \${{ github.sha }}
+          ref: ${{ github.sha }}
 
       - name: Show Fedora Rust toolchain
         run: |
@@ -54,7 +54,7 @@ jobs:
       - name: Check out AureaOS commit
         uses: actions/checkout@v6
         with:
-          ref: \${{ github.sha }}
+          ref: ${{ github.sha }}
 
       - name: Check formatting without modifying sources
         run: cargo fmt --all -- --check
@@ -77,7 +77,7 @@ jobs:
       - name: Check out AureaOS commit
         uses: actions/checkout@v6
         with:
-          ref: \${{ github.sha }}
+          ref: ${{ github.sha }}
 
       - name: Show Fedora Rust toolchain
         run: |
