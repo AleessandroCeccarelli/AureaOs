@@ -36,7 +36,71 @@ resource_id!(
     "A kernel DRM framebuffer object identifier."
 );
 
-/// A display timing expressed in the units reported by DRM.
+/// Complete, owned native timing fields exposed by drm-rs for one mode.
+///
+/// This value contains no drm-rs or kernel handle. It can cross into the
+/// hardware-independent DRM inventory contract without importing backend types.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct DrmNativeModeTiming {
+    clock_khz: u32,
+    horizontal_active: u16,
+    horizontal_sync_start: u16,
+    horizontal_sync_end: u16,
+    horizontal_total: u16,
+    horizontal_skew: u16,
+    vertical_active: u16,
+    vertical_sync_start: u16,
+    vertical_sync_end: u16,
+    vertical_total: u16,
+    vertical_scan: u16,
+    reported_refresh_hz: u32,
+    flags: u32,
+    mode_type: u32,
+}
+
+impl DrmNativeModeTiming {
+    #[allow(clippy::too_many_arguments)]
+    pub const fn new(
+        clock_khz: u32,
+        horizontal_active: u16,
+        horizontal_sync_start: u16,
+        horizontal_sync_end: u16,
+        horizontal_total: u16,
+        horizontal_skew: u16,
+        vertical_active: u16,
+        vertical_sync_start: u16,
+        vertical_sync_end: u16,
+        vertical_total: u16,
+        vertical_scan: u16,
+        reported_refresh_hz: u32,
+        flags: u32,
+        mode_type: u32,
+    ) -> Self {
+        Self {
+            clock_khz, horizontal_active, horizontal_sync_start, horizontal_sync_end,
+            horizontal_total, horizontal_skew, vertical_active, vertical_sync_start,
+            vertical_sync_end, vertical_total, vertical_scan, reported_refresh_hz,
+            flags, mode_type,
+        }
+    }
+
+    pub const fn clock_khz(self) -> u32 { self.clock_khz }
+    pub const fn horizontal_active(self) -> u16 { self.horizontal_active }
+    pub const fn horizontal_sync_start(self) -> u16 { self.horizontal_sync_start }
+    pub const fn horizontal_sync_end(self) -> u16 { self.horizontal_sync_end }
+    pub const fn horizontal_total(self) -> u16 { self.horizontal_total }
+    pub const fn horizontal_skew(self) -> u16 { self.horizontal_skew }
+    pub const fn vertical_active(self) -> u16 { self.vertical_active }
+    pub const fn vertical_sync_start(self) -> u16 { self.vertical_sync_start }
+    pub const fn vertical_sync_end(self) -> u16 { self.vertical_sync_end }
+    pub const fn vertical_total(self) -> u16 { self.vertical_total }
+    pub const fn vertical_scan(self) -> u16 { self.vertical_scan }
+    pub const fn reported_refresh_hz(self) -> u32 { self.reported_refresh_hz }
+    pub const fn flags(self) -> u32 { self.flags }
+    pub const fn mode_type(self) -> u32 { self.mode_type }
+}
+
+/// A display timing expressed in logical dimensions plus its optional native record.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct DrmDisplayMode {
     width: u32,
@@ -46,6 +110,7 @@ pub struct DrmDisplayMode {
     horizontal_total: u32,
     vertical_total: u32,
     flags: u32,
+    native_timing: Option<DrmNativeModeTiming>,
 }
 
 impl DrmDisplayMode {
@@ -70,7 +135,35 @@ impl DrmDisplayMode {
             horizontal_total,
             vertical_total,
             flags,
+            native_timing: None,
         })
+    }
+
+    /// Builds a logical observation while retaining the complete native timing.
+    pub const fn with_native_timing(
+        refresh_millihz: u32,
+        native_timing: DrmNativeModeTiming,
+    ) -> Option<Self> {
+        if native_timing.horizontal_active == 0
+            || native_timing.vertical_active == 0
+            || refresh_millihz == 0
+        {
+            return None;
+        }
+        Some(Self {
+            width: native_timing.horizontal_active as u32,
+            height: native_timing.vertical_active as u32,
+            refresh_millihz,
+            clock_khz: native_timing.clock_khz,
+            horizontal_total: native_timing.horizontal_total as u32,
+            vertical_total: native_timing.vertical_total as u32,
+            flags: native_timing.flags,
+            native_timing: Some(native_timing),
+        })
+    }
+
+    pub const fn native_timing(self) -> Option<DrmNativeModeTiming> {
+        self.native_timing
     }
 
     pub const fn width(self) -> u32 {
