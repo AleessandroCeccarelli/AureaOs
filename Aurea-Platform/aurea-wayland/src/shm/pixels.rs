@@ -47,7 +47,3 @@ impl ShmPixels {
         self.data.get(start..start + len)
     }
 }
-
-#[cfg(test)]
-#[path = "../../tests/unit/shm_pixels_tests.rs"]
-mod tests;

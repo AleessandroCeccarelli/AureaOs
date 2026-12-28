@@ -1,8 +1,15 @@
-use super::{PoolResizeError, ShmPool};
-use crate::shm::{MAX_SHM_BUFFERS_PER_POOL, accounting::ShmAccounting, storage::ShmStorage};
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// AureaOS — Wayland Services
+// Copyright (C) 2026 Alessandro Ceccarelli
+
+use aurea_wayland::shm::pool::{PoolResizeError, ShmPool};
+use aurea_wayland::shm::{
+    MAX_SHM_BUFFERS_PER_POOL, accounting::ShmAccounting, storage::ShmStorage,
+};
 use std::sync::Arc;
 
-use crate::shm::test_support as support;
+use crate::support;
 
 fn pool(bytes: usize, announced: u64) -> (Arc<ShmPool>, std::fs::File) {
     let accounting = Arc::new(ShmAccounting::default());

@@ -1,8 +1,13 @@
-use super::{ShmStorage, StorageError};
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// AureaOS — Wayland Services
+// Copyright (C) 2026 Alessandro Ceccarelli
+
+use aurea_wayland::shm::storage::{ShmStorage, StorageError};
 use std::fs::File;
 use std::os::fd::OwnedFd;
 
-use crate::shm::test_support as support;
+use crate::support;
 
 #[test]
 fn reads_exactly_the_requested_bytes() {

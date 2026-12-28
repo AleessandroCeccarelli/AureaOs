@@ -64,7 +64,3 @@ impl ShmStorage {
         Ok(())
     }
 }
-
-#[cfg(test)]
-#[path = "../../tests/unit/shm_storage_tests.rs"]
-mod tests;

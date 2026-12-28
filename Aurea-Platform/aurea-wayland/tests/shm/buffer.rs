@@ -1,11 +1,16 @@
-use super::ShmBufferObjectData;
-use crate::shm::{
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// AureaOS — Wayland Services
+// Copyright (C) 2026 Alessandro Ceccarelli
+
+use aurea_wayland::shm::buffer::ShmBufferObjectData;
+use aurea_wayland::shm::{
     ShmReadError, accounting::ShmAccounting, format::ShmFormat, geometry::ShmBufferGeometry,
     pool::ShmPool, storage::ShmStorage,
 };
 use std::sync::Arc;
 
-use crate::shm::test_support as support;
+use crate::support;
 
 /// A 3x2 Xrgb8888 buffer at offset 8 with a 16-byte stride; every byte is
 /// its own offset in the pool, so reads can be checked exactly.

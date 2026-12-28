@@ -36,7 +36,7 @@ pub struct ShmBufferObjectData {
 }
 
 impl ShmBufferObjectData {
-    pub(super) fn new(slot: ShmBufferSlot, geometry: ShmBufferGeometry, format: ShmFormat) -> Self {
+    pub fn new(slot: ShmBufferSlot, geometry: ShmBufferGeometry, format: ShmFormat) -> Self {
         Self {
             content: Some(ShmBufferContent {
                 slot,
@@ -46,7 +46,7 @@ impl ShmBufferObjectData {
         }
     }
 
-    pub(super) fn refused() -> Self {
+    pub fn refused() -> Self {
         Self::default()
     }
 
@@ -81,7 +81,3 @@ impl ShmBufferObjectData {
         }))
     }
 }
-
-#[cfg(test)]
-#[path = "../../tests/unit/shm_buffer_tests.rs"]
-mod tests;

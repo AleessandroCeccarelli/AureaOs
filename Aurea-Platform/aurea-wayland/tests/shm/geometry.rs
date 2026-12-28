@@ -1,5 +1,10 @@
-use super::{GeometryError, ShmBufferGeometry};
-use crate::shm::{MAX_SHM_BUFFER_DIMENSION, format::ShmFormat};
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// AureaOS — Wayland Services
+// Copyright (C) 2026 Alessandro Ceccarelli
+
+use aurea_wayland::shm::geometry::{GeometryError, ShmBufferGeometry};
+use aurea_wayland::shm::{MAX_SHM_BUFFER_DIMENSION, format::ShmFormat};
 
 const F: ShmFormat = ShmFormat::Argb8888;
 

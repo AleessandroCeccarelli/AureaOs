@@ -1,8 +1,13 @@
-use super::{AccountingError, ShmAccounting};
-use crate::shm::{MAX_SHM_BYTES_PER_CLIENT, MAX_SHM_POOL_BYTES, MAX_SHM_POOLS_PER_CLIENT};
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// AureaOS — Wayland Services
+// Copyright (C) 2026 Alessandro Ceccarelli
+
+use aurea_wayland::shm::accounting::{AccountingError, ShmAccounting};
+use aurea_wayland::shm::{MAX_SHM_BYTES_PER_CLIENT, MAX_SHM_POOL_BYTES, MAX_SHM_POOLS_PER_CLIENT};
 use std::sync::Arc;
 
-use crate::shm::test_support as support;
+use crate::support;
 
 const MIB: u64 = 1024 * 1024;
 

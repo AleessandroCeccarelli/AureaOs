@@ -1,4 +1,9 @@
-use super::ShmFormat;
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// AureaOS — Wayland Services
+// Copyright (C) 2026 Alessandro Ceccarelli
+
+use aurea_wayland::shm::format::ShmFormat;
 use wayland_server::protocol::wl_shm::Format;
 
 #[test]

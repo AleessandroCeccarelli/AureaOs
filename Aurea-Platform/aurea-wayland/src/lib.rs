@@ -15,7 +15,7 @@ mod output;
 mod seat;
 mod serials;
 mod server;
-mod shm;
+pub mod shm;
 mod socket;
 pub(crate) mod xdg_shell;
 

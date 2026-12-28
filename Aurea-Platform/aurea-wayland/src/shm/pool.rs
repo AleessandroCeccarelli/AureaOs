@@ -50,12 +50,11 @@ impl ShmPool {
         self.size.load(Ordering::Acquire)
     }
 
-    #[cfg(test)]
     pub fn buffer_count(&self) -> usize {
         self.buffers.load(Ordering::Acquire)
     }
 
-    pub(super) fn storage(&self) -> &ShmStorage {
+    pub fn storage(&self) -> &ShmStorage {
         &self.storage
     }
 
@@ -119,19 +118,15 @@ pub struct ShmPoolObjectData {
 }
 
 impl ShmPoolObjectData {
-    pub(super) fn live(pool: Arc<ShmPool>) -> Self {
+    pub fn live(pool: Arc<ShmPool>) -> Self {
         Self { pool: Some(pool) }
     }
 
-    pub(super) fn refused() -> Self {
+    pub fn refused() -> Self {
         Self::default()
     }
 
-    pub(super) fn pool(&self) -> Option<&Arc<ShmPool>> {
+    pub fn pool(&self) -> Option<&Arc<ShmPool>> {
         self.pool.as_ref()
     }
 }
-
-#[cfg(test)]
-#[path = "../../tests/unit/shm_pool_tests.rs"]
-mod tests;

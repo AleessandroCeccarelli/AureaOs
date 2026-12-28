@@ -17,7 +17,7 @@ pub struct WaylandClientId(ClientId);
 
 impl WaylandClientId {
     /// Captures the server-owned identity from a dispatch callback.
-    pub(crate) fn from_client(client: &Client) -> Self {
+    pub fn from_client(client: &Client) -> Self {
         Self(client.id())
     }
 

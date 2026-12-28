@@ -1,5 +1,10 @@
-use super::{ShmPixels, ShmReadError};
-use crate::shm::{format::ShmFormat, storage::StorageError};
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// AureaOS — Wayland Services
+// Copyright (C) 2026 Alessandro Ceccarelli
+
+use aurea_wayland::shm::pixels::{ShmPixels, ShmReadError};
+use aurea_wayland::shm::{format::ShmFormat, storage::StorageError};
 
 #[test]
 fn rows_stop_at_the_last_pixel_of_the_row() {

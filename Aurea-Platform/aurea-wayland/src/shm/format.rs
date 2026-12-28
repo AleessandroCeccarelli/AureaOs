@@ -45,7 +45,3 @@ impl ShmFormat {
         }
     }
 }
-
-#[cfg(test)]
-#[path = "../../tests/unit/shm_format_tests.rs"]
-mod tests;

@@ -67,13 +67,11 @@ impl ShmAccounting {
     }
 
     /// Bytes currently booked for `client`.
-    #[cfg(test)]
     pub fn bytes_of(&self, client: &WaylandClientId) -> u64 {
         self.lock().get(client).map_or(0, |usage| usage.bytes)
     }
 
     /// Pools currently booked for `client`.
-    #[cfg(test)]
     pub fn pools_of(&self, client: &WaylandClientId) -> usize {
         self.lock().get(client).map_or(0, |usage| usage.pools)
     }
@@ -126,7 +124,3 @@ impl Drop for ShmReservation {
         }
     }
 }
-
-#[cfg(test)]
-#[path = "../../tests/unit/shm_accounting_tests.rs"]
-mod tests;

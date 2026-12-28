@@ -88,7 +88,3 @@ impl ShmBufferGeometry {
             + u64::from(self.width) * u64::from(format.bytes_per_pixel())
     }
 }
-
-#[cfg(test)]
-#[path = "../../tests/unit/shm_geometry_tests.rs"]
-mod tests;

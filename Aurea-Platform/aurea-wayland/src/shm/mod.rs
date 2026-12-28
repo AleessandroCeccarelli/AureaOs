@@ -22,16 +22,16 @@
 //! sharing it can make a mapped read raise SIGBUS and kill the compositor;
 //! `pread` just returns a short read, which is reported as an error instead.
 
-mod accounting;
-mod buffer;
+pub mod accounting;
+pub mod buffer;
 mod dispatch;
-mod format;
-mod geometry;
+pub mod format;
+pub mod geometry;
 mod limits;
 mod manager;
-mod pixels;
-mod pool;
-mod storage;
+pub mod pixels;
+pub mod pool;
+pub mod storage;
 
 pub use buffer::{ShmBufferInfo, ShmBufferObjectData};
 pub use format::ShmFormat;
@@ -44,10 +44,6 @@ pub use pixels::{ShmPixels, ShmReadError};
 pub use pool::ShmPoolObjectData;
 
 pub(crate) use manager::ShmManager;
-
-#[cfg(test)]
-#[path = "../../tests/unit/shm_support.rs"]
-pub(crate) mod test_support;
 
 use wayland_server::{Resource, protocol::wl_buffer::WlBuffer};
 

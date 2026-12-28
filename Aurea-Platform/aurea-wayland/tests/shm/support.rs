@@ -1,4 +1,7 @@
-//! Helpers shared by the shm tests: a real client identity and pool files.
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// AureaOS — Wayland Services
+// Copyright (C) 2026 Alessandro Ceccarelli
 
 use std::fs::File;
 use std::io::Write;
@@ -9,7 +12,7 @@ use std::sync::atomic::{AtomicU32, Ordering};
 
 use wayland_server::{Display, backend::ClientData};
 
-use crate::WaylandClientId;
+use aurea_wayland::WaylandClientId;
 
 struct NoData;
 impl ClientData for NoData {}
