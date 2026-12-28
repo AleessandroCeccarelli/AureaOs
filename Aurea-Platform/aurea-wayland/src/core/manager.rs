@@ -33,6 +33,7 @@ pub struct WaylandCoreState {
     compositor_global_created: bool,
     seat: SeatProtocolState,
     pub(crate) shm: crate::shm::ShmManager,
+    pub(crate) outputs: crate::output::OutputManager,
     serials: ServerSerialAllocator,
     pub(super) surface_tree: SurfaceTreeManager,
     pub(super) surface_commits: SurfaceCommitRegistry,
@@ -58,6 +59,16 @@ impl WaylandCoreState {
             self.shm.mark_global_created();
         }
         self.compositor_global_created = true;
+    }
+
+    /// Publishes the complete list of outputs as `wl_output` and xdg-output
+    /// globals. A refused list changes nothing.
+    pub fn publish_outputs(
+        &mut self,
+        display: &DisplayHandle,
+        outputs: Vec<crate::WaylandOutputDescription>,
+    ) -> Result<crate::OutputChanges, crate::OutputRegistryError> {
+        self.outputs.publish(display, outputs)
     }
 
     /// Transfers raw transport credentials to the compositor security adapter.

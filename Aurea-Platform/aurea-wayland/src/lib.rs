@@ -11,6 +11,7 @@
 mod client_access;
 mod core;
 mod display_error;
+mod output;
 mod seat;
 mod serials;
 mod server;
@@ -23,6 +24,12 @@ pub use core::{
     AUREA_WL_COMPOSITOR_VERSION, CompositorObjectData, FrameCompletion, FrameCompletionError,
     FrameSubmission, RegionObjectData, RegionOperation, SurfaceObjectData, SurfaceProtocolState,
     SurfaceRoleAssignmentError, SurfaceRoleKind, WaylandCoreState, WaylandSurfaceId,
+};
+pub use output::{
+    AUREA_WL_OUTPUT_VERSION, AUREA_XDG_OUTPUT_VERSION, LogicalRect, MAX_OUTPUT_TEXT_BYTES,
+    MAX_WAYLAND_OUTPUTS, OUTPUT_SCALE_DENOMINATOR, OutputChanges, OutputDescriptionError,
+    OutputRegistry, OutputRegistryError, WaylandOutputDescription, WaylandOutputId,
+    WaylandOutputMode, WaylandOutputTransform, integer_scale, logical_rect,
 };
 pub use server::WaylandServer;
 pub use shm::{
