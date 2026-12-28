@@ -25,7 +25,7 @@ pub fn register_output(
         generations: &KmsGenerationAuthority,
     ) -> Result<(), KmsPresentationError> {
         if self.event_stream_detached {
-            return Err(KmsPresentationError::EventStreamDetached);
+            return Err(KmsPresentationError::EventStreamAlreadyDetached);
         }
         if self.outputs.contains_key(&output_id) {
             return Err(KmsPresentationError::OutputAlreadyRegistered { output_id });
@@ -105,7 +105,7 @@ pub fn validate_outputs_batch(
         generations: &KmsGenerationAuthority,
     ) -> Result<(), KmsPresentationError> {
         if self.event_stream_detached {
-            return Err(KmsPresentationError::EventStreamDetached);
+            return Err(KmsPresentationError::EventStreamAlreadyDetached);
         }
         let mut seen = HashSet::with_capacity(outputs.len());
         for (output_id, output_generation, presentation_target, presentation_target_generation, crtc_id) in outputs.iter().copied() {
