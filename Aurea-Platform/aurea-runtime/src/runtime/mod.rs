@@ -105,6 +105,5 @@ impl AuroraRuntime {
 }
 
 #[cfg(test)]
-]
 #[path = "../../tests/unit/runtime_tests.rs"]
 mod tests;
