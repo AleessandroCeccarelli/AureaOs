@@ -19,7 +19,7 @@ pub(crate) use allocation::{
     DisplayConnectorModeChoice, DisplayDeviceAllocationError, allocate_device_routes,
 };
 pub(crate) use manager::{
-    DisplayTopologyBatchError, DisplayTopologyCollectionError, DisplayTopologyObservationBatch, DisplayTopologyOwner,
+    DisplayTopologyBatchError, DisplayTopologyCollectionError, DisplayTopologyDevicePlans, DisplayTopologyObservationBatch, DisplayTopologyOwner,
 };
 pub(crate) use observation::{DisplayTopologyObservationError, PreparedTopologyObservation};
 pub(crate) use mode_selection::{
