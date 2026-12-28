@@ -37,6 +37,7 @@ mod shutdown;
 mod system_surfaces;
 mod text_services;
 mod worker_context;
+mod worker_protocol;
 
 pub use worker_context::CompositorWorkerContext;
 
@@ -231,6 +232,7 @@ fn run_with_shutdown_handler_and_keyboard_manager_and_entry(
 
     let (ready_sender, ready_receiver) = mpsc::sync_channel(0);
     let (start_sender, start_receiver) = mpsc::sync_channel(0);
+    let (worker_protocol, _shell_protocol) = worker_protocol::channel();
 
     let compositor_info = CompositorCreateInfo {
         application_menus,
@@ -265,6 +267,7 @@ fn run_with_shutdown_handler_and_keyboard_manager_and_entry(
             server_bus,
             ready_sender,
             start_receiver,
+            worker_protocol,
         )
     });
 
