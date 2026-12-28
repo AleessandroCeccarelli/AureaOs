@@ -7,6 +7,11 @@
 
 mod error;
 mod preflight;
+mod staging;
 
 pub use error::DisplayPublishedResourcePreflightError;
 pub use preflight::{DisplayPublishedResourcePreflight, DisplayPublishedResourceRoute};
+pub use staging::{
+    DisplayPublishedResourceStaging, DisplayPublishedResourceStagingError,
+    DisplayPublishedResourceStagingFailure, DisplayStagedPublishedRoute,
+};
