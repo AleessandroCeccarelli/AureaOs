@@ -389,6 +389,11 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
             .release_completed(identity)
             .map_err(DisplayDeviceError::TransitionSlot)
     }
+    /// Returns the framebuffer registry for read-only ownership inspection.
+    pub fn framebuffer_registry(&self) -> &DisplayFramebufferRegistry<G> {
+        &self.framebuffers
+    }
+
     /// Returns the active mode owner for read-only inspection.
     pub fn active_mode(&self, crtc: DrmCrtcId) -> Option<&DisplayActiveMode> {
         self.active_modes.get(crtc)
