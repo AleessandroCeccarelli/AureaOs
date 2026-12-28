@@ -1105,3 +1105,82 @@ Do not infer any of these values from the Rust crate version or from the develop
 Backend policy is partly a distribution/build-system decision, not merely a Rust Session API decision. The Session layer can record the configured policy and session generation, but it cannot truthfully claim the actual backend or native implementation identity unless the platform integration provides an authoritative source for those facts.
 
 No dependency change, package pin, backend restriction, code change, build, test, formatting, CI, ISO or hardware validation was performed.
+
+## 32. Fedora logind backend: PauseDevice completion precedes consumer quiescence
+
+The AureaOS Live service unit explicitly sets `LIBSEAT_BACKEND=logind`, and
+the Live-image validator requires that exact setting. This is stronger than
+a generic default-selection policy: the current Live profile intends to use
+the logind backend. It does not by itself prove which native libseat build
+or backend implementation is present in every resulting image.
+
+Inspection of the upstream seatd/libseat 0.9.3 tagged source
+(`libseat/backend/logind.c`) establishes these backend-specific behaviors:
+
+- On a logind `PauseDevice` signal with type `pause`, the backend calls
+  `set_active(session, false)`. That invokes the registered libseat
+  `disable_seat` listener callback.
+- After that callback returns, the backend itself calls logind's
+  `PauseDeviceComplete` method for the device. It does not wait for a later
+  call to the Rust wrapper's `SeatRef::disable()`.
+- In this backend, `disable_seat()` is a no-op that returns success.
+- The source comments explicitly describe the current behavior as assuming
+  that the disable handler closes everything immediately; it identifies
+  deferred PauseDevice completions as the more correct design direction.
+- A `force` pause is treated differently: access has already been removed
+  and the backend relies on the subsequent Active-session property change.
+- A `gone` event means device removal and is not the graceful pause path.
+
+### Consequence for the current AureaSession callback
+
+The current AureaSession callback only translates `SeatEvent::Disable`
+into a queued `SessionEvent::Pause`. Consumer quiescence occurs only after
+`seat.dispatch(0)` returns and the composition coordinator later handles
+the queued event.
+
+For the logind backend described above, this means the callback returns
+before Input/Display participant teardown runs, and the backend sends
+`PauseDeviceComplete` immediately afterward. A later
+`AureaSession::acknowledge_disable()` call cannot retroactively delay or
+gate that already-sent per-device completion; the backend's
+`disable_seat()` implementation is a no-op.
+
+Therefore the existing deferred-acknowledgement design does not establish
+the required logind PauseDevice ordering. The source-level separation
+between callback and consumer work avoids RefCell reentrancy, but it does
+not by itself satisfy logind's PauseDevice completion contract.
+
+### Required correction gate
+
+Before composing production Input/Display participants under the Live
+logind profile, the architecture must choose and verify a compatible
+protocol that can quiesce consumers before the logind backend sends
+PauseDeviceComplete. Options must be evaluated against the actual pinned
+native libseat build and logind API behavior; do not assume that moving
+`Seat::disable()`, adding a timer, or adding another event loop solves it.
+
+The correction must explicitly cover:
+- graceful `pause` versus forced `force` and physical `gone`;
+- how the logind backend callback can coordinate consumer quiescence without
+  deadlocking or re-entering the Session RefCell;
+- whether the selected libseat API/backend offers a supported deferred
+  completion mechanism, or whether the integration strategy must change;
+- how failures and logind's response deadline are represented without
+  falsely claiming graceful quiescence.
+
+Until this is resolved, do not claim that `acknowledge_disable()` gates
+logind's PauseDeviceComplete, and do not enable production participant
+orchestration on the assumption that it does.
+
+### Source references
+
+- AureaOS Live unit:
+  `tools/iso/systemd/aurea-desktop.service`
+- Live-image invariant:
+  `tools/iso/validate-live-image.sh`
+- seatd/libseat 0.9.3 logind backend:
+  https://github.com/kennylevinsen/seatd/blob/0.9.3/libseat/backend/logind.c
+- Fedora 45 libseat package metadata:
+  https://www.rpmfind.net/linux/RPM/fedora/45/x86_64/s/seatd-0.9.3-2.fc45.x86_64.html
+
+No code, build, test, formatting, CI, ISO or hardware validation was run.
