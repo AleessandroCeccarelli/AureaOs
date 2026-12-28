@@ -53,7 +53,7 @@ pub fn multi_crtc_page_flip_completed(
         generations.validate_submission(&submission)
             .map_err(KmsPresentationError::Generation)?;
 
-        let progress = self.multi_crtc_tokens.route_validated(event, generations)
+        let progress = self.multi_crtc_tokens.route_validated(event.clone(), generations)
             .map_err(KmsPresentationError::MultiCrtcRoute)?
             .ok_or(KmsPresentationError::MultiCrtcRoute(
                 KmsMultiCrtcRouteError::UnexpectedCrtc { crtc_id: *crtc_id },
