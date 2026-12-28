@@ -127,10 +127,10 @@ impl<R> DisplayPreparedResources<R> {
         }
 
         let mut resources = resources;
-        resources.sort_by_key(|entry| (entry.route.device, entry.route.connector));
+        resources.sort_by_key(|entry| (entry.route().device, entry.route().connector));
         for pair in resources.windows(2) {
-            if pair[0].route.device == pair[1].route.device
-                && pair[0].route.connector == pair[1].route.connector
+            if pair[0].route().device == pair[1].route().device
+                && pair[0].route().connector == pair[1].route().connector
             {
                 return Err(DisplayPreparedResourcesError::DuplicateResourceRoute {
                     device: pair[0].route.device,
@@ -145,7 +145,7 @@ impl<R> DisplayPreparedResources<R> {
             match (expected_iter.next(), resource_iter.next()) {
                 (Some(expected_route), Some(resource)) => {
                     let expected_key = (expected_route.device, expected_route.connector);
-                    let actual_key = (resource.route.device, resource.route.connector);
+                    let actual_key = (resource.route().device, resource.route().connector);
                     if actual_key < expected_key {
                         return Err(DisplayPreparedResourcesError::UnexpectedResource {
                             device: actual_key.0,
@@ -158,7 +158,7 @@ impl<R> DisplayPreparedResources<R> {
                             connector: expected_key.1,
                         });
                     }
-                    if *expected_route != resource.route {
+                    if *expected_route != resource.route() {
                         return Err(DisplayPreparedResourcesError::RouteMismatch {
                             device: expected_key.0,
                             connector: expected_key.1,
