@@ -48,7 +48,7 @@ impl fmt::Display for DisplayTopologyBatchError {
 impl Error for DisplayTopologyBatchError {}
 
 /// Failure while collecting a complete observation from the active owners.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug)]
 pub(crate) enum DisplayTopologyCollectionError {
     DuplicateActiveDevice(DrmDeviceIdentity),
     DeviceDiscovery {
