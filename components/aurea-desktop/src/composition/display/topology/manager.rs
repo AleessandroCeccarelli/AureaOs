@@ -78,6 +78,7 @@ impl Error for DisplayTopologyCollectionError {}
 /// used by the policy/settings boundary.
 pub(crate) struct DisplayTopologyObservationBatch {
     pub(crate) input: DisplayTopologyInput,
+    pub(crate) active_devices: Vec<DrmDeviceIdentity>,
     pub(crate) capabilities: Vec<DisplayConnectorCapabilitySnapshot>,
 }
 
@@ -176,7 +177,12 @@ impl DisplayTopologyOwner {
 
         let input = Self::assemble_complete_input(&snapshots, &allocations, &active_devices)
             .map_err(DisplayTopologyCollectionError::Batch)?;
-        Ok(DisplayTopologyObservationBatch { input, capabilities })
+        active_devices.sort_unstable();
+        Ok(DisplayTopologyObservationBatch {
+            input,
+            active_devices,
+            capabilities,
+        })
     }
 
     /// Prepares one immutable global diff from a complete, validated input.
@@ -187,6 +193,16 @@ impl DisplayTopologyOwner {
         active_devices: &[DrmDeviceIdentity],
     ) -> Result<DisplayRouteTransitionPlan, DisplayRouteTransitionError> {
         DisplayRouteTransitionPlan::prepare(&self.registry, input, active_devices)
+    }
+
+    /// Prepares a plan using the exact active-device set captured with the
+    /// complete observation batch. Callers cannot accidentally omit an active
+    /// device or substitute a different set between collection and planning.
+    pub(crate) fn prepare_complete_plan(
+        &self,
+        batch: &DisplayTopologyObservationBatch,
+    ) -> Result<DisplayRouteTransitionPlan, DisplayRouteTransitionError> {
+        self.prepare_plan(&batch.input, &batch.active_devices)
     }
 
     /// Derives the only plan a per-device transition owner may receive.
