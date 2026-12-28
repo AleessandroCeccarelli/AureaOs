@@ -31,6 +31,9 @@ pub(crate) struct DisplayConnectorCapabilitySnapshot {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum DisplayCapabilityProjectionError {
     MissingResourceConnector(DrmConnectorId),
+    CurrentModeNotAdvertised {
+        connector: DrmConnectorId,
+    },
     MissingNativeTiming {
         connector: DrmConnectorId,
         mode_index: usize,
@@ -47,6 +50,11 @@ impl fmt::Display for DisplayCapabilityProjectionError {
             Self::MissingResourceConnector(connector) => write!(
                 f,
                 "connector {} is absent from the resource snapshot",
+                connector.raw()
+            ),
+            Self::CurrentModeNotAdvertised { connector } => write!(
+                f,
+                "connector {} current mode is absent from its advertised mode list",
                 connector.raw()
             ),
             Self::MissingNativeTiming { connector, mode_index } => write!(
@@ -110,7 +118,9 @@ pub(crate) fn project_connector_capabilities(
 
         if let Some(mode) = resources.current_mode() {
             let index = resources.modes().iter().position(|candidate| *candidate == mode)
-                .unwrap_or(resources.modes().len());
+                .ok_or(DisplayCapabilityProjectionError::CurrentModeNotAdvertised {
+                    connector: discovery.connector,
+                })?;
             current_mode = Some(logical_mode(discovery.connector, index, mode)?);
         }
 
