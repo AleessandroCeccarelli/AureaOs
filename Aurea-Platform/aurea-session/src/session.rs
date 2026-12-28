@@ -153,11 +153,15 @@ impl AureaSession {
                 "Device is not registered with this session",
             ));
         };
-        let DeviceRegistration::Open(registered) = registration else {
-            self.devices.insert(id, DeviceRegistration::CloseFailed);
-            return Err(SessionError::policy(
-                "Device registration is already in an unresolved close-failed state",
-            ));
+        let registered = match registration {
+            DeviceRegistration::Open(registered) => registered,
+            DeviceRegistration::CloseFailed { diagnostic } => {
+                self.devices
+                    .insert(id, DeviceRegistration::CloseFailed { diagnostic });
+                return Err(SessionError::policy(
+                    "Device registration is already in an unresolved close-failed state",
+                ));
+            }
         };
         self.seat.close_device(registered).map_err(|error| {
             let diagnostic = error.to_string();
