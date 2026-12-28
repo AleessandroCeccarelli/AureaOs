@@ -52,7 +52,7 @@ The global pass consumes only complete, successful per-device results:
 6. `for_device` derives one immutable plan per affected active device.
 7. Each per-device transition slot admits its own scoped plan.
 
-No global plan may be prepared from a partial set of active-device observations. A failed scan or allocation must not be interpreted as a disconnected monitor or a removal.
+No global plan may be prepared from a partial set of active-device observations. A failed scan or allocation must not be interpreted as a disconnected monitor or a removal. `DisplayTopologyInput::from_discovery_allocations` therefore requires exactly one allocation result for every completed device snapshot, including an explicit empty allocation when that device has no routes. A missing allocation rejects the entire input before reconciliation.
 
 ## 4. Mode-selection integration prerequisite
 
