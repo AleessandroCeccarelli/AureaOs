@@ -1078,3 +1078,30 @@ open until supported backend policy and evidence are explicitly chosen.
 - libseat 0.2.4 Device API: https://docs.rs/libseat/0.2.4/libseat/struct.Device.html
 
 No code, build, test, formatting, CI, ISO or hardware validation was run.
+
+## 31. Native libseat linkage and deployment provenance
+
+Inspection of the pinned Rust wrapper's matching v0.2.4 source and the workspace lockfile reveals a second backend-policy boundary:
+
+- Cargo.lock pins the Rust crate `libseat` to 0.2.4 and `libseat-sys` to 0.2.0. These versions describe the Rust bindings, not the native libseat implementation installed on the target system.
+- The `libseat-sys` 0.2.0 build script calls `pkg_config::probe_library("libseat")`. It discovers a system `libseat` installation through pkg-config; it does not build or vendor a pinned native libseat implementation.
+- The Rust wrapper's optional custom logger also probes `libseat` through pkg-config. No backend selection or backend identity is added by that logger path.
+- Consequently, the current Cargo.lock alone cannot establish the native libseat version, build-time backend set, runtime backend implementation, or package provenance on an AureaOS installation.
+
+### Required deployment provenance
+
+Before choosing a backend-specific recovery policy, AureaOS packaging must define and record at least:
+
+1. The exact native libseat package/build version and source revision used by the image or supported host environment.
+2. The compile-time backend set and relevant build options of that native libseat build.
+3. The runtime backend selection policy, including whether automatic fallback is permitted.
+4. The supported backend identity and its versioned behavior contract.
+5. The evidence source available for device close failure, forced revoke, session loss and final resource disposition.
+
+Do not infer any of these values from the Rust crate version or from the developer workstation's installed package. The repository currently contains no AureaOS native libseat package lock/provenance record in the inspected Session manifest or Cargo.lock.
+
+### Architecture consequence
+
+Backend policy is partly a distribution/build-system decision, not merely a Rust Session API decision. The Session layer can record the configured policy and session generation, but it cannot truthfully claim the actual backend or native implementation identity unless the platform integration provides an authoritative source for those facts.
+
+No dependency change, package pin, backend restriction, code change, build, test, formatting, CI, ISO or hardware validation was performed.
