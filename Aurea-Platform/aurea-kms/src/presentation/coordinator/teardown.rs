@@ -126,7 +126,7 @@ pub fn validate_scanout_disable(
             return Err(KmsPresentationError::Frame(KmsFrameError::FrameAlreadyPending));
         }
         if target.lifecycle.pending().is_some() && !self.event_stream_detached {
-            return Err(KmsPresentationError::EventStreamDetached);
+            return Err(KmsPresentationError::EventStreamNotDetached);
         }
         Ok(())
     }
