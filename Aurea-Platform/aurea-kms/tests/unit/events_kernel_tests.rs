@@ -91,9 +91,9 @@ fn truncated_header_rejects_the_whole_batch() {
 #[test]
 fn truncated_record_rejects_the_whole_batch() {
     let bytes = [
-        DRM_EVENT_FLIP_COMPLETE.to_ne_bytes(),
-        32u32.to_ne_bytes(),
-        [0; 8],
+        DRM_EVENT_FLIP_COMPLETE.to_ne_bytes().to_vec(),
+        32u32.to_ne_bytes().to_vec(),
+        vec![0; 8],
     ]
     .concat();
     assert_eq!(
