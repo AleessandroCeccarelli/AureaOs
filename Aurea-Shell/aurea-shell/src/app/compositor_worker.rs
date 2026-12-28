@@ -13,7 +13,11 @@ use std::{
 
 use crate::event_bus::EventBus;
 
-use super::{shutdown, worker_context::CompositorWorkerContext};
+use super::{
+    shutdown,
+    worker_context::CompositorWorkerContext,
+    worker_protocol::WorkerEndpoint,
+};
 
 /// Runs one compositor entry point on the already-created owner thread.
 ///
@@ -27,8 +31,10 @@ pub(super) fn run(
     event_bus: EventBus,
     ready_sender: mpsc::SyncSender<String>,
     start_receiver: mpsc::Receiver<()>,
+    protocol: WorkerEndpoint,
 ) -> io::Result<()> {
-    let context = CompositorWorkerContext::new(shutdown_signal, ready_sender, start_receiver);
+    let context =
+        CompositorWorkerContext::new(shutdown_signal, ready_sender, start_receiver, protocol);
 
     let result = panic::catch_unwind(AssertUnwindSafe(|| entry(context)));
 
