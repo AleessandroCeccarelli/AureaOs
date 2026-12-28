@@ -12,6 +12,7 @@ mod topology;
 pub(crate) use admission::{AdmittedDrmDevice, admit_drm_candidate};
 pub(crate) use owner::DisplayDeviceOwner;
 pub(crate) use topology::{
+    AdmittedDisplayDeviceTransition, DisplayTopologyAdmissionBatchError, admit_complete_device_plans,
     DisplayCapabilityProjectionError, DisplayConnectorCapabilitySnapshot,
     project_connector_capabilities,
     DisplayConnectorModeChoice, DisplayDeviceAllocationError, DisplayTopologyBatchError, DisplayTopologyDevicePlans,
