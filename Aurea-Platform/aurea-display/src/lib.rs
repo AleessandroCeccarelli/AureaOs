@@ -41,7 +41,9 @@ pub use framebuffer_registry::{
 };
 pub use published_resources::{
     DisplayPublishedResourcePreflight, DisplayPublishedResourcePreflightError,
-    DisplayPublishedResourceRoute,
+    DisplayPublishedResourceRoute, DisplayPublishedResourceStaging,
+    DisplayPublishedResourceStagingError, DisplayPublishedResourceStagingFailure,
+    DisplayStagedPublishedRoute,
 };
 pub use output::{
     DisplayOutput, DisplayOutputError, DisplayOutputId, DisplayOutputIdAllocator,
