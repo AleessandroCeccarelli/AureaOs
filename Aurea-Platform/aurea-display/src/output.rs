@@ -113,6 +113,7 @@ pub enum DisplayOutputError {
         actual: u64,
     },
     PreparedBatchStale,
+    RevisionExhausted,
     Generation(KmsGenerationError),
 }
 impl fmt::Display for DisplayOutputError {
@@ -138,6 +139,7 @@ impl fmt::Display for DisplayOutputError {
                 "Output generation mismatch: expected {expected}, got {actual}"
             ),
             Self::PreparedBatchStale => f.write_str("Prepared Display output batch is stale"),
+            Self::RevisionExhausted => f.write_str("Display output registry revision space is exhausted"),
             Self::Generation(error) => write!(f, "KMS generation error: {error:?}"),
         }
     }
@@ -427,6 +429,11 @@ impl DisplayOutputRegistry {
         if prepared.base_revision != self.revision || active.len() != prepared.entries.len() {
             return Err(DisplayOutputError::PreparedBatchStale);
         }
+        let next_revision = if prepared.entries.is_empty() {
+            self.revision
+        } else {
+            self.revision.checked_add(1).ok_or(DisplayOutputError::RevisionExhausted)?
+        };
         for ((id, _, registration), generation) in prepared.entries.iter().zip(&active) {
             if generation.output_id != id.raw() || generation.crtc_id != registration.crtc.raw() {
                 return Err(DisplayOutputError::PreparedBatchStale);
@@ -461,9 +468,7 @@ impl DisplayOutputRegistry {
         }
         self.ids = prepared.staged_ids;
         self.next_presentation_target = prepared.staged_presentation_target;
-        if !outputs.is_empty() {
-            self.revision = self.revision.wrapping_add(1);
-        }
+        self.revision = next_revision;
         Ok(outputs)
     }
 
@@ -498,6 +503,8 @@ impl DisplayOutputRegistry {
                 actual: generation,
             });
         }
+        let next_revision = self.revision.checked_add(1)
+            .ok_or(DisplayOutputError::RevisionExhausted)?;
         let is_last_target_member = self.outputs.values().all(|member| {
             member.id() == id || member.presentation_target() != output.presentation_target()
         });
@@ -529,7 +536,7 @@ impl DisplayOutputRegistry {
             ).map_err(DisplayOutputError::Generation)?;
         }
         self.outputs.remove(&id);
-        self.revision = self.revision.wrapping_add(1);
+        self.revision = next_revision;
         Ok(output)
     }
 
