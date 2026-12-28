@@ -189,6 +189,66 @@ impl DrmDisplayMode {
     }
 }
 
+
+/// Snapshot-scoped identity for one connector's native mode inventory.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct DrmModeCatalogIdentity {
+    device: crate::DrmDeviceIdentity,
+    device_generation: u64,
+    connector: DrmConnectorId,
+    discovery_revision: u64,
+}
+
+impl DrmModeCatalogIdentity {
+    pub const fn new(
+        device: crate::DrmDeviceIdentity,
+        device_generation: u64,
+        connector: DrmConnectorId,
+        discovery_revision: u64,
+    ) -> Option<Self> {
+        if device_generation == 0 || discovery_revision == 0 { return None; }
+        Some(Self { device, device_generation, connector, discovery_revision })
+    }
+    pub const fn device(self) -> crate::DrmDeviceIdentity { self.device }
+    pub const fn device_generation(self) -> u64 { self.device_generation }
+    pub const fn connector(self) -> DrmConnectorId { self.connector }
+    pub const fn discovery_revision(self) -> u64 { self.discovery_revision }
+}
+
+/// Exact native timing selection carried across the Display/KMS crate boundary.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct DrmNativeModeSelection {
+    catalog: DrmModeCatalogIdentity,
+    snapshot_index: usize,
+    width: u32,
+    height: u32,
+    refresh_millihz: u32,
+    timing: DrmNativeModeTiming,
+}
+
+impl DrmNativeModeSelection {
+    pub const fn new(
+        catalog: DrmModeCatalogIdentity,
+        snapshot_index: usize,
+        width: u32,
+        height: u32,
+        refresh_millihz: u32,
+        timing: DrmNativeModeTiming,
+    ) -> Option<Self> {
+        if width == 0 || height == 0 || refresh_millihz == 0
+            || width != timing.horizontal_active as u32
+            || height != timing.vertical_active as u32
+        { return None; }
+        Some(Self { catalog, snapshot_index, width, height, refresh_millihz, timing })
+    }
+    pub const fn catalog(self) -> DrmModeCatalogIdentity { self.catalog }
+    pub const fn snapshot_index(self) -> usize { self.snapshot_index }
+    pub const fn width(self) -> u32 { self.width }
+    pub const fn height(self) -> u32 { self.height }
+    pub const fn refresh_millihz(self) -> u32 { self.refresh_millihz }
+    pub const fn timing(self) -> DrmNativeModeTiming { self.timing }
+}
+
 /// Connection state reported for a physical connector.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DrmConnectorStatus {
