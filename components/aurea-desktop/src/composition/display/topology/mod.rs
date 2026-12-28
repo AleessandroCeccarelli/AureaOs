@@ -11,6 +11,7 @@ mod capabilities;
 mod manager;
 mod mode_selection;
 mod observation;
+mod resource_batch;
 
 pub(crate) use admission::{
     AdmittedDisplayDeviceTransition, DisplayTopologyAdmissionBatchError, admit_complete_device_plans,
@@ -31,4 +32,8 @@ pub(crate) use observation::{
 };
 pub(crate) use mode_selection::{
     DisplayConnectorModePolicy, DisplayDeviceModeSelectionError, select_device_mode_choices,
+};
+
+pub(crate) use resource_batch::{
+    DisplayTopologyResourceBatchError, install_complete_device_resources,
 };
