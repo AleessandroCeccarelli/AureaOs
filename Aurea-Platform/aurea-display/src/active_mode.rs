@@ -96,6 +96,25 @@ impl DisplayActiveModeOwner {
         Ok(())
     }
 
+    /// Installs a batch after the published-resource coordinator has
+    /// validated all blobs and reserved both owner collections.
+    pub(crate) fn replace_prevalidated_batch(
+        &mut self,
+        identity: DisplayTransitionIdentity,
+        entries: Vec<(crate::DisplayTargetRoute, KmsModeBlob)>,
+    ) {
+        for (route, blob) in entries {
+            let previous = self.modes.insert(route.crtc, DisplayActiveMode {
+                crtc: route.crtc,
+                device_generation: identity.device_generation(),
+                blob,
+            });
+            if let Some(previous) = previous {
+                self.retiring.push(previous);
+            }
+        }
+    }
+
     /// Atomically installs a complete set of confirmed CRTC modes.
     /// All identities and duplicate CRTC keys are validated before the first
     /// active entry is replaced; rejection returns every original blob.
