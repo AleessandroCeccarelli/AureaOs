@@ -17,7 +17,8 @@ pub use discovery::{
 pub use plane::{
     DrmPlaneCapabilityScanError, DrmPlaneFormatModifier, DrmPlaneFormatScanError,
     DrmPlaneFormatSupport, DrmPlaneModifierScanError, DrmPlaneModifierSupport,
-    parse_in_formats_blob, scan_plane_capabilities, scan_plane_formats, scan_plane_modifiers,
+    parse_in_formats_blob, scan_plane_capabilities, scan_plane_capabilities_for_handles,
+    scan_plane_formats, scan_plane_modifiers,
 };
 pub use properties::{
     DrmConnectorEdidError, DrmObjectKind, DrmPropertyDescriptor, DrmPropertyScanError,
