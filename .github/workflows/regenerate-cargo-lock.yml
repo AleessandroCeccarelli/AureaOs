@@ -1,0 +1,44 @@
+name: Regenerate Cargo Lockfile
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  regenerate:
+    name: Synchronize Cargo.lock with workspace
+    runs-on: ubuntu-latest
+    container:
+      image: fedora:45
+    steps:
+      - name: Install Git and Rust prerequisites
+        run: dnf -y install git curl gcc gcc-c++ make pkgconf-pkg-config rpm-devel clang-devel
+
+      - name: Check out AureaOS
+        uses: actions/checkout@v6
+        with:
+          ref: main
+
+      - name: Install repository-pinned Rust toolchain
+        uses: dtolnay/rust-toolchain@1.100.0
+
+      - name: Synchronize lockfile without upgrading existing dependencies
+        run: |
+          cargo metadata --format-version 1 > /dev/null
+          cargo metadata --locked --format-version 1 --no-deps > /dev/null
+          git diff --check
+          git diff -- Cargo.lock
+
+      - name: Commit synchronized lockfile
+        run: |
+          if git diff --quiet -- Cargo.lock; then
+            echo "Cargo.lock is already synchronized."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Cargo.lock
+          git commit -m "build: synchronize Cargo.lock with workspace"
+          git push origin HEAD:main
