@@ -9,7 +9,7 @@ use std::{error::Error, fmt, io};
 
 use aurea_display::{
     DisplayDeviceDiscoverySnapshot, DisplayDeviceError, DisplayDeviceKmsAllocation,
-    DisplayNativeRoutePreparationError, DisplayPreparedResourcesError, DisplayDeviceError,
+    DisplayNativeRoutePreparationError, DisplayPreparedResourcesError,
 };
 use aurea_drm::DrmDeviceIdentity;
 
