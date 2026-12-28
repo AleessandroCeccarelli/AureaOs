@@ -24,7 +24,17 @@ pub struct AureaSession {
 }
 enum DeviceRegistration {
     Open(Device),
-    CloseFailed,
+    CloseFailed { diagnostic: String },
+}
+
+/// A snapshot of one libseat registration whose close outcome is unresolved.
+///
+/// This contains diagnostics only: it never exposes the consumed libseat
+/// handle, a descriptor, or a retry capability.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct SessionDeviceCloseFailure {
+    pub id: u64,
+    pub diagnostic: String,
 }
 
 impl AureaSession {
@@ -150,10 +160,16 @@ impl AureaSession {
             ));
         };
         self.seat.close_device(registered).map_err(|error| {
-            self.devices.insert(id, DeviceRegistration::CloseFailed);
+            let diagnostic = error.to_string();
+            self.devices.insert(
+                id,
+                DeviceRegistration::CloseFailed {
+                    diagnostic: diagnostic.clone(),
+                },
+            );
             SessionError::new(
                 "Unable to close session device; registration outcome is unresolved",
-                error,
+                diagnostic,
             )
         })
     }
@@ -163,34 +179,59 @@ impl AureaSession {
     /// duplicates. This method always attempts to close every registration.
     pub fn close_all_devices(&mut self) -> SessionResult<()> {
         let devices = std::mem::take(&mut self.devices);
-        let mut first_error = None;
+        let mut failures = Vec::new();
         for (id, registration) in devices {
             match registration {
                 DeviceRegistration::Open(device) => {
                     if let Err(error) = self.seat.close_device(device) {
-                        self.devices.insert(id, DeviceRegistration::CloseFailed);
-                        first_error.get_or_insert_with(|| {
-                            SessionError::new(
-                                "Unable to close session device; registration outcome is unresolved",
-                                error,
-                            )
-                        });
+                        let diagnostic = error.to_string();
+                        self.devices.insert(
+                            id,
+                            DeviceRegistration::CloseFailed {
+                                diagnostic: diagnostic.clone(),
+                            },
+                        );
+                        failures.push(format!("registration {id}: {diagnostic}"));
                     }
                 }
-                DeviceRegistration::CloseFailed => {
-                    self.devices.insert(id, DeviceRegistration::CloseFailed);
-                    first_error.get_or_insert_with(|| {
-                        SessionError::policy(
-                            "One or more session device registrations remain unresolved after a previous close failure",
-                        )
-                    });
+                DeviceRegistration::CloseFailed { diagnostic } => {
+                    self.devices.insert(
+                        id,
+                        DeviceRegistration::CloseFailed {
+                            diagnostic: diagnostic.clone(),
+                        },
+                    );
+                    failures.push(format!("registration {id}: {diagnostic}"));
                 }
             }
         }
-        match first_error {
-            Some(error) => Err(error),
-            None => Ok(()),
+        if failures.is_empty() {
+            Ok(())
+        } else {
+            Err(SessionError::new(
+                "One or more session device registrations remain unresolved",
+                failures.join("; "),
+            ))
         }
+    }
+
+    /// Returns diagnostic snapshots for unresolved registrations.
+    ///
+    /// The snapshots are observational only and cannot be used to retry a
+    /// close operation whose libseat device handle has already been consumed.
+    pub fn unresolved_close_failures(&self) -> Vec<SessionDeviceCloseFailure> {
+        self.devices
+            .iter()
+            .filter_map(|(id, registration)| match registration {
+                DeviceRegistration::Open(_) => None,
+                DeviceRegistration::CloseFailed { diagnostic } => {
+                    Some(SessionDeviceCloseFailure {
+                        id: *id,
+                        diagnostic: diagnostic.clone(),
+                    })
+                }
+            })
+            .collect()
     }
 
     pub fn switch_session(&mut self, vt: i32) -> SessionResult<()> {
@@ -214,9 +255,9 @@ impl Drop for AureaSession {
                         );
                     }
                 }
-                DeviceRegistration::CloseFailed => {
+                DeviceRegistration::CloseFailed { diagnostic } => {
                     eprintln!(
-                        "AureaOS session device registration {id} remained unresolved before session drop"
+                        "AureaOS session device registration {id} remained unresolved before session drop: {diagnostic}"
                     );
                 }
             }
