@@ -16,6 +16,8 @@ use aurea_compositor::service::{
     WaylandCompositorService,
 };
 use aurea_session::{AureaSession, SessionDevice, SessionDeviceAccess};
+
+use super::diagnostics::SessionTeardownReport;
 use std::path::Path;
 
 use super::coordinator::dispatch::dispatch_session_events;
@@ -108,6 +110,20 @@ impl SessionOwner {
             self.source_id = None;
         }
         Ok(())
+    }
+
+    /// Returns an immutable diagnostic snapshot of unresolved registrations.
+    pub fn teardown_report(&self) -> io::Result<SessionTeardownReport> {
+        self.session
+            .try_borrow()
+            .map(|session| {
+                SessionTeardownReport::from_close_failures(
+                    session.unresolved_close_failures(),
+                )
+            })
+            .map_err(|_| io::Error::other(
+                "Aurea Session is already borrowed while collecting teardown diagnostics",
+            ))
     }
 
     /// Attempts to close the remaining Session registrations after the
