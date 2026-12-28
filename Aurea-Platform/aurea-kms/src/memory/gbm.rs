@@ -76,11 +76,11 @@ impl fmt::Display for GbmDeviceManagerError {
             }
             Self::PlaneCrtcUnsupported {
                 node,
-                plane,
+                plane.raw(),
                 crtc_index,
             } => write!(
                 formatter,
-                "DRM plane {plane} on device {node} cannot target CRTC index {crtc_index}"
+                "DRM plane {} on device {node} cannot target CRTC index {crtc_index}"
             ),
             Self::DeviceAlreadyRegistered(node) => {
                 write!(formatter, "GBM device is already registered: {node}")
