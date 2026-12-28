@@ -18,3 +18,7 @@ mod theme;
 mod text;
 
 pub use theme::DesktopTheme;
+
+#[cfg(test)]
+#[path = "../tests/unit/text_adapter_tests.rs"]
+mod text_adapter_tests;
