@@ -23,7 +23,7 @@ Fedora development machine; no result is implied by the presence of a test.
 | `aurea-human-interfaces` | `tests/geometry.rs` | Half-open hit testing, negative origins, empty/oversized rectangles, saturation and insets |
 | `aurea-power-manager` | `tests/manager.rs` | Caller validation, ownership, Shell authorization, confirmation, backend success/failure, cancellation and expiry |
 
-The current expansion adds 109 individual test cases across 14 dedicated test files under each crate's `src/tests/` directory. Production implementation files contain no test bodies.
+The current expansion adds 109 individual test cases across 14 dedicated test files under each crate's `tests/unit/` directory. Production implementation files contain only test-module wiring where private implementation access is required; test bodies remain outside `src/`.
 Existing tests in the compositor, Shell, Desktop API, Human Interfaces and other
 modules remain in place; this matrix is not a claim that those areas are complete.
 
