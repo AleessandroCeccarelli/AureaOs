@@ -109,29 +109,28 @@ logic. Those remain with their existing owners.
 
 ## 5. Transition lifecycle gate
 
-The current `Published` state records that the output snapshot is visible;
-it does not prove that the two resource handoffs have completed. The
-implementation must represent the intermediate resource-accounting phase
-explicitly (initially named `PublishedResourcesPending`) or use an equivalent
-typed pending record.
+The `Published` state records that the output snapshot is visible;
+it does not prove that the two resource handoffs have completed. The explicit
+`ResourcesCommitted` state is the accounting boundary between publication
+and retirement.
 
-The runtime now exposes `DisplayDeviceRuntime::commit_published_resources`.
-It performs the read-only preflight, stages both resource classes under one
-owner, and commits the framebuffer registry and active-mode owner as one
-serialized operation. Only after both owners accept the complete batch does
-the transition slot advance from `Published` to `ResourcesCommitted`.
+The runtime exposes `DisplayDeviceRuntime::commit_published_resources`. It
+performs the read-only preflight, stages both resource classes under one owner,
+and commits the framebuffer registry and active-mode owner as one serialized
+operation. Only after both owners accept the complete batch does the
+transition slot advance from `Published` to `ResourcesCommitted`.
 
-`begin_transition_retirement` now accepts only `ResourcesCommitted`; a direct
+`begin_transition_retirement` accepts only `ResourcesCommitted`; a direct
 `Published -> Retiring` transition is rejected. Completion remains reachable
-only through `Retiring`. A staging or commit failure moves the slot to
-`Unresolved` and returns an error that retains all guards not restored to the
-prepared bundle.
-A failure that cannot restore all guards moves the transition to
-`Unresolved`, retaining the exact outstanding resources.
+only through `Retiring`, so `mark_transition_completed` cannot bypass the
+resource-accounting gate.
 
-`mark_transition_completed` must not bypass this gate. Completion must be
-validated by the transition record's resource-accounting state, not merely by
-the caller's requested enum transition.
+A preflight rejection leaves the prepared bundle and `Published` state
+unchanged, allowing a caller to correct the route/output binding and retry.
+A staging or commit failure moves the slot to `Unresolved`; the returned typed
+error owns any resource guards that could not be restored. The caller must
+retain that error or transfer its guards into an explicit recovery owner.
+This recovery owner is not yet integrated into the Desktop composition path.
 
 ## 6. Compatibility and scope
 
