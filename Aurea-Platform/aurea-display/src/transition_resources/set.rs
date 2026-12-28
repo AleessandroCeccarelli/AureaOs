@@ -241,7 +241,7 @@ impl<R> DisplayPreparedResources<R> {
                     connector: expected_route.connector,
                 });
             }
-            if *expected_route != *resource.route() {
+            if *expected_route != resource.route() {
                 return Err(DisplayPreparedResourcesError::RouteMismatch {
                     device: expected_route.device,
                     connector: expected_route.connector,
