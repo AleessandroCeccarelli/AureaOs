@@ -42,4 +42,22 @@ into `WaylandOutputDescription` and calls
   tracking), so clients only see the integer scale for now.
 - `wl_output` / xdg-output logic is tested from `tests/output/` (outside the source tree); the bind and request glue is
   compiled but not yet exercised by a real client.
-- The compositor does not yet call `publish_outputs`.
+- Nothing calls `publish_displays` yet: the display service (KMS/`aurea-display`) must hand the compositor its descriptors and layout at start-up and on every change.
+- Rotation is always `Normal`: the display contract has no rotation field yet.
+
+## From the display contract to outputs (compositor side)
+
+`Aurea-Platform/aurea-compositor/src/service/wayland_outputs/` translates the
+shared display contract:
+
+| File | Responsibility |
+|---|---|
+| `identity.rs` | `DisplayId` (128 bit) to output id (halves xor-ed) |
+| `adapter.rs` | One display + placement to one description |
+| `list.rs` | A layout to the list of outputs |
+
+`WaylandCompositorService::publish_displays(displays, layout)` builds the list
+and publishes it. Only connected displays that are enabled in the layout and
+have a current mode are published; the scale is the layout's exact value
+(numerator/120). Maker and model are `Unknown` until the EDID identity is
+carried by the descriptor. Tests: `aurea-compositor/tests/outputs/`.

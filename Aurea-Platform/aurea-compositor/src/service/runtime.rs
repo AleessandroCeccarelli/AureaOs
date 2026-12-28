@@ -102,6 +102,26 @@ impl WaylandCompositorService {
         self.peer_identities.peer_for(client)
     }
 
+    /// Publishes the connected, enabled displays to clients as `wl_output`
+    /// and xdg-output. Call again whenever the displays or the layout change;
+    /// only the differences reach the clients. A list that cannot be published
+    /// (duplicate names or ids, invalid mode) changes nothing and is reported.
+    pub fn publish_displays(
+        &mut self,
+        displays: &[aurea_desktop_api::display::DisplayDescriptor],
+        layout: &aurea_desktop_api::display::DisplayLayout,
+    ) -> io::Result<aurea_wayland::OutputChanges> {
+        let outputs = super::wayland_outputs::output_descriptions(displays, layout);
+        let handle = self
+            .server
+            .try_borrow()
+            .map_err(|_| io::Error::other("Wayland server is already borrowed"))?
+            .display_handle();
+        self.state
+            .publish_outputs(&handle, outputs)
+            .map_err(|error| io::Error::other(format!("displays not published: {error:?}")))
+    }
+
     /// Returns the bound Wayland socket name, when available.
     pub fn socket_name(&self) -> Option<String> {
         self.server.try_borrow().ok().and_then(|server| {

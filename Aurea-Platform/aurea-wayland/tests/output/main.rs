@@ -6,6 +6,7 @@
 //! wl_output / xdg-output tests, kept outside the source tree.
 
 mod description;
+mod publish;
 mod registry;
 mod scale;
 mod support;

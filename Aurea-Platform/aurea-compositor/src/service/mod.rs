@@ -9,6 +9,7 @@ mod native_factory;
 mod runtime;
 mod source_registry;
 mod wayland_identity;
+pub mod wayland_outputs;
 
 pub use native_factory::{SocketBindingPolicy, WaylandCompositorFactory};
 pub use runtime::WaylandCompositorService;
