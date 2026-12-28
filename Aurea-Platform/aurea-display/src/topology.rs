@@ -194,6 +194,12 @@ impl DisplayTopologyObservation {
             }
         }
 
+        for snapshot in snapshots {
+            if !allocations_by_device.contains_key(&snapshot.device) {
+                return Err(DisplayTopologyError::MissingKmsAllocation(snapshot.device));
+            }
+        }
+
         let mut observed_devices = Vec::with_capacity(snapshots.len());
         let mut connectors = Vec::new();
         let mut routes = Vec::new();
@@ -589,6 +595,7 @@ pub enum DisplayTopologyError {
         connector: DrmConnectorId,
     },
     DuplicateKmsAllocation(DrmDeviceIdentity),
+    MissingKmsAllocation(DrmDeviceIdentity),
     KmsAllocationForUnknownDevice(DrmDeviceIdentity),
     DuplicateKmsConnectorAssignment {
         device: DrmDeviceIdentity,
