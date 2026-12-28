@@ -501,3 +501,26 @@ ticket validation remains the responsibility of the coordinator/worker
 integration that follows.
 
 No build, test, formatting, CI, ISO or hardware validation was run.
+
+## 18. Non-blocking Shell coordinator state machine
+
+The Shell now has a dedicated `app/worker_coordinator.rs` state machine.
+It owns the Shell-side channel endpoint, polls reports without blocking, keeps
+the current blocked recovery ticket, rejects retry requests that are stale,
+unsolicited or terminal, and marks terminal reports separately from channel
+disconnection. A retry ticket is cleared only after its command is delivered.
+
+The application entry point now retains this coordinator for the worker
+lifetime. This is the Shell-side message-handling primitive needed by the
+narrow post-event-loop coordinator.
+
+The actual post-event-loop coordinator loop is intentionally not connected
+yet. The worker wrapper still does not publish typed terminal reports, and
+there is no user/platform decision surface for a permanently blocked teardown.
+Connecting a blocking wait or an automatic retry here would either deadlock
+the application or invent an unsafe recovery policy. The next slice must
+change worker outcome reporting, then connect a coordinator loop that waits
+for a terminal report while preserving the worker and Shell owners on
+non-terminal blocked reports.
+
+No build, test, formatting, CI, ISO or hardware validation was run.
