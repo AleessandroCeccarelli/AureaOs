@@ -1184,3 +1184,99 @@ orchestration on the assumption that it does.
   https://www.rpmfind.net/linux/RPM/fedora/45/x86_64/s/seatd-0.9.3-2.fc45.x86_64.html
 
 No code, build, test, formatting, CI, ISO or hardware validation was run.
+
+## 33. Fedora 45 package pin and seatd backend comparison
+
+The earlier native-libseat provenance question is now narrower for the
+current Fedora deployment baseline. Fedora's package metadata identifies
+the Fedora 45 x86_64 build as `libseat-0.9.3-2.fc45`; the matching
+`libseat-devel` package has the same NEVRA. Fedora's changelog records
+the upstream 0.9.3 update and the later Fedora 45 mass rebuild. The
+upstream tag `0.9.3` is therefore the source revision relevant to the
+current Fedora 45 baseline, subject to confirming the exact RPM build
+provenance at image-build time.
+
+The Live image manifest includes the `libseat` runtime package. It does
+not currently list the separate `seatd` daemon package. The desktop unit
+continues to select `logind` explicitly.
+
+### Candidate alternative: libseat seatd backend
+
+The same upstream 0.9.3 source shows a materially different disable
+handshake for the seatd backend:
+
+- The seatd daemon deactivates the active client's device access and marks
+  that client `CLIENT_PENDING_DISABLE`, then sends the Disable event.
+- The libseat seatd backend invokes the application's Disable callback.
+- When the application later calls `Seat::disable()`, the backend sends
+  `CLIENT_DISABLE_SEAT` and waits for `SERVER_SEAT_DISABLED`.
+- The daemon accepts that acknowledgement only for a client in
+  `CLIENT_PENDING_DISABLE`, marks it disabled, and only then proceeds with
+  client activation/session switching.
+- The seatd server source explicitly retains device file descriptions across
+  deactivation because DRM contexts may require the exact same open file
+  description to remain valid.
+
+This is a genuine acknowledgement handshake, unlike the logind 0.9.3
+backend's immediate `PauseDeviceComplete` call and no-op `disable_seat()`.
+It is a candidate for evaluation, not an adopted backend decision.
+
+### Consequences and unresolved differences
+
+The seatd path does not simply make the existing logind design correct by
+changing one environment variable. Its lifecycle semantics differ:
+
+1. The daemon deactivates device access before delivering the Disable event.
+   Participant code must treat access as revoked immediately and stop
+   issuing I/O.
+2. DRM file descriptions may need to remain open and stable across the
+   inactive interval. The current generic pause contract's requirement to
+   drop every duplicate descriptor and close every Session registration
+   cannot be applied blindly to this backend.
+3. The separate `seatd` daemon, its service lifecycle, socket permissions,
+   VT ownership, startup ordering, failure recovery and image package
+   inclusion would need explicit design and qualification.
+4. The current Live image's explicit `logind` selection and PAM/logind
+   session integration would need a deliberate deployment decision; do not
+   silently switch the product baseline.
+5. The backend's synchronous `Seat::disable()` handshake must be tested
+   for deadlock and event-loop progress with the actual AureaOS owner-thread
+   integration before it can be accepted.
+
+### Current decision
+
+Keep `logind` as the existing Fedora Live profile selection. Do not switch
+to seatd, add the daemon package, add a second seat manager, or change
+AureaSession's backend policy in this step.
+
+The next design review must compare:
+- a narrowly maintained libseat/logind integration change that defers
+  per-device PauseDeviceComplete until owner-thread participants have
+  quiesced;
+- adopting the seatd backend with its separate daemon and stable-device-FD
+  pause semantics;
+- any supported upstream mechanism that provides equivalent ordering
+  without an AureaOS-maintained native fork.
+
+The selected path must preserve one authoritative Session owner, avoid
+cross-thread Seat access, and define `pause`, `force`, `gone`, resume,
+device identity, FD lifetime and failure reporting explicitly.
+
+### Source references
+
+- Fedora 45 libseat package:
+  https://packages.fedoraproject.org/pkgs/seatd/libseat/fedora-45.html
+- Fedora 45 libseat-devel package:
+  https://packages.fedoraproject.org/pkgs/seatd/libseat-devel/fedora-45.html
+- Fedora 45 seatd daemon package:
+  https://packages.fedoraproject.org/pkgs/seatd/seatd/fedora-45.html
+- Upstream libseat 0.9.3 logind backend:
+  https://github.com/kennylevinsen/seatd/blob/0.9.3/libseat/backend/logind.c
+- Upstream libseat 0.9.3 seatd backend:
+  https://github.com/kennylevinsen/seatd/blob/0.9.3/libseat/backend/seatd.c
+- Upstream seatd 0.9.3 daemon client and seat lifecycle:
+  https://github.com/kennylevinsen/seatd/blob/0.9.3/seatd/client.c
+  https://github.com/kennylevinsen/seatd/blob/0.9.3/seatd/seat.c
+
+No code, package, service, backend-selection, build, test, formatting, CI,
+ISO or hardware change was made.
