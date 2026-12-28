@@ -27,6 +27,11 @@ pub(crate) enum DisplayTopologyResourceBatchError {
     MissingOwner(DrmDeviceIdentity),
     MissingResourceSet(DrmDeviceIdentity),
     UnexpectedResourceSet(DrmDeviceIdentity),
+    Prevalidation {
+        device: DrmDeviceIdentity,
+        source: DisplayNativeResourcePreparationError,
+        rollback_failures: Vec<(DrmDeviceIdentity, DisplayTopologyAdmissionError)>,
+    },
     Install {
         device: DrmDeviceIdentity,
         source: DisplayNativeResourcePreparationError,
@@ -45,6 +50,13 @@ impl fmt::Display for DisplayTopologyResourceBatchError {
             Self::MissingOwner(device) => write!(f, "no Display owner exists for admitted device {device}"),
             Self::MissingResourceSet(device) => write!(f, "no complete prepared resource set was supplied for {device}"),
             Self::UnexpectedResourceSet(device) => write!(f, "prepared resources were supplied for unadmitted device {device}"),
+            Self::Prevalidation { device, source, rollback_failures } => {
+                write!(f, "prepared route validation failed for {device}: {source}")?;
+                if !rollback_failures.is_empty() {
+                    write!(f, "; {} transition rollback(s) failed", rollback_failures.len())?;
+                }
+                Ok(())
+            }
             Self::Install { device, source, rollback_failures } => {
                 write!(f, "prepared resource installation failed for {device}: {source}")?;
                 if !rollback_failures.is_empty() {
@@ -59,7 +71,7 @@ impl fmt::Display for DisplayTopologyResourceBatchError {
 impl Error for DisplayTopologyResourceBatchError {
     fn source(&self) -> Option<&(dyn Error + 'static)> {
         match self {
-            Self::Install { source, .. } => Some(source),
+            Self::Prevalidation { source, .. } | Self::Install { source, .. } => Some(source),
             _ => None,
         }
     }
@@ -124,6 +136,29 @@ pub(crate) fn install_complete_device_resources(
         }
     }
 
+    // Validate every exact route set against its active plan before the
+    // first transition slot is changed from Planned to Prepared.
+    for (device, resources) in &resource_sets {
+        let transition = admitted.iter()
+            .find(|transition| transition.device == *device)
+            .expect("resource device coverage was validated above");
+        let owner = owners.iter().copied()
+            .find(|owner| owner.identity() == *device)
+            .expect("owner coverage was validated above");
+        let routes = resources.iter().map(|(route, _)| *route).collect::<Vec<_>>();
+        if let Err(source) = owner.validate_native_transition_resource_routes(
+            transition.identity,
+            &routes,
+        ) {
+            let rollback_failures = rollback_admitted_transitions(owners, admitted);
+            return Err(DisplayTopologyResourceBatchError::Prevalidation {
+                device: *device,
+                source,
+                rollback_failures,
+            });
+        }
+    }
+
     let mut pending = resource_sets.into_iter().collect::<HashMap<_, _>>();
     for transition in admitted {
         let Some(resources) = pending.remove(&transition.device) else {
@@ -136,23 +171,7 @@ pub(crate) fn install_complete_device_resources(
             .ok_or(DisplayTopologyResourceBatchError::MissingOwner(device))?;
 
         if let Err(source) = owner.install_native_transition_resources(transition.identity, resources) {
-            let mut rollback_failures = Vec::new();
-            for admitted_transition in admitted.iter().rev() {
-                let Some(rollback_owner) = owners.iter().copied()
-                    .find(|owner| owner.identity() == admitted_transition.device)
-                else {
-                    rollback_failures.push((
-                        admitted_transition.device,
-                        DisplayTopologyAdmissionError::RuntimeBorrowed,
-                    ));
-                    continue;
-                };
-                if let Err(error) = rollback_owner
-                    .abort_unsubmitted_topology_transition(admitted_transition.identity)
-                {
-                    rollback_failures.push((admitted_transition.device, error));
-                }
-            }
+            let rollback_failures = rollback_admitted_transitions(owners, admitted);
             return Err(DisplayTopologyResourceBatchError::Install {
                 device,
                 source,
@@ -162,4 +181,27 @@ pub(crate) fn install_complete_device_resources(
     }
 
     Ok(())
+}
+
+/// Aborts all admitted transitions in reverse order and preserves every failure.
+fn rollback_admitted_transitions(
+    owners: &[&DisplayDeviceOwner],
+    admitted: &[AdmittedDisplayDeviceTransition],
+) -> Vec<(DrmDeviceIdentity, DisplayTopologyAdmissionError)> {
+    let mut failures = Vec::new();
+    for transition in admitted.iter().rev() {
+        let Some(owner) = owners.iter().copied()
+            .find(|owner| owner.identity() == transition.device)
+        else {
+            failures.push((
+                transition.device,
+                DisplayTopologyAdmissionError::RuntimeBorrowed,
+            ));
+            continue;
+        };
+        if let Err(error) = owner.abort_unsubmitted_topology_transition(transition.identity) {
+            failures.push((transition.device, error));
+        }
+    }
+    failures
 }
