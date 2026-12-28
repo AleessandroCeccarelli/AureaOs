@@ -30,6 +30,7 @@ pub(crate) struct DisplayConnectorCapabilitySnapshot {
 /// A connector mode could not be represented without losing native provenance.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum DisplayCapabilityProjectionError {
+    MissingResourceConnector(DrmConnectorId),
     MissingNativeTiming {
         connector: DrmConnectorId,
         mode_index: usize,
@@ -43,6 +44,11 @@ pub(crate) enum DisplayCapabilityProjectionError {
 impl fmt::Display for DisplayCapabilityProjectionError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
+            Self::MissingResourceConnector(connector) => write!(
+                f,
+                "connector {} is absent from the resource snapshot",
+                connector.raw()
+            ),
             Self::MissingNativeTiming { connector, mode_index } => write!(
                 f,
                 "connector {} mode {mode_index} has no native timing",
@@ -89,22 +95,23 @@ pub(crate) fn project_connector_capabilities(
     for discovery in &snapshot.connectors {
         let resources = snapshot.resources.connectors()
             .iter()
-            .find(|item| item.connector() == discovery.connector);
+            .find(|item| item.connector() == discovery.connector)
+            .ok_or(DisplayCapabilityProjectionError::MissingResourceConnector(
+                discovery.connector,
+            ))?;
 
         let mut supported_modes = Vec::new();
         let mut current_mode = None;
 
-        if let Some(resources) = resources {
-            supported_modes.reserve(resources.modes().len());
-            for (index, mode) in resources.modes().iter().copied().enumerate() {
-                supported_modes.push(logical_mode(discovery.connector, index, mode)?);
-            }
+        supported_modes.reserve(resources.modes().len());
+        for (index, mode) in resources.modes().iter().copied().enumerate() {
+            supported_modes.push(logical_mode(discovery.connector, index, mode)?);
+        }
 
-            if let Some(mode) = resources.current_mode() {
-                let index = resources.modes().iter().position(|candidate| *candidate == mode)
-                    .unwrap_or(resources.modes().len());
-                current_mode = Some(logical_mode(discovery.connector, index, mode)?);
-            }
+        if let Some(mode) = resources.current_mode() {
+            let index = resources.modes().iter().position(|candidate| *candidate == mode)
+                .unwrap_or(resources.modes().len());
+            current_mode = Some(logical_mode(discovery.connector, index, mode)?);
         }
 
         projected.push(DisplayConnectorCapabilitySnapshot {
