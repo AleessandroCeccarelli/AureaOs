@@ -16,6 +16,7 @@ use aurea_drm::DrmDeviceIdentity;
 
 use super::super::DisplayDeviceOwner;
 use super::observation::DisplayTopologyObservationError;
+use super::capabilities::DisplayConnectorCapabilitySnapshot;
 use super::mode_selection::DisplayConnectorModePolicy;
 
 /// Failure to assemble a complete worker-wide topology observation.
@@ -72,6 +73,13 @@ impl fmt::Display for DisplayTopologyCollectionError {
 }
 
 impl Error for DisplayTopologyCollectionError {}
+
+/// Complete worker-wide input together with the per-connector hardware facts
+/// used by the policy/settings boundary.
+pub(crate) struct DisplayTopologyObservationBatch {
+    pub(crate) input: DisplayTopologyInput,
+    pub(crate) capabilities: Vec<DisplayConnectorCapabilitySnapshot>,
+}
 
 /// Composition-owned coordinator shared by every admitted Display device.
 ///
@@ -142,10 +150,11 @@ impl DisplayTopologyOwner {
     /// no settings or capability defaults are fabricated here.
     pub(crate) fn collect_complete_input(
         owners: &[(&DisplayDeviceOwner, &[DisplayConnectorModePolicy])],
-    ) -> Result<DisplayTopologyInput, DisplayTopologyCollectionError> {
+    ) -> Result<DisplayTopologyObservationBatch, DisplayTopologyCollectionError> {
         let mut active_devices = Vec::with_capacity(owners.len());
         let mut snapshots = Vec::with_capacity(owners.len());
         let mut allocations = Vec::with_capacity(owners.len());
+        let mut capabilities = Vec::new();
 
         for (owner, policies) in owners {
             let identity = owner.identity();
@@ -154,18 +163,20 @@ impl DisplayTopologyOwner {
             }
             active_devices.push(identity);
 
-            let (snapshot, allocation) = owner
+            let observation = owner
                 .prepare_topology_observation(policies)
                 .map_err(|error| DisplayTopologyCollectionError::DeviceDiscovery {
                     device: identity,
                     source: error,
                 })?;
-            snapshots.push(snapshot);
-            allocations.push(allocation);
+            snapshots.push(observation.snapshot);
+            allocations.push(observation.allocation);
+            capabilities.extend(observation.capabilities);
         }
 
-        Self::assemble_complete_input(&snapshots, &allocations, &active_devices)
-            .map_err(DisplayTopologyCollectionError::Batch)
+        let input = Self::assemble_complete_input(&snapshots, &allocations, &active_devices)
+            .map_err(DisplayTopologyCollectionError::Batch)?;
+        Ok(DisplayTopologyObservationBatch { input, capabilities })
     }
 
     /// Prepares one immutable global diff from a complete, validated input.
