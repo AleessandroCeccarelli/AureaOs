@@ -47,6 +47,7 @@ pub enum DisplayPublishedResourceCommitFailure {
     ModeBlobGenerationMismatch(crate::DisplayTargetRoute),
     FramebufferCapacityReservation,
     ActiveModeCapacityReservation,
+    CommitBufferCapacityReservation,
 }
 
 impl std::fmt::Display for DisplayPublishedResourceCommitFailure {
@@ -60,6 +61,7 @@ impl std::fmt::Display for DisplayPublishedResourceCommitFailure {
             Self::ModeBlobGenerationMismatch(route) => write!(f, "mode blob for connector {} belongs to another device generation", route.connector.raw()),
             Self::FramebufferCapacityReservation => f.write_str("unable to reserve framebuffer registry capacity"),
             Self::ActiveModeCapacityReservation => f.write_str("unable to reserve active and retiring mode capacity"),
+            Self::CommitBufferCapacityReservation => f.write_str("unable to reserve temporary ownership transfer buffers"),
         }
     }
 }
@@ -121,6 +123,16 @@ pub fn commit(
         return Err(DisplayPublishedResourceCommitError::new(failure, staging));
     }
 
+    let mut framebuffer_entries = Vec::new();
+    let mut mode_entries = Vec::new();
+    if framebuffer_entries.try_reserve(staging.routes().len()).is_err()
+        || mode_entries.try_reserve(staging.routes().len()).is_err()
+    {
+        return Err(DisplayPublishedResourceCommitError::new(
+            DisplayPublishedResourceCommitFailure::CommitBufferCapacityReservation,
+            staging,
+        ));
+    }
     if framebuffers.reserve_batch_capacity(staging.routes().len()).is_err() {
         return Err(DisplayPublishedResourceCommitError::new(
             DisplayPublishedResourceCommitFailure::FramebufferCapacityReservation,
@@ -133,9 +145,6 @@ pub fn commit(
             staging,
         ));
     }
-
-    let mut framebuffer_entries = Vec::with_capacity(staging.routes().len());
-    let mut mode_entries = Vec::with_capacity(staging.routes().len());
     for route in staging.into_routes() {
         let (published, _plane, framebuffer, framebuffer_guard, mode_blob) = route.into_parts();
         framebuffer_entries.push((
