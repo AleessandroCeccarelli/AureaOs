@@ -1332,6 +1332,7 @@ impl DisplayDeviceRuntime<crate::DisplayPreparedKmsRouteResources, aurea_kms::Km
             }
         }
     }
+}
 
 impl DisplayDeviceRuntime<crate::DisplayPreparedKmsRouteResources, aurea_kms::KmsOwnedGbmScanoutFramebuffer> {
     /// Transfers a published route's framebuffer guard into the active
