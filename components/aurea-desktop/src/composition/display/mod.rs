@@ -13,6 +13,6 @@ pub(crate) use admission::{AdmittedDrmDevice, admit_drm_candidate};
 pub(crate) use owner::DisplayDeviceOwner;
 pub(crate) use topology::{
     DisplayConnectorModeChoice, DisplayDeviceAllocationError, DisplayTopologyBatchError,
-    DisplayTopologyOwner, DisplayConnectorModePolicy, DisplayDeviceModeSelectionError,
+    DisplayTopologyOwner, DisplayConnectorModePolicy, DisplayDeviceModeSelectionError, DisplayTopologyCollectionError,
     select_device_mode_choices, allocate_device_routes,
 };
