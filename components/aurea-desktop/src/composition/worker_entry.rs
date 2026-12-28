@@ -13,7 +13,7 @@ use aurea_drm_linux::DrmCardInventoryManager;
 use aurea_shell::app::CompositorWorkerContext;
 
 use super::{
-    display::{DisplayDeviceOwner, admit_drm_candidate},
+    display::{DisplayDeviceOwner, DisplayTopologyOwner, admit_drm_candidate},
     session::SessionOwner,
 };
 
@@ -43,6 +43,10 @@ pub fn run_native_compositor(
     }
 
     let mut session = SessionOwner::register(&mut runtime)?;
+
+    // One composition-owned registry spans the worker lifetime. It is
+    // deliberately independent from the per-device DisplayDeviceOwner.
+    let _topology_owner = DisplayTopologyOwner::new();
 
     // Keep every post-Session setup failure inside the same teardown path.
     // Never let an early return drop Session while its Calloop source is
