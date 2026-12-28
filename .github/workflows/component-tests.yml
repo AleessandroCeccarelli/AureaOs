@@ -20,7 +20,7 @@ jobs:
       packages: ${{ steps.packages.outputs.matrix }}
     steps:
       - name: Install Fedora Cargo and Python
-        run: dnf -y install git python3
+        run: dnf -y install git python3 diffutils
       - name: Check out AureaOS
         uses: actions/checkout@v6
       - name: Install the repository-pinned Rust toolchain
@@ -30,8 +30,8 @@ jobs:
         run: |
           cp Cargo.lock "$RUNNER_TEMP/Cargo.lock.committed"
           if ! cargo metadata --locked --format-version 1 > /dev/null; then
-            echo "::group::Cargo.lock diagnostic (offline resolution)"
-            cargo metadata --offline --format-version 1 > /dev/null || true
+            echo "::group::Cargo.lock diagnostic (fresh online resolution)"
+            cargo metadata --format-version 1 > /dev/null || true
             diff -u "$RUNNER_TEMP/Cargo.lock.committed" Cargo.lock || true
             echo "::endgroup::"
             exit 1
