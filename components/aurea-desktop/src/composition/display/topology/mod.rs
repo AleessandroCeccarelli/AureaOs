@@ -5,6 +5,10 @@
 
 //! Global Display topology ownership, separate from per-device resources.
 
+mod allocation;
 mod manager;
 
+pub(crate) use allocation::{
+    DisplayConnectorModeChoice, DisplayDeviceAllocationError, allocate_device_routes,
+};
 pub(crate) use manager::{DisplayTopologyBatchError, DisplayTopologyOwner};
