@@ -37,7 +37,7 @@ mod shutdown;
 mod system_surfaces;
 mod text_services;
 mod worker_context;
-mod worker_protocol;
+pub mod worker_protocol;
 
 pub use worker_context::CompositorWorkerContext;
 
