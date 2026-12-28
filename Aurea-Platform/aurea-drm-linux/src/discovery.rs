@@ -5,6 +5,7 @@
 
 use std::{
     collections::HashSet,
+    ffi::OsString,
     path::{Path, PathBuf},
 };
 
@@ -100,10 +101,15 @@ fn is_card_node(device: &Device) -> bool {
 }
 
 fn is_boot_vga(device: &Device) -> bool {
-    device
+    let attribute: Option<OsString> = device
         .parent_with_subsystem("pci")
         .ok()
         .flatten()
-        .and_then(|parent| parent.attribute_value("boot_vga"))
-        .is_some_and(|value| value.to_string_lossy() == "1")
+        .and_then(|parent| {
+            parent
+                .attribute_value("boot_vga")
+                .map(OsString::from)
+        });
+
+    attribute.is_some_and(|value| value.to_string_lossy() == "1")
 }
