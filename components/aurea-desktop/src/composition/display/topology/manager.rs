@@ -115,6 +115,23 @@ impl DisplayTopologyOwner {
         &self.registry
     }
 
+    /// Returns an owned, deterministic snapshot of the logical outputs
+    /// currently assigned to one physical Display owner. The snapshot carries
+    /// only output identities and generations; it does not transfer KMS,
+    /// framebuffer, mode-blob, descriptor or Session ownership.
+    pub(crate) fn outputs_for_device(
+        &self,
+        device: DrmDeviceIdentity,
+    ) -> Vec<aurea_display::DisplayOutput> {
+        let mut outputs = self.registry
+            .iter()
+            .filter(|output| output.device() == device)
+            .cloned()
+            .collect::<Vec<_>>();
+        outputs.sort_by_key(|output| output.id());
+        outputs
+    }
+
     /// Grants one exclusive mutation window to the composition transaction
     /// that publishes or retires outputs through their owning device runtime.
     pub(crate) fn registry_mut(&mut self) -> &mut DisplayOutputRegistry {
