@@ -173,6 +173,16 @@ The per-device KMS owner owns final validation and kernel mode-blob creation.
    for non-native/legacy resource paths and does not provide this provenance
    guarantee. Each completed `discover_display_device` pass now receives a non-zero, process-monotonic discovery revision stored in its immutable `DisplayDeviceDiscoverySnapshot`. `DisplayDeviceRuntime::create_native_mode_blob` reads that revision from the snapshot instead of accepting a separate integer, so KMS validates against the exact snapshot passed to the runtime. Revision exhaustion is reported rather than wrapping and reusing an identity. The complete
    mode-selection-to-atomic-request path is not yet wired.
+A per-device factory, `DisplayDeviceRuntime::prepare_native_kms_route_resources`,
+now composes the native path for one route: it checks that the bound logical/native
+selection belongs to the supplied discovery snapshot, asks the runtime to create
+the validated mode blob using that snapshot's revision, and binds the resulting
+blob to the route through `new_for_native_selection`. Every failure returns the
+framebuffer guard; if route binding fails after blob creation, it also returns
+the blob guard. This factory is a preparation primitive only: no current Desktop
+composition call site drives it yet, and it does not allocate the framebuffer
+or select renderer import/lease resources.
+
 The global topology owner transports immutable per-device plans but does not
 choose modes or retain native kernel resources.
 
