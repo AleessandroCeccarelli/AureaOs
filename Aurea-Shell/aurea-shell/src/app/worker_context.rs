@@ -74,14 +74,13 @@ impl CompositorWorkerContext {
             .map_err(|_| io::Error::other("Shell recovery coordinator disconnected"))
     }
 
-    /// Reports terminal teardown success after all owned resources are released.
-    pub fn report_teardown_complete(&self) -> io::Result<()> {
-        self.protocol
-            .reports
-            .send(WorkerReport::TeardownComplete)
-            .map_err(|_| io::Error::other("Shell recovery coordinator disconnected"))?;
+    /// Marks that this entry point has completed every owned-resource teardown.
+    ///
+    /// The worker wrapper publishes the terminal report only after the entry
+    /// returns `Ok(())`, preventing a later error or panic from following an
+    /// already-published success report.
+    pub fn mark_teardown_complete(&self) {
         self.protocol.completion_reported.store(true, Ordering::Release);
-        Ok(())
     }
 
     /// Reports a terminal worker failure without implying resource release.
