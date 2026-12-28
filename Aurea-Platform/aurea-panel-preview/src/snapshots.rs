@@ -3,11 +3,9 @@
 // AureaOS — Panel Preview
 // Copyright (C) 2026 Alessandro Ceccarelli
 
-//! Glue between the preview scenes and `aurea-panel-raster`: the glyph painter
-//! (the compositor's text rasterizer, loaded by `build.rs`, until the shared
-//! font service exists) and the few material helpers the scenes recompose.
+//! Glue between the preview scenes, the local text adapter and `aurea-panel-raster`.
 
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
 
 use aurea_desktop_api::appearance::SemanticColorRole;
 use aurea_human_interfaces::localization::Locale;
@@ -17,7 +15,17 @@ use aurea_panel_raster::{InkExtent, PanelStyle, RasterSurface, TextPainter, Text
 use crate::buffer::ShmBufferSnapshot;
 use crate::theme::DesktopTheme;
 
-struct PreviewTextPainter;
+struct PreviewTextPainter {
+    backend: OnceLock<Result<crate::text::PreviewFontBackend, String>>,
+}
+
+impl Default for PreviewTextPainter {
+    fn default() -> Self {
+        Self {
+            backend: OnceLock::new(),
+        }
+    }
+}
 
 impl TextPainter for PreviewTextPainter {
     fn draw(
@@ -26,10 +34,15 @@ impl TextPainter for PreviewTextPainter {
         size: (usize, usize),
         run: &TextRun<'_>,
     ) -> Result<(), String> {
-        crate::text::draw_ui_text(
+        let backend = self
+            .backend
+            .get_or_init(crate::text::PreviewFontBackend::load)
+            .as_ref()
+            .map_err(Clone::clone)?;
+        crate::text::draw(
+            backend,
             pixels,
-            size.0,
-            size.1,
+            size,
             run.text,
             run.origin_x,
             run.baseline_y,
@@ -45,7 +58,7 @@ impl TextPainter for PreviewTextPainter {
 
 pub(crate) fn style(theme: DesktopTheme, locale: Locale, raster_scale: usize) -> PanelStyle {
     PanelStyle {
-        painter: Arc::new(PreviewTextPainter),
+        painter: Arc::new(PreviewTextPainter::default()),
         raster_scale,
         scheme: theme.scheme(),
         locale,
