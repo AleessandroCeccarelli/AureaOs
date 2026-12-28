@@ -84,6 +84,15 @@ pub(crate) struct DisplayTopologyObservationBatch {
     pub(crate) mode_choices: Vec<DisplayConnectorModeChoice>,
 }
 
+/// Immutable global plan and its exact per-device partitions.
+///
+/// The device list is copied from the complete observation batch; each local
+/// plan is derived from the same registry revision and global plan.
+pub(crate) struct DisplayTopologyDevicePlans {
+    pub(crate) global: DisplayRouteTransitionPlan,
+    pub(crate) devices: Vec<(DrmDeviceIdentity, DisplayRouteTransitionPlan)>,
+}
+
 /// Composition-owned coordinator shared by every admitted Display device.
 ///
 /// This owner contains only global logical topology state. DRM descriptors,
@@ -208,6 +217,22 @@ impl DisplayTopologyOwner {
         batch: &DisplayTopologyObservationBatch,
     ) -> Result<DisplayRouteTransitionPlan, DisplayRouteTransitionError> {
         self.prepare_plan(&batch.input, &batch.active_devices)
+    }
+
+
+    /// Prepares the global diff and partitions it for every device captured
+    /// by the complete batch. No per-device transition slot is mutated here.
+    pub(crate) fn prepare_complete_device_plans(
+        &self,
+        batch: &DisplayTopologyObservationBatch,
+    ) -> Result<DisplayTopologyDevicePlans, DisplayRouteTransitionError> {
+        let global = self.prepare_complete_plan(batch)?;
+        let mut devices = Vec::with_capacity(batch.active_devices.len());
+        for device in &batch.active_devices {
+            let scoped = self.plan_for_device(&global, *device)?;
+            devices.push((*device, scoped));
+        }
+        Ok(DisplayTopologyDevicePlans { global, devices })
     }
 
     /// Derives the only plan a per-device transition owner may receive.
