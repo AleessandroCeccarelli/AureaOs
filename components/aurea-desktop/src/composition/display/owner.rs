@@ -252,6 +252,21 @@ impl DisplayDeviceOwner {
             .map_err(DisplayTopologyAdmissionError::Runtime)
     }
 
+    /// Rolls back a Planned/Prepared transition that has not been submitted.
+    /// The returned record is dropped only after it has been detached from the slot.
+    pub(crate) fn abort_unsubmitted_topology_transition(
+        &self,
+        identity: DisplayTransitionIdentity,
+    ) -> Result<(), DisplayTopologyAdmissionError> {
+        let mut runtime = self.runtime
+            .try_borrow_mut()
+            .map_err(|_| DisplayTopologyAdmissionError::RuntimeBorrowed)?;
+        let record = runtime.abort_unsubmitted_transition(identity)
+            .map_err(DisplayTopologyAdmissionError::Runtime)?;
+        drop(record);
+        Ok(())
+    }
+
     /// Performs ordered teardown. If a step fails, the still-owned resources
     /// remain in this owner so the caller can report the failure accurately.
     pub(crate) fn shutdown<State: 'static>(
