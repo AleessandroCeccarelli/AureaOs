@@ -14,5 +14,6 @@ pub(crate) use owner::DisplayDeviceOwner;
 pub(crate) use topology::{
     DisplayConnectorModeChoice, DisplayDeviceAllocationError, DisplayTopologyBatchError,
     DisplayTopologyOwner, DisplayConnectorModePolicy, DisplayDeviceModeSelectionError, DisplayTopologyCollectionError,
+    DisplayTopologyObservationError,
     select_device_mode_choices, allocate_device_routes,
 };
