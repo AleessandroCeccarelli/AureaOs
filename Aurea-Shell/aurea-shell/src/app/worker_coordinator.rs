@@ -3,7 +3,7 @@
 // AureaOS — Aurea Shell
 // Copyright (C) 2026 Alessandro Ceccarelli
 
-//! Non-blocking Shell-side state machine for compositor worker reports.
+//! Shell-side state machine for polling and waiting on compositor worker reports.
 
 use std::sync::mpsc::{self, TryRecvError};
 
