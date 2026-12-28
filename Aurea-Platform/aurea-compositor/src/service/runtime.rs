@@ -9,7 +9,7 @@ use std::{cell::RefCell, io, rc::Rc, time::Duration};
 
 use super::wayland_identity::WaylandPeerIdentityManager;
 use aurea_desktop_api::application::UnixPeerCredentials;
-use aurea_wayland::{WaylandClientId, WaylandCoreState, WaylandServer};
+use aurea_wayland::{WaylandClientId, WaylandCoreState, WaylandServer, WaylandSurfaceId};
 use calloop::EventSource;
 
 use super::source_registry::{
@@ -28,6 +28,7 @@ pub struct WaylandCompositorService {
     event_sources: Option<WaylandEventSources>,
     source_registry: SourceRegistry,
     peer_identities: WaylandPeerIdentityManager,
+    windows: super::window_bridge::WindowBridge<WaylandSurfaceId>,
 }
 
 impl WaylandCompositorService {
@@ -94,6 +95,7 @@ impl WaylandCompositorService {
             event_sources: Some(event_sources),
             source_registry: SourceRegistry::new(),
             peer_identities: WaylandPeerIdentityManager::new(),
+            windows: super::window_bridge::WindowBridge::new(),
         })
     }
 
@@ -120,6 +122,11 @@ impl WaylandCompositorService {
         self.state
             .publish_outputs(&handle, outputs)
             .map_err(|error| io::Error::other(format!("displays not published: {error:?}")))
+    }
+
+    /// The window policy as mirrored from the clients' toplevels.
+    pub fn windowing(&self) -> &aurea_windowing::WindowingService {
+        self.windows.windowing()
     }
 
     /// Returns the bound Wayland socket name, when available.
@@ -226,6 +233,7 @@ impl WaylandCompositorService {
             self.peer_identities.resolve(captured);
             let disconnected = self.state.take_disconnected_clients();
             self.peer_identities.remove_disconnected(disconnected);
+            self.windows.process(&mut self.state);
         };
 
         // Domain owners must get their teardown opportunity after both normal

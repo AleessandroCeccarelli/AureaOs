@@ -27,3 +27,7 @@ path = "tests/output/main.rs"
 [[test]]
 name = "activation"
 path = "tests/activation/main.rs"
+
+[[test]]
+name = "toplevel_events"
+path = "tests/toplevel_events/main.rs"

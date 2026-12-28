@@ -81,7 +81,7 @@ impl Drop for XdgSurfaceObjectData {
 
 impl Dispatch<XdgSurface, XdgSurfaceObjectData> for crate::core::WaylandCoreState {
     fn request(
-        _state: &mut Self,
+        state: &mut Self,
         client: &Client,
         resource: &XdgSurface,
         request: xdg_surface::Request,
@@ -153,6 +153,8 @@ impl Dispatch<XdgSurface, XdgSurfaceObjectData> for crate::core::WaylandCoreStat
                         data.client_id.clone(),
                         data.lifecycle(),
                         Arc::clone(&toplevel_state),
+                        data.surface_id().clone(),
+                        state.toplevel_events.clone(),
                     ),
                 );
                 let commit_hook = Arc::new(XdgToplevelCommitHook::new(
@@ -162,6 +164,8 @@ impl Dispatch<XdgSurface, XdgSurfaceObjectData> for crate::core::WaylandCoreStat
                     resource.clone(),
                     toplevel,
                     data.window_geometry(),
+                    data.surface_id().clone(),
+                    state.toplevel_events.clone(),
                 ));
                 if !data.surface.install_commit_hook(commit_hook) {
                     resource.post_error(
@@ -170,6 +174,12 @@ impl Dispatch<XdgSurface, XdgSurfaceObjectData> for crate::core::WaylandCoreStat
                     );
                     return;
                 }
+                state
+                    .toplevel_events
+                    .push(crate::toplevel_events::XdgToplevelEvent::Created {
+                        surface: data.surface_id().clone(),
+                        client: data.client_id.clone(),
+                    });
             }
             xdg_surface::Request::GetPopup { id, .. } => {
                 data_init.post_error(

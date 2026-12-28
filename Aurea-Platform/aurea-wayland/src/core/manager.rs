@@ -35,6 +35,7 @@ pub struct WaylandCoreState {
     pub(crate) shm: crate::shm::ShmManager,
     pub(crate) outputs: crate::output::OutputManager,
     pub(crate) activation: crate::activation::ActivationManager,
+    pub(crate) toplevel_events: crate::toplevel_events::ToplevelEventQueue,
     serials: ServerSerialAllocator,
     pub(super) surface_tree: SurfaceTreeManager,
     pub(super) surface_commits: SurfaceCommitRegistry,
@@ -80,6 +81,12 @@ impl WaylandCoreState {
     /// touch down) to `client`, so a token request citing it is trusted.
     pub fn record_input_serial(&mut self, client: &crate::WaylandClientId, serial: u32) {
         self.activation.record_input_serial(client, serial);
+    }
+
+    /// Transfers the lifecycle events of xdg_toplevel windows (created,
+    /// mapped, unmapped, destroyed), oldest first, to the window policy.
+    pub fn take_toplevel_events(&mut self) -> Vec<crate::XdgToplevelEvent> {
+        self.toplevel_events.drain()
     }
 
     /// Transfers the activation requests made with valid tokens to the window

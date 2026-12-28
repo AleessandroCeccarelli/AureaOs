@@ -18,6 +18,7 @@ mod serials;
 mod server;
 pub mod shm;
 mod socket;
+mod toplevel_events;
 pub(crate) mod xdg_shell;
 
 pub use activation::{
@@ -46,5 +47,6 @@ pub use shm::{
     shm_buffer,
 };
 pub use socket::{MAX_WAYLAND_CLIENTS, validate_socket_name};
+pub use toplevel_events::{BoundedSharedQueue, MAX_TOPLEVEL_EVENTS, XdgToplevelEvent};
 
 pub use seat::{AUREA_WL_SEAT_NAME, AUREA_WL_SEAT_VERSION, SeatObjectData, SeatProtocolState};

@@ -213,6 +213,7 @@ dependencies = [
  "aurea-desktop-api",
  "aurea-security",
  "aurea-wayland",
+ "aurea-windowing",
  "calloop",
 ]
 

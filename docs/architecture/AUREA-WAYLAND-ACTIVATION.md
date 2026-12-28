@@ -38,7 +38,7 @@ window as wanting attention. At most 64 requests wait; the oldest is dropped.
 
 - The seat does not exist yet, so nothing calls `record_input_serial`: client
   tokens are untrusted for now (the safe default).
-- The link from a Wayland surface to a `WindowId` does not exist yet, so nothing calls `WindowingService::request_activation` with a drained `ActivationRequest`.
+- The link from surface to `WindowId` is the window bridge, see `AUREA-WINDOW-BRIDGE.md`; no real client has exercised it yet.
 - Tests are in `tests/activation/` (store, input proof, secrets, core API);
   the protocol glue is compiled but not exercised by a real client.
 

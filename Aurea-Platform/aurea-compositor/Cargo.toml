@@ -16,3 +16,12 @@ calloop = "=0.14.5"
 aurea-wayland = { path = "../aurea-wayland" }
 aurea-desktop-api = { path = "../../Aurea-APIs/aurea-desktop-api" }
 aurea-security = { path = "../aurea-security" }
+aurea-windowing = { path = "../aurea-windowing" }
+
+[[test]]
+name = "window_bridge"
+path = "tests/window_bridge/main.rs"
+
+[[test]]
+name = "outputs"
+path = "tests/outputs/main.rs"
