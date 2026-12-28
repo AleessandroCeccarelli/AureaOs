@@ -1309,49 +1309,46 @@ gated by confirmed physical scanout detach.
 No build, test, CI, ISO or hardware validation was performed.
 
 
-## 27. Published framebuffer handoff is batch-atomic
+## 27. Published framebuffer and mode ownership share one runtime transaction
 
-The concrete KMS route runtime now exposes
-`register_published_route_framebuffers` for the complete prepared route set.
-It requires the active transition identity and `Published` state, verifies
-that every requested route resolves to one unique published output and
-generation on this DRM device, and confirms that every matching prepared
-bundle still owns its framebuffer guard.
+The concrete KMS route runtime exposes
+`DisplayDeviceRuntime::commit_published_resources` as the production
+ownership boundary. It receives the exact published route/output/generation
+set and performs one read-only preflight across the prepared bundle, output
+registry, framebuffer registry, and mode-blob descriptors.
 
-Only after the full preflight does it extract guards. The existing framebuffer
-registry batch insertion then validates all output generations and framebuffer
-keys before mutating registry state. If insertion rejects the batch, every
-guard is returned and restored to its corresponding prepared route bundle;
-the successful path transfers all guards together. This avoids leaving a
-partially registered set merely because a later route in the same transition
-was invalid.
+After preflight, the runtime stages both the framebuffer guards and mode blobs
+under one non-clonable staging owner. The commit coordinator reserves capacity
+in both destination owners before performing either insertion. The framebuffer
+guards enter `DisplayFramebufferRegistry`; new mode blobs enter
+`DisplayActiveModeOwner`; superseded mode blobs remain in its retirement
+queue. No independent owner commit is exposed inside this operation.
 
-The single-route handoff remains available for deliberately incremental
-callers, but a multi-route publication should use the batch boundary. This
-still does not perform KMS atomic commit or publish the outputs itself; it
-owns only the post-publication resource handoff. No build, test, CI, ISO or
-hardware validation was performed.
+If staging or commit fails, the transition is marked `Unresolved`. The
+returned typed error retains every guard that could not be restored, and must
+be kept by the caller for explicit recovery. A preflight rejection leaves the
+prepared bundle untouched and the transition at `Published`.
+
+The earlier `register_published_route_framebuffers` and
+`promote_prepared_route_modes` operations remain low-level compatibility
+primitives. They are not a valid substitute for the coordinated transaction
+and cannot satisfy the lifecycle accounting gate.
 
 
-## 28. Published mode-blob promotion is batch-atomic
+## 28. Published-resource accounting gates retirement
 
-The per-device active-mode owner accepts a complete set of
-`(route, mode_blob)` entries through one batch operation. Before replacing
-any active CRTC entry, it validates the device identity, device generation
-and uniqueness of every physical CRTC. Only after the complete validation
-passes are the new mode owners installed and superseded blobs moved to the
-retirement queue.
+The transition lifecycle now includes an explicit `ResourcesCommitted`
+state. The only legal route from `Published` to `Retiring` is:
 
-Display's `promote_prepared_route_modes` requires the matching transition to
-be `Published`, requires the route count to match the complete prepared
-resource set, and preflights every exact route and mode-blob descriptor binding
-before extracting any blob. If extraction or owner validation rejects the
-batch, blobs are restored to their original route bundles. The error return
-retains any blob that could not be restored; it is never silently discarded.
+`Published -> ResourcesCommitted -> Retiring`
 
-This is an ownership handoff only. It does not submit a modeset, confirm kernel
-state, or make publication atomic by itself. It may be called only after the
-existing publication/confirmation boundary has been satisfied. Framebuffer
-guards remain independently owned by their prepared bundles or active
-framebuffer registry. No build, test, CI, ISO or hardware validation was
-performed.
+The runtime enters `ResourcesCommitted` only after the framebuffer registry
+and active-mode owner have both accepted the complete staged batch. Calling
+`begin_transition_retirement` directly from `Published` is rejected.
+Completion remains gated behind `Retiring`, while any unresolved resource
+handoff keeps the device transition slot occupied.
+
+This closes the resource-accounting bypass at the Display runtime boundary.
+The desktop compositor's future route-publication orchestrator still needs to
+call this operation after publication and before retirement. No build, test,
+CI, ISO or hardware validation was performed.
