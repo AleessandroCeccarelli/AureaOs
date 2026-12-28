@@ -894,3 +894,34 @@ implementation is authorized.
 
 No code change, build, test, formatting, CI, ISO or hardware validation was
 performed in this section.
+## 27. Preserve per-registration close diagnostics in Aurea Session
+
+The Session implementation previously retained only a CloseFailed marker
+after libseat consumed a device handle and returned an error. The original
+error text was returned to the immediate caller but was not retained with
+the registration record. A later close_all_devices() pass could therefore
+report only a generic previous-failure message, and Drop could report only
+that the registration remained unresolved.
+
+The Session owner now retains the diagnostic string alongside each
+CloseFailed registration. A failed close_device() stores the original
+libseat error text before returning. close_all_devices() preserves prior
+diagnostics, records errors for newly failed registrations, and returns an
+aggregate diagnostic naming every unresolved registration encountered in
+that pass. Drop includes the retained diagnostic in its best-effort stderr
+report.
+
+AureaSession also exposes unresolved_close_failures(), returning a snapshot
+of registration IDs and diagnostic strings through the public
+SessionDeviceCloseFailure value. The snapshot is observational only: it
+does not expose Seat, Device, descriptors, internal registration records or
+a retry operation. The ID is the Session-local registration identity, not
+a hardware identity or a globally stable identifier.
+
+This change improves post-failure observability and prevents the first
+close error from being erased by a later generic retry attempt. It does not
+make the consumed libseat close retryable, prove backend release, provide a
+quarantine owner lifetime, or resolve the platform disposition defined as
+open in sections 25 and 26.
+
+No build, test, formatting, CI, ISO or hardware validation was run.
