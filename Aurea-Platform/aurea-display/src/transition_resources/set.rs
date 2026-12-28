@@ -28,7 +28,6 @@ impl<R> DisplayPreparedResources<R> {
     /// This lets a multi-device coordinator validate every device partition
     /// before mutating any transition slot.
     pub fn validate_routes(
-        identity: DisplayTransitionIdentity,
         plan: &DisplayRouteTransitionPlan,
         routes: &[DisplayTargetRoute],
     ) -> Result<(), DisplayPreparedResourcesError> {
@@ -102,7 +101,6 @@ impl<R> DisplayPreparedResources<R> {
             }
         }
 
-        let _ = identity;
         Ok(())
     }
 
