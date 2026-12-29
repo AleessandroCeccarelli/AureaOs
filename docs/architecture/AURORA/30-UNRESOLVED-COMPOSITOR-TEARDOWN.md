@@ -1446,3 +1446,37 @@ FD is closed. No direct DRM node open outside AureaSession is permitted.
   `Aurea-Platform/aurea-display/src/device.rs`
 
 No code, build, test, formatting, CI, ISO or hardware validation was run.
+
+
+## 35. Session Pause acknowledgement is not yet safe with a live Display owner
+
+A fresh source trace found a concrete integration mismatch between the current Session dispatch adapter and the current Desktop worker composition.
+
+- `SessionOwner::register()` registers a Calloop callback that invokes `dispatch_session_events()`.
+- `dispatch_session_events()` currently treats the participant inventory as empty and immediately calls `AureaSession::acknowledge_disable()` for every queued `SessionEvent::Pause`.
+- After Session registration, `run_native_compositor()` admits a DRM card and may construct a live `DisplayDeviceOwner`; that owner holds a SessionDevice token, DRM descriptor duplicate, GBM device and DRM event-source registration.
+- The Session callback has no reference to the Display owner and collects no Display quiescence outcome before acknowledging Pause.
+
+Therefore the comment that the current participant set is empty is only valid before Display admission. It is not a valid invariant for the full worker lifetime. A live Display consumer can exist when a later Disable/Pause transition is dispatched, while the current callback still acknowledges it as if no consumers existed.
+
+### Required correction boundary
+
+The next implementation must separate Session event collection from transition acknowledgement and make the worker-thread composition root the coordinator. The Session readiness callback may dispatch libseat and enqueue typed transitions, but it must not acknowledge Pause itself. After the callback returns and the Session borrow is released, the composition root must:
+
+1. observe the exact Pause transition and its Session generation;
+2. stop new work for every admitted participant;
+3. request participant-specific quiescence and collect typed outcomes, including partial failures;
+4. acknowledge Disable only if the selected backend's protocol and every participant outcome permit it;
+5. keep the session inactive and report a blocked outcome if any participant cannot prove quiescence.
+
+The Display participant must own its own quiescence policy; the composition root only coordinates the result. It must not pretend that ordinary shutdown is equivalent to graceful pause, and it must not close/reopen a DRM registration to simulate a backend protocol that libseat does not expose.
+
+### Resume boundary
+
+An Activate event must not automatically reactivate the previous Display generation. The Display owner needs a backend-supported fresh descriptor handoff, identity validation and a new resource generation. The currently pinned libseat API/backend evidence does not establish a per-device replacement-FD handoff for logind; the limitation recorded in section 34 remains in force.
+
+### Implementation gate
+
+Do not add an empty participant list that can be bypassed after Display admission, and do not call `acknowledge_disable()` from the Session readiness callback. Before implementing the coordinator, define the typed participant interface and its owner-thread lifetime against the actual Display and future Input owners. Keep the backend-specific PauseDevice completion and replacement-FD limitations explicit; a later acknowledgement call must not be described as proof that logind's per-device completion was delayed.
+
+This section records a source-backed integration defect and the required correction boundary. It does not claim that a real hardware pause occurred. No code, build, test, formatting, CI, ISO or hardware validation was performed.
