@@ -282,7 +282,18 @@ impl Dispatch<WlSurface, SurfaceObjectData> for super::WaylandCoreState {
                         if region_data.client_id() != data.client_id() {
                             return;
                         }
-                        Some(region_data.snapshot_shared())
+                        match region_data.snapshot_shared() {
+                            Ok(snapshot) => Some(snapshot),
+                            Err(_) => {
+                                client.kill(
+                                    display,
+                                    crate::display_error::no_memory(
+                                        "AureaOS retained region snapshot budget exceeded",
+                                    ),
+                                );
+                                return;
+                            }
+                        }
                     }
                     None => None,
                 };
