@@ -24,8 +24,10 @@ use aurea_kms::{
     DrmDeviceLifecycle, DrmDeviceLifecycleError, KmsFrameBatchEntry, KmsGenerationAuthority,
     KmsGenerationError, KmsKernelEvent, KmsManager, KmsNativeModeBlobCreateError,
     KmsPageFlipDispatch, KmsPendingSubmission, KmsPresentationError, KmsPresentationTargetId,
-    KmsScanoutDisableCompletion, KmsSubmissionToken, LinuxDrmDevice, ValidatedAtomicRequest,
-    ValidatedScanoutDisableRequest, create_validated_native_mode_blob,
+    KmsDetachedPresentationTarget, KmsScanoutDisableCompletion, KmsSubmissionToken,
+    KmsValidatedScanoutDisableBatchLifecycle, LinuxDrmDevice, ValidatedAtomicRequest,
+    ValidatedScanoutDisableBatchRequest, ValidatedScanoutDisableRequest,
+    create_validated_native_mode_blob,
 };
 use std::{collections::HashMap, error::Error, fmt, os::fd::AsFd};
 
@@ -1048,6 +1050,141 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
             output,
             framebuffers,
         })
+    }
+
+    /// Disables a complete set of independent presentation targets with one
+    /// physical atomic request. KMS returns framebuffer ownership grouped by
+    /// target so Display never assigns one target's resources to another.
+    pub fn disable_outputs_scanout_batch<F: AsFd>(
+        &mut self,
+        device: &LinuxDrmDevice<F>,
+        registry: &DisplayOutputRegistry,
+        outputs: &[(DisplayOutputId, u64)],
+        validated: ValidatedScanoutDisableBatchRequest,
+    ) -> Result<Vec<DisplayScanoutDetachedOutput>, DisplayDeviceError> {
+        let active_generation = match self.state {
+            DisplayDeviceState::Active { generation } => generation,
+            _ => return Err(DisplayDeviceError::NotActive),
+        };
+        self.verify_identity(device.identity())?;
+        if outputs.is_empty() {
+            return Err(DisplayDeviceError::Kms(KmsPresentationError::ScanoutDisableBatchMismatch));
+        }
+        if validated.device_identity() != self.identity
+            || validated.device_generation() != active_generation
+        {
+            return Err(DisplayDeviceError::Generation(KmsGenerationError::DeviceGenerationMismatch {
+                expected: active_generation,
+                actual: validated.device_generation(),
+            }));
+        }
+
+        let mut seen = std::collections::HashSet::with_capacity(outputs.len());
+        let mut kms_outputs = Vec::with_capacity(outputs.len());
+        let mut selected = Vec::with_capacity(outputs.len());
+        let mut selected_targets = std::collections::HashSet::with_capacity(outputs.len());
+        for (id, generation) in outputs.iter().copied() {
+            if !seen.insert(id) {
+                return Err(DisplayDeviceError::OutputAlreadyDetached(id));
+            }
+            if self.detached_outputs.contains_key(&id) {
+                return Err(DisplayDeviceError::OutputAlreadyDetached(id));
+            }
+            let output = registry.get(id).cloned().ok_or(DisplayDeviceError::Output(
+                DisplayOutputError::UnknownOutput(id),
+            ))?;
+            if output.device() != self.identity {
+                return Err(DisplayDeviceError::WrongDevice {
+                    expected: self.identity,
+                    actual: output.device(),
+                });
+            }
+            if output.generation() != generation {
+                return Err(DisplayDeviceError::Output(DisplayOutputError::GenerationMismatch {
+                    expected: output.generation(), actual: generation,
+                }));
+            }
+            if self.detached_targets.contains_key(&output.presentation_target())
+                || !selected_targets.insert(output.presentation_target())
+            {
+                return Err(DisplayDeviceError::Kms(KmsPresentationError::ScanoutDisableBatchMismatch));
+            }
+            selected.push(output);
+            kms_outputs.push((id.raw(), generation));
+        }
+
+        // The batch API currently handles complete, distinct targets only.
+        // Every registry member of each selected target must be included.
+        for output in &selected {
+            for member in registry.presentation_target_members(output.presentation_target()) {
+                if !seen.contains(&member.id()) {
+                    return Err(DisplayDeviceError::CloneGroupStillActive {
+                        output: output.id(), members: 1,
+                    });
+                }
+            }
+        }
+
+        let proof: KmsValidatedScanoutDisableBatchLifecycle = self.kms
+            .validate_scanout_disable_batch(&kms_outputs, &validated, self.identity, &self.generations)
+            .map_err(DisplayDeviceError::Kms)?;
+        let completion = self.kms
+            .submit_scanout_disable_batch_blocking(device, validated, active_generation)
+            .map_err(|error| DisplayDeviceError::Kms(KmsPresentationError::Commit(error)))?;
+        if completion.device_identity() != self.identity {
+            return Err(DisplayDeviceError::WrongDevice {
+                expected: self.identity,
+                actual: completion.device_identity(),
+            });
+        }
+        let detached_targets = self.kms
+            .disconnect_after_scanout_disabled_batch(
+                &kms_outputs, proof, completion, self.identity, &self.generations,
+            )
+            .map_err(DisplayDeviceError::Kms)?;
+
+        let mut results = Vec::with_capacity(selected.len());
+        for output in selected {
+            let target = detached_targets.iter()
+                .find(|target| target.presentation_target() == output.presentation_target()
+                    && target.generation() == output.presentation_target_generation())
+                .ok_or(DisplayDeviceError::Kms(KmsPresentationError::ScanoutDisableBatchMismatch))?;
+            let framebuffers = target.framebuffers().to_vec();
+            let id = output.id();
+            let generation = output.generation();
+            let target_id = output.presentation_target();
+            self.detached_outputs.insert(id, DisplayDetachedOutputState {
+                generation,
+                presentation_target: target_id,
+                presentation_target_generation: output.presentation_target_generation(),
+                crtc: output.crtc(),
+            });
+            self.detached_targets.insert(target_id, DisplayDetachedTargetState {
+                presentation_target: target_id,
+                presentation_target_generation: output.presentation_target_generation(),
+                crtc: output.crtc(),
+                members: vec![(id, generation)],
+                framebuffers: framebuffers.clone(),
+                framebuffers_pending: framebuffers.clone(),
+                framebuffers_destroyed: framebuffers.is_empty(),
+                mode_retirement_started: false,
+                mode_blob_destroyed: false,
+            });
+            results.push(DisplayScanoutDetachedOutput {
+                mode_detach: DisplayScanoutDetachEvidence {
+                    device: self.identity,
+                    device_generation: active_generation,
+                    output: id,
+                    output_generation: generation,
+                    target: target_id,
+                    target_generation: output.presentation_target_generation(),
+                    crtc: output.crtc(),
+                },
+                output,
+                framebuffers,
+            });
+        }
+        Ok(results)
     }
 
     /// Destroys the guards returned by the exact prior scanout-detach result.
