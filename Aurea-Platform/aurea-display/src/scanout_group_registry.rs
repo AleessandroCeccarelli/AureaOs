@@ -113,13 +113,13 @@ impl DisplayScanoutGroupRegistry {
 
         Ok(self.memberships.insert(group, next))
     }
-    /// Replaces several complete group snapshots as one registry transaction.
-    /// Validation and capacity reservation finish before the first mutation.
-    /// On rejection, the unchanged candidate batch is returned to the caller.
-    pub fn replace_memberships_batch(
+    /// Validates a complete membership batch and reserves every allocation
+    /// needed by its eventual commit. The returned token is crate-private and
+    /// can only be consumed by the serialized Display publication path.
+    pub(crate) fn prepare_memberships_batch(
         &mut self,
         replacements: Vec<DisplayScanoutGroupMembershipReplacement>,
-    ) -> Result<Vec<DisplayScanoutGroupMembership>, DisplayScanoutGroupRegistryBatchError> {
+    ) -> Result<DisplayScanoutGroupRegistryPreparedBatch, DisplayScanoutGroupRegistryBatchError> {
         let mut seen = std::collections::HashSet::with_capacity(replacements.len());
         let mut additions = 0usize;
         let mut validation_failure = None;
@@ -179,14 +179,59 @@ impl DisplayScanoutGroupRegistry {
             });
         }
 
-        let mut previous = Vec::with_capacity(replacements.len());
-        for replacement in replacements {
+        let mut previous = Vec::new();
+        if previous.try_reserve(replacements.len()).is_err() {
+            return Err(DisplayScanoutGroupRegistryBatchError {
+                failure: DisplayScanoutGroupRegistryError::CapacityReservationFailed,
+                replacements,
+            });
+        }
+
+        Ok(DisplayScanoutGroupRegistryPreparedBatch {
+            device: self.device,
+            device_generation: self.device_generation,
+            replacements,
+            previous,
+        })
+    }
+
+    /// Consumes a prevalidated batch. All validation and allocation occurred
+    /// during preparation; this serialized mutation performs no fallible work.
+    pub(crate) fn commit_prepared_memberships_batch(
+        &mut self,
+        mut prepared: DisplayScanoutGroupRegistryPreparedBatch,
+    ) -> Vec<DisplayScanoutGroupMembership> {
+        debug_assert_eq!(self.device, prepared.device);
+        debug_assert_eq!(self.device_generation, prepared.device_generation);
+        for replacement in prepared.replacements {
             if let Some(old) = self.memberships.insert(replacement.next.group(), replacement.next) {
-                previous.push(old);
+                prepared.previous.push(old);
             }
         }
-        Ok(previous)
+        prepared.previous
     }
+
+    /// Compatibility entry point for callers that do not coordinate other
+    /// resource owners. Publication uses the explicit prepare/commit pair.
+    pub fn replace_memberships_batch(
+        &mut self,
+        replacements: Vec<DisplayScanoutGroupMembershipReplacement>,
+    ) -> Result<Vec<DisplayScanoutGroupMembership>, DisplayScanoutGroupRegistryBatchError> {
+        let prepared = self.prepare_memberships_batch(replacements)?;
+        Ok(self.commit_prepared_memberships_batch(prepared))
+    }
+
+}
+
+/// Fully validated membership update with all map and return-buffer capacity
+/// reserved. It is intentionally crate-private so only the serialized owner
+/// can consume it between preparation and commit.
+#[derive(Debug)]
+pub(crate) struct DisplayScanoutGroupRegistryPreparedBatch {
+    device: DrmDeviceIdentity,
+    device_generation: u64,
+    replacements: Vec<DisplayScanoutGroupMembershipReplacement>,
+    previous: Vec<DisplayScanoutGroupMembership>,
 }
 
 /// One compare-and-replace operation within a membership batch.
