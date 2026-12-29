@@ -9,6 +9,7 @@ mod accounting;
 mod identity;
 mod limits;
 mod record;
+mod registry;
 
 pub(crate) use accounting::{
     BufferUseAccounting, BufferUseAccountingError, BufferUseReservation, BufferUseResource,
@@ -16,3 +17,4 @@ pub(crate) use accounting::{
 pub(crate) use identity::{BufferUseId, ConsumerDomain, ConsumerLeaseId};
 pub(crate) use limits::BufferUseLimits;
 pub(crate) use record::{BufferUseRecord, BufferUseRecordError};
+pub(crate) use registry::{BufferUseRegistry, BufferUseRegistryError, BufferUseTransition};
