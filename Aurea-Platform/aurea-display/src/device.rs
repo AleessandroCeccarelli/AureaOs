@@ -1269,8 +1269,24 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
         }
         let target_id = detached.presentation_target;
         let target = self.detached_targets.get(&target_id).ok_or(DisplayDeviceError::OutputNotDetached(id))?;
-        if !target.members.contains(&(id, generation)) {
-            return Err(DisplayDeviceError::OutputNotDetached(id));
+        if target.presentation_target != target_id
+            || target.presentation_target_generation != detached.presentation_target_generation
+            || target.crtc != detached.crtc
+            || !target.members.contains(&(id, generation))
+        {
+            return Err(DisplayDeviceError::PublishedRouteMismatch);
+        }
+        let active_output = registry.get(id).ok_or(
+            DisplayDeviceError::Output(DisplayOutputError::UnknownOutput(id)),
+        )?;
+        if active_output.device() != self.identity
+            || active_output.generation() != generation
+            || active_output.presentation_target() != target_id
+            || active_output.presentation_target_generation()
+                != detached.presentation_target_generation
+            || active_output.crtc() != detached.crtc
+        {
+            return Err(DisplayDeviceError::PublishedRouteMismatch);
         }
         if !target.framebuffers_destroyed { return Err(DisplayDeviceError::FramebufferRetirementIncomplete(id)); }
         if !target.mode_blob_destroyed { return Err(DisplayDeviceError::ModeBlobRetirementIncomplete(id)); }
