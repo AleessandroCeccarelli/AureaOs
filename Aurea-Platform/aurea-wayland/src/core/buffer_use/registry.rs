@@ -193,9 +193,6 @@ impl BufferUseRegistry {
         accounting: &std::sync::Arc<BufferUseAccounting>,
     ) -> Result<Option<BufferUseId>, BufferUseRegistryError> {
         let known_generation = self.last_generation.get(&surface).copied().unwrap_or(0);
-        if snapshot.attachment_generation() != known_generation {
-            return Err(BufferUseRegistryError::StaleSnapshot);
-        }
         let transition = match snapshot.buffer() {
             Some(buffer) => {
                 let candidate = BufferUseId::new(
@@ -207,10 +204,18 @@ impl BufferUseRegistry {
                 if self.current.get(&surface).is_some_and(|(_, current)| current == &candidate) {
                     BufferUseTransition::Unchanged
                 } else {
+                    if snapshot.attachment_generation() <= known_generation {
+                        return Err(BufferUseRegistryError::StaleSnapshot);
+                    }
                     BufferUseTransition::Attach(buffer.clone())
                 }
             }
-            None => BufferUseTransition::Detach,
+            None => {
+                if snapshot.attachment_generation() != known_generation {
+                    return Err(BufferUseRegistryError::StaleSnapshot);
+                }
+                BufferUseTransition::Detach
+            }
         };
         self.apply(surface, client, snapshot.attachment_generation(), transition, accounting)
     }
