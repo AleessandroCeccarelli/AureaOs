@@ -66,7 +66,8 @@ pub use scanout_membership::{
     DisplayScanoutGroupMember,
 };
 pub use scanout_group_registry::{
-    DisplayScanoutGroupRegistry, DisplayScanoutGroupRegistryError,
+    DisplayScanoutGroupMembershipReplacement, DisplayScanoutGroupRegistry,
+    DisplayScanoutGroupRegistryBatchError, DisplayScanoutGroupRegistryError,
 };
 pub use scanout_groups::{
     DisplayScanoutMemberChange, DisplayTargetScanoutGroup, DisplayTargetScanoutGroupError,
