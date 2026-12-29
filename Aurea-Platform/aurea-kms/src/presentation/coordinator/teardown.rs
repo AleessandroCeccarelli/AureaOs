@@ -322,10 +322,23 @@ impl KmsPresentationCoordinator {
     pub fn disconnect_after_scanout_disabled_batch(
         &mut self,
         outputs: &[(u128, u64)],
+        proof: super::KmsValidatedScanoutDisableBatchLifecycle,
         completion: crate::KmsScanoutDisableBatchCompletion,
         expected_device_identity: aurea_drm::DrmDeviceIdentity,
         generations: &KmsGenerationAuthority,
     ) -> Result<Vec<DrmFramebufferId>, KmsPresentationError> {
+        let mut supplied_outputs = outputs.to_vec();
+        supplied_outputs.sort_unstable_by_key(|(id, _)| *id);
+        let mut completed_crtcs: Vec<u32> = completion.crtcs().iter().map(|crtc| crtc.raw()).collect();
+        completed_crtcs.sort_unstable();
+        if proof.device_identity != expected_device_identity
+            || proof.device_identity != completion.device_identity()
+            || proof.device_generation != completion.device_generation()
+            || proof.outputs != supplied_outputs
+            || proof.crtcs != completed_crtcs
+        {
+            return Err(KmsPresentationError::ScanoutDisableBatchMismatch);
+        }
         if outputs.is_empty() {
             return Err(KmsPresentationError::Frame(KmsFrameError::NoFramePending));
         }
