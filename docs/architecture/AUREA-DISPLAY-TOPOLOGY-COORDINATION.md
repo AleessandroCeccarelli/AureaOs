@@ -563,11 +563,10 @@ the lifecycle close succeeds is the empty registry discarded. A later device
 activation therefore receives a fresh registry bound to its new generation.
 This prevents a stale CRTC membership from crossing device incarnations.
 
-The runtime currently does not expose mutable registry access and publication
-does not yet populate it. That is deliberate: mutation must be introduced
-together with the publication commit and rollback transaction, not as an
-independent setter. No membership removal path is invented; group retirement
-must be tied to confirmed detach and the existing framebuffer/mode owners.
+The runtime does not expose mutable registry access. Membership publication
+is coordinated with the publication commit and rollback transaction rather
+than an independent setter. At this stage no membership removal path existed;
+the later confirmed single-member retirement path is specified in section 21.
 The duplicate-CRTC fail-closed boundary remains unchanged.
 ## 17. Batch membership replacement
 
