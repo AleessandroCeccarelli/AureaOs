@@ -222,11 +222,24 @@ Copy rendering and direct scanout therefore have different completion paths. The
 
 No test campaign, build, ISO or hardware verification is authorized during this architecture phase.
 
-## 12. Current implementation warning
+## 12. Current implementation boundary
 
-The current `aurea-wayland/src/core.rs` is an incomplete protocol scaffold. Its commit counter and region-operation log are not a correct surface state machine. It does not yet implement attachment, pending/current state, damage, regions as committed values, roles, subsurfaces, buffer import, release notification, GPU synchronization or KMS lifetime tracking.
+The native Wayland implementation is beyond the original protocol scaffold. Current source includes:
 
-It must not be treated as production-ready for real desktop clients or as evidence that surfaces can safely be displayed on a physical monitor. Do not extend it with buffer import or presentation until the contracts above have been implemented and reviewed.
+- pending/current surface commit snapshots with attachment deltas, buffer offset and separate surface/buffer damage;
+- retained WlBuffer protocol-resource references in committed snapshots;
+- committed opaque/input region operation values;
+- role assignment and role-specific protocol lifecycle;
+- active and pending subsurface relationships, synchronized commit caching, nested release coordination, committed positions and stacking order;
+- immutable read-only accessors for committed surface snapshots and active subsurface topology;
+- SHM pool accounting, bounded buffer geometry and pixel reads;
+- frame callback registration, submission, cancellation and completion bookkeeping.
+
+The active subsurface topology snapshot reports one surface's active parent and bottom-to-top children, including committed parent-relative child positions. Pending relationships and pending position/stacking changes remain hidden until the parent's commit boundary. Destroyed surfaces and disconnected clients are removed from protocol registries; snapshots already returned to consumers remain owned values and must not be mistaken for resource-use leases.
+
+These capabilities are protocol-state foundations, not a production rendering path. The current Wayland snapshots retain protocol objects but do not establish backing-storage leases, imported GPU image ownership, renderer read-use completion, explicit wl_buffer.release safety, EGL/GLES texture lifetime or KMS scanout ownership. The native compositor renderer and its integration with the existing Display/KMS presentation path remain separate unfinished work. No claim of physical display readiness follows from the protocol implementation alone.
+
+Do not reintroduce a legacy compositor framework or duplicate Display/KMS resource ownership while completing those remaining boundaries.
 
 ## 13. Related architecture contracts
 
