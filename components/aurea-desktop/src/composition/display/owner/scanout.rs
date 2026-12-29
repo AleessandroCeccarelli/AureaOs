@@ -10,10 +10,8 @@ use aurea_display::{
     DisplayPreparedKmsRouteResources, DisplayTargetRoute, DisplayTransitionIdentity,
     DisplayTransitionState, DisplayDeviceState,
 };
-use aurea_kms::KmsOwnedGbmScanoutFramebuffer;
-
 use super::DisplayDeviceOwner;
-use super::super::topology::{
+use super::super::super::topology::{
     DisplayNativeResourcePreparationError, DisplayScanoutPreparationError,
     DisplayScanoutRequest, DisplayScanoutRoutePreparationError,
 };
@@ -29,35 +27,35 @@ impl DisplayDeviceOwner {
         allocation: &aurea_display::DisplayDeviceKmsAllocation,
         route: DisplayTargetRoute,
         selected_mode: DisplayBoundNativeMode,
-        request: super::topology::DisplayScanoutRequest,
+        request: super::super::topology::DisplayScanoutRequest,
         reserved_planes: &[aurea_drm::DrmPlaneId],
-    ) -> Result<DisplayPreparedKmsFramebuffer, super::topology::DisplayScanoutPreparationError> {
+    ) -> Result<DisplayPreparedKmsFramebuffer, super::super::topology::DisplayScanoutPreparationError> {
         {
             let runtime = self.runtime.try_borrow().map_err(|_| {
-                super::topology::DisplayScanoutPreparationError::Owner(
+                super::super::topology::DisplayScanoutPreparationError::Owner(
                     "Display runtime is already borrowed".into(),
                 )
             })?;
             match runtime.state() {
                 DisplayDeviceState::Active { generation } if generation == expected_generation => {}
                 _ => {
-                    return Err(super::topology::DisplayScanoutPreparationError::StaleModeSelection);
+                    return Err(super::super::topology::DisplayScanoutPreparationError::StaleModeSelection);
                 }
             }
         }
 
         let drm = self.drm_device.as_ref().ok_or_else(|| {
-            super::topology::DisplayScanoutPreparationError::Owner(
+            super::super::topology::DisplayScanoutPreparationError::Owner(
                 "Session-derived DRM descriptor is unavailable".into(),
             )
         })?;
         let gbm = self.gbm.as_ref().ok_or_else(|| {
-            super::topology::DisplayScanoutPreparationError::Owner(
+            super::super::topology::DisplayScanoutPreparationError::Owner(
                 "GBM device is unavailable".into(),
             )
         })?;
 
-        super::topology::prepare_scanout_framebuffer(
+        super::super::topology::prepare_scanout_framebuffer(
             expected_generation,
             snapshot,
             allocation,
@@ -82,12 +80,12 @@ impl DisplayDeviceOwner {
         allocation: &aurea_display::DisplayDeviceKmsAllocation,
         route: DisplayTargetRoute,
         selected_mode: DisplayBoundNativeMode,
-        request: super::topology::DisplayScanoutRequest,
+        request: super::super::topology::DisplayScanoutRequest,
         reserved_planes: &[aurea_drm::DrmPlaneId],
     ) -> Result<
         DisplayPreparedKmsRouteResources,
         (
-            super::topology::DisplayScanoutRoutePreparationError,
+            super::super::topology::DisplayScanoutRoutePreparationError,
             Option<DisplayPreparedKmsFramebuffer>,
             Option<aurea_kms::KmsModeBlob>,
         ),
@@ -95,7 +93,7 @@ impl DisplayDeviceOwner {
         {
             let runtime = self.runtime.try_borrow().map_err(|_| {
                 (
-                    super::topology::DisplayScanoutRoutePreparationError::Transition(
+                    super::super::topology::DisplayScanoutRoutePreparationError::Transition(
                         DisplayNativeResourcePreparationError::RuntimeBorrowed,
                     ),
                     None,
@@ -106,7 +104,7 @@ impl DisplayDeviceOwner {
                 DisplayDeviceState::Active { generation } if generation == expected_generation => {}
                 _ => {
                     return Err((
-                        super::topology::DisplayScanoutRoutePreparationError::Transition(
+                        super::super::topology::DisplayScanoutRoutePreparationError::Transition(
                             DisplayNativeResourcePreparationError::SnapshotMismatch,
                         ),
                         None,
@@ -116,7 +114,7 @@ impl DisplayDeviceOwner {
             }
             let record = runtime.transition_slot().active().ok_or_else(|| {
                 (
-                    super::topology::DisplayScanoutRoutePreparationError::Transition(
+                    super::super::topology::DisplayScanoutRoutePreparationError::Transition(
                         DisplayNativeResourcePreparationError::NoActiveTransition,
                     ),
                     None,
@@ -125,7 +123,7 @@ impl DisplayDeviceOwner {
             })?;
             if record.identity() != identity {
                 return Err((
-                    super::topology::DisplayScanoutRoutePreparationError::Transition(
+                    super::super::topology::DisplayScanoutRoutePreparationError::Transition(
                         DisplayNativeResourcePreparationError::StaleTransition,
                     ),
                     None,
@@ -134,7 +132,7 @@ impl DisplayDeviceOwner {
             }
             if record.state() != DisplayTransitionState::Planned {
                 return Err((
-                    super::topology::DisplayScanoutRoutePreparationError::Transition(
+                    super::super::topology::DisplayScanoutRoutePreparationError::Transition(
                         DisplayNativeResourcePreparationError::InvalidTransitionState,
                     ),
                     None,
@@ -145,7 +143,7 @@ impl DisplayDeviceOwner {
                 || record.plan().reconfigurations.iter().any(|item| item.route == route);
             if !route_is_planned {
                 return Err((
-                    super::topology::DisplayScanoutRoutePreparationError::Transition(
+                    super::super::topology::DisplayScanoutRoutePreparationError::Transition(
                         DisplayNativeResourcePreparationError::RouteNotInPlan,
                     ),
                     None,
@@ -166,7 +164,7 @@ impl DisplayDeviceOwner {
             )
             .map_err(|error| {
                 (
-                    super::topology::DisplayScanoutRoutePreparationError::Scanout(error),
+                    super::super::topology::DisplayScanoutRoutePreparationError::Scanout(error),
                     None,
                     None,
                 )
@@ -181,7 +179,7 @@ impl DisplayDeviceOwner {
         ) {
             Ok(resources) => Ok(resources),
             Err((error, framebuffer, blob)) => Err((
-                super::topology::DisplayScanoutRoutePreparationError::Transition(error),
+                super::super::topology::DisplayScanoutRoutePreparationError::Transition(error),
                 Some(framebuffer),
                 blob,
             )),
