@@ -155,6 +155,10 @@ impl SurfaceCommitManager {
         (generation, self.current.take_frame_callbacks())
     }
 
+    pub(in crate::core) fn current_snapshot(&self) -> SurfaceCommitSnapshot {
+        self.current.clone()
+    }
+
     pub(in crate::core) fn current(&self) -> &SurfaceCommitSnapshot {
         &self.current
     }
