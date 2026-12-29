@@ -541,8 +541,8 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
                 evidence.output,
             ));
         }
-        self.detached_outputs
-            .get_mut(&evidence.output)
+        self.detached_targets
+            .get_mut(&evidence.target)
             .ok_or(DisplayDeviceError::OutputNotDetached(evidence.output))?
             .mode_blob_destroyed = true;
         Ok(())
