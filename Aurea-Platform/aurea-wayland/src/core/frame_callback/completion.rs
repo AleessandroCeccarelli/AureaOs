@@ -9,10 +9,7 @@ use std::collections::{HashMap, HashSet, VecDeque};
 
 use crate::core::surface::WaylandSurfaceId;
 
-use super::FrameCallbackBatch;
-
-/// Maximum number of committed, incomplete callbacks retained for one client.
-pub(in crate::core) const MAX_OUTSTANDING_FRAME_CALLBACKS_PER_CLIENT: usize = 4096;
+use super::{FrameCallbackBatch, accounting::MAX_OUTSTANDING_FRAME_CALLBACKS_PER_CLIENT};
 
 /// Immutable completion token produced by the frame scheduling owner.
 /// `callback_data` is supplied by that owner and is not a Wayland object serial.
