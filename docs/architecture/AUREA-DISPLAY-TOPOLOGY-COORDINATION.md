@@ -569,3 +569,27 @@ together with the publication commit and rollback transaction, not as an
 independent setter. No membership removal path is invented; group retirement
 must be tied to confirmed detach and the existing framebuffer/mode owners.
 The duplicate-CRTC fail-closed boundary remains unchanged.
+## 17. Batch membership replacement
+
+`DisplayScanoutGroupRegistry` now exposes `replace_memberships_batch` through
+`DisplayScanoutGroupMembershipReplacement`. The operation validates the complete
+candidate set before mutating the registry: duplicate physical group identities,
+device-incarnation mismatches, missing or unexpected current memberships, stale
+expected transitions, and non-advancing transition sequences are rejected.
+
+Capacity for all new entries is reserved before the first replacement. A successful
+call returns the previous membership snapshots for groups that were replaced.
+A rejected call retains the complete candidate batch in
+`DisplayScanoutGroupRegistryBatchError`, allowing the caller to recover or retry
+without losing the proposed values. Empty batches are valid no-op transactions.
+
+This is an atomic value-registry operation only. It is not yet coupled to the
+framebuffer/mode-blob publication transaction in `DisplayDeviceRuntime`, and it
+does not retire memberships for groups that disappear from a topology. The
+publication coordinator must first derive a complete old-to-new group delta,
+including additions, unchanged consumers, reconfigurations and removals, and
+establish detach evidence for physical groups before removal can be supported.
+Until that coordinator exists, clone activation remains unavailable and the
+existing duplicate-CRTC publication guard remains unchanged.
+
+No build, test, CI, ISO or hardware validation was run for this change.
