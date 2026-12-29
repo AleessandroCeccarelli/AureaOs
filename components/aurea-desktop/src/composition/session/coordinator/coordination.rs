@@ -8,8 +8,8 @@
 use super::{
     participant::{SessionParticipant, SessionParticipantOperation},
     participants::{
-        SessionParticipantError, SessionParticipantKey, SessionParticipantRegistry,
-        SessionQuiescenceOutcome,
+        SessionParticipantBlockedPhase, SessionParticipantError, SessionParticipantKey,
+        SessionParticipantRegistry, SessionQuiescenceOutcome,
     },
 };
 
@@ -78,6 +78,19 @@ impl std::error::Error for SessionCoordinationError {}
 pub(crate) struct SessionParticipantCoordinator;
 
 impl SessionParticipantCoordinator {
+    /// Explicitly reopens one blocked participant for a retry of the same
+    /// failed phase. The caller must then invoke the matching all-participant
+    /// coordinator operation; unrelated phases cannot consume this recovery.
+    pub(crate) fn recover_blocked(
+        registry: &mut SessionParticipantRegistry,
+        key: SessionParticipantKey,
+        phase: SessionParticipantBlockedPhase,
+    ) -> Result<SessionParticipantKey, SessionCoordinationError> {
+        registry
+            .recover_blocked(key, phase)
+            .map_err(SessionCoordinationError::Registry)
+    }
+
     pub(crate) fn quiesce_all(
         registry: &mut SessionParticipantRegistry,
         participants: &mut [&mut dyn SessionParticipant],
