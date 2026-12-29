@@ -5,9 +5,11 @@
 
 //! Builds a complete next snapshot from one captured commit delta.
 
+use std::sync::Arc;
+
 use super::{
     BufferAttachmentDelta, PendingBufferOffset, SurfaceCommitSnapshot, SurfaceDamage,
-    SurfaceRegionDelta,
+    SurfaceRegionDelta, SurfaceDamageReservation,
 };
 use crate::core::frame_callback::FrameCallbackBatch;
 
@@ -20,6 +22,7 @@ pub(in crate::core) struct SurfaceCommitTransaction {
     opaque_region: SurfaceRegionDelta,
     input_region: SurfaceRegionDelta,
     frame_callback_batch: Option<FrameCallbackBatch>,
+    damage_reservation: Option<Arc<SurfaceDamageReservation>>,
 }
 
 impl SurfaceCommitTransaction {
@@ -27,6 +30,7 @@ impl SurfaceCommitTransaction {
         buffer: BufferAttachmentDelta,
         offset: PendingBufferOffset,
         damage: Vec<SurfaceDamage>,
+        damage_reservation: Option<Arc<SurfaceDamageReservation>>,
         opaque_region: SurfaceRegionDelta,
         input_region: SurfaceRegionDelta,
     ) -> Self {
@@ -34,9 +38,11 @@ impl SurfaceCommitTransaction {
             buffer,
             offset,
             damage,
+            damage_reservation,
             opaque_region,
             input_region,
             frame_callback_batch: None,
+            damage_reservation,
         }
     }
 
@@ -81,6 +87,7 @@ impl SurfaceCommitTransaction {
             next_buffer,
             next_offset,
             damage,
+            self.damage_reservation,
             opaque_region,
             input_region,
             frame_callbacks,
