@@ -57,6 +57,12 @@ pub(in crate::core) struct PreparedCachedPromotion {
     change: SurfaceCommitBufferChange,
 }
 
+impl PreparedCachedPromotion {
+    pub(in crate::core) fn snapshot(&self) -> &SurfaceCommitSnapshot {
+        &self.next
+    }
+}
+
 /// Per-surface commit state. All transitions are serialized by the Wayland
 /// owner thread; the mutex only protects shared resource user-data access.
 #[derive(Clone, Debug)]
@@ -287,10 +293,6 @@ impl SurfaceCommitManager {
             next: cached.clone(),
             change,
         })
-    }
-
-    pub(in crate::core) fn snapshot(&self) -> &SurfaceCommitSnapshot {
-        &self.next
     }
 
     /// Publishes a cached promotion only while both captured generations match.
