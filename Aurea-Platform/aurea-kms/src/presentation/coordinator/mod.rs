@@ -33,6 +33,7 @@ pub enum KmsPresentationError {
     UnknownOutput { output_id: u128 },
     OutputGenerationMismatch { expected: u64, actual: u64 },
     CrtcMismatch { expected: u32, actual: u32 },
+    ScanoutDisableBatchMismatch,
     Frame(KmsFrameError),
     TokenRoute(KmsTokenRouteError),
     Generation(KmsGenerationError),
