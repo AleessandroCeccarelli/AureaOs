@@ -802,3 +802,9 @@ This change enables group-aware disable and detached-state publication only. Com
 Before mutating either registry, it prepares and revalidates the opaque membership-retirement token. It then retires all selected logical output generations through `DisplayOutputRegistry::retire_batch` and consumes the prevalidated token to remove the exact physical scanout memberships. The detached logical records and one shared target record are cleared only after those commits. The API returns one retired-output result per logical member; framebuffer IDs are not repeated because their guards have already been destroyed through the single shared target queue.
 
 The caller must destroy the framebuffer queue once per target and retire the active mode blob once per CRTC before invoking this completion method. The existing single-output completion method remains available for the established single-member path. This change does not enable clone presentation, and no build, test, CI, ISO or hardware validation was run.
+
+## 29. Idempotent shared mode-blob retirement
+
+The detached active-mode retirement path now checks the shared physical-target state before looking up the active CRTC mode owner. If the mode blob has already been successfully destroyed for that target, subsequent valid detach evidence from another logical member returns success without attempting a second destruction. Evidence is still checked against the exact detached output generation, target generation, CRTC and target membership before the idempotent return.
+
+This aligns mode retirement with the existing shared framebuffer-queue behavior: one physical resource is retired once, while repeated logical-member completion calls remain safe. Failed mode-blob destruction continues to retain the pending guard and uses the existing retry path. No build or test was run.
