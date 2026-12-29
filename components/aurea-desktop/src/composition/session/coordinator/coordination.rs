@@ -83,20 +83,30 @@ impl SessionParticipantCoordinator {
         for key in keys {
             let Some(participant) = participants.iter_mut().find(|item| item.key().id == key.id)
             else {
-                failures.push(
-                    SessionCoordinationError::MissingOwner(key).to_string()
+                let diagnostic = SessionCoordinationError::MissingOwner(key).to_string();
+                let _ = registry.report(
+                    key,
+                    SessionQuiescenceOutcome::Blocked {
+                        diagnostic: diagnostic.clone(),
+                    },
                 );
+                failures.push(diagnostic);
                 continue;
             };
             let reported_key = participant.key();
             if reported_key != key {
-                failures.push(
-                    SessionCoordinationError::OwnerKeyMismatch {
-                        registered: key,
-                        reported: reported_key,
-                    }
-                    .to_string(),
+                let diagnostic = SessionCoordinationError::OwnerKeyMismatch {
+                    registered: key,
+                    reported: reported_key,
+                }
+                .to_string();
+                let _ = registry.report(
+                    key,
+                    SessionQuiescenceOutcome::Blocked {
+                        diagnostic: diagnostic.clone(),
+                    },
                 );
+                failures.push(diagnostic);
                 continue;
             }
             match participant.quiesce(key) {
@@ -149,20 +159,30 @@ impl SessionParticipantCoordinator {
         for key in keys {
             let Some(participant) = participants.iter_mut().find(|item| item.key().id == key.id)
             else {
-                failures.push(
-                    SessionCoordinationError::MissingOwner(key).to_string()
+                let diagnostic = SessionCoordinationError::MissingOwner(key).to_string();
+                let _ = registry.report(
+                    key,
+                    SessionQuiescenceOutcome::ReactivationBlocked {
+                        diagnostic: diagnostic.clone(),
+                    },
                 );
+                failures.push(diagnostic);
                 continue;
             };
             let reported_key = participant.key();
             if reported_key != key {
-                failures.push(
-                    SessionCoordinationError::OwnerKeyMismatch {
-                        registered: key,
-                        reported: reported_key,
-                    }
-                    .to_string(),
+                let diagnostic = SessionCoordinationError::OwnerKeyMismatch {
+                    registered: key,
+                    reported: reported_key,
+                }
+                .to_string();
+                let _ = registry.report(
+                    key,
+                    SessionQuiescenceOutcome::ReactivationBlocked {
+                        diagnostic: diagnostic.clone(),
+                    },
                 );
+                failures.push(diagnostic);
                 continue;
             }
             match participant.reactivate(key) {
@@ -175,7 +195,7 @@ impl SessionParticipantCoordinator {
                     let diagnostic = error.to_string();
                     let _ = registry.report(
                         key,
-                        SessionQuiescenceOutcome::Blocked {
+                        SessionQuiescenceOutcome::ReactivationBlocked {
                             diagnostic: diagnostic.clone(),
                         },
                     );
