@@ -1614,3 +1614,10 @@ The KMS device lifecycle now exposes `validate_paused_resources_released()`. The
 This is deliberately separate from `pause()`: pause prevents new resource acquisitions, while the new validation observes whether existing registered owners have drained. It does not release resources, close descriptors, acknowledge a Session transition, or prove that unregistered Display resources have been quiesced.
 
 The current Display runtime still does not acquire or release these KMS lifecycle resource leases for its DRM event source, GBM manager, framebuffer guards, renderer, or KMS surfaces. Therefore this API is a KMS-side safety primitive, not yet end-to-end Display pause support. Wiring each lease to its true owner and release point remains required before Session worker integration.
+
+
+## 46. Display-owned access to KMS resource accounting
+
+Display now exposes narrow forwarding methods on `DisplayDeviceRuntime`: `acquire_device_resource`, `release_device_resource`, and `validate_paused_resources_released`. Acquisition is accepted only while the Display runtime is Active and the underlying KMS lifecycle is Open. Release updates accounting only; the caller must first have actually removed or dropped the concrete resource.
+
+These methods establish one accounting boundary without moving ownership of DRM descriptors, event sources, GBM objects, framebuffers, renderers, or KMS surfaces into the lifecycle. They do not yet install leases in `DisplayDeviceOwner`. In particular, the current shutdown ordering and GBM/event-source construction paths still need owner-held lease state and failure-safe rollback before these forwarding methods can be used as end-to-end evidence. No pause/resume integration is claimed by this change.
