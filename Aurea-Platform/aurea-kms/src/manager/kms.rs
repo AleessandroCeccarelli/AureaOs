@@ -7,7 +7,7 @@
 
 use std::os::fd::AsFd;
 
-use aurea_drm::{DrmFramebufferId, DrmPlaneId};
+use aurea_drm::{DrmDeviceIdentity, DrmFramebufferId, DrmPlaneId};
 use drm::control::property::Handle as PropertyHandle;
 
 use crate::presentation::KmsPresentationCoordinator;
@@ -236,6 +236,23 @@ impl KmsManager {
             output_id,
             output_generation,
             completion,
+            generations,
+        )
+    }
+
+    /// Disconnects a complete logical-output set after one blocking
+    /// multi-CRTC scanout-disable completion.
+    pub fn disconnect_after_scanout_disabled_batch(
+        &mut self,
+        outputs: &[(u128, u64)],
+        completion: KmsScanoutDisableBatchCompletion,
+        expected_device_identity: DrmDeviceIdentity,
+        generations: &mut KmsGenerationAuthority,
+    ) -> Result<Vec<DrmFramebufferId>, KmsPresentationError> {
+        self.presentation.disconnect_after_scanout_disabled_batch(
+            outputs,
+            completion,
+            expected_device_identity,
             generations,
         )
     }
