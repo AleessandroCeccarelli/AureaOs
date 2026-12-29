@@ -28,7 +28,7 @@ pub struct SurfaceCommitSnapshot {
     buffer_offset: SurfaceBufferOffset,
     damage: Vec<SurfaceDamage>,
     opaque_region: Option<Arc<RegionSnapshot>>,
-    input_region: Option<Arc<[RegionOperation]>>,
+    input_region: Option<Arc<RegionSnapshot>>,
     frame_callbacks: Vec<FrameCallbackBatch>,
 }
 
@@ -74,11 +74,11 @@ impl SurfaceCommitSnapshot {
         self.input_region.as_deref().map(RegionSnapshot::operations)
     }
 
-    pub(in crate::core) fn opaque_region_shared(&self) -> Option<Arc<[RegionOperation]>> {
+    pub(in crate::core) fn opaque_region_shared(&self) -> Option<Arc<RegionSnapshot>> {
         self.opaque_region.clone()
     }
 
-    pub(in crate::core) fn input_region_shared(&self) -> Option<Arc<[RegionOperation]>> {
+    pub(in crate::core) fn input_region_shared(&self) -> Option<Arc<RegionSnapshot>> {
         self.input_region.clone()
     }
 
@@ -95,8 +95,8 @@ impl SurfaceCommitSnapshot {
         buffer: Option<WlBuffer>,
         buffer_offset: SurfaceBufferOffset,
         damage: Vec<SurfaceDamage>,
-        opaque_region: Option<Arc<[RegionOperation]>>,
-        input_region: Option<Arc<[RegionOperation]>>,
+        opaque_region: Option<Arc<RegionSnapshot>>,
+        input_region: Option<Arc<RegionSnapshot>>,
         frame_callbacks: Vec<FrameCallbackBatch>,
     ) -> Option<Self> {
         Some(Self {
