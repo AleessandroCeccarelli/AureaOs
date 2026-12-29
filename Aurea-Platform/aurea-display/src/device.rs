@@ -1041,6 +1041,44 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
             });
         }
 
+        // Refuse the physical disable before submission if the authoritative
+        // group membership is absent, stale or not exactly this one output.
+        // This prevents a successful DRM detach from becoming unretirable
+        // because the value registry disagrees with the output registry.
+        let group = crate::DisplayScanoutGroupIdentity::new(
+            self.identity,
+            active_generation,
+            output.crtc(),
+        )
+        .map_err(|_| DisplayDeviceError::ScanoutGroupRegistry(
+            DisplayScanoutGroupRegistryError::InvalidDeviceGeneration,
+        ))?;
+        let membership = self
+            .scanout_groups
+            .as_ref()
+            .and_then(|groups| groups.get(group))
+            .ok_or(DisplayDeviceError::ScanoutGroupRegistry(
+                DisplayScanoutGroupRegistryError::ExpectedMembershipMissing,
+            ))?;
+        let member = membership.members().first();
+        if membership.member_count() != 1
+            || member.is_none_or(|member| {
+                member.output() != id
+                    || member.output_generation() != generation
+                    || member.connector() != output.connector()
+            })
+        {
+            return Err(DisplayDeviceError::ScanoutGroupRegistry(
+                if membership.member_count() > 1 {
+                    DisplayScanoutGroupRegistryError::MembershipHasMultipleMembers {
+                        members: membership.member_count(),
+                    }
+                } else {
+                    DisplayScanoutGroupRegistryError::MembershipMismatch
+                },
+            ));
+        }
+
         self.kms
             .validate_scanout_disable(id.raw(), generation)
             .map_err(DisplayDeviceError::Kms)?;
