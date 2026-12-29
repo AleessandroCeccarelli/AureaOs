@@ -91,6 +91,28 @@ impl DisplayDeviceOwner {
             Option<aurea_kms::KmsModeBlob>,
         ),
     > {
+        if identity.device() != self.identity
+            || snapshot.device != self.identity
+            || route.device != self.identity
+        {
+            return Err((
+                DisplayScanoutRoutePreparationError::Transition(
+                    DisplayNativeResourcePreparationError::WrongDevice,
+                ),
+                None,
+                None,
+            ));
+        }
+        if identity.device_generation() != expected_generation {
+            return Err((
+                DisplayScanoutRoutePreparationError::Transition(
+                    DisplayNativeResourcePreparationError::StaleDeviceGeneration,
+                ),
+                None,
+                None,
+            ));
+        }
+
         {
             let runtime = self.runtime.try_borrow().map_err(|_| {
                 (
@@ -106,7 +128,7 @@ impl DisplayDeviceOwner {
                 _ => {
                     return Err((
                         DisplayScanoutRoutePreparationError::Transition(
-                            DisplayNativeResourcePreparationError::SnapshotMismatch,
+                            DisplayNativeResourcePreparationError::StaleDeviceGeneration,
                         ),
                         None,
                         None,
