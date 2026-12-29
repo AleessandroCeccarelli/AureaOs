@@ -1582,3 +1582,12 @@ The participant coordinator now treats an incomplete quiescence operation as a r
 For both quiescence and reactivation, the coordinator requires exactly one domain owner for each registry identity. Missing owners, duplicate owners, and generation mismatches produce a blocked outcome. This prevents a first-match lookup from selecting an arbitrary owner when composition wiring is incorrect.
 
 This is still a coordinator contract and not a live Pause/Enable implementation. Display has no reversible Session participant implementation, and the worker remains deliberately unwired until Display can prove a safe pause and a real backend reacquisition path.
+
+
+## 43. Partial reactivation retry semantics
+
+Reactivation can partially succeed: one domain may reacquire its backend resources while another remains in progress. The participant registry therefore no longer requires every record to remain `Quiesced` before a retry. `begin_reactivation` accepts the mixed `Active` and `Reactivating` state set, leaves already-`Active` participants untouched, and returns only participants still `Reactivating`.
+
+A `Quiesced` participant receives its next generation exactly once when first admitted to reactivation. A participant already `Reactivating` retains that same generation across retries. This prevents duplicate activation of successful participants and prevents a retry from invalidating an outstanding owner operation with a newly incremented generation. A `Blocked` record remains fail-closed and requires a separately designed explicit recovery path; it is not silently retried.
+
+This change only defines inventory retry semantics. It does not claim that Display or Input can yet reacquire their backend resources, and it does not enable Session Pause/Enable handling in the worker.
