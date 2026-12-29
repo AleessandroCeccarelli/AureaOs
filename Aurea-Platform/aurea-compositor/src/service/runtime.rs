@@ -9,7 +9,7 @@ use std::{cell::RefCell, io, rc::Rc, time::Duration};
 
 use super::wayland_identity::WaylandPeerIdentityManager;
 use aurea_desktop_api::application::UnixPeerCredentials;
-use aurea_wayland::{WaylandClientId, WaylandCoreState, WaylandServer, WaylandSurfaceId};
+use aurea_wayland::{BufferUseLimits, WaylandClientId, WaylandCoreState, WaylandServer, WaylandSurfaceId};
 use calloop::EventSource;
 
 use super::source_registry::{
@@ -38,6 +38,16 @@ impl WaylandCompositorService {
     pub fn bind(socket_name: &str) -> io::Result<Self> {
         let server = WaylandServer::bind(socket_name)?;
         Self::from_server(server)
+    }
+
+    /// Binds a Wayland socket with explicit BufferUse and consumer-lease budgets.
+    /// The caller must provide policy values; the compositor does not invent defaults.
+    pub fn bind_with_buffer_use_limits(
+        socket_name: &str,
+        limits: BufferUseLimits,
+    ) -> io::Result<Self> {
+        let server = WaylandServer::bind(socket_name)?;
+        Self::from_server_with_buffer_use_limits(server, limits)
     }
 
     /// Binds the first available socket in a caller-supplied bounded suffix range.
@@ -74,8 +84,23 @@ impl WaylandCompositorService {
     }
 
     fn from_server(server: WaylandServer<WaylandCoreState>) -> io::Result<Self> {
+        Self::from_server_state(server, WaylandCoreState::default())
+    }
+
+    fn from_server_with_buffer_use_limits(
+        server: WaylandServer<WaylandCoreState>,
+        limits: BufferUseLimits,
+    ) -> io::Result<Self> {
+        let state = WaylandCoreState::with_buffer_use_limits(limits)
+            .map_err(|error| io::Error::new(io::ErrorKind::InvalidInput, format!("invalid BufferUse limits: {error:?}")))?;
+        Self::from_server_state(server, state)
+    }
+
+    fn from_server_state(
+        server: WaylandServer<WaylandCoreState>,
+        mut state: WaylandCoreState,
+    ) -> io::Result<Self> {
         let server = Rc::new(RefCell::new(server));
-        let mut state = WaylandCoreState::default();
 
         {
             let server_ref = server
