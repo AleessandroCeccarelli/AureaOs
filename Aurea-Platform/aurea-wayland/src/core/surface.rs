@@ -229,8 +229,23 @@ impl Dispatch<WlSurface, SurfaceObjectData> for super::WaylandCoreState {
         match request {
             wl_surface::Request::Frame { callback } => {
                 let callback = data_init.init(callback, ());
-                let registration =
-                    FrameCallbackRegistration::new(callback, data.client_id().clone());
+                let Some(reservation) = state
+                    .frame_callback_accounting
+                    .reserve(data.client_id().clone())
+                else {
+                    client.kill(
+                        display,
+                        crate::display_error::no_memory(
+                            "AureaOS client-wide frame callback limit exceeded",
+                        ),
+                    );
+                    return;
+                };
+                let registration = FrameCallbackRegistration::new(
+                    callback,
+                    data.client_id().clone(),
+                    reservation,
+                );
                 let staged = data
                     .commit_manager
                     .lock()
