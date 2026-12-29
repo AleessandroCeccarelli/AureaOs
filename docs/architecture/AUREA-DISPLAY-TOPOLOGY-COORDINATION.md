@@ -808,3 +808,11 @@ The caller must destroy the framebuffer queue once per target and retire the act
 The detached active-mode retirement path now checks the shared physical-target state before looking up the active CRTC mode owner. If the mode blob has already been successfully destroyed for that target, subsequent valid detach evidence from another logical member returns success without attempting a second destruction. Evidence is still checked against the exact detached output generation, target generation, CRTC and target membership before the idempotent return.
 
 This aligns mode retirement with the existing shared framebuffer-queue behavior: one physical resource is retired once, while repeated logical-member completion calls remain safe. Failed mode-blob destruction continues to retain the pending guard and uses the existing retry path. No build or test was run.
+
+## 30. Framebuffer retirement queue integrity
+
+The shared-target framebuffer retirement entry point now validates the complete detached-output-to-target binding before touching the framebuffer registry: target identity and generation, CRTC, and exact logical-member generation must agree. A request from any valid member can drive the one shared target queue; subsequent calls after successful completion are idempotent.
+
+Each framebuffer is still retired individually through `DisplayFramebufferRegistry::retire_after_scanout_detached`. That registry validates the framebuffer's target ownership before removing its guard. On destroy failure, the exact guard is restored under the same device/framebuffer/target key, while the Display queue retains that framebuffer as pending. Only after the pending queue is empty does Display mark the target framebuffer retirement complete. This preserves successful earlier retirements and makes a later call resume at the first unretired framebuffer rather than replaying completed destroys.
+
+Connector-local disable continues to reject multi-member CRTC ownership; group-aware disable must be used for complete shared targets. The existing single-output path remains restricted to one exact membership. No tests, builds or hardware checks were run.
