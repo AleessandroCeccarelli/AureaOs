@@ -13,7 +13,7 @@ use crate::{
     DisplayScanoutGroupRegistry, DisplayScanoutGroupRegistryError,
 };
 use crate::detached_output::DisplayDetachedOutputState;
-use crate::detached_target::DisplayDetachedTargetState;
+use crate::detached_target::{DisplayDetachedTargetRetirementPlan, DisplayDetachedTargetState};
 use crate::{
     DisplayOutput, DisplayOutputError, DisplayOutputId, DisplayOutputRegistry, DisplayOutputRoute,
     DisplayTopologyError, DisplayTopologyInput, DisplayTopologyPlan,
@@ -1150,85 +1150,31 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
             }));
         }
 
-        let mut seen = std::collections::HashSet::with_capacity(outputs.len());
+        let group_registry = self.scanout_groups.as_ref().ok_or(
+            DisplayDeviceError::ScanoutGroupRegistry(
+                DisplayScanoutGroupRegistryError::DeviceScopeMismatch,
+            ),
+        )?;
+        let plan = DisplayDetachedTargetRetirementPlan::prepare(
+            self.identity,
+            active_generation,
+            registry,
+            group_registry,
+            outputs,
+        ).map_err(|_| DisplayDeviceError::PublishedRouteMismatch)?;
+
         let mut kms_outputs = Vec::with_capacity(outputs.len());
-        let mut selected = Vec::with_capacity(outputs.len());
-        let mut selected_targets = std::collections::HashSet::with_capacity(outputs.len());
-        for (id, generation) in outputs.iter().copied() {
-            if !seen.insert(id) {
-                return Err(DisplayDeviceError::OutputAlreadyDetached(id));
-            }
-            if self.detached_outputs.contains_key(&id) {
-                return Err(DisplayDeviceError::OutputAlreadyDetached(id));
-            }
-            let output = registry.get(id).cloned().ok_or(DisplayDeviceError::Output(
-                DisplayOutputError::UnknownOutput(id),
-            ))?;
-            if output.device() != self.identity {
-                return Err(DisplayDeviceError::WrongDevice {
-                    expected: self.identity,
-                    actual: output.device(),
-                });
-            }
-            if output.generation() != generation {
-                return Err(DisplayDeviceError::Output(DisplayOutputError::GenerationMismatch {
-                    expected: output.generation(), actual: generation,
-                }));
-            }
-            if self.detached_targets.contains_key(&output.presentation_target())
-                || !selected_targets.insert(output.presentation_target())
-            {
-                return Err(DisplayDeviceError::Kms(KmsPresentationError::ScanoutDisableBatchMismatch));
-            }
-            selected.push(output);
-            kms_outputs.push((id.raw(), generation));
-        }
-
-        // The batch API currently handles complete, distinct targets only.
-        // Every registry member of each selected target must be included.
-        // Each physical CRTC must also have one exact single-output membership;
-        // shared-CRTC retirement requires a separate group-level transaction.
-        for output in &selected {
-            for member in registry.presentation_target_members(output.presentation_target()) {
-                if !seen.contains(&member.id()) {
-                    return Err(DisplayDeviceError::CloneGroupStillActive {
-                        output: output.id(), members: 1,
-                    });
-                }
-            }
-
-            let group = crate::DisplayScanoutGroupIdentity::new(
-                self.identity,
-                active_generation,
-                output.crtc(),
-            )
-            .map_err(|_| DisplayDeviceError::ScanoutGroupRegistry(
-                DisplayScanoutGroupRegistryError::InvalidDeviceGeneration,
-            ))?;
-            let membership = self
-                .scanout_groups
-                .as_ref()
-                .and_then(|groups| groups.get(group))
-                .ok_or(DisplayDeviceError::ScanoutGroupRegistry(
-                    DisplayScanoutGroupRegistryError::ExpectedMembershipMissing,
-                ))?;
-            let member = membership.members().first();
-            if membership.member_count() != 1
-                || member.is_none_or(|member| {
-                    member.output() != output.id()
-                        || member.output_generation() != output.generation()
-                        || member.connector() != output.connector()
-                })
-            {
-                return Err(DisplayDeviceError::ScanoutGroupRegistry(
-                    if membership.member_count() > 1 {
-                        DisplayScanoutGroupRegistryError::MembershipHasMultipleMembers {
-                            members: membership.member_count(),
-                        }
-                    } else {
-                        DisplayScanoutGroupRegistryError::MembershipMismatch
-                    },
+        for group in plan.groups() {
+            if self.detached_targets.contains_key(&group.target()) {
+                return Err(DisplayDeviceError::Kms(
+                    KmsPresentationError::ScanoutDisableBatchMismatch,
                 ));
+            }
+            for output in group.outputs() {
+                if self.detached_outputs.contains_key(&output.id()) {
+                    return Err(DisplayDeviceError::OutputAlreadyDetached(output.id()));
+                }
+                kms_outputs.push((output.id().raw(), output.generation()));
             }
         }
 
@@ -1250,41 +1196,23 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
             )
             .map_err(DisplayDeviceError::Kms)?;
 
-        // Validate the complete KMS result set before publishing any detached
-        // Display state. A malformed/incomplete result must not leave a partial batch.
-        if detached_targets.len() != selected.len() {
-            return Err(DisplayDeviceError::Kms(KmsPresentationError::ScanoutDisableBatchMismatch));
-        }
-        let mut target_resources = Vec::with_capacity(selected.len());
-        for output in &selected {
-            let target = detached_targets.iter()
-                .find(|target| target.presentation_target() == output.presentation_target()
-                    && target.generation() == output.presentation_target_generation())
-                .ok_or(DisplayDeviceError::Kms(KmsPresentationError::ScanoutDisableBatchMismatch))?;
-            if target.crtc_id() != output.crtc().raw() {
-                return Err(DisplayDeviceError::Kms(KmsPresentationError::CrtcMismatch {
-                    expected: output.crtc().raw(), actual: target.crtc_id(),
-                }));
-            }
-            target_resources.push(target.framebuffers().to_vec());
-        }
+        // Correlate KMS's unique physical-target result set with the
+        // immutable plan before publishing any detached Display state.
+        let target_resources = plan
+            .validate_kms_detached_targets(&detached_targets)
+            .map_err(|_| DisplayDeviceError::Kms(
+                KmsPresentationError::ScanoutDisableBatchMismatch,
+            ))?;
 
-        let mut results = Vec::with_capacity(selected.len());
-        for (output, framebuffers) in selected.into_iter().zip(target_resources) {
-            let id = output.id();
-            let generation = output.generation();
-            let target_id = output.presentation_target();
-            self.detached_outputs.insert(id, DisplayDetachedOutputState {
-                generation,
-                presentation_target: target_id,
-                presentation_target_generation: output.presentation_target_generation(),
-                crtc: output.crtc(),
-            });
-            self.detached_targets.insert(target_id, DisplayDetachedTargetState {
-                presentation_target: target_id,
-                presentation_target_generation: output.presentation_target_generation(),
-                crtc: output.crtc(),
-                members: vec![(id, generation)],
+        let mut results = Vec::with_capacity(outputs.len());
+        for (group, framebuffers) in plan.groups().iter().zip(target_resources) {
+            self.detached_targets.insert(group.target(), DisplayDetachedTargetState {
+                presentation_target: group.target(),
+                presentation_target_generation: group.target_generation(),
+                crtc: group.crtc(),
+                members: group.outputs().iter()
+                    .map(|output| (output.id(), output.generation()))
+                    .collect(),
                 framebuffers: framebuffers.clone(),
                 framebuffers_pending: framebuffers.clone(),
                 framebuffers_destroyed: framebuffers.is_empty(),
@@ -1292,20 +1220,41 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
                 mode_blob_id: None,
                 mode_blob_destroyed: false,
             });
-            results.push(DisplayScanoutDetachedOutput {
-                mode_detach: DisplayScanoutDetachEvidence {
-                    device: self.identity,
-                    device_generation: active_generation,
-                    output: id,
-                    output_generation: generation,
-                    target: target_id,
-                    target_generation: output.presentation_target_generation(),
-                    crtc: output.crtc(),
-                },
-                output,
-                framebuffers,
-            });
+
+            // One target owns one framebuffer queue. Expose its IDs on only
+            // the first logical result so callers cannot mistake the shared
+            // list for independently owned per-output resources.
+            let mut first_member = true;
+            for output in group.outputs() {
+                let id = output.id();
+                let generation = output.generation();
+                self.detached_outputs.insert(id, DisplayDetachedOutputState {
+                    generation,
+                    presentation_target: group.target(),
+                    presentation_target_generation: group.target_generation(),
+                    crtc: group.crtc(),
+                });
+                results.push(DisplayScanoutDetachedOutput {
+                    mode_detach: DisplayScanoutDetachEvidence {
+                        device: self.identity,
+                        device_generation: active_generation,
+                        output: id,
+                        output_generation: generation,
+                        target: group.target(),
+                        target_generation: group.target_generation(),
+                        crtc: group.crtc(),
+                    },
+                    output: output.clone(),
+                    framebuffers: if first_member {
+                        first_member = false;
+                        framebuffers.clone()
+                    } else {
+                        Vec::new()
+                    },
+                });
+            }
         }
+        results.sort_by_key(|result| result.output.id());
         Ok(results)
     }
 
