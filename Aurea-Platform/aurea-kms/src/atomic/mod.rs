@@ -11,6 +11,7 @@ mod properties;
 mod request;
 mod scanout_disable;
 mod scanout_disable_submit;
+mod scanout_disable_batch_submit;
 mod validation;
 
 pub use linux_uapi::submit_atomic_request_with_token;
@@ -23,9 +24,13 @@ pub use request::{
     merge_atomic_property_writes, property_handle_from_id, property_write,
 };
 pub use scanout_disable::{
-    KmsScanoutDisableBatchPlan, KmsScanoutDisableBuildError, KmsScanoutDisableObjects, KmsScanoutDisablePlan,
+    KmsScanoutDisableBatchPlan, KmsScanoutDisableBuildError, ValidatedScanoutDisableBatchRequest, KmsScanoutDisableObjects, KmsScanoutDisablePlan,
     KmsScanoutDisableValidationError, ValidatedScanoutDisableRequest, build_scanout_disable_plan,
-    build_scanout_disable_batch_plan, scanout_disable_batch_crtcs, validate_scanout_disable_plan,
+    build_scanout_disable_batch_plan, scanout_disable_batch_crtcs,
+    validate_scanout_disable_batch_plan, validate_scanout_disable_plan,
+};
+pub use scanout_disable_batch_submit::{
+    KmsScanoutDisableBatchCompletion, submit_scanout_disable_batch_blocking,
 };
 pub use scanout_disable_submit::{KmsScanoutDisableCompletion, submit_scanout_disable_blocking};
 pub use validation::{
