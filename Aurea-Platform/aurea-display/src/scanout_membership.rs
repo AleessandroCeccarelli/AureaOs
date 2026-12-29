@@ -9,7 +9,7 @@ use std::collections::HashSet;
 
 use aurea_drm::{DrmConnectorId, DrmCrtcId, DrmDisplayMode};
 
-use crate::{DisplayOutputId, DisplayTransitionIdentity};
+use crate::{DisplayOutputId, DisplayScanoutGroupIdentity, DisplayTransitionIdentity};
 
 /// One logical output consuming a physical CRTC scanout group.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -40,8 +40,8 @@ impl DisplayScanoutGroupMember {
 /// group-aware publication/retirement transaction.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DisplayScanoutGroupMembership {
-    identity: DisplayTransitionIdentity,
-    crtc: DrmCrtcId,
+    group: DisplayScanoutGroupIdentity,
+    transition: DisplayTransitionIdentity,
     mode: DrmDisplayMode,
     clone_group: Option<u64>,
     members: Vec<DisplayScanoutGroupMember>,
@@ -49,12 +49,17 @@ pub struct DisplayScanoutGroupMembership {
 
 impl DisplayScanoutGroupMembership {
     pub fn new(
-        identity: DisplayTransitionIdentity,
-        crtc: DrmCrtcId,
+        group: DisplayScanoutGroupIdentity,
+        transition: DisplayTransitionIdentity,
         mode: DrmDisplayMode,
         clone_group: Option<u64>,
         mut members: Vec<DisplayScanoutGroupMember>,
     ) -> Result<Self, DisplayScanoutGroupMembershipError> {
+        if group.device() != transition.device()
+            || group.device_generation() != transition.device_generation()
+        {
+            return Err(DisplayScanoutGroupMembershipError::TransitionIdentityMismatch);
+        }
         if clone_group == Some(0) {
             return Err(DisplayScanoutGroupMembershipError::InvalidCloneGroup);
         }
@@ -86,11 +91,12 @@ impl DisplayScanoutGroupMembership {
         }
         members.sort_by_key(|member| member.connector);
 
-        Ok(Self { identity, crtc, mode, clone_group, members })
+        Ok(Self { group, transition, mode, clone_group, members })
     }
 
-    pub const fn identity(&self) -> DisplayTransitionIdentity { self.identity }
-    pub const fn crtc(&self) -> DrmCrtcId { self.crtc }
+    pub const fn group(&self) -> DisplayScanoutGroupIdentity { self.group }
+    pub const fn transition(&self) -> DisplayTransitionIdentity { self.transition }
+    pub const fn crtc(&self) -> DrmCrtcId { self.group.crtc() }
     pub const fn mode(&self) -> DrmDisplayMode { self.mode }
     pub const fn clone_group(&self) -> Option<u64> { self.clone_group }
     pub fn members(&self) -> &[DisplayScanoutGroupMember] { &self.members }
@@ -107,6 +113,7 @@ impl DisplayScanoutGroupMembership {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DisplayScanoutGroupMembershipError {
     Empty,
+    TransitionIdentityMismatch,
     InvalidCloneGroup,
     MissingCloneGroup,
     InvalidOutputGeneration { output: DisplayOutputId },
@@ -118,6 +125,7 @@ impl std::fmt::Display for DisplayScanoutGroupMembershipError {
     fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             Self::Empty => formatter.write_str("scanout group has no logical consumers"),
+            Self::TransitionIdentityMismatch => formatter.write_str("scanout group identity does not match the transition device incarnation"),
             Self::InvalidCloneGroup => formatter.write_str("clone-group ID zero is reserved"),
             Self::MissingCloneGroup => formatter.write_str("multiple scanout consumers require an explicit clone-group ID"),
             Self::InvalidOutputGeneration { output } => write!(formatter, "output {} has an invalid zero generation", output.raw()),
