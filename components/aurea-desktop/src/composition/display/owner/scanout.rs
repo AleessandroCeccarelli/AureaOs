@@ -7,8 +7,8 @@
 
 use aurea_display::{
     DisplayBoundNativeMode, DisplayDeviceDiscoverySnapshot, DisplayPreparedKmsFramebuffer,
-    DisplayPreparedKmsRouteResources, DisplayTargetRoute, DisplayTransitionIdentity,
-    DisplayTransitionState, DisplayDeviceState,
+    DisplayDeviceState, DisplayPreparedKmsRouteResources, DisplayTargetRoute,
+    DisplayTransitionIdentity, DisplayTransitionState,
 };
 use super::DisplayDeviceOwner;
 use super::super::topology::{
@@ -37,7 +37,8 @@ impl DisplayDeviceOwner {
                 )
             })?;
             match runtime.state() {
-                DisplayDeviceState::Active { generation } if generation == expected_generation => {}
+                DisplayDeviceState::Active { generation }
+                    if generation == expected_generation => {}
                 _ => {
                     return Err(DisplayScanoutPreparationError::StaleModeSelection);
                 }
@@ -185,6 +186,4 @@ impl DisplayDeviceOwner {
             )),
         }
     }
-
-
 }
