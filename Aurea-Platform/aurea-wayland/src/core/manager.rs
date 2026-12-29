@@ -208,6 +208,9 @@ impl WaylandCoreState {
     }
 
     /// Returns the active subsurface topology for one surface.
+    ///
+    /// The returned value is a point-in-time copy, not a live view. A retained
+    /// snapshot does not prove that its surface identities remain registered.
     /// Pending relation, position and stacking changes are not visible before parent commit.
     pub fn surface_tree_snapshot(
         &self,
@@ -217,6 +220,9 @@ impl WaylandCoreState {
     }
 
     /// Returns an owned immutable snapshot of the last applicable surface commit.
+    ///
+    /// A returned clone remains a historical value after surface destruction;
+    /// subsequent lookups return None once the surface is unregistered.
     /// Synchronized cached commits remain invisible until their protocol release boundary.
     pub fn committed_surface_snapshot(
         &self,
