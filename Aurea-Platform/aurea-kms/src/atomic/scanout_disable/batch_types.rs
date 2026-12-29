@@ -8,6 +8,7 @@
 use aurea_drm::{DrmCrtcId, DrmDeviceIdentity};
 
 use super::super::request::AureaAtomicRequest;
+use super::batch::KmsConnectorStateBinding;
 use super::super::validation::{
     KmsCrtcStateBinding, KmsPlaneStateBinding, ValidatedAtomicRequest,
 };
@@ -19,6 +20,7 @@ pub struct ValidatedScanoutDisableBatchRequest {
     pub(super) device_generation: u64,
     pub(super) request: ValidatedAtomicRequest,
     pub(super) crtc_bindings: Vec<KmsCrtcStateBinding>,
+    pub(super) connector_bindings: Vec<KmsConnectorStateBinding>,
     pub(super) plane_bindings: Vec<KmsPlaneStateBinding>,
 }
 
@@ -37,6 +39,10 @@ impl ValidatedScanoutDisableBatchRequest {
 
     pub fn crtc_bindings(&self) -> &[KmsCrtcStateBinding] {
         &self.crtc_bindings
+    }
+
+    pub fn connector_bindings(&self) -> &[KmsConnectorStateBinding] {
+        &self.connector_bindings
     }
 
     pub fn plane_bindings(&self) -> &[KmsPlaneStateBinding] {
