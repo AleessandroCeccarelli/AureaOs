@@ -127,11 +127,9 @@ impl SurfaceCommitRegistry {
                     .discard_frame_callbacks();
             }
         }
-        let before = self.managers.len();
         self.managers.retain(|_, (owner, _, _)| owner != client);
         // Return the number of callback registrations released, not merely
         // the number of surface managers removed.
-        let _removed_managers = before - self.managers.len();
         removed
     }
 }
