@@ -17,7 +17,7 @@ use crate::core::frame_callback::FrameCallbackBatch;
 /// This is a protocol-resource snapshot only. It is not an imported image,
 /// backing-storage lease, renderer-use lease or KMS scanout reference.
 #[derive(Clone, Debug)]
-pub(in crate::core) struct SurfaceCommitSnapshot {
+pub struct SurfaceCommitSnapshot {
     generation: u64,
     buffer: Option<WlBuffer>,
     buffer_offset: SurfaceBufferOffset,
@@ -28,7 +28,7 @@ pub(in crate::core) struct SurfaceCommitSnapshot {
 }
 
 impl SurfaceCommitSnapshot {
-    pub(in crate::core) fn initial() -> Self {
+    pub(crate) fn initial() -> Self {
         Self {
             generation: 0,
             buffer: None,
@@ -40,39 +40,39 @@ impl SurfaceCommitSnapshot {
         }
     }
 
-    pub(in crate::core) fn generation(&self) -> u64 {
+    pub fn generation(&self) -> u64 {
         self.generation
     }
 
-    pub(in crate::core) fn buffer_offset(&self) -> SurfaceBufferOffset {
+    pub fn buffer_offset(&self) -> SurfaceBufferOffset {
         self.buffer_offset
     }
 
-    pub(in crate::core) fn damage(&self) -> &[SurfaceDamage] {
+    pub fn damage(&self) -> &[SurfaceDamage] {
         &self.damage
     }
 
-    pub(in crate::core) fn buffer(&self) -> Option<&WlBuffer> {
+    pub fn buffer(&self) -> Option<&WlBuffer> {
         self.buffer.as_ref()
     }
 
-    pub(in crate::core) fn opaque_region(&self) -> Option<&[RegionOperation]> {
+    pub fn opaque_region(&self) -> Option<&[RegionOperation]> {
         self.opaque_region.as_deref()
     }
 
-    pub(in crate::core) fn input_region(&self) -> Option<&[RegionOperation]> {
+    pub fn input_region(&self) -> Option<&[RegionOperation]> {
         self.input_region.as_deref()
     }
 
-    pub(in crate::core) fn frame_callbacks(&self) -> &[FrameCallbackBatch] {
+    pub(crate) fn frame_callbacks(&self) -> &[FrameCallbackBatch] {
         &self.frame_callbacks
     }
 
-    pub(in crate::core) fn take_frame_callbacks(&mut self) -> Vec<FrameCallbackBatch> {
+    pub(crate) fn take_frame_callbacks(&mut self) -> Vec<FrameCallbackBatch> {
         std::mem::take(&mut self.frame_callbacks)
     }
 
-    pub(in crate::core) fn next(
+    pub(crate) fn next(
         &self,
         buffer: Option<WlBuffer>,
         buffer_offset: SurfaceBufferOffset,
