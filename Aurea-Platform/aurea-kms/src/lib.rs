@@ -30,12 +30,14 @@ pub use atomic::{
     AureaAtomicRequest, DrmAtomicBuildError, DrmAtomicPropertyWrite, KmsAtomicRequestBindingError,
     KmsCrtcStateBinding, KmsCrtcStateChange, KmsCrtcStateChangeError, KmsModesetBuildError,
     KmsModesetProperties, KmsPlaneStateBinding, KmsPlaneStateChange, KmsPlaneStateChangeError,
-    KmsScanoutDisableBuildError, KmsScanoutDisableCompletion, KmsScanoutDisableObjects,
+    KmsScanoutDisableBatchPlan, KmsScanoutDisableBuildError, KmsScanoutDisableCompletion, KmsScanoutDisableObjects,
     KmsScanoutDisablePlan, KmsScanoutDisableValidationError, ValidatedAtomicRequest,
     ValidatedScanoutDisableRequest, build_atomic_request, build_modeset_writes,
-    build_prepared_modeset_writes, build_scanout_disable_plan, merge_atomic_property_writes,
+    build_prepared_modeset_writes, build_scanout_disable_batch_plan, build_scanout_disable_plan,
+    merge_atomic_property_writes,
     property_handle_from_id, property_write, submit_atomic_request_with_token,
-    submit_scanout_disable_blocking, test_atomic_request, validate_atomic_request,
+    scanout_disable_batch_crtcs, submit_scanout_disable_blocking, test_atomic_request,
+    validate_atomic_request,
     validate_scanout_disable_plan,
 };
 pub use atomic::{KmsAtomicPropertyError, resolve_atomic_property};
