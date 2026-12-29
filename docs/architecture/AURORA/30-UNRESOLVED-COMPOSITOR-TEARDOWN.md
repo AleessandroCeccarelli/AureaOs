@@ -1659,3 +1659,14 @@ If lifecycle release fails after destruction, the target records a separate coun
 The target is marked `framebuffers_destroyed` only after both the framebuffer destruction queue and the pending lease-release count are empty. A failed destroy still leaves the original guard registered and does not advance either progress point. This preserves retry semantics across both failure boundaries without fabricating or restoring a destroyed guard.
 
 The pending count is scoped to the exact detached physical target and is updated on the serialized Display owner thread. It is accounting recovery state, not permission to close the device while a lease remains outstanding. No build, test, formatting, CI, ISO or hardware validation was performed.
+
+
+## 50. Atomic rollback of framebuffer lifecycle lease admission
+
+Framebuffer registration and published-resource commit may acquire several lifecycle leases before ownership is transferred. If a later admission or registry validation fails, the acquired prefix must be rolled back without silently ignoring a release error.
+
+The KMS lifecycle now exposes `release_many(resource, amount)`. It validates the complete owned count before changing it, then applies the decrement as one operation; it cannot partially release a requested batch. Display uses this operation for rollback of single registration, batch registration, and coordinated publication.
+
+If the lifecycle count cannot satisfy the exact rollback, Display returns an explicit `LifecycleLeaseRollbackFailed` or `FramebufferLeaseRollback` failure instead of hiding the accounting fault behind the original admission/registry error. The framebuffer guards are still returned to the caller, and the coordinated publication staging remains retained by its commit error. The failure indicates an ownership-accounting invariant violation and must block treating the operation as cleanly rolled back.
+
+This is an atomic count update within the serialized lifecycle owner, not a process-crash transaction. No build, test, formatting, CI, ISO or hardware validation was performed.
