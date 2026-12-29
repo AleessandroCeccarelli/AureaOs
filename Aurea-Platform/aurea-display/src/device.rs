@@ -89,6 +89,10 @@ pub enum DisplayDeviceError {
     },
     Lifecycle(DrmDeviceLifecycleError),
     FramebufferLeaseRequiresGuardRegistry,
+    FramebufferLeaseAccountingMismatch {
+        owned_guards_and_pending_releases: usize,
+        lifecycle_leases: usize,
+    },
     Generation(KmsGenerationError),
     Output(DisplayOutputError),
     Kms(KmsPresentationError),
@@ -141,6 +145,13 @@ impl fmt::Display for DisplayDeviceError {
             Self::Lifecycle(error) => write!(f, "DRM lifecycle error: {error}"),
             Self::FramebufferLeaseRequiresGuardRegistry => f.write_str(
                 "framebuffer lifecycle leases must be acquired and released through the framebuffer guard registry",
+            ),
+            Self::FramebufferLeaseAccountingMismatch {
+                owned_guards_and_pending_releases,
+                lifecycle_leases,
+            } => write!(
+                f,
+                "framebuffer lease accounting mismatch: {owned_guards_and_pending_releases} owned guards or pending releases, but {lifecycle_leases} lifecycle leases",
             ),
             Self::Generation(error) => write!(f, "KMS generation error: {error:?}"),
             Self::Output(error) => write!(f, "Display output error: {error}"),
@@ -806,6 +817,30 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
 
     pub fn framebuffer_guard_count(&self) -> usize {
         self.framebuffers.len()
+    }
+
+    /// Checks the one-lease-per-guard invariant, including guards already
+    /// destroyed whose lease release is retained for retry.
+    pub fn validate_framebuffer_lease_consistency(
+        &self,
+    ) -> Result<(), DisplayDeviceError> {
+        let owned_guards_and_pending_releases = self
+            .detached_targets
+            .values()
+            .try_fold(self.framebuffers.len(), |total, target| {
+                total.checked_add(target.framebuffer_leases_pending_release)
+            })
+            .unwrap_or(usize::MAX);
+        let lifecycle_leases = self
+            .lifecycle
+            .resource_count(aurea_kms::DrmDeviceResource::Framebuffer);
+        if owned_guards_and_pending_releases != lifecycle_leases {
+            return Err(DisplayDeviceError::FramebufferLeaseAccountingMismatch {
+                owned_guards_and_pending_releases,
+                lifecycle_leases,
+            });
+        }
+        Ok(())
     }
 
     pub fn register_output(
