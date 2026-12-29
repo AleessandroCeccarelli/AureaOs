@@ -428,8 +428,7 @@ impl Dispatch<WlSurface, SurfaceObjectData> for super::WaylandCoreState {
                         // Keep the previous snapshot and do not notify roles.
                         return;
                     }
-                    Err(commit::SurfaceCommitError::DamageLimitExceeded
-                    | commit::SurfaceCommitError::DamageAccountingLimitExceeded) => {
+                    Err(commit::SurfaceCommitError::DamageLimitExceeded) => {
                         client.kill(
                             display,
                             crate::display_error::no_memory(
