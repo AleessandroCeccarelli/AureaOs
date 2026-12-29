@@ -1,0 +1,218 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// AureaOS
+// Copyright (C) 2026 Alessandro Ceccarelli
+
+//! Value-only diff between active scanout memberships and a target route plan.
+
+use std::collections::{HashMap, HashSet};
+
+use crate::{
+    DisplayRouteTransitionPlan, DisplayScanoutGroupIdentity, DisplayScanoutGroupMembership,
+    DisplayScanoutGroupRegistry, DisplayTransitionIdentity, DisplayTargetScanoutGroup,
+};
+
+/// One physical group's role in a proposed topology transition.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum DisplayScanoutGroupDelta {
+    /// A target physical CRTC has no currently published membership.
+    Addition {
+        target: DisplayTargetScanoutGroup,
+    },
+    /// The physical group and all known logical consumers remain identical.
+    Retained {
+        current: DisplayScanoutGroupMembership,
+        target: DisplayTargetScanoutGroup,
+    },
+    /// The physical group remains, but its mode or logical consumers change.
+    Reconfiguration {
+        current: DisplayScanoutGroupMembership,
+        target: DisplayTargetScanoutGroup,
+    },
+    /// The active physical group is absent from the target topology.
+    /// This is only a retirement candidate; confirmed detach is still required.
+    RetirementCandidate {
+        current: DisplayScanoutGroupMembership,
+    },
+}
+
+impl DisplayScanoutGroupDelta {
+    pub fn identity(&self) -> DisplayScanoutGroupIdentity {
+        match self {
+            Self::Addition { target }
+            | Self::Retained { target, .. }
+            | Self::Reconfiguration { target, .. } => {
+                // The caller supplies one device generation when building the diff.
+                // This accessor intentionally does not manufacture that generation.
+                target_identity_without_generation(target)
+            }
+            Self::RetirementCandidate { current } => current.group(),
+        }
+    }
+
+    pub const fn requires_confirmed_detach(&self) -> bool {
+        matches!(self, Self::RetirementCandidate { .. })
+    }
+}
+
+/// Complete, deterministic description of target and retiring physical groups.
+///
+/// This object owns values only. It does not allocate output IDs, transfer KMS
+/// resources, mutate the registry, or authorize retirement.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DisplayScanoutGroupTransition {
+    identity: DisplayTransitionIdentity,
+    deltas: Vec<DisplayScanoutGroupDelta>,
+}
+
+impl DisplayScanoutGroupTransition {
+    pub fn prepare(
+        identity: DisplayTransitionIdentity,
+        plan: &DisplayRouteTransitionPlan,
+        registry: &DisplayScanoutGroupRegistry,
+    ) -> Result<Self, DisplayScanoutGroupTransitionError> {
+        if registry.device() != identity.device()
+            || registry.device_generation() != identity.device_generation()
+        {
+            return Err(DisplayScanoutGroupTransitionError::DeviceScopeMismatch);
+        }
+
+        let targets = plan
+            .target_scanout_groups()
+            .map_err(DisplayScanoutGroupTransitionError::TargetGroups)?;
+
+        let mut current = HashMap::with_capacity(registry.len());
+        for membership in registry.iter() {
+            current.insert(membership.group(), membership.clone());
+        }
+
+        let mut seen = HashSet::with_capacity(targets.len());
+        let mut deltas = Vec::with_capacity(targets.len() + current.len());
+
+        for target in targets {
+            if target.device != identity.device() {
+                return Err(DisplayScanoutGroupTransitionError::TargetDeviceMismatch);
+            }
+            let group = DisplayScanoutGroupIdentity::new(
+                identity.device(),
+                identity.device_generation(),
+                target.crtc,
+            )
+            .map_err(|_| DisplayScanoutGroupTransitionError::InvalidDeviceGeneration)?;
+            if !seen.insert(group) {
+                return Err(DisplayScanoutGroupTransitionError::DuplicateTargetGroup(group));
+            }
+
+            match current.remove(&group) {
+                None => deltas.push(DisplayScanoutGroupDelta::Addition { target }),
+                Some(previous) => {
+                    let delta = if membership_matches_target(&previous, &target) {
+                        DisplayScanoutGroupDelta::Retained {
+                            current: previous,
+                            target,
+                        }
+                    } else {
+                        DisplayScanoutGroupDelta::Reconfiguration {
+                            current: previous,
+                            target,
+                        }
+                    };
+                    deltas.push(delta);
+                }
+            }
+        }
+
+        let mut retiring = current.into_values().collect::<Vec<_>>();
+        retiring.sort_by_key(|membership| membership.group().crtc());
+        deltas.extend(
+            retiring
+                .into_iter()
+                .map(|current| DisplayScanoutGroupDelta::RetirementCandidate { current }),
+        );
+
+        Ok(Self { identity, deltas })
+    }
+
+    pub const fn identity(&self) -> DisplayTransitionIdentity {
+        self.identity
+    }
+
+    pub fn deltas(&self) -> &[DisplayScanoutGroupDelta] {
+        &self.deltas
+    }
+
+    pub fn retirement_candidates(&self) -> impl Iterator<Item = &DisplayScanoutGroupMembership> {
+        self.deltas.iter().filter_map(|delta| match delta {
+            DisplayScanoutGroupDelta::RetirementCandidate { current } => Some(current),
+            _ => None,
+        })
+    }
+
+    pub fn addition_count(&self) -> usize {
+        self.deltas.iter().filter(|delta| matches!(delta, DisplayScanoutGroupDelta::Addition { .. })).count()
+    }
+
+    pub fn reconfiguration_count(&self) -> usize {
+        self.deltas.iter().filter(|delta| matches!(delta, DisplayScanoutGroupDelta::Reconfiguration { .. })).count()
+    }
+
+    pub fn retirement_count(&self) -> usize {
+        self.deltas.iter().filter(|delta| matches!(delta, DisplayScanoutGroupDelta::RetirementCandidate { .. })).count()
+    }
+}
+
+fn membership_matches_target(
+    current: &DisplayScanoutGroupMembership,
+    target: &DisplayTargetScanoutGroup,
+) -> bool {
+    if current.mode() != target.mode
+        || current.clone_group() != target.clone_group
+        || current.member_count() != target.members.len()
+    {
+        return false;
+    }
+
+    target.members.iter().all(|target_member| {
+        let Some(member) = current
+            .members()
+            .iter()
+            .find(|member| member.connector() == target_member.route.connector)
+        else {
+            return false;
+        };
+
+        match target_member.change {
+            crate::DisplayScanoutMemberChange::Unchanged { output, generation }
+            | crate::DisplayScanoutMemberChange::Reconfiguration { output, generation } => {
+                member.output() == output && member.output_generation() == generation
+            }
+            crate::DisplayScanoutMemberChange::Addition => false,
+        }
+    })
+}
+
+// A target group does not yet carry a device generation. Its stable identity
+// is therefore created by the transition builder, not inferred from the route.
+fn target_identity_without_generation(
+    _target: &DisplayTargetScanoutGroup,
+) -> DisplayScanoutGroupIdentity {
+    unreachable!("target group identity requires the transition device generation")
+}
+
+/// Why a group transition could not be represented safely.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DisplayScanoutGroupTransitionError {
+    DeviceScopeMismatch,
+    TargetDeviceMismatch,
+    InvalidDeviceGeneration,
+    DuplicateTargetGroup(DisplayScanoutGroupIdentity),
+    TargetGroups(crate::DisplayTargetScanoutGroupError),
+}
+
+impl std::fmt::Display for DisplayScanoutGroupTransitionError {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(formatter, "scanout group transition planning failed: {self:?}")
+    }
+}
+
+impl std::error::Error for DisplayScanoutGroupTransitionError {}
