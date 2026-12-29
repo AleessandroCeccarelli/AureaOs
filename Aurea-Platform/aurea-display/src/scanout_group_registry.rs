@@ -121,10 +121,15 @@ impl DisplayScanoutGroupRegistry {
                 None => return Err(DisplayScanoutGroupRegistryError::ExpectedMembershipMissing),
             }
         }
+        let mut retired = Vec::new();
+        retired
+            .try_reserve(expected.len())
+            .map_err(|_| DisplayScanoutGroupRegistryError::CapacityReservationFailed)?;
         Ok(DisplayScanoutGroupRegistryPreparedRetirement {
             device: self.device,
             device_generation: self.device_generation,
             expected,
+            retired,
         })
     }
 
@@ -155,9 +160,13 @@ impl DisplayScanoutGroupRegistry {
     ) -> Vec<DisplayScanoutGroupMembership> {
         debug_assert_eq!(self.device, prepared.device);
         debug_assert_eq!(self.device_generation, prepared.device_generation);
-        prepared.expected.into_iter().filter_map(|membership| {
-            self.memberships.remove(&membership.group())
-        }).collect()
+        let mut prepared = prepared;
+        for membership in prepared.expected {
+            if let Some(retired) = self.memberships.remove(&membership.group()) {
+                prepared.retired.push(retired);
+            }
+        }
+        prepared.retired
     }
 
     /// Replaces one complete membership snapshot using compare-and-replace.
@@ -385,6 +394,7 @@ pub(crate) struct DisplayScanoutGroupRegistryPreparedRetirement {
     device: DrmDeviceIdentity,
     device_generation: u64,
     expected: Vec<DisplayScanoutGroupMembership>,
+    retired: Vec<DisplayScanoutGroupMembership>,
 }
 
 /// One compare-and-replace operation within a membership batch.
