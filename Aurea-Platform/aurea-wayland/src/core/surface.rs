@@ -479,7 +479,7 @@ impl Dispatch<WlSurface, SurfaceObjectData> for super::WaylandCoreState {
                         }
                     };
                     let (prepared_commit, prepared_use) = prepared;
-                    let Some((change, hook, generation, batches)) = state
+                    let Some((change, _hook, generation, batches)) = state
                         .surface_commits
                         .publish_prepared(&surface_id, prepared_commit)
                     else {
@@ -497,9 +497,6 @@ impl Dispatch<WlSurface, SurfaceObjectData> for super::WaylandCoreState {
                         return;
                     }
                     state.register_frame_callback_batches(display, generation, batches);
-                    if let Some(hook) = hook {
-                        hook.on_commit(change.into(), &mut || state.next_protocol_serial());
-                    }
                     change
                 } else {
                     let change = {
