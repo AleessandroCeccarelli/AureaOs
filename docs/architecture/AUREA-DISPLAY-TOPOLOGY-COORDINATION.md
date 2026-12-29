@@ -833,3 +833,5 @@ The per-device `begin_close` gate now reports detached logical outputs and detac
 Close remains blocked while any detached output or target record exists, while active or pending-retirement mode blobs remain owned, while framebuffer guards remain registered, while scanout-group memberships remain active, while a transition slot is not idle, or while output generations or KMS output/submission ownership remain. These checks run before the DRM lifecycle enters Closing, so a rejected close does not partially advance the device lifecycle.
 
 The caller must finish physical detach, framebuffer destruction, mode-blob retirement, logical output retirement and membership removal before closing the session-derived descriptor. No build, test, CI, ISO or hardware validation was run.
+
+The close gate also distinguishes registered KMS outputs from pending KMS submissions, returning separate typed errors and counts. This keeps the diagnostic tied to the ownership class that actually prevents closure.
