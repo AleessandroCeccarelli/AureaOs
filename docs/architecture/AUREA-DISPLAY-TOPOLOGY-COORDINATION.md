@@ -607,6 +607,10 @@ delta. It does not allocate output IDs for additions and does not create final
 membership records. Output-ID assignment and output-generation validation remain
 responsibilities of the later publication coordinator.
 
+If an unresolved connector observation matches any currently published group member,
+the planner fails closed with `UnresolvedCurrentMember`; it will not misclassify that
+physical group as retired or publish an incomplete consumer set.
+
 A retirement candidate is not a detach confirmation and cannot be removed from
 the registry by this planner. The physical CRTC must first have confirmed detach
 evidence and its framebuffer/mode ownership must follow the existing retirement
