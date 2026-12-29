@@ -258,12 +258,79 @@ impl KmsGenerationAuthority {
         self.presentation_targets.register_batch(targets)
     }
 
+    /// Preflights all target generations before a coordinated retirement.
+    pub fn validate_retire_presentation_targets_batch(
+        &self,
+        targets: &[(KmsPresentationTargetId, u64)],
+    ) -> Result<(), KmsGenerationError> {
+        self.active_device_generation
+            .ok_or(KmsGenerationError::DeviceNotActive)?;
+        self.presentation_targets.validate_retire_batch(targets)
+    }
+
+    /// Retires presentation targets as one owner-thread state transition.
+    pub fn retire_presentation_targets_batch(
+        &mut self,
+        targets: &[(KmsPresentationTargetId, u64)],
+    ) -> Result<Vec<KmsActivePresentationTargetGeneration>, KmsGenerationError> {
+        self.active_device_generation
+            .ok_or(KmsGenerationError::DeviceNotActive)?;
+        self.presentation_targets.retire_batch(targets)
+    }
+
     pub fn retire_presentation_target(
         &mut self,
         target_id: KmsPresentationTargetId,
         generation: u64,
     ) -> Result<KmsActivePresentationTargetGeneration, KmsGenerationError> {
         self.presentation_targets.retire(target_id, generation)
+    }
+
+    /// Validates a complete logical-output retirement set without mutation.
+    pub fn validate_retire_outputs_batch(
+        &self,
+        outputs: &[(u128, u64, u32)],
+    ) -> Result<(), KmsGenerationError> {
+        self.active_device_generation
+            .ok_or(KmsGenerationError::DeviceNotActive)?;
+        let mut seen = HashSet::with_capacity(outputs.len());
+        for (output_id, generation, crtc_id) in outputs.iter().copied() {
+            if !seen.insert(output_id) {
+                return Err(KmsGenerationError::DuplicateOutputInBatch { output_id });
+            }
+            let active = self.active_outputs.get(&output_id).ok_or(
+                KmsGenerationError::OutputNotActive { output_id },
+            )?;
+            if active.generation != generation {
+                return Err(KmsGenerationError::OutputGenerationMismatch {
+                    output_id,
+                    expected: active.generation,
+                    actual: generation,
+                });
+            }
+            if active.crtc_id != crtc_id {
+                return Err(KmsGenerationError::CrtcMismatch {
+                    expected: active.crtc_id,
+                    actual: crtc_id,
+                });
+            }
+        }
+        Ok(())
+    }
+
+    /// Retires all supplied logical outputs after a successful batch preflight.
+    pub fn retire_outputs_batch(
+        &mut self,
+        outputs: &[(u128, u64, u32)],
+    ) -> Result<Vec<KmsActiveOutputGeneration>, KmsGenerationError> {
+        self.validate_retire_outputs_batch(outputs)?;
+        let mut retired = Vec::with_capacity(outputs.len());
+        for (output_id, _, _) in outputs.iter().copied() {
+            if let Some(active) = self.active_outputs.remove(&output_id) {
+                retired.push(active);
+            }
+        }
+        Ok(retired)
     }
 
     pub fn retire_output(
