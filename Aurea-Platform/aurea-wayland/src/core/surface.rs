@@ -38,7 +38,7 @@ mod role;
 pub(in crate::core) use commit::{
     BufferAttachmentDelta, SurfaceCommitManager, SurfaceCommitRegistry, SurfaceCommitTransaction,
 };
-pub use commit::SurfaceCommitSnapshot;
+pub use commit::{DamageRectangle, SurfaceBufferOffset, SurfaceCommitSnapshot, SurfaceDamage};
 pub use role::{SurfaceRoleAssignmentError, SurfaceRoleKind};
 
 /// Opaque identity for one exact Wayland surface resource.
