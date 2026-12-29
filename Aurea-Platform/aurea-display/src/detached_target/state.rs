@@ -20,5 +20,6 @@ pub(super) struct DisplayDetachedTargetState {
     pub(super) framebuffers_pending: Vec<aurea_drm::DrmFramebufferId>,
     pub(super) framebuffers_destroyed: bool,
     pub(super) mode_retirement_started: bool,
+    pub(super) mode_blob_id: Option<u64>,
     pub(super) mode_blob_destroyed: bool,
 }
