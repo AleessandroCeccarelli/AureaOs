@@ -7,11 +7,11 @@
 
 /// One damage rectangle exactly as supplied by the client.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(in crate::core) struct DamageRectangle {
-    pub(in crate::core) x: i32,
-    pub(in crate::core) y: i32,
-    pub(in crate::core) width: i32,
-    pub(in crate::core) height: i32,
+pub struct DamageRectangle {
+    pub x: i32,
+    pub y: i32,
+    pub width: i32,
+    pub height: i32,
 }
 
 /// Coordinate space is retained until commit-time geometry is available.
