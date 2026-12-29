@@ -1648,3 +1648,14 @@ Framebuffer lifecycle accounting is now attached to all three concrete registrat
 Retirement remains gated by exact physical-target detach evidence and target generation. The registry validates the full requested ID set before removing a guard. A successful destroy is followed by release of exactly one framebuffer lease, then the detached target's pending list advances. A failed destroy restores the original guard and leaves both its registry record and lease intact. The close preflight already rejects non-empty framebuffer registries, while the KMS lifecycle independently rejects outstanding resource counts.
 
 The lease count is therefore tied to retained guard ownership rather than merely to framebuffer IDs observed in a request. This change does not claim that every external or legacy caller has been removed; production publication uses the coordinated commit boundary, and callers must not bypass the runtime's registration APIs. No tests, builds, or hardware checks were run.
+
+
+## 49. Retryable framebuffer lease release after irreversible destruction
+
+Framebuffer retirement now distinguishes two progress points that cannot be rolled back together. Once the registry's destroy callback succeeds, the concrete guard is gone and the detached target's framebuffer-destruction queue advances immediately. The corresponding lifecycle lease is then released.
+
+If lifecycle release fails after destruction, the target records a separate count of framebuffer leases pending release. A subsequent retirement call drains this count before attempting to destroy another guard. It therefore retries only the accounting operation and never asks the framebuffer registry to destroy a guard that no longer exists.
+
+The target is marked `framebuffers_destroyed` only after both the framebuffer destruction queue and the pending lease-release count are empty. A failed destroy still leaves the original guard registered and does not advance either progress point. This preserves retry semantics across both failure boundaries without fabricating or restoring a destroyed guard.
+
+The pending count is scoped to the exact detached physical target and is updated on the serialized Display owner thread. It is accounting recovery state, not permission to close the device while a lease remains outstanding. No build, test, formatting, CI, ISO or hardware validation was performed.
