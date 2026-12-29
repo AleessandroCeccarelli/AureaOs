@@ -25,6 +25,7 @@ mod published_resources;
 mod scanout_group_identity;
 mod scanout_group_registry;
 mod scanout_groups;
+mod scanout_group_transition;
 mod scanout_membership;
 mod topology;
 mod transition;
@@ -68,6 +69,10 @@ pub use scanout_membership::{
 pub use scanout_group_registry::{
     DisplayScanoutGroupMembershipReplacement, DisplayScanoutGroupRegistry,
     DisplayScanoutGroupRegistryBatchError, DisplayScanoutGroupRegistryError,
+};
+pub use scanout_group_transition::{
+    DisplayScanoutGroupDelta, DisplayScanoutGroupTransition,
+    DisplayScanoutGroupTransitionError,
 };
 pub use scanout_groups::{
     DisplayScanoutMemberChange, DisplayTargetScanoutGroup, DisplayTargetScanoutGroupError,
