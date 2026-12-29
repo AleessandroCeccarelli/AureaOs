@@ -475,9 +475,14 @@ impl SurfaceTreeManager {
             .map(|node| node.children_bottom_to_top.as_slice())
     }
 
-    pub(in crate::core) fn remove_surface(&mut self, id: &WaylandSurfaceId) {
+    /// Removes one surface and returns cached commits that became independently
+    /// applicable because their synchronization ancestry was removed.
+    pub(in crate::core) fn remove_surface(
+        &mut self,
+        id: &WaylandSurfaceId,
+    ) -> Vec<WaylandSurfaceId> {
         let Some(node) = self.surfaces.remove(id) else {
-            return;
+            return Vec::new();
         };
         if let Some(parent) = node.parent {
             if let Some(parent_node) = self.surfaces.get_mut(&parent) {
@@ -486,18 +491,96 @@ impl SurfaceTreeManager {
                     .retain(|child| child != id);
             }
         }
-        for child in node.children_bottom_to_top {
-            if let Some(child_node) = self.surfaces.get_mut(&child) {
+
+        let pending_children: Vec<_> = self
+            .pending_relation_order
+            .iter()
+            .filter(|child| {
+                self.pending_relations
+                    .get(*child)
+                    .is_some_and(|relation| &relation.parent == id)
+            })
+            .cloned()
+            .collect();
+
+        let mut orphaned = Vec::new();
+        for child in &node.children_bottom_to_top {
+            if let Some(relation) = self.relations.remove(child) {
+                if relation.has_cached_surface_commit {
+                    orphaned.push(child.clone());
+                }
+            }
+            if let Some(child_node) = self.surfaces.get_mut(child) {
                 child_node.parent = None;
             }
-            self.relations.remove(&child);
         }
+        for child in &pending_children {
+            if self
+                .pending_relations
+                .remove(child)
+                .is_some_and(|relation| relation.has_cached_surface_commit)
+            {
+                orphaned.push(child.clone());
+            }
+        }
+
         self.relations.remove(id);
         self.pending_relations.remove(id);
         self.pending_relations
             .retain(|child, relation| child != id && &relation.parent != id);
         self.pending_relation_order
             .retain(|child| child != id && self.pending_relations.contains_key(child));
+
+        // Removing the parent may also remove inherited synchronization from
+        // deeper descendants. Promote only snapshots whose effective
+        // synchronization has actually ended; synchronized descendants remain
+        // cached behind their surviving parent boundary.
+        for child in node.children_bottom_to_top.iter().chain(pending_children.iter()) {
+            self.collect_orphaned_cached_commits(child, false, &mut orphaned);
+        }
+        orphaned
+    }
+
+    fn collect_orphaned_cached_commits(
+        &mut self,
+        parent: &WaylandSurfaceId,
+        parent_sync: bool,
+        orphaned: &mut Vec<WaylandSurfaceId>,
+    ) {
+        let mut children = self
+            .surfaces
+            .get(parent)
+            .map(|node| node.children_bottom_to_top.clone())
+            .unwrap_or_default();
+        children.extend(
+            self.pending_relation_order
+                .iter()
+                .filter(|child| {
+                    self.pending_relations
+                        .get(*child)
+                        .is_some_and(|relation| &relation.parent == parent)
+                })
+                .cloned(),
+        );
+
+        for child in children {
+            let synchronized = {
+                let Some(relation) = self
+                    .relations
+                    .get_mut(&child)
+                    .or_else(|| self.pending_relations.get_mut(&child))
+                else {
+                    continue;
+                };
+                let synchronized = relation.effectively_synchronized(parent_sync);
+                if !synchronized && relation.has_cached_surface_commit {
+                    relation.has_cached_surface_commit = false;
+                    orphaned.push(child.clone());
+                }
+                synchronized
+            };
+            self.collect_orphaned_cached_commits(&child, synchronized, orphaned);
+        }
     }
 
     pub(in crate::core) fn remove_client(&mut self, client: &WaylandClientId) -> usize {
@@ -512,23 +595,36 @@ impl SurfaceTreeManager {
         removed.len()
     }
 
-    pub(in crate::core) fn remove_subsurface(&mut self, child: &WaylandSurfaceId) -> bool {
-        if self.pending_relations.remove(child).is_some() {
+    /// Removes one subsurface relation and returns cached commits that are
+    /// no longer held by synchronized ancestry.
+    pub(in crate::core) fn remove_subsurface(
+        &mut self,
+        child: &WaylandSurfaceId,
+    ) -> Vec<WaylandSurfaceId> {
+        let relation = if let Some(relation) = self.pending_relations.remove(child) {
             self.pending_relation_order
                 .retain(|pending| pending != child);
-            return true;
-        }
-        let Some(relation) = self.relations.remove(child) else {
-            return false;
+            relation
+        } else if let Some(relation) = self.relations.remove(child) {
+            if let Some(parent) = self.surfaces.get_mut(&relation.parent) {
+                parent
+                    .children_bottom_to_top
+                    .retain(|surface| surface != child);
+            }
+            relation
+        } else {
+            return Vec::new();
         };
-        if let Some(parent) = self.surfaces.get_mut(&relation.parent) {
-            parent
-                .children_bottom_to_top
-                .retain(|surface| surface != child);
-        }
+
         if let Some(node) = self.surfaces.get_mut(child) {
             node.parent = None;
         }
-        true
+
+        let mut orphaned = Vec::new();
+        if relation.has_cached_surface_commit {
+            orphaned.push(child.clone());
+        }
+        self.collect_orphaned_cached_commits(child, false, &mut orphaned);
+        orphaned
     }
 }
