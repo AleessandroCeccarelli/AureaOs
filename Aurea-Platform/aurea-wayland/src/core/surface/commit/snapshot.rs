@@ -95,8 +95,8 @@ impl SurfaceCommitSnapshot {
         buffer: Option<WlBuffer>,
         buffer_offset: SurfaceBufferOffset,
         damage: Vec<SurfaceDamage>,
-        opaque_region: Option<Vec<RegionOperation>>,
-        input_region: Option<Vec<RegionOperation>>,
+        opaque_region: Option<Arc<[RegionOperation]>>,
+        input_region: Option<Arc<[RegionOperation]>>,
         frame_callbacks: Vec<FrameCallbackBatch>,
     ) -> Option<Self> {
         Some(Self {
