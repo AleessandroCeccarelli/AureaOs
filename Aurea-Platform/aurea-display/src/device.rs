@@ -1031,6 +1031,7 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
         self.detached_targets.insert(output.presentation_target(), DisplayDetachedTargetState {
             presentation_target: output.presentation_target(),
             presentation_target_generation: output.presentation_target_generation(), crtc: output.crtc(),
+            members: vec![(id, generation)],
             framebuffers: framebuffers.clone(), framebuffers_pending: framebuffers.clone(),
             framebuffers_destroyed: false, mode_retirement_started: false, mode_blob_destroyed: false,
         });
@@ -1093,12 +1094,19 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
         }
         let target_id = detached.presentation_target;
         let target = self.detached_targets.get(&target_id).ok_or(DisplayDeviceError::OutputNotDetached(id))?;
+        if !target.members.contains(&(id, generation)) {
+            return Err(DisplayDeviceError::OutputNotDetached(id));
+        }
         if !target.framebuffers_destroyed { return Err(DisplayDeviceError::FramebufferRetirementIncomplete(id)); }
         if !target.mode_blob_destroyed { return Err(DisplayDeviceError::ModeBlobRetirementIncomplete(id)); }
         let framebuffers = target.framebuffers.clone();
         let output = registry.retire(id, generation, &mut self.generations).map_err(DisplayDeviceError::Output)?;
         self.detached_outputs.remove(&id);
-        if registry.presentation_target_members(target_id).next().is_none() { self.detached_targets.remove(&target_id); }
+        let target = self.detached_targets.get_mut(&target_id).ok_or(DisplayDeviceError::OutputNotDetached(id))?;
+        target.members.retain(|member| *member != (id, generation));
+        if target.members.is_empty() && registry.presentation_target_members(target_id).next().is_none() {
+            self.detached_targets.remove(&target_id);
+        }
         Ok(DisplayRetiredOutput { output, framebuffers })
     }
 
