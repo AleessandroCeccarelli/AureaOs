@@ -30,7 +30,6 @@ pub(crate) enum BufferUseTransition {
 /// Failure to apply an attachment transition to the buffer-use registry.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum BufferUseRegistryError {
-    UnknownSurface,
     GenerationExhausted,
     Record(BufferUseRecordError),
 }
@@ -150,6 +149,20 @@ impl BufferUseRegistry {
                 if let Some(record) = self.records.get_mut(&id) {
                     record.retire();
                 }
+            }
+        }
+        self.collect_quiescent();
+    }
+
+    /// Retires the current use of one destroyed surface without touching
+    /// historical uses belonging to other surfaces.
+    pub(crate) fn retire_surface(
+        &mut self,
+        surface: &crate::core::surface::WaylandSurfaceId,
+    ) {
+        if let Some((_, id)) = self.current.remove(surface) {
+            if let Some(record) = self.records.get_mut(&id) {
+                record.retire();
             }
         }
         self.collect_quiescent();
