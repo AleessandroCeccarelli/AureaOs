@@ -69,6 +69,10 @@ impl PendingSurfaceDamage {
         true
     }
 
+    pub(in crate::core) fn len(&self) -> usize {
+        self.rectangles.len()
+    }
+
     pub(in crate::core) fn take(&mut self) -> Vec<SurfaceDamage> {
         std::mem::take(&mut self.rectangles)
     }
