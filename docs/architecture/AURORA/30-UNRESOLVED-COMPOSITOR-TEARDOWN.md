@@ -1573,3 +1573,12 @@ The contract makes the resource boundary explicit. Quiesce must stop new work an
 This coordinator is not yet wired into `worker_entry.rs`, and `DisplayDeviceOwner` does not yet implement the contract. That omission is intentional: its existing shutdown path is terminal and closes the Session device registration. A correct Display implementation needs a separate reversible quiescence lifecycle and a backend-supported reacquisition path. Until then, no Pause acknowledgement or resume claim is permitted.
 
 No build, test, formatting, CI, ISO or hardware validation was performed.
+
+
+## 42. Participant retry and unique-owner validation
+
+The participant coordinator now treats an incomplete quiescence operation as a resumable in-progress cycle only while the registry record remains `Quiescing`. A later coordinator pass receives that same generation key again, so the domain operation must be idempotent. A participant already reported as `Quiesced` is not invoked again. A participant reported as `Blocked` is not silently retried or counted as quiesced.
+
+For both quiescence and reactivation, the coordinator requires exactly one domain owner for each registry identity. Missing owners, duplicate owners, and generation mismatches produce a blocked outcome. This prevents a first-match lookup from selecting an arbitrary owner when composition wiring is incorrect.
+
+This is still a coordinator contract and not a live Pause/Enable implementation. Display has no reversible Session participant implementation, and the worker remains deliberately unwired until Display can prove a safe pause and a real backend reacquisition path.
