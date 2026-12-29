@@ -5,6 +5,7 @@
 
 //! wl_region protocol state, isolated from surface commit state.
 
+mod accounting;
 mod dispatch;
 mod manager;
 mod operation;
@@ -15,4 +16,7 @@ pub use operation::RegionOperation;
 pub use rectangle::RegionRectangle;
 pub use resource::RegionObjectData;
 
+pub(super) use accounting::{
+    RegionAccounting, RegionAccountingError, RegionSnapshotReservation,
+};
 pub(super) use manager::RegionManager;
