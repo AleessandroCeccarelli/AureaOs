@@ -470,8 +470,11 @@ has one source-output identity. No clone scanout activation is implied.
 
 `aurea-display::DisplayScanoutGroupMembership` now provides the first
 implementation step for the shared-owner contract. It is an immutable,
-resource-free membership snapshot bound to one `DisplayTransitionIdentity`
-and physical CRTC. Each member carries a connector, logical output ID and
+resource-free membership snapshot bound to a stable
+`DisplayScanoutGroupIdentity` (device identity, device generation and physical
+CRTC), while retaining the `DisplayTransitionIdentity` that produced the
+snapshot as transition provenance. Construction rejects a transition whose
+device identity or device generation differs from the stable group identity. Each member carries a connector, logical output ID and
 output generation. Construction rejects empty groups, duplicate connectors,
 duplicate logical outputs, zero output generations, reserved clone-group ID
 zero and multi-member groups without an explicit clone-group identity. Members
@@ -489,3 +492,26 @@ membership snapshot with the concrete resource owners.
 The existing route-oriented framebuffer record and published-resource
 preflight/commit are unchanged. Duplicate CRTC protection remains mandatory;
 this value alone does not authorize clone scanout or resource sharing.
+
+
+## 14. Stable physical scanout-group identity
+
+`aurea-display::DisplayScanoutGroupIdentity` now separates the lifetime of a
+physical scanout group from the lifetime of an individual topology transition.
+Its key is the exact `DrmDeviceIdentity`, non-zero device generation and
+physical `DrmCrtcId`. The constructor rejects generation zero.
+
+`DisplayScanoutGroupMembership` now stores this stable group identity and
+retains the `DisplayTransitionIdentity` separately as provenance for the
+membership snapshot. Construction rejects a transition whose device identity
+or device generation does not match the group key. The CRTC accessor is
+derived from the stable identity, so the membership cannot carry a second,
+independently inconsistent CRTC value.
+
+This is still a value-model correction, not a live registry. It owns no
+framebuffer or mode blob, does not mutate active membership, and does not
+change publication or retirement. The next registry must be scoped to one
+device runtime, key entries by this stable identity, and use complete
+membership replacement with explicit expected-current state. The existing
+framebuffer registry remains the sole concrete framebuffer-guard owner, and
+duplicate-CRTC fail-closed checks remain unchanged.
