@@ -17,6 +17,7 @@ pub enum DisplayFramebufferRegistryError {
     DeviceNotActive,
     CapacityReservationFailed,
     LifecycleLeaseAdmission(aurea_kms::DrmDeviceLifecycleError),
+    LifecycleLeaseRollbackFailed,
     OutputNotDetached(DisplayOutputId),
     UnknownOutput(DisplayOutputId),
     OutputGenerationMismatch {
@@ -52,6 +53,7 @@ impl fmt::Display for DisplayFramebufferRegistryError {
             Self::CapacityReservationFailed => formatter
                 .write_str("unable to reserve framebuffer registry capacity for a published batch"),
             Self::LifecycleLeaseAdmission(error) => write!(formatter, "unable to acquire framebuffer lifecycle lease: {error}"),
+            Self::LifecycleLeaseRollbackFailed => formatter.write_str("framebuffer registration failed and its lifecycle lease rollback could not be completed"),
             Self::DeviceNotActive => formatter
                 .write_str("cannot register or retire framebuffers for an inactive Display device"),
             Self::OutputNotDetached(output) => write!(
