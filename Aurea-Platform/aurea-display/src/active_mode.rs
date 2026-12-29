@@ -83,6 +83,28 @@ impl DisplayActiveModeOwner {
         self.retiring.iter().any(|mode| mode.crtc == crtc)
     }
 
+    pub(crate) fn has_pending_retirement_for_blob(&self, crtc: DrmCrtcId, blob_id: u64) -> bool {
+        self.retiring.iter().any(|mode| mode.crtc == crtc && mode.blob.id() == blob_id)
+    }
+
+    /// Retries only the exact mode blob retained by a failed detached-mode destroy.
+    pub(crate) fn retire_pending_blob(&mut self, crtc: DrmCrtcId, blob_id: u64) -> Result<(), DisplayModeRetirementError> {
+        let Some(index) = self.retiring.iter().position(|mode| mode.crtc == crtc && mode.blob.id() == blob_id) else {
+            return Err(DisplayModeRetirementError::validation(DisplayActiveModeOwnerError::UnknownCrtc, self.retiring.len()));
+        };
+        let mode = self.retiring.remove(index);
+        let mode_generation = mode.device_generation;
+        match mode.try_destroy() {
+            Ok(()) => Ok(()),
+            Err(error) => {
+                let message = error.message().to_owned();
+                let blob = error.into_guard();
+                self.retiring.insert(index, DisplayActiveMode { crtc, device_generation: mode_generation, blob });
+                Err(DisplayModeRetirementError { message, remaining: self.retiring.len(), retired: 0, guard_retained: true })
+            }
+        }
+    }
+
     pub fn get(&self, crtc: DrmCrtcId) -> Option<&DisplayActiveMode> {
         self.modes.get(&crtc)
     }
