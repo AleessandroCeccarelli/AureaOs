@@ -70,6 +70,21 @@ impl DisplayScanoutGroupTransition {
 
         let mut current = HashMap::with_capacity(registry.len());
         for membership in registry.iter() {
+            for member in membership.members() {
+                if plan.unresolved.iter().any(|unresolved| match unresolved {
+                    crate::UnresolvedDisplayConnector::MissingIdentity { device, connector }
+                    | crate::UnresolvedDisplayConnector::IdentityNeedsReview { device, connector }
+                    | crate::UnresolvedDisplayConnector::IdentityAmbiguous { device, connector }
+                    | crate::UnresolvedDisplayConnector::MissingCrtcAssignment { device, connector } => {
+                        *device == identity.device() && *connector == member.connector()
+                    }
+                }) {
+                    return Err(DisplayScanoutGroupTransitionError::UnresolvedCurrentMember {
+                        group: membership.group(),
+                        connector: member.connector(),
+                    });
+                }
+            }
             current.insert(membership.group(), membership.clone());
         }
 
@@ -185,6 +200,7 @@ pub enum DisplayScanoutGroupTransitionError {
     TargetDeviceMismatch,
     InvalidDeviceGeneration,
     DuplicateTargetGroup(DisplayScanoutGroupIdentity),
+    UnresolvedCurrentMember { group: DisplayScanoutGroupIdentity, connector: aurea_drm::DrmConnectorId },
     TargetGroups(crate::DisplayTargetScanoutGroupError),
 }
 
