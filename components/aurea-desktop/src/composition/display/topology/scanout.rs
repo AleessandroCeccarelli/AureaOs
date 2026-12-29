@@ -7,6 +7,8 @@
 
 use std::{error::Error, fmt, os::fd::AsFd};
 
+use super::observation::DisplayNativeResourcePreparationError;
+
 use aurea_display::{
     DisplayBoundNativeMode, DisplayDeviceDiscoverySnapshot, DisplayDeviceKmsAllocation,
     DisplayPreparedKmsFramebuffer, DisplayTargetRoute,
@@ -257,3 +259,29 @@ pub(crate) fn prepare_scanout_framebuffer<F: AsFd>(
 
     Ok(DisplayPreparedKmsFramebuffer::new(plane, guard))
 }
+
+/// Failure while preparing one complete scanout-plus-native route resource.
+#[derive(Debug)]
+pub(crate) enum DisplayScanoutRoutePreparationError {
+    Transition(DisplayNativeResourcePreparationError),
+    Scanout(DisplayScanoutPreparationError),
+}
+
+impl fmt::Display for DisplayScanoutRoutePreparationError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Transition(error) => write!(f, "transition preflight failed: {error}"),
+            Self::Scanout(error) => write!(f, "scanout preparation failed: {error}"),
+        }
+    }
+}
+
+impl Error for DisplayScanoutRoutePreparationError {
+    fn source(&self) -> Option<&(dyn Error + 'static)> {
+        match self {
+            Self::Transition(error) => Some(error),
+            Self::Scanout(error) => Some(error),
+        }
+    }
+}
+
