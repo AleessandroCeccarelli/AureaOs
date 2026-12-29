@@ -1545,3 +1545,17 @@ The state model distinguishes Active, Quiescing, Quiesced, Reactivating and Bloc
 This is deliberately a state and evidence registry, not a callback dispatcher. It does not call Display or Input, and it does not yet register the existing `DisplayDeviceOwner` from the worker. That integration must be performed by the composition root before device admission can be treated as coordinated. A participant must be registered before acquiring or retaining Session resources; a registration failure must abort admission and roll back the just-admitted resource.
 
 No Pause acknowledgement is issued by this module. The backend-specific libseat protocol constraint documented earlier remains in force. No build, test, formatting, CI, ISO or hardware validation was performed.
+
+
+## 40. Participant inventory rollback and generation preflight
+
+The participant registry now preflights every next generation before mutating any record during reactivation. If one generation counter is exhausted, no participant generation or state is advanced; the operation cannot leave a partially reactivated inventory.
+
+Two exact-key removal operations are also defined:
+
+- `cancel_unadmitted(key)` is limited to an Active registration whose owner has not acquired Session-backed resources. It is the rollback path for a participant registration made before admission when admission itself fails.
+- `retire_quiesced(key)` is limited to a generation-matched Quiesced participant. It is valid only after the domain owner has actually retired its Session-backed resources.
+
+Neither operation closes a descriptor or calls libseat. The registry only validates lifecycle evidence and removes its metadata record. Display integration remains gated on a real participant-owned quiescence/reacquisition contract; current `DisplayDeviceOwner::shutdown()` is terminal teardown and must not be reused as a pause operation because it closes the Session registration rather than preserving a resumable participant.
+
+No build, test, formatting, CI, ISO or hardware validation was performed.
