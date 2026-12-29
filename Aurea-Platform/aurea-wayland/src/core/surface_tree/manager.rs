@@ -344,22 +344,31 @@ impl SurfaceTreeManager {
             .iter()
             .position(|id| id == child)
             .ok_or(SurfaceTreeError::NotSiblingOrParent)?;
-        siblings.remove(old);
-        let reference_index = match pending.reference {
+
+        // A sibling may be destroyed after this request was staged but before
+        // the parent's commit applies it. In that case the request is stale:
+        // preserve the existing order and, importantly, do not remove the child.
+        let reference_index = match &pending.reference {
             StackReference::Parent => None,
-            StackReference::Sibling(ref sibling) => Some(
-                siblings
-                    .iter()
-                    .position(|id| id == sibling)
-                    .ok_or(SurfaceTreeError::NotSiblingOrParent)?,
-            ),
+            StackReference::Sibling(sibling) => {
+                let Some(index) = siblings.iter().position(|id| id == sibling) else {
+                    return Ok(());
+                };
+                Some(index)
+            }
         };
-        let insertion = match (reference_index, pending.above) {
+
+        // Compute the final insertion point against the original list, then
+        // account for the child removal. No mutation occurs until validation
+        // has completed, so a stale reference cannot partially corrupt order.
+        let insertion_before_removal = match (reference_index, pending.above) {
             (None, true) => siblings.len(),
             (None, false) => 0,
             (Some(index), true) => index + 1,
             (Some(index), false) => index,
         };
+        let insertion = insertion_before_removal - usize::from(insertion_before_removal > old);
+        siblings.remove(old);
         siblings.insert(insertion.min(siblings.len()), child.clone());
         Ok(())
     }
