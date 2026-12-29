@@ -60,9 +60,9 @@ impl SurfaceCommitRegistry {
         )>,
         super::SurfaceCommitError,
     > {
-        let (client, manager, _) = self.managers.get(id).ok_or(
-            super::SurfaceCommitError::UnknownSurface,
-        )?;
+        let Some((client, manager, _)) = self.managers.get(id) else {
+            return Ok(None);
+        };
         let manager = manager
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
