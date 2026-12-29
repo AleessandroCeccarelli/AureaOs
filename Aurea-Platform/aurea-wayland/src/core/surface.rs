@@ -377,10 +377,22 @@ impl Dispatch<WlSurface, SurfaceObjectData> for super::WaylandCoreState {
                         .unwrap_or_else(std::sync::PoisonError::into_inner);
                     commits.commit(commit_is_synchronized, surface_id.clone())
                 };
-                let Some(change) = change else {
-                    // Generation exhaustion is not a valid partial commit.
-                    // Keep the previous current snapshot and do not notify roles.
-                    return;
+                let change = match change {
+                    Ok(Some(change)) => change,
+                    Ok(None) => {
+                        // Generation exhaustion is not a valid partial commit.
+                        // Keep the previous snapshot and do not notify roles.
+                        return;
+                    }
+                    Err(commit::SurfaceCommitError::DamageLimitExceeded) => {
+                        client.kill(
+                            display,
+                            crate::display_error::no_memory(
+                                "AureaOS committed surface damage limit exceeded",
+                            ),
+                        );
+                        return;
+                    }
                 };
                 let change = match change {
                     commit::SurfaceCommitBufferChange::Attached => SurfaceBufferCommit::Attached,
