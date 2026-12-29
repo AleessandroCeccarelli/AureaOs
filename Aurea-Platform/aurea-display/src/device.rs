@@ -1186,6 +1186,8 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
 
         // The batch API currently handles complete, distinct targets only.
         // Every registry member of each selected target must be included.
+        // Each physical CRTC must also have one exact single-output membership;
+        // shared-CRTC retirement requires a separate group-level transaction.
         for output in &selected {
             for member in registry.presentation_target_members(output.presentation_target()) {
                 if !seen.contains(&member.id()) {
@@ -1193,6 +1195,40 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
                         output: output.id(), members: 1,
                     });
                 }
+            }
+
+            let group = crate::DisplayScanoutGroupIdentity::new(
+                self.identity,
+                active_generation,
+                output.crtc(),
+            )
+            .map_err(|_| DisplayDeviceError::ScanoutGroupRegistry(
+                DisplayScanoutGroupRegistryError::InvalidDeviceGeneration,
+            ))?;
+            let membership = self
+                .scanout_groups
+                .as_ref()
+                .and_then(|groups| groups.get(group))
+                .ok_or(DisplayDeviceError::ScanoutGroupRegistry(
+                    DisplayScanoutGroupRegistryError::ExpectedMembershipMissing,
+                ))?;
+            let member = membership.members().first();
+            if membership.member_count() != 1
+                || member.is_none_or(|member| {
+                    member.output() != output.id()
+                        || member.output_generation() != output.generation()
+                        || member.connector() != output.connector()
+                })
+            {
+                return Err(DisplayDeviceError::ScanoutGroupRegistry(
+                    if membership.member_count() > 1 {
+                        DisplayScanoutGroupRegistryError::MembershipHasMultipleMembers {
+                            members: membership.member_count(),
+                        }
+                    } else {
+                        DisplayScanoutGroupRegistryError::MembershipMismatch
+                    },
+                ));
             }
         }
 
