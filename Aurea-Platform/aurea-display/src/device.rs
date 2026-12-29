@@ -1457,6 +1457,38 @@ impl
         )
         .map_err(crate::DisplayPublishedResourceTransactionError::Preflight)?;
 
+        // The output registry is not the generation authority. Confirm that
+        // every published logical output and its physical target are still
+        // active in this exact device incarnation before transferring guards.
+        if self.generations.active_device_generation() != Some(identity.device_generation()) {
+            return Err(crate::DisplayPublishedResourceTransactionError::Preflight(
+                crate::DisplayPublishedResourcePreflightError::GenerationAuthorityMismatch,
+            ));
+        }
+        for route in preflight.routes() {
+            let Some(active_output) = self.generations.active_output(route.output().raw()) else {
+                return Err(crate::DisplayPublishedResourceTransactionError::Preflight(
+                    crate::DisplayPublishedResourcePreflightError::GenerationAuthorityMismatch,
+                ));
+            };
+            let Some(active_target) = self.generations.active_presentation_target(
+                route.presentation_target(),
+            ) else {
+                return Err(crate::DisplayPublishedResourceTransactionError::Preflight(
+                    crate::DisplayPublishedResourcePreflightError::GenerationAuthorityMismatch,
+                ));
+            };
+            if active_output.generation != route.output_generation()
+                || active_output.crtc_id != route.route().crtc.raw()
+                || active_target.generation != route.presentation_target_generation()
+                || active_target.crtc_id != route.route().crtc.raw()
+            {
+                return Err(crate::DisplayPublishedResourceTransactionError::Preflight(
+                    crate::DisplayPublishedResourcePreflightError::GenerationAuthorityMismatch,
+                ));
+            }
+        }
+
         let staging_result = {
             let prepared = self
                 .transition_slot
