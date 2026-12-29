@@ -42,6 +42,14 @@ impl From<BufferUseRecordError> for BufferUseRegistryError {
     }
 }
 
+/// A capacity-reserved buffer use that has not crossed the publication boundary.
+pub(crate) struct PreparedBufferUse {
+    surface: WaylandSurfaceId,
+    client: WaylandClientId,
+    id: BufferUseId,
+    record: BufferUseRecord,
+}
+
 /// Tracks the current applied use per surface and retired uses awaiting leases.
 ///
 /// All methods are intended to be called by the Wayland owner thread. Consumer
@@ -90,31 +98,67 @@ impl BufferUseRegistry {
                 Ok(None)
             }
             BufferUseTransition::Attach(buffer) => {
-                if self.current.get(&surface).is_some_and(|(owner, _)| owner != &client) {
-                    return Err(BufferUseRegistryError::ClientMismatch);
-                }
-                if attachment_generation == 0
-                    || self
-                        .last_generation
-                        .get(&surface)
-                        .is_some_and(|last| *last >= attachment_generation)
-                {
-                    return Err(BufferUseRegistryError::GenerationExhausted);
-                }
-                let id = BufferUseId::new(surface.clone(), attachment_generation, &buffer)
-                    .ok_or(BufferUseRegistryError::GenerationExhausted)?;
-                let record = BufferUseRecord::new(id.clone(), client.clone(), accounting)?;
-                self.last_generation.insert(surface.clone(), attachment_generation);
-                if let Some((_, previous)) = self.current.insert(surface, (client, id.clone())) {
-                    if let Some(previous_record) = self.records.get_mut(&previous) {
-                        previous_record.retire();
-                    }
-                }
-                self.records.insert(id.clone(), record);
-                self.collect_quiescent();
+                let prepared = self.prepare_attach(
+                    surface,
+                    client,
+                    attachment_generation,
+                    buffer,
+                    accounting,
+                )?;
+                let id = prepared.id.clone();
+                self.publish_prepared(prepared)?;
                 Ok(Some(id))
             }
         }
+    }
+
+    /// Reserves a new use before its surface snapshot is published.
+    /// Dropping the returned value cancels the preparation and releases capacity.
+    pub(crate) fn prepare_attach(
+        &self,
+        surface: WaylandSurfaceId,
+        client: WaylandClientId,
+        attachment_generation: u64,
+        buffer: WlBuffer,
+        accounting: &std::sync::Arc<BufferUseAccounting>,
+    ) -> Result<PreparedBufferUse, BufferUseRegistryError> {
+        if self.current.get(&surface).is_some_and(|(owner, _)| owner != &client) {
+            return Err(BufferUseRegistryError::ClientMismatch);
+        }
+        if attachment_generation == 0
+            || self.last_generation.get(&surface).is_some_and(|last| *last >= attachment_generation)
+        {
+            return Err(BufferUseRegistryError::GenerationExhausted);
+        }
+        let id = BufferUseId::new(surface.clone(), attachment_generation, &buffer)
+            .ok_or(BufferUseRegistryError::GenerationExhausted)?;
+        let record = BufferUseRecord::new(id.clone(), client.clone(), accounting)?;
+        Ok(PreparedBufferUse { surface, client, id, record })
+    }
+
+    /// Publishes a previously reserved use and only then retires its predecessor.
+    pub(crate) fn publish_prepared(
+        &mut self,
+        prepared: PreparedBufferUse,
+    ) -> Result<BufferUseId, BufferUseRegistryError> {
+        if self.current.get(&prepared.surface).is_some_and(|(owner, _)| owner != &prepared.client) {
+            return Err(BufferUseRegistryError::ClientMismatch);
+        }
+        if self.last_generation.get(&prepared.surface).is_some_and(|last| *last >= prepared.id.attachment_generation()) {
+            return Err(BufferUseRegistryError::GenerationExhausted);
+        }
+        self.last_generation.insert(prepared.surface.clone(), prepared.id.attachment_generation());
+        if let Some((_, previous)) = self.current.insert(
+            prepared.surface,
+            (prepared.client, prepared.id.clone()),
+        ) {
+            if let Some(previous_record) = self.records.get_mut(&previous) {
+                previous_record.retire();
+            }
+        }
+        self.records.insert(prepared.id.clone(), prepared.record);
+        self.collect_quiescent();
+        Ok(prepared.id)
     }
 
     /// Acquires a consumer lease for a currently registered or retained use.
