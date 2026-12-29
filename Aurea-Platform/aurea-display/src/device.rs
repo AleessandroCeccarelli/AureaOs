@@ -1065,13 +1065,58 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
         if detached.framebuffers_destroyed {
             return Ok(());
         }
-        self.framebuffers.retire_after_scanout_detached(
-            self.identity,
-            detached.presentation_target,
-            detached.presentation_target_generation,
-            &detached.framebuffers,
-            destroy,
-        )?;
+
+        // Retire one guard at a time and persist progress immediately. A
+        // multi-guard attempt can destroy earlier guards before a later one
+        // fails; replaying the original ID list would then reject those
+        // already-retired entries as missing on the next recovery attempt.
+        loop {
+            let Some(framebuffer) = self
+                .detached_outputs
+                .get(&output)
+                .and_then(|state| state.framebuffers.first().copied())
+            else {
+                break;
+            };
+            let (target, target_generation) = self
+                .detached_outputs
+                .get(&output)
+                .map(|state| {
+                    (
+                        state.presentation_target,
+                        state.presentation_target_generation,
+                    )
+                })
+                .ok_or_else(|| {
+                    DisplayFramebufferRetirementError::Validation(
+                        DisplayFramebufferRegistryError::OutputNotDetached(output),
+                    )
+                })?;
+
+            self.framebuffers.retire_after_scanout_detached(
+                self.identity,
+                target,
+                target_generation,
+                &[framebuffer],
+                &mut destroy,
+            )?;
+
+            let Some(detached) = self.detached_outputs.get_mut(&output) else {
+                return Err(DisplayFramebufferRetirementError::Validation(
+                    DisplayFramebufferRegistryError::OutputNotDetached(output),
+                ));
+            };
+            if detached.framebuffers.first().copied() != Some(framebuffer) {
+                return Err(DisplayFramebufferRetirementError::Validation(
+                    DisplayFramebufferRegistryError::MissingFramebuffer {
+                        device: self.identity,
+                        framebuffer,
+                    },
+                ));
+            }
+            detached.framebuffers.remove(0);
+        }
+
         let Some(detached) = self.detached_outputs.get_mut(&output) else {
             return Err(DisplayFramebufferRetirementError::Validation(
                 DisplayFramebufferRegistryError::OutputNotDetached(output),
