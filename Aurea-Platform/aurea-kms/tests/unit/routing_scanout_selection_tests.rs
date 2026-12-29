@@ -5,6 +5,7 @@
 
 use super::*;
 use aurea_drm::DrmPlaneId;
+use crate::routing::DrmPlaneType;
 
 fn plane(
     id: u32,
@@ -14,6 +15,7 @@ fn plane(
 ) -> PlaneScanoutCapabilities {
     PlaneScanoutCapabilities {
         plane_id: DrmPlaneId::new(id),
+        plane_type: DrmPlaneType::Primary,
         possible_crtcs_mask: mask,
         formats: formats.to_vec(),
         format_modifiers: modifiers.to_vec(),
@@ -31,6 +33,7 @@ fn selects_modifierless_format_on_compatible_crtc() {
                 format: 0x34325258,
                 modifier: None
             },
+            DrmPlaneType::Primary,
             &[]
         ),
         Some(DrmPlaneId::new(4)),
@@ -48,6 +51,7 @@ fn explicit_modifier_requires_exact_advertised_pair() {
                 format: 0x34325258,
                 modifier: Some(9)
             },
+            DrmPlaneType::Primary,
             &[]
         ),
         Some(DrmPlaneId::new(4)),
@@ -60,6 +64,7 @@ fn explicit_modifier_requires_exact_advertised_pair() {
                 format: 0x34325258,
                 modifier: Some(10)
             },
+            DrmPlaneType::Primary,
             &[]
         ),
         None,
@@ -77,6 +82,7 @@ fn does_not_use_legacy_format_list_for_explicit_modifier() {
                 format: 0x34325258,
                 modifier: Some(0)
             },
+            DrmPlaneType::Primary,
             &[]
         ),
         None,
@@ -97,7 +103,41 @@ fn rejects_reserved_or_crtc_incompatible_planes() {
                 format: 0x34325258,
                 modifier: None
             },
+            DrmPlaneType::Primary,
             &[DrmPlaneId::new(5)]
+        ),
+        None,
+    );
+}
+
+#[test]
+fn rejects_overlay_and_cursor_planes_for_primary_output_scanout() {
+    let candidates = [
+        PlaneScanoutCapabilities {
+            plane_id: DrmPlaneId::new(1),
+            plane_type: DrmPlaneType::Overlay,
+            possible_crtcs_mask: 0b01,
+            formats: vec![0x34325258],
+            format_modifiers: Vec::new(),
+        },
+        PlaneScanoutCapabilities {
+            plane_id: DrmPlaneId::new(2),
+            plane_type: DrmPlaneType::Cursor,
+            possible_crtcs_mask: 0b01,
+            formats: vec![0x34325258],
+            format_modifiers: Vec::new(),
+        },
+    ];
+    assert_eq!(
+        select_scanout_plane(
+            &candidates,
+            0,
+            ScanoutFormat {
+                format: 0x34325258,
+                modifier: None,
+            },
+            DrmPlaneType::Primary,
+            &[],
         ),
         None,
     );
