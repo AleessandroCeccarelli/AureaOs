@@ -16,6 +16,7 @@
 mod active_mode;
 mod device;
 mod discovery;
+mod detached_output;
 mod framebuffer_registry;
 mod mode_catalog;
 mod output;
