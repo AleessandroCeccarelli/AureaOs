@@ -5,6 +5,8 @@
 
 //! Immutable callback batch associated with one committed surface generation.
 
+use std::sync::Arc;
+
 use crate::core::surface::WaylandSurfaceId;
 
 use super::FrameCallbackRegistration;
@@ -14,7 +16,7 @@ use super::FrameCallbackRegistration;
 pub(in crate::core) struct FrameCallbackBatch {
     surface: WaylandSurfaceId,
     generation: u64,
-    registrations: Vec<FrameCallbackRegistration>,
+    registrations: Arc<[FrameCallbackRegistration]>,
 }
 
 impl FrameCallbackBatch {
@@ -26,7 +28,7 @@ impl FrameCallbackBatch {
         Self {
             surface,
             generation,
-            registrations,
+            registrations: Arc::from(registrations),
         }
     }
 
