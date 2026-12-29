@@ -33,6 +33,26 @@ pub(crate) enum DisplayTopologyResourceBatchError {
         route_device: DrmDeviceIdentity,
         connector: aurea_drm::DrmConnectorId,
     },
+    MissingScanoutFramebuffer {
+        device: DrmDeviceIdentity,
+        connector: aurea_drm::DrmConnectorId,
+    },
+    MissingNativeModeBlob {
+        device: DrmDeviceIdentity,
+        connector: aurea_drm::DrmConnectorId,
+    },
+    DuplicateCrtcScanout {
+        device: DrmDeviceIdentity,
+        crtc: aurea_drm::DrmCrtcId,
+        first_connector: aurea_drm::DrmConnectorId,
+        second_connector: aurea_drm::DrmConnectorId,
+    },
+    DuplicatePlaneScanout {
+        device: DrmDeviceIdentity,
+        plane: aurea_drm::DrmPlaneId,
+        first_connector: aurea_drm::DrmConnectorId,
+        second_connector: aurea_drm::DrmConnectorId,
+    },
     MissingOwner(DrmDeviceIdentity),
     MissingResourceSet(DrmDeviceIdentity),
     UnexpectedResourceSet(DrmDeviceIdentity),
@@ -73,6 +93,32 @@ impl fmt::Display for DisplayTopologyResourceBatchError {
             } => write!(
                 f,
                 "resource batch for {batch_device} contains route {route_device}/{connector:?}"
+            ),
+            Self::MissingScanoutFramebuffer { device, connector } => write!(
+                f,
+                "prepared route {device}/{connector:?} has no owned scanout framebuffer"
+            ),
+            Self::MissingNativeModeBlob { device, connector } => write!(
+                f,
+                "prepared route {device}/{connector:?} has no native mode blob"
+            ),
+            Self::DuplicateCrtcScanout {
+                device,
+                crtc,
+                first_connector,
+                second_connector,
+            } => write!(
+                f,
+                "routes {device}/{first_connector:?} and {device}/{second_connector:?} both own independent scanout resources for CRTC {crtc:?}"
+            ),
+            Self::DuplicatePlaneScanout {
+                device,
+                plane,
+                first_connector,
+                second_connector,
+            } => write!(
+                f,
+                "routes {device}/{first_connector:?} and {device}/{second_connector:?} both assign primary plane {plane:?}"
             ),
             Self::MissingOwner(device) => {
                 write!(f, "no Display owner exists for admitted device {device}")
@@ -194,6 +240,45 @@ pub(crate) fn install_complete_device_resources(
                     connector: route.connector,
                 },
             );
+        }
+
+        // A prepared route currently owns its framebuffer independently.
+        // Until clone groups have a shared per-CRTC scanout owner, accepting
+        // two routes for one CRTC would install competing primary-plane state.
+        let mut crtc_owners = HashMap::with_capacity(resources.len());
+        let mut plane_owners = HashMap::with_capacity(resources.len());
+        for (route, prepared) in resources {
+            let Some(framebuffer) = prepared.framebuffer() else {
+                return Err(DisplayTopologyResourceBatchError::MissingScanoutFramebuffer {
+                    device: *device,
+                    connector: route.connector,
+                });
+            };
+            if prepared.mode_blob().is_none() {
+                return Err(DisplayTopologyResourceBatchError::MissingNativeModeBlob {
+                    device: *device,
+                    connector: route.connector,
+                });
+            }
+
+            if let Some(first_connector) = crtc_owners.insert(route.crtc, route.connector) {
+                return Err(DisplayTopologyResourceBatchError::DuplicateCrtcScanout {
+                    device: *device,
+                    crtc: route.crtc,
+                    first_connector,
+                    second_connector: route.connector,
+                });
+            }
+            if let Some(first_connector) =
+                plane_owners.insert(framebuffer.plane(), route.connector)
+            {
+                return Err(DisplayTopologyResourceBatchError::DuplicatePlaneScanout {
+                    device: *device,
+                    plane: framebuffer.plane(),
+                    first_connector,
+                    second_connector: route.connector,
+                });
+            }
         }
     }
     for transition in admitted {
