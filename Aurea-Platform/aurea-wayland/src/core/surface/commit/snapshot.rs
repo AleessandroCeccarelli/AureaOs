@@ -5,6 +5,8 @@
 
 //! Immutable committed surface state visible to downstream consumers.
 
+use std::sync::Arc;
+
 use wayland_server::protocol::wl_buffer::WlBuffer;
 
 use crate::core::region::RegionSnapshot;
