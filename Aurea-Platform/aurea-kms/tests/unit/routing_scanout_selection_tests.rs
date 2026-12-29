@@ -5,7 +5,6 @@
 
 use super::*;
 use aurea_drm::DrmPlaneId;
-use crate::routing::DrmPlaneType;
 
 fn plane(
     id: u32,
