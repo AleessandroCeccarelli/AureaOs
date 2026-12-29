@@ -10,15 +10,15 @@
 /// No implicit production defaults are provided: the owner must select limits
 /// from the compositor's resource policy before constructing the accounting.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) struct BufferUseLimits {
-    pub(crate) max_uses_per_client: usize,
+pub struct BufferUseLimits {
+    pub max_uses_per_client: usize,
     pub(crate) max_uses_global: usize,
     pub(crate) max_leases_per_client: usize,
     pub(crate) max_leases_global: usize,
 }
 
 impl BufferUseLimits {
-    pub(crate) fn is_valid(self) -> bool {
+    pub fn is_valid(self) -> bool {
         self.max_uses_per_client > 0
             && self.max_uses_global > 0
             && self.max_leases_per_client > 0
