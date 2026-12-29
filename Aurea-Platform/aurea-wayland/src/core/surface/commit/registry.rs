@@ -107,12 +107,31 @@ impl SurfaceCommitRegistry {
     }
 
     pub(in crate::core) fn remove(&mut self, id: &WaylandSurfaceId) -> bool {
-        self.managers.remove(id).is_some()
+        let Some((_, manager, _)) = self.managers.remove(id) else {
+            return false;
+        };
+        manager
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .discard_frame_callbacks();
+        true
     }
 
     pub(in crate::core) fn remove_client(&mut self, client: &WaylandClientId) -> usize {
+        let mut removed = 0;
+        for (_, (owner, manager, _)) in &self.managers {
+            if owner == client {
+                removed += manager
+                    .lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner)
+                    .discard_frame_callbacks();
+            }
+        }
         let before = self.managers.len();
         self.managers.retain(|_, (owner, _, _)| owner != client);
-        before - self.managers.len()
+        // Return the number of callback registrations released, not merely
+        // the number of surface managers removed.
+        let _removed_managers = before - self.managers.len();
+        removed
     }
 }
