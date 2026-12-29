@@ -41,8 +41,6 @@ pub enum DrmConnectorRoutingScanError {
     },
     CrtcResourceOrderingMismatch {
         connector_id: u32,
-        expected_count: usize,
-        actual_count: usize,
     },
 }
 
@@ -76,9 +74,9 @@ impl std::fmt::Display for DrmConnectorRoutingScanError {
                 f,
                 "DRM connector {connector_id} encoder {encoder_id} has CRTC mask {mask:#x} outside {crtc_count} resource entries"
             ),
-            Self::CrtcResourceOrderingMismatch { connector_id, expected_count, actual_count } => write!(
+            Self::CrtcResourceOrderingMismatch { connector_id } => write!(
                 f,
-                "DRM connector {connector_id} routing was given {expected_count} CRTC handles but the captured resource inventory contains {actual_count}"
+                "DRM connector {connector_id} routing CRTC ordering differs from the captured resource inventory"
             ),
         }
     }
@@ -101,8 +99,9 @@ pub fn scan_connector_routing<D: ControlDevice>(
     scan_connector_routing_with_resources(device, connector, &resources)
 }
 
-/// Scans encoder routing against the CRTC handle ordering captured by the
-/// caller's resource snapshot, avoiding a second resource enumeration.
+/// Compatibility wrapper for callers that retained only the CRTC handle
+/// slice. It re-reads the resource inventory and rejects any ordering change;
+/// discovery code should use scan_connector_routing_with_resources instead.
 pub fn scan_connector_routing_with_crtcs<D: ControlDevice>(
     device: &D,
     connector: drm::control::connector::Handle,
@@ -114,8 +113,7 @@ pub fn scan_connector_routing_with_crtcs<D: ControlDevice>(
     if resources.crtcs() != crtc_handles {
         return Err(DrmConnectorRoutingScanError::CrtcResourceOrderingMismatch {
             connector_id: u32::from(connector),
-            expected_count: crtc_handles.len(),
-            actual_count: resources.crtcs().len(),
+
         });
     }
     scan_connector_routing_with_resources(device, connector, &resources)
