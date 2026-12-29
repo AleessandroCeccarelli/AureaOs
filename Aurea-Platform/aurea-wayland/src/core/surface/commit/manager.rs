@@ -36,6 +36,18 @@ pub(in crate::core) enum SurfaceCommitBufferChange {
     Unchanged,
 }
 
+/// Fully built next snapshot, not yet visible to downstream consumers.
+///
+/// The token keeps the expected base generation so publication can reject a
+/// stale preparation without consuming pending requests or callback ownership.
+#[derive(Clone, Debug)]
+pub(in crate::core) struct PreparedSurfaceCommit {
+    base_generation: u64,
+    synchronized: bool,
+    next: SurfaceCommitSnapshot,
+    change: SurfaceCommitBufferChange,
+}
+
 /// Per-surface commit state. All transitions are serialized by the Wayland
 /// owner thread; the mutex only protects shared resource user-data access.
 #[derive(Clone, Debug)]
@@ -143,20 +155,18 @@ impl SurfaceCommitManager {
         self.pending_input_region = SurfaceRegionDelta::Set(region);
     }
 
-    pub(in crate::core) fn commit(
-        &mut self,
+    /// Builds the next snapshot and reserves copied damage without changing
+    /// pending state, callback ownership, or the currently visible snapshot.
+    pub(in crate::core) fn prepare_commit(
+        &self,
         synchronized: bool,
-        surface: WaylandSurfaceId,
-    ) -> Result<Option<SurfaceCommitBufferChange>, SurfaceCommitError> {
+    ) -> Result<Option<PreparedSurfaceCommit>, SurfaceCommitError> {
         let change = match &self.pending_buffer {
             BufferAttachmentDelta::Unchanged => SurfaceCommitBufferChange::Unchanged,
             BufferAttachmentDelta::Attach(_) => SurfaceCommitBufferChange::Attached,
             BufferAttachmentDelta::Detach => SurfaceCommitBufferChange::Detached,
         };
         let base = self.synchronized_cached.as_ref().unwrap_or(&self.current);
-        let Some(next_generation) = base.generation().checked_add(1) else {
-            return Ok(None);
-        };
         let accumulate_damage = synchronized && self.synchronized_cached.is_some();
         let pending_damage_count = self.pending_damage.len();
         let committed_damage_count = if accumulate_damage {
@@ -168,11 +178,6 @@ impl SurfaceCommitManager {
             return Err(SurfaceCommitError::DamageLimitExceeded);
         }
 
-
-        // Synchronized commits flatten the previous damage plus the new
-        // pending rectangles into a fresh immutable backing allocation.
-        // Reserve the copied portion separately so retained historical
-        // snapshots and the new allocation are both represented in the budget.
         let mut damage_reservations = self.pending_damage_reservations.clone();
         if accumulate_damage && !base.damage().is_empty() {
             let reservation = self
@@ -182,8 +187,6 @@ impl SurfaceCommitManager {
             damage_reservations.push(reservation);
         }
 
-        // Do not consume pending state or callbacks until every bounded
-        // precondition has passed. A rejected commit must remain atomic.
         let transaction = SurfaceCommitTransaction::new(
             self.pending_buffer.clone(),
             self.pending_offset,
@@ -195,24 +198,41 @@ impl SurfaceCommitManager {
         let Some(next) = transaction.build_next(base, accumulate_damage) else {
             return Ok(None);
         };
-        // Callback ownership moves only after the next snapshot exists. This
-        // keeps a rejected transaction from consuming registrations that must
-        // remain pending for the next valid commit.
-        let callback_batch = self.frame_callbacks.take_batch(surface, next_generation);
+        Ok(Some(PreparedSurfaceCommit {
+            base_generation: base.generation(),
+            synchronized,
+            next,
+            change,
+        }))
+    }
 
+    /// Publishes a prepared snapshot only if its captured base is still current.
+    /// A rejected token leaves pending requests and callback registrations intact.
+    pub(in crate::core) fn publish_prepared(
+        &mut self,
+        prepared: PreparedSurfaceCommit,
+        surface: WaylandSurfaceId,
+    ) -> Option<SurfaceCommitBufferChange> {
+        let base = self.synchronized_cached.as_ref().unwrap_or(&self.current);
+        if base.generation() != prepared.base_generation {
+            return None;
+        }
+        let callback_batch = self
+            .frame_callbacks
+            .take_batch(surface, prepared.next.generation());
         self.pending_buffer = BufferAttachmentDelta::Unchanged;
         self.pending_offset = PendingBufferOffset::default();
         self.pending_damage = PendingSurfaceDamage::default();
         self.pending_damage_reservations.clear();
         self.pending_opaque_region = SurfaceRegionDelta::default();
         self.pending_input_region = SurfaceRegionDelta::default();
-        if synchronized {
-            self.synchronized_cached = Some(next);
+        if prepared.synchronized {
+            self.synchronized_cached = Some(prepared.next);
             if let Some(batch) = callback_batch {
                 self.synchronized_cached_frame_callbacks.push(batch);
             }
         } else {
-            self.current = next;
+            self.current = prepared.next;
             self.synchronized_cached = None;
             self.current_frame_callbacks
                 .append(&mut self.synchronized_cached_frame_callbacks);
@@ -220,7 +240,21 @@ impl SurfaceCommitManager {
                 self.current_frame_callbacks.push(batch);
             }
         }
-        Ok(Some(change))
+        Some(prepared.change)
+    }
+
+    /// Compatibility path for callers that do not yet need an external
+    /// pre-publication reservation. New BufferUse integration must call the
+    /// prepare and publish phases separately.
+    pub(in crate::core) fn commit(
+        &mut self,
+        synchronized: bool,
+        surface: WaylandSurfaceId,
+    ) -> Result<Option<SurfaceCommitBufferChange>, SurfaceCommitError> {
+        let Some(prepared) = self.prepare_commit(synchronized)? else {
+            return Ok(None);
+        };
+        Ok(self.publish_prepared(prepared, surface))
     }
 
     pub(in crate::core) fn apply_synchronized_cached(
