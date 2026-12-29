@@ -32,6 +32,13 @@ pub(crate) enum SessionParticipantState {
     Blocked,
 }
 
+/// Operation that placed a participant in Blocked state.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum SessionParticipantBlockedPhase {
+    Quiesce,
+    Reactivate,
+}
+
 /// Generation-scoped identity. A stale result cannot satisfy a later cycle.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) struct SessionParticipantKey {
@@ -54,6 +61,7 @@ pub(crate) struct SessionParticipantRecord {
     key: SessionParticipantKey,
     kind: SessionParticipantKind,
     state: SessionParticipantState,
+    blocked_phase: Option<SessionParticipantBlockedPhase>,
 }
 
 impl SessionParticipantRecord {
@@ -162,6 +170,7 @@ impl SessionParticipantRegistry {
             key,
             kind,
             state: SessionParticipantState::Active,
+            blocked_phase: None,
         });
         Ok(key)
     }
@@ -175,6 +184,7 @@ impl SessionParticipantRegistry {
             match record.state {
                 SessionParticipantState::Active => {
                     record.state = SessionParticipantState::Quiescing;
+                    record.blocked_phase = None;
                     keys.push(record.key);
                 }
                 // Retry a previously incomplete operation with the same exact
@@ -223,15 +233,22 @@ impl SessionParticipantRegistry {
         match outcome {
             SessionQuiescenceOutcome::Quiesced => {
                 record.state = SessionParticipantState::Quiesced;
+                record.blocked_phase = None;
                 Ok(())
             }
             SessionQuiescenceOutcome::Reactivated => {
                 record.state = SessionParticipantState::Active;
+                record.blocked_phase = None;
                 Ok(())
             }
-            SessionQuiescenceOutcome::Blocked { diagnostic }
-            | SessionQuiescenceOutcome::ReactivationBlocked { diagnostic } => {
+            SessionQuiescenceOutcome::Blocked { diagnostic } => {
                 record.state = SessionParticipantState::Blocked;
+                record.blocked_phase = Some(SessionParticipantBlockedPhase::Quiesce);
+                Err(SessionParticipantError::ParticipantBlocked { key, diagnostic })
+            }
+            SessionQuiescenceOutcome::ReactivationBlocked { diagnostic } => {
+                record.state = SessionParticipantState::Blocked;
+                record.blocked_phase = Some(SessionParticipantBlockedPhase::Reactivate);
                 Err(SessionParticipantError::ParticipantBlocked { key, diagnostic })
             }
         }
@@ -307,6 +324,38 @@ impl SessionParticipantRegistry {
             }
         }
         Ok(keys)
+    }
+
+    /// Explicitly reopens a blocked operation for a controlled retry.
+    /// The caller must choose the same operation phase that originally failed;
+    /// generation is preserved so the domain owner can resume idempotently.
+    pub(crate) fn recover_blocked(
+        &mut self,
+        key: SessionParticipantKey,
+        phase: SessionParticipantBlockedPhase,
+    ) -> Result<SessionParticipantKey, SessionParticipantError> {
+        let Some(record) = self.records.iter_mut().find(|record| record.key.id == key.id) else {
+            return Err(SessionParticipantError::UnknownParticipant(key));
+        };
+        if record.key.generation != key.generation {
+            return Err(SessionParticipantError::StaleGeneration {
+                id: key.id,
+                expected: record.key.generation,
+                actual: key.generation,
+            });
+        }
+        if record.state != SessionParticipantState::Blocked || record.blocked_phase != Some(phase) {
+            return Err(SessionParticipantError::InvalidState {
+                key,
+                state: record.state,
+            });
+        }
+        record.state = match phase {
+            SessionParticipantBlockedPhase::Quiesce => SessionParticipantState::Quiescing,
+            SessionParticipantBlockedPhase::Reactivate => SessionParticipantState::Reactivating,
+        };
+        record.blocked_phase = None;
+        Ok(record.key)
     }
 
     /// Cancels a registration that never acquired Session-backed resources.
