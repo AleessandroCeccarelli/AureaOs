@@ -78,6 +78,19 @@ impl SurfaceCommitRegistry {
         Some((change, hook, generation, batches))
     }
 
+    pub(in crate::core) fn snapshot(
+        &self,
+        id: &WaylandSurfaceId,
+    ) -> Option<super::SurfaceCommitSnapshot> {
+        let (_, manager, _) = self.managers.get(id)?;
+        Some(
+            manager
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner)
+                .current_snapshot(),
+        )
+    }
+
     pub(in crate::core) fn take_current_frame_callbacks(
         &self,
         id: &WaylandSurfaceId,
