@@ -608,6 +608,51 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
         }
     }
 
+    /// Retries a mode-blob destroy after the original single-use detach
+    /// evidence was consumed by a failed attempt. The retained detached-output
+    /// record is the authority for this retry; no caller-supplied CRTC or
+    /// device identity is accepted.
+    pub fn retry_detached_active_mode_retirement(
+        &mut self,
+        output: DisplayOutputId,
+        generation: u64,
+    ) -> Result<(), DisplayDeviceError> {
+        let detached = self
+            .detached_outputs
+            .get(&output)
+            .ok_or(DisplayDeviceError::OutputNotDetached(output))?;
+        if detached.generation != generation {
+            return Err(DisplayDeviceError::Output(
+                DisplayOutputError::GenerationMismatch {
+                    expected: detached.generation,
+                    actual: generation,
+                },
+            ));
+        }
+        if detached.mode_blob_destroyed {
+            return Ok(());
+        }
+        if !detached.mode_retirement_started {
+            return Err(DisplayDeviceError::ActiveModeOwner(
+                DisplayActiveModeOwnerError::UnknownCrtc,
+            ));
+        }
+
+        let crtc = detached.crtc;
+        if self.active_modes.has_pending_retirement_for_crtc(crtc) {
+            self.active_modes
+                .retire_pending_for_crtc(crtc)
+                .map_err(DisplayDeviceError::ModeRetirement)?;
+        }
+
+        let detached = self
+            .detached_outputs
+            .get_mut(&output)
+            .ok_or(DisplayDeviceError::OutputNotDetached(output))?;
+        detached.mode_blob_destroyed = true;
+        Ok(())
+    }
+
     pub fn active_generation(&self) -> Option<u64> {
         self.generations.active_device_generation()
     }
