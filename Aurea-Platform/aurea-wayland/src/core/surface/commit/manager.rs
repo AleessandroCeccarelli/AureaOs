@@ -46,6 +46,7 @@ pub(in crate::core) struct SurfaceCommitManager {
     pending_buffer: BufferAttachmentDelta,
     pending_offset: PendingBufferOffset,
     pending_damage: PendingSurfaceDamage,
+    pending_damage_reservations: Vec<Arc<super::SurfaceDamageReservation>>,
     pending_opaque_region: SurfaceRegionDelta,
     pending_input_region: SurfaceRegionDelta,
     frame_callbacks: FrameCallbackManager,
@@ -64,6 +65,7 @@ impl SurfaceCommitManager {
             pending_buffer: BufferAttachmentDelta::Unchanged,
             pending_offset: PendingBufferOffset::default(),
             pending_damage: PendingSurfaceDamage::default(),
+            pending_damage_reservations: Vec::new(),
             pending_opaque_region: SurfaceRegionDelta::default(),
             pending_input_region: SurfaceRegionDelta::default(),
             frame_callbacks: FrameCallbackManager::default(),
@@ -95,7 +97,17 @@ impl SurfaceCommitManager {
         width: i32,
         height: i32,
     ) -> bool {
-        self.pending_damage.add_surface(x, y, width, height)
+        if self.pending_damage.len() >= super::MAX_PENDING_DAMAGE_RECTANGLES {
+            return false;
+        }
+        let Some(reservation) = self.damage_accounting.reserve(self.client.clone(), 1) else {
+            return false;
+        };
+        if !self.pending_damage.add_surface(x, y, width, height) {
+            return false;
+        }
+        self.pending_damage_reservations.push(reservation);
+        true
     }
 
     pub(in crate::core) fn stage_buffer_damage(
@@ -105,7 +117,17 @@ impl SurfaceCommitManager {
         width: i32,
         height: i32,
     ) -> bool {
-        self.pending_damage.add_buffer(x, y, width, height)
+        if self.pending_damage.len() >= super::MAX_PENDING_DAMAGE_RECTANGLES {
+            return false;
+        }
+        let Some(reservation) = self.damage_accounting.reserve(self.client.clone(), 1) else {
+            return false;
+        };
+        if !self.pending_damage.add_buffer(x, y, width, height) {
+            return false;
+        }
+        self.pending_damage_reservations.push(reservation);
+        true
     }
 
     /// Replaces the pending opaque-region property; None resets it to the protocol default.
@@ -142,15 +164,7 @@ impl SurfaceCommitManager {
         if committed_damage_count > MAX_COMMITTED_DAMAGE_RECTANGLES {
             return Err(SurfaceCommitError::DamageLimitExceeded);
         }
-        let damage_reservation = if committed_damage_count == 0 {
-            None
-        } else {
-            Some(
-                self.damage_accounting
-                    .reserve(self.client.clone(), committed_damage_count)
-                    .ok_or(SurfaceCommitError::DamageAccountingLimitExceeded)?,
-            )
-        };
+
 
         // Do not consume pending state or callbacks until every bounded
         // precondition has passed. A rejected commit must remain atomic.
@@ -158,7 +172,7 @@ impl SurfaceCommitManager {
             self.pending_buffer.clone(),
             self.pending_offset,
             self.pending_damage.clone().take(),
-            damage_reservation,
+            self.pending_damage_reservations.clone(),
             self.pending_opaque_region.clone(),
             self.pending_input_region.clone(),
         );
@@ -171,6 +185,7 @@ impl SurfaceCommitManager {
         self.pending_buffer = BufferAttachmentDelta::Unchanged;
         self.pending_offset = PendingBufferOffset::default();
         self.pending_damage = PendingSurfaceDamage::default();
+        self.pending_damage_reservations.clear();
         self.pending_opaque_region = SurfaceRegionDelta::default();
         self.pending_input_region = SurfaceRegionDelta::default();
         if synchronized {
