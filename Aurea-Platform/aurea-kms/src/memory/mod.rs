@@ -16,6 +16,7 @@ pub(super) use compatibility::intersect_scanout_capabilities;
 pub use compatibility::{GbmScanoutCompatibility, select_gbm_scanout_candidate};
 pub use framebuffer::{KmsFramebuffer, KmsFramebufferDestroyError, KmsPlanarFramebuffer};
 pub use gbm::{GbmDeviceManager, GbmDeviceManagerError};
+pub use gbm::{BufferObjectFlags as KmsScanoutUsage, Modifier as KmsScanoutModifier};
 pub use mode_blob::{KmsModeBlob, KmsModeBlobDestroyError};
 pub use owned_framebuffer::KmsOwnedPlanarFramebuffer;
 pub use scanout::{
