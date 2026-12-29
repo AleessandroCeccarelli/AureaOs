@@ -703,3 +703,20 @@ guards remain in force; this change does not enable clone presentation.
 Device close remains blocked while any membership or detached retirement
 record remains. No build, test, CI, ISO or hardware validation was run for
 this change.
+
+## 22. Membership preflight before physical scanout disable
+
+Both connector-local and independent-target batch scanout-disable paths now
+resolve the stable physical group identity and verify the exact active
+single-member membership before submitting the blocking DRM disable request.
+The member must match the selected output ID, output generation and connector.
+A missing, stale or multi-member membership is rejected while scanout is still
+untouched, rather than allowing a successful physical detach that cannot pass
+the later membership retirement checks.
+
+The batch path continues to require complete, distinct presentation targets;
+it does not permit duplicate physical CRTC ownership. Multi-member physical
+groups still require a future group-level disable proof and one shared-resource
+retirement transaction. No clone presentation is enabled.
+
+No build, test, CI, ISO or hardware validation was run for this change.
