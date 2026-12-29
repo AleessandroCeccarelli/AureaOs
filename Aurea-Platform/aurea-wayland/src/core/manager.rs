@@ -16,7 +16,7 @@ use super::{
     AUREA_WL_COMPOSITOR_VERSION, CompositorObjectData,
     region::RegionAccounting,
     frame_callback::{
-        FrameCallbackBatch, FrameCompletion, FrameCompletionCoordinator, FrameCompletionError,
+        FrameCallbackAccounting, FrameCallbackBatch, FrameCompletion, FrameCompletionCoordinator, FrameCompletionError,
         FrameSubmission,
     },
     surface::SurfaceCommitRegistry,
@@ -46,6 +46,7 @@ pub struct WaylandCoreState {
     pub(super) surface_tree: SurfaceTreeManager,
     pub(super) surface_commits: SurfaceCommitRegistry,
     pub(super) frame_completions: FrameCompletionCoordinator,
+    pub(super) frame_callback_accounting: Arc<FrameCallbackAccounting>,
     peer_credentials: WaylandPeerCredentialsRegistry,
     disconnected_clients: Vec<crate::WaylandClientId>,
 }
