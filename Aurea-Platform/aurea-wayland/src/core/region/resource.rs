@@ -39,6 +39,16 @@ impl RegionObjectData {
             .snapshot()
     }
 
+    /// Captures one shared immutable region snapshot for surface state.
+    pub(in crate::core) fn snapshot_shared(&self) -> Arc<[RegionOperation]> {
+        Arc::from(
+            self.manager
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner)
+                .snapshot(),
+        )
+    }
+
     pub(super) fn manager(&self) -> Arc<Mutex<RegionManager>> {
         self.manager.clone()
     }
