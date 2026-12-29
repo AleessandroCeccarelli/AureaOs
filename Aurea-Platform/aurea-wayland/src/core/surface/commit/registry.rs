@@ -46,6 +46,60 @@ impl SurfaceCommitRegistry {
         true
     }
 
+    /// Prepares a normal surface commit without publishing its snapshot.
+    /// The caller can reserve a BufferUse against the returned final snapshot.
+    pub(in crate::core) fn prepare_commit(
+        &self,
+        id: &WaylandSurfaceId,
+        synchronized: bool,
+    ) -> Result<
+        Option<(
+            WaylandClientId,
+            super::PreparedSurfaceCommit,
+            super::SurfaceCommitSnapshot,
+        )>,
+        super::SurfaceCommitError,
+    > {
+        let (client, manager, _) = self.managers.get(id).ok_or(
+            super::SurfaceCommitError::UnknownSurface,
+        )?;
+        let manager = manager
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let Some(prepared) = manager.prepare_commit(synchronized)? else {
+            return Ok(None);
+        };
+        let snapshot = prepared.snapshot().clone();
+        Ok(Some((client.clone(), prepared, snapshot)))
+    }
+
+    /// Publishes a normal commit and returns its role hook and callback batch.
+    pub(in crate::core) fn publish_prepared(
+        &self,
+        id: &WaylandSurfaceId,
+        prepared: super::PreparedSurfaceCommit,
+    ) -> Option<(
+        SurfaceCommitBufferChange,
+        Option<Arc<dyn SurfaceCommitHook>>,
+        u64,
+        Vec<FrameCallbackBatch>,
+    )> {
+        let (_, manager, hook) = self.managers.get(id)?;
+        let change = manager
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .publish_prepared(prepared, id.clone())?;
+        let hook = hook
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .clone();
+        let (generation, batches) = manager
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .take_current_frame_callbacks();
+        Some((change, hook, generation, batches))
+    }
+
     /// Prepares a cached synchronized promotion without consuming its cache.
     /// The caller can reserve the corresponding BufferUse before publication.
     pub(in crate::core) fn prepare_cached(
