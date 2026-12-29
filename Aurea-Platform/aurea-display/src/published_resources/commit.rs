@@ -53,6 +53,7 @@ pub enum DisplayPublishedResourceCommitFailure {
     CommitBufferCapacityReservation,
     ScanoutMembershipChanged(crate::DisplayScanoutGroupRegistryError),
     FramebufferLeaseAdmission,
+    FramebufferLeaseRollback,
 }
 
 impl std::fmt::Display for DisplayPublishedResourceCommitFailure {
@@ -88,6 +89,7 @@ impl std::fmt::Display for DisplayPublishedResourceCommitFailure {
             Self::ScanoutMembershipChanged(error) => {
                 write!(f, "prepared scanout membership batch became stale: {error}")
             }
+            Self::FramebufferLeaseRollback => f.write_str("framebuffer publication failed and acquired lifecycle leases could not be rolled back"),
             Self::FramebufferLeaseAdmission => {
                 f.write_str("unable to admit framebuffer lifecycle leases for the published batch")
             }
@@ -206,8 +208,11 @@ pub fn commit(
     let mut admitted_leases = 0usize;
     while admitted_leases < staging.routes().len() {
         if lifecycle.acquire(DrmDeviceResource::Framebuffer).is_err() {
-            for _ in 0..admitted_leases {
-                let _ = lifecycle.release(DrmDeviceResource::Framebuffer);
+            if lifecycle.release_many(DrmDeviceResource::Framebuffer, admitted_leases).is_err() {
+                return Err(DisplayPublishedResourceCommitError::new(
+                    DisplayPublishedResourceCommitFailure::FramebufferLeaseRollback,
+                    staging,
+                ));
             }
             return Err(DisplayPublishedResourceCommitError::new(
                 DisplayPublishedResourceCommitFailure::FramebufferLeaseAdmission,
