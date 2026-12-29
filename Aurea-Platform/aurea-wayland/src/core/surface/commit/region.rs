@@ -5,6 +5,8 @@
 
 //! Double-buffered wl_region references captured by surface commits.
 
+use std::sync::Arc;
+
 use crate::core::RegionOperation;
 
 /// One pending region-property update for a surface.
@@ -12,13 +14,13 @@ use crate::core::RegionOperation;
 pub(in crate::core) enum SurfaceRegionDelta {
     #[default]
     Unchanged,
-    Set(Option<Vec<RegionOperation>>),
+    Set(Option<Arc<[RegionOperation]>>),
 }
 
 impl SurfaceRegionDelta {
     pub(in crate::core) fn apply(
         self,
-        current: &Option<Vec<RegionOperation>>,
+        current: &Option<Arc<[RegionOperation]>>,
     ) -> Option<Vec<RegionOperation>> {
         match self {
             Self::Unchanged => current.clone(),
