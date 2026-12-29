@@ -1287,10 +1287,23 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
             return Err(DisplayFramebufferRetirementError::Validation(DisplayFramebufferRegistryError::OutputGenerationMismatch { expected: detached.generation, actual: generation }));
         }
         let target_id = detached.presentation_target;
-        if self.detached_targets.get(&target_id).is_none() {
-            return Err(DisplayFramebufferRetirementError::Validation(DisplayFramebufferRegistryError::OutputNotDetached(output)));
+        let target = self.detached_targets.get(&target_id).ok_or_else(|| {
+            DisplayFramebufferRetirementError::Validation(
+                DisplayFramebufferRegistryError::OutputNotDetached(output),
+            )
+        })?;
+        if target.presentation_target != target_id
+            || target.presentation_target_generation != detached.presentation_target_generation
+            || target.crtc != detached.crtc
+            || !target.members.contains(&(output, generation))
+        {
+            return Err(DisplayFramebufferRetirementError::Validation(
+                DisplayFramebufferRegistryError::OutputNotDetached(output),
+            ));
         }
-        if self.detached_targets.get(&target_id).is_some_and(|state| state.framebuffers_destroyed) { return Ok(()); }
+        if target.framebuffers_destroyed {
+            return Ok(());
+        }
         loop {
             let Some(framebuffer) = self.detached_targets.get(&target_id).and_then(|state| state.framebuffers_pending.first().copied()) else { break; };
             let (target, target_generation) = self.detached_targets.get(&target_id).map(|state| (state.presentation_target, state.presentation_target_generation)).ok_or_else(|| DisplayFramebufferRetirementError::Validation(DisplayFramebufferRegistryError::OutputNotDetached(output)))?;
@@ -1301,7 +1314,17 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
             }
             state.framebuffers_pending.remove(0);
         }
-        self.detached_targets.get_mut(&target_id).ok_or_else(|| DisplayFramebufferRetirementError::Validation(DisplayFramebufferRegistryError::OutputNotDetached(output)))?.framebuffers_destroyed = true;
+        let target = self.detached_targets.get_mut(&target_id).ok_or_else(|| {
+            DisplayFramebufferRetirementError::Validation(
+                DisplayFramebufferRegistryError::OutputNotDetached(output),
+            )
+        })?;
+        if !target.framebuffers_pending.is_empty() {
+            return Err(DisplayFramebufferRetirementError::Validation(
+                DisplayFramebufferRegistryError::OutputNotDetached(output),
+            ));
+        }
+        target.framebuffers_destroyed = true;
         Ok(())
     }
 
