@@ -199,6 +199,19 @@ impl KmsManager {
             .validate_scanout_disable(output_id, output_generation)
     }
 
+    /// Preflights KMS presentation ownership before submitting a physical batch.
+    pub fn validate_scanout_disable_batch(
+        &self,
+        outputs: &[(u128, u64)],
+        request: &ValidatedScanoutDisableBatchRequest,
+        expected_device_identity: DrmDeviceIdentity,
+        generations: &KmsGenerationAuthority,
+    ) -> Result<crate::KmsValidatedScanoutDisableBatchLifecycle, KmsPresentationError> {
+        self.presentation.validate_scanout_disable_batch(
+            outputs, request, expected_device_identity, generations,
+        )
+    }
+
     /// Executes one blocking physical scanout-disable ioctl for a validated CRTC batch.
     ///
     /// The batch is submitted as one atomic request; completion does not retire
