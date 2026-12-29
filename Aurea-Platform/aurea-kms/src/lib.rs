@@ -79,7 +79,7 @@ pub use resources::{
 };
 pub use routing::{
     KmsConnectorRouteAssignment, KmsConnectorRouteCandidate, KmsRouteAllocationError,
-    PlaneScanoutCapabilities, ScanoutFormat, allocate_connector_routes, select_crtc,
+    DrmPlaneType, PlaneScanoutCapabilities, ScanoutFormat, allocate_connector_routes, select_crtc,
     select_scanout_plane,
 };
 
