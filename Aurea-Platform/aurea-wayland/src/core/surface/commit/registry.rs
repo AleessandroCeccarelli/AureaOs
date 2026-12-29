@@ -85,6 +85,8 @@ impl SurfaceCommitRegistry {
         Vec<FrameCallbackBatch>,
     )> {
         let (_, manager, hook) = self.managers.get(id)?;
+        let synchronized = prepared.is_synchronized();
+        let snapshot_generation = prepared.snapshot().generation();
         let change = manager
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
@@ -93,10 +95,14 @@ impl SurfaceCommitRegistry {
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
             .clone();
-        let (generation, batches) = manager
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner)
-            .take_current_frame_callbacks();
+        let (generation, batches) = if synchronized {
+            (snapshot_generation, Vec::new())
+        } else {
+            manager
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner)
+                .take_current_frame_callbacks()
+        };
         Some((change, hook, generation, batches))
     }
 
