@@ -18,6 +18,8 @@ pub(super) struct DisplayDetachedTargetState {
     pub(super) members: Vec<(DisplayOutputId, u64)>,
     pub(super) framebuffers: Vec<aurea_drm::DrmFramebufferId>,
     pub(super) framebuffers_pending: Vec<aurea_drm::DrmFramebufferId>,
+    /// Destroyed guards whose lifecycle lease release must be retried.
+    pub(super) framebuffer_leases_pending_release: usize,
     pub(super) framebuffers_destroyed: bool,
     pub(super) mode_retirement_started: bool,
     pub(super) mode_blob_id: Option<u64>,
