@@ -17,8 +17,8 @@ use aurea_display::{
 };
 use aurea_drm::DrmDeviceIdentity;
 use aurea_kms::{
-    GbmDeviceManager, KmsOwnedGbmScanoutFramebuffer, LinuxDrmDevice, create_event_source,
-    receive_kernel_events,
+    DrmDeviceResource, GbmDeviceManager, KmsOwnedGbmScanoutFramebuffer, LinuxDrmDevice,
+    create_event_source, receive_kernel_events,
 };
 use aurea_session::SessionDevice;
 
@@ -54,6 +54,7 @@ pub(crate) struct DisplayDeviceOwner {
     gbm: Option<GbmDeviceManager>,
     session_device: Option<SessionDevice>,
     source_id: Option<CompositorSourceId>,
+    gbm_lease_active: bool,
     session_close: SessionDeviceCloseState,
 }
 
@@ -164,6 +165,29 @@ impl DisplayDeviceOwner {
             }
         };
 
+        // Record the GBM owner only after its concrete registration and the
+        // DRM event source are established. If accounting fails, unwind the
+        // source and use the existing setup rollback path without a lease.
+        if let Err(error) = runtime
+            .try_borrow_mut()
+            .map_err(|_| io::Error::other("Display runtime is borrowed during GBM lease admission"))?
+            .acquire_device_resource(DrmDeviceResource::GbmAllocator)
+        {
+            let unregister = control.unregister_source(source_id);
+            return rollback_active_device(
+                session,
+                candidate_path,
+                session_device,
+                drm_device,
+                gbm,
+                runtime,
+                io::Error::other(format!(
+                    "unable to register GBM lifecycle lease: {error}; event source rollback: {:?}",
+                    unregister.err()
+                )),
+            );
+        }
+
         Ok(Self {
             candidate_path,
             identity,
@@ -172,6 +196,7 @@ impl DisplayDeviceOwner {
             gbm: Some(gbm),
             session_device: Some(session_device),
             source_id: Some(source_id),
+            gbm_lease_active: true,
             session_close: SessionDeviceCloseState::Pending,
         })
     }
@@ -506,17 +531,12 @@ impl DisplayDeviceOwner {
                         "unable to recover multi-CRTC routes for {} after event teardown: {error}",
                         self.candidate_path.display()
                     )))?;
-                runtime.begin_close().map_err(|error| {
-                    io::Error::other(format!(
-                        "Display device {} still owns resources: {error}",
-                        self.identity
-                    ))
-                })?;
             }
         }
 
-        // GBM must be released before the wrapper's DRM descriptor. Keep the
-        // GBM manager in the owner if its registration cannot be removed.
+        // GBM is a dependent owner: destroy its concrete registration first,
+        // then release its lifecycle lease. On failure both owner and lease
+        // remain retained for an exact retry.
         if let Some(mut gbm) = self.gbm.take() {
             if !gbm.remove(self.identity) {
                 self.gbm = Some(gbm);
@@ -525,6 +545,32 @@ impl DisplayDeviceOwner {
                 ));
             }
             drop(gbm);
+        }
+        if self.gbm_lease_active {
+            self.runtime
+                .try_borrow_mut()
+                .map_err(|_| io::Error::other("Display runtime is borrowed while releasing GBM lease"))?
+                .release_device_resource(DrmDeviceResource::GbmAllocator)
+                .map_err(|error| io::Error::other(format!(
+                    "unable to release GBM lifecycle lease after GBM teardown: {error}"
+                )))?;
+            self.gbm_lease_active = false;
+        }
+
+        // Only after dependent GBM teardown and lease release may Display
+        // enter Removing. The descriptor remains alive until this succeeds.
+        {
+            let mut runtime = self.runtime.try_borrow_mut().map_err(|_| {
+                io::Error::other("Display device is borrowed before close admission")
+            })?;
+            if matches!(runtime.state(), DisplayDeviceState::Active { .. }) {
+                runtime.begin_close().map_err(|error| {
+                    io::Error::other(format!(
+                        "Display device {} still owns resources: {error}",
+                        self.identity
+                    ))
+                })?;
+            }
         }
 
         self.drm_device.take();
