@@ -13,7 +13,7 @@ use aurea_display::{
 };
 use aurea_drm::{DrmConnectorStatus, DrmDeviceIdentity, DrmPlaneId};
 use aurea_kms::{
-    GbmDeviceManager, KmsScanoutFramebufferAllocator, KmsScanoutFramebufferError,
+    GbmDeviceManager, GbmDeviceManagerError, KmsScanoutFramebufferAllocator, KmsScanoutFramebufferError,
     KmsScanoutLayout, KmsScanoutModifier, KmsScanoutUsage, LinuxDrmDevice, ScanoutFormat,
     select_scanout_plane,
 };
@@ -38,6 +38,7 @@ pub(crate) enum DisplayScanoutPreparationError {
     },
     StaleModeSelection,
     MissingRouteAssignment,
+    DuplicateRouteAssignment,
     RouteAssignmentMismatch,
     MissingConnector,
     DisconnectedConnector,
@@ -47,8 +48,8 @@ pub(crate) enum DisplayScanoutPreparationError {
     MissingCrtcResourceIndex,
     NoCompatiblePlane,
     MissingSelectedPlane,
-    Compatibility(String),
-    Allocation(String),
+    Compatibility(GbmDeviceManagerError),
+    Allocation(KmsScanoutFramebufferError),
 }
 
 impl fmt::Display for DisplayScanoutPreparationError {
@@ -62,6 +63,9 @@ impl fmt::Display for DisplayScanoutPreparationError {
             }
             Self::MissingRouteAssignment => {
                 f.write_str("route has no successful KMS connector assignment")
+            }
+            Self::DuplicateRouteAssignment => {
+                f.write_str("allocation contains duplicate assignments for this connector")
             }
             Self::RouteAssignmentMismatch => {
                 f.write_str("route does not match the exact KMS connector assignment")
@@ -86,13 +90,21 @@ impl fmt::Display for DisplayScanoutPreparationError {
             Self::MissingSelectedPlane => {
                 f.write_str("selected plane disappeared from the discovery snapshot")
             }
-            Self::Compatibility(message) => write!(f, "KMS/GBM compatibility failed: {message}"),
-            Self::Allocation(message) => write!(f, "scanout framebuffer allocation failed: {message}"),
+            Self::Compatibility(error) => write!(f, "KMS/GBM compatibility failed: {error}"),
+            Self::Allocation(error) => write!(f, "scanout framebuffer allocation failed: {error}"),
         }
     }
 }
 
-impl Error for DisplayScanoutPreparationError {}
+impl Error for DisplayScanoutPreparationError {
+    fn source(&self) -> Option<&(dyn Error + 'static)> {
+        match self {
+            Self::Compatibility(error) => Some(error),
+            Self::Allocation(error) => Some(error),
+            _ => None,
+        }
+    }
+}
 
 /// Validates the exact route provenance, selects a plane, intersects its
 /// capabilities with GBM, and allocates an owned framebuffer.
@@ -101,6 +113,7 @@ impl Error for DisplayScanoutPreparationError {}
 /// returned guard to the admitted Display transition. No atomic request is
 /// submitted here.
 pub(crate) fn prepare_scanout_framebuffer<F: AsFd>(
+    expected_generation: u64,
     snapshot: &DisplayDeviceDiscoverySnapshot,
     allocation: &DisplayDeviceKmsAllocation,
     drm: &LinuxDrmDevice<F>,
@@ -127,6 +140,7 @@ pub(crate) fn prepare_scanout_framebuffer<F: AsFd>(
 
     let catalog = selected_mode.catalog();
     if catalog.device() != identity
+        || catalog.device_generation() != expected_generation
         || catalog.connector() != route.connector
         || catalog.discovery_revision() != snapshot.discovery_revision()
         || selected_mode.logical_mode().width() != route.mode.width()
@@ -141,11 +155,16 @@ pub(crate) fn prepare_scanout_framebuffer<F: AsFd>(
         return Err(DisplayScanoutPreparationError::StaleModeSelection);
     }
 
-    let assignment = allocation
+    let mut matching_assignments = allocation
         .assignments
         .iter()
-        .find(|item| item.connector == route.connector)
+        .filter(|item| item.connector == route.connector);
+    let assignment = matching_assignments
+        .next()
         .ok_or(DisplayScanoutPreparationError::MissingRouteAssignment)?;
+    if matching_assignments.next().is_some() {
+        return Err(DisplayScanoutPreparationError::DuplicateRouteAssignment);
+    }
     if assignment.encoder_id != Some(route.encoder_id)
         || assignment.crtc != Some(route.crtc)
         || assignment.mode != route.mode
@@ -210,16 +229,14 @@ pub(crate) fn prepare_scanout_framebuffer<F: AsFd>(
             request.format,
             request.usage,
         )
-        .map_err(|error| DisplayScanoutPreparationError::Compatibility(error.to_string()))?;
+        .map_err(DisplayScanoutPreparationError::Compatibility)?;
 
     let layout = match request.modifier {
         Some(raw) => KmsScanoutLayout::Modifier(KmsScanoutModifier::from(raw)),
         None => KmsScanoutLayout::Implicit,
     };
     let allocator = KmsScanoutFramebufferAllocator::new(identity, drm, gbm)
-        .map_err(|error: KmsScanoutFramebufferError| {
-            DisplayScanoutPreparationError::Allocation(error.to_string())
-        })?;
+        .map_err(DisplayScanoutPreparationError::Allocation)?;
     let guard = allocator
         .allocate_owned_compatible(
             route.mode.width(),
@@ -228,7 +245,7 @@ pub(crate) fn prepare_scanout_framebuffer<F: AsFd>(
             layout,
             request.usage,
         )
-        .map_err(|error| DisplayScanoutPreparationError::Allocation(error.to_string()))?;
+        .map_err(DisplayScanoutPreparationError::Allocation)?;
 
     Ok(DisplayPreparedKmsFramebuffer::new(plane, guard))
 }
