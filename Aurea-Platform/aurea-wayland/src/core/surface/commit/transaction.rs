@@ -38,7 +38,6 @@ impl SurfaceCommitTransaction {
             buffer,
             offset,
             damage,
-            damage_reservation,
             opaque_region,
             input_region,
             frame_callback_batch: None,
