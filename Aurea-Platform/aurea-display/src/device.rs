@@ -88,6 +88,7 @@ pub enum DisplayDeviceError {
         actual: DrmDeviceIdentity,
     },
     Lifecycle(DrmDeviceLifecycleError),
+    FramebufferLeaseRequiresGuardRegistry,
     Generation(KmsGenerationError),
     Output(DisplayOutputError),
     Kms(KmsPresentationError),
@@ -138,6 +139,9 @@ impl fmt::Display for DisplayDeviceError {
                 "Display device mismatch: expected {expected}, got {actual}"
             ),
             Self::Lifecycle(error) => write!(f, "DRM lifecycle error: {error}"),
+            Self::FramebufferLeaseRequiresGuardRegistry => f.write_str(
+                "framebuffer lifecycle leases must be acquired and released through the framebuffer guard registry",
+            ),
             Self::Generation(error) => write!(f, "KMS generation error: {error:?}"),
             Self::Output(error) => write!(f, "Display output error: {error}"),
             Self::Kms(error) => write!(f, "Display KMS service error: {error:?}"),
@@ -284,6 +288,9 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
         if !matches!(self.state, DisplayDeviceState::Active { .. }) {
             return Err(DisplayDeviceError::NotActive);
         }
+        if resource == aurea_kms::DrmDeviceResource::Framebuffer {
+            return Err(DisplayDeviceError::FramebufferLeaseRequiresGuardRegistry);
+        }
         self.lifecycle
             .acquire(resource)
             .map_err(DisplayDeviceError::Lifecycle)
@@ -296,6 +303,9 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
         &mut self,
         resource: aurea_kms::DrmDeviceResource,
     ) -> Result<(), DisplayDeviceError> {
+        if resource == aurea_kms::DrmDeviceResource::Framebuffer {
+            return Err(DisplayDeviceError::FramebufferLeaseRequiresGuardRegistry);
+        }
         self.lifecycle
             .release(resource)
             .map_err(DisplayDeviceError::Lifecycle)
