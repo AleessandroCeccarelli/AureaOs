@@ -23,6 +23,7 @@ mod mode_catalog;
 mod output;
 mod published_resources;
 mod scanout_groups;
+mod scanout_membership;
 mod topology;
 mod transition;
 mod transition_resources;
@@ -54,6 +55,10 @@ pub use output::{
     DisplayOutput, DisplayOutputError, DisplayOutputId, DisplayOutputIdAllocator,
     DisplayOutputRegistration, DisplayOutputRegistry, DisplayOutputRoute,
     DisplayPreparedOutputBatch,
+};
+pub use scanout_membership::{
+    DisplayScanoutGroupMembership, DisplayScanoutGroupMembershipError,
+    DisplayScanoutGroupMember,
 };
 pub use scanout_groups::{
     DisplayScanoutMemberChange, DisplayTargetScanoutGroup, DisplayTargetScanoutGroupError,
