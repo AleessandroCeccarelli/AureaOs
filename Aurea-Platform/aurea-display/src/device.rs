@@ -112,6 +112,7 @@ pub enum DisplayDeviceError {
     },
     OutputNotDetached(DisplayOutputId),
     OutputRetirementPending(usize),
+    DetachedTargetsStillOwned(usize),
     FramebufferRetirementIncomplete(DisplayOutputId),
     ModeBlobRetirementIncomplete(DisplayOutputId),
     TransitionSlot(DisplayTransitionSlotError),
@@ -185,6 +186,10 @@ impl fmt::Display for DisplayDeviceError {
             Self::OutputRetirementPending(count) => write!(
                 f,
                 "Display device still has {count} detached outputs awaiting logical retirement"
+            ),
+            Self::DetachedTargetsStillOwned(count) => write!(
+                f,
+                "Display device still owns {count} detached physical target(s) awaiting retirement"
             ),
             Self::FramebufferRetirementIncomplete(id) => write!(
                 f,
@@ -1587,9 +1592,14 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
             DisplayDeviceState::Active { generation } => generation,
             _ => return Err(DisplayDeviceError::NotActive),
         };
-        if !self.detached_outputs.is_empty() || !self.detached_targets.is_empty() {
+        if !self.detached_outputs.is_empty() {
             return Err(DisplayDeviceError::OutputRetirementPending(
                 self.detached_outputs.len(),
+            ));
+        }
+        if !self.detached_targets.is_empty() {
+            return Err(DisplayDeviceError::DetachedTargetsStillOwned(
+                self.detached_targets.len(),
             ));
         }
         if !self.active_modes.is_empty() {
