@@ -1473,6 +1473,15 @@ impl
                 DisplayTransitionSlotError::NoActiveTransition,
             ),
         )?;
+        let group_registry = self.scanout_groups.as_ref().ok_or(
+            crate::DisplayPublishedResourceTransactionError::ScanoutGroupRegistryUnavailable,
+        )?;
+        let group_transition = crate::DisplayScanoutGroupTransition::prepare(
+            identity,
+            record.plan(),
+            group_registry,
+        )
+        .map_err(crate::DisplayPublishedResourceTransactionError::ScanoutGroupTransition)?;
         let preflight = crate::DisplayPublishedResourcePreflight::validate(
             identity,
             prepared,
@@ -1514,6 +1523,16 @@ impl
             }
         }
 
+        let membership_replacements = group_transition
+            .prepare_membership_replacements(&preflight)
+            .map_err(crate::DisplayPublishedResourceTransactionError::ScanoutGroupTransition)?;
+        let prepared_memberships = self
+            .scanout_groups
+            .as_mut()
+            .ok_or(crate::DisplayPublishedResourceTransactionError::ScanoutGroupRegistryUnavailable)?
+            .prepare_memberships_batch(membership_replacements)
+            .map_err(crate::DisplayPublishedResourceTransactionError::ScanoutGroupRegistryBatch)?;
+
         let staging_result = {
             let prepared = self
                 .transition_slot
@@ -1542,6 +1561,10 @@ impl
             &mut self.framebuffers,
             &mut self.active_modes,
             identity,
+            self.scanout_groups.as_mut().ok_or(
+                crate::DisplayPublishedResourceTransactionError::ScanoutGroupRegistryUnavailable,
+            )?,
+            prepared_memberships,
         ) {
             let slot_error = self.transition_slot.mark_unresolved(identity).err();
             return Err(crate::DisplayPublishedResourceTransactionError::Commit {
