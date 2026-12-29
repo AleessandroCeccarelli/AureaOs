@@ -171,11 +171,16 @@ impl FrameCompletionCoordinator {
             completion.presentation_generation(),
             0,
         );
+        let submission = FrameSubmission {
+            surface: completion.surface().clone(),
+            callback_generation: completion.callback_generation(),
+            presentation_generation: completion.presentation_generation(),
+        };
+        if !self.pending.contains_key(&key) || !self.published.contains(&submission) {
+            return None;
+        }
         let batch = self.pending.remove(&key)?;
-        self.published.remove(&FrameSubmission::from_batch(
-            &batch,
-            completion.presentation_generation(),
-        ));
+        self.published.remove(&submission);
         self.ready.retain(|item| {
             item.surface() != completion.surface()
                 || item.callback_generation() != completion.callback_generation()
