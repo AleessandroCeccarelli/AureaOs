@@ -8,10 +8,12 @@
 use std::collections::HashSet;
 
 use aurea_drm::{DrmCrtcId, DrmDeviceIdentity};
+use drm::control::property::Handle as PropertyHandle;
 
 use crate::{
     DrmAtomicPropertyWrite, DrmScanoutStateSnapshot, KmsCrtcStateBinding,
-    KmsPlaneStateBinding, merge_atomic_property_writes,
+    KmsPlaneStateBinding, merge_atomic_property_writes, property_handle_from_id,
+    resolve_atomic_property,
 };
 
 use super::{
@@ -29,7 +31,16 @@ pub struct KmsScanoutDisableBatchPlan {
     device_generation: u64,
     writes: Vec<DrmAtomicPropertyWrite>,
     crtc_bindings: Vec<KmsCrtcStateBinding>,
+    connector_bindings: Vec<KmsConnectorStateBinding>,
     plane_bindings: Vec<KmsPlaneStateBinding>,
+}
+
+/// Prior connector-to-CRTC state bound to the exact connector property.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct KmsConnectorStateBinding {
+    pub connector_id: u32,
+    pub crtc_property: PropertyHandle,
+    pub previous_crtc: u64,
 }
 
 impl KmsScanoutDisableBatchPlan {
@@ -47,6 +58,10 @@ impl KmsScanoutDisableBatchPlan {
 
     pub fn crtc_bindings(&self) -> &[KmsCrtcStateBinding] {
         &self.crtc_bindings
+    }
+
+    pub fn connector_bindings(&self) -> &[KmsConnectorStateBinding] {
+        &self.connector_bindings
     }
 
     pub fn plane_bindings(&self) -> &[KmsPlaneStateBinding] {
@@ -71,6 +86,8 @@ pub fn build_scanout_disable_batch_plan(
     let mut writes_by_crtc = Vec::with_capacity(objects.len());
     let mut crtc_bindings = Vec::with_capacity(objects.len());
     let mut plane_bindings = Vec::new();
+    let mut connector_bindings = Vec::new();
+    let mut seen_connectors = HashSet::new();
 
     for entry in objects {
         let crtc_id = u32::from(entry.crtc);
@@ -81,6 +98,24 @@ pub fn build_scanout_disable_batch_plan(
         let plan = build_scanout_disable_plan(snapshot, *entry)?;
         writes_by_crtc.push(plan.writes().to_vec());
         crtc_bindings.push(plan.crtc_binding());
+        for handle in entry.connectors {
+            let connector_id = u32::from(*handle);
+            if !seen_connectors.insert(connector_id) {
+                return Err(KmsScanoutDisableBuildError::DuplicateConnectorHandle(connector_id));
+            }
+            let state = snapshot.connectors().iter()
+                .find(|state| state.object_id == connector_id)
+                .ok_or(KmsScanoutDisableBuildError::MissingConnectorHandle(connector_id))?;
+            let property_id = resolve_atomic_property(connector_id, &state.properties, "CRTC_ID")
+                .map_err(|error| KmsScanoutDisableBuildError::Property(error.to_string()))?;
+            let crtc_property = property_handle_from_id(property_id)
+                .ok_or_else(|| KmsScanoutDisableBuildError::InvalidPropertyHandle {
+                    object_id: connector_id, name: "CRTC_ID".to_owned()
+                })?;
+            connector_bindings.push(KmsConnectorStateBinding {
+                connector_id, crtc_property, previous_crtc: state.crtc_id
+            });
+        }
         for binding in plan.plane_bindings() {
             if plane_bindings.iter().any(|existing: &KmsPlaneStateBinding| {
                 existing.plane == binding.plane
@@ -94,6 +129,7 @@ pub fn build_scanout_disable_batch_plan(
     }
 
     crtc_bindings.sort_by_key(|binding| binding.crtc.raw());
+    connector_bindings.sort_by_key(|binding| binding.connector_id);
     plane_bindings.sort_by_key(|binding| binding.plane.raw());
 
     let merged = merge_atomic_property_writes(&writes_by_crtc)
@@ -104,6 +140,7 @@ pub fn build_scanout_disable_batch_plan(
         device_generation: snapshot.device_generation,
         writes: merged,
         crtc_bindings,
+        connector_bindings,
         plane_bindings,
     })
 }
