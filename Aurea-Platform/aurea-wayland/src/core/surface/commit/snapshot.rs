@@ -11,7 +11,7 @@ use wayland_server::protocol::wl_buffer::WlBuffer;
 
 use crate::core::region::{RegionOperation, RegionSnapshot};
 
-use super::{SurfaceBufferOffset, SurfaceDamage};
+use super::{SurfaceBufferOffset, SurfaceDamage, SurfaceDamageReservation};
 use crate::core::frame_callback::FrameCallbackBatch;
 
 /// One committed surface generation and its protocol buffer reference.
@@ -26,7 +26,8 @@ pub struct SurfaceCommitSnapshot {
     generation: u64,
     buffer: Option<WlBuffer>,
     buffer_offset: SurfaceBufferOffset,
-    damage: Vec<SurfaceDamage>,
+    damage: Arc<[SurfaceDamage]>,
+    _damage_reservation: Option<Arc<SurfaceDamageReservation>>,
     opaque_region: Option<Arc<RegionSnapshot>>,
     input_region: Option<Arc<RegionSnapshot>>,
     frame_callbacks: Vec<FrameCallbackBatch>,
@@ -38,7 +39,8 @@ impl SurfaceCommitSnapshot {
             generation: 0,
             buffer: None,
             buffer_offset: SurfaceBufferOffset::default(),
-            damage: Vec::new(),
+            damage: Arc::from([]),
+            _damage_reservation: None,
             opaque_region: None,
             input_region: None,
             frame_callbacks: Vec::new(),
@@ -95,6 +97,7 @@ impl SurfaceCommitSnapshot {
         buffer: Option<WlBuffer>,
         buffer_offset: SurfaceBufferOffset,
         damage: Vec<SurfaceDamage>,
+        damage_reservation: Option<Arc<SurfaceDamageReservation>>,
         opaque_region: Option<Arc<RegionSnapshot>>,
         input_region: Option<Arc<RegionSnapshot>>,
         frame_callbacks: Vec<FrameCallbackBatch>,
@@ -103,7 +106,8 @@ impl SurfaceCommitSnapshot {
             generation: self.generation.checked_add(1)?,
             buffer,
             buffer_offset,
-            damage,
+            damage: Arc::from(damage),
+            _damage_reservation: damage_reservation,
             opaque_region,
             input_region,
             frame_callbacks,
