@@ -193,3 +193,6 @@ repository.**
 
 No ISO build is a gate for this architectural work. Hardware qualification
 comes after the native service path is complete.
+
+For GPU replacement, driver compatibility, graphics-device selection and
+multi-GPU boundaries, see [GPU Platform Integration and Compatibility](31-GPU-PLATFORM-INTEGRATION-AND-COMPATIBILITY.md).
