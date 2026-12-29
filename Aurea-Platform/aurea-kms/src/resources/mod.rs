@@ -18,7 +18,7 @@ pub use plane::{
     DrmPlaneCapabilityScanError, DrmPlaneFormatModifier, DrmPlaneFormatScanError,
     DrmPlaneFormatSupport, DrmPlaneModifierScanError, DrmPlaneModifierSupport,
     parse_in_formats_blob, scan_plane_capabilities, scan_plane_capabilities_for_handles,
-    scan_plane_formats, scan_plane_modifiers,
+    scan_plane_capabilities_for_handles_with_resources, scan_plane_formats, scan_plane_modifiers,
 };
 pub use properties::{
     DrmConnectorEdidError, DrmObjectKind, DrmPropertyDescriptor, DrmPropertyScanError,
@@ -27,6 +27,7 @@ pub use properties::{
 pub use routing::{
     DrmConnectorRoutingObservation, DrmConnectorRoutingScanError, DrmEncoderRoutingObservation,
     scan_connector_routing, scan_connector_routing_with_crtcs,
+    scan_connector_routing_with_resources,
 };
 pub use scanout_state::{
     DrmConnectorScanoutState, DrmCrtcScanoutState, DrmPlaneScanoutState, DrmScanoutStateScanError,
