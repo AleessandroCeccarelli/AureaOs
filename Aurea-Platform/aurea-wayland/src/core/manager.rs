@@ -166,7 +166,32 @@ impl WaylandCoreState {
         surface: &crate::WaylandSurfaceId,
         display: &DisplayHandle,
     ) {
-        if let Some((change, hook, generation, batches)) =
+        if let Some(accounting) = self.buffer_use_accounting.as_ref() {
+            let Some((owner, prepared, snapshot)) = self.surface_commits.prepare_cached(surface) else {
+                return;
+            };
+            let transition = match self.buffer_uses.prepare_snapshot(
+                surface.clone(),
+                owner,
+                &snapshot,
+                accounting,
+            ) {
+                Ok(transition) => transition,
+                Err(_) => return,
+            };
+            let Some((change, hook, generation, batches)) =
+                self.surface_commits.publish_cached(surface, prepared)
+            else {
+                return;
+            };
+            if self.buffer_uses.publish_transition(transition).is_err() {
+                return;
+            }
+            self.register_frame_callback_batches(display, generation, batches);
+            if let Some(hook) = hook {
+                hook.on_commit(change.into(), &mut || self.next_protocol_serial());
+            }
+        } else if let Some((change, hook, generation, batches)) =
             self.surface_commits.apply_cached(surface)
         {
             self.register_frame_callback_batches(display, generation, batches);
