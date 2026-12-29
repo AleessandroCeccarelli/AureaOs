@@ -1426,7 +1426,7 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
         );
         debug_assert_eq!(retired_memberships.len(), plan.groups().len());
 
-        debug_assert_eq!(retired.len(), results.capacity());
+        debug_assert!(retired.len() <= results.capacity());
         for output in retired {
             self.detached_outputs.remove(&output.id());
             results.push(DisplayRetiredOutput {
