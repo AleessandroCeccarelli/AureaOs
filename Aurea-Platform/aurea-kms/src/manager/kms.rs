@@ -14,8 +14,9 @@ use crate::presentation::KmsPresentationCoordinator;
 use crate::{
     KmsFrameBatchEntry, KmsGenerationAuthority, KmsKernelEvent, KmsPageFlipDispatch,
     KmsPendingSubmission, KmsPresentation, KmsPresentationError, KmsPresentationTargetId,
-    KmsScanoutDisableCompletion, KmsSubmissionToken, KmsTokenPageFlipCompletion, LinuxDrmDevice,
-    ValidatedAtomicRequest, ValidatedScanoutDisableRequest, submit_scanout_disable_blocking,
+    KmsScanoutDisableBatchCompletion, KmsScanoutDisableCompletion, KmsSubmissionToken, KmsTokenPageFlipCompletion, LinuxDrmDevice,
+    ValidatedAtomicRequest, ValidatedScanoutDisableBatchRequest, ValidatedScanoutDisableRequest,
+    submit_scanout_disable_batch_blocking, submit_scanout_disable_blocking,
 };
 
 /// Service-level owner for KMS presentation.
@@ -196,6 +197,19 @@ impl KmsManager {
     ) -> Result<(), KmsPresentationError> {
         self.presentation
             .validate_scanout_disable(output_id, output_generation)
+    }
+
+    /// Executes one blocking physical scanout-disable ioctl for a validated CRTC batch.
+    ///
+    /// The batch is submitted as one atomic request; completion does not retire
+    /// framebuffer ownership or mutate presentation lifecycle state.
+    pub fn submit_scanout_disable_batch_blocking<F: AsFd>(
+        &self,
+        device: &LinuxDrmDevice<F>,
+        validated: ValidatedScanoutDisableBatchRequest,
+        device_generation: u64,
+    ) -> Result<KmsScanoutDisableBatchCompletion, String> {
+        submit_scanout_disable_batch_blocking(device, validated, device_generation)
     }
 
     /// Executes the dedicated blocking physical scanout-disable ioctl.
