@@ -252,18 +252,80 @@ impl SessionParticipantRegistry {
         &mut self,
     ) -> Result<Vec<SessionParticipantKey>, SessionParticipantError> {
         self.validate_all_quiesced()?;
+        // Preflight every generation before mutating the first record. A
+        // counter overflow must not leave a partially advanced inventory.
+        let mut next_generations = Vec::with_capacity(self.records.len());
+        for record in &self.records {
+            next_generations.push(
+                record
+                    .key
+                    .generation
+                    .checked_add(1)
+                    .ok_or(SessionParticipantError::GenerationExhausted)?,
+            );
+        }
+
         let mut keys = Vec::with_capacity(self.records.len());
-        for record in &mut self.records {
-            let generation = record
-                .key
-                .generation
-                .checked_add(1)
-                .ok_or(SessionParticipantError::GenerationExhausted)?;
+        for (record, generation) in self.records.iter_mut().zip(next_generations) {
             record.key.generation = generation;
             record.state = SessionParticipantState::Reactivating;
             keys.push(record.key);
         }
         Ok(keys)
+    }
+
+    /// Cancels a registration that never acquired Session-backed resources.
+    /// This is the rollback path when admission fails after inventory insertion.
+    pub(crate) fn cancel_unadmitted(
+        &mut self,
+        key: SessionParticipantKey,
+    ) -> Result<(), SessionParticipantError> {
+        let Some(index) = self.records.iter().position(|record| record.key.id == key.id) else {
+            return Err(SessionParticipantError::UnknownParticipant(key));
+        };
+        let record = &self.records[index];
+        if record.key.generation != key.generation {
+            return Err(SessionParticipantError::StaleGeneration {
+                id: key.id,
+                expected: record.key.generation,
+                actual: key.generation,
+            });
+        }
+        if record.state != SessionParticipantState::Active {
+            return Err(SessionParticipantError::InvalidState {
+                key,
+                state: record.state,
+            });
+        }
+        self.records.remove(index);
+        Ok(())
+    }
+
+    /// Removes a participant only after its owner has reported Quiesced and
+    /// its Session-backed resources have been retired by that owner.
+    pub(crate) fn retire_quiesced(
+        &mut self,
+        key: SessionParticipantKey,
+    ) -> Result<(), SessionParticipantError> {
+        let Some(index) = self.records.iter().position(|record| record.key.id == key.id) else {
+            return Err(SessionParticipantError::UnknownParticipant(key));
+        };
+        let record = &self.records[index];
+        if record.key.generation != key.generation {
+            return Err(SessionParticipantError::StaleGeneration {
+                id: key.id,
+                expected: record.key.generation,
+                actual: key.generation,
+            });
+        }
+        if record.state != SessionParticipantState::Quiesced {
+            return Err(SessionParticipantError::InvalidState {
+                key,
+                state: record.state,
+            });
+        }
+        self.records.remove(index);
+        Ok(())
     }
 
     pub(crate) fn snapshot(&self) -> &[SessionParticipantRecord] {
