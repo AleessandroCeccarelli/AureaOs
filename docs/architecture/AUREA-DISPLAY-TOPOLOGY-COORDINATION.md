@@ -399,3 +399,68 @@ next implementation boundary is to model one shared scanout owner per physical
 group, with per-connector native mode state and an explicit lifetime/retirement
 contract. Only after the publication and framebuffer registries can represent
 that shared owner should the fail-closed duplicate-CRTC restriction be relaxed.
+
+
+## 12. Shared CRTC scanout ownership contract
+
+The current registry and publication transaction are still route-oriented:
+`DisplayFramebufferRecord` stores one source output/generation, and
+`DisplayPublishedResourceStaging` extracts one framebuffer guard and one mode
+blob for every prepared route. `DisplayActiveModeOwner` is already keyed by
+physical CRTC, while the framebuffer registry is keyed by device/framebuffer.
+These shapes are not yet sufficient to publish a clone group as one owner with
+multiple logical consumers.
+
+The shared-owner implementation must preserve the following invariants:
+
+1. **One physical owner.** A scanout group is identified by the exact device
+   incarnation and CRTC. It owns one primary-plane assignment and one live
+   framebuffer guard. No clone member may own, register or destroy a second
+   guard for that same physical scanout.
+2. **One group mode state.** The active mode owner is keyed by physical CRTC,
+   so a clone group must commit one compatible CRTC mode blob, not one
+   independently replaceable active blob per connector. Connector membership
+   and connector routing remain separate metadata. A group whose members
+   request incompatible modes is rejected before staging.
+3. **Explicit consumers.** The framebuffer owner records the complete set of
+   logical output IDs and output generations using the scanout. A single
+   `source_output` field is not a sufficient ownership model for clones.
+   Membership changes are committed as a complete set; they are not inferred
+   from the first route that happened to allocate the buffer.
+4. **No premature retirement.** Removing or reconfiguring one member removes
+   only that consumer after the relevant KMS detach/commit completion. The
+   framebuffer guard remains registered while any consumer still references
+   the group. Destruction is allowed only after the group has no consumers and
+   the presentation target confirms the scanout reference has ended.
+5. **Failure retains ownership.** Failed atomic submission, detach, framebuffer
+   removal or mode-blob destruction must leave the exact group owner and its
+   guards recoverable. A failed operation must never drop the final guard or
+   publish a partially updated consumer set.
+6. **No shared-pointer substitute.** Do not solve this by cloning an
+   `Arc<Mutex<...>>` around the GBM guard. The owner thread should retain one
+   authoritative mutable owner; other outputs carry validated group/member
+   identities, not independent destruction-capable handles.
+7. **Transactional promotion.** Preflight validates group identity, mode
+   compatibility, unique connectors, unique plane ownership, exact member
+   generations and framebuffer uniqueness. Staging transfers each physical
+   guard once and each group mode blob once. Publication updates the group
+   membership and resource owners as one serialized operation with all
+   capacity reserved before the first mutation.
+8. **Conservative migration.** Existing single-output routes remain representable
+   as groups with one member. Until the group registry, membership update,
+   rollback and retirement paths are implemented, duplicate-CRTC rejection in
+   both the Desktop resource batch and Display publication preflight/commit
+   remains mandatory.
+
+The implementation should be split into focused modules: group identity and
+membership values, the per-device group owner/registry, publication staging,
+and retirement/recovery. The existing framebuffer registry remains the sole
+owner of concrete GBM/KMS framebuffer guards; a new group registry must not
+create a second destruction path or duplicate the guard. The existing active
+mode owner remains the sole owner of CRTC mode blobs, extended only through an
+explicit group-aware transaction.
+
+**Implementation status:** this section is a design contract, not an
+implementation claim. In particular, the current publication preflight and
+commit still reject duplicate CRTCs, and the current framebuffer record still
+has one source-output identity. No clone scanout activation is implied.
