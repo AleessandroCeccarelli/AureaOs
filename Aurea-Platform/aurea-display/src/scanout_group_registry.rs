@@ -56,6 +56,47 @@ impl DisplayScanoutGroupRegistry {
     pub fn len(&self) -> usize { self.memberships.len() }
     pub fn is_empty(&self) -> bool { self.memberships.is_empty() }
 
+    /// Validates retirement of one exact, single-consumer physical group.
+    ///
+    /// Multi-member groups are deliberately rejected: a physical CRTC must be
+    /// detached and all of its logical consumers retired as one future
+    /// group-level operation. The current connector-local detach path cannot
+    /// provide that proof.
+    pub(crate) fn validate_retirement(
+        &self,
+        expected: &DisplayScanoutGroupMembership,
+    ) -> Result<(), DisplayScanoutGroupRegistryError> {
+        let group = expected.group();
+        if group.device() != self.device
+            || group.device_generation() != self.device_generation
+        {
+            return Err(DisplayScanoutGroupRegistryError::DeviceScopeMismatch);
+        }
+        if expected.member_count() != 1 {
+            return Err(DisplayScanoutGroupRegistryError::MembershipHasMultipleMembers {
+                members: expected.member_count(),
+            });
+        }
+        match self.memberships.get(&group) {
+            Some(current) if current == expected => Ok(()),
+            Some(_) => Err(DisplayScanoutGroupRegistryError::MembershipMismatch),
+            None => Err(DisplayScanoutGroupRegistryError::ExpectedMembershipMissing),
+        }
+    }
+
+    /// Removes one exact membership after Display has completed physical
+    /// detach, framebuffer destruction, mode-blob retirement and output
+    /// generation retirement. The expected snapshot prevents stale removal.
+    pub(crate) fn retire_membership(
+        &mut self,
+        expected: &DisplayScanoutGroupMembership,
+    ) -> Result<DisplayScanoutGroupMembership, DisplayScanoutGroupRegistryError> {
+        self.validate_retirement(expected)?;
+        self.memberships
+            .remove(&expected.group())
+            .ok_or(DisplayScanoutGroupRegistryError::ExpectedMembershipMissing)
+    }
+
     /// Replaces one complete membership snapshot using compare-and-replace.
     ///
     /// expected_transition must be None for a new group, or the exact
@@ -315,6 +356,8 @@ pub enum DisplayScanoutGroupRegistryError {
     CapacityReservationFailed,
     DuplicateGroup(DisplayScanoutGroupIdentity),
     MembershipsStillActive,
+    MembershipMismatch,
+    MembershipHasMultipleMembers { members: usize },
 }
 
 impl std::fmt::Display for DisplayScanoutGroupRegistryError {
@@ -329,6 +372,8 @@ impl std::fmt::Display for DisplayScanoutGroupRegistryError {
             Self::DuplicateGroup(group) => write!(formatter, "scanout membership batch repeats CRTC {}", group.crtc().raw()),
             Self::CapacityReservationFailed => formatter.write_str("unable to reserve scanout group registry capacity"),
             Self::MembershipsStillActive => formatter.write_str("scanout group memberships must be retired before device close"),
+            Self::MembershipMismatch => formatter.write_str("scanout group membership changed before retirement"),
+            Self::MembershipHasMultipleMembers { members } => write!(formatter, "scanout group has {members} logical consumers and requires group-level detach"),
         }
     }
 }
