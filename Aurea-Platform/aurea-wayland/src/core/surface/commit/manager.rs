@@ -228,8 +228,13 @@ impl SurfaceCommitManager {
     ) -> Option<SurfaceCommitBufferChange> {
         let cached = self.synchronized_cached.take()?;
         let change = match (self.current.buffer().is_some(), cached.buffer().is_some()) {
-            (false, true) => SurfaceCommitBufferChange::Attached,
             (true, false) => SurfaceCommitBufferChange::Detached,
+            (false, true) => SurfaceCommitBufferChange::Attached,
+            (true, true)
+                if self.current.attachment_generation() != cached.attachment_generation() =>
+            {
+                SurfaceCommitBufferChange::Attached
+            }
             _ => SurfaceCommitBufferChange::Unchanged,
         };
         self.current = cached;
