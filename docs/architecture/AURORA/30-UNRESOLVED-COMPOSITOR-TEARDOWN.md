@@ -1559,3 +1559,17 @@ Two exact-key removal operations are also defined:
 Neither operation closes a descriptor or calls libseat. The registry only validates lifecycle evidence and removes its metadata record. Display integration remains gated on a real participant-owned quiescence/reacquisition contract; current `DisplayDeviceOwner::shutdown()` is terminal teardown and must not be reused as a pause operation because it closes the Session registration rather than preserving a resumable participant.
 
 No build, test, formatting, CI, ISO or hardware validation was performed.
+
+
+## 41. Domain participant operation contract and coordinator
+
+The Session coordinator now has two focused modules:
+
+- `coordinator/participant.rs` defines the owner-thread `SessionParticipant` contract. The domain owner exposes its exact generation key and implements separate `quiesce` and `reactivate` operations. The owner retains all domain resources; the coordinator never takes ownership of them.
+- `coordinator/coordination.rs` applies those operations to the participant inventory. It checks the owner's exact key against the registry key, reports typed outcomes, aggregates partial failures, and refuses to treat missing or mismatched owners as success.
+
+The contract makes the resource boundary explicit. Quiesce must stop new work and reach a safe point without destroying resources needed by a supported resume path. Reactivate must reacquire or revalidate backend resources; an old descriptor is not valid merely because libseat emitted Enable. An operation error moves the corresponding inventory record to Blocked. A missing owner or generation mismatch also blocks the record rather than silently skipping it.
+
+This coordinator is not yet wired into `worker_entry.rs`, and `DisplayDeviceOwner` does not yet implement the contract. That omission is intentional: its existing shutdown path is terminal and closes the Session device registration. A correct Display implementation needs a separate reversible quiescence lifecycle and a backend-supported reacquisition path. Until then, no Pause acknowledgement or resume claim is permitted.
+
+No build, test, formatting, CI, ISO or hardware validation was performed.
