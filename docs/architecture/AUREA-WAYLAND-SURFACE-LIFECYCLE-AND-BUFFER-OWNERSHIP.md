@@ -237,3 +237,8 @@ It must not be treated as production-ready for real desktop clients or as eviden
 - [Display DRM/KMS Resource Ownership and Teardown](AURORA/29-DISPLAY-DRM-KMS-RESOURCE-OWNERSHIP.md)
 - [Session Coordinator Dispatch and Failure Policy](AURORA/20-SESSION-COORDINATOR-DISPATCH-AND-FAILURE-POLICY.md)
 
+### Read-only committed snapshot access
+
+`WaylandCoreState::committed_surface_snapshot()` now resolves one exact `WaylandSurfaceId` through the owner-thread commit registry and returns an owned clone of its current immutable `SurfaceCommitSnapshot`. `WaylandCompositorService` exposes the same narrow lookup to its composition owner. The snapshot view exposes the committed generation, retained `WlBuffer` reference, buffer offset, damage rectangles and opaque/input region operations; it does not expose the mutable per-surface commit manager or pending state.
+
+Synchronized subsurface commits remain private: lookup returns the previous current snapshot until the parent synchronization boundary promotes the cached snapshot. Destroyed surfaces and disconnected clients are removed from the registry, so a later lookup returns `None`. The returned clone keeps the protocol `WlBuffer` resource alive, but it is not a renderer-use lease, imported image, GPU synchronization primitive or KMS reference. Consumers must not send `wl_buffer.release` or retire backing storage based solely on dropping this snapshot. Renderer acquisition and completion accounting remain the next separate ownership step.
