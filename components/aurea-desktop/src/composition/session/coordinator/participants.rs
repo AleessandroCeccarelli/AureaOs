@@ -5,8 +5,6 @@
 
 //! Generation-scoped inventory and quiescence state for Session participants.
 
-use std::io;
-
 /// Stable identity assigned by the composition root to one participant slot.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub(crate) struct SessionParticipantId(u64);
@@ -30,6 +28,7 @@ pub(crate) enum SessionParticipantState {
     Active,
     Quiescing,
     Quiesced,
+    Reactivating,
     Blocked,
 }
 
@@ -44,6 +43,7 @@ pub(crate) struct SessionParticipantKey {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) enum SessionQuiescenceOutcome {
     Quiesced,
+    Reactivated,
     Blocked { diagnostic: String },
 }
 
@@ -75,7 +75,6 @@ impl SessionParticipantRecord {
 pub(crate) enum SessionParticipantError {
     IdExhausted,
     GenerationExhausted,
-    DuplicateActiveParticipant(SessionParticipantId),
     UnknownParticipant(SessionParticipantKey),
     StaleGeneration {
         id: SessionParticipantId,
@@ -98,9 +97,6 @@ impl std::fmt::Display for SessionParticipantError {
         match self {
             Self::IdExhausted => write!(f, "Session participant identity space exhausted"),
             Self::GenerationExhausted => write!(f, "Session participant generation exhausted"),
-            Self::DuplicateActiveParticipant(id) => {
-                write!(f, "Session participant {} is already active", id.get())
-            }
             Self::UnknownParticipant(key) => write!(
                 f,
                 "unknown Session participant {} generation {}",
@@ -155,18 +151,6 @@ impl SessionParticipantRegistry {
         &mut self,
         kind: SessionParticipantKind,
     ) -> Result<SessionParticipantKey, SessionParticipantError> {
-        if self.records.iter().any(|record| {
-            record.kind == kind && record.state != SessionParticipantState::Blocked
-        }) {
-            return Err(SessionParticipantError::DuplicateActiveParticipant(
-                self.records
-                    .iter()
-                    .find(|record| record.kind == kind)
-                    .expect("matching participant was found")
-                    .key
-                    .id,
-            ));
-        }
         let id = SessionParticipantId(self.next_id);
         self.next_id = self
             .next_id
@@ -194,6 +178,7 @@ impl SessionParticipantRegistry {
                 }
                 SessionParticipantState::Quiescing
                 | SessionParticipantState::Quiesced
+                | SessionParticipantState::Reactivating
                 | SessionParticipantState::Blocked => {}
             }
         }
@@ -216,7 +201,13 @@ impl SessionParticipantRegistry {
                 actual: key.generation,
             });
         }
-        if record.state != SessionParticipantState::Quiescing {
+        let expected_state = match outcome {
+            SessionQuiescenceOutcome::Reactivated => SessionParticipantState::Reactivating,
+            SessionQuiescenceOutcome::Quiesced | SessionQuiescenceOutcome::Blocked { .. } => {
+                SessionParticipantState::Quiescing
+            }
+        };
+        if record.state != expected_state {
             return Err(SessionParticipantError::InvalidState {
                 key,
                 state: record.state,
@@ -225,6 +216,10 @@ impl SessionParticipantRegistry {
         match outcome {
             SessionQuiescenceOutcome::Quiesced => {
                 record.state = SessionParticipantState::Quiesced;
+                Ok(())
+            }
+            SessionQuiescenceOutcome::Reactivated => {
+                record.state = SessionParticipantState::Active;
                 Ok(())
             }
             SessionQuiescenceOutcome::Blocked { diagnostic } => {
@@ -265,7 +260,7 @@ impl SessionParticipantRegistry {
                 .checked_add(1)
                 .ok_or(SessionParticipantError::GenerationExhausted)?;
             record.key.generation = generation;
-            record.state = SessionParticipantState::Quiescing;
+            record.state = SessionParticipantState::Reactivating;
             keys.push(record.key);
         }
         Ok(keys)
@@ -274,10 +269,3 @@ impl SessionParticipantRegistry {
     pub(crate) fn snapshot(&self) -> &[SessionParticipantRecord] {
         &self.records
     }
-}
-
-#[allow(dead_code)]
-fn _assert_error_is_send_sync() {
-    fn assert_send_sync<T: Send + Sync>() {}
-    assert_send_sync::<io::Error>();
-}
