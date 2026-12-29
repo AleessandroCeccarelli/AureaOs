@@ -17,7 +17,9 @@ mod transaction;
 pub(in crate::core) use attachment::BufferAttachmentDelta;
 pub(in crate::core) use damage::PendingSurfaceDamage;
 pub use damage::{DamageRectangle, SurfaceDamage};
-pub(in crate::core) use manager::{SurfaceCommitBufferChange, SurfaceCommitManager};
+pub(in crate::core) use manager::{
+    SurfaceCommitBufferChange, SurfaceCommitError, SurfaceCommitManager,
+};
 pub(in crate::core) use offset::PendingBufferOffset;
 pub use offset::SurfaceBufferOffset;
 pub(in crate::core) use region::SurfaceRegionDelta;
