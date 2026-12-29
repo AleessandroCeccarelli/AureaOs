@@ -35,6 +35,10 @@ impl RegionManager {
         true
     }
 
+    pub(super) fn len(&self) -> usize {
+        self.operations.len()
+    }
+
     pub(super) fn snapshot(&self) -> Vec<RegionOperation> {
         self.operations.clone()
     }
