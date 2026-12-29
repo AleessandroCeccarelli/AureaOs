@@ -91,6 +91,20 @@ impl SurfaceCommitRegistry {
         )
     }
 
+    /// Returns the owner identity together with the currently applicable
+    /// snapshot, so downstream lifecycle registries never infer ownership.
+    pub(in crate::core) fn snapshot_with_owner(
+        &self,
+        id: &WaylandSurfaceId,
+    ) -> Option<(WaylandClientId, super::SurfaceCommitSnapshot)> {
+        let (client, manager, _) = self.managers.get(id)?;
+        let snapshot = manager
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .current_snapshot();
+        Some((client.clone(), snapshot))
+    }
+
     pub(in crate::core) fn take_current_frame_callbacks(
         &self,
         id: &WaylandSurfaceId,
