@@ -15,10 +15,12 @@ mod snapshot;
 mod transaction;
 
 pub(in crate::core) use attachment::BufferAttachmentDelta;
-pub(in crate::core) use damage::{PendingSurfaceDamage, SurfaceDamage};
+pub(in crate::core) use damage::PendingSurfaceDamage;
+pub use damage::{DamageRectangle, SurfaceDamage};
 pub(in crate::core) use manager::{SurfaceCommitBufferChange, SurfaceCommitManager};
-pub(in crate::core) use offset::{PendingBufferOffset, SurfaceBufferOffset};
+pub(in crate::core) use offset::PendingBufferOffset;
+pub use offset::SurfaceBufferOffset;
 pub(in crate::core) use region::SurfaceRegionDelta;
 pub(in crate::core) use registry::SurfaceCommitRegistry;
-pub(in crate::core) use snapshot::SurfaceCommitSnapshot;
+pub use snapshot::SurfaceCommitSnapshot;
 pub(in crate::core) use transaction::SurfaceCommitTransaction;
