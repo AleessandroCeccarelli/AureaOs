@@ -96,7 +96,13 @@ impl FrameSubmission {
     }
 }
 
-/// A batch rejected because its owner exceeded the outstanding callback limit.
+/// Maximum number of live or not-yet-consumed cancellation tokens.
+/// Every pending batch owns exactly one submission identity. Counting pending
+/// and queued cancellations together bounds cancellation storage even when
+/// clients repeatedly connect and disconnect without draining notices.
+pub(in crate::core) const MAX_TRACKED_FRAME_SUBMISSIONS: usize = 65_536;
+
+/// A batch rejected because its owner exceeded a coordinator resource limit.
 #[derive(Debug)]
 pub(in crate::core) struct RejectedFrameCallbackBatch(pub FrameCallbackBatch);
 
@@ -122,7 +128,10 @@ impl FrameCompletionCoordinator {
             presentation_generation,
             0,
         );
-        if self.pending.contains_key(&key) {
+        if self.pending.contains_key(&key)
+            || self.pending.len().saturating_add(self.cancelled.len())
+                >= MAX_TRACKED_FRAME_SUBMISSIONS
+        {
             return Err(RejectedFrameCallbackBatch(batch));
         }
         let Some(owner) = batch
