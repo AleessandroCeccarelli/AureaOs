@@ -1300,7 +1300,69 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
         }
         if !target.framebuffers_destroyed { return Err(DisplayDeviceError::FramebufferRetirementIncomplete(id)); }
         if !target.mode_blob_destroyed { return Err(DisplayDeviceError::ModeBlobRetirementIncomplete(id)); }
+
+        // Resolve and validate the exact physical-group membership before
+        // retiring the logical output generation. Connector-local detach is
+        // supported only for a single-member group; clone groups need one
+        // future group-level detach proof covering every member.
+        let device_generation = self.active_generation().ok_or(DisplayDeviceError::NotActive)?;
+        let group = crate::DisplayScanoutGroupIdentity::new(
+            self.identity,
+            device_generation,
+            detached.crtc,
+        )
+        .map_err(|_| DisplayDeviceError::ScanoutGroupRegistry(
+            DisplayScanoutGroupRegistryError::InvalidDeviceGeneration,
+        ))?;
+        let expected_membership = self
+            .scanout_groups
+            .as_ref()
+            .ok_or(DisplayDeviceError::ScanoutGroupRegistry(
+                DisplayScanoutGroupRegistryError::DeviceScopeMismatch,
+            ))?
+            .get(group)
+            .cloned()
+            .ok_or(DisplayDeviceError::ScanoutGroupRegistry(
+                DisplayScanoutGroupRegistryError::ExpectedMembershipMissing,
+            ))?;
+        let member = expected_membership.members().first().ok_or(
+            DisplayDeviceError::ScanoutGroupRegistry(
+                DisplayScanoutGroupRegistryError::MembershipMismatch,
+            ),
+        )?;
+        if expected_membership.member_count() != 1
+            || member.output() != id
+            || member.output_generation() != generation
+            || member.connector() != active_output.connector()
+        {
+            return Err(DisplayDeviceError::ScanoutGroupRegistry(
+                if expected_membership.member_count() != 1 {
+                    DisplayScanoutGroupRegistryError::MembershipHasMultipleMembers {
+                        members: expected_membership.member_count(),
+                    }
+                } else {
+                    DisplayScanoutGroupRegistryError::MembershipMismatch
+                },
+            ));
+        }
+        self.scanout_groups
+            .as_ref()
+            .ok_or(DisplayDeviceError::ScanoutGroupRegistry(
+                DisplayScanoutGroupRegistryError::DeviceScopeMismatch,
+            ))?
+            .validate_retirement(&expected_membership)
+            .map_err(DisplayDeviceError::ScanoutGroupRegistry)?;
+
         let output = registry.retire(id, generation, &mut self.generations).map_err(DisplayDeviceError::Output)?;
+        // The serialized device owner has not yielded between validation and
+        // this removal, so the exact membership cannot be replaced here.
+        self.scanout_groups
+            .as_mut()
+            .ok_or(DisplayDeviceError::ScanoutGroupRegistry(
+                DisplayScanoutGroupRegistryError::DeviceScopeMismatch,
+            ))?
+            .retire_membership(&expected_membership)
+            .map_err(DisplayDeviceError::ScanoutGroupRegistry)?;
         self.detached_outputs.remove(&id);
         let target = self.detached_targets.get_mut(&target_id).ok_or(DisplayDeviceError::OutputNotDetached(id))?;
         target.members.retain(|member| *member != (id, generation));
