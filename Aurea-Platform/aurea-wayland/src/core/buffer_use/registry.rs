@@ -42,6 +42,25 @@ impl From<BufferUseRecordError> for BufferUseRegistryError {
     }
 }
 
+/// A validated attachment transition reserved for publication with a snapshot.
+///
+/// Detach and unchanged transitions also capture the current registry identity,
+/// so a stale prepared operation cannot retire a newer attachment.
+pub(crate) enum PreparedBufferUseTransition {
+    Unchanged {
+        surface: WaylandSurfaceId,
+        client: WaylandClientId,
+        expected_current: Option<BufferUseId>,
+    },
+    Detach {
+        surface: WaylandSurfaceId,
+        client: WaylandClientId,
+        expected_current: Option<BufferUseId>,
+        attachment_generation: u64,
+    },
+    Attach(PreparedBufferUse),
+}
+
 /// A capacity-reserved buffer use that has not crossed the publication boundary.
 pub(crate) struct PreparedBufferUse {
     surface: WaylandSurfaceId,
@@ -108,6 +127,99 @@ impl BufferUseRegistry {
                 let id = prepared.id.clone();
                 self.publish_prepared(prepared)?;
                 Ok(Some(id))
+            }
+        }
+    }
+
+    /// Prepares the registry half of a snapshot transition without changing
+    /// the current use. Attach capacity is reserved before the snapshot can publish.
+    pub(crate) fn prepare_snapshot(
+        &self,
+        surface: WaylandSurfaceId,
+        client: WaylandClientId,
+        snapshot: &SurfaceCommitSnapshot,
+        accounting: &std::sync::Arc<BufferUseAccounting>,
+    ) -> Result<PreparedBufferUseTransition, BufferUseRegistryError> {
+        let current = self.current.get(&surface);
+        if current.is_some_and(|(owner, _)| owner != &client) {
+            return Err(BufferUseRegistryError::ClientMismatch);
+        }
+        let expected_current = current.map(|(_, id)| id.clone());
+        match snapshot.buffer() {
+            Some(buffer) => {
+                let candidate = BufferUseId::new(
+                    surface.clone(),
+                    snapshot.attachment_generation(),
+                    buffer,
+                )
+                .ok_or(BufferUseRegistryError::GenerationExhausted)?;
+                if expected_current.as_ref() == Some(&candidate) {
+                    return Ok(PreparedBufferUseTransition::Unchanged {
+                        surface,
+                        client,
+                        expected_current,
+                    });
+                }
+                let known_generation = self.last_generation.get(&surface).copied().unwrap_or(0);
+                if snapshot.attachment_generation() <= known_generation {
+                    return Err(BufferUseRegistryError::StaleSnapshot);
+                }
+                let prepared = self.prepare_attach(
+                    surface,
+                    client,
+                    snapshot.attachment_generation(),
+                    buffer.clone(),
+                    accounting,
+                )?;
+                Ok(PreparedBufferUseTransition::Attach(prepared))
+            }
+            None => {
+                let known_generation = self.last_generation.get(&surface).copied().unwrap_or(0);
+                if snapshot.attachment_generation() != known_generation {
+                    return Err(BufferUseRegistryError::StaleSnapshot);
+                }
+                Ok(PreparedBufferUseTransition::Detach {
+                    surface,
+                    client,
+                    expected_current,
+                    attachment_generation: snapshot.attachment_generation(),
+                })
+            }
+        }
+    }
+
+    /// Publishes a prepared transition after the matching snapshot is visible.
+    /// A stale token leaves the current record and all its leases untouched.
+    pub(crate) fn publish_transition(
+        &mut self,
+        prepared: PreparedBufferUseTransition,
+    ) -> Result<Option<BufferUseId>, BufferUseRegistryError> {
+        match prepared {
+            PreparedBufferUseTransition::Unchanged { surface, client, expected_current } => {
+                match self.current.get(&surface) {
+                    Some((owner, id)) if owner == &client && Some(id) == expected_current.as_ref() => Ok(Some(id.clone())),
+                    None if expected_current.is_none() => Ok(None),
+                    Some(_) => Err(BufferUseRegistryError::ClientMismatch),
+                    None => Err(BufferUseRegistryError::StaleSnapshot),
+                }
+            }
+            PreparedBufferUseTransition::Detach { surface, client, expected_current, attachment_generation } => {
+                if self.last_generation.get(&surface).copied().unwrap_or(0) != attachment_generation {
+                    return Err(BufferUseRegistryError::StaleSnapshot);
+                }
+                match self.current.get(&surface) {
+                    Some((owner, id)) if owner == &client && Some(id) == expected_current.as_ref() => {}
+                    None if expected_current.is_none() => return Ok(None),
+                    _ => return Err(BufferUseRegistryError::StaleSnapshot),
+                }
+                if let Some((_, id)) = self.current.remove(&surface) {
+                    if let Some(record) = self.records.get_mut(&id) { record.retire(); }
+                }
+                self.collect_quiescent();
+                Ok(None)
+            }
+            PreparedBufferUseTransition::Attach(prepared) => {
+                self.publish_prepared(prepared).map(Some)
             }
         }
     }
