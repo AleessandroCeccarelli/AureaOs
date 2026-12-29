@@ -144,8 +144,10 @@ impl WaylandCompositorService {
         Ok(changes)
     }
 
-    /// Returns the active subsurface topology for one Wayland surface.
-    /// Child order is bottom-to-top and positions are committed parent-relative values.
+    /// Returns a point-in-time copy of the active subsurface topology.
+    ///
+    /// Child order is bottom-to-top and positions are committed parent-relative
+    /// values. Retaining the copy does not keep the referenced surfaces registered.
     pub fn surface_tree_snapshot(
         &self,
         surface: &WaylandSurfaceId,
@@ -154,7 +156,10 @@ impl WaylandCompositorService {
     }
 
     /// Returns an owned immutable snapshot of the last applicable commit for one surface.
-    /// A synchronized subsurface's cached commit is not exposed before its release boundary.
+    ///
+    /// A retained snapshot remains a historical value after surface destruction;
+    /// it is not a renderer or scanout lease. A synchronized subsurface's cached
+    /// commit is not exposed before its release boundary.
     pub fn committed_surface_snapshot(
         &self,
         surface: &WaylandSurfaceId,
