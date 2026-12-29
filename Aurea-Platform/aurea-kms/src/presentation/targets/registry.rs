@@ -112,13 +112,22 @@ impl KmsPresentationTargetRegistry {
         targets: &[(KmsPresentationTargetId, u64)],
     ) -> Result<Vec<KmsActivePresentationTargetGeneration>, KmsGenerationError> {
         self.validate_retire_batch(targets)?;
+        Ok(self.retire_batch_prevalidated(targets))
+    }
+
+    /// Removes entries after the caller has validated the complete set while
+    /// retaining exclusive mutable access to this registry.
+    pub(crate) fn retire_batch_prevalidated(
+        &mut self,
+        targets: &[(KmsPresentationTargetId, u64)],
+    ) -> Vec<KmsActivePresentationTargetGeneration> {
         let mut retired = Vec::with_capacity(targets.len());
         for (target_id, _) in targets.iter().copied() {
             if let Some(active) = self.active.remove(&target_id) {
                 retired.push(active);
             }
         }
-        Ok(retired)
+        retired
     }
 
     pub(crate) fn retire(
