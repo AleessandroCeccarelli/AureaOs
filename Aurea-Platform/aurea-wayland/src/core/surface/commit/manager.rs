@@ -57,6 +57,12 @@ pub(in crate::core) struct PreparedCachedPromotion {
     change: SurfaceCommitBufferChange,
 }
 
+impl PreparedSurfaceCommit {
+    pub(in crate::core) fn snapshot(&self) -> &SurfaceCommitSnapshot {
+        &self.next
+    }
+}
+
 impl PreparedCachedPromotion {
     pub(in crate::core) fn snapshot(&self) -> &SurfaceCommitSnapshot {
         &self.next
