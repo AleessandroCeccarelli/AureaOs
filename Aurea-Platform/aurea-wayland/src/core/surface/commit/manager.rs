@@ -62,6 +62,10 @@ impl PreparedSurfaceCommit {
     pub(in crate::core) fn snapshot(&self) -> &SurfaceCommitSnapshot {
         &self.next
     }
+
+    pub(in crate::core) fn is_synchronized(&self) -> bool {
+        self.synchronized
+    }
 }
 
 impl PreparedCachedPromotion {
