@@ -579,24 +579,27 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
         {
             return Err(DisplayDeviceError::DetachEvidenceMismatch);
         }
+        let blob_id = active.blob().id();
         match self.active_modes.retire_detached(
             self.identity,
             evidence.device_generation,
             evidence.crtc,
         ) {
             Ok(()) => {
-                self.detached_targets
+                let target = self.detached_targets
                     .get_mut(&evidence.target)
-                    .ok_or(DisplayDeviceError::OutputNotDetached(evidence.output))?
-                    .mode_blob_destroyed = true;
+                    .ok_or(DisplayDeviceError::OutputNotDetached(evidence.output))?;
+                target.mode_blob_id = None;
+                target.mode_blob_destroyed = true;
                 Ok(())
             }
             Err(error) => {
                 if error.guard_retained() {
-                    self.detached_targets
+                    let target = self.detached_targets
                         .get_mut(&evidence.target)
-                        .ok_or(DisplayDeviceError::OutputNotDetached(evidence.output))?
-                        .mode_retirement_started = true;
+                        .ok_or(DisplayDeviceError::OutputNotDetached(evidence.output))?;
+                    target.mode_retirement_started = true;
+                    target.mode_blob_id = Some(blob_id);
                 }
                 Err(DisplayDeviceError::ModeRetirement(error))
             }
@@ -619,21 +622,21 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
         if target.mode_blob_destroyed { return Ok(()); }
         if !target.mode_retirement_started { return Err(DisplayDeviceError::ActiveModeOwner(DisplayActiveModeOwnerError::UnknownCrtc)); }
         let crtc = target.crtc;
-        // A retry is valid only when the failed destroy returned the exact
-        // mode-blob guard to this CRTC's retirement queue. Never infer that a
-        // missing queue entry means the resource was successfully destroyed.
-        if !self.active_modes.has_pending_retirement_for_crtc(crtc) {
+        let blob_id = target.mode_blob_id.ok_or(DisplayDeviceError::ActiveModeOwner(
+            DisplayActiveModeOwnerError::UnknownCrtc,
+        ))?;
+        if !self.active_modes.has_pending_retirement_for_blob(crtc, blob_id) {
             return Err(DisplayDeviceError::ActiveModeOwner(
                 DisplayActiveModeOwnerError::UnknownCrtc,
             ));
         }
         self.active_modes
-            .retire_pending_for_crtc(crtc)
+            .retire_pending_blob(crtc, blob_id)
             .map_err(DisplayDeviceError::ModeRetirement)?;
-        self.detached_targets
-            .get_mut(&target_id)
-            .ok_or(DisplayDeviceError::OutputNotDetached(output))?
-            .mode_blob_destroyed = true;
+        let target = self.detached_targets.get_mut(&target_id)
+            .ok_or(DisplayDeviceError::OutputNotDetached(output))?;
+        target.mode_blob_id = None;
+        target.mode_blob_destroyed = true;
         Ok(())
     }
 
@@ -1193,6 +1196,7 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
                 framebuffers_pending: framebuffers.clone(),
                 framebuffers_destroyed: framebuffers.is_empty(),
                 mode_retirement_started: false,
+                mode_blob_id: None,
                 mode_blob_destroyed: false,
             });
             results.push(DisplayScanoutDetachedOutput {
