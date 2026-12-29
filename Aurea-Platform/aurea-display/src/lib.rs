@@ -22,6 +22,7 @@ mod framebuffer_registry;
 mod mode_catalog;
 mod output;
 mod published_resources;
+mod scanout_groups;
 mod topology;
 mod transition;
 mod transition_resources;
@@ -54,6 +55,10 @@ pub use output::{
     DisplayOutputRegistration, DisplayOutputRegistry, DisplayOutputRoute,
     DisplayPreparedOutputBatch,
 };
+pub use scanout_groups::{
+    DisplayScanoutMemberChange, DisplayTargetScanoutGroup, DisplayTargetScanoutMember,
+};
+
 pub use published_resources::{
     DisplayPublishedResourceCommitError, DisplayPublishedResourceCommitFailure,
     DisplayPublishedResourcePreflight, DisplayPublishedResourcePreflightError,
