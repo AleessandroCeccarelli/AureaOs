@@ -2,35 +2,28 @@
 
 # AureaOS Wallpaper Collection
 
-Canonical source location for the current AureaOS desktop wallpaper collection.
+Canonical source location for the AureaOS desktop wallpaper collection.
 
-Eight original AI-assisted wallpaper concepts are retained: two abstract color compositions and six Rome-inspired scenes.
+## Official AureaOS Roma default
 
-- Format: JPEG.
-- Intended aspect ratio: 16:9.
-- Documented export target: 3840 × 2160.
-- Provenance: generated specifically for AureaOS; no third-party photographs were incorporated.
-- Intended use: desktop and lock-screen background candidates.
+**Selected default artwork:** `AureaOS-Roma-Desktop-3840x2160.jpg`
 
-## Current default selection
+**Repository path:** `Aurea-Design/resources/wallpapers/AureaOS-Roma-Desktop-3840x2160.jpg`
 
-**Selected default wallpaper:** `aureaos-blue-flow.jpg`
+**Clean companion artwork:** `AureaOS-Roma-Clean-3840x2160.jpg`
 
-Repository path: `Aurea-Design/resources/wallpapers/aureaos-blue-flow.jpg`
+**Repository path:** `Aurea-Design/resources/wallpapers/AureaOS-Roma-Clean-3840x2160.jpg`
 
-GitHub preview: https://github.com/AleessandroCeccarelli/AureaOs/blob/main/Aurea-Design/resources/wallpapers/aureaos-blue-flow.jpg
+Both assets are 3840 × 2160 JPEG images (16:9). The wordmark version is the selected AureaOS desktop default. The clean version is retained for lock-screen compositions, presentations and other surfaces where the wordmark should not be repeated.
 
-This is the currently integrated default wallpaper for AureaOS 1.0 Roma. The Colosseum artwork is a new candidate and has not yet been accepted as the replacement default. Keep the current embedded asset unchanged until the new candidate is exported, provenance-recorded, committed and the compositor integration is updated. The wallpaper does not define the interface palette: windows, panels, controls and shell surfaces follow the neutral semantic tokens.
+The default artwork selection is now authoritative for product and design documentation. Runtime activation is a separate integration task: the native wallpaper service must resolve the packaged default asset and publish it through the compositor's wallpaper rendering path. Do not claim that the wallpaper is visible in the running desktop until that path is implemented and hardware-verified.
 
-The other wallpapers remain available as alternatives; selecting this default does not remove or rename any artwork.
+The artwork does not define the interface palette. Windows, panels, controls and shell surfaces continue to use shared semantic design tokens.
 
-## Asset quality and future work
+## Collection policy
 
-The artwork was generated as a contact sheet and individual panels were cropped and upscaled. Fine detail may be softer than native 4K artwork. The selected asset is intended for 3840 × 2160 output; the compositor validates the JPEG header before decoding.
-
-Future work: distinguish source and preview files, add thumbnail metadata, dark/light suitability, focal-point guidance for overlays, multi-display aspect ratios and per-image provenance. The collection does not imply that every image is a final default selection.
-
-
-## Runtime integration status — 27 November 2026
-
-The official `aureaos-blue-flow.jpg` is embedded by the compositor, decoded through the bounded wallpaper worker and uploaded to the legacy compositor backend GLES texture cache. The Live ISO build stages the wallpaper source before compilation; the final-image validator checks that the compositor binary contains the selected default asset. Physical monitor presentation remains a hardware acceptance test.
+- Keep both Roma assets unchanged as canonical source artwork.
+- Preserve the clean companion; do not derive it by cropping or erasing the wordmark from the default.
+- Keep alternate wallpaper artwork available without changing the selected default implicitly.
+- Record provenance and licensing for every new asset.
+- Prefer 16:9 3840 × 2160 masters; future multi-display variants may use separately documented aspect ratios.
