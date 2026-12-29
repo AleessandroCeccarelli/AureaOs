@@ -50,6 +50,7 @@ pub(crate) enum DisplayScanoutPreparationError {
     MissingSelectedPlane,
     Compatibility(GbmDeviceManagerError),
     Allocation(KmsScanoutFramebufferError),
+    Owner(String),
 }
 
 impl fmt::Display for DisplayScanoutPreparationError {
@@ -92,6 +93,7 @@ impl fmt::Display for DisplayScanoutPreparationError {
             }
             Self::Compatibility(error) => write!(f, "KMS/GBM compatibility failed: {error}"),
             Self::Allocation(error) => write!(f, "scanout framebuffer allocation failed: {error}"),
+            Self::Owner(message) => write!(f, "Display scanout owner unavailable: {message}"),
         }
     }
 }
