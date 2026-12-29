@@ -455,11 +455,9 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
         &mut self,
     ) -> Result<usize, crate::DisplayModeRetirementError> {
         let retired = self.active_modes.retire_pending()?;
-        for detached in self.detached_outputs.values_mut() {
+        for detached in self.detached_targets.values_mut() {
             if detached.mode_retirement_started
-                && !self
-                    .active_modes
-                    .has_pending_retirement_for_crtc(detached.crtc)
+                && !self.active_modes.has_pending_retirement_for_crtc(detached.crtc)
             {
                 detached.mode_blob_destroyed = true;
             }
