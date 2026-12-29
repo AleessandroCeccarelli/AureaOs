@@ -113,6 +113,111 @@ impl DisplayScanoutGroupRegistry {
 
         Ok(self.memberships.insert(group, next))
     }
+    /// Replaces several complete group snapshots as one registry transaction.
+    /// Validation and capacity reservation finish before the first mutation.
+    /// On rejection, the unchanged candidate batch is returned to the caller.
+    pub fn replace_memberships_batch(
+        &mut self,
+        replacements: Vec<DisplayScanoutGroupMembershipReplacement>,
+    ) -> Result<Vec<DisplayScanoutGroupMembership>, DisplayScanoutGroupRegistryBatchError> {
+        let mut seen = std::collections::HashSet::with_capacity(replacements.len());
+        let mut additions = 0usize;
+
+        for replacement in &replacements {
+            let next = &replacement.next;
+            let group = next.group();
+            if !seen.insert(group) {
+                return Err(DisplayScanoutGroupRegistryBatchError {
+                    failure: DisplayScanoutGroupRegistryError::DuplicateGroup(group),
+                    replacements,
+                });
+            }
+            if group.device() != self.device
+                || group.device_generation() != self.device_generation
+                || next.transition().device() != self.device
+                || next.transition().device_generation() != self.device_generation
+            {
+                return Err(DisplayScanoutGroupRegistryBatchError {
+                    failure: DisplayScanoutGroupRegistryError::DeviceScopeMismatch,
+                    replacements,
+                });
+            }
+            let current = self.memberships.get(&group);
+            match (current, replacement.expected_transition) {
+                (None, None) => additions += 1,
+                (Some(current), Some(expected)) if current.transition() == expected => {
+                    if next.transition().sequence() <= expected.sequence() {
+                        return Err(DisplayScanoutGroupRegistryBatchError {
+                            failure: DisplayScanoutGroupRegistryError::NonAdvancingTransition {
+                                current: expected.sequence(),
+                                next: next.transition().sequence(),
+                            },
+                            replacements,
+                        });
+                    }
+                }
+                (None, Some(_)) => return Err(DisplayScanoutGroupRegistryBatchError {
+                    failure: DisplayScanoutGroupRegistryError::ExpectedMembershipMissing,
+                    replacements,
+                }),
+                (Some(_), None) => return Err(DisplayScanoutGroupRegistryBatchError {
+                    failure: DisplayScanoutGroupRegistryError::UnexpectedExistingMembership,
+                    replacements,
+                }),
+                (Some(current), Some(expected)) => return Err(DisplayScanoutGroupRegistryBatchError {
+                    failure: DisplayScanoutGroupRegistryError::StaleExpectedTransition {
+                        expected: expected.sequence(),
+                        actual: current.transition().sequence(),
+                    },
+                    replacements,
+                }),
+            }
+        }
+
+        if self.memberships.try_reserve(additions).is_err() {
+            return Err(DisplayScanoutGroupRegistryBatchError {
+                failure: DisplayScanoutGroupRegistryError::CapacityReservationFailed,
+                replacements,
+            });
+        }
+
+        let mut previous = Vec::with_capacity(replacements.len());
+        for replacement in replacements {
+            if let Some(old) = self.memberships.insert(replacement.next.group(), replacement.next) {
+                previous.push(old);
+            }
+        }
+        Ok(previous)
+    }
+}
+
+/// One compare-and-replace operation within a membership batch.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DisplayScanoutGroupMembershipReplacement {
+    expected_transition: Option<DisplayTransitionIdentity>,
+    next: DisplayScanoutGroupMembership,
+}
+
+impl DisplayScanoutGroupMembershipReplacement {
+    pub const fn new(expected_transition: Option<DisplayTransitionIdentity>, next: DisplayScanoutGroupMembership) -> Self {
+        Self { expected_transition, next }
+    }
+    pub const fn expected_transition(&self) -> Option<DisplayTransitionIdentity> {
+        self.expected_transition
+    }
+    pub fn next(&self) -> &DisplayScanoutGroupMembership { &self.next }
+}
+
+/// A rejected batch retains all candidate memberships for explicit recovery.
+#[derive(Debug)]
+pub struct DisplayScanoutGroupRegistryBatchError {
+    failure: DisplayScanoutGroupRegistryError,
+    replacements: Vec<DisplayScanoutGroupMembershipReplacement>,
+}
+
+impl DisplayScanoutGroupRegistryBatchError {
+    pub const fn failure(&self) -> DisplayScanoutGroupRegistryError { self.failure }
+    pub fn into_replacements(self) -> Vec<DisplayScanoutGroupMembershipReplacement> { self.replacements }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -124,6 +229,7 @@ pub enum DisplayScanoutGroupRegistryError {
     StaleExpectedTransition { expected: u64, actual: u64 },
     NonAdvancingTransition { current: u64, next: u64 },
     CapacityReservationFailed,
+    DuplicateGroup(DisplayScanoutGroupIdentity),
     MembershipsStillActive,
 }
 
@@ -136,6 +242,7 @@ impl std::fmt::Display for DisplayScanoutGroupRegistryError {
             Self::UnexpectedExistingMembership => formatter.write_str("scanout group membership already exists"),
             Self::StaleExpectedTransition { expected, actual } => write!(formatter, "scanout membership compare-and-replace expected transition {expected}, current transition is {actual}"),
             Self::NonAdvancingTransition { current, next } => write!(formatter, "scanout membership transition sequence must advance beyond {current}, got {next}"),
+            Self::DuplicateGroup(group) => write!(formatter, "scanout membership batch repeats CRTC {}", group.crtc().raw()),
             Self::CapacityReservationFailed => formatter.write_str("unable to reserve scanout group registry capacity"),
             Self::MembershipsStillActive => formatter.write_str("scanout group memberships must be retired before device close"),
         }
@@ -143,3 +250,10 @@ impl std::fmt::Display for DisplayScanoutGroupRegistryError {
 }
 
 impl std::error::Error for DisplayScanoutGroupRegistryError {}
+
+impl std::fmt::Display for DisplayScanoutGroupRegistryBatchError {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(formatter, "scanout membership batch rejected: {:?}", self.failure)
+    }
+}
+impl std::error::Error for DisplayScanoutGroupRegistryBatchError {}
