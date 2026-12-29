@@ -816,3 +816,11 @@ The shared-target framebuffer retirement entry point now validates the complete 
 Each framebuffer is still retired individually through `DisplayFramebufferRegistry::retire_after_scanout_detached`. That registry validates the framebuffer's target ownership before removing its guard. On destroy failure, the exact guard is restored under the same device/framebuffer/target key, while the Display queue retains that framebuffer as pending. Only after the pending queue is empty does Display mark the target framebuffer retirement complete. This preserves successful earlier retirements and makes a later call resume at the first unretired framebuffer rather than replaying completed destroys.
 
 Connector-local disable continues to reject multi-member CRTC ownership; group-aware disable must be used for complete shared targets. The existing single-output path remains restricted to one exact membership. No tests, builds or hardware checks were run.
+
+## 31. Pre-commit allocation boundary for group retirement
+
+The group completion path now materializes the complete output-generation batch and reserves the final result vector before calling `DisplayOutputRegistry::retire_batch`. This keeps result construction out of the post-commit phase: after output and target generations are retired and the prepared scanout memberships are removed, the method only fills already-reserved result storage and removes detached-state entries.
+
+`DisplayOutputRegistry::retire_batch` itself prepares its selected-output list, output-generation batch, target-generation batch and next revision before its first generation-authority mutation. It validates both generation batches before applying either retirement. The scanout-group registry token separately reserves its retired-membership result capacity during preparation and is revalidated immediately before the serialized commit. Together these boundaries reduce fallible work after the first irreversible state change and preserve one-owner serialization as the coordination guarantee.
+
+This is not a claim of process-crash atomicity across independent in-memory owners. It is an ordered, prevalidated commit under the serialized Display device owner; no asynchronous observer or concurrent mutation may interleave the commit sequence. No build, test or hardware validation was run.
