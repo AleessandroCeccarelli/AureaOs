@@ -1591,3 +1591,17 @@ Reactivation can partially succeed: one domain may reacquire its backend resourc
 A `Quiesced` participant receives its next generation exactly once when first admitted to reactivation. A participant already `Reactivating` retains that same generation across retries. This prevents duplicate activation of successful participants and prevents a retry from invalidating an outstanding owner operation with a newly incremented generation. A `Blocked` record remains fail-closed and requires a separately designed explicit recovery path; it is not silently retried.
 
 This change only defines inventory retry semantics. It does not claim that Display or Input can yet reacquire their backend resources, and it does not enable Session Pause/Enable handling in the worker.
+
+
+## 44. Phase-scoped recovery from Blocked
+
+A participant record now retains the operation phase that caused `Blocked`: `Quiesce` or `Reactivate`. The coordinator exposes an explicit `recover_blocked(registry, key, phase)` gate. It requires the exact participant identity and generation and rejects a recovery phase that differs from the recorded failure.
+
+A successful recovery gate moves the record back to the corresponding in-progress state without changing its generation:
+
+- `Quiesce` returns to `Quiescing`; the caller then retries `quiesce_all`.
+- `Reactivate` returns to `Reactivating`; the caller then retries `reactivate_all`.
+
+The retry must use the same domain owner and be idempotent. Recovery does not declare success, acknowledge Pause, fabricate a replacement descriptor, or erase the diagnostic history outside the participant's blocked record. It only authorizes another attempt of the exact failed phase. A different phase, stale key, missing owner, duplicate owner, or failed retry remains fail-closed.
+
+No Display participant is registered yet. This recovery gate is coordinator infrastructure only; actual Display quiescence and Session backend reacquisition remain prerequisites for worker integration.
