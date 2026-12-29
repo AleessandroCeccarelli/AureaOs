@@ -23,6 +23,7 @@ use crate::core::{
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(in crate::core) enum SurfaceCommitError {
     DamageLimitExceeded,
+    UnknownSurface,
 }
 
 /// Maximum number of rectangles retained by one committed surface snapshot.
