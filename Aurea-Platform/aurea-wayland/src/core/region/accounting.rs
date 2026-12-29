@@ -75,13 +75,18 @@ impl RegionAccounting {
         let next = current.operations.checked_add(operations);
         let next_snapshots = current.snapshots.checked_add(1);
 
-        if next.is_none_or(|value| value > MAX_REGION_SNAPSHOT_OPERATIONS_PER_CLIENT)
-            || next_snapshots.is_none_or(|value| value > MAX_REGION_SNAPSHOTS_PER_CLIENT)
-        {
+        if next.is_none_or(|value| value > MAX_REGION_SNAPSHOT_OPERATIONS_PER_CLIENT) {
             return Err(RegionAccountingError {
                 requested: operations,
                 retained: current.operations,
                 limit: MAX_REGION_SNAPSHOT_OPERATIONS_PER_CLIENT,
+            });
+        }
+        if next_snapshots.is_none_or(|value| value > MAX_REGION_SNAPSHOTS_PER_CLIENT) {
+            return Err(RegionAccountingError {
+                requested: 1,
+                retained: current.snapshots,
+                limit: MAX_REGION_SNAPSHOTS_PER_CLIENT,
             });
         }
 
