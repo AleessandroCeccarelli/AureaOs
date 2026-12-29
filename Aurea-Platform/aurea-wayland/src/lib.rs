@@ -49,4 +49,8 @@ pub use shm::{
 pub use socket::{MAX_WAYLAND_CLIENTS, validate_socket_name};
 pub use toplevel_events::{BoundedSharedQueue, MAX_TOPLEVEL_EVENTS, XdgToplevelEvent};
 
-pub use seat::{AUREA_WL_SEAT_NAME, AUREA_WL_SEAT_VERSION, SeatObjectData, SeatProtocolState};
+pub use seat::{
+    AUREA_WL_SEAT_NAME, AUREA_WL_SEAT_VERSION, KeyRepeat, KeyboardModifiers, KeyboardObjectData,
+    KeymapFile, MAX_KEYMAP_BYTES, PointerObjectData, SeatCapabilities, SeatError, SeatObjectData,
+    SeatProtocolState,
+};

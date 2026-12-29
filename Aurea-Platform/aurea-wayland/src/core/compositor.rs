@@ -37,6 +37,7 @@ impl Dispatch<WlCompositor, CompositorObjectData> for super::WaylandCoreState {
                     id,
                     SurfaceObjectData::new(WaylandClientId::from_client(client)),
                 );
+                state.seat_runtime.surfaces.register(&surface);
                 let surface_id = WaylandSurfaceId::from_resource(&surface);
                 state
                     .surface_tree

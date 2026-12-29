@@ -36,6 +36,7 @@ pub struct WaylandCoreState {
     pub(crate) outputs: crate::output::OutputManager,
     pub(crate) activation: crate::activation::ActivationManager,
     pub(crate) toplevel_events: crate::toplevel_events::ToplevelEventQueue,
+    pub(crate) seat_runtime: crate::seat::SeatRuntime,
     serials: ServerSerialAllocator,
     pub(super) surface_tree: SurfaceTreeManager,
     pub(super) surface_commits: SurfaceCommitRegistry,
@@ -250,6 +251,8 @@ impl WaylandCoreState {
         self.peer_credentials.remove(client);
         self.shm.reconcile_client(client);
         self.activation.reconcile_client(client);
+        self.seat_runtime.binds.forget_client(client);
+        self.seat_runtime.surfaces.prune_dead();
         if self.disconnected_clients.len() < crate::MAX_WAYLAND_CLIENTS
             && !self.disconnected_clients.contains(client)
         {
@@ -270,46 +273,6 @@ impl GlobalDispatch<WlCompositor, ()> for WaylandCoreState {
     ) {
         state.peer_credentials.capture(client, handle);
         data_init.init(resource, CompositorObjectData);
-    }
-}
-
-impl GlobalDispatch<wl_seat::WlSeat, ()> for WaylandCoreState {
-    fn bind(
-        _state: &mut Self,
-        _handle: &DisplayHandle,
-        _client: &Client,
-        resource: wayland_server::New<wl_seat::WlSeat>,
-        _global_data: &(),
-        data_init: &mut DataInit<'_, Self>,
-    ) {
-        let seat = data_init.init(resource, SeatObjectData);
-        seat.name(AUREA_WL_SEAT_NAME.to_owned());
-        seat.capabilities(wl_seat::Capability::empty());
-    }
-}
-
-impl Dispatch<wl_seat::WlSeat, SeatObjectData> for WaylandCoreState {
-    fn request(
-        _state: &mut Self,
-        _client: &Client,
-        resource: &wl_seat::WlSeat,
-        request: wl_seat::Request,
-        _data: &SeatObjectData,
-        _display: &DisplayHandle,
-        _data_init: &mut DataInit<'_, Self>,
-    ) {
-        match request {
-            wl_seat::Request::GetPointer { .. }
-            | wl_seat::Request::GetKeyboard { .. }
-            | wl_seat::Request::GetTouch { .. } => {
-                resource.post_error(
-                    wl_seat::Error::MissingCapability as u32,
-                    "requested input capability is not currently available",
-                );
-            }
-            wl_seat::Request::Release => {}
-            _ => {}
-        }
     }
 }
 

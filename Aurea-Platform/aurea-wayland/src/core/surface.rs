@@ -398,6 +398,7 @@ impl Dispatch<WlSurface, SurfaceObjectData> for super::WaylandCoreState {
             }
             wl_surface::Request::Destroy => {
                 let surface_id = WaylandSurfaceId::from_resource(resource);
+                state.forget_surface_for_seat(&surface_id);
                 state.surface_tree.remove_surface(&surface_id);
                 state.surface_commits.remove(&surface_id);
                 state.frame_completions.remove_surface(&surface_id);
