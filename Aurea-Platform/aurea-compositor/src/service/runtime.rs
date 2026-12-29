@@ -144,6 +144,15 @@ impl WaylandCompositorService {
         Ok(changes)
     }
 
+    /// Returns the active subsurface topology for one Wayland surface.
+    /// Child order is bottom-to-top and positions are committed parent-relative values.
+    pub fn surface_tree_snapshot(
+        &self,
+        surface: &WaylandSurfaceId,
+    ) -> Option<aurea_wayland::SurfaceTreeSnapshot> {
+        self.state.surface_tree_snapshot(surface)
+    }
+
     /// Returns an owned immutable snapshot of the last applicable commit for one surface.
     /// A synchronized subsurface's cached commit is not exposed before its release boundary.
     pub fn committed_surface_snapshot(
