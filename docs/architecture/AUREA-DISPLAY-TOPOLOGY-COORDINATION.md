@@ -768,3 +768,13 @@ The prepared token retains the exact expected snapshots and pre-reserves the res
 This API does not itself prove physical detach or resource destruction and is not yet wired into `DisplayDeviceRuntime`'s public retirement flow. Shared-target retirement therefore remains unavailable until the group-level detach coordinator commits output generations, memberships, framebuffer ownership and CRTC mode retirement as one lifecycle operation.
 
 No build, test, CI, ISO or hardware validation was run.
+
+## 26. Immutable complete-target retirement preflight
+
+A dedicated internal module now defines `DisplayDetachedTargetRetirementPlan`. Its preparation step groups the requested logical outputs by KMS presentation target and validates, without mutation, that each selection contains every currently registered member of that target. It also checks output generations, target-generation and CRTC consistency, device incarnation, and the exact scanout-group membership snapshot for each physical CRTC.
+
+The resulting plan retains one target identity and generation, one CRTC, the complete logical output set, and the exact membership snapshot per physical target. It exposes the complete output-generation set for the later batch retirement boundary. This makes the distinction explicit between logical outputs and the physical target that owns their shared resources.
+
+The plan is deliberately not wired into the current scanout-disable entry point yet: that entry point still rejects repeated targets and multi-member memberships. The next coordinator stage must correlate the plan with KMS's unique detached-target result set, then establish one framebuffer queue and one mode-blob retirement per physical target before committing output generations and membership removals. No clone presentation is enabled.
+
+No build, test, CI, ISO or hardware validation was run.
