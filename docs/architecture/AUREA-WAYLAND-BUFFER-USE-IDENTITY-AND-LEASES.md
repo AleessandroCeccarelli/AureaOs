@@ -1,0 +1,154 @@
+# AureaOS — Wayland Buffer Use Identity and Lease Contract
+
+SPDX-License-Identifier: GPL-3.0-or-later
+
+## 1. Purpose
+
+This document defines the Wayland-owned identity and accounting boundary for committed buffer use. It is intentionally independent of renderer APIs, GPU handles, DMA-BUF import details, framebuffer IDs and KMS objects.
+
+The contract builds on the current immutable `SurfaceCommitSnapshot`, `WaylandSurfaceId` and synchronized-subsurface promotion path. It does not claim that renderer or KMS lease integration already exists.
+
+## 2. Two independent generations
+
+A surface snapshot generation and a buffer attachment generation are different concepts and must never be conflated.
+
+- **Surface generation** advances for every successfully applied surface commit. It identifies the complete committed state snapshot, including damage, offset and regions.
+- **Attachment generation** advances only when an attachment transition is applied: a new non-null buffer is attached, or the current attachment is explicitly detached.
+
+A commit with `BufferAttachmentDelta::Unchanged` advances the surface generation but preserves the attachment generation and the current attachment identity.
+
+A synchronized child commit advances its cached snapshot generation. It does not create a consumer-visible BufferUse merely because it was cached. BufferUse creation occurs only when the final cached state is promoted to the applied/current state and an actual consumer acquires it.
+
+## 3. BufferUse identity
+
+A BufferUse identity must be stable, unique and independent of consumer submission identifiers.
+
+Conceptual fields:
+
+- exact `WaylandSurfaceId`;
+- monotonically increasing attachment generation for that surface;
+- exact Wayland backend object identity of the attached `WlBuffer`.
+
+The exact resource identity prevents accidental aliasing between distinct protocol resources, including object-ID reuse across resource lifetimes. The surface and attachment generation distinguish successive attachments of the same `WlBuffer` resource to the same surface.
+
+The surface generation is metadata for provenance and diagnostics, not the identity key. A later `Unchanged` commit must not create a new BufferUse identity.
+
+The attachment generation must use checked advancement. Exhaustion is a hard failure of the transition; it must not wrap, alias an earlier use or partially publish a commit.
+
+## 4. Attachment transition rules
+
+### 4.1 Pending requests before commit
+
+Pending attachment state is not a committed BufferUse.
+
+- Pending Attach A followed by pending Attach B before commit: B replaces A in pending state. A was never committed and no renderer/KMS lease is created for it.
+- Pending Attach followed by pending Detach before commit: the final pending delta is Detach. No consumer use is created for the superseded pending buffer.
+- Pending Unchanged does not replace the current attachment.
+
+The pending protocol reference must be retained for as long as required by the pending transaction and dropped when superseded or consumed. Dropping that reference is not itself a `wl_buffer.release` event.
+
+### 4.2 Synchronized cached commits
+
+A synchronized child commit is committed protocol state but is not yet applied/current state for downstream consumers.
+
+Intermediate cached attachments that are coalesced before promotion must not receive renderer or KMS leases if they were never exposed to consumers.
+
+At promotion, compare the previously applied attachment with the final cached attachment:
+
+- final Attach B: create the new attachment identity for B when the applied transition is published/acquired;
+- final Unchanged: preserve the existing attachment identity;
+- final Detach: retire the previously applied attachment from new acquisitions, while retaining all existing consumer leases.
+
+An intermediate cached buffer that is superseded or detached before promotion has no consumer lease to complete. Its protocol reference can be dropped when no longer retained by pending/cached state. Do not invent a renderer/KMS completion for work that was never submitted.
+
+### 4.3 Replacing an applied attachment
+
+Replacing or detaching an applied attachment prevents future acquisitions against that attachment after the transition is observed. It does not revoke leases already acquired by renderer, display or another consumer.
+
+The old BufferUse remains tracked until every acquired lease reaches a valid terminal state.
+
+## 5. Consumer leases
+
+Each actual consumer acquisition creates a distinct lease under one BufferUse. A lease identity must be unique within its BufferUse and must carry the consumer domain and the consumer's own submission/token identity.
+
+Initial consumer domains:
+
+- renderer read/import access;
+- display/scanout access for a specific output;
+- future explicitly defined consumers, each with a separate domain and completion contract.
+
+A consumer must reserve its bounded accounting capacity before the Wayland owner accepts the acquisition. Failure to reserve must reject the acquisition without creating an untracked access.
+
+Lease states are conceptually:
+
+`Acquired -> Completed`
+
+or
+
+`Acquired -> CancelledWithProof`
+
+Cancellation is terminal only when the consumer's contract proves that access has ceased. A timeout, missing event, surface destruction, client disconnect, renderer error or failed KMS submission is not proof.
+
+A lease completion must match the exact BufferUse and exact lease/submission identity. Duplicate, stale, cross-surface or mismatched completion is rejected and cannot decrement another lease.
+
+## 6. Resource-level release aggregation
+
+The `wl_buffer.release` event is resource-scoped and carries no BufferUse identifier. Internal BufferUse identities therefore remain distinct, while release eligibility is aggregated across every outstanding use of the exact `WlBuffer` resource.
+
+The Wayland owner thread is the only component allowed to emit the protocol event.
+
+A release may be emitted only when no consumer lease still permits access to the backing storage for that resource and the resource's release state is eligible under the protocol lifecycle. The implementation must not emit a release while another surface, output or consumer still uses the same resource.
+
+The release coordinator must not use a permanent one-shot boolean on the resource: a resource may participate in later attachment/use cycles. It must track outstanding uses and the release eligibility of each cycle, serialize event emission with new acquisitions, and avoid duplicate events for one completed cycle.
+
+Destroying the `wl_buffer` protocol object is not a release event. Resource destruction removes protocol reachability but cannot invalidate backing storage still retained by outstanding consumer leases.
+
+## 7. Copy rendering versus direct scanout
+
+A CPU copy of SHM pixels completes the source-buffer read when the copy operation has actually finished. If downstream rendering uses only AureaOS-owned copied pixels, the original client buffer does not need to remain leased through KMS scanout of the separate output buffer.
+
+A renderer/GPU path that samples the client buffer must retain its read lease until the graphics API's synchronization contract proves the relevant read has completed.
+
+Direct scanout retains a lease on the client buffer through pending and active scanout. Retirement requires the matching output transition/completion to prove that the exact buffer is no longer scanned out.
+
+These paths must not be collapsed into one generic frame-complete flag.
+
+## 8. Bounded accounting and failure policy
+
+Accounting is required at three levels:
+
+- per client: bounds one client's retained BufferUse and lease records;
+- global: bounds total records across all clients;
+- per BufferUse: bounds consumer leases for one use.
+
+The numeric limits must be selected from the real architecture and expected consumer fan-out, not guessed here. Each accepted record owns an RAII reservation released only when that record reaches a valid terminal state and is removed.
+
+Reservation must happen before accepting a new BufferUse or lease. If capacity is unavailable, the owner must apply an explicit backpressure or protocol-failure policy while preserving ownership; it must never accept an access and then omit its accounting record.
+
+Unresolved leases survive surface destruction and client disconnect. Cleanup is permitted only after a consumer reports completion or a documented teardown/recovery path proves that access has ceased.
+
+## 9. Module boundaries
+
+The initial Wayland-owned module is deliberately small and single-purpose:
+
+- `core/buffer_use/identity.rs`: stable BufferUse and lease identity value types;
+- `core/buffer_use/record.rs`: one BufferUse's attachment provenance and outstanding lease state;
+- `core/buffer_use/reservation.rs`: RAII accounting reservations and bounded counters;
+- `core/buffer_use/registry.rs`: owner-thread lookup, acquisition, completion and retirement coordination;
+- `core/buffer_use/mod.rs`: module boundary and narrowly exported types.
+
+If resource-scoped release aggregation requires a separate state machine, it belongs in a dedicated `resource_release/` submodule rather than being folded into a large registry file.
+
+The Wayland service owns protocol identity and release-event emission. Renderer and Display/KMS own their concrete resources and report exact completion through neutral tokens. This module must not import or duplicate EGL, GBM, DRM framebuffer or KMS object ownership.
+
+## 10. Implementation order
+
+1. Add identity value types, including distinct surface and attachment generations.
+2. Add lease records and transition validation without connecting external consumers.
+3. Add per-client, global and per-use accounting reservations.
+4. Add the owner-thread registry and exact completion matching.
+5. Add resource-scoped release aggregation and protocol event emission.
+6. Integrate attachment transitions at the actual applied/current commit boundary, including synchronized cached promotion.
+7. Only then define renderer and Display/KMS acquisition adapters against their existing ownership contracts.
+
+No build, test campaign, ISO creation or hardware verification is part of this architecture step.
