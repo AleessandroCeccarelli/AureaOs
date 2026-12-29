@@ -7,14 +7,14 @@
 
 use std::sync::Arc;
 
-use crate::core::RegionOperation;
+use crate::core::region::RegionSnapshot;
 
 /// One pending region-property update for a surface.
 #[derive(Clone, Debug, Default)]
 pub(in crate::core) enum SurfaceRegionDelta {
     #[default]
     Unchanged,
-    Set(Option<Arc<[RegionOperation]>>),
+    Set(Option<Arc<RegionSnapshot>>),
 }
 
 impl SurfaceRegionDelta {
