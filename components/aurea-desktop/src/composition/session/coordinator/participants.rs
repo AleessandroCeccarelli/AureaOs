@@ -202,7 +202,7 @@ impl SessionParticipantRegistry {
                 actual: key.generation,
             });
         }
-        let expected_state = match outcome {
+        let expected_state = match &outcome {
             SessionQuiescenceOutcome::Reactivated
             | SessionQuiescenceOutcome::ReactivationBlocked { .. } => {
                 SessionParticipantState::Reactivating
