@@ -11,7 +11,6 @@ use super::{
     BufferAttachmentDelta, PendingBufferOffset, SurfaceCommitSnapshot, SurfaceDamage,
     SurfaceRegionDelta, SurfaceDamageReservation,
 };
-use crate::core::frame_callback::FrameCallbackBatch;
 
 /// Pending state captured for one wl_surface.commit boundary.
 #[derive(Clone, Debug)]
@@ -21,7 +20,6 @@ pub(in crate::core) struct SurfaceCommitTransaction {
     damage: Vec<SurfaceDamage>,
     opaque_region: SurfaceRegionDelta,
     input_region: SurfaceRegionDelta,
-    frame_callback_batch: Option<FrameCallbackBatch>,
     damage_reservations: Vec<Arc<SurfaceDamageReservation>>,
 }
 
@@ -40,17 +38,8 @@ impl SurfaceCommitTransaction {
             damage,
             opaque_region,
             input_region,
-            frame_callback_batch: None,
             damage_reservations,
         }
-    }
-
-    pub(in crate::core) fn with_frame_callback_batch(
-        mut self,
-        batch: Option<FrameCallbackBatch>,
-    ) -> Self {
-        self.frame_callback_batch = batch;
-        self
     }
 
     /// Produces the next immutable snapshot without mutating the current one.
@@ -84,10 +73,6 @@ impl SurfaceCommitTransaction {
             Vec::new()
         };
         damage_reservations.extend(self.damage_reservations);
-        let mut frame_callbacks = current.frame_callbacks().to_vec();
-        if let Some(batch) = self.frame_callback_batch {
-            frame_callbacks.push(batch);
-        }
         current.next(
             next_buffer,
             next_offset,
@@ -95,7 +80,6 @@ impl SurfaceCommitTransaction {
             damage_reservations,
             opaque_region,
             input_region,
-            frame_callbacks,
         )
     }
 }
