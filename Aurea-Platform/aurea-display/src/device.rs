@@ -459,7 +459,11 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
     pub fn retire_pending_mode_blobs(
         &mut self,
     ) -> Result<usize, crate::DisplayModeRetirementError> {
-        let retired = self.active_modes.retire_pending()?;
+        // A queue drain may successfully destroy several guards before a
+        // later guard fails. Reconcile detached targets even on that error,
+        // otherwise an already-destroyed blob would remain permanently marked
+        // pending and its retry would be impossible.
+        let result = self.active_modes.retire_pending();
         for detached in self.detached_targets.values_mut() {
             let Some(blob_id) = detached.mode_blob_id else {
                 continue;
@@ -473,7 +477,7 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
                 detached.mode_blob_destroyed = true;
             }
         }
-        Ok(retired)
+        result
     }
 
     pub fn pending_mode_retirement_count(&self) -> usize {
