@@ -7,9 +7,12 @@
 
 use std::sync::Arc;
 
+use crate::WaylandClientId;
+
 use super::{
     BufferAttachmentDelta, PendingBufferOffset, PendingSurfaceDamage, SurfaceBufferOffset,
     SurfaceCommitSnapshot, SurfaceCommitTransaction, SurfaceRegionDelta,
+    SurfaceDamageAccounting,
 };
 use crate::core::{
     region::RegionSnapshot,
@@ -20,6 +23,7 @@ use crate::core::{
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(in crate::core) enum SurfaceCommitError {
     DamageLimitExceeded,
+    DamageAccountingLimitExceeded,
 }
 
 /// Maximum number of rectangles retained by one committed surface snapshot.
@@ -37,6 +41,8 @@ pub(in crate::core) enum SurfaceCommitBufferChange {
 /// owner thread; the mutex only protects shared resource user-data access.
 #[derive(Clone, Debug)]
 pub(in crate::core) struct SurfaceCommitManager {
+    client: WaylandClientId,
+    damage_accounting: Arc<SurfaceDamageAccounting>,
     pending_buffer: BufferAttachmentDelta,
     pending_offset: PendingBufferOffset,
     pending_damage: PendingSurfaceDamage,
@@ -47,9 +53,14 @@ pub(in crate::core) struct SurfaceCommitManager {
     synchronized_cached: Option<SurfaceCommitSnapshot>,
 }
 
-impl Default for SurfaceCommitManager {
-    fn default() -> Self {
+impl SurfaceCommitManager {
+    pub(in crate::core) fn new(
+        client: WaylandClientId,
+        damage_accounting: Arc<SurfaceDamageAccounting>,
+    ) -> Self {
         Self {
+            client,
+            damage_accounting,
             pending_buffer: BufferAttachmentDelta::Unchanged,
             pending_offset: PendingBufferOffset::default(),
             pending_damage: PendingSurfaceDamage::default(),
@@ -60,9 +71,8 @@ impl Default for SurfaceCommitManager {
             synchronized_cached: None,
         }
     }
-}
 
-impl SurfaceCommitManager {
+
     pub(in crate::core) fn stage_frame_callback(
         &mut self,
         registration: FrameCallbackRegistration,
@@ -132,6 +142,15 @@ impl SurfaceCommitManager {
         if committed_damage_count > MAX_COMMITTED_DAMAGE_RECTANGLES {
             return Err(SurfaceCommitError::DamageLimitExceeded);
         }
+        let damage_reservation = if committed_damage_count == 0 {
+            None
+        } else {
+            Some(
+                self.damage_accounting
+                    .reserve(self.client.clone(), committed_damage_count)
+                    .ok_or(SurfaceCommitError::DamageAccountingLimitExceeded)?,
+            )
+        };
 
         // Do not consume pending state or callbacks until every bounded
         // precondition has passed. A rejected commit must remain atomic.
@@ -139,6 +158,7 @@ impl SurfaceCommitManager {
             self.pending_buffer.clone(),
             self.pending_offset,
             self.pending_damage.clone().take(),
+            damage_reservation,
             self.pending_opaque_region.clone(),
             self.pending_input_region.clone(),
         );
