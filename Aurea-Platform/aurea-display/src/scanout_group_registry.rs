@@ -195,6 +195,47 @@ impl DisplayScanoutGroupRegistry {
         })
     }
 
+    /// Rechecks the prepared batch against the current registry without
+    /// allocating. The publication coordinator calls this before mutating any
+    /// concrete resource owner, protecting against a token made stale by an
+    /// intervening standalone registry update.
+    pub(crate) fn validate_prepared_memberships_batch(
+        &self,
+        prepared: &DisplayScanoutGroupRegistryPreparedBatch,
+    ) -> Result<(), DisplayScanoutGroupRegistryError> {
+        if self.device != prepared.device || self.device_generation != prepared.device_generation {
+            return Err(DisplayScanoutGroupRegistryError::DeviceScopeMismatch);
+        }
+        for replacement in &prepared.replacements {
+            let group = replacement.next.group();
+            if group.device() != self.device
+                || group.device_generation() != self.device_generation
+            {
+                return Err(DisplayScanoutGroupRegistryError::DeviceScopeMismatch);
+            }
+            match (self.memberships.get(&group), replacement.expected_transition) {
+                (None, None) => {}
+                (Some(current), Some(expected)) if current.transition() == expected => {
+                    if replacement.next.transition().sequence() <= expected.sequence() {
+                        return Err(DisplayScanoutGroupRegistryError::NonAdvancingTransition {
+                            current: expected.sequence(),
+                            next: replacement.next.transition().sequence(),
+                        });
+                    }
+                }
+                (None, Some(_)) => return Err(DisplayScanoutGroupRegistryError::ExpectedMembershipMissing),
+                (Some(_), None) => return Err(DisplayScanoutGroupRegistryError::UnexpectedExistingMembership),
+                (Some(current), Some(expected)) => {
+                    return Err(DisplayScanoutGroupRegistryError::StaleExpectedTransition {
+                        expected: expected.sequence(),
+                        actual: current.transition().sequence(),
+                    });
+                }
+            }
+        }
+        Ok(())
+    }
+
     /// Consumes a prevalidated batch. All validation and allocation occurred
     /// during preparation; this serialized mutation performs no fallible work.
     pub(crate) fn commit_prepared_memberships_batch(
