@@ -80,6 +80,7 @@ struct DisplayDetachedOutputState {
     presentation_target_generation: u64,
     crtc: DrmCrtcId,
     framebuffers: Vec<aurea_drm::DrmFramebufferId>,
+    framebuffers_pending: Vec<aurea_drm::DrmFramebufferId>,
     framebuffers_destroyed: bool,
     mode_retirement_started: bool,
     mode_blob_destroyed: bool,
@@ -1061,6 +1062,7 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
                 presentation_target_generation: output.presentation_target_generation(),
                 crtc: output.crtc(),
                 framebuffers: framebuffers.clone(),
+                framebuffers_pending: framebuffers.clone(),
                 framebuffers_destroyed: false,
                 mode_retirement_started: false,
                 mode_blob_destroyed: false,
@@ -1119,7 +1121,7 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
             let Some(framebuffer) = self
                 .detached_outputs
                 .get(&output)
-                .and_then(|state| state.framebuffers.first().copied())
+                .and_then(|state| state.framebuffers_pending.first().copied())
             else {
                 break;
             };
@@ -1151,7 +1153,7 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
                     DisplayFramebufferRegistryError::OutputNotDetached(output),
                 ));
             };
-            if detached.framebuffers.first().copied() != Some(framebuffer) {
+            if detached.framebuffers_pending.first().copied() != Some(framebuffer) {
                 return Err(DisplayFramebufferRetirementError::Validation(
                     DisplayFramebufferRegistryError::MissingFramebuffer {
                         device: self.identity,
@@ -1159,7 +1161,7 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
                     },
                 ));
             }
-            detached.framebuffers.remove(0);
+            detached.framebuffers_pending.remove(0);
         }
 
         let Some(detached) = self.detached_outputs.get_mut(&output) else {
