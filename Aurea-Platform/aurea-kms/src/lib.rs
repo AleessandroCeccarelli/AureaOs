@@ -60,6 +60,7 @@ pub use memory::{
     GbmDeviceManager, GbmDeviceManagerError, GbmScanoutCompatibility, KmsFramebuffer,
     KmsFramebufferDestroyError, KmsGbmScanoutFramebuffer, KmsModeBlob, KmsModeBlobDestroyError,
     KmsOwnedGbmScanoutFramebuffer, KmsOwnedPlanarFramebuffer, KmsPlanarFramebuffer,
+    KmsScanoutModifier, KmsScanoutUsage,
     KmsScanoutFramebufferAllocator, KmsScanoutFramebufferError, KmsScanoutLayout,
     select_gbm_scanout_candidate,
 };
