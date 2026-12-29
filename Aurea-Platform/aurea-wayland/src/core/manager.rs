@@ -191,7 +191,7 @@ impl WaylandCoreState {
             if let Some(hook) = hook {
                 let change = match change {
                     super::surface::SurfaceCommitBufferChange::Attached => super::surface::SurfaceBufferCommit::Attached,
-                    super::surface::commit::SurfaceCommitBufferChange::Detached => super::surface::SurfaceBufferCommit::Detached,
+                    super::surface::SurfaceCommitBufferChange::Detached => super::surface::SurfaceBufferCommit::Detached,
                     super::surface::commit::SurfaceCommitBufferChange::Unchanged => super::surface::SurfaceBufferCommit::Unchanged,
                 };
                 hook.on_commit(change, &mut || self.next_protocol_serial());
