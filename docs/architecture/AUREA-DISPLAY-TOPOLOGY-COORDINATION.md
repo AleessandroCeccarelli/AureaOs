@@ -515,3 +515,35 @@ device runtime, key entries by this stable identity, and use complete
 membership replacement with explicit expected-current state. The existing
 framebuffer registry remains the sole concrete framebuffer-guard owner, and
 duplicate-CRTC fail-closed checks remain unchanged.
+
+
+## 15. Per-device scanout-group membership registry
+
+`aurea-display::DisplayScanoutGroupRegistry` now provides a per-device,
+value-only registry keyed by `DisplayScanoutGroupIdentity`. Construction
+requires a non-zero device generation. A membership from another device
+incarnation is rejected before the registry is mutated.
+
+Membership publication uses compare-and-replace semantics:
+
+- a new physical group requires no expected prior transition;
+- replacing an existing group requires the exact transition identity currently
+  stored for that group;
+- the incoming transition sequence must be strictly greater than the current
+  sequence;
+- stale expectations, missing entries, unexpected existing entries and
+  cross-device memberships are explicit errors;
+- capacity is reserved before inserting a new key, and replacement returns the
+  previous complete snapshot to the caller.
+
+The registry stores only validated membership values. It does not own
+framebuffer guards, mode blobs, plane reservations or presentation targets.
+It is not yet attached to `DisplayDeviceRuntime` and is not yet part of the
+published-resource commit. That integration is intentionally deferred until
+the device activation/deactivation and publication rollback paths can initialize,
+retain and clear the registry without creating a partial lifecycle. No removal
+operation is exposed: dropping the last member must be coordinated with
+confirmed KMS detach and existing framebuffer/mode retirement owners.
+
+Duplicate-CRTC and duplicate-plane fail-closed checks remain unchanged. The
+registry does not enable clone scanout or claim hardware publication.
