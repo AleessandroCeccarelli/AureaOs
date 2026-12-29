@@ -143,11 +143,12 @@ impl DisplayScanoutGroupTransition {
         &self.deltas
     }
 
-    /// Builds complete replacement candidates from the validated publication bindings.
+    /// Builds complete replacement candidates from the transition snapshot.
     ///
-    /// Every target member must have an exact route/output/generation binding in
-    /// the preflight snapshot. Retirement candidates are deliberately omitted:
-    /// their removal requires separate confirmed-detach evidence.
+    /// Unchanged members retain their already-published output identity from the
+    /// current membership. Additions and reconfigurations require an exact
+    /// route/output/generation binding from preflight. Retirement candidates
+    /// are deliberately omitted until confirmed-detach evidence exists.
     pub fn prepare_membership_replacements(
         &self,
         preflight: &crate::DisplayPublishedResourcePreflight,
@@ -179,19 +180,48 @@ impl DisplayScanoutGroupTransition {
 
             let mut members = Vec::with_capacity(target.members.len());
             for target_member in &target.members {
-                let binding = preflight
-                    .routes()
-                    .iter()
-                    .find(|binding| binding.route() == target_member.route)
-                    .ok_or(
-                        DisplayScanoutGroupTransitionError::MissingPublishedRouteBinding {
-                            connector: target_member.route.connector,
-                        },
-                    )?;
+                let (output, generation) = match target_member.change {
+                    crate::DisplayScanoutMemberChange::Unchanged { output, generation } => {
+                        let existing = current
+                            .and_then(|membership| {
+                                membership.members().iter().find(|member| {
+                                    member.connector() == target_member.route.connector
+                                })
+                            })
+                            .ok_or(
+                                DisplayScanoutGroupTransitionError::MissingCurrentMember {
+                                    connector: target_member.route.connector,
+                                },
+                            )?;
+                        if existing.output() != output
+                            || existing.output_generation() != generation
+                        {
+                            return Err(
+                                DisplayScanoutGroupTransitionError::CurrentMemberMismatch {
+                                    connector: target_member.route.connector,
+                                },
+                            );
+                        }
+                        (existing.output(), existing.output_generation())
+                    }
+                    crate::DisplayScanoutMemberChange::Addition
+                    | crate::DisplayScanoutMemberChange::Reconfiguration { .. } => {
+                        let binding = preflight
+                            .routes()
+                            .iter()
+                            .find(|binding| binding.route() == target_member.route)
+                            .ok_or(
+                                DisplayScanoutGroupTransitionError::MissingPublishedRouteBinding {
+                                    connector: target_member.route.connector,
+                                },
+                            )?;
+                        (binding.output(), binding.output_generation())
+                    }
+                };
                 members.push(crate::DisplayScanoutGroupMember::new(
                     target_member.route.connector,
-                    binding.output(),
-                    binding.output_generation(),
+                    output,
+                    generation,
                 ));
             }
 
@@ -273,7 +303,7 @@ pub enum DisplayScanoutGroupTransitionError {
     DuplicateTargetGroup(DisplayScanoutGroupIdentity),
     UnresolvedCurrentMember { group: DisplayScanoutGroupIdentity, connector: aurea_drm::DrmConnectorId },
     PreflightIdentityMismatch,
-    MissingPublishedRouteBinding { connector: aurea_drm::DrmConnectorId },
+    MissingPublishedRouteBinding { connector: aurea_drm::DrmConnectorId },\n    MissingCurrentMember { connector: aurea_drm::DrmConnectorId },\n    CurrentMemberMismatch { connector: aurea_drm::DrmConnectorId },
     InvalidMembership(crate::DisplayScanoutGroupMembershipError),
     TargetGroups(crate::DisplayTargetScanoutGroupError),
 }
