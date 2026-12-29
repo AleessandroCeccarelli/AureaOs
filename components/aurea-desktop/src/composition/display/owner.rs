@@ -243,6 +243,56 @@ impl DisplayDeviceOwner {
         })
     }
 
+    /// Prepares one route-scoped GBM/KMS scanout framebuffer from the exact
+    /// discovery snapshot and native mode selection used by topology allocation.
+    /// The active device generation is checked before allocation begins.
+    pub(crate) fn prepare_scanout_framebuffer(
+        &self,
+        expected_generation: u64,
+        snapshot: &DisplayDeviceDiscoverySnapshot,
+        allocation: &aurea_display::DisplayDeviceKmsAllocation,
+        route: DisplayTargetRoute,
+        selected_mode: DisplayBoundNativeMode,
+        request: super::topology::DisplayScanoutRequest,
+        reserved_planes: &[aurea_drm::DrmPlaneId],
+    ) -> Result<DisplayPreparedKmsFramebuffer, super::topology::DisplayScanoutPreparationError> {
+        {
+            let runtime = self.runtime.try_borrow().map_err(|_| {
+                super::topology::DisplayScanoutPreparationError::Allocation(
+                    "Display runtime is already borrowed".into(),
+                )
+            })?;
+            match runtime.state() {
+                DisplayDeviceState::Active { generation } if generation == expected_generation => {}
+                _ => {
+                    return Err(super::topology::DisplayScanoutPreparationError::StaleModeSelection);
+                }
+            }
+        }
+
+        let drm = self.drm_device.as_ref().ok_or_else(|| {
+            super::topology::DisplayScanoutPreparationError::Allocation(
+                "Session-derived DRM descriptor is unavailable".into(),
+            )
+        })?;
+        let gbm = self.gbm.as_ref().ok_or_else(|| {
+            super::topology::DisplayScanoutPreparationError::Allocation(
+                "GBM device is unavailable".into(),
+            )
+        })?;
+
+        super::topology::prepare_scanout_framebuffer(
+            snapshot,
+            allocation,
+            drm,
+            gbm,
+            route,
+            selected_mode,
+            request,
+            reserved_planes,
+        )
+    }
+
     /// Admits only a plan explicitly scoped to this exact DRM device.
     /// Runtime generation and transition-slot availability are validated by
     /// DisplayDeviceRuntime; no KMS request or resource allocation is started.
