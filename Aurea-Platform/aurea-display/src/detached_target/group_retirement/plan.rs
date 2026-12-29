@@ -13,6 +13,7 @@ use aurea_kms::KmsPresentationTargetId;
 use crate::{
     DisplayOutput, DisplayOutputId, DisplayOutputRegistry, DisplayScanoutGroupIdentity,
     DisplayScanoutGroupMembership, DisplayScanoutGroupRegistry,
+    DisplayScanoutGroupRegistryPreparedRetirement,
 };
 
 /// One complete physical target and all of its logical output generations.
@@ -153,6 +154,29 @@ impl DisplayDetachedTargetRetirementPlan {
             group.outputs().iter().map(|output| (output.id(), output.generation()))
         }).collect()
     }
+
+    /// Reserves exact membership snapshots for the group-level retirement
+    /// commit. Preparation remains read-only with respect to the registry.
+    pub(super) fn prepare_membership_retirement(
+        &self,
+        registry: &DisplayScanoutGroupRegistry,
+    ) -> Result<DisplayScanoutGroupRegistryPreparedRetirement, DisplayScanoutGroupRetirementPreparationError> {
+        if self.groups.iter().any(|group| {
+            group.membership().group().device() != registry.device()
+                || group.membership().group().device_generation() != registry.device_generation()
+        }) {
+            return Err(DisplayScanoutGroupRetirementPreparationError::DeviceScopeMismatch);
+        }
+        registry.prepare_retirements_batch(
+            self.groups.iter().map(|group| group.membership().clone()).collect()
+        ).map_err(DisplayScanoutGroupRetirementPreparationError::Registry)
+    }
+}
+
+#[derive(Debug)]
+pub(super) enum DisplayScanoutGroupRetirementPreparationError {
+    DeviceScopeMismatch,
+    Registry(crate::DisplayScanoutGroupRegistryError),
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
