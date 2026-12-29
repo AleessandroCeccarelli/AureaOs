@@ -51,6 +51,7 @@ pub enum DisplayPublishedResourceCommitFailure {
     FramebufferCapacityReservation,
     ActiveModeCapacityReservation,
     CommitBufferCapacityReservation,
+    ScanoutMembershipChanged(crate::DisplayScanoutGroupRegistryError),
 }
 
 impl std::fmt::Display for DisplayPublishedResourceCommitFailure {
@@ -83,6 +84,9 @@ impl std::fmt::Display for DisplayPublishedResourceCommitFailure {
             Self::CommitBufferCapacityReservation => {
                 f.write_str("unable to reserve temporary ownership transfer buffers")
             }
+            Self::ScanoutMembershipChanged(error) => {
+                write!(f, "prepared scanout membership batch became stale: {error}")
+            }
         }
     }
 }
@@ -106,6 +110,12 @@ pub fn commit(
     if staging.identity() != identity {
         return Err(DisplayPublishedResourceCommitError::new(
             DisplayPublishedResourceCommitFailure::WrongDevice,
+            staging,
+        ));
+    }
+    if let Err(error) = scanout_groups.validate_prepared_memberships_batch(&prepared_memberships) {
+        return Err(DisplayPublishedResourceCommitError::new(
+            DisplayPublishedResourceCommitFailure::ScanoutMembershipChanged(error),
             staging,
         ));
     }
