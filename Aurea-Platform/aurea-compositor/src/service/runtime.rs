@@ -230,7 +230,34 @@ impl WaylandCompositorService {
     /// dispatch error does not prevent the owner teardown hook from running.
     pub fn run_until_with_source_teardown(
         &mut self,
+        shutdown_requested: impl FnMut() -> bool,
+        before_source_teardown: impl FnMut(
+            &CompositorSourceControl<WaylandCoreState>,
+        ) -> io::Result<()>,
+    ) -> io::Result<()> {
+        self.run_until_with_post_dispatch_and_source_teardown(
+            shutdown_requested,
+            || Ok(()),
+            before_source_teardown,
+        )
+    }
+
+    /// Dispatches the compositor loop and invokes an owner-thread coordinator
+    /// after every successful Calloop dispatch, before the next dispatch.
+    ///
+    /// The post-dispatch hook runs after the runtime has processed peer
+    /// credentials, disconnects, window state and keyboard focus for that
+    /// cycle. A hook error stops dispatch and is returned without running the
+    /// teardown hook or closing any source registration. The caller can retain
+    /// all owners and apply its domain-specific recovery policy.
+    ///
+    /// On normal shutdown or dispatch failure, the teardown hook runs once,
+    /// with the source registry still open. Existing source-teardown semantics
+    /// are preserved.
+    pub fn run_until_with_post_dispatch_and_source_teardown(
+        &mut self,
         mut shutdown_requested: impl FnMut() -> bool,
+        mut after_dispatch: impl FnMut() -> io::Result<()>,
         mut before_source_teardown: impl FnMut(
             &CompositorSourceControl<WaylandCoreState>,
         ) -> io::Result<()>,
@@ -263,6 +290,12 @@ impl WaylandCompositorService {
             self.input
                 .sync_keyboard_focus(&self.windows, &mut self.state);
             self.clipboard.process(&mut self.state);
+
+            if let Err(error) = after_dispatch() {
+                break Err(io::Error::other(format!(
+                    "compositor post-dispatch coordination failed: {error}"
+                )));
+            }
         };
 
         // Domain owners must get their teardown opportunity after both normal
