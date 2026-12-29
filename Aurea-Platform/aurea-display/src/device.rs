@@ -272,6 +272,43 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
     pub const fn state(&self) -> DisplayDeviceState {
         self.state
     }
+
+    /// Records a dependent resource acquisition against this exact Display
+    /// device incarnation. The KMS lifecycle rejects acquisitions unless the
+    /// device is Open; the concrete resource owner must retain responsibility
+    /// for the matching release.
+    pub fn acquire_device_resource(
+        &mut self,
+        resource: aurea_kms::DrmDeviceResource,
+    ) -> Result<(), DisplayDeviceError> {
+        if !matches!(self.state, DisplayDeviceState::Active { .. }) {
+            return Err(DisplayDeviceError::NotActive);
+        }
+        self.lifecycle
+            .acquire(resource)
+            .map_err(DisplayDeviceError::Lifecycle)
+    }
+
+    /// Releases one previously recorded dependent resource acquisition.
+    /// Callers must invoke this only after the concrete resource has actually
+    /// been removed or dropped; this method does not destroy that resource.
+    pub fn release_device_resource(
+        &mut self,
+        resource: aurea_kms::DrmDeviceResource,
+    ) -> Result<(), DisplayDeviceError> {
+        self.lifecycle
+            .release(resource)
+            .map_err(DisplayDeviceError::Lifecycle)
+    }
+
+    /// Validates that a paused device has no outstanding registered resource
+    /// leases. This is accounting evidence, not proof about unregistered
+    /// resources or Session backend protocol completion.
+    pub fn validate_paused_resources_released(&self) -> Result<(), DisplayDeviceError> {
+        self.lifecycle
+            .validate_paused_resources_released()
+            .map_err(DisplayDeviceError::Lifecycle)
+    }
     /// Read-only access to the membership registry for this active device incarnation.
     pub fn scanout_group_registry(&self) -> Option<&DisplayScanoutGroupRegistry> {
         self.scanout_groups.as_ref()
