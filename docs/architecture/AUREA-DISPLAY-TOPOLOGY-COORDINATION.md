@@ -758,3 +758,13 @@ After successful preflight, the method retires all selected output generations, 
 This is a registry-level primitive only. It does not establish physical detach, destroy framebuffer guards, retire a CRTC mode blob, or remove scanout-group membership. Those operations remain the responsibility of the per-device detached-target coordinator and must be completed before this method is called. The connector-local retirement path remains unchanged, and shared-target teardown is not enabled by this primitive alone.
 
 No build, test, CI, ISO or hardware validation was run.
+
+## 25. Prepared scanout-group membership retirement batches
+
+The per-device scanout-group registry now exposes an internal prepared-retirement path for exact membership snapshots. Preparation checks device incarnation, rejects duplicate physical group identities, and compares every candidate against the current registry value. Unlike connector-local retirement, this group-level primitive accepts multi-member snapshots because its caller must already hold proof that the complete physical group was detached.
+
+The prepared token retains the exact expected snapshots and pre-reserves the result buffer. The owner can revalidate the token immediately before a coordinated commit, then remove all listed memberships without further validation or allocation. This prevents a caller from removing a stale or partial membership set and gives the future detached-target coordinator a batch boundary to pair with `DisplayOutputRegistry::retire_batch`.
+
+This API does not itself prove physical detach or resource destruction and is not yet wired into `DisplayDeviceRuntime`'s public retirement flow. Shared-target retirement therefore remains unavailable until the group-level detach coordinator commits output generations, memberships, framebuffer ownership and CRTC mode retirement as one lifecycle operation.
+
+No build, test, CI, ISO or hardware validation was run.
