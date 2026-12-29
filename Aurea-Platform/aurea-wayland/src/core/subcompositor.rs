@@ -168,6 +168,7 @@ impl Dispatch<WlSubsurface, SubsurfaceObjectData> for WaylandCoreState {
                 let orphaned_commits = state.surface_tree.remove_subsurface(&data.child);
                 for orphaned_surface in orphaned_commits {
                     state.apply_cached_surface(&orphaned_surface, display);
+                    state.release_cached_subtree(&orphaned_surface, display);
                 }
             }
             wl_subsurface::Request::SetPosition { x, y } => {
