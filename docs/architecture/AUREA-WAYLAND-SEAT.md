@@ -39,5 +39,5 @@ policy and hit testing; the seat only delivers.
 - Pressed keys are not listed in `wl_keyboard.enter` (sent empty).
 - Nothing calls these functions yet: the input integration
   (`aurea-input-linux`) must feed `WaylandCompositorService`.
-- The protocol glue is compiled but not exercised by a real client; the
-  keymap, capability and state logic is tested in `tests/seat/`.
+- Capabilities, keymap, focus, keys, modifiers and pointer events are tested
+  with a real `wayland-client` in `tests/protocol/`; logic in `tests/seat/`.

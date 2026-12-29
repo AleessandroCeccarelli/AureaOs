@@ -13,12 +13,15 @@
 //!
 //! - `event`: what can happen to a toplevel
 //! - `queue`: the bounded queue shared by the protocol objects
+//! - `sink`: one toplevel's handle on the queue
 
 mod event;
 mod queue;
+mod sink;
 
 pub use event::XdgToplevelEvent;
 pub use queue::{BoundedSharedQueue, MAX_TOPLEVEL_EVENTS};
+pub use sink::ToplevelEventSink;
 
 /// The queue the protocol objects push toplevel events into.
 pub type ToplevelEventQueue = BoundedSharedQueue<XdgToplevelEvent>;

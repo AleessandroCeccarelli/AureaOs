@@ -147,14 +147,17 @@ impl Dispatch<XdgSurface, XdgSurfaceObjectData> for crate::core::WaylandCoreStat
                 }
                 drop(lifecycle);
                 let toplevel_state = Arc::new(Mutex::new(XdgToplevelState::default()));
+                let events = crate::toplevel_events::ToplevelEventSink::new(
+                    data.surface_id().clone(),
+                    state.toplevel_events.clone(),
+                );
                 let toplevel = data_init.init(
                     id,
                     super::toplevel::XdgToplevelObjectData::new(
                         data.client_id.clone(),
                         data.lifecycle(),
                         Arc::clone(&toplevel_state),
-                        data.surface_id().clone(),
-                        state.toplevel_events.clone(),
+                        events.clone(),
                     ),
                 );
                 let commit_hook = Arc::new(XdgToplevelCommitHook::new(
@@ -164,8 +167,7 @@ impl Dispatch<XdgSurface, XdgSurfaceObjectData> for crate::core::WaylandCoreStat
                     resource.clone(),
                     toplevel,
                     data.window_geometry(),
-                    data.surface_id().clone(),
-                    state.toplevel_events.clone(),
+                    events.clone(),
                 ));
                 if !data.surface.install_commit_hook(commit_hook) {
                     resource.post_error(
@@ -174,12 +176,7 @@ impl Dispatch<XdgSurface, XdgSurfaceObjectData> for crate::core::WaylandCoreStat
                     );
                     return;
                 }
-                state
-                    .toplevel_events
-                    .push(crate::toplevel_events::XdgToplevelEvent::Created {
-                        surface: data.surface_id().clone(),
-                        client: data.client_id.clone(),
-                    });
+                events.created(data.client_id.clone());
             }
             xdg_surface::Request::GetPopup { id, .. } => {
                 data_init.post_error(

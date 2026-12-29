@@ -11,6 +11,7 @@
 mod activation;
 mod client_access;
 mod core;
+mod data_device;
 mod display_error;
 mod output;
 mod seat;
@@ -32,6 +33,10 @@ pub use core::{
     AUREA_WL_COMPOSITOR_VERSION, CompositorObjectData, FrameCompletion, FrameCompletionError,
     FrameSubmission, RegionObjectData, RegionOperation, SurfaceObjectData, SurfaceProtocolState,
     SurfaceRoleAssignmentError, SurfaceRoleKind, WaylandCoreState, WaylandSurfaceId,
+};
+pub use data_device::{
+    AUREA_WL_DATA_DEVICE_MANAGER_VERSION, MAX_DATA_SOURCES_PER_CLIENT, MAX_MIME_TYPE_BYTES,
+    MAX_MIME_TYPES_PER_SOURCE, SelectionEvent, SelectionInfo,
 };
 pub use output::{
     AUREA_WL_OUTPUT_VERSION, AUREA_XDG_OUTPUT_VERSION, LogicalRect, MAX_OUTPUT_TEXT_BYTES,

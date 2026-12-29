@@ -87,6 +87,11 @@ impl ActivationManager {
         self.input.record(client, serial, Instant::now());
     }
 
+    /// Whether `serial` is a key or button press recently sent to `client`.
+    pub fn has_recent_input_serial(&self, client: &WaylandClientId, serial: u32) -> bool {
+        self.input.verify(client, serial, Instant::now())
+    }
+
     pub fn take_requests(&mut self) -> Vec<ActivationRequest> {
         self.requests.drain()
     }

@@ -21,8 +21,7 @@ pub(in crate::xdg_shell) struct XdgToplevelObjectData {
     client_id: WaylandClientId,
     lifecycle: Arc<Mutex<XdgSurfaceLifecycle>>,
     state: Arc<Mutex<XdgToplevelState>>,
-    surface_id: crate::WaylandSurfaceId,
-    events: crate::toplevel_events::ToplevelEventQueue,
+    events: crate::toplevel_events::ToplevelEventSink,
 }
 
 impl XdgToplevelObjectData {
@@ -30,14 +29,12 @@ impl XdgToplevelObjectData {
         client_id: WaylandClientId,
         lifecycle: Arc<Mutex<XdgSurfaceLifecycle>>,
         state: Arc<Mutex<XdgToplevelState>>,
-        surface_id: crate::WaylandSurfaceId,
-        events: crate::toplevel_events::ToplevelEventQueue,
+        events: crate::toplevel_events::ToplevelEventSink,
     ) -> Self {
         Self {
             client_id,
             lifecycle,
             state,
-            surface_id,
             events,
         }
     }
@@ -52,10 +49,7 @@ impl Dispatch<XdgToplevel, XdgToplevelObjectData> for crate::core::WaylandCoreSt
     ) {
         // Called once for the object, whether the client destroyed it or
         // disconnected.
-        data.events
-            .push(crate::toplevel_events::XdgToplevelEvent::Destroyed {
-                surface: data.surface_id.clone(),
-            });
+        data.events.destroyed();
     }
 
     fn request(

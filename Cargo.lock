@@ -544,6 +544,7 @@ name = "aurea-wayland"
 version = "0.1.0"
 dependencies = [
  "calloop",
+ "wayland-client",
  "wayland-protocols",
  "wayland-server",
 ]

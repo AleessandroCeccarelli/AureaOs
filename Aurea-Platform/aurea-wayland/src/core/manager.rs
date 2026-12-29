@@ -37,6 +37,7 @@ pub struct WaylandCoreState {
     pub(crate) activation: crate::activation::ActivationManager,
     pub(crate) toplevel_events: crate::toplevel_events::ToplevelEventQueue,
     pub(crate) seat_runtime: crate::seat::SeatRuntime,
+    pub(crate) data_device: crate::data_device::DataDeviceRuntime,
     serials: ServerSerialAllocator,
     pub(super) surface_tree: SurfaceTreeManager,
     pub(super) surface_commits: SurfaceCommitRegistry,
@@ -68,6 +69,14 @@ impl WaylandCoreState {
             );
             self.activation.mark_global_created();
         }
+        if !self.data_device.global_created {
+            display.create_global::<Self, wayland_server::protocol::wl_data_device_manager::WlDataDeviceManager, _>(
+                crate::data_device::AUREA_WL_DATA_DEVICE_MANAGER_VERSION,
+                (),
+            );
+            self.data_device.global_created = true;
+        }
+        self.data_device.display = Some(display.clone());
         self.compositor_global_created = true;
     }
 
@@ -253,6 +262,8 @@ impl WaylandCoreState {
         self.activation.reconcile_client(client);
         self.seat_runtime.binds.forget_client(client);
         self.seat_runtime.surfaces.prune_dead();
+        self.data_device.binds.forget_client(client);
+        self.data_device.sources_per_client.remove(client);
         if self.disconnected_clients.len() < crate::MAX_WAYLAND_CLIENTS
             && !self.disconnected_clients.contains(client)
         {

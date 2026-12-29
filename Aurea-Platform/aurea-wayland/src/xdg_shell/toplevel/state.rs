@@ -149,8 +149,7 @@ pub(in crate::xdg_shell) struct XdgToplevelCommitHook {
     toplevel: wayland_protocols::xdg::shell::server::xdg_toplevel::XdgToplevel,
     window_geometry:
         std::sync::Arc<std::sync::Mutex<super::super::window_geometry::WindowGeometryManager>>,
-    surface_id: crate::WaylandSurfaceId,
-    events: crate::toplevel_events::ToplevelEventQueue,
+    events: crate::toplevel_events::ToplevelEventSink,
 }
 
 impl XdgToplevelCommitHook {
@@ -163,8 +162,7 @@ impl XdgToplevelCommitHook {
         window_geometry: std::sync::Arc<
             std::sync::Mutex<super::super::window_geometry::WindowGeometryManager>,
         >,
-        surface_id: crate::WaylandSurfaceId,
-        events: crate::toplevel_events::ToplevelEventQueue,
+        events: crate::toplevel_events::ToplevelEventSink,
     ) -> Self {
         Self {
             state,
@@ -173,7 +171,6 @@ impl XdgToplevelCommitHook {
             xdg_surface,
             toplevel,
             window_geometry,
-            surface_id,
             events,
         }
     }
@@ -221,10 +218,7 @@ impl crate::core::SurfaceCommitHook for XdgToplevelCommitHook {
                     .lock()
                     .unwrap_or_else(std::sync::PoisonError::into_inner)
                     .reset_after_unmap();
-                self.events
-                    .push(crate::toplevel_events::XdgToplevelEvent::Unmapped {
-                        surface: self.surface_id.clone(),
-                    });
+                self.events.unmapped();
             }
             return;
         }
@@ -272,10 +266,7 @@ impl crate::core::SurfaceCommitHook for XdgToplevelCommitHook {
         ) {
             let _ = lifecycle.commit_buffer();
             if !was_mapped && lifecycle.phase() == XdgSurfacePhase::Mapped {
-                self.events
-                    .push(crate::toplevel_events::XdgToplevelEvent::Mapped {
-                        surface: self.surface_id.clone(),
-                    });
+                self.events.mapped();
             }
         }
 

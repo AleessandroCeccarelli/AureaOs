@@ -35,3 +35,11 @@ path = "tests/toplevel_events/main.rs"
 [[test]]
 name = "seat"
 path = "tests/seat/main.rs"
+
+[dev-dependencies]
+wayland-client = "=0.31.15"
+wayland-protocols = { version = "=0.32.13", features = ["client", "server", "unstable", "staging"] }
+
+[[test]]
+name = "protocol"
+path = "tests/protocol/main.rs"

@@ -108,6 +108,7 @@ impl WaylandCoreState {
             }
             self.seat_runtime.focus.keyboard = Some(id);
         }
+        self.deliver_selection_to_focus();
         Ok(())
     }
 

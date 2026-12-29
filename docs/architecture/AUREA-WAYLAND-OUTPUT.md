@@ -40,8 +40,7 @@ into `WaylandOutputDescription` and calls
 
 - `wp_fractional_scale_v1` and `wl_surface.enter/leave` (need surface/output
   tracking), so clients only see the integer scale for now.
-- `wl_output` / xdg-output logic is tested from `tests/output/` (outside the source tree); the bind and request glue is
-  compiled but not yet exercised by a real client.
+- Binds, events, updates and removal are tested end to end with a real `wayland-client` in `aurea-wayland/tests/protocol/`.
 - Nothing calls `publish_displays` yet: the display service (KMS/`aurea-display`) must hand the compositor its descriptors and layout at start-up and on every change.
 - Rotation is always `Normal`: the display contract has no rotation field yet.
 
