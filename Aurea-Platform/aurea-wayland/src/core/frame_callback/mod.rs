@@ -5,10 +5,12 @@
 
 //! Wayland frame callback identity, staging and generation-scoped batches.
 
+mod accounting;
 mod batch;
 mod manager;
 mod registration;
 
+pub(in crate::core) use accounting::{FrameCallbackAccounting, FrameCallbackReservation};
 pub(in crate::core) use batch::FrameCallbackBatch;
 pub(in crate::core) use manager::FrameCallbackManager;
 pub(in crate::core) use registration::FrameCallbackRegistration;
