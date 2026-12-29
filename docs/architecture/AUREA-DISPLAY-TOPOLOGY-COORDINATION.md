@@ -377,9 +377,12 @@ that still look valid in a newer snapshot.
 
 `aurea-display::DisplayRouteTransitionPlan::target_scanout_groups` now
 projects every resolved unchanged, added and reconfigured target route into a
-deterministic group keyed by `(DrmDeviceIdentity, DrmCrtcId)`. Each group carries
-its target mode and clone-group identity and retains connector-level member
-records, including whether each member is unchanged, new or reconfigured.
+deterministic group keyed by `(DrmDeviceIdentity, DrmCrtcId)`. The projection
+returns a typed error instead of producing a partial grouping when it finds a
+duplicate connector, reserved clone-group ID zero, incompatible routes sharing
+a CRTC, or one clone-group ID spanning different CRTCs/modes. Each valid group
+carries its target mode and clone-group identity and retains connector-level
+member records, including whether each member is unchanged, new or reconfigured.
 Unchanged members are deliberately included: a provider must see the existing
 member when a new connector joins a CRTC already driving a clone group.
 
