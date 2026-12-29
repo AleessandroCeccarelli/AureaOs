@@ -1639,3 +1639,12 @@ Teardown ordering is now:
 A failed event-source unregister retains its lease and source ID. A failed GBM removal restores the manager in the owner and retains its lease. If GBM removal succeeds but lease release fails, the owner retains the pending lease flag so a later call retries the accounting release without attempting to recreate GBM.
 
 This is the first concrete owner integration, not complete device quiescence. Framebuffer, KMS surface, and renderer owners still need their own leases and exact release points. The existing libseat/logind PauseDeviceComplete timing limitation remains unresolved; these leases do not authorize a Session acknowledgement or prove protocol-level pause safety.
+
+
+## 48. Framebuffer guard lifecycle leases
+
+Framebuffer lifecycle accounting is now attached to all three concrete registration boundaries in `DisplayDeviceRuntime`: single-guard registration, batch registration, and the coordinated published-resource commit. Each retained framebuffer guard has one `DrmDeviceResource::Framebuffer` lease. Admission happens before registry ownership changes; if validation or batch commit fails, the pre-admitted leases are rolled back while the original guards remain with the caller/staging recovery path.
+
+Retirement remains gated by exact physical-target detach evidence and target generation. The registry validates the full requested ID set before removing a guard. A successful destroy is followed by release of exactly one framebuffer lease, then the detached target's pending list advances. A failed destroy restores the original guard and leaves both its registry record and lease intact. The close preflight already rejects non-empty framebuffer registries, while the KMS lifecycle independently rejects outstanding resource counts.
+
+The lease count is therefore tied to retained guard ownership rather than merely to framebuffer IDs observed in a request. This change does not claim that every external or legacy caller has been removed; production publication uses the coordinated commit boundary, and callers must not bypass the runtime's registration APIs. No tests, builds, or hardware checks were run.
