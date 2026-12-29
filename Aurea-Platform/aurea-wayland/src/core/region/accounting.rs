@@ -20,11 +20,14 @@ pub(in crate::core) const MAX_REGION_SNAPSHOT_OPERATIONS_PER_CLIENT: usize = 65_
 /// Maximum distinct immutable region snapshots retained by one client.
 /// Empty snapshots consume metadata and allocation capacity too.
 pub(in crate::core) const MAX_REGION_SNAPSHOTS_PER_CLIENT: usize = 4_096;
+/// Maximum live wl_region resources retained by one client.
+pub(in crate::core) const MAX_REGION_OBJECTS_PER_CLIENT: usize = 4_096;
 
 #[derive(Clone, Copy, Debug, Default)]
 struct Usage {
     operations: usize,
     snapshots: usize,
+    regions: usize,
 }
 
 /// Shared per-client budget for immutable region snapshots.
@@ -42,6 +45,25 @@ pub(in crate::core) struct RegionAccountingError {
 }
 
 impl RegionAccounting {
+    /// Reserves one live wl_region resource until its final data reference is dropped.
+    pub(in crate::core) fn reserve_region(
+        self: &Arc<Self>,
+        client: WaylandClientId,
+    ) -> Result<Arc<RegionObjectReservation>, RegionAccountingError> {
+        let mut usage = self.usage.lock().unwrap_or_else(PoisonError::into_inner);
+        let current = usage.get(&client).copied().unwrap_or_default();
+        let next = current.regions.checked_add(1);
+        if next.is_none_or(|value| value > MAX_REGION_OBJECTS_PER_CLIENT) {
+            return Err(RegionAccountingError {
+                requested: 1,
+                retained: current.regions,
+                limit: MAX_REGION_OBJECTS_PER_CLIENT,
+            });
+        }
+        usage.entry(client.clone()).or_default().regions = next.unwrap_or(current.regions);
+        Ok(Arc::new(RegionObjectReservation { accounting: Arc::clone(self), client }))
+    }
+
     /// Reserves operation capacity until the returned lease is dropped.
     pub(in crate::core) fn reserve_snapshot(
         self: &Arc<Self>,
@@ -81,9 +103,31 @@ impl RegionAccounting {
 
         current.operations = current.operations.saturating_sub(operations);
         current.snapshots = current.snapshots.saturating_sub(1);
-        if current.operations == 0 && current.snapshots == 0 {
+        if current.operations == 0 && current.snapshots == 0 && current.regions == 0 {
             usage.remove(client);
         }
+    }
+
+    fn release_region(&self, client: &WaylandClientId) {
+        let mut usage = self.usage.lock().unwrap_or_else(PoisonError::into_inner);
+        let Some(current) = usage.get_mut(client) else { return; };
+        current.regions = current.regions.saturating_sub(1);
+        if current.operations == 0 && current.snapshots == 0 && current.regions == 0 {
+            usage.remove(client);
+        }
+    }
+}
+
+/// RAII lease keeping one live wl_region resource charged to its owner.
+#[derive(Debug)]
+pub(in crate::core) struct RegionObjectReservation {
+    accounting: Arc<RegionAccounting>,
+    client: WaylandClientId,
+}
+
+impl Drop for RegionObjectReservation {
+    fn drop(&mut self) {
+        self.accounting.release_region(&self.client);
     }
 }
 
