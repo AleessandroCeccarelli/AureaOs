@@ -20,6 +20,7 @@ use super::{
         FrameSubmission,
     },
     surface::{SurfaceCommitRegistry, SurfaceDamageAccounting},
+    buffer_use::{BufferUseAccounting, BufferUseAccountingError, BufferUseLimits, BufferUseRegistry},
     surface_tree::SurfaceTreeManager,
 };
 
@@ -45,6 +46,8 @@ pub struct WaylandCoreState {
     serials: ServerSerialAllocator,
     pub(super) surface_tree: SurfaceTreeManager,
     pub(super) surface_commits: SurfaceCommitRegistry,
+    pub(super) buffer_uses: BufferUseRegistry,
+    pub(super) buffer_use_accounting: Option<Arc<BufferUseAccounting>>,
     pub(super) frame_completions: FrameCompletionCoordinator,
     pub(super) frame_callback_accounting: Arc<FrameCallbackAccounting>,
     pub(super) surface_damage_accounting: Arc<SurfaceDamageAccounting>,
@@ -53,6 +56,17 @@ pub struct WaylandCoreState {
 }
 
 impl WaylandCoreState {
+    /// Creates a core state with explicitly bounded BufferUse and consumer-lease
+    /// accounting. No implicit production limits are selected by the Wayland crate.
+    pub fn with_buffer_use_limits(
+        limits: BufferUseLimits,
+    ) -> Result<Self, BufferUseAccountingError> {
+        let accounting = BufferUseAccounting::new(limits)?;
+        let mut state = Self::default();
+        state.buffer_use_accounting = Some(accounting);
+        Ok(state)
+    }
+
     /// Creates the wl_compositor and wl_seat globals once.
     pub fn initialize(&mut self, display: &DisplayHandle) {
         if self.compositor_global_created {
