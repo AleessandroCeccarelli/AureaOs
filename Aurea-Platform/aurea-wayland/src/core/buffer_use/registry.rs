@@ -48,7 +48,7 @@ impl From<BufferUseRecordError> for BufferUseRegistryError {
 /// this registry never infers completion from surface or client destruction.
 #[derive(Default)]
 pub(crate) struct BufferUseRegistry {
-    current: HashMap<crate::core::surface::WaylandSurfaceId, BufferUseId>,
+    current: HashMap<crate::core::surface::WaylandSurfaceId, (WaylandClientId, BufferUseId)>,
     generations: HashMap<crate::core::surface::WaylandSurfaceId, u64>,
     records: HashMap<BufferUseId, BufferUseRecord>,
 }
@@ -68,9 +68,9 @@ impl BufferUseRegistry {
         accounting: &std::sync::Arc<BufferUseAccounting>,
     ) -> Result<Option<BufferUseId>, BufferUseRegistryError> {
         match transition {
-            BufferUseTransition::Unchanged => Ok(self.current.get(&surface).cloned()),
+            BufferUseTransition::Unchanged => Ok(self.current.get(&surface).map(|(_, id)| id.clone())),
             BufferUseTransition::Detach => {
-                if let Some(previous) = self.current.remove(&surface) {
+                if let Some((_, previous)) = self.current.remove(&surface) {
                     if let Some(record) = self.records.get_mut(&previous) {
                         record.retire();
                     }
@@ -93,7 +93,7 @@ impl BufferUseRegistry {
                 // Commit the generation only after capacity reservation and
                 // record construction have both succeeded.
                 self.generations.insert(surface.clone(), generation);
-                if let Some(previous) = self.current.insert(surface, id.clone()) {
+                if let Some((_, previous)) = self.current.insert(surface, (client, id.clone())) {
                     if let Some(previous_record) = self.records.get_mut(&previous) {
                         previous_record.retire();
                     }
@@ -140,16 +140,18 @@ impl BufferUseRegistry {
     /// Existing leases remain registered. Disconnect is not evidence that a
     /// renderer or display consumer has stopped using the backing storage.
     pub(crate) fn retire_client(&mut self, client: &WaylandClientId) {
-        let current_ids = self.current.values().cloned().collect::<Vec<_>>();
-        for id in current_ids {
-            if let Some(record) = self.records.get_mut(&id) {
-                // The record is intentionally not force-released here. Client
-                // ownership is validated by the surface registry at teardown.
-                let _ = client;
-                record.retire();
+        let owned_surfaces = self
+            .current
+            .iter()
+            .filter_map(|(surface, (owner, _))| (owner == client).then_some(surface.clone()))
+            .collect::<Vec<_>>();
+        for surface in owned_surfaces {
+            if let Some((_, id)) = self.current.remove(&surface) {
+                if let Some(record) = self.records.get_mut(&id) {
+                    record.retire();
+                }
             }
         }
-        self.current.clear();
         self.collect_quiescent();
     }
 
