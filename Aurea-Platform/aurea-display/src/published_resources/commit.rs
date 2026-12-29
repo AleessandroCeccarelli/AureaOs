@@ -9,7 +9,10 @@ use std::collections::HashSet;
 
 use aurea_kms::{KmsModeBlob, KmsOwnedGbmScanoutFramebuffer};
 
-use crate::{DisplayActiveModeOwner, DisplayFramebufferRegistry, DisplayTransitionIdentity};
+use crate::{
+    DisplayActiveModeOwner, DisplayFramebufferRegistry, DisplayScanoutGroupRegistry,
+    DisplayScanoutGroupRegistryPreparedBatch, DisplayTransitionIdentity,
+};
 
 use super::DisplayPublishedResourceStaging;
 
@@ -97,6 +100,8 @@ pub fn commit(
     framebuffers: &mut DisplayFramebufferRegistry<KmsOwnedGbmScanoutFramebuffer>,
     active_modes: &mut DisplayActiveModeOwner,
     identity: DisplayTransitionIdentity,
+    scanout_groups: &mut DisplayScanoutGroupRegistry,
+    prepared_memberships: DisplayScanoutGroupRegistryPreparedBatch,
 ) -> Result<(), DisplayPublishedResourceCommitError> {
     if staging.identity() != identity {
         return Err(DisplayPublishedResourceCommitError::new(
@@ -196,5 +201,7 @@ pub fn commit(
 
     framebuffers.insert_prevalidated_batch(framebuffer_entries);
     active_modes.replace_prevalidated_batch(identity, mode_entries);
+    let _previous_memberships =
+        scanout_groups.commit_prepared_memberships_batch(prepared_memberships);
     Ok(())
 }
