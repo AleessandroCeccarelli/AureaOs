@@ -6,11 +6,15 @@
 //! Physical scanout disable preparation, validation and typed results.
 
 mod batch;
+mod batch_types;
+mod batch_validate;
 mod builder;
 mod errors;
 mod types;
 mod validate;
 
+pub use batch_types::ValidatedScanoutDisableBatchRequest;
+pub use batch_validate::validate_scanout_disable_batch_plan;
 pub use batch::{
     KmsScanoutDisableBatchPlan, build_scanout_disable_batch_plan,
     scanout_disable_batch_crtcs,
