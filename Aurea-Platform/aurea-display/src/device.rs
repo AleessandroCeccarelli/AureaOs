@@ -587,6 +587,21 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
         {
             return Err(DisplayDeviceError::PublishedRouteMismatch);
         }
+        let target_state = self.detached_targets
+            .get(&evidence.target)
+            .ok_or(DisplayDeviceError::OutputNotDetached(evidence.output))?;
+        if target_state.presentation_target_generation != evidence.target_generation
+            || target_state.crtc != evidence.crtc
+            || !target_state.members.contains(&(evidence.output, evidence.output_generation))
+        {
+            return Err(DisplayDeviceError::PublishedRouteMismatch);
+        }
+        // One active mode blob belongs to the physical CRTC, not to each
+        // logical connector. Repeated member evidence is therefore idempotent
+        // once that shared blob has already been retired.
+        if target_state.mode_blob_destroyed {
+            return Ok(());
+        }
         let active =
             self.active_modes
                 .get(evidence.crtc)
