@@ -414,28 +414,113 @@ impl Dispatch<WlSurface, SurfaceObjectData> for super::WaylandCoreState {
                     false
                 };
 
-                let change = {
-                    let mut commits = data
-                        .commit_manager
-                        .lock()
-                        .unwrap_or_else(std::sync::PoisonError::into_inner);
-                    commits.commit(commit_is_synchronized, surface_id.clone())
-                };
-                let change = match change {
-                    Ok(Some(change)) => change,
-                    Ok(None) => {
-                        // Generation exhaustion is not a valid partial commit.
-                        // Keep the previous snapshot and do not notify roles.
-                        return;
+                let change = if commit_is_synchronized {
+                    let prepared = {
+                        let mut commits = data
+                            .commit_manager
+                            .lock()
+                            .unwrap_or_else(std::sync::PoisonError::into_inner);
+                        commits.prepare_commit(true)
+                    };
+                    match prepared {
+                        Ok(Some(prepared)) => {
+                            let change = data
+                                .commit_manager
+                                .lock()
+                                .unwrap_or_else(std::sync::PoisonError::into_inner)
+                                .publish_prepared(prepared, surface_id.clone());
+                            match change {
+                                Some(change) => change,
+                                None => return,
+                            }
+                        }
+                        Ok(None) => return,
+                        Err(commit::SurfaceCommitError::DamageLimitExceeded) => {
+                            client.kill(
+                                display,
+                                crate::display_error::no_memory(
+                                    "AureaOS committed surface damage budget exceeded",
+                                ),
+                            );
+                            return;
+                        }
                     }
-                    Err(commit::SurfaceCommitError::DamageLimitExceeded) => {
+                } else if let Some(accounting) = state.buffer_use_accounting.as_ref() {
+                    let prepared = match state.surface_commits.prepare_commit(&surface_id, false) {
+                        Ok(Some((owner, prepared, snapshot))) => {
+                            let transition = match state.buffer_uses.prepare_snapshot(
+                                surface_id.clone(),
+                                owner,
+                                &snapshot,
+                                accounting,
+                            ) {
+                                Ok(transition) => transition,
+                                Err(error) => {
+                                    client.kill(
+                                        display,
+                                        crate::display_error::no_memory(&format!(
+                                            "AureaOS BufferUse reservation failed: {error:?}"
+                                        )),
+                                    );
+                                    return;
+                                }
+                            };
+                            (prepared, transition)
+                        }
+                        Ok(None) => return,
+                        Err(commit::SurfaceCommitError::DamageLimitExceeded) => {
+                            client.kill(
+                                display,
+                                crate::display_error::no_memory(
+                                    "AureaOS committed surface damage budget exceeded",
+                                ),
+                            );
+                            return;
+                        }
+                    };
+                    let (prepared_commit, prepared_use) = prepared;
+                    let Some((change, hook, generation, batches)) = state
+                        .surface_commits
+                        .publish_prepared(&surface_id, prepared_commit)
+                    else {
+                        return;
+                    };
+                    if state.buffer_uses.publish_transition(prepared_use).is_err() {
+                        // Both registries are owner-thread serialized. Reaching
+                        // this branch means an internal invariant was violated.
                         client.kill(
                             display,
                             crate::display_error::no_memory(
-                                "AureaOS committed surface damage budget exceeded",
+                                "AureaOS BufferUse publication invariant failed",
                             ),
                         );
                         return;
+                    }
+                    state.register_frame_callback_batches(display, generation, batches);
+                    if let Some(hook) = hook {
+                        hook.on_commit(change.into(), &mut || state.next_protocol_serial());
+                    }
+                    change
+                } else {
+                    let change = {
+                        let mut commits = data
+                            .commit_manager
+                            .lock()
+                            .unwrap_or_else(std::sync::PoisonError::into_inner);
+                        commits.commit(false, surface_id.clone())
+                    };
+                    match change {
+                        Ok(Some(change)) => change,
+                        Ok(None) => return,
+                        Err(commit::SurfaceCommitError::DamageLimitExceeded) => {
+                            client.kill(
+                                display,
+                                crate::display_error::no_memory(
+                                    "AureaOS committed surface damage budget exceeded",
+                                ),
+                            );
+                            return;
+                        }
                     }
                 };
                 let change = match change {
