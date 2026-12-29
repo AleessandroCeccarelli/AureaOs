@@ -632,10 +632,45 @@ Retirement candidates are intentionally omitted from the replacement batch and
 remain present in the registry until a separate confirmed-detach retirement path
 is implemented.
 
-This method only prepares candidates. It does not call the registry batch commit
-and is not yet integrated into `DisplayDeviceRuntime::commit_published_resources`.
-The current published-resource preflight still rejects duplicate CRTC routes, so
-the candidate model does not enable clone activation. Existing fail-closed
-duplicate-CRTC behavior is unchanged.
+For target members classified as `Unchanged`, the builder now retains the exact
+output ID and generation from the current membership and verifies them against
+the transition plan. Additions and reconfigurations still require exact
+preflight bindings. Missing or mismatched current members fail closed.
+
+The builder itself remains value-only. The prepared registry transaction and
+publication integration are described in section 20. The current preflight
+still rejects duplicate CRTC routes, so this does not enable clone activation.
+
+No build, test, CI, ISO or hardware validation was run for this change.
+
+
+## 20. Coordinated scanout membership publication
+
+`DisplayDeviceRuntime::commit_published_resources` now derives the scanout-group
+delta from the immutable `DisplayTransitionRecord::plan()` and the active
+per-device membership registry before staging concrete resources. It converts
+the delta into complete membership candidates after publication preflight and
+prepares the registry batch before extracting framebuffer or mode-blob guards.
+
+`DisplayScanoutGroupRegistry::prepare_memberships_batch` validates the complete
+candidate set and reserves both map capacity for additions and the return buffer
+for previous snapshots. The resulting opaque prepared token can be consumed by
+the coordinated publication commit. The commit revalidates the token against
+the current registry before the first concrete-owner mutation, so an intervening
+standalone registry update is rejected while all staged resources are still
+retained.
+
+After all validations and capacity reservations succeed, publication inserts
+the framebuffer guards, replaces active mode blobs and commits the prepared
+membership batch. The membership mutation performs no further fallible
+validation or allocation. Previous membership snapshots are retained by the
+commit operation for the duration of the coordinated handoff; framebuffer
+guards and mode blobs remain owned by their existing dedicated registries.
+
+Retirement candidates are still omitted from replacement batches. No group is
+removed merely because it disappears from the target plan; confirmed detach
+and the existing concrete resource retirement paths remain mandatory. The
+preflight and concrete commit still reject duplicate CRTC routes, so clone
+activation remains unavailable.
 
 No build, test, CI, ISO or hardware validation was run for this change.
