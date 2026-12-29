@@ -211,8 +211,8 @@ impl SurfaceCommitManager {
         } else {
             self.current = next;
             self.synchronized_cached = None;
-            self.current_frame_callbacks.clear();
-            self.synchronized_cached_frame_callbacks.clear();
+            self.current_frame_callbacks
+                .append(&mut self.synchronized_cached_frame_callbacks);
             if let Some(batch) = callback_batch {
                 self.current_frame_callbacks.push(batch);
             }
