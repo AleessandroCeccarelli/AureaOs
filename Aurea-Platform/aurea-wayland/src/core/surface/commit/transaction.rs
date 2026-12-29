@@ -5,8 +5,6 @@
 
 //! Builds a complete next snapshot from one captured commit delta.
 
-use std::sync::Arc;
-
 use super::{
     BufferAttachmentDelta, PendingBufferOffset, SurfaceCommitSnapshot, SurfaceDamage,
     SurfaceRegionDelta,
