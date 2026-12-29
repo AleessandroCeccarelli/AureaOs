@@ -352,3 +352,11 @@ through the compositor worker; the adapter is not yet invoked by the worker.
 It does not create a mode blob, install a complete transition resource set,
 submit atomic state, publish an output or claim scanout activation. No build,
 test, CI, ISO or hardware validation was performed.
+
+
+KMS route allocations now also carry the discovery revision that produced
+them. The topology join rejects an allocation whose device matches but whose
+revision differs from its paired discovery snapshot; the scanout adapter repeats
+that check at its boundary. This closes the stale-allocation case where old
+connector/encoder/CRTC assignments could otherwise happen to contain values
+that still look valid in a newer snapshot.
