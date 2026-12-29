@@ -37,7 +37,10 @@ impl Dispatch<WlCompositor, CompositorObjectData> for super::WaylandCoreState {
             wl_compositor::Request::CreateSurface { id } => {
                 let surface = data_init.init(
                     id,
-                    SurfaceObjectData::new(WaylandClientId::from_client(client)),
+                    SurfaceObjectData::new(
+                        WaylandClientId::from_client(client),
+                        Arc::clone(&state.surface_damage_accounting),
+                    ),
                 );
                 state.seat_runtime.surfaces.register(&surface);
                 let surface_id = WaylandSurfaceId::from_resource(&surface);
