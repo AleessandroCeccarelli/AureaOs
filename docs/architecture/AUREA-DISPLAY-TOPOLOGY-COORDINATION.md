@@ -372,3 +372,27 @@ revision differs from its paired discovery snapshot; the scanout adapter repeats
 that check at its boundary. This closes the stale-allocation case where old
 connector/encoder/CRTC assignments could otherwise happen to contain values
 that still look valid in a newer snapshot.
+
+## 11. Target scanout grouping
+
+`aurea-display::DisplayRouteTransitionPlan::target_scanout_groups` now
+projects every resolved unchanged, added and reconfigured target route into a
+deterministic group keyed by `(DrmDeviceIdentity, DrmCrtcId)`. Each group carries
+its target mode and clone-group identity and retains connector-level member
+records, including whether each member is unchanged, new or reconfigured.
+Unchanged members are deliberately included: a provider must see the existing
+member when a new connector joins a CRTC already driving a clone group.
+
+This is a topology projection only. It does not own or share a framebuffer,
+select a primary plane, create mode blobs, mutate the transition slot or make
+clone activation available. Routes retained solely because their observations
+are unresolved are excluded from this projection and must remain reserved by
+the existing unresolved-output policy.
+
+The current route-resource payload still owns one framebuffer guard per route.
+The resource batch therefore continues to reject multiple independent
+framebuffer owners for one CRTC and duplicate primary-plane ownership. The
+next implementation boundary is to model one shared scanout owner per physical
+group, with per-connector native mode state and an explicit lifetime/retirement
+contract. Only after the publication and framebuffer registries can represent
+that shared owner should the fail-closed duplicate-CRTC restriction be relaxed.
