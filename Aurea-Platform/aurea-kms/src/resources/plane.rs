@@ -4,6 +4,7 @@
 // Copyright (C) 2026 Alessandro Ceccarelli
 
 use super::properties::{DrmPropertyScanError, scan_object_properties};
+use crate::routing::DrmPlaneType;
 use drm::control::Device as ControlDevice;
 /// Converts drm-rs' opaque CRTC filter into a mask using the exact
 /// resource-handle ordering captured by the caller's discovery pass.
@@ -25,6 +26,22 @@ fn crtc_mask_for_filter(
     }))
 }
 
+/// Reads the immutable DRM plane `type` property.
+fn scan_plane_type<D: ControlDevice>(
+    device: &D,
+    plane: drm::control::plane::Handle,
+) -> Result<DrmPlaneType, String> {
+    let plane_id = u32::from(plane);
+    let properties = scan_object_properties(device, plane, plane_id)
+        .map_err(|error| error.to_string())?;
+    let raw = properties
+        .iter()
+        .find(|property| property.name == "type")
+        .map(|property| property.current_value)
+        .ok_or_else(|| "DRM plane does not expose its required type property".to_owned())?;
+    Ok(DrmPlaneType::from_raw(raw))
+}
+
 /// One DRM plane's basic scanout capability, as reported by GETPLANE.
 ///
 /// This list contains pixel formats only. It does not imply support for any
@@ -32,6 +49,7 @@ fn crtc_mask_for_filter(
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DrmPlaneFormatSupport {
     pub plane_id: u32,
+    pub plane_type: DrmPlaneType,
     pub possible_crtcs_mask: u32,
     pub formats: Vec<u32>,
 }
@@ -84,6 +102,8 @@ fn scan_plane_formats_with_resources<D: ControlDevice>(
             plane_id,
             message: error.to_string(),
         })?;
+    let plane_type = scan_plane_type(device, plane)
+        .map_err(|message| DrmPlaneFormatScanError { plane_id, message })?;
     let possible_crtcs_mask = crtc_mask_for_filter(resources, info.possible_crtcs())
         .map_err(|message| DrmPlaneFormatScanError { plane_id, message })?;
     let mut formats = info.formats().to_vec();
@@ -91,6 +111,7 @@ fn scan_plane_formats_with_resources<D: ControlDevice>(
     formats.dedup();
     Ok(DrmPlaneFormatSupport {
         plane_id,
+        plane_type,
         possible_crtcs_mask,
         formats,
     })
@@ -360,6 +381,12 @@ pub fn scan_plane_capabilities_for_handles_with_resources<D: ControlDevice>(
                 plane_id: Some(plane_id),
                 message: error.to_string(),
             })?;
+        let plane_type = scan_plane_type(device, handle).map_err(|message| {
+            DrmPlaneCapabilityScanError {
+                plane_id: Some(plane_id),
+                message,
+            }
+        })?;
         let mut formats = info.formats().to_vec();
         formats.sort_unstable();
         formats.dedup();
@@ -379,6 +406,7 @@ pub fn scan_plane_capabilities_for_handles_with_resources<D: ControlDevice>(
         };
         capabilities.push(crate::routing::PlaneScanoutCapabilities {
             plane_id: aurea_drm::DrmPlaneId::new(plane_id),
+            plane_type,
             possible_crtcs_mask: crtc_mask_for_filter(resources, info.possible_crtcs()).map_err(
                 |message| DrmPlaneCapabilityScanError {
                     plane_id: Some(plane_id),
