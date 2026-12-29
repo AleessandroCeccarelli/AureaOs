@@ -11,7 +11,7 @@ use crate::WaylandClientId;
 
 use super::{
     RegionAccounting, RegionAccountingError, RegionManager, RegionOperation,
-    RegionSnapshotReservation,
+    RegionObjectReservation, RegionSnapshotReservation,
 };
 
 /// Immutable region data whose budget lease follows every shared reference.
@@ -43,6 +43,7 @@ pub struct RegionObjectData {
     client_id: WaylandClientId,
     manager: Arc<Mutex<RegionManager>>,
     accounting: Arc<RegionAccounting>,
+    _reservation: Option<Arc<RegionObjectReservation>>,
     snapshot_cache: Arc<Mutex<Option<(usize, Arc<RegionSnapshot>)>>>,
 }
 
@@ -50,11 +51,13 @@ impl RegionObjectData {
     pub(in crate::core) fn new(
         client_id: WaylandClientId,
         accounting: Arc<RegionAccounting>,
+        reservation: Option<Arc<RegionObjectReservation>>,
     ) -> Self {
         Self {
             client_id,
             manager: Arc::new(Mutex::new(RegionManager::default())),
             accounting,
+            _reservation: reservation,
             snapshot_cache: Arc::new(Mutex::new(None)),
         }
     }
