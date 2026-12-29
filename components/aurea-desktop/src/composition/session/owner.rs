@@ -5,15 +5,15 @@
 
 //! Owns the one Aurea Session instance attached to the compositor event loop.
 
-use std::{cell::RefCell, io, rc::Rc};
+use std::{cell::RefCell, collections::VecDeque, io, rc::Rc};
 
 use aurea_compositor::service::{CompositorSourceId, WaylandCompositorService};
-use aurea_session::{AureaSession, SessionDevice, SessionDeviceAccess};
+use aurea_session::{AureaSession, SessionDevice, SessionDeviceAccess, SessionEvent};
 
 use super::diagnostics::SessionTeardownReport;
 use std::path::Path;
 
-use super::coordinator::dispatch::dispatch_session_events;
+use super::coordinator::dispatch::collect_session_events;
 
 /// Composition-owned handle to the authoritative libseat session.
 ///
@@ -23,6 +23,7 @@ use super::coordinator::dispatch::dispatch_session_events;
 pub struct SessionOwner {
     session: Rc<RefCell<AureaSession>>,
     source_id: Option<CompositorSourceId>,
+    pending_transitions: Rc<RefCell<VecDeque<SessionEvent>>>,
 }
 
 impl SessionOwner {
@@ -36,10 +37,16 @@ impl SessionOwner {
         })?;
         let session = Rc::new(RefCell::new(session));
         let callback_session = Rc::clone(&session);
+        let pending_transitions = Rc::new(RefCell::new(VecDeque::new()));
+        let callback_transitions = Rc::clone(&pending_transitions);
 
         let source_id = runtime
             .register_source(source, move |_, _, _| {
-                dispatch_session_events(&callback_session)?;
+                let transitions = collect_session_events(&callback_session)?;
+                callback_transitions
+                    .try_borrow_mut()
+                    .map_err(|_| io::Error::other("Session transition queue is already borrowed"))?
+                    .extend(transitions);
                 Ok(calloop::PostAction::Continue)
             })
             .map_err(|error| {
@@ -49,7 +56,20 @@ impl SessionOwner {
         Ok(Self {
             session,
             source_id: Some(source_id),
+            pending_transitions,
         })
+    }
+
+    /// Drains transitions collected by the Calloop callback.
+    ///
+    /// The callback only appends events. The composition root consumes this
+    /// queue from the post-dispatch hook, after all event-source callbacks
+    /// have returned and without holding the Session borrow.
+    pub fn take_pending_transitions(&self) -> io::Result<Vec<SessionEvent>> {
+        let mut pending = self.pending_transitions.try_borrow_mut().map_err(|_| {
+            io::Error::other("Session transition queue is already borrowed while draining")
+        })?;
+        Ok(pending.drain(..).collect())
     }
 
     /// Returns the seat selected by the authoritative libseat session.
