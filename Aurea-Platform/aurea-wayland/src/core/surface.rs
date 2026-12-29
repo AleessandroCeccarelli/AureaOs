@@ -402,6 +402,7 @@ impl Dispatch<WlSurface, SurfaceObjectData> for super::WaylandCoreState {
                 let orphaned_commits = state.surface_tree.remove_surface(&surface_id);
                 for orphaned_surface in orphaned_commits {
                     state.apply_cached_surface(&orphaned_surface, display);
+                    state.release_cached_subtree(&orphaned_surface, display);
                 }
                 state.surface_commits.remove(&surface_id);
                 state.frame_completions.remove_surface(&surface_id);
