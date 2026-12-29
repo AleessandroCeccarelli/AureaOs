@@ -315,10 +315,20 @@ impl Dispatch<WlSurface, SurfaceObjectData> for super::WaylandCoreState {
                 width,
                 height,
             } => {
-                data.commit_manager
+                let accepted = data
+                    .commit_manager
                     .lock()
                     .unwrap_or_else(std::sync::PoisonError::into_inner)
                     .stage_surface_damage(x, y, width, height);
+                if !accepted {
+                    client.kill(
+                        display,
+                        crate::display_error::no_memory(
+                            "AureaOS pending surface damage limit exceeded",
+                        ),
+                    );
+                    return;
+                }
             }
             wl_surface::Request::DamageBuffer {
                 x,
@@ -326,10 +336,20 @@ impl Dispatch<WlSurface, SurfaceObjectData> for super::WaylandCoreState {
                 width,
                 height,
             } => {
-                data.commit_manager
+                let accepted = data
+                    .commit_manager
                     .lock()
                     .unwrap_or_else(std::sync::PoisonError::into_inner)
                     .stage_buffer_damage(x, y, width, height);
+                if !accepted {
+                    client.kill(
+                        display,
+                        crate::display_error::no_memory(
+                            "AureaOS pending surface damage limit exceeded",
+                        ),
+                    );
+                    return;
+                }
             }
             wl_surface::Request::Commit => {
                 let mut surface_state = data
