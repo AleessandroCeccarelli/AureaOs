@@ -88,7 +88,7 @@ impl BufferUseRegistry {
                     .ok_or(BufferUseRegistryError::GenerationExhausted)?;
                 let id = BufferUseId::new(surface.clone(), generation, &buffer)
                     .ok_or(BufferUseRegistryError::GenerationExhausted)?;
-                let record = BufferUseRecord::new(id.clone(), client, accounting)?;
+                let record = BufferUseRecord::new(id.clone(), client.clone(), accounting)?;
 
                 // Commit the generation only after capacity reservation and
                 // record construction have both succeeded.
