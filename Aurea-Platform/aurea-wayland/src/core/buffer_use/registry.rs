@@ -31,6 +31,7 @@ pub(crate) enum BufferUseTransition {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum BufferUseRegistryError {
     GenerationExhausted,
+    ClientMismatch,
     Record(BufferUseRecordError),
 }
 
@@ -67,8 +68,17 @@ impl BufferUseRegistry {
         accounting: &std::sync::Arc<BufferUseAccounting>,
     ) -> Result<Option<BufferUseId>, BufferUseRegistryError> {
         match transition {
-            BufferUseTransition::Unchanged => Ok(self.current.get(&surface).map(|(_, id)| id.clone())),
+            BufferUseTransition::Unchanged => match self.current.get(&surface) {
+                Some((owner, id)) if owner == &client => Ok(Some(id.clone())),
+                Some(_) => Err(BufferUseRegistryError::ClientMismatch),
+                None => Ok(None),
+            },
             BufferUseTransition::Detach => {
+                if let Some((owner, _)) = self.current.get(&surface) {
+                    if owner != &client {
+                        return Err(BufferUseRegistryError::ClientMismatch);
+                    }
+                }
                 if let Some((_, previous)) = self.current.remove(&surface) {
                     if let Some(record) = self.records.get_mut(&previous) {
                         record.retire();
@@ -78,6 +88,9 @@ impl BufferUseRegistry {
                 Ok(None)
             }
             BufferUseTransition::Attach(buffer) => {
+                if self.current.get(&surface).is_some_and(|(owner, _)| owner != &client) {
+                    return Err(BufferUseRegistryError::ClientMismatch);
+                }
                 if attachment_generation == 0
                     || self.current.get(&surface).is_some_and(|(_, current)| {
                         current.attachment_generation() >= attachment_generation
