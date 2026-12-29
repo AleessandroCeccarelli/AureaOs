@@ -15,11 +15,11 @@ use super::RegionObjectData;
 impl Dispatch<WlRegion, RegionObjectData> for super::super::WaylandCoreState {
     fn request(
         _state: &mut Self,
-        _client: &Client,
-        _resource: &WlRegion,
+        client: &Client,
+        resource: &WlRegion,
         request: wl_region::Request,
         data: &RegionObjectData,
-        _display: &DisplayHandle,
+        display: &DisplayHandle,
         _data_init: &mut DataInit<'_, Self>,
     ) {
         let manager = data.manager();
@@ -27,25 +27,33 @@ impl Dispatch<WlRegion, RegionObjectData> for super::super::WaylandCoreState {
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
 
-        match request {
+        let accepted = match request {
             wl_region::Request::Add {
                 x,
                 y,
                 width,
                 height,
-            } => {
-                manager.add(x, y, width, height);
-            }
+            } => manager.add(x, y, width, height),
             wl_region::Request::Subtract {
                 x,
                 y,
                 width,
                 height,
-            } => {
-                manager.subtract(x, y, width, height);
-            }
-            wl_region::Request::Destroy => {}
-            _ => {}
+            } => manager.subtract(x, y, width, height),
+            wl_region::Request::Destroy => true,
+            _ => true,
+        };
+
+        if !accepted {
+            drop(manager);
+            client.kill(
+                display,
+                crate::display_error::no_memory(
+                    "AureaOS wl_region operation limit exceeded",
+                ),
+            );
         }
+
+        let _ = resource;
     }
 }
