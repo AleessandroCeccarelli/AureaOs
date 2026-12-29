@@ -92,9 +92,10 @@ impl BufferUseRegistry {
                     return Err(BufferUseRegistryError::ClientMismatch);
                 }
                 if attachment_generation == 0
-                    || self.current.get(&surface).is_some_and(|(_, current)| {
-                        current.attachment_generation() >= attachment_generation
-                    })
+                    || self
+                        .last_generation
+                        .get(&surface)
+                        .is_some_and(|last| *last >= attachment_generation)
                 {
                     return Err(BufferUseRegistryError::GenerationExhausted);
                 }
