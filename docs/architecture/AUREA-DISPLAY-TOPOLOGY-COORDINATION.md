@@ -748,3 +748,13 @@ operation. Until that transaction exists, Display continues to reject shared
 target retirement and duplicate CRTC publication.
 
 No build, test, CI, ISO or hardware validation was run.
+
+## 24. Complete-target logical output retirement primitive
+
+`DisplayOutputRegistry::retire_batch` now provides a batch primitive for logical retirement after physical detach and concrete resource destruction. It accepts output ID/generation pairs, rejects duplicate or stale members, and requires every currently registered member of each selected presentation target to be included. It derives one presentation-target generation entry per unique target and validates both the complete output set and target set against `KmsGenerationAuthority` before changing either generation registry.
+
+After successful preflight, the method retires all selected output generations, retires each unique presentation-target generation once, removes the logical outputs, and advances the Display output-registry revision once. An empty selection is a no-op.
+
+This is a registry-level primitive only. It does not establish physical detach, destroy framebuffer guards, retire a CRTC mode blob, or remove scanout-group membership. Those operations remain the responsibility of the per-device detached-target coordinator and must be completed before this method is called. The connector-local retirement path remains unchanged, and shared-target teardown is not enabled by this primitive alone.
+
+No build, test, CI, ISO or hardware validation was run.
