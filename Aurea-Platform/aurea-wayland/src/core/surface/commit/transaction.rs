@@ -71,8 +71,8 @@ impl SurfaceCommitTransaction {
             Vec::new()
         };
         damage.extend(self.damage);
-        let current_opaque = current.opaque_region().map(Arc::from);
-        let current_input = current.input_region().map(Arc::from);
+        let current_opaque = current.opaque_region_shared();
+        let current_input = current.input_region_shared();
         let opaque_region = self.opaque_region.apply(&current_opaque);
         let input_region = self.input_region.apply(&current_input);
         let mut frame_callbacks = current.frame_callbacks().to_vec();
