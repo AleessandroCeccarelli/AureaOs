@@ -80,3 +80,63 @@ fn a_service_without_an_engine_reports_history_unavailable() {
         Err(ClipboardError::ProviderUnavailable)
     );
 }
+
+struct FixedSource(&'static [u8]);
+
+impl ClipboardWriteSource for FixedSource {
+    fn stream(
+        &self,
+        _mime_type: &ClipboardMimeType,
+        sink: aurea_desktop_api::clipboard::ClipboardTransferSender,
+    ) -> Result<(), ClipboardError> {
+        sink.send_chunk(self.0.to_vec())
+    }
+}
+
+fn mimes(values: &[&str]) -> Vec<ClipboardMimeType> {
+    values
+        .iter()
+        .map(|value| ClipboardMimeType::new(*value).unwrap())
+        .collect()
+}
+
+#[test]
+fn a_native_selection_is_retained_with_its_text_preview() {
+    let service = service_with_history(enabled());
+    service
+        .record_native_selection(
+            Arc::new(FixedSource(b"from a window")),
+            &mimes(&["text/plain;charset=utf-8", "application/x-unknown"]),
+        )
+        .unwrap();
+    let deadline = Instant::now() + Duration::from_secs(3);
+    while listed(&service).is_empty() && Instant::now() < deadline {
+        std::thread::sleep(Duration::from_millis(10));
+    }
+    let entries = listed(&service);
+    assert_eq!(entries.len(), 1);
+    assert_eq!(entries[0].text_preview.as_deref(), Some("from a window"));
+}
+
+#[test]
+fn a_selection_marked_sensitive_is_never_retained() {
+    let service = service_with_history(enabled());
+    service
+        .record_native_selection(
+            Arc::new(FixedSource(b"hunter2")),
+            &mimes(&["text/plain;charset=utf-8", "x-kde-passwordManagerHint"]),
+        )
+        .unwrap();
+    std::thread::sleep(Duration::from_millis(200));
+    assert!(listed(&service).is_empty());
+}
+
+#[test]
+fn a_selection_without_a_retainable_type_is_ignored() {
+    let service = service_with_history(enabled());
+    service
+        .record_native_selection(Arc::new(FixedSource(b"x")), &mimes(&["application/pdf"]))
+        .unwrap();
+    std::thread::sleep(Duration::from_millis(200));
+    assert!(listed(&service).is_empty());
+}

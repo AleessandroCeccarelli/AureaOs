@@ -13,7 +13,7 @@
 use super::super::*;
 use aurea_desktop_api::clipboard::{
     CLIPBOARD_TEXT_MIME_TYPES, ClipboardContentClassification, ClipboardHistoryPolicy,
-    ClipboardTextSource,
+    ClipboardTextSource, selection_is_sensitive,
 };
 
 impl ClipboardService {
@@ -44,6 +44,28 @@ impl ClipboardService {
             .map(|value| ClipboardMimeType::new(*value))
             .collect::<Result<Vec<_>, _>>()?;
         self.enqueue_history_capture(source, mime_types, ClipboardContentClassification::General);
+        Ok(())
+    }
+
+    /// Queues a selection that applications copied through Wayland.
+    ///
+    /// `source` must be an immutable lease of the data (its owner may be gone
+    /// by the time history reads it) and `offered` every type the owner
+    /// advertised. A selection marked sensitive, for instance by a password
+    /// manager, is dropped here and never read.
+    pub fn record_native_selection(
+        &self,
+        source: Arc<dyn ClipboardWriteSource>,
+        offered: &[ClipboardMimeType],
+    ) -> Result<(), ClipboardError> {
+        if selection_is_sensitive(offered.iter().map(ClipboardMimeType::as_str)) {
+            return Ok(());
+        }
+        let wanted = crate::history_capture_mime_types(offered);
+        if wanted.is_empty() {
+            return Ok(());
+        }
+        self.enqueue_history_capture(source, wanted, ClipboardContentClassification::General);
         Ok(())
     }
 }

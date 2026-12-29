@@ -54,6 +54,22 @@ const CAPTURE_MIME_TYPES: &[&str] = &[
     "UTF8_STRING",
 ];
 
+/// The representations of an offer that history would keep, in the order it
+/// reads them. A caller that must ask the owner for the data up front (the
+/// compositor, for a Wayland selection) asks only for these.
+pub fn history_capture_mime_types(offered: &[ClipboardMimeType]) -> Vec<ClipboardMimeType> {
+    CAPTURE_MIME_TYPES
+        .iter()
+        .filter_map(|candidate| {
+            offered
+                .iter()
+                .find(|mime| mime.as_str().eq_ignore_ascii_case(candidate))
+        })
+        .take(MAX_HISTORY_REPRESENTATIONS)
+        .cloned()
+        .collect()
+}
+
 struct CaptureRequest {
     source: Arc<dyn ClipboardWriteSource>,
     mime_types: Vec<ClipboardMimeType>,
@@ -315,15 +331,7 @@ fn capture_request(
     let mut total_bytes = 0_u64;
     let mut text_preview = None;
 
-    for mime_type in CAPTURE_MIME_TYPES.iter().filter_map(|candidate| {
-        request
-            .mime_types
-            .iter()
-            .find(|mime| mime.as_str().eq_ignore_ascii_case(candidate))
-    }) {
-        if representations.len() >= MAX_HISTORY_REPRESENTATIONS {
-            break;
-        }
+    for mime_type in &history_capture_mime_types(&request.mime_types) {
         let remaining = policy.maximum_entry_bytes.checked_sub(total_bytes)?;
         if remaining == 0 {
             break;

@@ -29,6 +29,7 @@ pub struct WaylandCompositorService {
     source_registry: SourceRegistry,
     peer_identities: WaylandPeerIdentityManager,
     windows: super::window_bridge::WindowBridge<WaylandSurfaceId>,
+    clipboard: super::clipboard_bridge::ClipboardBridge,
 }
 
 impl WaylandCompositorService {
@@ -96,6 +97,7 @@ impl WaylandCompositorService {
             source_registry: SourceRegistry::new(),
             peer_identities: WaylandPeerIdentityManager::new(),
             windows: super::window_bridge::WindowBridge::new(),
+            clipboard: super::clipboard_bridge::ClipboardBridge::new(),
         })
     }
 
@@ -122,6 +124,14 @@ impl WaylandCompositorService {
         self.state
             .publish_outputs(&handle, outputs)
             .map_err(|error| io::Error::other(format!("displays not published: {error:?}")))
+    }
+
+    /// Connects the Clipboard service. From then on every copy an application
+    /// makes is offered to its history, under the history policy: nothing is
+    /// read while history keeps nothing, and a selection marked sensitive is
+    /// never read.
+    pub fn attach_clipboard(&mut self, service: std::sync::Arc<aurea_clipboard::ClipboardService>) {
+        self.clipboard.attach_service(service);
     }
 
     /// The window policy as mirrored from the clients' toplevels.
@@ -234,6 +244,7 @@ impl WaylandCompositorService {
             let disconnected = self.state.take_disconnected_clients();
             self.peer_identities.remove_disconnected(disconnected);
             self.windows.process(&mut self.state);
+            self.clipboard.process(&mut self.state);
         };
 
         // Domain owners must get their teardown opportunity after both normal

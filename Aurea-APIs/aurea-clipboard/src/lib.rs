@@ -31,7 +31,7 @@ pub use history::{
     ClipboardHistoryEngine, ClipboardHistoryStore, HISTORY_CAPTURE_QUEUE_CAPACITY,
     HistoryPersistenceMode, HistoryRecovery, HistoryRepresentation, MAX_HISTORY_QUERY_ENTRIES,
     MAX_HISTORY_REPRESENTATIONS, MAX_PINNED_ENTRIES, NewHistoryEntry, StorageClipboardHistoryStore,
-    VolatileClipboardHistoryStore,
+    VolatileClipboardHistoryStore, history_capture_mime_types,
 };
 use state::{ActiveOffer, ClientPermissions, State};
 use transfer::{ActiveTransfer, ActiveTransferGuard};

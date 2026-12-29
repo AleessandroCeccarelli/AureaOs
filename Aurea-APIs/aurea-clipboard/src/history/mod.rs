@@ -18,7 +18,7 @@ mod volatile_store;
 
 pub use capture::{
     ClipboardHistoryEngine, HISTORY_CAPTURE_QUEUE_CAPACITY, MAX_HISTORY_QUERY_ENTRIES,
-    MAX_HISTORY_REPRESENTATIONS,
+    MAX_HISTORY_REPRESENTATIONS, history_capture_mime_types,
 };
 pub use curation::MAX_PINNED_ENTRIES;
 pub use storage_adapter::StorageClipboardHistoryStore;

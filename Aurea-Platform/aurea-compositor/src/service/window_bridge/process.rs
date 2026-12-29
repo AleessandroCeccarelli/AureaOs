@@ -29,7 +29,6 @@ impl WindowBridge<WaylandSurfaceId> {
                 XdgToplevelEvent::Destroyed { surface } => {
                     self.surface_destroyed(&surface);
                 }
-                _ => {}
             }
         }
         let mut unmanaged = 0;

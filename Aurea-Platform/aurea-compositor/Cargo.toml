@@ -15,6 +15,7 @@ license = "GPL-3.0-or-later"
 calloop = "=0.14.5"
 aurea-wayland = { path = "../aurea-wayland" }
 aurea-desktop-api = { path = "../../Aurea-APIs/aurea-desktop-api" }
+aurea-clipboard = { path = "../../Aurea-APIs/aurea-clipboard" }
 aurea-security = { path = "../aurea-security" }
 aurea-windowing = { path = "../aurea-windowing" }
 
@@ -25,3 +26,7 @@ path = "tests/window_bridge/main.rs"
 [[test]]
 name = "outputs"
 path = "tests/outputs/main.rs"
+
+[[test]]
+name = "clipboard_bridge"
+path = "tests/clipboard_bridge/main.rs"
