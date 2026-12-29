@@ -7,7 +7,7 @@
 
 use std::collections::HashSet;
 
-use aurea_kms::{KmsModeBlob, KmsOwnedGbmScanoutFramebuffer};
+use aurea_kms::{DrmDeviceLifecycle, DrmDeviceResource, KmsModeBlob, KmsOwnedGbmScanoutFramebuffer};
 
 use crate::{
     DisplayActiveModeOwner, DisplayFramebufferRegistry, DisplayScanoutGroupRegistry,
@@ -52,6 +52,7 @@ pub enum DisplayPublishedResourceCommitFailure {
     ActiveModeCapacityReservation,
     CommitBufferCapacityReservation,
     ScanoutMembershipChanged(crate::DisplayScanoutGroupRegistryError),
+    FramebufferLeaseAdmission,
 }
 
 impl std::fmt::Display for DisplayPublishedResourceCommitFailure {
@@ -87,6 +88,9 @@ impl std::fmt::Display for DisplayPublishedResourceCommitFailure {
             Self::ScanoutMembershipChanged(error) => {
                 write!(f, "prepared scanout membership batch became stale: {error}")
             }
+            Self::FramebufferLeaseAdmission => {
+                f.write_str("unable to admit framebuffer lifecycle leases for the published batch")
+            }
         }
     }
 }
@@ -102,6 +106,7 @@ impl std::error::Error for DisplayPublishedResourceCommitFailure {}
 pub fn commit(
     staging: DisplayPublishedResourceStaging,
     framebuffers: &mut DisplayFramebufferRegistry<KmsOwnedGbmScanoutFramebuffer>,
+    lifecycle: &mut DrmDeviceLifecycle,
     active_modes: &mut DisplayActiveModeOwner,
     identity: DisplayTransitionIdentity,
     scanout_groups: &mut DisplayScanoutGroupRegistry,
@@ -195,6 +200,23 @@ pub fn commit(
             staging,
         ));
     }
+    // Admit one lifecycle lease per concrete framebuffer guard before the
+    // ownership commit. If admission fails, undo only the leases acquired in
+    // this pre-commit phase and return the untouched staging bundle.
+    let mut admitted_leases = 0usize;
+    while admitted_leases < staging.routes().len() {
+        if lifecycle.acquire(DrmDeviceResource::Framebuffer).is_err() {
+            for _ in 0..admitted_leases {
+                let _ = lifecycle.release(DrmDeviceResource::Framebuffer);
+            }
+            return Err(DisplayPublishedResourceCommitError::new(
+                DisplayPublishedResourceCommitFailure::FramebufferLeaseAdmission,
+                staging,
+            ));
+        }
+        admitted_leases += 1;
+    }
+
     for route in staging.into_routes() {
         let (published, _plane, framebuffer, framebuffer_guard, mode_blob) = route.into_parts();
         framebuffer_entries.push((
