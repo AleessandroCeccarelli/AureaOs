@@ -824,3 +824,12 @@ The group completion path now materializes the complete output-generation batch 
 `DisplayOutputRegistry::retire_batch` itself prepares its selected-output list, output-generation batch, target-generation batch and next revision before its first generation-authority mutation. It validates both generation batches before applying either retirement. The scanout-group registry token separately reserves its retired-membership result capacity during preparation and is revalidated immediately before the serialized commit. Together these boundaries reduce fallible work after the first irreversible state change and preserve one-owner serialization as the coordination guarantee.
 
 This is not a claim of process-crash atomicity across independent in-memory owners. It is an ordered, prevalidated commit under the serialized Display device owner; no asynchronous observer or concurrent mutation may interleave the commit sequence. No build, test or hardware validation was run.
+
+
+## 32. Device close is blocked by every retained scanout owner
+
+The per-device `begin_close` gate now reports detached logical outputs and detached physical targets independently. This avoids returning a misleading zero output count if an inconsistent or partially retired state retains a physical target after its logical output records have already been cleared.
+
+Close remains blocked while any detached output or target record exists, while active or pending-retirement mode blobs remain owned, while framebuffer guards remain registered, while scanout-group memberships remain active, while a transition slot is not idle, or while output generations or KMS output/submission ownership remain. These checks run before the DRM lifecycle enters Closing, so a rejected close does not partially advance the device lifecycle.
+
+The caller must finish physical detach, framebuffer destruction, mode-blob retirement, logical output retirement and membership removal before closing the session-derived descriptor. No build, test, CI, ISO or hardware validation was run.
