@@ -42,6 +42,7 @@ struct LeaseRecord {
 /// Retiring blocks new acquisitions but never discards outstanding leases.
 pub(crate) struct BufferUseRecord {
     id: BufferUseId,
+    client: WaylandClientId,
     next_sequence: Option<u64>,
     leases: HashMap<ConsumerLeaseId, LeaseRecord>,
     _reservation: std::sync::Arc<BufferUseReservation>,
@@ -58,6 +59,7 @@ impl BufferUseRecord {
         let reservation = accounting.reserve(client, BufferUseResource::Use)?;
         Ok(Self {
             id,
+            client,
             next_sequence: Some(1),
             leases: HashMap::new(),
             _reservation: reservation,
@@ -76,7 +78,6 @@ impl BufferUseRecord {
     pub(crate) fn acquire(
         &mut self,
         domain: ConsumerDomain,
-        client: WaylandClientId,
         accounting: &std::sync::Arc<BufferUseAccounting>,
     ) -> Result<ConsumerLeaseId, BufferUseRecordError> {
         if self.retiring {
@@ -86,7 +87,7 @@ impl BufferUseRecord {
         let sequence = self
             .next_sequence
             .ok_or(BufferUseRecordError::SequenceExhausted)?;
-        let reservation = accounting.reserve(client, BufferUseResource::Lease)?;
+        let reservation = accounting.reserve(self.client.clone(), BufferUseResource::Lease)?;
         let lease = ConsumerLeaseId::new(self.id.clone(), sequence)
             .ok_or(BufferUseRecordError::SequenceExhausted)?;
 
