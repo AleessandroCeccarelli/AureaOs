@@ -55,6 +55,7 @@ pub(crate) struct DisplayDeviceOwner {
     session_device: Option<SessionDevice>,
     source_id: Option<CompositorSourceId>,
     gbm_lease_active: bool,
+    event_source_lease_active: bool,
     session_close: SessionDeviceCloseState,
 }
 
@@ -188,6 +189,26 @@ impl DisplayDeviceOwner {
             );
         }
 
+        if let Err(error) = runtime
+            .try_borrow_mut()
+            .map_err(|_| io::Error::other("Display runtime is borrowed during event-source lease admission"))?
+            .acquire_device_resource(DrmDeviceResource::EventNotifier)
+        {
+            let unregister = control.unregister_source(source_id);
+            return rollback_active_device(
+                session,
+                candidate_path,
+                session_device,
+                drm_device,
+                gbm,
+                runtime,
+                io::Error::other(format!(
+                    "unable to register DRM event-source lifecycle lease: {error}; event source rollback: {:?}",
+                    unregister.err()
+                )),
+            );
+        }
+
         Ok(Self {
             candidate_path,
             identity,
@@ -197,6 +218,7 @@ impl DisplayDeviceOwner {
             session_device: Some(session_device),
             source_id: Some(source_id),
             gbm_lease_active: true,
+            event_source_lease_active: true,
             session_close: SessionDeviceCloseState::Pending,
         })
     }
@@ -510,6 +532,16 @@ impl DisplayDeviceOwner {
                 ))
             })?;
             self.source_id = None;
+        }
+        if self.event_source_lease_active {
+            self.runtime
+                .try_borrow_mut()
+                .map_err(|_| io::Error::other("Display runtime is borrowed while releasing DRM event-source lease"))?
+                .release_device_resource(DrmDeviceResource::EventNotifier)
+                .map_err(|error| io::Error::other(format!(
+                    "unable to release DRM event-source lifecycle lease: {error}"
+                )))?;
+            self.event_source_lease_active = false;
         }
 
         // A successful half of this pair is harmless to revisit: the KMS
