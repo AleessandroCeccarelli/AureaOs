@@ -64,7 +64,7 @@ impl DrmPlaneType {
     }
 }
 
-/// Capabilities of one candidate plane used for deterministic allocation.
+/// Capabilities of one candidate plane, including its immutable kernel role.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PlaneScanoutCapabilities {
     pub plane_id: aurea_drm::DrmPlaneId,
@@ -79,7 +79,8 @@ pub struct PlaneScanoutCapabilities {
 /// A modifier-less allocation must appear in the GETPLANE format list. An
 /// allocation with an explicit modifier must match an exact IN_FORMATS pair;
 /// the legacy format list is not used as a fallback for explicit modifiers.
-/// The first compatible candidate in caller-provided order wins.
+/// Candidates of any other plane role are ignored. The first compatible
+/// candidate of the required role in caller-provided order wins.
 pub fn select_scanout_plane(
     candidates: &[PlaneScanoutCapabilities],
     crtc_index: u32,
