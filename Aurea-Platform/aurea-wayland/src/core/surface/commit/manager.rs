@@ -289,6 +289,10 @@ impl SurfaceCommitManager {
         })
     }
 
+    pub(in crate::core) fn snapshot(&self) -> &SurfaceCommitSnapshot {
+        &self.next
+    }
+
     /// Publishes a cached promotion only while both captured generations match.
     pub(in crate::core) fn publish_cached_promotion(
         &mut self,
