@@ -56,7 +56,8 @@ pub use output::{
     DisplayPreparedOutputBatch,
 };
 pub use scanout_groups::{
-    DisplayScanoutMemberChange, DisplayTargetScanoutGroup, DisplayTargetScanoutMember,
+    DisplayScanoutMemberChange, DisplayTargetScanoutGroup, DisplayTargetScanoutGroupError,
+    DisplayTargetScanoutMember,
 };
 
 pub use published_resources::{
