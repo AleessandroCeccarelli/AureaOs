@@ -23,6 +23,7 @@ use super::{SurfaceBufferOffset, SurfaceDamage, SurfaceDamageReservation};
 #[derive(Clone, Debug)]
 pub struct SurfaceCommitSnapshot {
     generation: u64,
+    attachment_generation: u64,
     buffer: Option<WlBuffer>,
     buffer_offset: SurfaceBufferOffset,
     damage: Arc<[SurfaceDamage]>,
@@ -35,6 +36,7 @@ impl SurfaceCommitSnapshot {
     pub(crate) fn initial() -> Self {
         Self {
             generation: 0,
+            attachment_generation: 0,
             buffer: None,
             buffer_offset: SurfaceBufferOffset::default(),
             damage: Arc::from([]),
@@ -46,6 +48,13 @@ impl SurfaceCommitSnapshot {
 
     pub fn generation(&self) -> u64 {
         self.generation
+    }
+
+    /// Monotonic identity generation for applied buffer attachment changes.
+    /// Unchanged commits preserve this value; synchronized cached transitions
+    /// may advance it more than once before their final snapshot is promoted.
+    pub(crate) fn attachment_generation(&self) -> u64 {
+        self.attachment_generation
     }
 
     pub fn buffer_offset(&self) -> SurfaceBufferOffset {
@@ -87,6 +96,7 @@ impl SurfaceCommitSnapshot {
 
     pub(crate) fn next(
         &self,
+        attachment_generation: u64,
         buffer: Option<WlBuffer>,
         buffer_offset: SurfaceBufferOffset,
         damage: Vec<SurfaceDamage>,
@@ -96,6 +106,7 @@ impl SurfaceCommitSnapshot {
     ) -> Option<Self> {
         Some(Self {
             generation: self.generation.checked_add(1)?,
+            attachment_generation,
             buffer,
             buffer_offset,
             damage: Arc::from(damage),
