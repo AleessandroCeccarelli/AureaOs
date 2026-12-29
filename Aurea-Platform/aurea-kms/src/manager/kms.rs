@@ -14,7 +14,7 @@ use crate::presentation::KmsPresentationCoordinator;
 use crate::{
     KmsFrameBatchEntry, KmsGenerationAuthority, KmsKernelEvent, KmsPageFlipDispatch,
     KmsPendingSubmission, KmsPresentation, KmsPresentationError, KmsPresentationTargetId,
-    KmsScanoutDisableBatchCompletion, KmsScanoutDisableCompletion, KmsSubmissionToken, KmsTokenPageFlipCompletion, LinuxDrmDevice,
+    KmsDetachedPresentationTarget, KmsScanoutDisableBatchCompletion, KmsScanoutDisableCompletion, KmsSubmissionToken, KmsTokenPageFlipCompletion, LinuxDrmDevice,
     ValidatedAtomicRequest, ValidatedScanoutDisableBatchRequest, ValidatedScanoutDisableRequest,
     submit_scanout_disable_batch_blocking, submit_scanout_disable_blocking,
 };
@@ -262,7 +262,7 @@ impl KmsManager {
         completion: KmsScanoutDisableBatchCompletion,
         expected_device_identity: DrmDeviceIdentity,
         generations: &KmsGenerationAuthority,
-    ) -> Result<Vec<DrmFramebufferId>, KmsPresentationError> {
+    ) -> Result<Vec<KmsDetachedPresentationTarget>, KmsPresentationError> {
         self.presentation.disconnect_after_scanout_disabled_batch(
             outputs,
             proof,
