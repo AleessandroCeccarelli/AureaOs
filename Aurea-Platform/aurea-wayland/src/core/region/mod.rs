@@ -15,6 +15,7 @@ mod resource;
 pub use operation::RegionOperation;
 pub use rectangle::RegionRectangle;
 pub use resource::RegionObjectData;
+pub(super) use resource::RegionSnapshot;
 
 pub(super) use accounting::{
     RegionAccounting, RegionAccountingError, RegionSnapshotReservation,
