@@ -3,58 +3,81 @@
 // AureaOS — Wayland Services
 // Copyright (C) 2026 Alessandro Ceccarelli
 
-//! Tracks the consumer leases held by one committed buffer use.
+//! Tracks one committed buffer use and its bounded consumer leases.
 
 use std::collections::HashMap;
 
-use super::{BufferUseId, ConsumerDomain, ConsumerLeaseId};
+use crate::WaylandClientId;
+
+use super::{
+    BufferUseAccounting, BufferUseAccountingError, BufferUseId, BufferUseReservation,
+    BufferUseResource, ConsumerDomain, ConsumerLeaseId,
+};
 
 /// A lifecycle error raised while acquiring or completing a consumer lease.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum BufferUseRecordError {
-    /// The attachment is retired and cannot accept new consumers.
     Retiring,
-    /// The per-use lease sequence space has been exhausted.
     SequenceExhausted,
-    /// The supplied lease is not currently outstanding for this buffer use.
     UnknownLease,
-    /// The lease belongs to a different consumer domain.
     ConsumerMismatch,
+    Accounting(BufferUseAccountingError),
+}
+
+impl From<BufferUseAccountingError> for BufferUseRecordError {
+    fn from(error: BufferUseAccountingError) -> Self {
+        Self::Accounting(error)
+    }
+}
+
+struct LeaseRecord {
+    domain: ConsumerDomain,
+    _reservation: std::sync::Arc<BufferUseReservation>,
 }
 
 /// Owns the logical lease ledger for one applied buffer attachment.
 ///
-/// Retiring prevents new acquisitions but deliberately preserves outstanding
-/// leases. A record is quiescent only after retirement and exact completion of
-/// every lease; quiescence alone does not emit wl_buffer.release.
+/// The use reservation lives for the record's full lifetime. Each consumer
+/// lease owns a separate reservation until that exact lease is completed.
+/// Retiring blocks new acquisitions but never discards outstanding leases.
 pub(crate) struct BufferUseRecord {
     id: BufferUseId,
     next_sequence: Option<u64>,
-    leases: HashMap<ConsumerLeaseId, ConsumerDomain>,
+    leases: HashMap<ConsumerLeaseId, LeaseRecord>,
+    _reservation: std::sync::Arc<BufferUseReservation>,
     retiring: bool,
 }
 
 impl BufferUseRecord {
-    pub(crate) fn new(id: BufferUseId) -> Self {
-        Self {
+    /// Creates a record only after its per-client and global capacity is booked.
+    pub(crate) fn new(
+        id: BufferUseId,
+        client: WaylandClientId,
+        accounting: &std::sync::Arc<BufferUseAccounting>,
+    ) -> Result<Self, BufferUseRecordError> {
+        let reservation = accounting.reserve(client, BufferUseResource::Use)?;
+        Ok(Self {
             id,
             next_sequence: Some(1),
             leases: HashMap::new(),
+            _reservation: reservation,
             retiring: false,
-        }
+        })
     }
 
     pub(crate) fn id(&self) -> &BufferUseId {
         &self.id
     }
 
-    /// Acquires a lease for a consumer while this attachment is current.
+    /// Acquires a lease, reserving capacity before publishing its identity.
     ///
-    /// Sequence allocation never wraps: after issuing u64::MAX, subsequent
-    /// acquisitions fail rather than risk reusing an identity.
+    /// Sequence allocation never wraps. Failed reservations do not consume a
+    /// sequence, and after issuing u64::MAX no further identity can be issued.
     pub(crate) fn acquire(
         &mut self,
         domain: ConsumerDomain,
+        client: WaylandClientId,
+        accounting: &std::sync::Arc<BufferUseAccounting>,
     ) -> Result<ConsumerLeaseId, BufferUseRecordError> {
         if self.retiring {
             return Err(BufferUseRecordError::Retiring);
@@ -63,11 +86,18 @@ impl BufferUseRecord {
         let sequence = self
             .next_sequence
             .ok_or(BufferUseRecordError::SequenceExhausted)?;
+        let reservation = accounting.reserve(client, BufferUseResource::Lease)?;
         let lease = ConsumerLeaseId::new(self.id.clone(), sequence)
             .ok_or(BufferUseRecordError::SequenceExhausted)?;
 
         self.next_sequence = sequence.checked_add(1);
-        let previous = self.leases.insert(lease.clone(), domain);
+        let previous = self.leases.insert(
+            lease.clone(),
+            LeaseRecord {
+                domain,
+                _reservation: reservation,
+            },
+        );
         debug_assert!(previous.is_none());
 
         Ok(lease)
@@ -75,8 +105,8 @@ impl BufferUseRecord {
 
     /// Completes exactly one outstanding lease from its owning consumer.
     ///
-    /// A mismatched domain leaves the lease outstanding. Unknown, duplicate,
-    /// and late completions are rejected without changing the ledger.
+    /// A mismatched domain leaves the lease and its reservation untouched.
+    /// Unknown, duplicate and late completions cannot change accounting.
     pub(crate) fn complete(
         &mut self,
         lease: &ConsumerLeaseId,
@@ -87,7 +117,7 @@ impl BufferUseRecord {
         }
 
         match self.leases.get(lease) {
-            Some(owner) if *owner == domain => {
+            Some(record) if record.domain == domain => {
                 self.leases.remove(lease);
                 Ok(())
             }
