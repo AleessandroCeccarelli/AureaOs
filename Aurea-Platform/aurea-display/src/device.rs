@@ -1326,15 +1326,20 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
             .lifecycle
             .open()
             .map_err(DisplayDeviceError::Lifecycle)?;
+        let scanout_groups = match DisplayScanoutGroupRegistry::new(self.identity, generation) {
+            Ok(registry) => registry,
+            Err(error) => {
+                let _ = self.lifecycle.begin_close();
+                let _ = self.lifecycle.closed();
+                return Err(DisplayDeviceError::ScanoutGroupRegistry(error));
+            }
+        };
         if let Err(error) = self.generations.activate_device(generation) {
             let _ = self.lifecycle.begin_close();
             let _ = self.lifecycle.closed();
             return Err(DisplayDeviceError::Generation(error));
         }
-        self.scanout_groups = Some(
-            DisplayScanoutGroupRegistry::new(self.identity, generation)
-                .map_err(DisplayDeviceError::ScanoutGroupRegistry)?,
-        );
+        self.scanout_groups = Some(scanout_groups);
         self.state = DisplayDeviceState::Active { generation };
         Ok(generation)
     }
