@@ -11,6 +11,7 @@ mod mode;
 mod position;
 mod relation;
 mod stacking;
+mod snapshot;
 
 pub(super) use errors::SurfaceTreeError;
 pub(super) use manager::SurfaceTreeManager;
@@ -18,3 +19,4 @@ pub(super) use mode::SubsurfaceMode;
 pub(super) use position::SubsurfacePosition;
 pub(super) use relation::SubsurfaceRelation;
 pub(super) use stacking::{PendingStacking, StackReference};
+pub use snapshot::{SurfaceTreeChild, SurfaceTreeSnapshot};
