@@ -216,6 +216,44 @@ impl DisplayActiveModeOwner {
         Ok(retired)
     }
 
+    /// Retries destruction of one mode blob previously transferred to the
+    /// retirement queue after a detached-mode destroy failure. Other CRTCs'
+    /// retirement entries are left untouched.
+    pub(crate) fn retire_pending_for_crtc(
+        &mut self,
+        crtc: DrmCrtcId,
+    ) -> Result<(), DisplayModeRetirementError> {
+        let Some(index) = self.retiring.iter().position(|mode| mode.crtc == crtc) else {
+            return Err(DisplayModeRetirementError::validation(
+                DisplayActiveModeOwnerError::UnknownCrtc,
+                self.retiring.len(),
+            ));
+        };
+        let mode = self.retiring.remove(index);
+        let mode_generation = mode.device_generation;
+        match mode.try_destroy() {
+            Ok(()) => Ok(()),
+            Err(error) => {
+                let message = error.message().to_owned();
+                let blob = error.into_guard();
+                self.retiring.insert(
+                    index,
+                    DisplayActiveMode {
+                        crtc,
+                        device_generation: mode_generation,
+                        blob,
+                    },
+                );
+                Err(DisplayModeRetirementError {
+                    message,
+                    remaining: self.retiring.len(),
+                    retired: 0,
+                    guard_retained: true,
+                })
+            }
+        }
+    }
+
     /// Destroys a detached active mode blob without transferring its guard
     /// outside the per-device owner. Failed destruction restores the exact
     /// guard to the retirement queue and keeps device close blocked.
