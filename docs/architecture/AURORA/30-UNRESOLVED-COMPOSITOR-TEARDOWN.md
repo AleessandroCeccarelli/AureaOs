@@ -1480,3 +1480,31 @@ An Activate event must not automatically reactivate the previous Display generat
 Do not add an empty participant list that can be bypassed after Display admission, and do not call `acknowledge_disable()` from the Session readiness callback. Before implementing the coordinator, define the typed participant interface and its owner-thread lifetime against the actual Display and future Input owners. Keep the backend-specific PauseDevice completion and replacement-FD limitations explicit; a later acknowledgement call must not be described as proof that logind's per-device completion was delayed.
 
 This section records a source-backed integration defect and the required correction boundary. It does not claim that a real hardware pause occurred. No code, build, test, formatting, CI, ISO or hardware validation was performed.
+
+
+## 36. Runtime dispatch boundary required by the Session coordinator
+
+The source trace of `WaylandCompositorService::run_until_with_source_teardown()` establishes that the current runtime exposes only two composition callbacks: a shutdown predicate evaluated before each dispatch, and one teardown hook after the dispatch loop exits. It does not expose a composition callback after each successful event-loop dispatch.
+
+The Session readiness source currently calls `dispatch_session_events()` inside Calloop. That function receives the queued `SessionEvent` values only after `AureaSession::dispatch()` returns, but it currently consumes them and acknowledges Pause locally. The SessionOwner does not retain a transition queue for the composition root. The worker therefore has no safe point at which it can observe each Pause/Activate transition after the Session borrow is released and coordinate Display/Input participants before the next dispatch.
+
+### Required event-loop contract
+
+The coordinator integration needs a narrow owner-thread post-dispatch hook, or an equivalent explicit transition-wakeup source, with these properties:
+
+1. It runs only after Calloop dispatch has returned and all event-source callbacks for that dispatch have completed.
+2. It runs before the next event-loop dispatch, so a queued Pause prevents another ordinary dispatch cycle from proceeding unchecked.
+3. It executes on the same worker thread as SessionOwner and DisplayDeviceOwner; no `Seat`, descriptor or owner crosses threads.
+4. It can return a typed blocked/error outcome that stops normal dispatch while preserving the runtime, Session and participant owners for the already-defined recovery policy.
+5. It does not run inside the libseat callback or while the mutable `AureaSession` borrow is held.
+6. Existing `run_until` and teardown behavior remain compatible; the new hook must not force-close source registrations after a participant failure.
+
+### Transition ownership
+
+The Session readiness callback should be limited to dispatching libseat and publishing the resulting transitions into a SessionOwner-owned queue. The composition root drains that queue at the post-dispatch boundary. Pause is acknowledged only after all registered participants return successful, generation-matched quiescence outcomes and after the backend-specific protocol gate is satisfied. Activate is an observation that initiates a separately validated reactivation path; it is not permission to reuse prior Display resources.
+
+The participant inventory must be explicit and generation-scoped. Display admission must register its participant before it can retain a SessionDevice token or DRM/GBM consumer. Future Input admission must obey the same rule. A participant cannot be omitted merely because it was created after SessionOwner registration.
+
+### Scope of this step
+
+This is a runtime/Session composition contract, not an implementation of pause/resume. It identifies the missing dispatch boundary that must be established before changing the current Session callback. No new acknowledgement, retry, resume-FD or owner-release behavior is authorized here. No code, build, test, formatting, CI, ISO or hardware validation was performed.
