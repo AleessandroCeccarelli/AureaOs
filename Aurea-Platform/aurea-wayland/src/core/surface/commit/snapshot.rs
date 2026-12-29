@@ -12,7 +12,6 @@ use wayland_server::protocol::wl_buffer::WlBuffer;
 use crate::core::region::{RegionOperation, RegionSnapshot};
 
 use super::{SurfaceBufferOffset, SurfaceDamage, SurfaceDamageReservation};
-use crate::core::frame_callback::FrameCallbackBatch;
 
 /// One committed surface generation and its protocol buffer reference.
 ///
@@ -30,7 +29,6 @@ pub struct SurfaceCommitSnapshot {
     _damage_reservations: Vec<Arc<SurfaceDamageReservation>>,
     opaque_region: Option<Arc<RegionSnapshot>>,
     input_region: Option<Arc<RegionSnapshot>>,
-    frame_callbacks: Vec<FrameCallbackBatch>,
 }
 
 impl SurfaceCommitSnapshot {
@@ -43,7 +41,6 @@ impl SurfaceCommitSnapshot {
             _damage_reservations: Vec::new(),
             opaque_region: None,
             input_region: None,
-            frame_callbacks: Vec::new(),
         }
     }
 
@@ -88,14 +85,6 @@ impl SurfaceCommitSnapshot {
         self.input_region.clone()
     }
 
-    pub(crate) fn frame_callbacks(&self) -> &[FrameCallbackBatch] {
-        &self.frame_callbacks
-    }
-
-    pub(crate) fn take_frame_callbacks(&mut self) -> Vec<FrameCallbackBatch> {
-        std::mem::take(&mut self.frame_callbacks)
-    }
-
     pub(crate) fn next(
         &self,
         buffer: Option<WlBuffer>,
@@ -104,7 +93,6 @@ impl SurfaceCommitSnapshot {
         damage_reservations: Vec<Arc<SurfaceDamageReservation>>,
         opaque_region: Option<Arc<RegionSnapshot>>,
         input_region: Option<Arc<RegionSnapshot>>,
-        frame_callbacks: Vec<FrameCallbackBatch>,
     ) -> Option<Self> {
         Some(Self {
             generation: self.generation.checked_add(1)?,
@@ -114,7 +102,6 @@ impl SurfaceCommitSnapshot {
             _damage_reservations: damage_reservations,
             opaque_region,
             input_region,
-            frame_callbacks,
         })
     }
 }
