@@ -97,6 +97,8 @@ fn convert_mode(mode: Mode) -> Option<DrmDisplayMode> {
 /// kernel resource enumeration.
 #[derive(Debug)]
 pub struct DrmResourceScan {
+    /// Exact kernel resource-handle ordering used to interpret all CRTC masks.
+    pub resource_handles: drm::control::ResourceHandles,
     pub snapshot: DrmResourceSnapshot,
     pub connector_handles: Vec<drm::control::connector::Handle>,
     pub crtc_handles: Vec<drm::control::crtc::Handle>,
@@ -183,6 +185,7 @@ pub fn scan_resources_with_connector_handles<D: ControlDevice>(
     let connector_handles = resources.connectors().to_vec();
     let crtc_handles = resources.crtcs().to_vec();
     Ok(DrmResourceScan {
+        resource_handles: resources,
         snapshot: DrmResourceSnapshot::new(connectors, crtcs, planes),
         connector_handles,
         crtc_handles,
