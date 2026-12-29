@@ -319,6 +319,9 @@ impl BufferUseRegistry {
                     record.retire();
                 }
             }
+            // A disconnected client's surface identity can never be reused.
+            // Historical records keep their own full identity while leases drain.
+            self.last_generation.remove(&surface);
         }
         self.collect_quiescent();
     }
@@ -334,6 +337,7 @@ impl BufferUseRegistry {
                 record.retire();
             }
         }
+        self.last_generation.remove(surface);
         self.collect_quiescent();
     }
 
