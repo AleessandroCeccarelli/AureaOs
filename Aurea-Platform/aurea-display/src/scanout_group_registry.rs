@@ -116,7 +116,7 @@ impl DisplayScanoutGroupRegistry {
     /// Validates a complete membership batch and reserves every allocation
     /// needed by its eventual commit. The returned token is crate-private and
     /// can only be consumed by the serialized Display publication path.
-    pub(crate) fn prepare_memberships_batch(
+    pub fn prepare_memberships_batch(
         &mut self,
         replacements: Vec<DisplayScanoutGroupMembershipReplacement>,
     ) -> Result<DisplayScanoutGroupRegistryPreparedBatch, DisplayScanoutGroupRegistryBatchError> {
