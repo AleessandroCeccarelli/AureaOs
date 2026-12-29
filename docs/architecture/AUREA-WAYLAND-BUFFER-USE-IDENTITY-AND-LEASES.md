@@ -123,7 +123,7 @@ Accounting is required at three levels:
 
 The numeric limits must be selected from the real architecture and expected consumer fan-out, not guessed here. Each accepted record owns an RAII reservation released only when that record reaches a valid terminal state and is removed.
 
-Reservation must happen before accepting a new BufferUse or lease. If capacity is unavailable, the owner must apply an explicit backpressure or protocol-failure policy while preserving ownership; it must never accept an access and then omit its accounting record.
+Reservation must happen before accepting a new BufferUse or lease. For an attachment transition, prepare the BufferUse record and reserve its capacity before publishing the new applicable snapshot; if snapshot construction or publication is abandoned, dropping the prepared record returns the reservation. Only after publication succeeds may the previous use be retired. If capacity is unavailable, the owner must apply an explicit backpressure or protocol-failure policy while preserving ownership; it must never publish an access and then omit its accounting record.
 
 Unresolved leases survive surface destruction and client disconnect. Cleanup is permitted only after a consumer reports completion or a documented teardown/recovery path proves that access has ceased.
 
@@ -133,7 +133,7 @@ The initial Wayland-owned module is deliberately small and single-purpose:
 
 - `core/buffer_use/identity.rs`: stable BufferUse and lease identity value types;
 - `core/buffer_use/record.rs`: one BufferUse's attachment provenance and outstanding lease state;
-- `core/buffer_use/reservation.rs`: RAII accounting reservations and bounded counters;
+- `core/buffer_use/accounting.rs`: RAII accounting reservations and bounded counters;
 - `core/buffer_use/registry.rs`: owner-thread lookup, acquisition, completion and retirement coordination;
 - `core/buffer_use/mod.rs`: module boundary and narrowly exported types.
 
@@ -146,9 +146,9 @@ The Wayland service owns protocol identity and release-event emission. Renderer 
 1. Add identity value types, including distinct surface and attachment generations.
 2. Add lease records and transition validation without connecting external consumers.
 3. Add per-client, global and per-use accounting reservations.
-4. Add the owner-thread registry and exact completion matching.
-5. Add resource-scoped release aggregation and protocol event emission.
-6. Integrate attachment transitions at the actual applied/current commit boundary, including synchronized cached promotion.
+4. Add pre-publication BufferUse preparation and owner-thread publication, including rollback by dropping an uncommitted reservation.
+5. Integrate attachment transitions at the actual applied/current commit boundary, including synchronized cached promotion.
+6. Add resource-scoped release aggregation and protocol event emission.
 7. Only then define renderer and Display/KMS acquisition adapters against their existing ownership contracts.
 
 No build, test campaign, ISO creation or hardware verification is part of this architecture step.
