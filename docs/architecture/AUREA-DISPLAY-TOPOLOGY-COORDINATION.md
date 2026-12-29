@@ -287,6 +287,18 @@ device. A malformed cross-device identity or route is rejected during the
 initial validation pass rather than being discovered after an earlier device
 has already entered Prepared.
 
+The resource batch also verifies that every route owns both its scanout
+framebuffer and native mode blob, and rejects duplicate CRTC or primary-plane
+ownership within one device before any transition slot is mutated. This is a
+deliberate fail-closed boundary: topology planning can represent clone groups
+that share a CRTC, but the current prepared-resource model gives each route an
+independent framebuffer guard. It is therefore not yet safe to install two
+independent route resources for one cloned CRTC. Clone activation remains
+unsupported until scanout ownership is modeled once per shared CRTC/clone
+group, with connector-specific mode state kept separate and lifetime/retirement
+semantics defined for the shared framebuffer. The batch does not silently
+pretend that duplicate per-route resources constitute a valid clone.
+
 ## 10. Scanout framebuffer provider boundary
 
 The GBM/KMS primitives required to allocate an owned scanout framebuffer already exist; the missing work is the route-scoped policy/provider bridge, not a second allocator:
