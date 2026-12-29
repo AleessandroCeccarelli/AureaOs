@@ -19,6 +19,7 @@ pub enum KmsScanoutDisableValidationError {
     KernelTestOnly(String),
     CrtcState(KmsCrtcStateChangeError),
     PlaneState(KmsPlaneStateChangeError),
+    NonZeroConnectorTarget { connector_id: u32 },
     NonZeroCrtcTarget {
         crtc_id: u32,
     },
@@ -47,6 +48,9 @@ impl std::fmt::Display for KmsScanoutDisableValidationError {
                 f,
                 "scanout disable plane state validation failed: {error:?}"
             ),
+            Self::NonZeroConnectorTarget { connector_id } => {
+                write!(f, "scanout disable request leaves connector {connector_id} attached")
+            }
             Self::NonZeroCrtcTarget { crtc_id } => {
                 write!(f, "scanout disable request leaves CRTC {crtc_id} active")
             }
