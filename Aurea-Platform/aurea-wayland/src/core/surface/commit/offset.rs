@@ -7,9 +7,9 @@
 
 /// Surface-local origin of the pending buffer relative to the previous buffer.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub(in crate::core) struct SurfaceBufferOffset {
-    pub(in crate::core) x: i32,
-    pub(in crate::core) y: i32,
+pub struct SurfaceBufferOffset {
+    pub x: i32,
+    pub y: i32,
 }
 
 /// Pending offset update. Absence means no offset request in this commit.
