@@ -71,7 +71,7 @@ impl SurfaceObjectData {
         damage_accounting: Arc<SurfaceDamageAccounting>,
     ) -> Self {
         Self {
-            client_id,
+            client_id: client_id.clone(),
             state: Arc::new(Mutex::new(SurfaceProtocolState::default())),
             commit_hook: Arc::new(Mutex::new(None)),
             commit_manager: Arc::new(Mutex::new(SurfaceCommitManager::new(
