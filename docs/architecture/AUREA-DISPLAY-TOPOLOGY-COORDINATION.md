@@ -720,3 +720,31 @@ groups still require a future group-level disable proof and one shared-resource
 retirement transaction. No clone presentation is enabled.
 
 No build, test, CI, ISO or hardware validation was run for this change.
+
+## 23. KMS shared-target teardown versus Display group retirement
+
+KMS already models several logical outputs bound to one presentation target.
+Its batch lifecycle validation requires the complete logical member set,
+collects one generation per presentation target, and its detach operation
+returns one `KmsDetachedPresentationTarget` per unique target. The target's
+framebuffer identities are therefore returned once, not once per logical
+connector. This is the correct physical ownership boundary.
+
+Display's current `disable_outputs_scanout_batch` is intentionally narrower:
+it rejects repeated presentation-target IDs and currently creates one detached
+target record per selected output. Its `DisplayDetachedTargetState.members`
+can represent multiple logical members, but the batch publication path does
+not yet populate that shape from a shared KMS target. The existing per-output
+retirement path also rejects multi-member scanout-group membership.
+
+Consequently, KMS shared-target teardown must not be mistaken for an enabled
+Display clone path. The next implementation must group selected outputs by
+presentation target, validate the full scanout-group membership against the
+target generation and CRTC, retain one framebuffer retirement queue and one
+mode-blob retirement state per physical target, and produce per-output detach
+evidence without duplicating resource ownership. Completion must retire all
+logical output generations and the exact group membership as one coordinated
+operation. Until that transaction exists, Display continues to reject shared
+target retirement and duplicate CRTC publication.
+
+No build, test, CI, ISO or hardware validation was run.
