@@ -63,13 +63,15 @@ impl DisplayTargetScanoutGroup {
 }
 
 impl DisplayRouteTransitionPlan {
-    /// Derives deterministic physical scanout groups from the complete target
-    /// route set. Unchanged members are included so a provider can distinguish
+    /// Derives deterministic physical scanout groups from all resolved target
+    /// routes in this plan. Unchanged members are included so a provider can distinguish
     /// an existing active scanout from a group requiring replacement.
     ///
     /// This is topology metadata only. It allocates no framebuffer, selects no
     /// plane, transfers no guard and does not imply that clone scanout is
-    /// currently supported by the prepared-resource ownership model.
+    /// currently supported by the prepared-resource ownership model. Routes
+    /// retained only because their observations are unresolved are not
+    /// included; callers must keep those outputs reserved separately.
     pub fn target_scanout_groups(&self) -> Vec<DisplayTargetScanoutGroup> {
         let mut groups: HashMap<(DrmDeviceIdentity, DrmCrtcId), DisplayTargetScanoutGroup> =
             HashMap::new();
