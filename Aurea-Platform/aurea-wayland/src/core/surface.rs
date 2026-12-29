@@ -36,8 +36,8 @@ mod commit;
 mod role;
 
 pub(in crate::core) use commit::{
-    BufferAttachmentDelta, SurfaceCommitManager, SurfaceCommitRegistry, SurfaceCommitTransaction,
-    SurfaceDamageAccounting,
+    BufferAttachmentDelta, SurfaceCommitBufferChange, SurfaceCommitManager, SurfaceCommitRegistry,
+    SurfaceCommitTransaction, SurfaceDamageAccounting,
 };
 pub use commit::{DamageRectangle, SurfaceBufferOffset, SurfaceCommitSnapshot, SurfaceDamage};
 pub use role::{SurfaceRoleAssignmentError, SurfaceRoleKind};
