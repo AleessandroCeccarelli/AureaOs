@@ -24,7 +24,8 @@ pub use request::{
     merge_atomic_property_writes, property_handle_from_id, property_write,
 };
 pub use scanout_disable::{
-    KmsScanoutDisableBatchPlan, KmsScanoutDisableBuildError, ValidatedScanoutDisableBatchRequest, KmsScanoutDisableObjects, KmsScanoutDisablePlan,
+    KmsConnectorStateBinding, KmsScanoutDisableBatchPlan, KmsScanoutDisableBuildError,
+    ValidatedScanoutDisableBatchRequest, KmsScanoutDisableObjects, KmsScanoutDisablePlan,
     KmsScanoutDisableValidationError, ValidatedScanoutDisableRequest, build_scanout_disable_plan,
     build_scanout_disable_batch_plan, scanout_disable_batch_crtcs,
     validate_scanout_disable_batch_plan, validate_scanout_disable_plan,
