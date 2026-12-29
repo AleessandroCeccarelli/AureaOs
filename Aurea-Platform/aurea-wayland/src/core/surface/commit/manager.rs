@@ -73,12 +73,18 @@ impl SurfaceCommitManager {
         y: i32,
         width: i32,
         height: i32,
-    ) {
-        self.pending_damage.add_surface(x, y, width, height);
+    ) -> bool {
+        self.pending_damage.add_surface(x, y, width, height)
     }
 
-    pub(in crate::core) fn stage_buffer_damage(&mut self, x: i32, y: i32, width: i32, height: i32) {
-        self.pending_damage.add_buffer(x, y, width, height);
+    pub(in crate::core) fn stage_buffer_damage(
+        &mut self,
+        x: i32,
+        y: i32,
+        width: i32,
+        height: i32,
+    ) -> bool {
+        self.pending_damage.add_buffer(x, y, width, height)
     }
 
     /// Replaces the pending opaque-region property; None resets it to the protocol default.
