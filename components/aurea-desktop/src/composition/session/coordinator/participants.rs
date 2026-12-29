@@ -254,30 +254,57 @@ impl SessionParticipantRegistry {
         }
     }
 
-    /// Starts a new activation generation only for fully quiesced participants.
+    /// Starts or resumes activation for participants that are Quiesced or
+    /// already Reactivating. Active participants are left untouched after a
+    /// partial success; retrying must not reactivate them a second time.
     /// Actual descriptor reacquisition remains the participant's responsibility.
     pub(crate) fn begin_reactivation(
         &mut self,
     ) -> Result<Vec<SessionParticipantKey>, SessionParticipantError> {
-        self.validate_all_quiesced()?;
-        // Preflight every generation before mutating the first record. A
-        // counter overflow must not leave a partially advanced inventory.
+        if let Some(record) = self.records.iter().find(|record| {
+            !matches!(
+                record.state,
+                SessionParticipantState::Quiesced
+                    | SessionParticipantState::Reactivating
+                    | SessionParticipantState::Active
+            )
+        }) {
+            return Err(SessionParticipantError::InvalidState {
+                key: record.key,
+                state: record.state,
+            });
+        }
+
+        // Preflight every generation for Quiesced records before mutating any
+        // record. Reactivating records keep their in-flight generation.
         let mut next_generations = Vec::with_capacity(self.records.len());
         for record in &self.records {
-            next_generations.push(
-                record
-                    .key
-                    .generation
-                    .checked_add(1)
-                    .ok_or(SessionParticipantError::GenerationExhausted)?,
-            );
+            next_generations.push(match record.state {
+                SessionParticipantState::Quiesced => Some(
+                    record
+                        .key
+                        .generation
+                        .checked_add(1)
+                        .ok_or(SessionParticipantError::GenerationExhausted)?,
+                ),
+                SessionParticipantState::Reactivating => Some(record.key.generation),
+                SessionParticipantState::Active => None,
+                state => {
+                    return Err(SessionParticipantError::InvalidState {
+                        key: record.key,
+                        state,
+                    });
+                }
+            });
         }
 
         let mut keys = Vec::with_capacity(self.records.len());
         for (record, generation) in self.records.iter_mut().zip(next_generations) {
-            record.key.generation = generation;
-            record.state = SessionParticipantState::Reactivating;
-            keys.push(record.key);
+            if let Some(generation) = generation {
+                record.key.generation = generation;
+                record.state = SessionParticipantState::Reactivating;
+                keys.push(record.key);
+            }
         }
         Ok(keys)
     }
