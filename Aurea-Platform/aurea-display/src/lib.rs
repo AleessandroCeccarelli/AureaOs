@@ -23,6 +23,7 @@ mod mode_catalog;
 mod output;
 mod published_resources;
 mod scanout_group_identity;
+mod scanout_group_registry;
 mod scanout_groups;
 mod scanout_membership;
 mod topology;
@@ -63,6 +64,9 @@ pub use scanout_group_identity::{
 pub use scanout_membership::{
     DisplayScanoutGroupMembership, DisplayScanoutGroupMembershipError,
     DisplayScanoutGroupMember,
+};
+pub use scanout_group_registry::{
+    DisplayScanoutGroupRegistry, DisplayScanoutGroupRegistryError,
 };
 pub use scanout_groups::{
     DisplayScanoutMemberChange, DisplayTargetScanoutGroup, DisplayTargetScanoutGroupError,
