@@ -1354,6 +1354,9 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
             let Some(framebuffer) = self.detached_targets.get(&target_id).and_then(|state| state.framebuffers_pending.first().copied()) else { break; };
             let (target, target_generation) = self.detached_targets.get(&target_id).map(|state| (state.presentation_target, state.presentation_target_generation)).ok_or_else(|| DisplayFramebufferRetirementError::Validation(DisplayFramebufferRegistryError::OutputNotDetached(output)))?;
             self.framebuffers.retire_after_scanout_detached(self.identity, target, target_generation, &[framebuffer], &mut destroy)?;
+            self.lifecycle
+                .release(aurea_kms::DrmDeviceResource::Framebuffer)
+                .map_err(|error| DisplayFramebufferRetirementError::Lifecycle(error))?;
             let state = self.detached_targets.get_mut(&target_id).ok_or_else(|| DisplayFramebufferRetirementError::Validation(DisplayFramebufferRegistryError::OutputNotDetached(output)))?;
             if state.framebuffers_pending.first().copied() != Some(framebuffer) {
                 return Err(DisplayFramebufferRetirementError::Validation(DisplayFramebufferRegistryError::MissingFramebuffer { device: self.identity, framebuffer }));
@@ -1847,6 +1850,7 @@ impl
         if let Err(error) = crate::commit_published_resources(
             staging,
             &mut self.framebuffers,
+            &mut self.lifecycle,
             &mut self.active_modes,
             identity,
             self.scanout_groups.as_mut().ok_or(
