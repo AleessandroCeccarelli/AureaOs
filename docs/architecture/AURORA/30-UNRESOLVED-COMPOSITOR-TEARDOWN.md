@@ -1621,3 +1621,21 @@ The current Display runtime still does not acquire or release these KMS lifecycl
 Display now exposes narrow forwarding methods on `DisplayDeviceRuntime`: `acquire_device_resource`, `release_device_resource`, and `validate_paused_resources_released`. Acquisition is accepted only while the Display runtime is Active and the underlying KMS lifecycle is Open. Release updates accounting only; the caller must first have actually removed or dropped the concrete resource.
 
 These methods establish one accounting boundary without moving ownership of DRM descriptors, event sources, GBM objects, framebuffers, renderers, or KMS surfaces into the lifecycle. They do not yet install leases in `DisplayDeviceOwner`. In particular, the current shutdown ordering and GBM/event-source construction paths still need owner-held lease state and failure-safe rollback before these forwarding methods can be used as end-to-end evidence. No pause/resume integration is claimed by this change.
+
+
+## 47. Owner-held GBM and DRM event-source leases
+
+The composition `DisplayDeviceOwner` now records lifecycle leases for the concrete GBM registration and DRM event source. The leases are admitted only after the corresponding GBM registration or Calloop source registration succeeds. The owner retains explicit booleans so a partially completed teardown can distinguish an outstanding lease from a completed release.
+
+Teardown ordering is now:
+
+1. Unregister the DRM event source and release its `EventNotifier` lease only after unregister succeeds.
+2. Recover/cancel pending single-CRTC and multi-CRTC KMS routes.
+3. Remove the concrete GBM registration and drop its manager.
+4. Release the `GbmAllocator` lease only after concrete GBM removal succeeds.
+5. Enter Display/KMS close only after those dependent leases have been released.
+6. Drop the DRM descriptor, complete Display close, and return the original Session token.
+
+A failed event-source unregister retains its lease and source ID. A failed GBM removal restores the manager in the owner and retains its lease. If GBM removal succeeds but lease release fails, the owner retains the pending lease flag so a later call retries the accounting release without attempting to recreate GBM.
+
+This is the first concrete owner integration, not complete device quiescence. Framebuffer, KMS surface, and renderer owners still need their own leases and exact release points. The existing libseat/logind PauseDeviceComplete timing limitation remains unresolved; these leases do not authorize a Session acknowledgement or prove protocol-level pause safety.
