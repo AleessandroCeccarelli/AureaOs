@@ -120,8 +120,6 @@ impl Error for DisplayNativeResourcePreparationError {
     }
 }
 
-#[derive(Debug)]
-
 /// Failure while preparing one complete scanout-plus-native route resource.
 #[derive(Debug)]
 pub(crate) enum DisplayScanoutRoutePreparationError {
@@ -147,6 +145,7 @@ impl Error for DisplayScanoutRoutePreparationError {
     }
 }
 
+#[derive(Debug)]
 pub(crate) enum DisplayTopologyObservationError {
     RuntimeBorrowed,
     DeviceNotActive,
