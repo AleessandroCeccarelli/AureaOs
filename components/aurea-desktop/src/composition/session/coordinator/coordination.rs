@@ -97,15 +97,6 @@ impl SessionParticipantCoordinator {
                 failures.push(diagnostic);
                 continue;
             }
-            let matches = participants.iter().filter(|item| item.key().id == key.id).count();
-            if matches > 1 {
-                let diagnostic = SessionCoordinationError::DuplicateOwner { key, matches }.to_string();
-                let _ = registry.report(key, SessionQuiescenceOutcome::ReactivationBlocked {
-                    diagnostic: diagnostic.clone(),
-                });
-                failures.push(diagnostic);
-                continue;
-            }
             let Some(participant) = participants.iter_mut().find(|item| item.key().id == key.id)
             else {
                 let diagnostic = SessionCoordinationError::MissingOwner(key).to_string();
@@ -182,6 +173,15 @@ impl SessionParticipantCoordinator {
         let mut failures = Vec::new();
 
         for key in keys {
+            let matches = participants.iter().filter(|item| item.key().id == key.id).count();
+            if matches > 1 {
+                let diagnostic = SessionCoordinationError::DuplicateOwner { key, matches }.to_string();
+                let _ = registry.report(key, SessionQuiescenceOutcome::ReactivationBlocked {
+                    diagnostic: diagnostic.clone(),
+                });
+                failures.push(diagnostic);
+                continue;
+            }
             let Some(participant) = participants.iter_mut().find(|item| item.key().id == key.id)
             else {
                 let diagnostic = SessionCoordinationError::MissingOwner(key).to_string();
