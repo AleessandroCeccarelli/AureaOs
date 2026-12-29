@@ -246,6 +246,7 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
             framebuffers: DisplayFramebufferRegistry::new(),
             active_modes: DisplayActiveModeOwner::new(),
             detached_outputs: HashMap::new(),
+            detached_targets: HashMap::new(),
             state: DisplayDeviceState::Closed,
         }
     }
