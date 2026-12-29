@@ -329,3 +329,26 @@ The snapshot exposes `crtc_resource_index` separately from `compatible_planes_fo
 KMS now exposes `select_gbm_scanout_candidate` for the post-intersection selection step. It consumes only `GbmScanoutCompatibility` records produced by the KMS/GBM intersection, skips reserved and duplicate plane IDs, preserves caller-provided candidate priority, and rejects records with neither an implicit layout nor explicit modifiers. It returns the complete compatibility record rather than choosing an allocation layout: the caller still decides whether to use the implicit path or one of the exact explicit modifiers. This remains a pure selection helper; it does not allocate a buffer, register a framebuffer, bind a route transition or submit atomic state.
 
 The compatibility result is now an opaque KMS-produced value: its device, plane, format and layout fields are private, with read-only accessors for downstream consumers. This prevents callers from fabricating a `GbmScanoutCompatibility` record that bypasses the KMS/GBM intersection. The post-intersection selector therefore accepts only values constructed by the KMS compatibility path; the owned allocator still rechecks device identity, SCANOUT usage and the requested layout before allocation.
+
+
+The first route-scoped scanout preparation adapter now exists in
+`components/aurea-desktop/src/composition/display/topology/scanout.rs`. Its
+request requires an explicit DRM fourcc, GBM usage flags and either an
+implicit layout or one exact modifier; it does not invent a renderer format or
+fall back between layouts. Before allocation it verifies the active device
+generation against the selected native-mode catalog, the snapshot revision,
+the unique connector assignment, the selected encoder/CRTC relationship, the
+advertised connector mode and the CRTC resource-array index. Plane selection
+uses the snapshot's plane capabilities and caller-supplied reservations; the
+selected plane is then intersected with GBM before the existing owned allocator
+registers the framebuffer. The returned guard is wrapped as
+`DisplayPreparedKmsFramebuffer`, and KMS errors remain typed through the
+adapter. The per-device owner checks that the requested generation is still
+active before starting this work.
+
+This is deliberately only the preparation primitive. No renderer/provider
+currently supplies the format, usage, modifier preference or plane reservations
+through the compositor worker; the adapter is not yet invoked by the worker.
+It does not create a mode blob, install a complete transition resource set,
+submit atomic state, publish an output or claim scanout activation. No build,
+test, CI, ISO or hardware validation was performed.
