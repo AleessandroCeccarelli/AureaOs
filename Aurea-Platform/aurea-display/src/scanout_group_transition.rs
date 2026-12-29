@@ -37,19 +37,6 @@ pub enum DisplayScanoutGroupDelta {
 }
 
 impl DisplayScanoutGroupDelta {
-    pub fn identity(&self) -> DisplayScanoutGroupIdentity {
-        match self {
-            Self::Addition { target }
-            | Self::Retained { target, .. }
-            | Self::Reconfiguration { target, .. } => {
-                // The caller supplies one device generation when building the diff.
-                // This accessor intentionally does not manufacture that generation.
-                target_identity_without_generation(target)
-            }
-            Self::RetirementCandidate { current } => current.group(),
-        }
-    }
-
     pub const fn requires_confirmed_detach(&self) -> bool {
         matches!(self, Self::RetirementCandidate { .. })
     }
@@ -189,14 +176,6 @@ fn membership_matches_target(
             crate::DisplayScanoutMemberChange::Addition => false,
         }
     })
-}
-
-// A target group does not yet carry a device generation. Its stable identity
-// is therefore created by the transition builder, not inferred from the route.
-fn target_identity_without_generation(
-    _target: &DisplayTargetScanoutGroup,
-) -> DisplayScanoutGroupIdentity {
-    unreachable!("target group identity requires the transition device generation")
 }
 
 /// Why a group transition could not be represented safely.
