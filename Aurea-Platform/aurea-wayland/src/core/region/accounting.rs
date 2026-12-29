@@ -17,10 +17,14 @@ use crate::WaylandClientId;
 /// This budget is independent from the per-resource operation limit. It counts
 /// every distinct immutable snapshot allocation until its last owner is dropped.
 pub(in crate::core) const MAX_REGION_SNAPSHOT_OPERATIONS_PER_CLIENT: usize = 65_536;
+/// Maximum distinct immutable region snapshots retained by one client.
+/// Empty snapshots consume metadata and allocation capacity too.
+pub(in crate::core) const MAX_REGION_SNAPSHOTS_PER_CLIENT: usize = 4_096;
 
 #[derive(Clone, Copy, Debug, Default)]
 struct Usage {
     operations: usize,
+    snapshots: usize,
 }
 
 /// Shared per-client budget for immutable region snapshots.
@@ -47,8 +51,11 @@ impl RegionAccounting {
         let mut usage = self.usage.lock().unwrap_or_else(PoisonError::into_inner);
         let current = usage.get(&client).copied().unwrap_or_default();
         let next = current.operations.checked_add(operations);
+        let next_snapshots = current.snapshots.checked_add(1);
 
-        if next.is_none_or(|value| value > MAX_REGION_SNAPSHOT_OPERATIONS_PER_CLIENT) {
+        if next.is_none_or(|value| value > MAX_REGION_SNAPSHOT_OPERATIONS_PER_CLIENT)
+            || next_snapshots.is_none_or(|value| value > MAX_REGION_SNAPSHOTS_PER_CLIENT)
+        {
             return Err(RegionAccountingError {
                 requested: operations,
                 retained: current.operations,
@@ -56,7 +63,9 @@ impl RegionAccounting {
             });
         }
 
-        usage.entry(client.clone()).or_default().operations = next.unwrap_or(current.operations);
+        let usage = usage.entry(client.clone()).or_default();
+        usage.operations = next.unwrap_or(current.operations);
+        usage.snapshots = next_snapshots.unwrap_or(current.snapshots);
         Ok(RegionSnapshotReservation {
             accounting: Arc::clone(self),
             client,
@@ -71,13 +80,14 @@ impl RegionAccounting {
         };
 
         current.operations = current.operations.saturating_sub(operations);
-        if current.operations == 0 {
+        current.snapshots = current.snapshots.saturating_sub(1);
+        if current.operations == 0 && current.snapshots == 0 {
             usage.remove(client);
         }
     }
 }
 
-/// RAII lease keeping one immutable region snapshot charged to its owner.
+/// RAII lease keeping one immutable region snapshot and its metadata charged to its owner.
 #[derive(Debug)]
 pub(in crate::core) struct RegionSnapshotReservation {
     accounting: Arc<RegionAccounting>,
