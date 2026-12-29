@@ -14,6 +14,7 @@ use crate::{
 
 use super::{
     AUREA_WL_COMPOSITOR_VERSION, CompositorObjectData,
+    region::RegionAccounting,
     frame_callback::{
         FrameCallbackBatch, FrameCompletion, FrameCompletionCoordinator, FrameCompletionError,
         FrameSubmission,
@@ -21,6 +22,8 @@ use super::{
     surface::SurfaceCommitRegistry,
     surface_tree::SurfaceTreeManager,
 };
+
+use std::sync::Arc;
 
 use wayland_server::{
     Client, DataInit, DisplayHandle, GlobalDispatch, Resource,
@@ -33,6 +36,7 @@ pub struct WaylandCoreState {
     compositor_global_created: bool,
     seat: SeatProtocolState,
     pub(crate) shm: crate::shm::ShmManager,
+    pub(super) region_accounting: Arc<RegionAccounting>,
     pub(crate) outputs: crate::output::OutputManager,
     pub(crate) activation: crate::activation::ActivationManager,
     pub(crate) toplevel_events: crate::toplevel_events::ToplevelEventQueue,
