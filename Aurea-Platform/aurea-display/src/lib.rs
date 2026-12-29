@@ -69,6 +69,7 @@ pub use scanout_membership::{
 pub use scanout_group_registry::{
     DisplayScanoutGroupMembershipReplacement, DisplayScanoutGroupRegistry,
     DisplayScanoutGroupRegistryBatchError, DisplayScanoutGroupRegistryError,
+    DisplayScanoutGroupRegistryPreparedBatch,
 };
 pub use scanout_group_transition::{
     DisplayScanoutGroupDelta, DisplayScanoutGroupTransition,
