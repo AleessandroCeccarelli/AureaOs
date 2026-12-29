@@ -166,7 +166,7 @@ impl SessionParticipantRegistry {
         Ok(key)
     }
 
-    /// Starts one quiescence cycle for every currently active participant.
+    /// Starts or resumes quiescence for every Active or Quiescing participant.
     pub(crate) fn begin_quiescence(
         &mut self,
     ) -> Result<Vec<SessionParticipantKey>, SessionParticipantError> {
@@ -177,8 +177,10 @@ impl SessionParticipantRegistry {
                     record.state = SessionParticipantState::Quiescing;
                     keys.push(record.key);
                 }
-                SessionParticipantState::Quiescing
-                | SessionParticipantState::Quiesced
+                // Retry a previously incomplete operation with the same exact
+                // generation. Participant quiesce implementations must be idempotent.
+                SessionParticipantState::Quiescing => keys.push(record.key),
+                SessionParticipantState::Quiesced
                 | SessionParticipantState::Reactivating
                 | SessionParticipantState::Blocked => {}
             }
@@ -186,7 +188,8 @@ impl SessionParticipantRegistry {
         Ok(keys)
     }
 
-    /// Applies an exact generation-matched outcome from the resource owner.
+    /// Applies an exact generation-matched outcome from the resource owner. Repeated
+    /// Quiesced reports are accepted only in the matching Quiescing state.
     pub(crate) fn report(
         &mut self,
         key: SessionParticipantKey,
