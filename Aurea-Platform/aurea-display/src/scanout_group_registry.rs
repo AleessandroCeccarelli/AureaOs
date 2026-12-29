@@ -124,6 +124,7 @@ pub enum DisplayScanoutGroupRegistryError {
     StaleExpectedTransition { expected: u64, actual: u64 },
     NonAdvancingTransition { current: u64, next: u64 },
     CapacityReservationFailed,
+    MembershipsStillActive,
 }
 
 impl std::fmt::Display for DisplayScanoutGroupRegistryError {
@@ -136,6 +137,7 @@ impl std::fmt::Display for DisplayScanoutGroupRegistryError {
             Self::StaleExpectedTransition { expected, actual } => write!(formatter, "scanout membership compare-and-replace expected transition {expected}, current transition is {actual}"),
             Self::NonAdvancingTransition { current, next } => write!(formatter, "scanout membership transition sequence must advance beyond {current}, got {next}"),
             Self::CapacityReservationFailed => formatter.write_str("unable to reserve scanout group registry capacity"),
+            Self::MembershipsStillActive => formatter.write_str("scanout group memberships must be retired before device close"),
         }
     }
 }
