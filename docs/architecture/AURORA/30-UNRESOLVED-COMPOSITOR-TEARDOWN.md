@@ -1508,3 +1508,16 @@ The participant inventory must be explicit and generation-scoped. Display admiss
 ### Scope of this step
 
 This is a runtime/Session composition contract, not an implementation of pause/resume. It identifies the missing dispatch boundary that must be established before changing the current Session callback. No new acknowledgement, retry, resume-FD or owner-release behavior is authorized here. No code, build, test, formatting, CI, ISO or hardware validation was performed.
+
+
+## 37. Compositor post-dispatch coordination hook
+
+The native compositor runtime now exposes `run_until_with_post_dispatch_and_source_teardown()`. It preserves the existing source-teardown entry point as a compatibility wrapper with a no-op post-dispatch callback.
+
+For each successful Calloop dispatch, the runtime first processes peer credentials, disconnected clients, window state, keyboard focus and clipboard state. It then invokes the owner-thread post-dispatch hook before starting another dispatch cycle. This gives the composition root a deterministic point to drain Session transitions after all Calloop callbacks have returned.
+
+A post-dispatch coordination error returns immediately. It deliberately does not invoke the teardown hook and does not close the source registry or Wayland event sources. The runtime and registered sources remain available to the caller's recovery policy. This is distinct from an event-loop dispatch failure, for which the existing teardown hook behavior is preserved.
+
+The new hook is infrastructure only. SessionOwner still needs a transition queue, and the composition root still needs a generation-scoped participant coordinator. Until those pieces are implemented, the current Session callback behavior has not been made safe for a live Display owner. In particular, this runtime API alone does not authorize Pause acknowledgement or device reactivation.
+
+No build, test, formatting, CI, ISO or hardware validation was performed for this change.
