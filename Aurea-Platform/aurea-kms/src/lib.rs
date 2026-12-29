@@ -86,7 +86,7 @@ pub use output_routes::{KmsOutputRoute, KmsOutputRouteError, KmsOutputRouteRegis
 pub(crate) use presentation::KmsPresentationTargetRegistry;
 pub use presentation::{
     KmsActivePresentationTargetGeneration, KmsFrameBatchEntry, KmsPageFlipDispatch,
-    KmsPresentationError, KmsPresentationTargetId, KmsValidatedScanoutDisableBatchLifecycle,
+    KmsPresentationError, KmsPresentationTargetId, KmsValidatedScanoutDisableBatchLifecycle, KmsDetachedPresentationTarget,
 };
 pub use presentation::{
     KmsFrameError, KmsFrameSubmission, KmsOutputLifecycle, KmsPresentation, KmsRetiredBuffer,
