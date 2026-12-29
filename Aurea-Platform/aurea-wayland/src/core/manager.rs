@@ -190,7 +190,7 @@ impl WaylandCoreState {
             self.register_frame_callback_batches(display, generation, batches);
             if let Some(hook) = hook {
                 let change = match change {
-                    super::surface::commit::SurfaceCommitBufferChange::Attached => super::surface::SurfaceBufferCommit::Attached,
+                    super::surface::SurfaceCommitBufferChange::Attached => super::surface::SurfaceBufferCommit::Attached,
                     super::surface::commit::SurfaceCommitBufferChange::Detached => super::surface::SurfaceBufferCommit::Detached,
                     super::surface::commit::SurfaceCommitBufferChange::Unchanged => super::surface::SurfaceBufferCommit::Unchanged,
                 };
@@ -330,6 +330,7 @@ impl WaylandCoreState {
     pub fn reconcile_client_disconnect(&mut self, client: &crate::WaylandClientId) -> usize {
         let removed = self.surface_tree.remove_client(client);
         self.surface_commits.remove_client(client);
+        self.buffer_uses.retire_client(client);
         self.frame_completions.remove_client(client);
         self.peer_credentials.remove(client);
         self.shm.reconcile_client(client);
