@@ -6,6 +6,7 @@
 //! Native Wayland compositor service lifecycle and construction.
 
 pub mod clipboard_bridge;
+pub mod input_bridge;
 mod native_factory;
 mod runtime;
 mod source_registry;

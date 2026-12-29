@@ -7,7 +7,7 @@
 
 use crate::{
     client_access::WaylandPeerCredentialsRegistry,
-    seat::{AUREA_WL_SEAT_NAME, AUREA_WL_SEAT_VERSION, SeatObjectData, SeatProtocolState},
+    seat::{AUREA_WL_SEAT_VERSION, SeatProtocolState},
     serials::ServerSerialAllocator,
     shm::AUREA_WL_SHM_VERSION,
 };
@@ -23,7 +23,7 @@ use super::{
 };
 
 use wayland_server::{
-    Client, DataInit, Dispatch, DisplayHandle, GlobalDispatch, Resource,
+    Client, DataInit, DisplayHandle, GlobalDispatch, Resource,
     protocol::{wl_callback, wl_compositor::WlCompositor, wl_seat, wl_shm::WlShm},
 };
 

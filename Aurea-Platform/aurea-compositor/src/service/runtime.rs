@@ -30,6 +30,7 @@ pub struct WaylandCompositorService {
     peer_identities: WaylandPeerIdentityManager,
     windows: super::window_bridge::WindowBridge<WaylandSurfaceId>,
     clipboard: super::clipboard_bridge::ClipboardBridge,
+    input: super::input_bridge::InputRouter,
 }
 
 impl WaylandCompositorService {
@@ -98,6 +99,7 @@ impl WaylandCompositorService {
             peer_identities: WaylandPeerIdentityManager::new(),
             windows: super::window_bridge::WindowBridge::new(),
             clipboard: super::clipboard_bridge::ClipboardBridge::new(),
+            input: super::input_bridge::InputRouter::new(),
         })
     }
 
@@ -132,6 +134,20 @@ impl WaylandCompositorService {
     /// never read.
     pub fn attach_clipboard(&mut self, service: std::sync::Arc<aurea_clipboard::ClipboardService>) {
         self.clipboard.attach_service(service);
+    }
+
+    /// Sets the area the pointer moves in: the extent of the displays.
+    pub fn set_pointer_area(&mut self, width: u32, height: u32) {
+        self.input.set_pointer_area(width, height);
+    }
+
+    /// Delivers one input event: the pointer moves and focuses the window
+    /// under it, a click focuses a window, keys go to the focused window.
+    pub fn handle_input(
+        &mut self,
+        event: aurea_desktop_api::input::InputEvent,
+    ) -> super::input_bridge::RoutedInput {
+        self.input.route(&mut self.windows, &mut self.state, event)
     }
 
     /// The window policy as mirrored from the clients' toplevels.
@@ -244,6 +260,8 @@ impl WaylandCompositorService {
             let disconnected = self.state.take_disconnected_clients();
             self.peer_identities.remove_disconnected(disconnected);
             self.windows.process(&mut self.state);
+            self.input
+                .sync_keyboard_focus(&self.windows, &mut self.state);
             self.clipboard.process(&mut self.state);
         };
 
