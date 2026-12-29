@@ -189,7 +189,12 @@ impl WaylandCoreState {
             }
             self.register_frame_callback_batches(display, generation, batches);
             if let Some(hook) = hook {
-                hook.on_commit(change.into(), &mut || self.next_protocol_serial());
+                let change = match change {
+                    super::surface::commit::SurfaceCommitBufferChange::Attached => super::surface::SurfaceBufferCommit::Attached,
+                    super::surface::commit::SurfaceCommitBufferChange::Detached => super::surface::SurfaceBufferCommit::Detached,
+                    super::surface::commit::SurfaceCommitBufferChange::Unchanged => super::surface::SurfaceBufferCommit::Unchanged,
+                };
+                hook.on_commit(change, &mut || self.next_protocol_serial());
             }
         } else if let Some((change, hook, generation, batches)) =
             self.surface_commits.apply_cached(surface)
