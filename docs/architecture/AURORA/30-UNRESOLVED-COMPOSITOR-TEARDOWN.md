@@ -1521,3 +1521,14 @@ A post-dispatch coordination error returns immediately. It deliberately does not
 The new hook is infrastructure only. SessionOwner still needs a transition queue, and the composition root still needs a generation-scoped participant coordinator. Until those pieces are implemented, the current Session callback behavior has not been made safe for a live Display owner. In particular, this runtime API alone does not authorize Pause acknowledgement or device reactivation.
 
 No build, test, formatting, CI, ISO or hardware validation was performed for this change.
+
+
+## 38. SessionOwner transition queue
+
+The Calloop Session source callback no longer invokes acknowledgement logic. It calls `collect_session_events()`, which dispatches libseat and returns the resulting `SessionEvent` values after the mutable Session borrow is released. The callback appends those values to a queue owned by `SessionOwner`.
+
+`SessionOwner::take_pending_transitions()` is the composition-side drain operation. It is intended to be called from the runtime's post-dispatch hook, where all source callbacks for the cycle have completed. The queue is owner-thread-local (`Rc<RefCell<VecDeque<_>>>`) and carries only typed transitions; it does not transfer Session handles, descriptors or device ownership.
+
+The previous empty-inventory acknowledgement path has been removed. No code in the new collection path calls `acknowledge_disable()`. This is intentionally fail-closed: a Pause transition remains pending in AureaSession until a later coordinator explicitly validates participant quiescence and the backend protocol. Activate is likewise only a queued observation and does not reactivate Display resources.
+
+This step establishes collection and ownership, not complete Session coordination. The worker has not yet been changed to consume the queue; the next step is to implement the typed participant coordinator and connect its processing to the post-dispatch hook. Until then, a live Session transition must not be treated as safely coordinated. No build, test, formatting, CI, ISO or hardware validation was performed.
