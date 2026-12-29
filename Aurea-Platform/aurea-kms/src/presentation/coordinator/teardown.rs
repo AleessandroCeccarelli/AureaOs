@@ -326,7 +326,7 @@ impl KmsPresentationCoordinator {
         completion: crate::KmsScanoutDisableBatchCompletion,
         expected_device_identity: aurea_drm::DrmDeviceIdentity,
         generations: &KmsGenerationAuthority,
-    ) -> Result<Vec<DrmFramebufferId>, KmsPresentationError> {
+    ) -> Result<Vec<super::KmsDetachedPresentationTarget>, KmsPresentationError> {
         let mut supplied_outputs = outputs.to_vec();
         supplied_outputs.sort_unstable_by_key(|(id, _)| *id);
         let mut completed_crtcs: Vec<u32> = completion.crtcs().iter().map(|crtc| crtc.raw()).collect();
@@ -480,17 +480,19 @@ impl KmsPresentationCoordinator {
             self.outputs.remove(&output_id);
         }
 
-        let mut framebuffers = Vec::new();
-        for (target_id, _) in authority_targets {
-            if let Some(mut target) = self.targets.remove(target_id) {
-                for framebuffer in target.lifecycle.disconnect_after_scanout_disabled() {
-                    if !framebuffers.contains(&framebuffer) {
-                        framebuffers.push(framebuffer);
-                    }
-                }
-            }
+        let mut detached_targets = Vec::with_capacity(authority_targets.len());
+        for (target_id, target_generation) in authority_targets {
+            let target_record = self.targets.remove(target_id)
+                .ok_or(KmsPresentationError::Frame(KmsFrameError::NoFramePending))?;
+            let framebuffers = target_record.lifecycle.disconnect_after_scanout_disabled();
+            detached_targets.push(super::KmsDetachedPresentationTarget {
+                presentation_target: target_id,
+                generation: target_generation,
+                crtc_id: target_record.crtc_id,
+                framebuffers,
+            });
         }
-        Ok(framebuffers)
+        Ok(detached_targets)
     }
 
     pub fn pending_count(&self) -> usize {
