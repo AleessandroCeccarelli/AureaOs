@@ -5,6 +5,8 @@
 
 //! wl_compositor resource data and request handling.
 
+use std::sync::Arc;
+
 use wayland_server::{
     Client, DataInit, Dispatch, DisplayHandle, Resource,
     protocol::wl_compositor::{self, WlCompositor},
@@ -54,7 +56,10 @@ impl Dispatch<WlCompositor, CompositorObjectData> for super::WaylandCoreState {
             wl_compositor::Request::CreateRegion { id } => {
                 data_init.init(
                     id,
-                    RegionObjectData::new(WaylandClientId::from_client(client)),
+                    RegionObjectData::new(
+                        WaylandClientId::from_client(client),
+                        Arc::clone(&state.region_accounting),
+                    ),
                 );
             }
             wl_compositor::Request::Release => {}
