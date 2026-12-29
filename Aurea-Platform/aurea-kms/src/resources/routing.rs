@@ -39,6 +39,11 @@ pub enum DrmConnectorRoutingScanError {
         mask: u32,
         crtc_count: usize,
     },
+    CrtcResourceOrderingMismatch {
+        connector_id: u32,
+        expected_count: usize,
+        actual_count: usize,
+    },
 }
 
 impl std::fmt::Display for DrmConnectorRoutingScanError {
@@ -71,6 +76,10 @@ impl std::fmt::Display for DrmConnectorRoutingScanError {
                 f,
                 "DRM connector {connector_id} encoder {encoder_id} has CRTC mask {mask:#x} outside {crtc_count} resource entries"
             ),
+            Self::CrtcResourceOrderingMismatch { connector_id, expected_count, actual_count } => write!(
+                f,
+                "DRM connector {connector_id} routing was given {expected_count} CRTC handles but the captured resource inventory contains {actual_count}"
+            ),
         }
     }
 }
@@ -89,7 +98,7 @@ pub fn scan_connector_routing<D: ControlDevice>(
     let resources = device
         .resource_handles()
         .map_err(|error| DrmConnectorRoutingScanError::ResourceHandles(error.to_string()))?;
-    scan_connector_routing_with_crtcs(device, connector, resources.crtcs())
+    scan_connector_routing_with_resources(device, connector, &resources)
 }
 
 /// Scans encoder routing against the CRTC handle ordering captured by the
@@ -99,6 +108,27 @@ pub fn scan_connector_routing_with_crtcs<D: ControlDevice>(
     connector: drm::control::connector::Handle,
     crtc_handles: &[drm::control::crtc::Handle],
 ) -> Result<DrmConnectorRoutingObservation, DrmConnectorRoutingScanError> {
+    let resources = device
+        .resource_handles()
+        .map_err(|error| DrmConnectorRoutingScanError::ResourceHandles(error.to_string()))?;
+    if resources.crtcs() != crtc_handles {
+        return Err(DrmConnectorRoutingScanError::CrtcResourceOrderingMismatch {
+            connector_id: u32::from(connector),
+            expected_count: crtc_handles.len(),
+            actual_count: resources.crtcs().len(),
+        });
+    }
+    scan_connector_routing_with_resources(device, connector, &resources)
+}
+
+/// Resolves every encoder's CRTC mask against the exact resource handles
+/// retained by the caller's discovery pass. The mask indexes this array;
+/// it never contains CRTC object IDs.
+pub fn scan_connector_routing_with_resources<D: ControlDevice>(
+    device: &D,
+    connector: drm::control::connector::Handle,
+    resources: &drm::control::ResourceHandles,
+) -> Result<DrmConnectorRoutingObservation, DrmConnectorRoutingScanError> {
     let connector_id = u32::from(connector);
     let connector_info = device.get_connector(connector, false).map_err(|error| {
         DrmConnectorRoutingScanError::Connector {
@@ -106,6 +136,16 @@ pub fn scan_connector_routing_with_crtcs<D: ControlDevice>(
             message: error.to_string(),
         }
     })?;
+
+    let crtc_handles = resources.crtcs();
+    if crtc_handles.len() > u32::BITS as usize {
+        return Err(DrmConnectorRoutingScanError::InvalidCrtcMask {
+            connector_id,
+            encoder_id: 0,
+            mask: 0,
+            crtc_count: crtc_handles.len(),
+        });
+    }
 
     let mut encoders = Vec::with_capacity(connector_info.encoders().len());
     for encoder_handle in connector_info.encoders() {
@@ -117,29 +157,7 @@ pub fn scan_connector_routing_with_crtcs<D: ControlDevice>(
                 message: error.to_string(),
             }
         })?;
-        if crtc_handles.len() > u32::BITS as usize {
-            return Err(DrmConnectorRoutingScanError::InvalidCrtcMask {
-                connector_id,
-                encoder_id,
-                mask: 0,
-                crtc_count: crtc_handles.len(),
-            });
-        }
-        let resources = device
-            .resource_handles()
-            .map_err(|error| DrmConnectorRoutingScanError::ResourceHandles(error.to_string()))?;
         let allowed_crtcs = resources.filter_crtcs(info.possible_crtcs());
-        if allowed_crtcs
-            .iter()
-            .any(|handle| !crtc_handles.contains(handle))
-        {
-            return Err(DrmConnectorRoutingScanError::InvalidCrtcMask {
-                connector_id,
-                encoder_id,
-                mask: 0,
-                crtc_count: crtc_handles.len(),
-            });
-        }
         let compatible_crtcs = crtc_handles
             .iter()
             .filter(|handle| allowed_crtcs.contains(handle))
