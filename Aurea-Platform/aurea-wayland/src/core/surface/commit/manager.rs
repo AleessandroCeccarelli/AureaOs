@@ -118,6 +118,23 @@ impl SurfaceCommitManager {
             BufferAttachmentDelta::Attach(_) => SurfaceCommitBufferChange::Attached,
             BufferAttachmentDelta::Detach => SurfaceCommitBufferChange::Detached,
         };
+        let base = self.synchronized_cached.as_ref().unwrap_or(&self.current);
+        let Some(next_generation) = base.generation().checked_add(1) else {
+            return Ok(None);
+        };
+        let accumulate_damage = synchronized && self.synchronized_cached.is_some();
+        let pending_damage_count = self.pending_damage.len();
+        let committed_damage_count = if accumulate_damage {
+            base.damage().len().saturating_add(pending_damage_count)
+        } else {
+            pending_damage_count
+        };
+        if committed_damage_count > MAX_COMMITTED_DAMAGE_RECTANGLES {
+            return Err(SurfaceCommitError::DamageLimitExceeded);
+        }
+
+        // Do not consume pending state or callbacks until every bounded
+        // precondition has passed. A rejected commit must remain atomic.
         let transaction = SurfaceCommitTransaction::new(
             self.pending_buffer.clone(),
             self.pending_offset,
@@ -125,19 +142,6 @@ impl SurfaceCommitManager {
             self.pending_opaque_region.clone(),
             self.pending_input_region.clone(),
         );
-        let base = self.synchronized_cached.as_ref().unwrap_or(&self.current);
-        let Some(next_generation) = base.generation().checked_add(1) else {
-            return Ok(None);
-        };
-        let accumulate_damage = synchronized && self.synchronized_cached.is_some();
-        let committed_damage_count = if accumulate_damage {
-            base.damage().len().saturating_add(self.pending_damage.len())
-        } else {
-            self.pending_damage.len()
-        };
-        if committed_damage_count > MAX_COMMITTED_DAMAGE_RECTANGLES {
-            return Err(SurfaceCommitError::DamageLimitExceeded);
-        }
         let callback_batch = self.frame_callbacks.take_batch(surface, next_generation);
         let transaction = transaction.with_frame_callback_batch(callback_batch);
         let Some(next) = transaction.build_next(base, accumulate_damage) else {
