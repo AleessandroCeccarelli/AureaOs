@@ -242,6 +242,22 @@ impl SurfaceCommitManager {
         self.current.buffer_offset()
     }
 
+    /// Drops every callback still owned by this surface manager.
+    /// Committed batches already transferred to the completion coordinator
+    /// are cancelled there by the registry owner.
+    pub(in crate::core) fn discard_frame_callbacks(&mut self) -> usize {
+        let mut removed = self.frame_callbacks.remove_client(&self.client);
+        removed += self
+            .current_frame_callbacks
+            .iter()
+            .chain(self.synchronized_cached_frame_callbacks.iter())
+            .map(|batch| batch.registrations().len())
+            .sum::<usize>();
+        self.current_frame_callbacks.clear();
+        self.synchronized_cached_frame_callbacks.clear();
+        removed
+    }
+
     pub(in crate::core) fn take_current_frame_callbacks(
         &mut self,
     ) -> (u64, Vec<FrameCallbackBatch>) {
