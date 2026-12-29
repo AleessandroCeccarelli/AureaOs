@@ -215,7 +215,7 @@ impl KmsPresentationCoordinator {
         outputs: &[(u128, u64)],
         completion: crate::KmsScanoutDisableBatchCompletion,
         expected_device_identity: aurea_drm::DrmDeviceIdentity,
-        generations: &mut KmsGenerationAuthority,
+        generations: &KmsGenerationAuthority,
     ) -> Result<Vec<DrmFramebufferId>, KmsPresentationError> {
         if outputs.is_empty() {
             return Err(KmsPresentationError::Frame(KmsFrameError::NoFramePending));
@@ -342,7 +342,8 @@ impl KmsPresentationCoordinator {
             return Err(KmsPresentationError::ScanoutDisableBatchMismatch);
         }
 
-        let authority_targets: Vec<_> = target_generations.into_iter().collect();
+        let mut authority_targets: Vec<_> = target_generations.into_iter().collect();
+        authority_targets.sort_by_key(|(target, _)| target.raw());
         generations
             .validate_retire_outputs_batch(&authority_outputs)
             .map_err(KmsPresentationError::Generation)?;
@@ -350,11 +351,9 @@ impl KmsPresentationCoordinator {
             .validate_retire_presentation_targets_batch(&authority_targets)
             .map_err(KmsPresentationError::Generation)?;
 
-        // The authority validates both registries before mutating either.
-        generations
-            .retire_outputs_and_targets_batch(&authority_outputs, &authority_targets)
-            .map_err(KmsPresentationError::Generation)?;
-
+        // KMS disconnect ends presentation ownership, not Display's logical
+        // output generations. Display retains those generations until every
+        // framebuffer guard and mode blob has been explicitly retired.
         for (output_id, _) in outputs.iter().copied() {
             self.outputs.remove(&output_id);
         }
