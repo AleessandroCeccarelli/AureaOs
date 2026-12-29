@@ -51,6 +51,8 @@ pub(in crate::core) struct SurfaceCommitManager {
     frame_callbacks: FrameCallbackManager,
     current: SurfaceCommitSnapshot,
     synchronized_cached: Option<SurfaceCommitSnapshot>,
+    current_frame_callbacks: Vec<FrameCallbackBatch>,
+    synchronized_cached_frame_callbacks: Vec<FrameCallbackBatch>,
 }
 
 impl SurfaceCommitManager {
@@ -70,6 +72,8 @@ impl SurfaceCommitManager {
             frame_callbacks: FrameCallbackManager::default(),
             current: SurfaceCommitSnapshot::initial(),
             synchronized_cached: None,
+            current_frame_callbacks: Vec::new(),
+            synchronized_cached_frame_callbacks: Vec::new(),
         }
     }
 
@@ -189,7 +193,6 @@ impl SurfaceCommitManager {
             self.pending_input_region.clone(),
         );
         let callback_batch = self.frame_callbacks.take_batch(surface, next_generation);
-        let transaction = transaction.with_frame_callback_batch(callback_batch);
         let Some(next) = transaction.build_next(base, accumulate_damage) else {
             return Ok(None);
         };
@@ -202,9 +205,17 @@ impl SurfaceCommitManager {
         self.pending_input_region = SurfaceRegionDelta::default();
         if synchronized {
             self.synchronized_cached = Some(next);
+            if let Some(batch) = callback_batch {
+                self.synchronized_cached_frame_callbacks.push(batch);
+            }
         } else {
             self.current = next;
             self.synchronized_cached = None;
+            self.current_frame_callbacks.clear();
+            self.synchronized_cached_frame_callbacks.clear();
+            if let Some(batch) = callback_batch {
+                self.current_frame_callbacks.push(batch);
+            }
         }
         Ok(Some(change))
     }
@@ -219,6 +230,8 @@ impl SurfaceCommitManager {
             _ => SurfaceCommitBufferChange::Unchanged,
         };
         self.current = cached;
+        self.current_frame_callbacks
+            .append(&mut self.synchronized_cached_frame_callbacks);
         Some(change)
     }
 
@@ -230,7 +243,7 @@ impl SurfaceCommitManager {
         &mut self,
     ) -> (u64, Vec<FrameCallbackBatch>) {
         let generation = self.current.generation();
-        (generation, self.current.take_frame_callbacks())
+        (generation, std::mem::take(&mut self.current_frame_callbacks))
     }
 
     pub(in crate::core) fn current_snapshot(&self) -> SurfaceCommitSnapshot {
