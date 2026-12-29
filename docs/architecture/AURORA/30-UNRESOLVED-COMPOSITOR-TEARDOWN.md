@@ -1674,3 +1674,7 @@ This is an atomic count update within the serialized lifecycle owner, not a proc
 ## 51. Framebuffer lease admission is registry-owned
 
 The generic Display lifecycle forwarding methods may account for non-framebuffer dependent resources, but they reject `DrmDeviceResource::Framebuffer`. Framebuffer leases can be admitted and released only by the concrete guard-registration and retirement paths. This prevents a caller from incrementing or decrementing the framebuffer count without a corresponding retained or retired guard, preserving the intended one-lease-per-guard relationship. The lifecycle counter remains accounting evidence; it does not itself own the guard or prove that an external resource was destroyed.
+
+## 52. Framebuffer lease consistency audit
+
+Display exposes a read-only consistency check comparing the KMS lifecycle framebuffer lease count with the number of guards retained by the framebuffer registry plus the number of destroyed guards whose lease release remains pending in detached-target retirement state. A mismatch is surfaced as an explicit Display error rather than silently normalized. This check is accounting evidence only: it does not destroy resources, repair counters, or replace the ordered retirement protocol.
