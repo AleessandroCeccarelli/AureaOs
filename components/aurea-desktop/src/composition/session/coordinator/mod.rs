@@ -6,3 +6,4 @@
 //! Session transition coordination, separate from libseat dispatch.
 
 pub(crate) mod dispatch;
+pub(crate) mod participants;
