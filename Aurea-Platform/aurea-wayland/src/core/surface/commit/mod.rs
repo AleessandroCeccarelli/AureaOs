@@ -7,6 +7,7 @@
 
 mod attachment;
 mod damage;
+mod damage_accounting;
 mod manager;
 mod offset;
 mod region;
@@ -16,6 +17,9 @@ mod transaction;
 
 pub(in crate::core) use attachment::BufferAttachmentDelta;
 pub(in crate::core) use damage::PendingSurfaceDamage;
+pub(in crate::core) use damage_accounting::{
+    SurfaceDamageAccounting, SurfaceDamageReservation,
+};
 pub use damage::{DamageRectangle, SurfaceDamage};
 pub(in crate::core) use manager::{
     SurfaceCommitBufferChange, SurfaceCommitError, SurfaceCommitManager,
