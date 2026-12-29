@@ -143,6 +143,77 @@ impl DisplayScanoutGroupTransition {
         &self.deltas
     }
 
+    /// Builds complete replacement candidates from the validated publication bindings.
+    ///
+    /// Every target member must have an exact route/output/generation binding in
+    /// the preflight snapshot. Retirement candidates are deliberately omitted:
+    /// their removal requires separate confirmed-detach evidence.
+    pub fn prepare_membership_replacements(
+        &self,
+        preflight: &crate::DisplayPublishedResourcePreflight,
+    ) -> Result<
+        Vec<crate::DisplayScanoutGroupMembershipReplacement>,
+        DisplayScanoutGroupTransitionError,
+    > {
+        if preflight.identity() != self.identity {
+            return Err(DisplayScanoutGroupTransitionError::PreflightIdentityMismatch);
+        }
+
+        let mut replacements = Vec::new();
+        for delta in &self.deltas {
+            let (current, target) = match delta {
+                DisplayScanoutGroupDelta::Addition { target } => (None, target),
+                DisplayScanoutGroupDelta::Retained { current, target }
+                | DisplayScanoutGroupDelta::Reconfiguration { current, target } => {
+                    (Some(current), target)
+                }
+                DisplayScanoutGroupDelta::RetirementCandidate { .. } => continue,
+            };
+
+            let group = DisplayScanoutGroupIdentity::new(
+                self.identity.device(),
+                self.identity.device_generation(),
+                target.crtc,
+            )
+            .map_err(|_| DisplayScanoutGroupTransitionError::InvalidDeviceGeneration)?;
+
+            let mut members = Vec::with_capacity(target.members.len());
+            for target_member in &target.members {
+                let binding = preflight
+                    .routes()
+                    .iter()
+                    .find(|binding| binding.route() == target_member.route)
+                    .ok_or(
+                        DisplayScanoutGroupTransitionError::MissingPublishedRouteBinding {
+                            connector: target_member.route.connector,
+                        },
+                    )?;
+                members.push(crate::DisplayScanoutGroupMember::new(
+                    target_member.route.connector,
+                    binding.output(),
+                    binding.output_generation(),
+                ));
+            }
+
+            let membership = DisplayScanoutGroupMembership::new(
+                group,
+                self.identity,
+                target.mode,
+                target.clone_group,
+                members,
+            )
+            .map_err(DisplayScanoutGroupTransitionError::InvalidMembership)?;
+
+            let expected = current.map(DisplayScanoutGroupMembership::transition);
+            replacements.push(crate::DisplayScanoutGroupMembershipReplacement::new(
+                expected,
+                membership,
+            ));
+        }
+
+        Ok(replacements)
+    }
+
     pub fn retirement_candidates(&self) -> impl Iterator<Item = &DisplayScanoutGroupMembership> {
         self.deltas.iter().filter_map(|delta| match delta {
             DisplayScanoutGroupDelta::RetirementCandidate { current } => Some(current),
@@ -201,6 +272,9 @@ pub enum DisplayScanoutGroupTransitionError {
     InvalidDeviceGeneration,
     DuplicateTargetGroup(DisplayScanoutGroupIdentity),
     UnresolvedCurrentMember { group: DisplayScanoutGroupIdentity, connector: aurea_drm::DrmConnectorId },
+    PreflightIdentityMismatch,
+    MissingPublishedRouteBinding { connector: aurea_drm::DrmConnectorId },
+    InvalidMembership(crate::DisplayScanoutGroupMembershipError),
     TargetGroups(crate::DisplayTargetScanoutGroupError),
 }
 
