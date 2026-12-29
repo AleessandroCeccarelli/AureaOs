@@ -165,13 +165,26 @@ impl SurfaceCommitManager {
         }
 
 
+        // Synchronized commits flatten the previous damage plus the new
+        // pending rectangles into a fresh immutable backing allocation.
+        // Reserve the copied portion separately so retained historical
+        // snapshots and the new allocation are both represented in the budget.
+        let mut damage_reservations = self.pending_damage_reservations.clone();
+        if accumulate_damage && !base.damage().is_empty() {
+            let reservation = self
+                .damage_accounting
+                .reserve(self.client.clone(), base.damage().len())
+                .ok_or(SurfaceCommitError::DamageLimitExceeded)?;
+            damage_reservations.push(reservation);
+        }
+
         // Do not consume pending state or callbacks until every bounded
         // precondition has passed. A rejected commit must remain atomic.
         let transaction = SurfaceCommitTransaction::new(
             self.pending_buffer.clone(),
             self.pending_offset,
             self.pending_damage.clone().take(),
-            self.pending_damage_reservations.clone(),
+            damage_reservations,
             self.pending_opaque_region.clone(),
             self.pending_input_region.clone(),
         );
