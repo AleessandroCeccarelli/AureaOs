@@ -464,3 +464,28 @@ explicit group-aware transaction.
 implementation claim. In particular, the current publication preflight and
 commit still reject duplicate CRTCs, and the current framebuffer record still
 has one source-output identity. No clone scanout activation is implied.
+
+
+## 13. Validated scanout-group membership value
+
+`aurea-display::DisplayScanoutGroupMembership` now provides the first
+implementation step for the shared-owner contract. It is an immutable,
+resource-free membership snapshot bound to one `DisplayTransitionIdentity`
+and physical CRTC. Each member carries a connector, logical output ID and
+output generation. Construction rejects empty groups, duplicate connectors,
+duplicate logical outputs, zero output generations, reserved clone-group ID
+zero and multi-member groups without an explicit clone-group identity. Members
+are stored in connector order, and callers can check exact output-generation
+membership without acquiring or cloning a resource guard.
+
+This is deliberately not yet a registry and does not own a framebuffer,
+mode blob, plane, presentation target or retirement queue. It also does not
+derive membership from `DisplayTargetScanoutGroup`: addition routes do not
+yet have allocated logical output IDs at the topology-projection stage. The
+publication coordinator must supply the authoritative IDs and generations
+after output registration has been prepared, then commit the complete
+membership snapshot with the concrete resource owners.
+
+The existing route-oriented framebuffer record and published-resource
+preflight/commit are unchanged. Duplicate CRTC protection remains mandatory;
+this value alone does not authorize clone scanout or resource sharing.
