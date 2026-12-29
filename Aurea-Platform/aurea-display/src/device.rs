@@ -94,6 +94,7 @@ pub enum DisplayDeviceError {
     KmsBatchRollbackFailed(KmsPresentationError),
     GenerationBatchRollbackFailed(KmsGenerationError),
     KmsOutputsStillActive(usize),
+    KmsSubmissionsPending(usize),
     FramebuffersStillOwned(usize),
     FramebufferRegistry(DisplayFramebufferRegistryError),
     OutputAlreadyDetached(DisplayOutputId),
@@ -148,6 +149,9 @@ impl fmt::Display for DisplayDeviceError {
             }
             Self::KmsOutputsStillActive(count) => {
                 write!(f, "Display device still owns {count} KMS outputs")
+            }
+            Self::KmsSubmissionsPending(count) => {
+                write!(f, "Display device still owns {count} pending KMS submission(s)")
             }
             Self::FramebuffersStillOwned(count) => {
                 write!(f, "Display device still owns {count} framebuffer guards")
@@ -1634,9 +1638,10 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
         if kms_outputs != 0 {
             return Err(DisplayDeviceError::KmsOutputsStillActive(kms_outputs));
         }
-        if self.kms.pending_count() != 0 {
-            return Err(DisplayDeviceError::KmsOutputsStillActive(
-                self.kms.pending_count(),
+        let pending_submissions = self.kms.pending_count();
+        if pending_submissions != 0 {
+            return Err(DisplayDeviceError::KmsSubmissionsPending(
+                pending_submissions,
             ));
         }
         self.lifecycle
