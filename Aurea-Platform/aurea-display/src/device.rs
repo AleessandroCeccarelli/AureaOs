@@ -1290,6 +1290,114 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
         Ok(())
     }
 
+    /// Completes retirement for one or more complete physical targets.
+    ///
+    /// Framebuffer guards and the active mode blob must already have been
+    /// destroyed once per target. Logical output generations and their exact
+    /// physical scanout memberships are then retired as coordinated batches.
+    pub fn complete_output_retirement_batch(
+        &mut self,
+        registry: &mut DisplayOutputRegistry,
+        outputs: &[(DisplayOutputId, u64)],
+    ) -> Result<Vec<DisplayRetiredOutput>, DisplayDeviceError> {
+        if !matches!(self.state, DisplayDeviceState::Active { .. }) {
+            return Err(DisplayDeviceError::NotActive);
+        }
+        let device_generation = self.active_generation().ok_or(DisplayDeviceError::NotActive)?;
+        let memberships = self.scanout_groups.as_ref().ok_or(
+            DisplayDeviceError::ScanoutGroupRegistry(
+                DisplayScanoutGroupRegistryError::DeviceScopeMismatch,
+            ),
+        )?;
+        let plan = DisplayDetachedTargetRetirementPlan::prepare(
+            self.identity,
+            device_generation,
+            registry,
+            memberships,
+            outputs,
+        ).map_err(|_| DisplayDeviceError::PublishedRouteMismatch)?;
+
+        // Validate that every selected logical output has the matching detach
+        // record and that every physical target has completed both resource
+        // retirement operations before changing either registry.
+        for group in plan.groups() {
+            let detached_target = self.detached_targets.get(&group.target())
+                .ok_or(DisplayDeviceError::OutputNotDetached(
+                    group.outputs().first().map(|output| output.id())
+                        .ok_or(DisplayDeviceError::PublishedRouteMismatch)?,
+                ))?;
+            if detached_target.presentation_target_generation != group.target_generation()
+                || detached_target.crtc != group.crtc()
+                || detached_target.members.len() != group.outputs().len()
+                || group.outputs().iter().any(|output| {
+                    !detached_target.members.contains(&(output.id(), output.generation()))
+                        || self.detached_outputs.get(&output.id()).is_none_or(|detached| {
+                            detached.generation != output.generation()
+                                || detached.presentation_target != group.target()
+                                || detached.presentation_target_generation != group.target_generation()
+                                || detached.crtc != group.crtc()
+                        })
+                })
+            {
+                return Err(DisplayDeviceError::PublishedRouteMismatch);
+            }
+            if !detached_target.framebuffers_destroyed {
+                return Err(DisplayDeviceError::FramebufferRetirementIncomplete(
+                    group.outputs()[0].id(),
+                ));
+            }
+            if !detached_target.mode_blob_destroyed {
+                return Err(DisplayDeviceError::ModeBlobRetirementIncomplete(
+                    group.outputs()[0].id(),
+                ));
+            }
+        }
+
+        let prepared_memberships = plan.prepare_membership_retirement(memberships)
+            .map_err(|_| DisplayDeviceError::PublishedRouteMismatch)?;
+        let membership_registry = self.scanout_groups.as_ref().ok_or(
+            DisplayDeviceError::ScanoutGroupRegistry(
+                DisplayScanoutGroupRegistryError::DeviceScopeMismatch,
+            ),
+        )?;
+        DisplayDetachedTargetRetirementPlan::validate_membership_retirement(
+            membership_registry,
+            &prepared_memberships,
+        ).map_err(|_| DisplayDeviceError::PublishedRouteMismatch)?;
+
+        // The serialized Display owner does not yield between token
+        // revalidation and the two prevalidated registry commits.
+        let retired = registry.retire_batch(
+            &plan.output_generations(),
+            &mut self.generations,
+        ).map_err(DisplayDeviceError::Output)?;
+        let retired_memberships = DisplayDetachedTargetRetirementPlan::commit_membership_retirement(
+            self.scanout_groups.as_mut().ok_or(
+                DisplayDeviceError::ScanoutGroupRegistry(
+                    DisplayScanoutGroupRegistryError::DeviceScopeMismatch,
+                ),
+            )?,
+            prepared_memberships,
+        );
+        if retired_memberships.len() != plan.groups().len() {
+            return Err(DisplayDeviceError::PublishedRouteMismatch);
+        }
+
+        let mut results = Vec::with_capacity(retired.len());
+        for output in retired {
+            self.detached_outputs.remove(&output.id());
+            results.push(DisplayRetiredOutput {
+                output,
+                framebuffers: Vec::new(),
+            });
+        }
+        for group in plan.groups() {
+            self.detached_targets.remove(&group.target());
+        }
+        results.sort_by_key(|result| result.output.id());
+        Ok(results)
+    }
+
     /// Retires the logical output generation only after every framebuffer
     /// guard returned by KMS has been explicitly destroyed.
     pub fn complete_output_retirement(
