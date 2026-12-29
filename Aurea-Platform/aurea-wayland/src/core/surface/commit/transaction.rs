@@ -50,10 +50,15 @@ impl SurfaceCommitTransaction {
         current: &SurfaceCommitSnapshot,
         accumulate_damage: bool,
     ) -> Option<SurfaceCommitSnapshot> {
-        let next_buffer = match self.buffer {
-            BufferAttachmentDelta::Unchanged => current.buffer().cloned(),
-            BufferAttachmentDelta::Attach(buffer) => Some(buffer),
-            BufferAttachmentDelta::Detach => None,
+        let (next_buffer, attachment_generation) = match self.buffer {
+            BufferAttachmentDelta::Unchanged => {
+                (current.buffer().cloned(), current.attachment_generation())
+            }
+            BufferAttachmentDelta::Attach(buffer) => (
+                Some(buffer),
+                current.attachment_generation().checked_add(1)?,
+            ),
+            BufferAttachmentDelta::Detach => (None, current.attachment_generation()),
         };
         let mut offset = self.offset;
         let next_offset = offset.take_or(current.buffer_offset());
@@ -74,6 +79,7 @@ impl SurfaceCommitTransaction {
         };
         damage_reservations.extend(self.damage_reservations);
         current.next(
+            attachment_generation,
             next_buffer,
             next_offset,
             damage,
