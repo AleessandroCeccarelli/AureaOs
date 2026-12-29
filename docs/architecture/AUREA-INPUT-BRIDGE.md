@@ -11,15 +11,16 @@ compositor decides in between: `aurea-compositor/src/service/input_bridge/`.
 | File | Responsibility |
 | --- | --- |
 | `port.rs` | `SeatPort`: what the router needs from the seat (`WaylandCoreState` implements it) |
-| `pointer.rs` | pointer position, clamped to the display extent |
+| `pointer.rs` | pointer position, kept over the displays |
 | `hit_test.rs` | `window_at`: topmost visible window under a point, with local coordinates |
 | `modifiers.rs` | modifier state sent to clients |
 | `router.rs` | the decisions for each event |
 
 ## Rules
 
-- Pointer motion moves the pointer by its delta inside the area set with
-  `set_pointer_area`; the window under it gets pointer focus and the position
+- Pointer motion moves the pointer by its delta over the displays of the
+  published layout (logical rectangles, negative positions included; a gap
+  between displays of different sizes puts it on the nearest display); the window under it gets pointer focus and the position
   in its own coordinates. Over the empty desktop, nobody has pointer focus.
 - Minimized windows and windows on other workspaces are never hit.
 - A button press over a window activates it (trusted: it is user input)
@@ -35,14 +36,13 @@ compositor decides in between: `aurea-compositor/src/service/input_bridge/`.
 ## Using it
 
 ```rust
-compositor.set_pointer_area(width, height); // extent of the displays
-compositor.handle_input(event);             // from the input backend
+compositor.publish_displays(&displays, &layout)?; // also sets where the pointer may go
+compositor.handle_input(event);                    // from the input backend
+// compositor.set_pointer_area(w, h) is only for a single display without a layout
 ```
 
 ## Not yet
 
-- The pointer area is set by hand; it is not yet derived from the published
-  display layout.
 - Modifiers follow the default keymap's standard keys, not a real xkb state:
   a layout that remaps modifiers is not followed. Latched modifiers and
   layout groups are not tracked.
@@ -55,4 +55,4 @@ compositor.handle_input(event);             // from the input backend
 
 ## Tests
 
-`aurea-compositor/tests/input_bridge/` (25).
+`aurea-compositor/tests/input_bridge/` (30). The step from `publish_displays` to the pointer's displays is a few lines in `runtime.rs` and is not covered by a test (it needs a bound Wayland socket).

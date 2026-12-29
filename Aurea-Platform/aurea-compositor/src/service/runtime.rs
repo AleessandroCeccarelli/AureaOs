@@ -123,9 +123,25 @@ impl WaylandCompositorService {
             .try_borrow()
             .map_err(|_| io::Error::other("Wayland server is already borrowed"))?
             .display_handle();
-        self.state
+        let areas = outputs
+            .iter()
+            .map(|output| {
+                let rect = aurea_wayland::logical_rect(output);
+                super::input_bridge::PointerArea::new(
+                    rect.x,
+                    rect.y,
+                    rect.width.unsigned_abs(),
+                    rect.height.unsigned_abs(),
+                )
+            })
+            .collect();
+        let changes = self
+            .state
             .publish_outputs(&handle, outputs)
-            .map_err(|error| io::Error::other(format!("displays not published: {error:?}")))
+            .map_err(|error| io::Error::other(format!("displays not published: {error:?}")))?;
+        // The pointer moves over the displays that were just published.
+        self.input.set_pointer_areas(areas);
+        Ok(changes)
     }
 
     /// Connects the Clipboard service. From then on every copy an application
@@ -136,7 +152,8 @@ impl WaylandCompositorService {
         self.clipboard.attach_service(service);
     }
 
-    /// Sets the area the pointer moves in: the extent of the displays.
+    /// Sets a single display for the pointer when no layout is published.
+    /// `publish_displays` sets the pointer's displays from the layout.
     pub fn set_pointer_area(&mut self, width: u32, height: u32) {
         self.input.set_pointer_area(width, height);
     }

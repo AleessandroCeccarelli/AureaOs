@@ -23,6 +23,6 @@ mod router;
 
 pub use hit_test::{WindowHit, window_at};
 pub use modifiers::ModifierTracker;
-pub use pointer::PointerPosition;
+pub use pointer::{PointerArea, PointerPosition};
 pub use port::SeatPort;
 pub use router::{InputRouter, RoutedInput};

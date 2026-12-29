@@ -41,8 +41,13 @@ impl InputRouter {
         self.pointer.set_area(width, height);
     }
 
-    pub fn pointer(&self) -> PointerPosition {
-        self.pointer
+    /// Sets the displays the pointer moves over, in compositor coordinates.
+    pub fn set_pointer_areas(&mut self, areas: Vec<super::pointer::PointerArea>) {
+        self.pointer.set_areas(areas);
+    }
+
+    pub fn pointer(&self) -> &PointerPosition {
+        &self.pointer
     }
 
     /// Applies one event.
