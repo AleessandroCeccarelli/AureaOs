@@ -32,6 +32,7 @@ pub(crate) enum BufferUseTransition {
 pub(crate) enum BufferUseRegistryError {
     GenerationExhausted,
     ClientMismatch,
+    StaleSnapshot,
     Record(BufferUseRecordError),
 }
 
@@ -191,6 +192,10 @@ impl BufferUseRegistry {
         snapshot: &SurfaceCommitSnapshot,
         accounting: &std::sync::Arc<BufferUseAccounting>,
     ) -> Result<Option<BufferUseId>, BufferUseRegistryError> {
+        let known_generation = self.last_generation.get(&surface).copied().unwrap_or(0);
+        if snapshot.attachment_generation() != known_generation {
+            return Err(BufferUseRegistryError::StaleSnapshot);
+        }
         let transition = match snapshot.buffer() {
             Some(buffer) => {
                 let candidate = BufferUseId::new(
