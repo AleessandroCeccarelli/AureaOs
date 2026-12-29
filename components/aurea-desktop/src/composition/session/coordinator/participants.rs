@@ -45,6 +45,7 @@ pub(crate) enum SessionQuiescenceOutcome {
     Quiesced,
     Reactivated,
     Blocked { diagnostic: String },
+    ReactivationBlocked { diagnostic: String },
 }
 
 /// One participant inventory record. It contains no device handle or descriptor.
@@ -202,7 +203,10 @@ impl SessionParticipantRegistry {
             });
         }
         let expected_state = match outcome {
-            SessionQuiescenceOutcome::Reactivated => SessionParticipantState::Reactivating,
+            SessionQuiescenceOutcome::Reactivated
+            | SessionQuiescenceOutcome::ReactivationBlocked { .. } => {
+                SessionParticipantState::Reactivating
+            }
             SessionQuiescenceOutcome::Quiesced | SessionQuiescenceOutcome::Blocked { .. } => {
                 SessionParticipantState::Quiescing
             }
@@ -222,7 +226,8 @@ impl SessionParticipantRegistry {
                 record.state = SessionParticipantState::Active;
                 Ok(())
             }
-            SessionQuiescenceOutcome::Blocked { diagnostic } => {
+            SessionQuiescenceOutcome::Blocked { diagnostic }
+            | SessionQuiescenceOutcome::ReactivationBlocked { diagnostic } => {
                 record.state = SessionParticipantState::Blocked;
                 Err(SessionParticipantError::ParticipantBlocked { key, diagnostic })
             }
