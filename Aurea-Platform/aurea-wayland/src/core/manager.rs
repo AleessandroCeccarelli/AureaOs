@@ -207,6 +207,15 @@ impl WaylandCoreState {
         }
     }
 
+    /// Returns an owned immutable snapshot of the last applicable surface commit.
+    /// Synchronized cached commits remain invisible until their protocol release boundary.
+    pub fn committed_surface_snapshot(
+        &self,
+        surface: &crate::WaylandSurfaceId,
+    ) -> Option<super::SurfaceCommitSnapshot> {
+        self.surface_commits.snapshot(surface)
+    }
+
     /// Drains applicable callback work items for the frame scheduling owner.
     /// Each item identifies one exact surface generation; it is not itself a
     /// completion and must only be acknowledged after real presentation.
