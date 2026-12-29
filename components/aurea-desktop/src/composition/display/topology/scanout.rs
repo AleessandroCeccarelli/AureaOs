@@ -140,6 +140,10 @@ pub(crate) fn prepare_scanout_framebuffer<F: AsFd>(
         });
     }
 
+    if allocation.discovery_revision != snapshot.discovery_revision() {
+        return Err(DisplayScanoutPreparationError::StaleModeSelection);
+    }
+
     let catalog = selected_mode.catalog();
     if catalog.device() != identity
         || catalog.device_generation() != expected_generation
