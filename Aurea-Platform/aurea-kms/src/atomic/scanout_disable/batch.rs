@@ -1,0 +1,114 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// AureaOS
+// Copyright (C) 2026 Alessandro Ceccarelli
+
+//! Multi-CRTC scanout-disable plan construction.
+
+use std::collections::HashSet;
+
+use aurea_drm::{DrmCrtcId, DrmDeviceIdentity};
+
+use crate::{
+    DrmAtomicPropertyWrite, DrmScanoutStateSnapshot, KmsCrtcStateBinding,
+    KmsPlaneStateBinding, merge_atomic_property_writes,
+};
+
+use super::{
+    KmsScanoutDisableBuildError, KmsScanoutDisableObjects, build_scanout_disable_plan,
+};
+
+/// One device-wide physical scanout-disable write set.
+///
+/// Every CRTC is represented exactly once. Connector and plane writes are
+/// collected from the same physical snapshot and merged into one canonical
+/// request; this type is preparation only and carries no kernel completion.
+#[derive(Debug, Clone)]
+pub struct KmsScanoutDisableBatchPlan {
+    device_identity: DrmDeviceIdentity,
+    device_generation: u64,
+    writes: Vec<DrmAtomicPropertyWrite>,
+    crtc_bindings: Vec<KmsCrtcStateBinding>,
+    plane_bindings: Vec<KmsPlaneStateBinding>,
+}
+
+impl KmsScanoutDisableBatchPlan {
+    pub const fn device_identity(&self) -> DrmDeviceIdentity {
+        self.device_identity
+    }
+
+    pub const fn device_generation(&self) -> u64 {
+        self.device_generation
+    }
+
+    pub fn writes(&self) -> &[DrmAtomicPropertyWrite] {
+        &self.writes
+    }
+
+    pub fn crtc_bindings(&self) -> &[KmsCrtcStateBinding] {
+        &self.crtc_bindings
+    }
+
+    pub fn plane_bindings(&self) -> &[KmsPlaneStateBinding] {
+        &self.plane_bindings
+    }
+}
+
+/// Builds one canonical disable plan for a set of physical CRTCs.
+///
+/// All entries must come from the same DRM snapshot. Duplicate CRTCs are
+/// rejected before any plan is returned, and the final property set is merged
+/// and conflict-checked before it can be validated or submitted.
+pub fn build_scanout_disable_batch_plan(
+    snapshot: &DrmScanoutStateSnapshot,
+    objects: &[KmsScanoutDisableObjects<'_>],
+) -> Result<KmsScanoutDisableBatchPlan, KmsScanoutDisableBuildError> {
+    if objects.is_empty() {
+        return Err(KmsScanoutDisableBuildError::ZeroObjectId("CRTC batch"));
+    }
+
+    let mut seen_crtcs = HashSet::with_capacity(objects.len());
+    let mut writes_by_crtc = Vec::with_capacity(objects.len());
+    let mut crtc_bindings = Vec::with_capacity(objects.len());
+    let mut plane_bindings = Vec::new();
+
+    for entry in objects {
+        let crtc_id = u32::from(entry.crtc);
+        if !seen_crtcs.insert(crtc_id) {
+            return Err(KmsScanoutDisableBuildError::DuplicateCrtc(crtc_id));
+        }
+
+        let plan = build_scanout_disable_plan(snapshot, *entry)?;
+        writes_by_crtc.push(plan.writes().to_vec());
+        crtc_bindings.push(plan.crtc_binding());
+        for binding in plan.plane_bindings() {
+            if plane_bindings.iter().any(|existing: &KmsPlaneStateBinding| {
+                existing.plane == binding.plane
+            }) {
+                return Err(KmsScanoutDisableBuildError::DuplicatePlaneHandle(
+                    binding.plane.raw(),
+                ));
+            }
+            plane_bindings.push(*binding);
+        }
+    }
+
+    crtc_bindings.sort_by_key(|binding| binding.crtc.raw());
+    plane_bindings.sort_by_key(|binding| binding.plane.raw());
+
+    let merged = merge_atomic_property_writes(&writes_by_crtc)
+        .map_err(|error| KmsScanoutDisableBuildError::Property(error.to_string()))?;
+
+    Ok(KmsScanoutDisableBatchPlan {
+        device_identity: snapshot.device_identity,
+        device_generation: snapshot.device_generation,
+        writes: merged,
+        crtc_bindings,
+        plane_bindings,
+    })
+}
+
+/// Returns the physical CRTC IDs represented by this exact plan.
+pub fn scanout_disable_batch_crtcs(plan: &KmsScanoutDisableBatchPlan) -> Vec<DrmCrtcId> {
+    plan.crtc_bindings.iter().map(|binding| binding.crtc).collect()
+}
