@@ -30,9 +30,11 @@ pub use activation::{
 };
 pub use client_access::{WaylandClientId, WaylandClientLifecycle, WaylandPeerCredentials};
 pub use core::{
-    AUREA_WL_COMPOSITOR_VERSION, CompositorObjectData, FrameCompletion, FrameCompletionError,
-    FrameSubmission, RegionObjectData, RegionOperation, SurfaceObjectData, SurfaceProtocolState,
-    SurfaceRoleAssignmentError, SurfaceRoleKind, WaylandCoreState, WaylandSurfaceId,
+    AUREA_WL_COMPOSITOR_VERSION, CompositorObjectData, DamageRectangle, FrameCompletion,
+    FrameCompletionError, FrameSubmission, RegionObjectData, RegionOperation,
+    SurfaceBufferOffset, SurfaceDamage, SurfaceObjectData, SurfaceProtocolState,
+    SurfaceCommitSnapshot, SurfaceRoleAssignmentError, SurfaceRoleKind, WaylandCoreState,
+    WaylandSurfaceId,
 };
 pub use data_device::{
     AUREA_WL_DATA_DEVICE_MANAGER_VERSION, MAX_DATA_SOURCES_PER_CLIENT, MAX_MIME_TYPE_BYTES,
