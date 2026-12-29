@@ -33,12 +33,13 @@ pub(crate) use mode_selection::{
     DisplayConnectorModePolicy, DisplayDeviceModeSelectionError, select_device_mode_choices,
 };
 pub(crate) use observation::{
-    DisplayNativeResourcePreparationError, DisplayScanoutRoutePreparationError,
-    DisplayTopologyAdmissionError, DisplayTopologyObservationError, PreparedTopologyObservation,
+    DisplayNativeResourcePreparationError, DisplayTopologyAdmissionError,
+    DisplayTopologyObservationError, PreparedTopologyObservation,
 };
 
 pub(crate) use scanout::{
-    DisplayScanoutPreparationError, DisplayScanoutRequest, prepare_scanout_framebuffer,
+    DisplayScanoutPreparationError, DisplayScanoutRequest, DisplayScanoutRoutePreparationError,
+    prepare_scanout_framebuffer,
 };
 pub(crate) use resource_batch::{
     DisplayTopologyResourceBatchError, install_complete_device_resources,
