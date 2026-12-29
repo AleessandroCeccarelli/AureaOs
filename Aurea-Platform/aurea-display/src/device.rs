@@ -1143,13 +1143,27 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
             )
             .map_err(DisplayDeviceError::Kms)?;
 
-        let mut results = Vec::with_capacity(selected.len());
-        for output in selected {
+        // Validate the complete KMS result set before publishing any detached
+        // Display state. A malformed/incomplete result must not leave a partial batch.
+        if detached_targets.len() != selected.len() {
+            return Err(DisplayDeviceError::Kms(KmsPresentationError::ScanoutDisableBatchMismatch));
+        }
+        let mut target_resources = Vec::with_capacity(selected.len());
+        for output in &selected {
             let target = detached_targets.iter()
                 .find(|target| target.presentation_target() == output.presentation_target()
                     && target.generation() == output.presentation_target_generation())
                 .ok_or(DisplayDeviceError::Kms(KmsPresentationError::ScanoutDisableBatchMismatch))?;
-            let framebuffers = target.framebuffers().to_vec();
+            if target.crtc_id() != output.crtc().raw() {
+                return Err(DisplayDeviceError::Kms(KmsPresentationError::CrtcMismatch {
+                    expected: output.crtc().raw(), actual: target.crtc_id(),
+                }));
+            }
+            target_resources.push(target.framebuffers().to_vec());
+        }
+
+        let mut results = Vec::with_capacity(selected.len());
+        for (output, framebuffers) in selected.into_iter().zip(target_resources) {
             let id = output.id();
             let generation = output.generation();
             let target_id = output.presentation_target();
