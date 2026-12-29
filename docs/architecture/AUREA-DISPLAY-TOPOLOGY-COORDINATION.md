@@ -674,3 +674,33 @@ preflight and concrete commit still reject duplicate CRTC routes, so clone
 activation remains unavailable.
 
 No build, test, CI, ISO or hardware validation was run for this change.
+
+## 21. Confirmed single-member scanout-group retirement
+
+The connector-local output retirement path now retires the corresponding
+`DisplayScanoutGroupMembership`, but only after the existing physical and
+concrete-resource retirement sequence has completed.
+
+Before changing the output registry, `DisplayDeviceRuntime::complete_output_retirement`
+resolves the stable group identity from the active device incarnation and CRTC,
+loads the exact current membership snapshot, and verifies that it contains
+exactly the retiring output ID, output generation and connector. The registry
+then validates exact snapshot equality. A stale, missing, mismatched or
+multi-member membership is rejected before logical output generation retirement.
+
+Only after framebuffer guards have been destroyed and the CRTC mode blob has
+been retired does the existing output registry retire the output generation.
+The serialized device owner then removes that exact membership snapshot from
+the value-only group registry. The group registry still owns no kernel
+resources; concrete framebuffer and mode-blob ownership remains exclusively
+in `DisplayFramebufferRegistry` and `DisplayActiveModeOwner`.
+
+Multi-member memberships are deliberately not removable through this
+connector-local path. They require a future group-level detach transaction
+that proves the physical CRTC is disabled for the complete member set and
+retires its shared resources once. The existing clone-group and duplicate-CRTC
+guards remain in force; this change does not enable clone presentation.
+
+Device close remains blocked while any membership or detached retirement
+record remains. No build, test, CI, ISO or hardware validation was run for
+this change.
