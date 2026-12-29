@@ -54,13 +54,23 @@ impl Dispatch<WlCompositor, CompositorObjectData> for super::WaylandCoreState {
                 }
             }
             wl_compositor::Request::CreateRegion { id } => {
+                let owner = WaylandClientId::from_client(client);
+                let reservation = state.region_accounting.reserve_region(owner.clone());
+                let accepted = reservation.is_ok();
                 data_init.init(
                     id,
                     RegionObjectData::new(
-                        WaylandClientId::from_client(client),
+                        owner,
                         Arc::clone(&state.region_accounting),
+                        reservation.ok(),
                     ),
                 );
+                if !accepted {
+                    client.kill(
+                        _display,
+                        crate::display_error::no_memory("too many live wl_region resources"),
+                    );
+                }
             }
             wl_compositor::Request::Release => {}
             _ => {}
