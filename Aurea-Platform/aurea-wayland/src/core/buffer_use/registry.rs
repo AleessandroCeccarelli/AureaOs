@@ -77,6 +77,7 @@ pub(crate) struct PreparedBufferUse {
 #[derive(Default)]
 pub(crate) struct BufferUseRegistry {
     current: HashMap<WaylandSurfaceId, (WaylandClientId, BufferUseId)>,
+    owners: HashMap<WaylandSurfaceId, WaylandClientId>,
     last_generation: HashMap<WaylandSurfaceId, u64>,
     records: HashMap<BufferUseId, BufferUseRecord>,
 }
@@ -140,6 +141,9 @@ impl BufferUseRegistry {
         snapshot: &SurfaceCommitSnapshot,
         accounting: &std::sync::Arc<BufferUseAccounting>,
     ) -> Result<PreparedBufferUseTransition, BufferUseRegistryError> {
+        if self.owners.get(&surface).is_some_and(|owner| owner != &client) {
+            return Err(BufferUseRegistryError::ClientMismatch);
+        }
         let current = self.current.get(&surface);
         if current.is_some_and(|(owner, _)| owner != &client) {
             return Err(BufferUseRegistryError::ClientMismatch);
@@ -234,6 +238,9 @@ impl BufferUseRegistry {
         buffer: WlBuffer,
         accounting: &std::sync::Arc<BufferUseAccounting>,
     ) -> Result<PreparedBufferUse, BufferUseRegistryError> {
+        if self.owners.get(&surface).is_some_and(|owner| owner != &client) {
+            return Err(BufferUseRegistryError::ClientMismatch);
+        }
         if self.current.get(&surface).is_some_and(|(owner, _)| owner != &client) {
             return Err(BufferUseRegistryError::ClientMismatch);
         }
@@ -259,6 +266,7 @@ impl BufferUseRegistry {
         if self.last_generation.get(&prepared.surface).is_some_and(|last| *last >= prepared.id.attachment_generation()) {
             return Err(BufferUseRegistryError::GenerationExhausted);
         }
+        self.owners.insert(prepared.surface.clone(), prepared.client.clone());
         self.last_generation.insert(prepared.surface.clone(), prepared.id.attachment_generation());
         if let Some((_, previous)) = self.current.insert(
             prepared.surface,
@@ -309,9 +317,9 @@ impl BufferUseRegistry {
     /// renderer or display consumer has stopped using the backing storage.
     pub(crate) fn retire_client(&mut self, client: &WaylandClientId) {
         let owned_surfaces = self
-            .current
+            .owners
             .iter()
-            .filter_map(|(surface, (owner, _))| (owner == client).then_some(surface.clone()))
+            .filter_map(|(surface, owner)| (owner == client).then_some(surface.clone()))
             .collect::<Vec<_>>();
         for surface in owned_surfaces {
             if let Some((_, id)) = self.current.remove(&surface) {
@@ -322,6 +330,7 @@ impl BufferUseRegistry {
             // A disconnected client's surface identity can never be reused.
             // Historical records keep their own full identity while leases drain.
             self.last_generation.remove(&surface);
+            self.owners.remove(&surface);
         }
         self.collect_quiescent();
     }
@@ -338,6 +347,7 @@ impl BufferUseRegistry {
             }
         }
         self.last_generation.remove(surface);
+        self.owners.remove(surface);
         self.collect_quiescent();
     }
 
