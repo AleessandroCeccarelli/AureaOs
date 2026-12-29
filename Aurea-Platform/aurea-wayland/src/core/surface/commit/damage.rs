@@ -16,7 +16,7 @@ pub struct DamageRectangle {
 
 /// Coordinate space is retained until commit-time geometry is available.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(in crate::core) enum SurfaceDamage {
+pub enum SurfaceDamage {
     Surface(DamageRectangle),
     Buffer(DamageRectangle),
 }
