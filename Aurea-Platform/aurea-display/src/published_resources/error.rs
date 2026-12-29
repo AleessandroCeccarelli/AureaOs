@@ -27,6 +27,7 @@ pub enum DisplayPublishedResourcePreflightError {
     ModeBlobAlreadyTransferred { connector: DrmConnectorId },
     ModeBlobDeviceMismatch { connector: DrmConnectorId },
     ModeBlobGenerationMismatch { connector: DrmConnectorId },
+    GenerationAuthorityMismatch,
 }
 
 impl std::fmt::Display for DisplayPublishedResourcePreflightError {
@@ -108,6 +109,9 @@ impl std::fmt::Display for DisplayPublishedResourcePreflightError {
                 f,
                 "mode blob for connector {} belongs to another DRM device generation",
                 connector.raw()
+            ),
+            Self::GenerationAuthorityMismatch => f.write_str(
+                "published output or presentation target is not active in the device generation authority",
             ),
         }
     }
