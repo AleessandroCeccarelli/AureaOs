@@ -1532,3 +1532,16 @@ The Calloop Session source callback no longer invokes acknowledgement logic. It 
 The previous empty-inventory acknowledgement path has been removed. No code in the new collection path calls `acknowledge_disable()`. This is intentionally fail-closed: a Pause transition remains pending in AureaSession until a later coordinator explicitly validates participant quiescence and the backend protocol. Activate is likewise only a queued observation and does not reactivate Display resources.
 
 This step establishes collection and ownership, not complete Session coordination. The worker has not yet been changed to consume the queue; the next step is to implement the typed participant coordinator and connect its processing to the post-dispatch hook. Until then, a live Session transition must not be treated as safely coordinated. No build, test, formatting, CI, ISO or hardware validation was performed.
+
+
+## 39. Generation-scoped Session participant inventory
+
+A focused coordinator module now defines the owner-thread participant inventory in `components/aurea-desktop/src/composition/session/coordinator/participants.rs`.
+
+Each record has a stable participant ID, a generation and a domain kind (Display or Input). The registry does not own descriptors, DRM objects, Input devices or domain runtimes. Those remain with their domain owners. Multiple participants of the same kind are permitted; for example, the model does not assume that one Display device or one Input endpoint represents the whole domain.
+
+The state model distinguishes Active, Quiescing, Quiesced, Reactivating and Blocked. Quiescence and reactivation reports require an exact ID/generation key and the expected in-flight state. A stale report, a report in the wrong state, or a blocked outcome cannot be accepted as success. The registry validates that every record is Quiesced before a pause-completion decision, and advances generations before reactivation work begins.
+
+This is deliberately a state and evidence registry, not a callback dispatcher. It does not call Display or Input, and it does not yet register the existing `DisplayDeviceOwner` from the worker. That integration must be performed by the composition root before device admission can be treated as coordinated. A participant must be registered before acquiring or retaining Session resources; a registration failure must abort admission and roll back the just-admitted resource.
+
+No Pause acknowledgement is issued by this module. The backend-specific libseat protocol constraint documented earlier remains in force. No build, test, formatting, CI, ISO or hardware validation was performed.
