@@ -7,18 +7,23 @@
 
 use wayland_server::protocol::wl_callback::WlCallback;
 
-use crate::WaylandClientId;
+use crate::{WaylandClientId, core::frame_callback::FrameCallbackReservation};
 
 /// A callback registration retains the exact protocol resource and its owner.
 #[derive(Clone, Debug)]
 pub(in crate::core) struct FrameCallbackRegistration {
     resource: WlCallback,
     client: WaylandClientId,
+    _reservation: std::sync::Arc<FrameCallbackReservation>,
 }
 
 impl FrameCallbackRegistration {
-    pub(in crate::core) fn new(resource: WlCallback, client: WaylandClientId) -> Self {
-        Self { resource, client }
+    pub(in crate::core) fn new(
+        resource: WlCallback,
+        client: WaylandClientId,
+        reservation: std::sync::Arc<FrameCallbackReservation>,
+    ) -> Self {
+        Self { resource, client, _reservation: reservation }
     }
 
     pub(in crate::core) fn resource(&self) -> &WlCallback {
