@@ -258,7 +258,7 @@ impl DisplayDeviceOwner {
     ) -> Result<DisplayPreparedKmsFramebuffer, super::topology::DisplayScanoutPreparationError> {
         {
             let runtime = self.runtime.try_borrow().map_err(|_| {
-                super::topology::DisplayScanoutPreparationError::Allocation(
+                super::topology::DisplayScanoutPreparationError::Owner(
                     "Display runtime is already borrowed".into(),
                 )
             })?;
@@ -271,17 +271,18 @@ impl DisplayDeviceOwner {
         }
 
         let drm = self.drm_device.as_ref().ok_or_else(|| {
-            super::topology::DisplayScanoutPreparationError::Allocation(
+            super::topology::DisplayScanoutPreparationError::Owner(
                 "Session-derived DRM descriptor is unavailable".into(),
             )
         })?;
         let gbm = self.gbm.as_ref().ok_or_else(|| {
-            super::topology::DisplayScanoutPreparationError::Allocation(
+            super::topology::DisplayScanoutPreparationError::Owner(
                 "GBM device is unavailable".into(),
             )
         })?;
 
         super::topology::prepare_scanout_framebuffer(
+            expected_generation,
             snapshot,
             allocation,
             drm,
