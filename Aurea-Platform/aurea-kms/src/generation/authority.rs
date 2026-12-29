@@ -333,6 +333,35 @@ impl KmsGenerationAuthority {
         Ok(retired)
     }
 
+    /// Retires logical outputs and their physical targets as one authority
+    /// transition. Both registries are fully preflighted before either changes.
+    pub fn retire_outputs_and_targets_batch(
+        &mut self,
+        outputs: &[(u128, u64, u32)],
+        targets: &[(KmsPresentationTargetId, u64)],
+    ) -> Result<
+        (Vec<KmsActiveOutputGeneration>, Vec<KmsActivePresentationTargetGeneration>),
+        KmsGenerationError,
+    > {
+        self.validate_retire_outputs_batch(outputs)?;
+        self.validate_retire_presentation_targets_batch(targets)?;
+
+        let mut retired_outputs = Vec::with_capacity(outputs.len());
+        for (output_id, _, _) in outputs.iter().copied() {
+            if let Some(active) = self.active_outputs.remove(&output_id) {
+                retired_outputs.push(active);
+            }
+        }
+
+        // Target validation was completed before output mutation. The target
+        // registry is private and cannot change between these owner-thread steps.
+        let retired_targets = self
+            .presentation_targets
+            .retire_batch(targets)
+            .expect("prevalidated presentation-target batch must remain valid");
+        Ok((retired_outputs, retired_targets))
+    }
+
     pub fn retire_output(
         &mut self,
         output_id: u128,
