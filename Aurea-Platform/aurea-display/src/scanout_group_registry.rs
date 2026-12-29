@@ -227,7 +227,7 @@ impl DisplayScanoutGroupRegistry {
 /// reserved. It is intentionally crate-private so only the serialized owner
 /// can consume it between preparation and commit.
 #[derive(Debug)]
-pub(crate) struct DisplayScanoutGroupRegistryPreparedBatch {
+pub struct DisplayScanoutGroupRegistryPreparedBatch {
     device: DrmDeviceIdentity,
     device_generation: u64,
     replacements: Vec<DisplayScanoutGroupMembershipReplacement>,
