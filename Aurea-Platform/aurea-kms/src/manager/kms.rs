@@ -247,7 +247,7 @@ impl KmsManager {
         outputs: &[(u128, u64)],
         completion: KmsScanoutDisableBatchCompletion,
         expected_device_identity: DrmDeviceIdentity,
-        generations: &mut KmsGenerationAuthority,
+        generations: &KmsGenerationAuthority,
     ) -> Result<Vec<DrmFramebufferId>, KmsPresentationError> {
         self.presentation.disconnect_after_scanout_disabled_batch(
             outputs,
