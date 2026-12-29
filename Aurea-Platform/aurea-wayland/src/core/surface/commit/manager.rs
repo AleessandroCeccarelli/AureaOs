@@ -12,7 +12,7 @@ use super::{
     SurfaceCommitSnapshot, SurfaceCommitTransaction, SurfaceRegionDelta,
 };
 use crate::core::{
-    RegionOperation,
+    region::RegionSnapshot,
     frame_callback::{FrameCallbackBatch, FrameCallbackManager, FrameCallbackRegistration},
     surface::WaylandSurfaceId,
 };
@@ -99,7 +99,7 @@ impl SurfaceCommitManager {
     }
 
     /// Replaces the pending opaque-region property; None resets it to the protocol default.
-    pub(in crate::core) fn stage_opaque_region(&mut self, region: Option<Arc<[RegionOperation]>>)  {
+    pub(in crate::core) fn stage_opaque_region(&mut self, region: Option<Arc<RegionSnapshot>>)  {
         self.pending_opaque_region = SurfaceRegionDelta::Set(region);
     }
 
