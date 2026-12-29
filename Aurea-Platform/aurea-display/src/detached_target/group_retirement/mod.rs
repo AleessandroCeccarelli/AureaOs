@@ -11,4 +11,5 @@ pub(super) use plan::{
     DisplayDetachedTargetRetirementGroup,
     DisplayDetachedTargetRetirementPlan,
     DisplayDetachedTargetRetirementPlanError,
+    DisplayScanoutGroupRetirementPreparationError,
 };
