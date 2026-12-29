@@ -1670,3 +1670,7 @@ The KMS lifecycle now exposes `release_many(resource, amount)`. It validates the
 If the lifecycle count cannot satisfy the exact rollback, Display returns an explicit `LifecycleLeaseRollbackFailed` or `FramebufferLeaseRollback` failure instead of hiding the accounting fault behind the original admission/registry error. The framebuffer guards are still returned to the caller, and the coordinated publication staging remains retained by its commit error. The failure indicates an ownership-accounting invariant violation and must block treating the operation as cleanly rolled back.
 
 This is an atomic count update within the serialized lifecycle owner, not a process-crash transaction. No build, test, formatting, CI, ISO or hardware validation was performed.
+
+## 51. Framebuffer lease admission is registry-owned
+
+The generic Display lifecycle forwarding methods may account for non-framebuffer dependent resources, but they reject `DrmDeviceResource::Framebuffer`. Framebuffer leases can be admitted and released only by the concrete guard-registration and retirement paths. This prevents a caller from incrementing or decrementing the framebuffer count without a corresponding retained or retired guard, preserving the intended one-lease-per-guard relationship. The lifecycle counter remains accounting evidence; it does not itself own the guard or prove that an external resource was destroyed.
