@@ -192,10 +192,13 @@ impl SurfaceCommitManager {
             self.pending_opaque_region.clone(),
             self.pending_input_region.clone(),
         );
-        let callback_batch = self.frame_callbacks.take_batch(surface, next_generation);
         let Some(next) = transaction.build_next(base, accumulate_damage) else {
             return Ok(None);
         };
+        // Callback ownership moves only after the next snapshot exists. This
+        // keeps a rejected transaction from consuming registrations that must
+        // remain pending for the next valid commit.
+        let callback_batch = self.frame_callbacks.take_batch(surface, next_generation);
 
         self.pending_buffer = BufferAttachmentDelta::Unchanged;
         self.pending_offset = PendingBufferOffset::default();
