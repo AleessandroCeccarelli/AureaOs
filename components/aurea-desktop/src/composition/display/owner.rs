@@ -189,12 +189,16 @@ impl DisplayDeviceOwner {
             );
         }
 
-        if let Err(error) = runtime
+        let event_lease_result = runtime
             .try_borrow_mut()
             .map_err(|_| io::Error::other("Display runtime is borrowed during event-source lease admission"))?
-            .acquire_device_resource(DrmDeviceResource::EventNotifier)
-        {
+            .acquire_device_resource(DrmDeviceResource::EventNotifier);
+        if let Err(error) = event_lease_result {
             let unregister = control.unregister_source(source_id);
+            let gbm_lease_release = runtime
+                .try_borrow_mut()
+                .map_err(|_| io::Error::other("Display runtime is borrowed during GBM lease rollback"))?
+                .release_device_resource(DrmDeviceResource::GbmAllocator);
             return rollback_active_device(
                 session,
                 candidate_path,
@@ -203,8 +207,9 @@ impl DisplayDeviceOwner {
                 gbm,
                 runtime,
                 io::Error::other(format!(
-                    "unable to register DRM event-source lifecycle lease: {error}; event source rollback: {:?}",
-                    unregister.err()
+                    "unable to register DRM event-source lifecycle lease: {error}; event source rollback: {:?}; GBM lease rollback: {:?}",
+                    unregister.err(),
+                    gbm_lease_release.err()
                 )),
             );
         }
