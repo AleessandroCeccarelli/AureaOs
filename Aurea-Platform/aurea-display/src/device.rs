@@ -10,6 +10,7 @@ use crate::{
     DisplayFramebufferRegistry, DisplayFramebufferRegistryError, DisplayFramebufferRetirementError,
     DisplayPreparedResources, DisplayRouteTransitionPlan, DisplayTransitionIdentity,
     DisplayTransitionRecord, DisplayTransitionSlot, DisplayTransitionSlotError,
+    DisplayScanoutGroupRegistry, DisplayScanoutGroupRegistryError,
 };
 use crate::detached_output::DisplayDetachedOutputState;
 use crate::detached_target::DisplayDetachedTargetState;
@@ -114,6 +115,7 @@ pub enum DisplayDeviceError {
     FramebufferRetirementIncomplete(DisplayOutputId),
     ModeBlobRetirementIncomplete(DisplayOutputId),
     TransitionSlot(DisplayTransitionSlotError),
+    ScanoutGroupRegistry(DisplayScanoutGroupRegistryError),
     PreparedResources(crate::DisplayPreparedResourcesError),
     ActiveModeOwner(DisplayActiveModeOwnerError),
     ModeRetirement(crate::DisplayModeRetirementError),
@@ -195,6 +197,7 @@ impl fmt::Display for DisplayDeviceError {
                 id.raw()
             ),
             Self::TransitionSlot(error) => write!(f, "Display transition slot error: {error}"),
+            Self::ScanoutGroupRegistry(error) => write!(f, "Display scanout group registry error: {error}"),
             Self::PreparedResources(error) => {
                 write!(f, "Display prepared resources error: {error}")
             }
@@ -232,6 +235,7 @@ pub struct DisplayDeviceRuntime<R = (), G = ()> {
     transition_slot: DisplayTransitionSlot<R>,
     framebuffers: DisplayFramebufferRegistry<G>,
     active_modes: DisplayActiveModeOwner,
+    scanout_groups: Option<DisplayScanoutGroupRegistry>,
     detached_outputs: HashMap<DisplayOutputId, DisplayDetachedOutputState>,
     detached_targets: HashMap<KmsPresentationTargetId, DisplayDetachedTargetState>,
     state: DisplayDeviceState,
@@ -247,6 +251,7 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
             transition_slot: DisplayTransitionSlot::new(identity),
             framebuffers: DisplayFramebufferRegistry::new(),
             active_modes: DisplayActiveModeOwner::new(),
+            scanout_groups: None,
             detached_outputs: HashMap::new(),
             detached_targets: HashMap::new(),
             state: DisplayDeviceState::Closed,
@@ -258,6 +263,11 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
     pub const fn state(&self) -> DisplayDeviceState {
         self.state
     }
+    /// Read-only access to the membership registry for this active device incarnation.
+    pub fn scanout_group_registry(&self) -> Option<&DisplayScanoutGroupRegistry> {
+        self.scanout_groups.as_ref()
+    }
+
     pub fn generations(&self) -> &KmsGenerationAuthority {
         &self.generations
     }
@@ -1321,6 +1331,10 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
             let _ = self.lifecycle.closed();
             return Err(DisplayDeviceError::Generation(error));
         }
+        self.scanout_groups = Some(
+            DisplayScanoutGroupRegistry::new(self.identity, generation)
+                .map_err(DisplayDeviceError::ScanoutGroupRegistry)?,
+        );
         self.state = DisplayDeviceState::Active { generation };
         Ok(generation)
     }
@@ -1345,6 +1359,11 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
         if !self.framebuffers.is_empty() {
             return Err(DisplayDeviceError::FramebuffersStillOwned(
                 self.framebuffers.len(),
+            ));
+        }
+        if self.scanout_groups.as_ref().is_some_and(|registry| !registry.is_empty()) {
+            return Err(DisplayDeviceError::ScanoutGroupRegistry(
+                DisplayScanoutGroupRegistryError::MembershipsStillActive,
             ));
         }
         if !self.transition_slot.is_idle() {
@@ -1389,6 +1408,7 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
         self.lifecycle
             .closed()
             .map_err(DisplayDeviceError::Lifecycle)?;
+        self.scanout_groups = None;
         self.state = DisplayDeviceState::Closed;
         Ok(())
     }
