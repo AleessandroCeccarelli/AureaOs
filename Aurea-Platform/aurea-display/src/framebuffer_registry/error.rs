@@ -16,6 +16,7 @@ use crate::DisplayOutputId;
 pub enum DisplayFramebufferRegistryError {
     DeviceNotActive,
     CapacityReservationFailed,
+    LifecycleLeaseAdmission(aurea_kms::DrmDeviceLifecycleError),
     OutputNotDetached(DisplayOutputId),
     UnknownOutput(DisplayOutputId),
     OutputGenerationMismatch {
@@ -50,6 +51,7 @@ impl fmt::Display for DisplayFramebufferRegistryError {
         match self {
             Self::CapacityReservationFailed => formatter
                 .write_str("unable to reserve framebuffer registry capacity for a published batch"),
+            Self::LifecycleLeaseAdmission(error) => write!(formatter, "unable to acquire framebuffer lifecycle lease: {error}"),
             Self::DeviceNotActive => formatter
                 .write_str("cannot register or retire framebuffers for an inactive Display device"),
             Self::OutputNotDetached(output) => write!(
