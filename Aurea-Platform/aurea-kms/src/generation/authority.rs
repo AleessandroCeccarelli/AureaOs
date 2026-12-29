@@ -357,8 +357,7 @@ impl KmsGenerationAuthority {
         // registry is private and cannot change between these owner-thread steps.
         let retired_targets = self
             .presentation_targets
-            .retire_batch(targets)
-            .expect("prevalidated presentation-target batch must remain valid");
+            .retire_batch_prevalidated(targets);
         Ok((retired_outputs, retired_targets))
     }
 
