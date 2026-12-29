@@ -7,12 +7,15 @@
 
 use aurea_drm::DrmCrtcId;
 use aurea_kms::KmsPresentationTargetId;
+use crate::DisplayOutputId;
 
 #[derive(Debug, Clone)]
 pub(super) struct DisplayDetachedTargetState {
     pub(super) presentation_target: KmsPresentationTargetId,
     pub(super) presentation_target_generation: u64,
     pub(super) crtc: DrmCrtcId,
+    /// Logical output generations whose physical scanout is owned by this target.
+    pub(super) members: Vec<(DisplayOutputId, u64)>,
     pub(super) framebuffers: Vec<aurea_drm::DrmFramebufferId>,
     pub(super) framebuffers_pending: Vec<aurea_drm::DrmFramebufferId>,
     pub(super) framebuffers_destroyed: bool,
