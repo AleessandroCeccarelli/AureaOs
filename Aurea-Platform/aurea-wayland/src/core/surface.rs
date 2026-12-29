@@ -300,7 +300,7 @@ impl Dispatch<WlSurface, SurfaceObjectData> for super::WaylandCoreState {
                         if region_data.client_id() != data.client_id() {
                             return;
                         }
-                        Some(region_data.snapshot())
+                        Some(region_data.snapshot_shared())
                     }
                     None => None,
                 };
