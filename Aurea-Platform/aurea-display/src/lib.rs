@@ -22,6 +22,7 @@ mod framebuffer_registry;
 mod mode_catalog;
 mod output;
 mod published_resources;
+mod scanout_group_identity;
 mod scanout_groups;
 mod scanout_membership;
 mod topology;
@@ -55,6 +56,9 @@ pub use output::{
     DisplayOutput, DisplayOutputError, DisplayOutputId, DisplayOutputIdAllocator,
     DisplayOutputRegistration, DisplayOutputRegistry, DisplayOutputRoute,
     DisplayPreparedOutputBatch,
+};
+pub use scanout_group_identity::{
+    DisplayScanoutGroupIdentity, DisplayScanoutGroupIdentityError,
 };
 pub use scanout_membership::{
     DisplayScanoutGroupMembership, DisplayScanoutGroupMembershipError,
