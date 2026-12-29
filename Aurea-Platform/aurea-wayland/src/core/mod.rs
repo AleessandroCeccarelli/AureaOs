@@ -17,6 +17,7 @@ pub use compositor::CompositorObjectData;
 pub use frame_callback::{FrameCompletion, FrameCompletionError, FrameSubmission};
 pub use manager::WaylandCoreState;
 pub use region::{RegionObjectData, RegionOperation};
+pub use surface_tree::{SurfaceTreeChild, SurfaceTreeSnapshot};
 pub use surface::{
     SurfaceBufferCommit, SurfaceCommitHook, SurfaceCommitSnapshot, SurfaceObjectData,
     SurfaceProtocolState, SurfaceRoleAssignmentError, SurfaceRoleKind, SurfaceBufferOffset,
