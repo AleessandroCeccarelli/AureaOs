@@ -600,10 +600,21 @@ impl DisplayOutputRegistry {
                 });
             }
             output_generations.push((id.raw(), generation, output.crtc().raw()));
-            target_generations.insert(
-                output.presentation_target(),
-                output.presentation_target_generation(),
-            );
+            match target_generations.get(&output.presentation_target()).copied() {
+                Some((generation, crtc))
+                    if generation != output.presentation_target_generation()
+                        || crtc != output.crtc().raw() =>
+                {
+                    return Err(DisplayOutputError::PreparedBatchStale);
+                }
+                Some(_) => {}
+                None => {
+                    target_generations.insert(
+                        output.presentation_target(),
+                        (output.presentation_target_generation(), output.crtc().raw()),
+                    );
+                }
+            }
             retired.push(output);
         }
 
@@ -620,7 +631,10 @@ impl DisplayOutputRegistry {
             .revision
             .checked_add(1)
             .ok_or(DisplayOutputError::RevisionExhausted)?;
-        let mut target_inputs = target_generations.into_iter().collect::<Vec<_>>();
+        let mut target_inputs = target_generations
+            .into_iter()
+            .map(|(target, (generation, _crtc))| (target, generation))
+            .collect::<Vec<_>>();
         target_inputs.sort_by_key(|(target, _)| target.raw());
 
         generations
