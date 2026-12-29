@@ -71,6 +71,17 @@ struct OutputPresentation {
     crtc_id: u32,
 }
 
+/// Non-clonable proof that a complete logical-output batch passed the KMS
+/// lifecycle preflight for one exact validated physical scanout-disable request.
+/// The final detach path must consume this value and revalidate live state.
+#[derive(Debug)]
+pub struct KmsValidatedScanoutDisableBatchLifecycle {
+    pub(crate) device_identity: aurea_drm::DrmDeviceIdentity,
+    pub(crate) device_generation: u64,
+    pub(crate) outputs: Vec<(u128, u64)>,
+    pub(crate) crtcs: Vec<u32>,
+}
+
 /// Coordinates atomic submissions using exact kernel tokens and active
 /// device/output generations. All methods are intended for the Display owner
 /// thread; no state is shared across concurrent dispatchers.
