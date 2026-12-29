@@ -3,7 +3,7 @@
 // AureaOS — Wayland Services
 // Copyright (C) 2026 Alessandro Ceccarelli
 
-//! Client-wide accounting for immutable committed damage snapshots.
+//! Client-wide accounting for pending damage and retained immutable damage storage.
 
 use std::{
     collections::HashMap,
@@ -12,7 +12,7 @@ use std::{
 
 use crate::WaylandClientId;
 
-/// Maximum number of retained committed damage rectangles per client.
+/// Maximum number of pending and physically retained damage rectangles per client.
 pub(in crate::core) const MAX_RETAINED_DAMAGE_RECTANGLES_PER_CLIENT: usize = 65_536;
 
 #[derive(Debug, Default)]
