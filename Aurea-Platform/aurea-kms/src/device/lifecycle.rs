@@ -150,6 +150,28 @@ impl DrmDeviceLifecycle {
         Ok(())
     }
 
+    /// Confirms that every dependent owner has released its resource
+    /// lease after the device entered Paused. Pausing alone only blocks new
+    /// acquisitions; it does not imply that existing resources are quiesced.
+    pub fn validate_paused_resources_released(
+        &self,
+    ) -> Result<(), DrmDeviceLifecycleError> {
+        if self.phase != DrmDevicePhase::Paused {
+            return Err(DrmDeviceLifecycleError::NotPaused);
+        }
+        let outstanding = self
+            .resources
+            .iter()
+            .filter(|(_, count)| **count > 0)
+            .map(|(resource, count)| (*resource, *count))
+            .collect::<Vec<_>>();
+        if outstanding.is_empty() {
+            Ok(())
+        } else {
+            Err(DrmDeviceLifecycleError::ResourcesStillOwned(outstanding))
+        }
+    }
+
     /// Reopens resource acquisition after the session has resumed.
     pub fn resume(&mut self) -> Result<(), DrmDeviceLifecycleError> {
         if self.phase != DrmDevicePhase::Paused {
