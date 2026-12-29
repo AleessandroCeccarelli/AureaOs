@@ -142,6 +142,16 @@ impl DrmDeviceLifecycle {
     }
 
     /// Pauses acquisition of new resources while existing owners are drained.
+    /// Releases an exact batch of leases atomically after validating the full count.
+    pub fn release_many(&mut self, resource: DrmDeviceResource, amount: usize) -> Result<(), DrmDeviceLifecycleError> {
+        if amount == 0 { return Ok(()); }
+        let count = self.resources.get(&resource).copied().ok_or(DrmDeviceLifecycleError::ResourceNotOwned(resource))?;
+        if count < amount { return Err(DrmDeviceLifecycleError::ResourceNotOwned(resource)); }
+        if count == amount { self.resources.remove(&resource); }
+        else { self.resources.insert(resource, count - amount); }
+        Ok(())
+    }
+
     pub fn pause(&mut self) -> Result<(), DrmDeviceLifecycleError> {
         if self.phase != DrmDevicePhase::Open {
             return Err(DrmDeviceLifecycleError::NotOpen);
