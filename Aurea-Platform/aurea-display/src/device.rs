@@ -750,7 +750,9 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
         ) {
             Ok(()) => Ok(()),
             Err((error, guard)) => {
-                let _ = self.lifecycle.release(aurea_kms::DrmDeviceResource::Framebuffer);
+                if self.lifecycle.release_many(aurea_kms::DrmDeviceResource::Framebuffer, 1).is_err() {
+                    return Err((DisplayFramebufferRegistryError::LifecycleLeaseRollbackFailed, guard));
+                }
                 Err((error, guard))
             }
         }
@@ -774,8 +776,8 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
         let mut admitted = 0usize;
         while admitted < lease_count {
             if let Err(error) = self.lifecycle.acquire(aurea_kms::DrmDeviceResource::Framebuffer) {
-                for _ in 0..admitted {
-                    let _ = self.lifecycle.release(aurea_kms::DrmDeviceResource::Framebuffer);
+                if self.lifecycle.release_many(aurea_kms::DrmDeviceResource::Framebuffer, admitted).is_err() {
+                    return Err((DisplayFramebufferRegistryError::LifecycleLeaseRollbackFailed, entries.into_iter().map(|(_, _, _, guard)| guard).collect()));
                 }
                 return Err((DisplayFramebufferRegistryError::LifecycleLeaseAdmission(error), entries.into_iter().map(|(_, _, _, guard)| guard).collect()));
             }
@@ -784,8 +786,8 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
         match self.framebuffers.insert_batch(self.identity, outputs, entries) {
             Ok(()) => Ok(()),
             Err((error, guards)) => {
-                for _ in 0..lease_count {
-                    let _ = self.lifecycle.release(aurea_kms::DrmDeviceResource::Framebuffer);
+                if self.lifecycle.release_many(aurea_kms::DrmDeviceResource::Framebuffer, lease_count).is_err() {
+                    return Err((DisplayFramebufferRegistryError::LifecycleLeaseRollbackFailed, guards));
                 }
                 Err((error, guards))
             }
