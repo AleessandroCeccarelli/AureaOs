@@ -10,7 +10,7 @@ use std::{cell::RefCell, io, os::fd::OwnedFd, rc::Rc};
 use aurea_compositor::service::{CompositorSourceControl, CompositorSourceId};
 use aurea_display::{
     DisplayBoundNativeMode, DisplayDeviceDiscoverySnapshot, DisplayDeviceRuntime,
-    DisplayDeviceState, DisplayNativeRoutePreparationError, DisplayPreparedKmsFramebuffer,
+    DisplayDeviceState, DisplayPreparedKmsFramebuffer,
     DisplayPreparedKmsRouteResources, DisplayPreparedOutputResource, DisplayPreparedResources,
     DisplayPreparedResourcesError, DisplayRouteTransitionPlan, DisplayTargetRoute,
     DisplayTransitionIdentity, DisplayTransitionState, discover_display_device,
