@@ -258,12 +258,14 @@ impl KmsManager {
     pub fn disconnect_after_scanout_disabled_batch(
         &mut self,
         outputs: &[(u128, u64)],
+        proof: crate::KmsValidatedScanoutDisableBatchLifecycle,
         completion: KmsScanoutDisableBatchCompletion,
         expected_device_identity: DrmDeviceIdentity,
         generations: &KmsGenerationAuthority,
     ) -> Result<Vec<DrmFramebufferId>, KmsPresentationError> {
         self.presentation.disconnect_after_scanout_disabled_batch(
             outputs,
+            proof,
             completion,
             expected_device_identity,
             generations,
