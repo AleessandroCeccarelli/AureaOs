@@ -593,3 +593,23 @@ Until that coordinator exists, clone activation remains unavailable and the
 existing duplicate-CRTC publication guard remains unchanged.
 
 No build, test, CI, ISO or hardware validation was run for this change.
+## 18. Scanout group transition diff
+
+`DisplayScanoutGroupTransition::prepare` compares the active per-device
+`DisplayScanoutGroupRegistry` with `DisplayRouteTransitionPlan::target_scanout_groups`
+and produces a deterministic, value-only delta. Target groups are classified as
+additions, retained groups or reconfigurations; active groups absent from the
+target become retirement candidates.
+
+The planner checks the exact device incarnation, rejects duplicate target group
+identities and preserves the previous membership snapshot in every non-addition
+delta. It does not allocate output IDs for additions and does not create final
+membership records. Output-ID assignment and output-generation validation remain
+responsibilities of the later publication coordinator.
+
+A retirement candidate is not a detach confirmation and cannot be removed from
+the registry by this planner. The physical CRTC must first have confirmed detach
+evidence and its framebuffer/mode ownership must follow the existing retirement
+paths. The planner does not mutate the registry or transfer any kernel resource.
+
+No build, test, CI, ISO or hardware validation was run for this change.
