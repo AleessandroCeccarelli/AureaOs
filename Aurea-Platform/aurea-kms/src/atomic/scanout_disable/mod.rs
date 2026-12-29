@@ -13,10 +13,11 @@ mod errors;
 mod types;
 mod validate;
 
+pub use batch::{KmsConnectorStateBinding, KmsScanoutDisableBatchPlan};
 pub use batch_types::ValidatedScanoutDisableBatchRequest;
 pub use batch_validate::validate_scanout_disable_batch_plan;
 pub use batch::{
-    KmsScanoutDisableBatchPlan, build_scanout_disable_batch_plan,
+    build_scanout_disable_batch_plan,
     scanout_disable_batch_crtcs,
 };
 pub use builder::build_scanout_disable_plan;
