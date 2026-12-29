@@ -15,6 +15,12 @@ pub struct RegionRectangle {
 }
 
 impl RegionRectangle {
+    /// Whether this rectangle has positive dimensions as required by wl_region.
+    /// Coordinates may be negative; the far edges are evaluated in i64 by consumers.
+    pub const fn is_valid(&self) -> bool {
+        self.width > 0 && self.height > 0
+    }
+
     pub(super) const fn new(x: i32, y: i32, width: i32, height: i32) -> Self {
         Self {
             x,
