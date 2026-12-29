@@ -1194,6 +1194,7 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
             presentation_target_generation: output.presentation_target_generation(), crtc: output.crtc(),
             members: vec![(id, generation)],
             framebuffers: framebuffers.clone(), framebuffers_pending: framebuffers.clone(),
+            framebuffer_leases_pending_release: 0,
             framebuffers_destroyed: false, mode_retirement_started: false, mode_blob_destroyed: false,
         });
         Ok(DisplayScanoutDetachedOutput {
@@ -1303,6 +1304,7 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
                     .collect(),
                 framebuffers: framebuffers.clone(),
                 framebuffers_pending: framebuffers.clone(),
+                framebuffer_leases_pending_release: 0,
                 framebuffers_destroyed: framebuffers.is_empty(),
                 mode_retirement_started: false,
                 mode_blob_id: None,
@@ -1377,25 +1379,76 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
         if target.framebuffers_destroyed {
             return Ok(());
         }
+
+        // A guard may already have been destroyed when lifecycle accounting
+        // failed. Retry those releases before touching another guard.
         loop {
-            let Some(framebuffer) = self.detached_targets.get(&target_id).and_then(|state| state.framebuffers_pending.first().copied()) else { break; };
-            let (target, target_generation) = self.detached_targets.get(&target_id).map(|state| (state.presentation_target, state.presentation_target_generation)).ok_or_else(|| DisplayFramebufferRetirementError::Validation(DisplayFramebufferRegistryError::OutputNotDetached(output)))?;
-            self.framebuffers.retire_after_scanout_detached(self.identity, target, target_generation, &[framebuffer], &mut destroy)?;
+            let pending = self.detached_targets.get(&target_id)
+                .map(|state| state.framebuffer_leases_pending_release)
+                .ok_or_else(|| DisplayFramebufferRetirementError::Validation(
+                    DisplayFramebufferRegistryError::OutputNotDetached(output),
+                ))?;
+            if pending == 0 {
+                break;
+            }
             self.lifecycle
                 .release(aurea_kms::DrmDeviceResource::Framebuffer)
-                .map_err(|error| DisplayFramebufferRetirementError::Lifecycle(error))?;
-            let state = self.detached_targets.get_mut(&target_id).ok_or_else(|| DisplayFramebufferRetirementError::Validation(DisplayFramebufferRegistryError::OutputNotDetached(output)))?;
+                .map_err(DisplayFramebufferRetirementError::Lifecycle)?;
+            let state = self.detached_targets.get_mut(&target_id)
+                .ok_or_else(|| DisplayFramebufferRetirementError::Validation(
+                    DisplayFramebufferRegistryError::OutputNotDetached(output),
+                ))?;
+            state.framebuffer_leases_pending_release -= 1;
+        }
+
+        loop {
+            let Some(framebuffer) = self.detached_targets.get(&target_id)
+                .and_then(|state| state.framebuffers_pending.first().copied()) else { break; };
+            let (target, target_generation) = self.detached_targets.get(&target_id)
+                .map(|state| (state.presentation_target, state.presentation_target_generation))
+                .ok_or_else(|| DisplayFramebufferRetirementError::Validation(
+                    DisplayFramebufferRegistryError::OutputNotDetached(output),
+                ))?;
+
+            self.framebuffers.retire_after_scanout_detached(
+                self.identity, target, target_generation, &[framebuffer], &mut destroy,
+            )?;
+
+            // Destruction is irreversible. Advance the guard queue first and
+            // retain a separate lease-release obligation if accounting fails.
+            let state = self.detached_targets.get_mut(&target_id)
+                .ok_or_else(|| DisplayFramebufferRetirementError::Validation(
+                    DisplayFramebufferRegistryError::OutputNotDetached(output),
+                ))?;
             if state.framebuffers_pending.first().copied() != Some(framebuffer) {
-                return Err(DisplayFramebufferRetirementError::Validation(DisplayFramebufferRegistryError::MissingFramebuffer { device: self.identity, framebuffer }));
+                return Err(DisplayFramebufferRetirementError::Validation(
+                    DisplayFramebufferRegistryError::MissingFramebuffer {
+                        device: self.identity,
+                        framebuffer,
+                    },
+                ));
             }
             state.framebuffers_pending.remove(0);
+            state.framebuffer_leases_pending_release += 1;
+
+            self.lifecycle
+                .release(aurea_kms::DrmDeviceResource::Framebuffer)
+                .map_err(DisplayFramebufferRetirementError::Lifecycle)?;
+            let state = self.detached_targets.get_mut(&target_id)
+                .ok_or_else(|| DisplayFramebufferRetirementError::Validation(
+                    DisplayFramebufferRegistryError::OutputNotDetached(output),
+                ))?;
+            state.framebuffer_leases_pending_release -= 1;
         }
+
         let target = self.detached_targets.get_mut(&target_id).ok_or_else(|| {
             DisplayFramebufferRetirementError::Validation(
                 DisplayFramebufferRegistryError::OutputNotDetached(output),
             )
         })?;
-        if !target.framebuffers_pending.is_empty() {
+        if !target.framebuffers_pending.is_empty()
+            || target.framebuffer_leases_pending_release != 0
+        {
             return Err(DisplayFramebufferRetirementError::Validation(
                 DisplayFramebufferRegistryError::OutputNotDetached(output),
             ));
