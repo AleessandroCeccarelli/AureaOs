@@ -561,6 +561,91 @@ impl DisplayOutputRegistry {
         Ok(output)
     }
 
+    /// Retires a complete set of logical outputs after their shared physical
+    /// presentation targets have been detached and their resources destroyed.
+    ///
+    /// Every selected target must be represented completely: partial retirement
+    /// of a shared target would invalidate its generation while another logical
+    /// output still refers to it. All output and target generations are
+    /// preflighted before either authority or this registry is mutated.
+    pub(crate) fn retire_batch(
+        &mut self,
+        selected: &[(DisplayOutputId, u64)],
+        generations: &mut KmsGenerationAuthority,
+    ) -> Result<Vec<DisplayOutput>, DisplayOutputError> {
+        use std::collections::HashSet;
+
+        if selected.is_empty() {
+            return Ok(Vec::new());
+        }
+
+        let mut selected_ids = HashSet::with_capacity(selected.len());
+        let mut retired = Vec::with_capacity(selected.len());
+        let mut output_generations = Vec::with_capacity(selected.len());
+        let mut target_generations = HashMap::with_capacity(selected.len());
+
+        for (id, generation) in selected.iter().copied() {
+            if !selected_ids.insert(id) {
+                return Err(DisplayOutputError::PreparedBatchStale);
+            }
+            let output = self
+                .outputs
+                .get(&id)
+                .cloned()
+                .ok_or(DisplayOutputError::UnknownOutput(id))?;
+            if output.generation() != generation {
+                return Err(DisplayOutputError::GenerationMismatch {
+                    expected: output.generation(),
+                    actual: generation,
+                });
+            }
+            output_generations.push((id.raw(), generation, output.crtc().raw()));
+            target_generations.insert(
+                output.presentation_target(),
+                output.presentation_target_generation(),
+            );
+            retired.push(output);
+        }
+
+        for output in &retired {
+            if self.outputs.values().any(|member| {
+                member.presentation_target() == output.presentation_target()
+                    && !selected_ids.contains(&member.id())
+            }) {
+                return Err(DisplayOutputError::PreparedBatchStale);
+            }
+        }
+
+        let next_revision = self
+            .revision
+            .checked_add(1)
+            .ok_or(DisplayOutputError::RevisionExhausted)?;
+        let mut target_inputs = target_generations.into_iter().collect::<Vec<_>>();
+        target_inputs.sort_by_key(|(target, _)| target.raw());
+
+        generations
+            .validate_retire_outputs_batch(&output_generations)
+            .map_err(DisplayOutputError::Generation)?;
+        generations
+            .validate_retire_presentation_targets_batch(&target_inputs)
+            .map_err(DisplayOutputError::Generation)?;
+
+        // Both generation sets have been validated against the same serialized
+        // owner state. No fallible validation remains between these commits.
+        generations
+            .retire_outputs_batch(&output_generations)
+            .map_err(DisplayOutputError::Generation)?;
+        generations
+            .retire_presentation_targets_batch(&target_inputs)
+            .map_err(DisplayOutputError::Generation)?;
+
+        for (id, _) in selected {
+            self.outputs.remove(id);
+        }
+        self.revision = next_revision;
+        Ok(retired)
+    }
+
     /// Resolves a remembered physical monitor against every currently active
     /// output across all registered DRM devices. Duplicate serial-qualified
     /// identities remain ambiguous; connector paths never override that rule.
