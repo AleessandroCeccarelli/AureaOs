@@ -48,7 +48,8 @@ impl From<BufferUseRecordError> for BufferUseRegistryError {
 /// this registry never infers completion from surface or client destruction.
 #[derive(Default)]
 pub(crate) struct BufferUseRegistry {
-    current: HashMap<crate::core::surface::WaylandSurfaceId, (WaylandClientId, BufferUseId)>,
+    current: HashMap<WaylandSurfaceId, (WaylandClientId, BufferUseId)>,
+    last_generation: HashMap<WaylandSurfaceId, u64>,
     records: HashMap<BufferUseId, BufferUseRecord>,
 }
 
@@ -102,6 +103,7 @@ impl BufferUseRegistry {
                 let id = BufferUseId::new(surface.clone(), attachment_generation, &buffer)
                     .ok_or(BufferUseRegistryError::GenerationExhausted)?;
                 let record = BufferUseRecord::new(id.clone(), client.clone(), accounting)?;
+                self.last_generation.insert(surface.clone(), attachment_generation);
                 if let Some((_, previous)) = self.current.insert(surface, (client, id.clone())) {
                     if let Some(previous_record) = self.records.get_mut(&previous) {
                         previous_record.retire();
@@ -155,6 +157,7 @@ impl BufferUseRegistry {
             .filter_map(|(surface, (owner, _))| (owner == client).then_some(surface.clone()))
             .collect::<Vec<_>>();
         for surface in owned_surfaces {
+            self.last_generation.remove(&surface);
             if let Some((_, id)) = self.current.remove(&surface) {
                 if let Some(record) = self.records.get_mut(&id) {
                     record.retire();
@@ -170,6 +173,7 @@ impl BufferUseRegistry {
         &mut self,
         surface: &WaylandSurfaceId,
     ) {
+        self.last_generation.remove(surface);
         if let Some((_, id)) = self.current.remove(surface) {
             if let Some(record) = self.records.get_mut(&id) {
                 record.retire();
