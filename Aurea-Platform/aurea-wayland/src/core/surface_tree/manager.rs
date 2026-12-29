@@ -565,11 +565,12 @@ impl SurfaceTreeManager {
 
         for child in children {
             let synchronized = {
-                let Some(relation) = self
-                    .relations
-                    .get_mut(&child)
-                    .or_else(|| self.pending_relations.get_mut(&child))
-                else {
+                let relation = if self.relations.contains_key(&child) {
+                    self.relations.get_mut(&child)
+                } else {
+                    self.pending_relations.get_mut(&child)
+                };
+                let Some(relation) = relation else {
                     continue;
                 };
                 let synchronized = relation.effectively_synchronized(parent_sync);
