@@ -9,7 +9,7 @@ use std::collections::HashMap;
 
 use wayland_server::protocol::wl_buffer::WlBuffer;
 
-use crate::WaylandClientId;
+use crate::{WaylandClientId, core::surface::{SurfaceCommitSnapshot, WaylandSurfaceId}};
 
 use super::{
     BufferUseAccounting, BufferUseId, BufferUseRecord, BufferUseRecordError, ConsumerDomain,
@@ -48,7 +48,6 @@ impl From<BufferUseRecordError> for BufferUseRegistryError {
 #[derive(Default)]
 pub(crate) struct BufferUseRegistry {
     current: HashMap<crate::core::surface::WaylandSurfaceId, (WaylandClientId, BufferUseId)>,
-    generations: HashMap<crate::core::surface::WaylandSurfaceId, u64>,
     records: HashMap<BufferUseId, BufferUseRecord>,
 }
 
@@ -61,8 +60,9 @@ impl BufferUseRegistry {
     /// use but does not cancel its outstanding consumer leases.
     pub(crate) fn apply(
         &mut self,
-        surface: crate::core::surface::WaylandSurfaceId,
+        surface: WaylandSurfaceId,
         client: WaylandClientId,
+        attachment_generation: u64,
         transition: BufferUseTransition,
         accounting: &std::sync::Arc<BufferUseAccounting>,
     ) -> Result<Option<BufferUseId>, BufferUseRegistryError> {
@@ -78,20 +78,16 @@ impl BufferUseRegistry {
                 Ok(None)
             }
             BufferUseTransition::Attach(buffer) => {
-                let generation = self
-                    .generations
-                    .get(&surface)
-                    .copied()
-                    .unwrap_or_default()
-                    .checked_add(1)
-                    .ok_or(BufferUseRegistryError::GenerationExhausted)?;
-                let id = BufferUseId::new(surface.clone(), generation, &buffer)
+                if attachment_generation == 0
+                    || self.current.get(&surface).is_some_and(|(_, current)| {
+                        current.attachment_generation() >= attachment_generation
+                    })
+                {
+                    return Err(BufferUseRegistryError::GenerationExhausted);
+                }
+                let id = BufferUseId::new(surface.clone(), attachment_generation, &buffer)
                     .ok_or(BufferUseRegistryError::GenerationExhausted)?;
                 let record = BufferUseRecord::new(id.clone(), client.clone(), accounting)?;
-
-                // Commit the generation only after capacity reservation and
-                // record construction have both succeeded.
-                self.generations.insert(surface.clone(), generation);
                 if let Some((_, previous)) = self.current.insert(surface, (client, id.clone())) {
                     if let Some(previous_record) = self.records.get_mut(&previous) {
                         previous_record.retire();
@@ -158,7 +154,7 @@ impl BufferUseRegistry {
     /// historical uses belonging to other surfaces.
     pub(crate) fn retire_surface(
         &mut self,
-        surface: &crate::core::surface::WaylandSurfaceId,
+        surface: &WaylandSurfaceId,
     ) {
         if let Some((_, id)) = self.current.remove(surface) {
             if let Some(record) = self.records.get_mut(&id) {
@@ -166,6 +162,34 @@ impl BufferUseRegistry {
             }
         }
         self.collect_quiescent();
+    }
+
+    /// Synchronizes the registry with an applicable committed snapshot.
+    /// The attachment generation, not commit generation, defines buffer use.
+    pub(crate) fn apply_snapshot(
+        &mut self,
+        surface: WaylandSurfaceId,
+        client: WaylandClientId,
+        snapshot: &SurfaceCommitSnapshot,
+        accounting: &std::sync::Arc<BufferUseAccounting>,
+    ) -> Result<Option<BufferUseId>, BufferUseRegistryError> {
+        let transition = match snapshot.buffer() {
+            Some(buffer) => {
+                let candidate = BufferUseId::new(
+                    surface.clone(),
+                    snapshot.attachment_generation(),
+                    buffer,
+                )
+                .ok_or(BufferUseRegistryError::GenerationExhausted)?;
+                if self.current.get(&surface).is_some_and(|(_, current)| current == &candidate) {
+                    BufferUseTransition::Unchanged
+                } else {
+                    BufferUseTransition::Attach(buffer.clone())
+                }
+            }
+            None => BufferUseTransition::Detach,
+        };
+        self.apply(surface, client, snapshot.attachment_generation(), transition, accounting)
     }
 
     pub(crate) fn record_count(&self) -> usize {
