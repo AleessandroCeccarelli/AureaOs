@@ -22,7 +22,7 @@ pub(in crate::core) struct SurfaceCommitTransaction {
     opaque_region: SurfaceRegionDelta,
     input_region: SurfaceRegionDelta,
     frame_callback_batch: Option<FrameCallbackBatch>,
-    damage_reservation: Option<Arc<SurfaceDamageReservation>>,
+    damage_reservations: Vec<Arc<SurfaceDamageReservation>>,
 }
 
 impl SurfaceCommitTransaction {
@@ -30,7 +30,7 @@ impl SurfaceCommitTransaction {
         buffer: BufferAttachmentDelta,
         offset: PendingBufferOffset,
         damage: Vec<SurfaceDamage>,
-        damage_reservation: Option<Arc<SurfaceDamageReservation>>,
+        damage_reservations: Vec<Arc<SurfaceDamageReservation>>,
         opaque_region: SurfaceRegionDelta,
         input_region: SurfaceRegionDelta,
     ) -> Self {
@@ -41,7 +41,7 @@ impl SurfaceCommitTransaction {
             opaque_region,
             input_region,
             frame_callback_batch: None,
-            damage_reservation,
+            damage_reservations,
         }
     }
 
@@ -78,6 +78,12 @@ impl SurfaceCommitTransaction {
         let current_input = current.input_region_shared();
         let opaque_region = self.opaque_region.apply(&current_opaque);
         let input_region = self.input_region.apply(&current_input);
+        let mut damage_reservations = if accumulate_damage {
+            current.damage_reservations().to_vec()
+        } else {
+            Vec::new()
+        };
+        damage_reservations.extend(self.damage_reservations);
         let mut frame_callbacks = current.frame_callbacks().to_vec();
         if let Some(batch) = self.frame_callback_batch {
             frame_callbacks.push(batch);
@@ -86,7 +92,7 @@ impl SurfaceCommitTransaction {
             next_buffer,
             next_offset,
             damage,
-            self.damage_reservation,
+            damage_reservations,
             opaque_region,
             input_region,
             frame_callbacks,
