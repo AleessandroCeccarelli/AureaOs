@@ -154,6 +154,51 @@ impl DisplayDetachedTargetRetirementPlan {
         }).collect()
     }
 
+    /// Correlates KMS's post-disable physical target records against this
+    /// complete immutable plan. No Display state is mutated here.
+    pub(super) fn validate_kms_detached_targets(
+        &self,
+        detached: &[aurea_kms::KmsDetachedPresentationTarget],
+    ) -> Result<Vec<Vec<aurea_drm::DrmFramebufferId>>, DisplayDetachedTargetRetirementKmsError> {
+        use std::collections::HashSet;
+
+        if detached.len() != self.groups.len() {
+            return Err(DisplayDetachedTargetRetirementKmsError::TargetCountMismatch {
+                expected: self.groups.len(),
+                actual: detached.len(),
+            });
+        }
+        let mut seen_targets = HashSet::with_capacity(detached.len());
+        let mut seen_framebuffers = HashSet::new();
+        let mut resources = Vec::with_capacity(self.groups.len());
+        for group in &self.groups {
+            let target = detached.iter().find(|target| {
+                target.presentation_target() == group.target()
+                    && target.generation() == group.target_generation()
+            }).ok_or(DisplayDetachedTargetRetirementKmsError::MissingTarget)?;
+            if !seen_targets.insert(target.presentation_target()) {
+                return Err(DisplayDetachedTargetRetirementKmsError::DuplicateTarget);
+            }
+            if target.crtc_id() != group.crtc().raw() {
+                return Err(DisplayDetachedTargetRetirementKmsError::CrtcMismatch {
+                    expected: group.crtc().raw(),
+                    actual: target.crtc_id(),
+                });
+            }
+            let framebuffers = target.framebuffers();
+            for framebuffer in framebuffers {
+                if !seen_framebuffers.insert(*framebuffer) {
+                    return Err(DisplayDetachedTargetRetirementKmsError::DuplicateFramebuffer(*framebuffer));
+                }
+            }
+            resources.push(framebuffers.to_vec());
+        }
+        if seen_targets.len() != detached.len() {
+            return Err(DisplayDetachedTargetRetirementKmsError::UnexpectedTarget);
+        }
+        Ok(resources)
+    }
+
     /// Reserves exact membership snapshots for the group-level retirement
     /// commit. Preparation remains read-only with respect to the registry.
     pub(super) fn prepare_membership_retirement(
@@ -189,6 +234,16 @@ impl DisplayDetachedTargetRetirementPlan {
     ) -> Vec<DisplayScanoutGroupMembership> {
         registry.commit_prepared_retirements_batch(prepared)
     }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum DisplayDetachedTargetRetirementKmsError {
+    TargetCountMismatch { expected: usize, actual: usize },
+    MissingTarget,
+    DuplicateTarget,
+    UnexpectedTarget,
+    CrtcMismatch { expected: u32, actual: u32 },
+    DuplicateFramebuffer(aurea_drm::DrmFramebufferId),
 }
 
 #[derive(Debug)]
