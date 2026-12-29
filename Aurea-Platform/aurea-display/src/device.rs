@@ -1099,14 +1099,19 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
         }
         if !target.framebuffers_destroyed { return Err(DisplayDeviceError::FramebufferRetirementIncomplete(id)); }
         if !target.mode_blob_destroyed { return Err(DisplayDeviceError::ModeBlobRetirementIncomplete(id)); }
-        let framebuffers = target.framebuffers.clone();
         let output = registry.retire(id, generation, &mut self.generations).map_err(DisplayDeviceError::Output)?;
         self.detached_outputs.remove(&id);
         let target = self.detached_targets.get_mut(&target_id).ok_or(DisplayDeviceError::OutputNotDetached(id))?;
         target.members.retain(|member| *member != (id, generation));
-        if target.members.is_empty() && registry.presentation_target_members(target_id).next().is_none() {
-            self.detached_targets.remove(&target_id);
-        }
+        let target_fully_retired =
+            target.members.is_empty() && registry.presentation_target_members(target_id).next().is_none();
+        let framebuffers = if target_fully_retired {
+            self.detached_targets.remove(&target_id)
+                .map(|state| state.framebuffers)
+                .unwrap_or_default()
+        } else {
+            Vec::new()
+        };
         Ok(DisplayRetiredOutput { output, framebuffers })
     }
 
