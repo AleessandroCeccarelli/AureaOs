@@ -97,6 +97,69 @@ impl DisplayScanoutGroupRegistry {
             .ok_or(DisplayScanoutGroupRegistryError::ExpectedMembershipMissing)
     }
 
+    /// Prepares retirement of a complete set of physical scanout memberships.
+    /// Multi-member groups are accepted here because the caller must supply
+    /// the exact complete membership snapshot after group-level detach.
+    pub(crate) fn prepare_retirements_batch(
+        &self,
+        expected: Vec<DisplayScanoutGroupMembership>,
+    ) -> Result<DisplayScanoutGroupRegistryPreparedRetirement, DisplayScanoutGroupRegistryError> {
+        let mut seen = std::collections::HashSet::with_capacity(expected.len());
+        for membership in &expected {
+            let group = membership.group();
+            if group.device() != self.device
+                || group.device_generation() != self.device_generation
+            {
+                return Err(DisplayScanoutGroupRegistryError::DeviceScopeMismatch);
+            }
+            if !seen.insert(group) {
+                return Err(DisplayScanoutGroupRegistryError::DuplicateGroup(group));
+            }
+            match self.memberships.get(&group) {
+                Some(current) if current == membership => {}
+                Some(_) => return Err(DisplayScanoutGroupRegistryError::MembershipMismatch),
+                None => return Err(DisplayScanoutGroupRegistryError::ExpectedMembershipMissing),
+            }
+        }
+        Ok(DisplayScanoutGroupRegistryPreparedRetirement {
+            device: self.device,
+            device_generation: self.device_generation,
+            expected,
+        })
+    }
+
+    /// Revalidates a prepared group retirement without changing membership.
+    pub(crate) fn validate_prepared_retirements_batch(
+        &self,
+        prepared: &DisplayScanoutGroupRegistryPreparedRetirement,
+    ) -> Result<(), DisplayScanoutGroupRegistryError> {
+        if self.device != prepared.device || self.device_generation != prepared.device_generation {
+            return Err(DisplayScanoutGroupRegistryError::DeviceScopeMismatch);
+        }
+        for membership in &prepared.expected {
+            match self.memberships.get(&membership.group()) {
+                Some(current) if current == membership => {}
+                Some(_) => return Err(DisplayScanoutGroupRegistryError::MembershipMismatch),
+                None => return Err(DisplayScanoutGroupRegistryError::ExpectedMembershipMissing),
+            }
+        }
+        Ok(())
+    }
+
+    /// Commits an exact prevalidated retirement batch. The caller must
+    /// revalidate immediately before mutating other owners; no allocation or
+    /// fallible validation remains in this commit operation.
+    pub(crate) fn commit_prepared_retirements_batch(
+        &mut self,
+        prepared: DisplayScanoutGroupRegistryPreparedRetirement,
+    ) -> Vec<DisplayScanoutGroupMembership> {
+        debug_assert_eq!(self.device, prepared.device);
+        debug_assert_eq!(self.device_generation, prepared.device_generation);
+        prepared.expected.into_iter().filter_map(|membership| {
+            self.memberships.remove(&membership.group())
+        }).collect()
+    }
+
     /// Replaces one complete membership snapshot using compare-and-replace.
     ///
     /// expected_transition must be None for a new group, or the exact
@@ -314,6 +377,14 @@ pub struct DisplayScanoutGroupRegistryPreparedBatch {
     device_generation: u64,
     replacements: Vec<DisplayScanoutGroupMembershipReplacement>,
     previous: Vec<DisplayScanoutGroupMembership>,
+}
+
+/// Exact membership snapshots reserved for a group-level retirement commit.
+#[derive(Debug)]
+pub(crate) struct DisplayScanoutGroupRegistryPreparedRetirement {
+    device: DrmDeviceIdentity,
+    device_generation: u64,
+    expected: Vec<DisplayScanoutGroupMembership>,
 }
 
 /// One compare-and-replace operation within a membership batch.
