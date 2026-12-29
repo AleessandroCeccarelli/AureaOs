@@ -20,8 +20,8 @@ pub(in crate::core) enum SurfaceRegionDelta {
 impl SurfaceRegionDelta {
     pub(in crate::core) fn apply(
         self,
-        current: &Option<Arc<[RegionOperation]>>,
-    ) -> Option<Arc<[RegionOperation]>> {
+        current: &Option<Arc<RegionSnapshot>>,
+    ) -> Option<Arc<RegionSnapshot>> {
         match self {
             Self::Unchanged => current.clone(),
             Self::Set(region) => region,
