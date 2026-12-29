@@ -122,56 +122,54 @@ impl DisplayScanoutGroupRegistry {
     ) -> Result<Vec<DisplayScanoutGroupMembership>, DisplayScanoutGroupRegistryBatchError> {
         let mut seen = std::collections::HashSet::with_capacity(replacements.len());
         let mut additions = 0usize;
+        let mut validation_failure = None;
 
         for replacement in &replacements {
             let next = &replacement.next;
             let group = next.group();
             if !seen.insert(group) {
-                return Err(DisplayScanoutGroupRegistryBatchError {
-                    failure: DisplayScanoutGroupRegistryError::DuplicateGroup(group),
-                    replacements,
-                });
+                validation_failure = Some(DisplayScanoutGroupRegistryError::DuplicateGroup(group));
+                break;
             }
             if group.device() != self.device
                 || group.device_generation() != self.device_generation
                 || next.transition().device() != self.device
                 || next.transition().device_generation() != self.device_generation
             {
-                return Err(DisplayScanoutGroupRegistryBatchError {
-                    failure: DisplayScanoutGroupRegistryError::DeviceScopeMismatch,
-                    replacements,
-                });
+                validation_failure = Some(DisplayScanoutGroupRegistryError::DeviceScopeMismatch);
+                break;
             }
             let current = self.memberships.get(&group);
             match (current, replacement.expected_transition) {
                 (None, None) => additions += 1,
                 (Some(current), Some(expected)) if current.transition() == expected => {
                     if next.transition().sequence() <= expected.sequence() {
-                        return Err(DisplayScanoutGroupRegistryBatchError {
-                            failure: DisplayScanoutGroupRegistryError::NonAdvancingTransition {
-                                current: expected.sequence(),
-                                next: next.transition().sequence(),
-                            },
-                            replacements,
+                        validation_failure = Some(DisplayScanoutGroupRegistryError::NonAdvancingTransition {
+                            current: expected.sequence(),
+                            next: next.transition().sequence(),
                         });
+                        break;
                     }
                 }
-                (None, Some(_)) => return Err(DisplayScanoutGroupRegistryBatchError {
-                    failure: DisplayScanoutGroupRegistryError::ExpectedMembershipMissing,
-                    replacements,
-                }),
-                (Some(_), None) => return Err(DisplayScanoutGroupRegistryBatchError {
-                    failure: DisplayScanoutGroupRegistryError::UnexpectedExistingMembership,
-                    replacements,
-                }),
-                (Some(current), Some(expected)) => return Err(DisplayScanoutGroupRegistryBatchError {
-                    failure: DisplayScanoutGroupRegistryError::StaleExpectedTransition {
+                (None, Some(_)) => {
+                    validation_failure = Some(DisplayScanoutGroupRegistryError::ExpectedMembershipMissing);
+                    break;
+                }
+                (Some(_), None) => {
+                    validation_failure = Some(DisplayScanoutGroupRegistryError::UnexpectedExistingMembership);
+                    break;
+                }
+                (Some(current), Some(expected)) => {
+                    validation_failure = Some(DisplayScanoutGroupRegistryError::StaleExpectedTransition {
                         expected: expected.sequence(),
                         actual: current.transition().sequence(),
-                    },
-                    replacements,
-                }),
+                    });
+                    break;
+                }
             }
+        }
+        if let Some(failure) = validation_failure {
+            return Err(DisplayScanoutGroupRegistryBatchError { failure, replacements });
         }
 
         if self.memberships.try_reserve(additions).is_err() {
