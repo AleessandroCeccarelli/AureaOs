@@ -1403,10 +1403,17 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
             &prepared_memberships,
         ).map_err(|_| DisplayDeviceError::PublishedRouteMismatch)?;
 
+        // Materialize all return data and reserve its final capacity before
+        // the first generation mutation. The post-commit path then performs
+        // no result-vector growth and cannot lose a completed retirement to
+        // a late allocation.
+        let output_generations = plan.output_generations();
+        let mut results = Vec::with_capacity(output_generations.len());
+
         // The serialized Display owner does not yield between token
         // revalidation and the two prevalidated registry commits.
         let retired = registry.retire_batch(
-            &plan.output_generations(),
+            &output_generations,
             &mut self.generations,
         ).map_err(DisplayDeviceError::Output)?;
         let retired_memberships = DisplayDetachedTargetRetirementPlan::commit_membership_retirement(
@@ -1419,7 +1426,7 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
         );
         debug_assert_eq!(retired_memberships.len(), plan.groups().len());
 
-        let mut results = Vec::with_capacity(retired.len());
+        debug_assert_eq!(retired.len(), results.capacity());
         for output in retired {
             self.detached_outputs.remove(&output.id());
             results.push(DisplayRetiredOutput {
