@@ -113,7 +113,6 @@ pub fn scan_connector_routing_with_crtcs<D: ControlDevice>(
     if resources.crtcs() != crtc_handles {
         return Err(DrmConnectorRoutingScanError::CrtcResourceOrderingMismatch {
             connector_id: u32::from(connector),
-
         });
     }
     scan_connector_routing_with_resources(device, connector, &resources)
