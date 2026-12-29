@@ -109,6 +109,7 @@ impl Error for DisplayFramebufferRegistryError {}
 #[derive(Debug)]
 pub enum DisplayFramebufferRetirementError<E> {
     Validation(DisplayFramebufferRegistryError),
+    Lifecycle(aurea_kms::DrmDeviceLifecycleError),
     Destruction {
         framebuffer: DrmFramebufferId,
         error: E,
@@ -120,6 +121,9 @@ impl<E: fmt::Display> fmt::Display for DisplayFramebufferRetirementError<E> {
         match self {
             Self::Validation(error) => {
                 write!(formatter, "framebuffer retirement rejected: {error}")
+            }
+            Self::Lifecycle(error) => {
+                write!(formatter, "framebuffer guard was destroyed but its lifecycle lease could not be released: {error}")
             }
             Self::Destruction { framebuffer, error } => write!(
                 formatter,
