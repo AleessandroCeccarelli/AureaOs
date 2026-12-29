@@ -104,7 +104,7 @@ impl SurfaceCommitManager {
     }
 
     /// Replaces the pending input-region property; None resets it to the protocol default.
-    pub(in crate::core) fn stage_input_region(&mut self, region: Option<Arc<[RegionOperation]>>)  {
+    pub(in crate::core) fn stage_input_region(&mut self, region: Option<Arc<RegionSnapshot>>)  {
         self.pending_input_region = SurfaceRegionDelta::Set(region);
     }
 
