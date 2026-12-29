@@ -208,6 +208,115 @@ impl KmsPresentationCoordinator {
         Ok(target.lifecycle.disconnect_after_scanout_disabled())
     }
 
+    /// Validates the complete presentation lifecycle before the physical
+    /// atomic disable is submitted. This method is read-only; the returned
+    /// proof is bound to the exact device generation, logical outputs and
+    /// CRTC set carried by the validated atomic request.
+    pub fn validate_scanout_disable_batch(
+        &self,
+        outputs: &[(u128, u64)],
+        request: &crate::ValidatedScanoutDisableBatchRequest,
+        expected_device_identity: aurea_drm::DrmDeviceIdentity,
+        generations: &KmsGenerationAuthority,
+    ) -> Result<super::KmsValidatedScanoutDisableBatchLifecycle, KmsPresentationError> {
+        if outputs.is_empty()
+            || request.device_identity() != expected_device_identity
+            || generations.active_device_generation() != Some(request.device_generation())
+        {
+            return Err(KmsPresentationError::ScanoutDisableBatchMismatch);
+        }
+
+        let mut seen_outputs = HashSet::with_capacity(outputs.len());
+        let mut expected_crtcs = HashSet::with_capacity(outputs.len());
+        let mut authority_outputs = Vec::with_capacity(outputs.len());
+        let mut target_generations = HashMap::new();
+
+        for (output_id, generation) in outputs.iter().copied() {
+            if !seen_outputs.insert(output_id) {
+                return Err(KmsPresentationError::DuplicateOutputInBatch { output_id });
+            }
+            let output = self.outputs.get(&output_id)
+                .ok_or(KmsPresentationError::UnknownOutput { output_id })?;
+            if output.generation != generation {
+                return Err(KmsPresentationError::OutputGenerationMismatch {
+                    expected: output.generation, actual: generation,
+                });
+            }
+            let active_output = generations.active_output(output_id).ok_or(
+                KmsPresentationError::Generation(KmsGenerationError::OutputNotActive { output_id }),
+            )?;
+            if active_output.generation != generation {
+                return Err(KmsPresentationError::Generation(
+                    KmsGenerationError::OutputGenerationMismatch {
+                        output_id, expected: active_output.generation, actual: generation,
+                    },
+                ));
+            }
+            if active_output.crtc_id != output.crtc_id {
+                return Err(KmsPresentationError::CrtcMismatch {
+                    expected: active_output.crtc_id, actual: output.crtc_id,
+                });
+            }
+            let active_target = generations.active_presentation_target(output.presentation_target)
+                .ok_or(KmsPresentationError::Generation(
+                    KmsGenerationError::PresentationTargetNotActive {
+                        target_id: output.presentation_target.raw(),
+                    },
+                ))?;
+            if active_target.generation != output.presentation_target_generation
+                || active_target.crtc_id != output.crtc_id
+            {
+                return Err(KmsPresentationError::ScanoutDisableBatchMismatch);
+            }
+            let target = self.targets.get(output.presentation_target)
+                .ok_or(KmsPresentationError::Frame(KmsFrameError::NoFramePending))?;
+            if target.generation != output.presentation_target_generation
+                || target.crtc_id != output.crtc_id
+                || target.pending_token.is_some()
+                || target.lifecycle.pending().is_some()
+                || target.lifecycle.is_disconnected()
+                || self.multi_crtc_tokens.is_crtc_pending(output.crtc_id)
+            {
+                return Err(KmsPresentationError::Frame(KmsFrameError::FrameAlreadyPending));
+            }
+            if self.outputs.iter().any(|(member_id, member)| {
+                member.presentation_target == output.presentation_target
+                    && !seen_outputs.contains(member_id)
+                    && !outputs.iter().any(|(candidate, _)| candidate == member_id)
+            }) {
+                return Err(KmsPresentationError::Frame(KmsFrameError::FrameAlreadyPending));
+            }
+            expected_crtcs.insert(output.crtc_id);
+            authority_outputs.push((output_id, generation, output.crtc_id));
+            target_generations.insert(output.presentation_target, output.presentation_target_generation);
+        }
+
+        let mut expected_crtc_list: Vec<u32> = expected_crtcs.into_iter().collect();
+        let mut request_crtc_list: Vec<u32> = request.crtcs().into_iter().map(|crtc| crtc.raw()).collect();
+        expected_crtc_list.sort_unstable();
+        request_crtc_list.sort_unstable();
+        if expected_crtc_list != request_crtc_list
+            || request_crtc_list.windows(2).any(|pair| pair[0] == pair[1])
+        {
+            return Err(KmsPresentationError::ScanoutDisableBatchMismatch);
+        }
+        let mut authority_targets: Vec<_> = target_generations.into_iter().collect();
+        authority_targets.sort_by_key(|(target, _)| target.raw());
+        generations.validate_retire_outputs_batch(&authority_outputs)
+            .map_err(KmsPresentationError::Generation)?;
+        generations.validate_retire_presentation_targets_batch(&authority_targets)
+            .map_err(KmsPresentationError::Generation)?;
+
+        let mut proof_outputs = outputs.to_vec();
+        proof_outputs.sort_unstable_by_key(|(id, _)| *id);
+        Ok(super::KmsValidatedScanoutDisableBatchLifecycle {
+            device_identity: request.device_identity(),
+            device_generation: request.device_generation(),
+            outputs: proof_outputs,
+            crtcs: expected_crtc_list,
+        })
+    }
+
     /// Disconnects a complete logical-output set after one physical batch
     /// disable. Clone groups are retired once per shared presentation target.
     pub fn disconnect_after_scanout_disabled_batch(
