@@ -14,8 +14,11 @@ use crate::core::frame_callback::FrameCallbackBatch;
 
 /// One committed surface generation and its protocol buffer reference.
 ///
-/// This is a protocol-resource snapshot only. It is not an imported image,
-/// backing-storage lease, renderer-use lease or KMS scanout reference.
+/// This is an owned, point-in-time protocol-resource snapshot. A clone
+/// remains readable after its originating surface is removed from the commit
+/// registry; that does not make the surface live again or permit new commits.
+/// It is not an imported image, backing-storage lease, renderer-use lease or
+/// KMS scanout reference.
 #[derive(Clone, Debug)]
 pub struct SurfaceCommitSnapshot {
     generation: u64,
@@ -52,6 +55,11 @@ impl SurfaceCommitSnapshot {
         &self.damage
     }
 
+    /// Returns the retained protocol buffer resource for this committed generation.
+    ///
+    /// The reference keeps the Wayland buffer resource handle alive, not its
+    /// backing storage in use by a renderer or display controller. Consumers
+    /// must acquire a separate use lease before accessing or presenting it.
     pub fn buffer(&self) -> Option<&WlBuffer> {
         self.buffer.as_ref()
     }
