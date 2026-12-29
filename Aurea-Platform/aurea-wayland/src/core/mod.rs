@@ -6,6 +6,7 @@
 //! Core Wayland protocol domain, split by resource responsibility.
 
 mod buffer_use;
+pub use buffer_use::{BufferUseAccountingError, BufferUseLimits};
 mod compositor;
 mod frame_callback;
 mod manager;
