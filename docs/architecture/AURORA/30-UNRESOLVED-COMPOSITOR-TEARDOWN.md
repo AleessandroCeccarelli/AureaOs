@@ -1605,3 +1605,12 @@ A successful recovery gate moves the record back to the corresponding in-progres
 The retry must use the same domain owner and be idempotent. Recovery does not declare success, acknowledge Pause, fabricate a replacement descriptor, or erase the diagnostic history outside the participant's blocked record. It only authorizes another attempt of the exact failed phase. A different phase, stale key, missing owner, duplicate owner, or failed retry remains fail-closed.
 
 No Display participant is registered yet. This recovery gate is coordinator infrastructure only; actual Display quiescence and Session backend reacquisition remain prerequisites for worker integration.
+
+
+## 45. KMS paused-resource quiescence evidence
+
+The KMS device lifecycle now exposes `validate_paused_resources_released()`. The method is valid only in the `Paused` phase and reports the exact outstanding resource classes and counts through the existing `ResourcesStillOwned` error. A successful result means the lifecycle's registered dependent-resource leases have all been released for that pause interval.
+
+This is deliberately separate from `pause()`: pause prevents new resource acquisitions, while the new validation observes whether existing registered owners have drained. It does not release resources, close descriptors, acknowledge a Session transition, or prove that unregistered Display resources have been quiesced.
+
+The current Display runtime still does not acquire or release these KMS lifecycle resource leases for its DRM event source, GBM manager, framebuffer guards, renderer, or KMS surfaces. Therefore this API is a KMS-side safety primitive, not yet end-to-end Display pause support. Wiring each lease to its true owner and release point remains required before Session worker integration.
