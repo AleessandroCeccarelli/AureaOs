@@ -22,7 +22,7 @@ pub(in crate::core) use damage_accounting::{
 };
 pub use damage::{DamageRectangle, SurfaceDamage};
 pub(in crate::core) use manager::{
-    SurfaceCommitBufferChange, SurfaceCommitError, SurfaceCommitManager,
+    PreparedSurfaceCommit, SurfaceCommitBufferChange, SurfaceCommitError, SurfaceCommitManager,
 };
 pub(in crate::core) use offset::PendingBufferOffset;
 pub use offset::SurfaceBufferOffset;
