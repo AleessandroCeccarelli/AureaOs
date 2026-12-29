@@ -37,6 +37,7 @@ mod role;
 
 pub(in crate::core) use commit::{
     BufferAttachmentDelta, SurfaceCommitManager, SurfaceCommitRegistry, SurfaceCommitTransaction,
+    SurfaceDamageAccounting,
 };
 pub use commit::{DamageRectangle, SurfaceBufferOffset, SurfaceCommitSnapshot, SurfaceDamage};
 pub use role::{SurfaceRoleAssignmentError, SurfaceRoleKind};
@@ -65,12 +66,18 @@ pub struct SurfaceObjectData {
 }
 
 impl SurfaceObjectData {
-    pub(crate) fn new(client_id: WaylandClientId) -> Self {
+    pub(crate) fn new(
+        client_id: WaylandClientId,
+        damage_accounting: Arc<SurfaceDamageAccounting>,
+    ) -> Self {
         Self {
             client_id,
             state: Arc::new(Mutex::new(SurfaceProtocolState::default())),
             commit_hook: Arc::new(Mutex::new(None)),
-            commit_manager: Arc::new(Mutex::new(SurfaceCommitManager::default())),
+            commit_manager: Arc::new(Mutex::new(SurfaceCommitManager::new(
+                client_id.clone(),
+                damage_accounting,
+            ))),
         }
     }
 
@@ -421,11 +428,12 @@ impl Dispatch<WlSurface, SurfaceObjectData> for super::WaylandCoreState {
                         // Keep the previous snapshot and do not notify roles.
                         return;
                     }
-                    Err(commit::SurfaceCommitError::DamageLimitExceeded) => {
+                    Err(commit::SurfaceCommitError::DamageLimitExceeded
+                    | commit::SurfaceCommitError::DamageAccountingLimitExceeded) => {
                         client.kill(
                             display,
                             crate::display_error::no_memory(
-                                "AureaOS committed surface damage limit exceeded",
+                                "AureaOS committed surface damage budget exceeded",
                             ),
                         );
                         return;
