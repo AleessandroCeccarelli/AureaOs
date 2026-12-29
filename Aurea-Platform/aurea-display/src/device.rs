@@ -11,6 +11,7 @@ use crate::{
     DisplayPreparedResources, DisplayRouteTransitionPlan, DisplayTransitionIdentity,
     DisplayTransitionRecord, DisplayTransitionSlot, DisplayTransitionSlotError,
 };
+use crate::detached_output::DisplayDetachedOutputState;
 use crate::{
     DisplayOutput, DisplayOutputError, DisplayOutputId, DisplayOutputRegistry, DisplayOutputRoute,
     DisplayTopologyError, DisplayTopologyInput, DisplayTopologyPlan,
@@ -73,18 +74,6 @@ pub struct DisplayRetiredOutput {
     pub framebuffers: Vec<aurea_drm::DrmFramebufferId>,
 }
 
-#[derive(Debug, Clone)]
-struct DisplayDetachedOutputState {
-    generation: u64,
-    presentation_target: KmsPresentationTargetId,
-    presentation_target_generation: u64,
-    crtc: DrmCrtcId,
-    framebuffers: Vec<aurea_drm::DrmFramebufferId>,
-    framebuffers_pending: Vec<aurea_drm::DrmFramebufferId>,
-    framebuffers_destroyed: bool,
-    mode_retirement_started: bool,
-    mode_blob_destroyed: bool,
-}
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum DisplayDeviceError {
