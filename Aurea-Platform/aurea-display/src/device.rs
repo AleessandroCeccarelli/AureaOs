@@ -24,7 +24,7 @@ use aurea_kms::{
     DrmDeviceLifecycle, DrmDeviceLifecycleError, KmsFrameBatchEntry, KmsGenerationAuthority,
     KmsGenerationError, KmsKernelEvent, KmsManager, KmsNativeModeBlobCreateError,
     KmsPageFlipDispatch, KmsPendingSubmission, KmsPresentationError, KmsPresentationTargetId,
-    KmsDetachedPresentationTarget, KmsScanoutDisableCompletion, KmsSubmissionToken,
+    KmsScanoutDisableCompletion, KmsSubmissionToken,
     KmsValidatedScanoutDisableBatchLifecycle, LinuxDrmDevice, ValidatedAtomicRequest,
     ValidatedScanoutDisableBatchRequest, ValidatedScanoutDisableRequest,
     create_validated_native_mode_blob,
