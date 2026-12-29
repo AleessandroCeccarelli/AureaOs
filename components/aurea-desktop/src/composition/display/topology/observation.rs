@@ -121,6 +121,32 @@ impl Error for DisplayNativeResourcePreparationError {
 }
 
 #[derive(Debug)]
+
+/// Failure while preparing one complete scanout-plus-native route resource.
+#[derive(Debug)]
+pub(crate) enum DisplayScanoutRoutePreparationError {
+    Transition(DisplayNativeResourcePreparationError),
+    Scanout(super::DisplayScanoutPreparationError),
+}
+
+impl fmt::Display for DisplayScanoutRoutePreparationError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Transition(error) => write!(f, "transition preflight failed: {error}"),
+            Self::Scanout(error) => write!(f, "scanout preparation failed: {error}"),
+        }
+    }
+}
+
+impl Error for DisplayScanoutRoutePreparationError {
+    fn source(&self) -> Option<&(dyn Error + 'static)> {
+        match self {
+            Self::Transition(error) => Some(error),
+            Self::Scanout(error) => Some(error),
+        }
+    }
+}
+
 pub(crate) enum DisplayTopologyObservationError {
     RuntimeBorrowed,
     DeviceNotActive,
