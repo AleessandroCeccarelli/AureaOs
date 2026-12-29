@@ -74,6 +74,14 @@ impl SurfaceCommitSnapshot {
         self.input_region.as_deref()
     }
 
+    pub(in crate::core) fn opaque_region_shared(&self) -> Option<Arc<[RegionOperation]>> {
+        self.opaque_region.clone()
+    }
+
+    pub(in crate::core) fn input_region_shared(&self) -> Option<Arc<[RegionOperation]>> {
+        self.input_region.clone()
+    }
+
     pub(crate) fn frame_callbacks(&self) -> &[FrameCallbackBatch] {
         &self.frame_callbacks
     }
