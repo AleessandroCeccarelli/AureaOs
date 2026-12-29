@@ -12,9 +12,9 @@
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct BufferUseLimits {
     pub max_uses_per_client: usize,
-    pub(crate) max_uses_global: usize,
-    pub(crate) max_leases_per_client: usize,
-    pub(crate) max_leases_global: usize,
+    pub max_uses_global: usize,
+    pub max_leases_per_client: usize,
+    pub max_leases_global: usize,
 }
 
 impl BufferUseLimits {
