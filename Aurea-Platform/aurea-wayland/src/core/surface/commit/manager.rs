@@ -16,6 +16,15 @@ use crate::core::{
 };
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(in crate::core) enum SurfaceCommitError {
+    DamageLimitExceeded,
+}
+
+/// Maximum number of rectangles retained by one committed surface snapshot.
+pub(in crate::core) const MAX_COMMITTED_DAMAGE_RECTANGLES: usize =
+    super::MAX_PENDING_DAMAGE_RECTANGLES;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(in crate::core) enum SurfaceCommitBufferChange {
     Attached,
     Detached,
@@ -101,7 +110,7 @@ impl SurfaceCommitManager {
         &mut self,
         synchronized: bool,
         surface: WaylandSurfaceId,
-    ) -> Option<SurfaceCommitBufferChange> {
+    ) -> Result<Option<SurfaceCommitBufferChange>, SurfaceCommitError> {
         let change = match &self.pending_buffer {
             BufferAttachmentDelta::Unchanged => SurfaceCommitBufferChange::Unchanged,
             BufferAttachmentDelta::Attach(_) => SurfaceCommitBufferChange::Attached,
@@ -115,12 +124,22 @@ impl SurfaceCommitManager {
             self.pending_input_region.clone(),
         );
         let base = self.synchronized_cached.as_ref().unwrap_or(&self.current);
-        let next_generation = base.generation().checked_add(1)?;
+        let Some(next_generation) = base.generation().checked_add(1) else {
+            return Ok(None);
+        };
+        let accumulate_damage = synchronized && self.synchronized_cached.is_some();
+        let committed_damage_count = if accumulate_damage {
+            base.damage().len().saturating_add(self.pending_damage.len())
+        } else {
+            self.pending_damage.len()
+        };
+        if committed_damage_count > MAX_COMMITTED_DAMAGE_RECTANGLES {
+            return Err(SurfaceCommitError::DamageLimitExceeded);
+        }
         let callback_batch = self.frame_callbacks.take_batch(surface, next_generation);
         let transaction = transaction.with_frame_callback_batch(callback_batch);
-        let accumulate_damage = synchronized && self.synchronized_cached.is_some();
         let Some(next) = transaction.build_next(base, accumulate_damage) else {
-            return None;
+            return Ok(None);
         };
 
         self.pending_buffer = BufferAttachmentDelta::Unchanged;
@@ -134,7 +153,7 @@ impl SurfaceCommitManager {
             self.current = next;
             self.synchronized_cached = None;
         }
-        Some(change)
+        Ok(Some(change))
     }
 
     pub(in crate::core) fn apply_synchronized_cached(
