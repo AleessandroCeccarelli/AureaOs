@@ -432,6 +432,31 @@ impl SurfaceTreeManager {
         self.relations.get(child).map(|r| r.current_position)
     }
 
+    /// Captures the active parent/child order and committed child positions for one surface.
+    /// Pending subsurface relationships and pending position/stacking requests are excluded.
+    pub(in crate::core) fn snapshot(
+        &self,
+        surface: &WaylandSurfaceId,
+    ) -> Option<super::SurfaceTreeSnapshot> {
+        let node = self.surfaces.get(surface)?;
+        let children = node
+            .children_bottom_to_top
+            .iter()
+            .filter_map(|child| {
+                let relation = self.relations.get(child)?;
+                Some(super::SurfaceTreeChild {
+                    surface: child.clone(),
+                    x: relation.current_position.x,
+                    y: relation.current_position.y,
+                })
+            })
+            .collect();
+        Some(super::SurfaceTreeSnapshot {
+            parent: node.parent.clone(),
+            children_bottom_to_top: children,
+        })
+    }
+
     pub(in crate::core) fn stacking_order(
         &self,
         parent: &WaylandSurfaceId,
