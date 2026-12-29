@@ -43,10 +43,32 @@ pub struct ScanoutFormat {
     pub modifier: Option<u64>,
 }
 
+/// Kernel-defined role of a DRM plane, read from its immutable `type` property.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum DrmPlaneType {
+    Overlay,
+    Primary,
+    Cursor,
+    Unknown(u64),
+}
+
+impl DrmPlaneType {
+    /// Maps the Linux DRM plane-type property value without guessing unknown values.
+    pub const fn from_raw(value: u64) -> Self {
+        match value {
+            0 => Self::Overlay,
+            1 => Self::Primary,
+            2 => Self::Cursor,
+            other => Self::Unknown(other),
+        }
+    }
+}
+
 /// Capabilities of one candidate plane used for deterministic allocation.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PlaneScanoutCapabilities {
     pub plane_id: aurea_drm::DrmPlaneId,
+    pub plane_type: DrmPlaneType,
     pub possible_crtcs_mask: u32,
     pub formats: Vec<u32>,
     pub format_modifiers: Vec<(u32, u64)>,
@@ -62,6 +84,7 @@ pub fn select_scanout_plane(
     candidates: &[PlaneScanoutCapabilities],
     crtc_index: u32,
     requested: ScanoutFormat,
+    required_type: DrmPlaneType,
     reserved: &[aurea_drm::DrmPlaneId],
 ) -> Option<aurea_drm::DrmPlaneId> {
     if crtc_index >= u32::BITS {
@@ -69,7 +92,10 @@ pub fn select_scanout_plane(
     }
     let crtc_bit = 1_u32 << crtc_index;
     candidates.iter().find_map(|plane| {
-        if reserved.contains(&plane.plane_id) || plane.possible_crtcs_mask & crtc_bit == 0 {
+        if plane.plane_type != required_type
+            || reserved.contains(&plane.plane_id)
+            || plane.possible_crtcs_mask & crtc_bit == 0
+        {
             return None;
         }
         let supported = match requested.modifier {
