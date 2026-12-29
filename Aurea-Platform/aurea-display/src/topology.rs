@@ -42,6 +42,8 @@ pub struct DisplayDeviceResourceObservation {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DisplayDeviceKmsAllocation {
     pub device: DrmDeviceIdentity,
+    /// Discovery revision that produced these connector/encoder/CRTC assignments.
+    pub discovery_revision: u64,
     pub assignments: Vec<aurea_kms::KmsConnectorRouteAssignment>,
 }
 
@@ -179,10 +181,17 @@ impl DisplayTopologyObservation {
 
         let mut allocations_by_device = HashMap::new();
         for allocation in allocations {
-            if !snapshots_by_device.contains_key(&allocation.device) {
+            let Some(snapshot) = snapshots_by_device.get(&allocation.device) else {
                 return Err(DisplayTopologyError::KmsAllocationForUnknownDevice(
                     allocation.device,
                 ));
+            };
+            if allocation.discovery_revision != snapshot.discovery_revision() {
+                return Err(DisplayTopologyError::KmsAllocationRevisionMismatch {
+                    device: allocation.device,
+                    expected: snapshot.discovery_revision(),
+                    actual: allocation.discovery_revision,
+                });
             }
             if allocations_by_device
                 .insert(allocation.device, allocation)
@@ -597,6 +606,11 @@ pub enum DisplayTopologyError {
     DuplicateKmsAllocation(DrmDeviceIdentity),
     MissingKmsAllocation(DrmDeviceIdentity),
     KmsAllocationForUnknownDevice(DrmDeviceIdentity),
+    KmsAllocationRevisionMismatch {
+        device: DrmDeviceIdentity,
+        expected: u64,
+        actual: u64,
+    },
     DuplicateKmsConnectorAssignment {
         device: DrmDeviceIdentity,
         connector: DrmConnectorId,
