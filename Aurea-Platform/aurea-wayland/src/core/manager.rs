@@ -207,6 +207,15 @@ impl WaylandCoreState {
         }
     }
 
+    /// Returns the active subsurface topology for one surface.
+    /// Pending relation, position and stacking changes are not visible before parent commit.
+    pub fn surface_tree_snapshot(
+        &self,
+        surface: &crate::WaylandSurfaceId,
+    ) -> Option<super::SurfaceTreeSnapshot> {
+        self.surface_tree.snapshot(surface)
+    }
+
     /// Returns an owned immutable snapshot of the last applicable surface commit.
     /// Synchronized cached commits remain invisible until their protocol release boundary.
     pub fn committed_surface_snapshot(
