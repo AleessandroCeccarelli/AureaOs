@@ -202,7 +202,6 @@ impl BufferUseRegistry {
             .filter_map(|(surface, (owner, _))| (owner == client).then_some(surface.clone()))
             .collect::<Vec<_>>();
         for surface in owned_surfaces {
-            self.last_generation.remove(&surface);
             if let Some((_, id)) = self.current.remove(&surface) {
                 if let Some(record) = self.records.get_mut(&id) {
                     record.retire();
@@ -218,7 +217,6 @@ impl BufferUseRegistry {
         &mut self,
         surface: &WaylandSurfaceId,
     ) {
-        self.last_generation.remove(surface);
         if let Some((_, id)) = self.current.remove(surface) {
             if let Some(record) = self.records.get_mut(&id) {
                 record.retire();
