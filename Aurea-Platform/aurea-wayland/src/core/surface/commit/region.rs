@@ -21,7 +21,7 @@ impl SurfaceRegionDelta {
     pub(in crate::core) fn apply(
         self,
         current: &Option<Arc<[RegionOperation]>>,
-    ) -> Option<Vec<RegionOperation>> {
+    ) -> Option<Arc<[RegionOperation]>> {
         match self {
             Self::Unchanged => current.clone(),
             Self::Set(region) => region,
