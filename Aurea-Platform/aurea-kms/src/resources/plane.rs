@@ -5,15 +5,12 @@
 
 use super::properties::{DrmPropertyScanError, scan_object_properties};
 use drm::control::Device as ControlDevice;
-/// Converts drm-rs' opaque CRTC filter into the kernel resource-order mask
-/// consumed by AureaOS routing and GBM contracts.
-fn crtc_mask_for_filter<D: ControlDevice>(
-    device: &D,
+/// Converts drm-rs' opaque CRTC filter into a mask using the exact
+/// resource-handle ordering captured by the caller's discovery pass.
+fn crtc_mask_for_filter(
+    resources: &drm::control::ResourceHandles,
     filter: drm::control::CrtcListFilter,
 ) -> Result<u32, String> {
-    let resources = device
-        .resource_handles()
-        .map_err(|error| error.to_string())?;
     let crtcs = resources.crtcs();
     if crtcs.len() > u32::BITS as usize {
         return Err("DRM resource snapshot exposes more than 32 CRTCs".into());
@@ -66,6 +63,20 @@ pub fn scan_plane_formats<D: ControlDevice>(
     device: &D,
     plane: drm::control::plane::Handle,
 ) -> Result<DrmPlaneFormatSupport, DrmPlaneFormatScanError> {
+    let resources = device
+        .resource_handles()
+        .map_err(|error| DrmPlaneFormatScanError {
+            plane_id: u32::from(plane),
+            message: error.to_string(),
+        })?;
+    scan_plane_formats_with_resources(device, plane, &resources)
+}
+
+fn scan_plane_formats_with_resources<D: ControlDevice>(
+    device: &D,
+    plane: drm::control::plane::Handle,
+    resources: &drm::control::ResourceHandles,
+) -> Result<DrmPlaneFormatSupport, DrmPlaneFormatScanError> {
     let plane_id = u32::from(plane);
     let info = device
         .get_plane(plane)
@@ -73,7 +84,7 @@ pub fn scan_plane_formats<D: ControlDevice>(
             plane_id,
             message: error.to_string(),
         })?;
-    let possible_crtcs_mask = crtc_mask_for_filter(device, info.possible_crtcs())
+    let possible_crtcs_mask = crtc_mask_for_filter(resources, info.possible_crtcs())
         .map_err(|message| DrmPlaneFormatScanError { plane_id, message })?;
     let mut formats = info.formats().to_vec();
     formats.sort_unstable();
@@ -323,6 +334,23 @@ pub fn scan_plane_capabilities_for_handles<D: ControlDevice>(
     device: &D,
     handles: &[drm::control::plane::Handle],
 ) -> Result<Vec<crate::routing::PlaneScanoutCapabilities>, DrmPlaneCapabilityScanError> {
+    let resources = device
+        .resource_handles()
+        .map_err(|error| DrmPlaneCapabilityScanError {
+            plane_id: None,
+            message: error.to_string(),
+        })?;
+    scan_plane_capabilities_for_handles_with_resources(device, handles, &resources)
+}
+
+/// Scans captured plane handles using the exact resource ordering that
+/// produced the associated CRTC inventory. No second resource enumeration
+/// is performed while interpreting plane CRTC masks.
+pub fn scan_plane_capabilities_for_handles_with_resources<D: ControlDevice>(
+    device: &D,
+    handles: &[drm::control::plane::Handle],
+    resources: &drm::control::ResourceHandles,
+) -> Result<Vec<crate::routing::PlaneScanoutCapabilities>, DrmPlaneCapabilityScanError> {
     let mut capabilities = Vec::with_capacity(handles.len());
     for handle in handles.iter().copied() {
         let plane_id = u32::from(handle);
@@ -351,7 +379,7 @@ pub fn scan_plane_capabilities_for_handles<D: ControlDevice>(
         };
         capabilities.push(crate::routing::PlaneScanoutCapabilities {
             plane_id: aurea_drm::DrmPlaneId::new(plane_id),
-            possible_crtcs_mask: crtc_mask_for_filter(device, info.possible_crtcs()).map_err(
+            possible_crtcs_mask: crtc_mask_for_filter(resources, info.possible_crtcs()).map_err(
                 |message| DrmPlaneCapabilityScanError {
                     plane_id: Some(plane_id),
                     message,
