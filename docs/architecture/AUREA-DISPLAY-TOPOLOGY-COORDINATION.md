@@ -778,3 +778,7 @@ The resulting plan retains one target identity and generation, one CRTC, the com
 The plan is deliberately not wired into the current scanout-disable entry point yet: that entry point still rejects repeated targets and multi-member memberships. The next coordinator stage must correlate the plan with KMS's unique detached-target result set, then establish one framebuffer queue and one mode-blob retirement per physical target before committing output generations and membership removals. No clone presentation is enabled.
 
 No build, test, CI, ISO or hardware validation was run.
+
+The plan now also prepares an opaque membership-retirement token from the exact membership snapshots it captured. It exposes separate revalidation and commit boundaries: revalidation checks that none of the snapshots changed; commit consumes the token and removes the exact groups without performing new validation or allocation. This token is still an internal building block and is not yet connected to `complete_output_retirement`.
+
+The output-registry batch primitive was also hardened to reject a batch in which logical outputs sharing one presentation-target identity disagree on target generation or CRTC. That prevents a malformed selection from silently overwriting one target-generation entry while assembling the batch authority inputs.
