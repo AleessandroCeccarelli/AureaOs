@@ -1379,9 +1379,7 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
             )?,
             prepared_memberships,
         );
-        if retired_memberships.len() != plan.groups().len() {
-            return Err(DisplayDeviceError::PublishedRouteMismatch);
-        }
+        debug_assert_eq!(retired_memberships.len(), plan.groups().len());
 
         let mut results = Vec::with_capacity(retired.len());
         for output in retired {
