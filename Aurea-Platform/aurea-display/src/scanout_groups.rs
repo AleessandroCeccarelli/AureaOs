@@ -10,8 +10,7 @@ use std::collections::HashMap;
 use aurea_drm::{DrmConnectorId, DrmCrtcId, DrmDeviceIdentity, DrmDisplayMode};
 
 use crate::{
-    transition::{AddDisplayRoute, DisplayRouteTransitionPlan, DisplayTargetRoute,
-        ReconfigureDisplayRoute, UnchangedDisplayRoute},
+    transition::{DisplayRouteTransitionPlan, DisplayTargetRoute},
     DisplayOutputId,
 };
 
@@ -129,6 +128,3 @@ fn insert_member(
     group.members.push(DisplayTargetScanoutMember { route, change });
 }
 
-// Keep these imports tied to the route-diff variants used above. They also
-// make the ownership relationship explicit at this module boundary.
-const _: fn(&AddDisplayRoute, &ReconfigureDisplayRoute, &UnchangedDisplayRoute) = |_, _, _| {};
