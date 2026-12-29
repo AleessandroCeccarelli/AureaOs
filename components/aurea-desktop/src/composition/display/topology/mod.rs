@@ -33,8 +33,8 @@ pub(crate) use mode_selection::{
     DisplayConnectorModePolicy, DisplayDeviceModeSelectionError, select_device_mode_choices,
 };
 pub(crate) use observation::{
-    DisplayNativeResourcePreparationError, DisplayTopologyAdmissionError,
-    DisplayTopologyObservationError, PreparedTopologyObservation,
+    DisplayNativeResourcePreparationError, DisplayScanoutRoutePreparationError,
+    DisplayTopologyAdmissionError, DisplayTopologyObservationError, PreparedTopologyObservation,
 };
 
 pub(crate) use scanout::{
