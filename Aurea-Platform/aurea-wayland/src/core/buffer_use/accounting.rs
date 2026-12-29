@@ -23,7 +23,7 @@ pub(crate) enum BufferUseResource {
 
 /// Capacity failure for a buffer-use resource reservation.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum BufferUseAccountingError {
+pub enum BufferUseAccountingError {
     InvalidLimits,
     ClientLimitExceeded,
     GlobalLimitExceeded,
