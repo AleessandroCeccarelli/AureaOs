@@ -89,7 +89,7 @@ impl fmt::Display for DisplayScanoutPreparationError {
                 f.write_str("route CRTC has no valid index in this discovery snapshot")
             }
             Self::NoCompatiblePlane => {
-                f.write_str("no unreserved plane supports the requested format/layout on this CRTC")
+                f.write_str("no unreserved primary plane supports the requested format/layout on this CRTC")
             }
             Self::MissingSelectedPlane => {
                 f.write_str("selected plane disappeared from the discovery snapshot")
@@ -111,7 +111,7 @@ impl Error for DisplayScanoutPreparationError {
     }
 }
 
-/// Validates the exact route provenance, selects a plane, intersects its
+/// Validates the exact route provenance, selects a primary plane, intersects its
 /// capabilities with GBM, and allocates an owned framebuffer.
 ///
 /// The caller retains the active device owner and must separately bind the
