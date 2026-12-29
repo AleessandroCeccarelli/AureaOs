@@ -33,7 +33,8 @@ pub use core::{
     AUREA_WL_COMPOSITOR_VERSION, CompositorObjectData, DamageRectangle, FrameCompletion,
     FrameCompletionError, FrameSubmission, RegionObjectData, RegionOperation,
     SurfaceBufferOffset, SurfaceDamage, SurfaceObjectData, SurfaceProtocolState,
-    SurfaceCommitSnapshot, SurfaceRoleAssignmentError, SurfaceRoleKind, WaylandCoreState,
+    SurfaceCommitSnapshot, SurfaceTreeChild, SurfaceTreeSnapshot, SurfaceRoleAssignmentError,
+    SurfaceRoleKind, WaylandCoreState,
     WaylandSurfaceId,
 };
 pub use data_device::{
