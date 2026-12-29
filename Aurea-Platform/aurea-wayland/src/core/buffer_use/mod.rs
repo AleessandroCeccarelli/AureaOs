@@ -5,8 +5,14 @@
 
 //! Wayland-owned buffer-use lifecycle and consumer lease identities.
 
+mod accounting;
 mod identity;
+mod limits;
 mod record;
 
+pub(crate) use accounting::{
+    BufferUseAccounting, BufferUseAccountingError, BufferUseReservation, BufferUseResource,
+};
 pub(crate) use identity::{BufferUseId, ConsumerDomain, ConsumerLeaseId};
+pub(crate) use limits::BufferUseLimits;
 pub(crate) use record::{BufferUseRecord, BufferUseRecordError};
