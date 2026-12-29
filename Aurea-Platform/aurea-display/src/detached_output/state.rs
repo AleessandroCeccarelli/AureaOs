@@ -14,9 +14,4 @@ pub(super) struct DisplayDetachedOutputState {
     pub(super) presentation_target: KmsPresentationTargetId,
     pub(super) presentation_target_generation: u64,
     pub(super) crtc: DrmCrtcId,
-    pub(super) framebuffers: Vec<aurea_drm::DrmFramebufferId>,
-    pub(super) framebuffers_pending: Vec<aurea_drm::DrmFramebufferId>,
-    pub(super) framebuffers_destroyed: bool,
-    pub(super) mode_retirement_started: bool,
-    pub(super) mode_blob_destroyed: bool,
 }
