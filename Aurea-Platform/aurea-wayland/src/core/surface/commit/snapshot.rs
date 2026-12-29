@@ -55,6 +55,10 @@ impl SurfaceCommitSnapshot {
         self.buffer_offset
     }
 
+    pub(in crate::core) fn damage_reservations(&self) -> &[Arc<SurfaceDamageReservation>] {
+        &self._damage_reservations
+    }
+
     pub fn damage(&self) -> &[SurfaceDamage] {
         &self.damage
     }
