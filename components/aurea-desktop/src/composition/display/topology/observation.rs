@@ -62,6 +62,7 @@ impl Error for DisplayTopologyAdmissionError {
 pub(crate) enum DisplayNativeResourcePreparationError {
     WrongDevice,
     SnapshotMismatch,
+    StaleDeviceGeneration,
     RuntimeBorrowed,
     NoActiveTransition,
     StaleTransition,
@@ -79,6 +80,9 @@ impl fmt::Display for DisplayNativeResourcePreparationError {
             Self::WrongDevice => f.write_str("route or snapshot belongs to another DRM device"),
             Self::SnapshotMismatch => {
                 f.write_str("native mode selection does not belong to this discovery snapshot")
+            }
+            Self::StaleDeviceGeneration => {
+                f.write_str("scanout request belongs to another active device generation")
             }
             Self::RuntimeBorrowed => {
                 f.write_str("Display runtime is already borrowed during resource preparation")
