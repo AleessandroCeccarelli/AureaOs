@@ -5,11 +5,9 @@
 
 //! Immutable committed surface state visible to downstream consumers.
 
-use std::sync::Arc;
-
 use wayland_server::protocol::wl_buffer::WlBuffer;
 
-use crate::core::RegionOperation;
+use crate::core::region::RegionSnapshot;
 
 use super::{SurfaceBufferOffset, SurfaceDamage};
 use crate::core::frame_callback::FrameCallbackBatch;
@@ -27,7 +25,7 @@ pub struct SurfaceCommitSnapshot {
     buffer: Option<WlBuffer>,
     buffer_offset: SurfaceBufferOffset,
     damage: Vec<SurfaceDamage>,
-    opaque_region: Option<Arc<[RegionOperation]>>,
+    opaque_region: Option<Arc<RegionSnapshot>>,
     input_region: Option<Arc<[RegionOperation]>>,
     frame_callbacks: Vec<FrameCallbackBatch>,
 }
@@ -67,11 +65,11 @@ impl SurfaceCommitSnapshot {
     }
 
     pub fn opaque_region(&self) -> Option<&[RegionOperation]> {
-        self.opaque_region.as_deref()
+        self.opaque_region.as_deref().map(RegionSnapshot::operations)
     }
 
     pub fn input_region(&self) -> Option<&[RegionOperation]> {
-        self.input_region.as_deref()
+        self.input_region.as_deref().map(RegionSnapshot::operations)
     }
 
     pub(in crate::core) fn opaque_region_shared(&self) -> Option<Arc<[RegionOperation]>> {
