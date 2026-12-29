@@ -79,6 +79,24 @@ pub fn validate_scanout_disable_batch_plan<F: AsFd>(
             crtc_id: change.crtc.raw(),
         });
     }
+    for binding in plan.connector_bindings() {
+        let mut writes = validated.canonical_request().writes().iter().filter(|write| {
+            u32::from(write.object_id()) == binding.connector_id
+                && write.property() == binding.crtc_property
+        });
+        let write = writes.next();
+        if writes.next().is_some() || write.is_none() {
+            return Err(KmsScanoutDisableValidationError::RequestBuild(
+                crate::DrmAtomicBuildError::EmptyRequest,
+            ));
+        }
+        if u64::from(write.expect("checked above").value()) != 0 {
+            return Err(KmsScanoutDisableValidationError::NonZeroConnectorTarget {
+                connector_id: binding.connector_id,
+            });
+        }
+    }
+
     for binding in plan.crtc_bindings() {
         require_zero_write(
             validated.canonical_request(),
@@ -125,6 +143,7 @@ pub fn validate_scanout_disable_batch_plan<F: AsFd>(
         device_generation: plan.device_generation(),
         request: validated,
         crtc_bindings: plan.crtc_bindings().to_vec(),
+        connector_bindings: plan.connector_bindings().to_vec(),
         plane_bindings: plan.plane_bindings().to_vec(),
     })
 }
