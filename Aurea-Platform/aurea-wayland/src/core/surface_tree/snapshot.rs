@@ -29,6 +29,10 @@ impl SurfaceTreeChild {
 ///
 /// Pending subsurface relationships and pending position/stacking requests
 /// are deliberately not included before their parent commit boundary.
+///
+/// This is an owned historical value, not a live view or a liveness lease.
+/// A clone remains readable after any referenced surface is destroyed, but
+/// its identities must be resolved again before a consumer acts on them.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SurfaceTreeSnapshot {
     parent: Option<WaylandSurfaceId>,
