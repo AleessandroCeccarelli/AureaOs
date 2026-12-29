@@ -19,7 +19,8 @@ use aurea_kms::{
     DrmConnectorSysfsError, DrmConnectorSysfsPath, DrmPlaneCapabilityScanError,
     DrmResourceScanError, KmsConnectorRouteCandidate, LinuxDrmDevice, PlaneScanoutCapabilities,
     scan_connector_edid_identity, scan_connector_routing_with_crtcs, scan_connector_sysfs_path,
-    scan_plane_capabilities_for_handles, scan_resources_with_connector_handles,
+    scan_plane_capabilities_for_handles_with_resources, scan_connector_routing_with_resources,
+    scan_resources_with_connector_handles,
 };
 use std::{
     os::fd::AsFd,
@@ -177,8 +178,12 @@ pub fn discover_display_device<F: AsFd>(
     let scan = scan_resources_with_connector_handles(device)
         .map_err(DisplayDeviceDiscoveryError::ResourceScan)?;
 
-    let plane_capabilities = scan_plane_capabilities_for_handles(device, &scan.plane_handles)
-        .map_err(DisplayDeviceDiscoveryError::PlaneCapabilityScan)?;
+    let plane_capabilities = scan_plane_capabilities_for_handles_with_resources(
+        device,
+        &scan.plane_handles,
+        &scan.resource_handles,
+    )
+    .map_err(DisplayDeviceDiscoveryError::PlaneCapabilityScan)?;
 
     let mut connectors = Vec::with_capacity(scan.connector_handles.len());
     for handle in &scan.connector_handles {
@@ -197,7 +202,7 @@ pub fn discover_display_device<F: AsFd>(
             .map_err(|error: DrmConnectorEdidError| error.to_string());
         let sysfs_path = scan_connector_sysfs_path(device.identity(), connector_id)
             .map_err(|error: DrmConnectorSysfsError| error.to_string());
-        let routing = scan_connector_routing_with_crtcs(device, *handle, &scan.crtc_handles)
+        let routing = scan_connector_routing_with_resources(device, *handle, &scan.resource_handles)
             .map_err(|error: DrmConnectorRoutingScanError| error.to_string());
 
         connectors.push(DisplayConnectorDiscovery {
