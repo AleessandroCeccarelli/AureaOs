@@ -17,13 +17,13 @@ use super::{
 /// Immutable region data whose budget lease follows every shared reference.
 #[derive(Debug)]
 pub(in crate::core) struct RegionSnapshot {
-    operations: Arc<[RegionOperation]>,
+    operations: Vec<RegionOperation>,
     _reservation: RegionSnapshotReservation,
 }
 
 impl RegionSnapshot {
     fn new(
-        operations: Arc<[RegionOperation]>,
+        operations: Vec<RegionOperation>,
         reservation: RegionSnapshotReservation,
     ) -> Self {
         Self {
@@ -92,7 +92,7 @@ impl RegionObjectData {
             }
         }
 
-        let operations: Arc<[RegionOperation]> = Arc::from(manager.snapshot());
+        let operations = manager.snapshot();
         let reservation = self
             .accounting
             .reserve_snapshot(self.client_id.clone(), operations.len())?;
