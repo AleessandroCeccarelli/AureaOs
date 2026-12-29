@@ -170,6 +170,25 @@ impl DisplayDetachedTargetRetirementPlan {
             self.groups.iter().map(|group| group.membership().clone()).collect()
         ).map_err(DisplayScanoutGroupRetirementPreparationError::Registry)
     }
+
+    /// Revalidates the prepared membership token immediately before the
+    /// caller commits the output-generation retirement batch.
+    pub(super) fn validate_membership_retirement(
+        registry: &DisplayScanoutGroupRegistry,
+        prepared: &crate::scanout_group_registry::DisplayScanoutGroupRegistryPreparedRetirement,
+    ) -> Result<(), DisplayScanoutGroupRetirementPreparationError> {
+        registry.validate_prepared_retirements_batch(prepared)
+            .map_err(DisplayScanoutGroupRetirementPreparationError::Registry)
+    }
+
+    /// Commits the exact prevalidated membership removals. The caller must
+    /// invoke this only after output and physical-resource retirement succeeds.
+    pub(super) fn commit_membership_retirement(
+        registry: &mut DisplayScanoutGroupRegistry,
+        prepared: crate::scanout_group_registry::DisplayScanoutGroupRegistryPreparedRetirement,
+    ) -> Vec<DisplayScanoutGroupMembership> {
+        registry.commit_prepared_retirements_batch(prepared)
+    }
 }
 
 #[derive(Debug)]
