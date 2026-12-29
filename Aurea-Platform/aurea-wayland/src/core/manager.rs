@@ -19,7 +19,7 @@ use super::{
         FrameCallbackAccounting, FrameCallbackBatch, FrameCompletion, FrameCompletionCoordinator, FrameCompletionError,
         FrameSubmission,
     },
-    surface::SurfaceCommitRegistry,
+    surface::{SurfaceCommitRegistry},
     surface_tree::SurfaceTreeManager,
 };
 
@@ -47,6 +47,7 @@ pub struct WaylandCoreState {
     pub(super) surface_commits: SurfaceCommitRegistry,
     pub(super) frame_completions: FrameCompletionCoordinator,
     pub(super) frame_callback_accounting: Arc<FrameCallbackAccounting>,
+    pub(super) surface_damage_accounting: Arc<super::surface::commit::SurfaceDamageAccounting>,
     peer_credentials: WaylandPeerCredentialsRegistry,
     disconnected_clients: Vec<crate::WaylandClientId>,
 }
