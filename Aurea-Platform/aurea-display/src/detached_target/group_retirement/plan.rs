@@ -13,7 +13,6 @@ use aurea_kms::KmsPresentationTargetId;
 use crate::{
     DisplayOutput, DisplayOutputId, DisplayOutputRegistry, DisplayScanoutGroupIdentity,
     DisplayScanoutGroupMembership, DisplayScanoutGroupRegistry,
-    DisplayScanoutGroupRegistryPreparedRetirement,
 };
 
 /// One complete physical target and all of its logical output generations.
@@ -160,7 +159,7 @@ impl DisplayDetachedTargetRetirementPlan {
     pub(super) fn prepare_membership_retirement(
         &self,
         registry: &DisplayScanoutGroupRegistry,
-    ) -> Result<DisplayScanoutGroupRegistryPreparedRetirement, DisplayScanoutGroupRetirementPreparationError> {
+    ) -> Result<crate::scanout_group_registry::DisplayScanoutGroupRegistryPreparedRetirement, DisplayScanoutGroupRetirementPreparationError> {
         if self.groups.iter().any(|group| {
             group.membership().group().device() != registry.device()
                 || group.membership().group().device_generation() != registry.device_generation()
