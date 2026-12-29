@@ -46,8 +46,55 @@ impl SurfaceCommitRegistry {
         true
     }
 
-    /// Applies a cached snapshot previously retained by a synchronized child.
-    /// Missing entries are reported to the caller instead of silently ignored.
+    /// Prepares a cached synchronized promotion without consuming its cache.
+    /// The caller can reserve the corresponding BufferUse before publication.
+    pub(in crate::core) fn prepare_cached(
+        &self,
+        id: &WaylandSurfaceId,
+    ) -> Option<(
+        WaylandClientId,
+        super::PreparedCachedPromotion,
+        super::SurfaceCommitSnapshot,
+    )> {
+        let (client, manager, _) = self.managers.get(id)?;
+        let manager = manager
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let prepared = manager.prepare_cached_promotion()?;
+        let snapshot = prepared.snapshot().clone();
+        Some((client.clone(), prepared, snapshot))
+    }
+
+    /// Publishes a previously prepared cache promotion and transfers its
+    /// callback batches only after the manager accepts the captured generations.
+    pub(in crate::core) fn publish_cached(
+        &self,
+        id: &WaylandSurfaceId,
+        prepared: super::PreparedCachedPromotion,
+    ) -> Option<(
+        SurfaceCommitBufferChange,
+        Option<Arc<dyn SurfaceCommitHook>>,
+        u64,
+        Vec<FrameCallbackBatch>,
+    )> {
+        let (_, manager, hook) = self.managers.get(id)?;
+        let change = manager
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .publish_cached_promotion(prepared)?;
+        let hook = hook
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .clone();
+        let (generation, batches) = manager
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .take_current_frame_callbacks();
+        Some((change, hook, generation, batches))
+    }
+
+    /// Compatibility path for callers without an external pre-publication
+    /// reservation. BufferUse-aware callers must use prepare_cached/publish_cached.
     pub(in crate::core) fn apply_cached(
         &self,
         id: &WaylandSurfaceId,
@@ -57,24 +104,13 @@ impl SurfaceCommitRegistry {
         u64,
         Vec<FrameCallbackBatch>,
     )> {
-        let (_, manager, hook) = self.managers.get(id)?;
-        let change = manager
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner)
-            .apply_synchronized_cached()?;
+        let (_, prepared, _) = self.prepare_cached(id)?;
+        let (change, hook, generation, batches) = self.publish_cached(id, prepared)?;
         let change = match change {
             SurfaceCommitBufferChange::Attached => SurfaceBufferCommit::Attached,
             SurfaceCommitBufferChange::Detached => SurfaceBufferCommit::Detached,
             SurfaceCommitBufferChange::Unchanged => SurfaceBufferCommit::Unchanged,
         };
-        let hook = hook
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner)
-            .clone();
-        let (generation, batches) = manager
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner)
-            .take_current_frame_callbacks();
         Some((change, hook, generation, batches))
     }
 
