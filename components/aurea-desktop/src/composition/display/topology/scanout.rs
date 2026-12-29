@@ -14,7 +14,8 @@ use aurea_display::{
 use aurea_drm::{DrmConnectorStatus, DrmDeviceIdentity, DrmPlaneId};
 use aurea_kms::{
     GbmDeviceManager, GbmDeviceManagerError, KmsScanoutFramebufferAllocator, KmsScanoutFramebufferError,
-    KmsScanoutLayout, KmsScanoutModifier, KmsScanoutUsage, LinuxDrmDevice, ScanoutFormat,
+    DrmPlaneType, KmsScanoutLayout, KmsScanoutModifier, KmsScanoutUsage, LinuxDrmDevice,
+    ScanoutFormat,
     select_scanout_plane,
 };
 
@@ -218,6 +219,7 @@ pub(crate) fn prepare_scanout_framebuffer<F: AsFd>(
             format: request.format,
             modifier: request.modifier,
         },
+        DrmPlaneType::Primary,
         reserved_planes,
     )
     .ok_or(DisplayScanoutPreparationError::NoCompatiblePlane)?;
