@@ -183,6 +183,7 @@ pub(crate) fn allocate_device_routes(
 
     Ok(DisplayDeviceKmsAllocation {
         device: snapshot.device,
+        discovery_revision: snapshot.discovery_revision(),
         assignments,
     })
 }
