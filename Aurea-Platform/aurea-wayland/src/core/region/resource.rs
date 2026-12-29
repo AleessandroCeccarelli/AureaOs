@@ -3,27 +3,58 @@
 // AureaOS — Wayland Services
 // Copyright (C) 2026 Alessandro Ceccarelli
 
-//! Client-owned wl_region resource data.
+//! Client-owned wl_region resource data and retained immutable snapshots.
 
 use std::sync::{Arc, Mutex};
 
 use crate::WaylandClientId;
 
-use super::{RegionManager, RegionOperation};
+use super::{
+    RegionAccounting, RegionAccountingError, RegionManager, RegionOperation,
+    RegionSnapshotReservation,
+};
+
+/// Immutable region data whose budget lease follows every shared reference.
+#[derive(Debug)]
+pub(in crate::core) struct RegionSnapshot {
+    operations: Arc<[RegionOperation]>,
+    _reservation: RegionSnapshotReservation,
+}
+
+impl RegionSnapshot {
+    fn new(
+        operations: Arc<[RegionOperation]>,
+        reservation: RegionSnapshotReservation,
+    ) -> Self {
+        Self {
+            operations,
+            _reservation: reservation,
+        }
+    }
+
+    pub(in crate::core) fn operations(&self) -> &[RegionOperation] {
+        &self.operations
+    }
+}
 
 /// Data attached to each client-created wl_region.
 #[derive(Clone, Debug)]
 pub struct RegionObjectData {
     client_id: WaylandClientId,
     manager: Arc<Mutex<RegionManager>>,
-    snapshot_cache: Arc<Mutex<Option<(usize, Arc<[RegionOperation]>)>>>,
+    accounting: Arc<RegionAccounting>,
+    snapshot_cache: Arc<Mutex<Option<(usize, Arc<RegionSnapshot>)>>>,
 }
 
 impl RegionObjectData {
-    pub(in crate::core) fn new(client_id: WaylandClientId) -> Self {
+    pub(in crate::core) fn new(
+        client_id: WaylandClientId,
+        accounting: Arc<RegionAccounting>,
+    ) -> Self {
         Self {
             client_id,
             manager: Arc::new(Mutex::new(RegionManager::default())),
+            accounting,
             snapshot_cache: Arc::new(Mutex::new(None)),
         }
     }
@@ -41,8 +72,10 @@ impl RegionObjectData {
             .snapshot()
     }
 
-    /// Captures one shared immutable region snapshot for surface state.
-    pub(in crate::core) fn snapshot_shared(&self) -> Arc<[RegionOperation]> {
+    /// Captures a shared immutable snapshot and reserves its retained budget.
+    pub(in crate::core) fn snapshot_shared(
+        &self,
+    ) -> Result<Arc<RegionSnapshot>, RegionAccountingError> {
         let manager = self
             .manager
             .lock()
@@ -55,13 +88,17 @@ impl RegionObjectData {
             .unwrap_or_else(std::sync::PoisonError::into_inner);
         if let Some((cached_revision, snapshot)) = cache.as_ref() {
             if *cached_revision == revision {
-                return Arc::clone(snapshot);
+                return Ok(Arc::clone(snapshot));
             }
         }
 
-        let snapshot: Arc<[RegionOperation]> = Arc::from(manager.snapshot());
+        let operations: Arc<[RegionOperation]> = Arc::from(manager.snapshot());
+        let reservation = self
+            .accounting
+            .reserve_snapshot(self.client_id.clone(), operations.len())?;
+        let snapshot = Arc::new(RegionSnapshot::new(operations, reservation));
         *cache = Some((revision, Arc::clone(&snapshot)));
-        snapshot
+        Ok(snapshot)
     }
 
     pub(super) fn manager(&self) -> Arc<Mutex<RegionManager>> {
