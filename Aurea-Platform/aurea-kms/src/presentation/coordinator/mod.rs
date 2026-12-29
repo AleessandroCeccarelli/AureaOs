@@ -71,6 +71,23 @@ struct OutputPresentation {
     crtc_id: u32,
 }
 
+/// Resources detached from one physical presentation target by a
+/// completed atomic scanout-disable batch. Framebuffer IDs retain target provenance.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct KmsDetachedPresentationTarget {
+    presentation_target: KmsPresentationTargetId,
+    generation: u64,
+    crtc_id: u32,
+    framebuffers: Vec<DrmFramebufferId>,
+}
+
+impl KmsDetachedPresentationTarget {
+    pub const fn presentation_target(&self) -> KmsPresentationTargetId { self.presentation_target }
+    pub const fn generation(&self) -> u64 { self.generation }
+    pub const fn crtc_id(&self) -> u32 { self.crtc_id }
+    pub fn framebuffers(&self) -> &[DrmFramebufferId] { &self.framebuffers }
+}
+
 /// Non-clonable proof that a complete logical-output batch passed the KMS
 /// lifecycle preflight for one exact validated physical scanout-disable request.
 /// The final detach path must consume this value and revalidate live state.
