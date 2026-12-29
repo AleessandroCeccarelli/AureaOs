@@ -531,23 +531,19 @@ impl DisplayOutputRegistry {
         let is_last_target_member = self.outputs.values().all(|member| {
             member.id() == id || member.presentation_target() != output.presentation_target()
         });
+        // Preflight both generation owners before mutating either one. The
+        // registry is serialized, but this keeps a stale output or target
+        // authority from leaving a half-retired logical output behind.
+        generations
+            .validate_retire_outputs_batch(&[(id.raw(), generation, output.crtc().raw())])
+            .map_err(DisplayOutputError::Generation)?;
         if is_last_target_member {
-            let active_target = generations
-                .active_presentation_target(output.presentation_target())
-                .ok_or(DisplayOutputError::Generation(
-                    KmsGenerationError::PresentationTargetNotActive {
-                        target_id: output.presentation_target().raw(),
-                    },
-                ))?;
-            if active_target.generation != output.presentation_target_generation() {
-                return Err(DisplayOutputError::Generation(
-                    KmsGenerationError::PresentationTargetGenerationMismatch {
-                        target_id: output.presentation_target().raw(),
-                        expected: active_target.generation,
-                        actual: output.presentation_target_generation(),
-                    },
-                ));
-            }
+            generations
+                .validate_retire_presentation_targets_batch(&[(
+                    output.presentation_target(),
+                    output.presentation_target_generation(),
+                )])
+                .map_err(DisplayOutputError::Generation)?;
         }
         generations
             .retire_output(id.raw(), generation)
