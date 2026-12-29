@@ -1,0 +1,283 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// AureaOS — Desktop composition
+// Copyright (C) 2026 Alessandro Ceccarelli
+
+//! Generation-scoped inventory and quiescence state for Session participants.
+
+use std::io;
+
+/// Stable identity assigned by the composition root to one participant slot.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub(crate) struct SessionParticipantId(u64);
+
+impl SessionParticipantId {
+    pub(crate) const fn get(self) -> u64 {
+        self.0
+    }
+}
+
+/// Domain owning the participant's resources and quiescence operation.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum SessionParticipantKind {
+    Display,
+    Input,
+}
+
+/// Lifecycle observed by the Session coordinator.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum SessionParticipantState {
+    Active,
+    Quiescing,
+    Quiesced,
+    Blocked,
+}
+
+/// Generation-scoped identity. A stale result cannot satisfy a later cycle.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) struct SessionParticipantKey {
+    pub(crate) id: SessionParticipantId,
+    pub(crate) generation: u64,
+}
+
+/// Result reported by the participant that owns the actual resources.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) enum SessionQuiescenceOutcome {
+    Quiesced,
+    Blocked { diagnostic: String },
+}
+
+/// One participant inventory record. It contains no device handle or descriptor.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) struct SessionParticipantRecord {
+    key: SessionParticipantKey,
+    kind: SessionParticipantKind,
+    state: SessionParticipantState,
+}
+
+impl SessionParticipantRecord {
+    pub(crate) const fn key(&self) -> SessionParticipantKey {
+        self.key
+    }
+
+    pub(crate) const fn kind(&self) -> SessionParticipantKind {
+        self.kind
+    }
+
+    pub(crate) const fn state(&self) -> SessionParticipantState {
+        self.state
+    }
+}
+
+/// Errors are explicit so stale, duplicate and incomplete reports cannot be
+/// interpreted as successful quiescence.
+#[derive(Debug)]
+pub(crate) enum SessionParticipantError {
+    IdExhausted,
+    GenerationExhausted,
+    DuplicateActiveParticipant(SessionParticipantId),
+    UnknownParticipant(SessionParticipantKey),
+    StaleGeneration {
+        id: SessionParticipantId,
+        expected: u64,
+        actual: u64,
+    },
+    InvalidState {
+        key: SessionParticipantKey,
+        state: SessionParticipantState,
+    },
+    ParticipantBlocked {
+        key: SessionParticipantKey,
+        diagnostic: String,
+    },
+    ParticipantsNotQuiesced(Vec<SessionParticipantKey>),
+}
+
+impl std::fmt::Display for SessionParticipantError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::IdExhausted => write!(f, "Session participant identity space exhausted"),
+            Self::GenerationExhausted => write!(f, "Session participant generation exhausted"),
+            Self::DuplicateActiveParticipant(id) => {
+                write!(f, "Session participant {} is already active", id.get())
+            }
+            Self::UnknownParticipant(key) => write!(
+                f,
+                "unknown Session participant {} generation {}",
+                key.id.get(),
+                key.generation
+            ),
+            Self::StaleGeneration { id, expected, actual } => write!(
+                f,
+                "stale Session participant {} generation {actual}; expected {expected}",
+                id.get()
+            ),
+            Self::InvalidState { key, state } => write!(
+                f,
+                "Session participant {} generation {} cannot accept this operation in state {state:?}",
+                key.id.get(),
+                key.generation
+            ),
+            Self::ParticipantBlocked { key, diagnostic } => write!(
+                f,
+                "Session participant {} generation {} is blocked: {diagnostic}",
+                key.id.get(),
+                key.generation
+            ),
+            Self::ParticipantsNotQuiesced(keys) => write!(
+                f,
+                "{} Session participants have not reached Quiesced",
+                keys.len()
+            ),
+        }
+    }
+}
+
+impl std::error::Error for SessionParticipantError {}
+
+/// Owns the inventory and state transitions, not participant resources.
+/// All methods are intended for the compositor owner thread.
+pub(crate) struct SessionParticipantRegistry {
+    records: Vec<SessionParticipantRecord>,
+    next_id: u64,
+}
+
+impl SessionParticipantRegistry {
+    pub(crate) fn new() -> Self {
+        Self {
+            records: Vec::new(),
+            next_id: 1,
+        }
+    }
+
+    /// Registers a participant before it acquires or retains Session resources.
+    pub(crate) fn register(
+        &mut self,
+        kind: SessionParticipantKind,
+    ) -> Result<SessionParticipantKey, SessionParticipantError> {
+        if self.records.iter().any(|record| {
+            record.kind == kind && record.state != SessionParticipantState::Blocked
+        }) {
+            return Err(SessionParticipantError::DuplicateActiveParticipant(
+                self.records
+                    .iter()
+                    .find(|record| record.kind == kind)
+                    .expect("matching participant was found")
+                    .key
+                    .id,
+            ));
+        }
+        let id = SessionParticipantId(self.next_id);
+        self.next_id = self
+            .next_id
+            .checked_add(1)
+            .ok_or(SessionParticipantError::IdExhausted)?;
+        let key = SessionParticipantKey { id, generation: 1 };
+        self.records.push(SessionParticipantRecord {
+            key,
+            kind,
+            state: SessionParticipantState::Active,
+        });
+        Ok(key)
+    }
+
+    /// Starts one quiescence cycle for every currently active participant.
+    pub(crate) fn begin_quiescence(
+        &mut self,
+    ) -> Result<Vec<SessionParticipantKey>, SessionParticipantError> {
+        let mut keys = Vec::new();
+        for record in &mut self.records {
+            match record.state {
+                SessionParticipantState::Active => {
+                    record.state = SessionParticipantState::Quiescing;
+                    keys.push(record.key);
+                }
+                SessionParticipantState::Quiescing
+                | SessionParticipantState::Quiesced
+                | SessionParticipantState::Blocked => {}
+            }
+        }
+        Ok(keys)
+    }
+
+    /// Applies an exact generation-matched outcome from the resource owner.
+    pub(crate) fn report(
+        &mut self,
+        key: SessionParticipantKey,
+        outcome: SessionQuiescenceOutcome,
+    ) -> Result<(), SessionParticipantError> {
+        let Some(record) = self.records.iter_mut().find(|record| record.key.id == key.id) else {
+            return Err(SessionParticipantError::UnknownParticipant(key));
+        };
+        if record.key.generation != key.generation {
+            return Err(SessionParticipantError::StaleGeneration {
+                id: key.id,
+                expected: record.key.generation,
+                actual: key.generation,
+            });
+        }
+        if record.state != SessionParticipantState::Quiescing {
+            return Err(SessionParticipantError::InvalidState {
+                key,
+                state: record.state,
+            });
+        }
+        match outcome {
+            SessionQuiescenceOutcome::Quiesced => {
+                record.state = SessionParticipantState::Quiesced;
+                Ok(())
+            }
+            SessionQuiescenceOutcome::Blocked { diagnostic } => {
+                record.state = SessionParticipantState::Blocked;
+                Err(SessionParticipantError::ParticipantBlocked { key, diagnostic })
+            }
+        }
+    }
+
+    /// Returns success only when every registered participant is Quiesced.
+    pub(crate) fn validate_all_quiesced(
+        &self,
+    ) -> Result<(), SessionParticipantError> {
+        let pending = self
+            .records
+            .iter()
+            .filter(|record| record.state != SessionParticipantState::Quiesced)
+            .map(|record| record.key)
+            .collect::<Vec<_>>();
+        if pending.is_empty() {
+            Ok(())
+        } else {
+            Err(SessionParticipantError::ParticipantsNotQuiesced(pending))
+        }
+    }
+
+    /// Starts a new activation generation only for fully quiesced participants.
+    /// Actual descriptor reacquisition remains the participant's responsibility.
+    pub(crate) fn begin_reactivation(
+        &mut self,
+    ) -> Result<Vec<SessionParticipantKey>, SessionParticipantError> {
+        self.validate_all_quiesced()?;
+        let mut keys = Vec::with_capacity(self.records.len());
+        for record in &mut self.records {
+            let generation = record
+                .key
+                .generation
+                .checked_add(1)
+                .ok_or(SessionParticipantError::GenerationExhausted)?;
+            record.key.generation = generation;
+            record.state = SessionParticipantState::Quiescing;
+            keys.push(record.key);
+        }
+        Ok(keys)
+    }
+
+    pub(crate) fn snapshot(&self) -> &[SessionParticipantRecord] {
+        &self.records
+    }
+}
+
+#[allow(dead_code)]
+fn _assert_error_is_send_sync() {
+    fn assert_send_sync<T: Send + Sync>() {}
+    assert_send_sync::<io::Error>();
+}
