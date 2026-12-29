@@ -617,3 +617,25 @@ evidence and its framebuffer/mode ownership must follow the existing retirement
 paths. The planner does not mutate the registry or transfer any kernel resource.
 
 No build, test, CI, ISO or hardware validation was run for this change.
+## 19. Membership candidate preparation
+
+`DisplayScanoutGroupTransition::prepare_membership_replacements` converts the
+value-only group delta into complete `DisplayScanoutGroupMembershipReplacement`
+candidates using the exact route/output/generation bindings in a successful
+`DisplayPublishedResourcePreflight`. It refuses a mismatched transition identity
+or any target member without an exact published route binding. Output IDs are
+therefore never guessed for additions.
+
+Additions use an expected-current value of `None`; retained and reconfigured
+groups carry the exact transition identity from their previous membership.
+Retirement candidates are intentionally omitted from the replacement batch and
+remain present in the registry until a separate confirmed-detach retirement path
+is implemented.
+
+This method only prepares candidates. It does not call the registry batch commit
+and is not yet integrated into `DisplayDeviceRuntime::commit_published_resources`.
+The current published-resource preflight still rejects duplicate CRTC routes, so
+the candidate model does not enable clone activation. Existing fail-closed
+duplicate-CRTC behavior is unchanged.
+
+No build, test, CI, ISO or hardware validation was run for this change.
