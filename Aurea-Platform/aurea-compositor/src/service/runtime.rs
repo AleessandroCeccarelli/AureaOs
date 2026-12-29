@@ -144,6 +144,15 @@ impl WaylandCompositorService {
         Ok(changes)
     }
 
+    /// Returns an owned immutable snapshot of the last applicable commit for one surface.
+    /// A synchronized subsurface's cached commit is not exposed before its release boundary.
+    pub fn committed_surface_snapshot(
+        &self,
+        surface: &WaylandSurfaceId,
+    ) -> Option<aurea_wayland::SurfaceCommitSnapshot> {
+        self.state.committed_surface_snapshot(surface)
+    }
+
     /// Connects the Clipboard service. From then on every copy an application
     /// makes is offered to its history, under the history policy: nothing is
     /// read while history keeps nothing, and a selection marked sensitive is
