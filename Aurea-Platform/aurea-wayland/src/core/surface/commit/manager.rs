@@ -48,6 +48,15 @@ pub(in crate::core) struct PreparedSurfaceCommit {
     change: SurfaceCommitBufferChange,
 }
 
+/// Cached synchronized snapshot prepared for promotion, but not yet visible.
+#[derive(Clone, Debug)]
+pub(in crate::core) struct PreparedCachedPromotion {
+    current_generation: u64,
+    cached_generation: u64,
+    next: SurfaceCommitSnapshot,
+    change: SurfaceCommitBufferChange,
+}
+
 /// Per-surface commit state. All transitions are serialized by the Wayland
 /// owner thread; the mutex only protects shared resource user-data access.
 #[derive(Clone, Debug)]
@@ -257,10 +266,11 @@ impl SurfaceCommitManager {
         Ok(self.publish_prepared(prepared, surface))
     }
 
-    pub(in crate::core) fn apply_synchronized_cached(
-        &mut self,
-    ) -> Option<SurfaceCommitBufferChange> {
-        let cached = self.synchronized_cached.take()?;
+    /// Prepares the final synchronized snapshot without consuming the cache.
+    pub(in crate::core) fn prepare_cached_promotion(
+        &self,
+    ) -> Option<PreparedCachedPromotion> {
+        let cached = self.synchronized_cached.as_ref()?;
         let change = match (self.current.buffer().is_some(), cached.buffer().is_some()) {
             (true, false) => SurfaceCommitBufferChange::Detached,
             (false, true) => SurfaceCommitBufferChange::Attached,
@@ -271,10 +281,39 @@ impl SurfaceCommitManager {
             }
             _ => SurfaceCommitBufferChange::Unchanged,
         };
-        self.current = cached;
+        Some(PreparedCachedPromotion {
+            current_generation: self.current.generation(),
+            cached_generation: cached.generation(),
+            next: cached.clone(),
+            change,
+        })
+    }
+
+    /// Publishes a cached promotion only while both captured generations match.
+    pub(in crate::core) fn publish_cached_promotion(
+        &mut self,
+        prepared: PreparedCachedPromotion,
+    ) -> Option<SurfaceCommitBufferChange> {
+        if self.current.generation() != prepared.current_generation
+            || self.synchronized_cached.as_ref().map(SurfaceCommitSnapshot::generation)
+                != Some(prepared.cached_generation)
+        {
+            return None;
+        }
+        self.current = prepared.next;
+        self.synchronized_cached = None;
         self.current_frame_callbacks
             .append(&mut self.synchronized_cached_frame_callbacks);
-        Some(change)
+        Some(prepared.change)
+    }
+
+    /// Compatibility path for callers that do not yet need an external
+    /// pre-publication reservation. BufferUse integration must use the two phases.
+    pub(in crate::core) fn apply_synchronized_cached(
+        &mut self,
+    ) -> Option<SurfaceCommitBufferChange> {
+        let prepared = self.prepare_cached_promotion()?;
+        self.publish_cached_promotion(prepared)
     }
 
     pub(in crate::core) fn current_offset(&self) -> SurfaceBufferOffset {
