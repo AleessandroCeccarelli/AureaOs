@@ -5,6 +5,7 @@
 
 //! Core Wayland protocol domain, split by resource responsibility.
 
+mod buffer_use;
 mod compositor;
 mod frame_callback;
 mod manager;
