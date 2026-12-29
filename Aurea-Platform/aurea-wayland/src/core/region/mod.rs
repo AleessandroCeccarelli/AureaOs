@@ -18,6 +18,7 @@ pub use resource::RegionObjectData;
 pub(super) use resource::RegionSnapshot;
 
 pub(super) use accounting::{
-    RegionAccounting, RegionAccountingError, RegionSnapshotReservation,
+    RegionAccounting, RegionAccountingError, RegionObjectReservation,
+    RegionSnapshotReservation,
 };
 pub(super) use manager::RegionManager;
