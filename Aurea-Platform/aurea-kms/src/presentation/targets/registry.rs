@@ -78,24 +78,55 @@ impl KmsPresentationTargetRegistry {
         Ok(prepared)
     }
 
+    /// Validates a complete target-retirement set without mutating ownership.
+    pub(crate) fn validate_retire_batch(
+        &self,
+        targets: &[(KmsPresentationTargetId, u64)],
+    ) -> Result<(), KmsGenerationError> {
+        let mut seen = HashSet::with_capacity(targets.len());
+        for (target_id, generation) in targets.iter().copied() {
+            if !seen.insert(target_id) {
+                return Err(KmsGenerationError::DuplicatePresentationTargetInBatch {
+                    target_id: target_id.raw(),
+                });
+            }
+            let active = self.active.get(&target_id).ok_or(
+                KmsGenerationError::PresentationTargetNotActive {
+                    target_id: target_id.raw(),
+                },
+            )?;
+            if active.generation != generation {
+                return Err(KmsGenerationError::PresentationTargetGenerationMismatch {
+                    target_id: target_id.raw(),
+                    expected: active.generation,
+                    actual: generation,
+                });
+            }
+        }
+        Ok(())
+    }
+
+    /// Retires a complete validated set; no fallible work follows preflight.
+    pub(crate) fn retire_batch(
+        &mut self,
+        targets: &[(KmsPresentationTargetId, u64)],
+    ) -> Result<Vec<KmsActivePresentationTargetGeneration>, KmsGenerationError> {
+        self.validate_retire_batch(targets)?;
+        let mut retired = Vec::with_capacity(targets.len());
+        for (target_id, _) in targets.iter().copied() {
+            if let Some(active) = self.active.remove(&target_id) {
+                retired.push(active);
+            }
+        }
+        Ok(retired)
+    }
+
     pub(crate) fn retire(
         &mut self,
         target_id: KmsPresentationTargetId,
         generation: u64,
     ) -> Result<KmsActivePresentationTargetGeneration, KmsGenerationError> {
-        let active = self.active.get(&target_id).copied().ok_or(
-            KmsGenerationError::PresentationTargetNotActive {
-                target_id: target_id.raw(),
-            },
-        )?;
-        if active.generation != generation {
-            return Err(KmsGenerationError::PresentationTargetGenerationMismatch {
-                target_id: target_id.raw(),
-                expected: active.generation,
-                actual: generation,
-            });
-        }
-        self.active.remove(&target_id);
-        Ok(active)
+        self.retire_batch(&[(target_id, generation)])
+            .map(|mut retired| retired.remove(0))
     }
 }
