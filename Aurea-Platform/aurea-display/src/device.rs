@@ -12,6 +12,7 @@ use crate::{
     DisplayTransitionRecord, DisplayTransitionSlot, DisplayTransitionSlotError,
 };
 use crate::detached_output::DisplayDetachedOutputState;
+use crate::detached_target::DisplayDetachedTargetState;
 use crate::{
     DisplayOutput, DisplayOutputError, DisplayOutputId, DisplayOutputRegistry, DisplayOutputRoute,
     DisplayTopologyError, DisplayTopologyInput, DisplayTopologyPlan,
@@ -230,6 +231,7 @@ pub struct DisplayDeviceRuntime<R = (), G = ()> {
     framebuffers: DisplayFramebufferRegistry<G>,
     active_modes: DisplayActiveModeOwner,
     detached_outputs: HashMap<DisplayOutputId, DisplayDetachedOutputState>,
+    detached_targets: HashMap<KmsPresentationTargetId, DisplayDetachedTargetState>,
     state: DisplayDeviceState,
 }
 
@@ -455,7 +457,7 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
         &mut self,
     ) -> Result<usize, crate::DisplayModeRetirementError> {
         let retired = self.active_modes.retire_pending()?;
-        for detached in self.detached_outputs.values_mut() {
+        for detached in self.detached_targets.values_mut() {
             if detached.mode_retirement_started
                 && !self
                     .active_modes
@@ -580,16 +582,16 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
             evidence.crtc,
         ) {
             Ok(()) => {
-                self.detached_outputs
-                    .get_mut(&evidence.output)
+                self.detached_targets
+                    .get_mut(&evidence.target)
                     .ok_or(DisplayDeviceError::OutputNotDetached(evidence.output))?
                     .mode_blob_destroyed = true;
                 Ok(())
             }
             Err(error) => {
                 if error.guard_retained() {
-                    self.detached_outputs
-                        .get_mut(&evidence.output)
+                    self.detached_targets
+                        .get_mut(&evidence.target)
                         .ok_or(DisplayDeviceError::OutputNotDetached(evidence.output))?
                         .mode_retirement_started = true;
                 }
@@ -603,43 +605,21 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
     /// record is the authority for this retry; no caller-supplied CRTC or
     /// device identity is accepted.
     pub fn retry_detached_active_mode_retirement(
-        &mut self,
-        output: DisplayOutputId,
-        generation: u64,
+        &mut self, output: DisplayOutputId, generation: u64,
     ) -> Result<(), DisplayDeviceError> {
-        let detached = self
-            .detached_outputs
-            .get(&output)
-            .ok_or(DisplayDeviceError::OutputNotDetached(output))?;
+        let detached = self.detached_outputs.get(&output).ok_or(DisplayDeviceError::OutputNotDetached(output))?;
         if detached.generation != generation {
-            return Err(DisplayDeviceError::Output(
-                DisplayOutputError::GenerationMismatch {
-                    expected: detached.generation,
-                    actual: generation,
-                },
-            ));
+            return Err(DisplayDeviceError::Output(DisplayOutputError::GenerationMismatch { expected: detached.generation, actual: generation }));
         }
-        if detached.mode_blob_destroyed {
-            return Ok(());
-        }
-        if !detached.mode_retirement_started {
-            return Err(DisplayDeviceError::ActiveModeOwner(
-                DisplayActiveModeOwnerError::UnknownCrtc,
-            ));
-        }
-
-        let crtc = detached.crtc;
+        let target_id = detached.presentation_target;
+        let target = self.detached_targets.get(&target_id).ok_or(DisplayDeviceError::OutputNotDetached(output))?;
+        if target.mode_blob_destroyed { return Ok(()); }
+        if !target.mode_retirement_started { return Err(DisplayDeviceError::ActiveModeOwner(DisplayActiveModeOwnerError::UnknownCrtc)); }
+        let crtc = target.crtc;
         if self.active_modes.has_pending_retirement_for_crtc(crtc) {
-            self.active_modes
-                .retire_pending_for_crtc(crtc)
-                .map_err(DisplayDeviceError::ModeRetirement)?;
+            self.active_modes.retire_pending_for_crtc(crtc).map_err(DisplayDeviceError::ModeRetirement)?;
         }
-
-        let detached = self
-            .detached_outputs
-            .get_mut(&output)
-            .ok_or(DisplayDeviceError::OutputNotDetached(output))?;
-        detached.mode_blob_destroyed = true;
+        self.detached_targets.get_mut(&target_id).ok_or(DisplayDeviceError::OutputNotDetached(output))?.mode_blob_destroyed = true;
         Ok(())
     }
 
@@ -1043,20 +1023,16 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
             .kms
             .disconnect_after_scanout_disabled(id.raw(), generation, completion, &self.generations)
             .map_err(DisplayDeviceError::Kms)?;
-        self.detached_outputs.insert(
-            id,
-            DisplayDetachedOutputState {
-                generation,
-                presentation_target: output.presentation_target(),
-                presentation_target_generation: output.presentation_target_generation(),
-                crtc: output.crtc(),
-                framebuffers: framebuffers.clone(),
-                framebuffers_pending: framebuffers.clone(),
-                framebuffers_destroyed: false,
-                mode_retirement_started: false,
-                mode_blob_destroyed: false,
-            },
-        );
+        self.detached_outputs.insert(id, DisplayDetachedOutputState {
+            generation, presentation_target: output.presentation_target(),
+            presentation_target_generation: output.presentation_target_generation(), crtc: output.crtc(),
+        });
+        self.detached_targets.insert(output.presentation_target(), DisplayDetachedTargetState {
+            presentation_target: output.presentation_target(),
+            presentation_target_generation: output.presentation_target_generation(), crtc: output.crtc(),
+            framebuffers: framebuffers.clone(), framebuffers_pending: framebuffers.clone(),
+            framebuffers_destroyed: false, mode_retirement_started: false, mode_blob_destroyed: false,
+        });
         Ok(DisplayScanoutDetachedOutput {
             mode_detach: DisplayScanoutDetachEvidence {
                 device: self.identity,
@@ -1075,130 +1051,54 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
     /// Destroys the guards returned by the exact prior scanout-detach result.
     /// A failed destroy restores the guard and leaves the detach record pending.
     pub fn retire_detached_output_framebuffers<E>(
-        &mut self,
-        output: DisplayOutputId,
-        generation: u64,
-        destroy: impl FnMut(G) -> Result<(), (G, E)>,
+        &mut self, output: DisplayOutputId, generation: u64,
+        mut destroy: impl FnMut(G) -> Result<(), (G, E)>,
     ) -> Result<(), DisplayFramebufferRetirementError<E>> {
         if !matches!(self.state, DisplayDeviceState::Active { .. }) {
-            return Err(DisplayFramebufferRetirementError::Validation(
-                DisplayFramebufferRegistryError::DeviceNotActive,
-            ));
+            return Err(DisplayFramebufferRetirementError::Validation(DisplayFramebufferRegistryError::DeviceNotActive));
         }
-        let Some(detached) = self.detached_outputs.get(&output) else {
-            return Err(DisplayFramebufferRetirementError::Validation(
-                DisplayFramebufferRegistryError::OutputNotDetached(output),
-            ));
-        };
+        let detached = self.detached_outputs.get(&output).ok_or_else(|| DisplayFramebufferRetirementError::Validation(DisplayFramebufferRegistryError::OutputNotDetached(output)))?;
         if detached.generation != generation {
-            return Err(DisplayFramebufferRetirementError::Validation(
-                DisplayFramebufferRegistryError::OutputGenerationMismatch {
-                    expected: detached.generation,
-                    actual: generation,
-                },
-            ));
+            return Err(DisplayFramebufferRetirementError::Validation(DisplayFramebufferRegistryError::OutputGenerationMismatch { expected: detached.generation, actual: generation }));
         }
-        if detached.framebuffers_destroyed {
-            return Ok(());
+        let target_id = detached.presentation_target;
+        if self.detached_targets.get(&target_id).is_none() {
+            return Err(DisplayFramebufferRetirementError::Validation(DisplayFramebufferRegistryError::OutputNotDetached(output)));
         }
-
-        // Retire one guard at a time and persist progress immediately. A
-        // multi-guard attempt can destroy earlier guards before a later one
-        // fails; replaying the original ID list would then reject those
-        // already-retired entries as missing on the next recovery attempt.
+        if self.detached_targets.get(&target_id).is_some_and(|state| state.framebuffers_destroyed) { return Ok(()); }
         loop {
-            let Some(framebuffer) = self
-                .detached_outputs
-                .get(&output)
-                .and_then(|state| state.framebuffers_pending.first().copied())
-            else {
-                break;
-            };
-            let (target, target_generation) = self
-                .detached_outputs
-                .get(&output)
-                .map(|state| {
-                    (
-                        state.presentation_target,
-                        state.presentation_target_generation,
-                    )
-                })
-                .ok_or_else(|| {
-                    DisplayFramebufferRetirementError::Validation(
-                        DisplayFramebufferRegistryError::OutputNotDetached(output),
-                    )
-                })?;
-
-            self.framebuffers.retire_after_scanout_detached(
-                self.identity,
-                target,
-                target_generation,
-                &[framebuffer],
-                &mut destroy,
-            )?;
-
-            let Some(detached) = self.detached_outputs.get_mut(&output) else {
-                return Err(DisplayFramebufferRetirementError::Validation(
-                    DisplayFramebufferRegistryError::OutputNotDetached(output),
-                ));
-            };
-            if detached.framebuffers_pending.first().copied() != Some(framebuffer) {
-                return Err(DisplayFramebufferRetirementError::Validation(
-                    DisplayFramebufferRegistryError::MissingFramebuffer {
-                        device: self.identity,
-                        framebuffer,
-                    },
-                ));
+            let Some(framebuffer) = self.detached_targets.get(&target_id).and_then(|state| state.framebuffers_pending.first().copied()) else { break; };
+            let (target, target_generation) = self.detached_targets.get(&target_id).map(|state| (state.presentation_target, state.presentation_target_generation)).ok_or_else(|| DisplayFramebufferRetirementError::Validation(DisplayFramebufferRegistryError::OutputNotDetached(output)))?;
+            self.framebuffers.retire_after_scanout_detached(self.identity, target, target_generation, &[framebuffer], &mut destroy)?;
+            let state = self.detached_targets.get_mut(&target_id).ok_or_else(|| DisplayFramebufferRetirementError::Validation(DisplayFramebufferRegistryError::OutputNotDetached(output)))?;
+            if state.framebuffers_pending.first().copied() != Some(framebuffer) {
+                return Err(DisplayFramebufferRetirementError::Validation(DisplayFramebufferRegistryError::MissingFramebuffer { device: self.identity, framebuffer }));
             }
-            detached.framebuffers_pending.remove(0);
+            state.framebuffers_pending.remove(0);
         }
-
-        let Some(detached) = self.detached_outputs.get_mut(&output) else {
-            return Err(DisplayFramebufferRetirementError::Validation(
-                DisplayFramebufferRegistryError::OutputNotDetached(output),
-            ));
-        };
-        detached.framebuffers_destroyed = true;
+        self.detached_targets.get_mut(&target_id).ok_or_else(|| DisplayFramebufferRetirementError::Validation(DisplayFramebufferRegistryError::OutputNotDetached(output)))?.framebuffers_destroyed = true;
         Ok(())
     }
 
     /// Retires the logical output generation only after every framebuffer
     /// guard returned by KMS has been explicitly destroyed.
     pub fn complete_output_retirement(
-        &mut self,
-        registry: &mut DisplayOutputRegistry,
-        id: DisplayOutputId,
-        generation: u64,
+        &mut self, registry: &mut DisplayOutputRegistry, id: DisplayOutputId, generation: u64,
     ) -> Result<DisplayRetiredOutput, DisplayDeviceError> {
-        if !matches!(self.state, DisplayDeviceState::Active { .. }) {
-            return Err(DisplayDeviceError::NotActive);
-        }
-        let Some(detached) = self.detached_outputs.get(&id) else {
-            return Err(DisplayDeviceError::OutputNotDetached(id));
-        };
+        if !matches!(self.state, DisplayDeviceState::Active { .. }) { return Err(DisplayDeviceError::NotActive); }
+        let detached = self.detached_outputs.get(&id).ok_or(DisplayDeviceError::OutputNotDetached(id))?;
         if detached.generation != generation {
-            return Err(DisplayDeviceError::Output(
-                DisplayOutputError::GenerationMismatch {
-                    expected: detached.generation,
-                    actual: generation,
-                },
-            ));
+            return Err(DisplayDeviceError::Output(DisplayOutputError::GenerationMismatch { expected: detached.generation, actual: generation }));
         }
-        if !detached.framebuffers_destroyed {
-            return Err(DisplayDeviceError::FramebufferRetirementIncomplete(id));
-        }
-        if !detached.mode_blob_destroyed {
-            return Err(DisplayDeviceError::ModeBlobRetirementIncomplete(id));
-        }
-        let framebuffers = detached.framebuffers.clone();
-        let output = registry
-            .retire(id, generation, &mut self.generations)
-            .map_err(DisplayDeviceError::Output)?;
+        let target_id = detached.presentation_target;
+        let target = self.detached_targets.get(&target_id).ok_or(DisplayDeviceError::OutputNotDetached(id))?;
+        if !target.framebuffers_destroyed { return Err(DisplayDeviceError::FramebufferRetirementIncomplete(id)); }
+        if !target.mode_blob_destroyed { return Err(DisplayDeviceError::ModeBlobRetirementIncomplete(id)); }
+        let framebuffers = target.framebuffers.clone();
+        let output = registry.retire(id, generation, &mut self.generations).map_err(DisplayDeviceError::Output)?;
         self.detached_outputs.remove(&id);
-        Ok(DisplayRetiredOutput {
-            output,
-            framebuffers,
-        })
+        if registry.presentation_target_members(target_id).next().is_none() { self.detached_targets.remove(&target_id); }
+        Ok(DisplayRetiredOutput { output, framebuffers })
     }
 
     /// Call only after Aurea Session supplied the descriptor and Display
@@ -1227,7 +1127,7 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
             DisplayDeviceState::Active { generation } => generation,
             _ => return Err(DisplayDeviceError::NotActive),
         };
-        if !self.detached_outputs.is_empty() {
+        if !self.detached_outputs.is_empty() || !self.detached_targets.is_empty() {
             return Err(DisplayDeviceError::OutputRetirementPending(
                 self.detached_outputs.len(),
             ));
