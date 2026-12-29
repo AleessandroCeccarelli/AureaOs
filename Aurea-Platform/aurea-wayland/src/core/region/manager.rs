@@ -12,6 +12,14 @@ use super::RegionOperation;
 /// per-client resource accounting is handled separately.
 pub(in crate::core) const MAX_REGION_OPERATIONS: usize = 16_384;
 
+/// Result of applying one wl_region mutation request.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum RegionMutation {
+    Applied,
+    IgnoredInvalid,
+    LimitExceeded,
+}
+
 /// Mutable state owned by one region resource.
 #[derive(Clone, Debug, Default)]
 pub(in crate::core) struct RegionManager {
@@ -19,20 +27,26 @@ pub(in crate::core) struct RegionManager {
 }
 
 impl RegionManager {
-    pub(super) fn add(&mut self, x: i32, y: i32, width: i32, height: i32) -> bool {
+    pub(super) fn add(&mut self, x: i32, y: i32, width: i32, height: i32) -> RegionMutation {
         self.push(RegionOperation::add(x, y, width, height))
     }
 
-    pub(super) fn subtract(&mut self, x: i32, y: i32, width: i32, height: i32) -> bool {
+    pub(super) fn subtract(&mut self, x: i32, y: i32, width: i32, height: i32) -> RegionMutation {
         self.push(RegionOperation::subtract(x, y, width, height))
     }
 
-    fn push(&mut self, operation: RegionOperation) -> bool {
+    fn push(&mut self, operation: RegionOperation) -> RegionMutation {
+        let rectangle = match operation {
+            RegionOperation::Add(rectangle) | RegionOperation::Subtract(rectangle) => rectangle,
+        };
+        if !rectangle.is_valid() {
+            return RegionMutation::IgnoredInvalid;
+        }
         if self.operations.len() >= MAX_REGION_OPERATIONS {
-            return false;
+            return RegionMutation::LimitExceeded;
         }
         self.operations.push(operation);
-        true
+        RegionMutation::Applied
     }
 
     pub(super) fn len(&self) -> usize {
