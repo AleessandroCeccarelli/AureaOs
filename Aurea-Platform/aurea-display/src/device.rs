@@ -737,14 +737,23 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
         if !matches!(self.state, DisplayDeviceState::Active { .. }) {
             return Err((DisplayFramebufferRegistryError::DeviceNotActive, guard));
         }
-        self.framebuffers.insert(
+        if let Err(error) = self.lifecycle.acquire(aurea_kms::DrmDeviceResource::Framebuffer) {
+            return Err((DisplayFramebufferRegistryError::LifecycleLeaseAdmission(error), guard));
+        }
+        match self.framebuffers.insert(
             self.identity,
             outputs,
             output,
             generation,
             framebuffer,
             guard,
-        )
+        ) {
+            Ok(()) => Ok(()),
+            Err((error, guard)) => {
+                let _ = self.lifecycle.release(aurea_kms::DrmDeviceResource::Framebuffer);
+                Err((error, guard))
+            }
+        }
     }
 
     /// Atomically registers a prepared batch after its output identities and
@@ -761,8 +770,26 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
                 entries.into_iter().map(|(_, _, _, guard)| guard).collect(),
             ));
         }
-        self.framebuffers
-            .insert_batch(self.identity, outputs, entries)
+        let lease_count = entries.len();
+        let mut admitted = 0usize;
+        while admitted < lease_count {
+            if let Err(error) = self.lifecycle.acquire(aurea_kms::DrmDeviceResource::Framebuffer) {
+                for _ in 0..admitted {
+                    let _ = self.lifecycle.release(aurea_kms::DrmDeviceResource::Framebuffer);
+                }
+                return Err((DisplayFramebufferRegistryError::LifecycleLeaseAdmission(error), entries.into_iter().map(|(_, _, _, guard)| guard).collect()));
+            }
+            admitted += 1;
+        }
+        match self.framebuffers.insert_batch(self.identity, outputs, entries) {
+            Ok(()) => Ok(()),
+            Err((error, guards)) => {
+                for _ in 0..lease_count {
+                    let _ = self.lifecycle.release(aurea_kms::DrmDeviceResource::Framebuffer);
+                }
+                Err((error, guards))
+            }
+        }
     }
 
     pub fn framebuffer_guard_count(&self) -> usize {
