@@ -547,3 +547,25 @@ confirmed KMS detach and existing framebuffer/mode retirement owners.
 
 Duplicate-CRTC and duplicate-plane fail-closed checks remain unchanged. The
 registry does not enable clone scanout or claim hardware publication.
+
+
+## 16. Device-lifecycle binding for scanout membership
+
+`DisplayDeviceRuntime` now creates its `DisplayScanoutGroupRegistry` for the
+exact generation returned by the Session-backed device lifecycle activation.
+The registry is prepared before the KMS generation authority is activated; if
+registry construction fails, the lifecycle open is rolled back. The runtime
+exposes read-only registry inspection.
+
+Device close is blocked while the registry contains any membership. Only after
+the descriptor has actually been closed, the KMS generation is deactivated and
+the lifecycle close succeeds is the empty registry discarded. A later device
+activation therefore receives a fresh registry bound to its new generation.
+This prevents a stale CRTC membership from crossing device incarnations.
+
+The runtime currently does not expose mutable registry access and publication
+does not yet populate it. That is deliberate: mutation must be introduced
+together with the publication commit and rollback transaction, not as an
+independent setter. No membership removal path is invented; group retirement
+must be tied to confirmed detach and the existing framebuffer/mode owners.
+The duplicate-CRTC fail-closed boundary remains unchanged.
