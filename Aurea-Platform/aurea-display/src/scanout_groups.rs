@@ -5,7 +5,7 @@
 
 //! Logical route membership grouped by the physical CRTC scanout owner.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use aurea_drm::{DrmConnectorId, DrmCrtcId, DrmDeviceIdentity, DrmDisplayMode};
 
@@ -62,6 +62,49 @@ impl DisplayTargetScanoutGroup {
     }
 }
 
+
+/// Why a target route set cannot be represented as physical scanout groups.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DisplayTargetScanoutGroupError {
+    DuplicateConnector {
+        device: DrmDeviceIdentity,
+        connector: DrmConnectorId,
+    },
+    InvalidCloneGroup {
+        device: DrmDeviceIdentity,
+        connector: DrmConnectorId,
+    },
+    CrtcOwnershipConflict {
+        device: DrmDeviceIdentity,
+        crtc: DrmCrtcId,
+    },
+    CloneGroupConflict {
+        device: DrmDeviceIdentity,
+        group: u64,
+    },
+}
+
+impl std::fmt::Display for DisplayTargetScanoutGroupError {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::DuplicateConnector { device, connector } => write!(
+                formatter, "scanout grouping repeats connector {connector:?} on {device}"
+            ),
+            Self::InvalidCloneGroup { device, connector } => write!(
+                formatter, "connector {connector:?} on {device} uses reserved clone-group ID zero"
+            ),
+            Self::CrtcOwnershipConflict { device, crtc } => write!(
+                formatter, "routes sharing CRTC {crtc:?} on {device} do not form one compatible clone group"
+            ),
+            Self::CloneGroupConflict { device, group } => write!(
+                formatter, "clone group {group} on {device} spans incompatible CRTCs or modes"
+            ),
+        }
+    }
+}
+
+impl std::error::Error for DisplayTargetScanoutGroupError {}
+
 impl DisplayRouteTransitionPlan {
     /// Derives deterministic physical scanout groups from all resolved target
     /// routes in this plan. Unchanged members are included so a provider can distinguish
@@ -72,36 +115,47 @@ impl DisplayRouteTransitionPlan {
     /// currently supported by the prepared-resource ownership model. Routes
     /// retained only because their observations are unresolved are not
     /// included; callers must keep those outputs reserved separately.
-    pub fn target_scanout_groups(&self) -> Vec<DisplayTargetScanoutGroup> {
+    pub fn target_scanout_groups(
+        &self,
+    ) -> Result<Vec<DisplayTargetScanoutGroup>, DisplayTargetScanoutGroupError> {
         let mut groups: HashMap<(DrmDeviceIdentity, DrmCrtcId), DisplayTargetScanoutGroup> =
             HashMap::new();
 
+        let mut connectors = HashSet::new();
+        let mut clone_groups: HashMap<(DrmDeviceIdentity, u64), (DrmCrtcId, DrmDisplayMode)> =
+            HashMap::new();
         for item in &self.unchanged {
             insert_member(
                 &mut groups,
+                &mut connectors,
+                &mut clone_groups,
                 item.route,
                 DisplayScanoutMemberChange::Unchanged {
                     output: item.output,
                     generation: item.generation,
                 },
-            );
+            )?;
         }
         for item in &self.additions {
             insert_member(
                 &mut groups,
+                &mut connectors,
+                &mut clone_groups,
                 item.route,
                 DisplayScanoutMemberChange::Addition,
-            );
+            )?;
         }
         for item in &self.reconfigurations {
             insert_member(
                 &mut groups,
+                &mut connectors,
+                &mut clone_groups,
                 item.route,
                 DisplayScanoutMemberChange::Reconfiguration {
                     output: item.output,
                     generation: item.generation,
                 },
-            );
+            )?;
         }
 
         let mut result = groups.into_values().collect::<Vec<_>>();
@@ -109,15 +163,41 @@ impl DisplayRouteTransitionPlan {
             group.members.sort_by_key(|member| member.route.connector);
         }
         result.sort_by_key(|group| (group.device, group.crtc));
-        result
+        Ok(result)
     }
 }
 
 fn insert_member(
     groups: &mut HashMap<(DrmDeviceIdentity, DrmCrtcId), DisplayTargetScanoutGroup>,
+    connectors: &mut HashSet<(DrmDeviceIdentity, DrmConnectorId)>,
+    clone_groups: &mut HashMap<(DrmDeviceIdentity, u64), (DrmCrtcId, DrmDisplayMode)>,
     route: DisplayTargetRoute,
     change: DisplayScanoutMemberChange,
-) {
+) -> Result<(), DisplayTargetScanoutGroupError> {
+    if !connectors.insert((route.device, route.connector)) {
+        return Err(DisplayTargetScanoutGroupError::DuplicateConnector {
+            device: route.device,
+            connector: route.connector,
+        });
+    }
+    if route.clone_group == Some(0) {
+        return Err(DisplayTargetScanoutGroupError::InvalidCloneGroup {
+            device: route.device,
+            connector: route.connector,
+        });
+    }
+    if let Some(clone_group) = route.clone_group {
+        if let Some((crtc, mode)) = clone_groups.get(&(route.device, clone_group)) {
+            if *crtc != route.crtc || *mode != route.mode {
+                return Err(DisplayTargetScanoutGroupError::CloneGroupConflict {
+                    device: route.device,
+                    group: clone_group,
+                });
+            }
+        } else {
+            clone_groups.insert((route.device, clone_group), (route.crtc, route.mode));
+        }
+    }
     let group = groups
         .entry((route.device, route.crtc))
         .or_insert_with(|| DisplayTargetScanoutGroup {
@@ -127,6 +207,19 @@ fn insert_member(
             clone_group: route.clone_group,
             members: Vec::new(),
         });
+    if group.mode != route.mode || group.clone_group != route.clone_group {
+        return Err(DisplayTargetScanoutGroupError::CrtcOwnershipConflict {
+            device: route.device,
+            crtc: route.crtc,
+        });
+    }
+    if !group.members.is_empty() && route.clone_group.is_none() {
+        return Err(DisplayTargetScanoutGroupError::CrtcOwnershipConflict {
+            device: route.device,
+            crtc: route.crtc,
+        });
+    }
     group.members.push(DisplayTargetScanoutMember { route, change });
+    Ok(())
 }
 
