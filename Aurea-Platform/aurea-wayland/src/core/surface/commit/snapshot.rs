@@ -9,7 +9,7 @@ use std::sync::Arc;
 
 use wayland_server::protocol::wl_buffer::WlBuffer;
 
-use crate::core::region::RegionSnapshot;
+use crate::core::region::{RegionOperation, RegionSnapshot};
 
 use super::{SurfaceBufferOffset, SurfaceDamage};
 use crate::core::frame_callback::FrameCallbackBatch;
