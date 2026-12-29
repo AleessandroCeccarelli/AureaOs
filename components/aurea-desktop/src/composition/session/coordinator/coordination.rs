@@ -18,6 +18,7 @@ use super::{
 pub(crate) enum SessionCoordinationError {
     Registry(SessionParticipantError),
     MissingOwner(SessionParticipantKey),
+    DuplicateOwner { key: SessionParticipantKey, matches: usize },
     OwnerKeyMismatch {
         registered: SessionParticipantKey,
         reported: SessionParticipantKey,
@@ -37,6 +38,12 @@ impl std::fmt::Display for SessionCoordinationError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             Self::Registry(error) => write!(f, "Session participant registry: {error}"),
+            Self::DuplicateOwner { key, matches } => write!(
+                f,
+                "Session participant {} generation {} has {matches} domain owners",
+                key.id.get(),
+                key.generation
+            ),
             Self::MissingOwner(key) => write!(
                 f,
                 "Session participant {} generation {} has no domain owner",
@@ -81,6 +88,24 @@ impl SessionParticipantCoordinator {
         let mut failures = Vec::new();
 
         for key in keys {
+            let matches = participants.iter().filter(|item| item.key().id == key.id).count();
+            if matches > 1 {
+                let diagnostic = SessionCoordinationError::DuplicateOwner { key, matches }.to_string();
+                let _ = registry.report(key, SessionQuiescenceOutcome::Blocked {
+                    diagnostic: diagnostic.clone(),
+                });
+                failures.push(diagnostic);
+                continue;
+            }
+            let matches = participants.iter().filter(|item| item.key().id == key.id).count();
+            if matches > 1 {
+                let diagnostic = SessionCoordinationError::DuplicateOwner { key, matches }.to_string();
+                let _ = registry.report(key, SessionQuiescenceOutcome::ReactivationBlocked {
+                    diagnostic: diagnostic.clone(),
+                });
+                failures.push(diagnostic);
+                continue;
+            }
             let Some(participant) = participants.iter_mut().find(|item| item.key().id == key.id)
             else {
                 let diagnostic = SessionCoordinationError::MissingOwner(key).to_string();
