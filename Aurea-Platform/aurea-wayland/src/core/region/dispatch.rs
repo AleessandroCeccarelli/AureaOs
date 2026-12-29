@@ -10,13 +10,13 @@ use wayland_server::{
     protocol::wl_region::{self, WlRegion},
 };
 
-use super::RegionObjectData;
+use super::{RegionObjectData, manager::RegionMutation};
 
 impl Dispatch<WlRegion, RegionObjectData> for super::super::WaylandCoreState {
     fn request(
         _state: &mut Self,
         client: &Client,
-        resource: &WlRegion,
+        _resource: &WlRegion,
         request: wl_region::Request,
         data: &RegionObjectData,
         display: &DisplayHandle,
@@ -27,7 +27,7 @@ impl Dispatch<WlRegion, RegionObjectData> for super::super::WaylandCoreState {
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
 
-        let accepted = match request {
+        let result = match request {
             wl_region::Request::Add {
                 x,
                 y,
@@ -40,11 +40,11 @@ impl Dispatch<WlRegion, RegionObjectData> for super::super::WaylandCoreState {
                 width,
                 height,
             } => manager.subtract(x, y, width, height),
-            wl_region::Request::Destroy => true,
-            _ => true,
+            wl_region::Request::Destroy => RegionMutation::Applied,
+            _ => RegionMutation::IgnoredInvalid,
         };
 
-        if !accepted {
+        if result == RegionMutation::LimitExceeded {
             drop(manager);
             client.kill(
                 display,
@@ -54,6 +54,5 @@ impl Dispatch<WlRegion, RegionObjectData> for super::super::WaylandCoreState {
             );
         }
 
-        let _ = resource;
     }
 }
