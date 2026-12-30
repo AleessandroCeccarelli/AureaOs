@@ -256,3 +256,7 @@ impl FontCatalogSource for FontconfigCatalogSource {
         Ok(added)
     }
 }
+
+#[cfg(test)]
+#[path = "../tests/unit/inventory_snapshot_tests.rs"]
+mod inventory_snapshot_tests;
