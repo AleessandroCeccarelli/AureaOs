@@ -1,0 +1,245 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+
+# AureaOS — Font and Text Pipeline Source Audit
+
+**Date:** 30 December 2026  
+**Scope:** shared font services, Terminal font backend, Panel Preview raster path, Panel Raster text contract and Shell text-service attachment.  
+**Status:** source inspection completed for the paths listed below; integration and runtime verification remain pending.
+
+## Executive finding
+
+AureaOS already has the beginnings of the correct ownership model: `aurea-font-services` owns a renderer-independent catalog and immutable face handles, while Terminal keeps its renderer-specific shaping and rasterization behind a private adapter. However, the current source tree still contains two different concrete text engines:
+
+- Aurea Terminal: HarfRust + Skrifa + Swash.
+- Panel Preview: Rustybuzz + Fontdue.
+
+Panel Preview does reuse the shared `FontCatalog` and primary `FontFaceHandle`, but it independently parses, shapes and rasterizes text. The shared font service has no production parser/shaper implementation wired into it yet. The existence of the shared catalog therefore does not mean that AureaOS already has one unified shaping/rasterization pipeline.
+
+The immediate recommendation is **do not add another font engine and do not rewrite the Terminal backend**. First make the shared catalog/fallback service the common source of font identity and face data, then define a deliberate shared text-layout/shaping boundary where it is genuinely reusable. Keep rasterization and pixel composition private to each renderer.
+
+## 1. Source inventory and findings
+
+### 1.1 `aurea-font-services`
+
+Inspected:
+- `Aurea-APIs/aurea-font-services/Cargo.toml`
+- `src/lib.rs`
+- `src/catalog.rs`
+- `src/face.rs`
+- `src/face_cache.rs`
+- `src/fallback.rs`
+- `src/manifest.rs`
+
+Current facts:
+
+- The crate has no third-party dependencies in its manifest.
+- `FontCatalog` is an immutable catalog snapshot with a generation, stable `FontFaceId` values and a primary face.
+- `FontFaceHandle` carries immutable shared font bytes and renderer-independent metadata.
+- The curated manifest lists seven installed faces: Noto Sans variable regular, Noto Sans variable italic, Noto Sans Symbols 2, Noto Sans Math, Noto Color Emoji, Source Code Pro regular and Source Code Pro bold.
+- The loader reads only manifest paths, caps each file at 64 MiB and the catalog at 192 MiB, and skips absent optional faces while requiring the primary face.
+- The catalog loader currently reads bounded bytes but does not itself parse or validate OpenType tables.
+- `FontFaceParser` is an Aurea-owned adapter seam. `ParsedFaceCache` bounds entry count and retained parser memory, keys by catalog generation and face ID, and performs parsing outside the cache lock.
+- `FontCoverageProvider` and `ParsedFontFace` define a shaping-aware whole-grapheme coverage seam. The default provider explicitly returns `Unverified`; the API does not falsely treat individual scalar cmap hits as proof that a complete grapheme is renderable.
+- No concrete parser/shaper adapter is supplied by this crate in the inspected source.
+
+**Decision: KEEP and complete.** This is the right boundary and should remain independent of HarfRust, Skrifa, Swash, Fontdue, Rustybuzz, Wayland and renderer pixel types. Implement a concrete private provider adapter only after agreeing which engine is authoritative and how it verifies complete-cluster output.
+
+Important distinction: `FontFaceHandle` currently returns the immutable font bytes to private backend adapters. This is acceptable as an adapter seam, but consumers must not independently invent catalog discovery, family ranking or fallback rules around those bytes.
+
+### 1.2 `aurea-terminal-wayland`
+
+Inspected:
+- `Cargo.toml`
+- `src/font_backend/backend.rs`
+- `src/font_backend/face.rs`
+- `src/font_backend/family.rs`
+- `src/font_backend/discovery.rs`
+- `src/font_backend/shaping.rs`
+- `src/font_backend/raster.rs`
+
+Current direct font dependencies:
+
+- `harfrust = 0.16.2`: OpenType shaping.
+- `skrifa = 0.50.0`: font metadata and face classification/discovery.
+- `swash = 0.2.11`: glyph scaling and rasterization, including configured color-outline and color-bitmap sources.
+
+The implementation is behind `font_backend`; the public adapter returns Aurea-owned `TextShaper`, `ShapedTextRun` and `GlyphBitmap` types. The third-party font types do not appear in the public terminal text contract.
+
+Specific observations:
+
+- A loaded face validates the font through Skrifa, Swash and HarfRust. The face object retains font bytes and the HarfRust font.
+- Shaping produces glyph IDs, UTF-8 cluster offsets, advances and offsets in font units.
+- The backend maps glyph clusters to terminal cells, handles missing glyphs by trying fallback faces and preserves a visible primary missing-glyph signal when no fallback succeeds.
+- Rasterization requests color outlines, color bitmaps and ordinary outlines; output is constrained by glyph dimensions and `MAX_GLYPH_BYTES`.
+- Subpixel masks are not accepted; the terminal path uses alpha or RGBA glyph images.
+- Font discovery currently recursively scans configured directories (or standard system/user font directories), with depth and file-count limits. This differs from the shared font-service contract, which calls for a curated catalog and no ambient scan on every renderer startup.
+- Family priority and fallback selection are currently implemented locally in `family.rs`, rather than delegated to the shared catalog.
+- The backend's current fallback check rejects shaped output containing glyph ID zero. It is an important practical check, but the complete grapheme and sequence policy still needs to be unified with the service-level `FontCoverageProvider`.
+
+**Decision: KEEP / ISOLATE.** HarfRust + Skrifa + Swash is already integrated into the Terminal adapter and should not be replaced during this audit. The next integration step is to make the Terminal consume the shared catalog and deterministic fallback policy instead of independently discovering and ranking fonts. Keep its terminal-specific row/cell mapping and glyph rasterizer private.
+
+Do not infer from the source audit that bidi, all emoji sequences, COLRv1, or every font variation is fully correct. The implementation path exists; full conformance and visual behavior have not been verified in this work.
+
+### 1.3 `aurea-panel-preview`
+
+Inspected:
+- `Cargo.toml`
+- `src/text/backend.rs`
+- `src/text/shaping.rs`
+- `src/text/raster.rs`
+
+Current direct font dependencies:
+
+- `fontdue = 0.9.5`: glyph rasterization.
+- `rustybuzz = 0.14.1`: text shaping.
+
+Panel Preview loads the shared `FontCatalog` and obtains its primary `FontFaceHandle`, but then constructs a Fontdue font and parses the same face through Rustybuzz for shaping. The shaping path explicitly sets left-to-right direction and documents that paragraph bidi itemization belongs in a shared text-layout path rather than this pixel adapter. Rasterization draws grayscale coverage into an RGBA target.
+
+This means the shared catalog is reused, but the rendering engine is separate from Terminal's HarfRust/Skrifa/Swash stack.
+
+**Decision: REVIEW / CONSOLIDATE.** Do not promote Fontdue + Rustybuzz into a second production engine. Treat Panel Preview as a developer-only renderer. Prefer an adapter that consumes the same approved shaping result contract and the same catalog/fallback decisions. If it intentionally remains a lightweight independent preview renderer, document that limitation explicitly and ensure it cannot become the source of truth for production typography.
+
+No evidence in this audit establishes that Panel Preview is used in the production Shell frame path.
+
+### 1.4 `aurea-panel-raster`
+
+Inspected:
+- `Cargo.toml`
+- `src/text.rs`
+
+The crate depends only on Aurea-owned API and Human Interfaces crates. It defines a renderer-neutral `TextPainter` trait, `TextRun` and `InkExtent`, plus plain-text wrapping/truncation helpers. The trait explicitly leaves glyph rasterization to an implementing renderer.
+
+The current wrapping helper estimates width from character counts and applies a coarse CJK adjustment. It is not a shaping/layout engine and must not be treated as a substitute for script shaping, bidi analysis, font fallback or measured glyph advances.
+
+**Decision: KEEP.** Maintain this technology-neutral drawing contract. Implementations should be supplied by a renderer adapter, not by adding font-engine dependencies to the panel-raster builder crate.
+
+### 1.5 `aurea-text-services` and Shell attachment
+
+Inspected:
+- `Aurea-APIs/aurea-text-services/Cargo.toml`
+- `README.md`
+- `src/lib.rs`
+- `src/text/mod.rs`
+- `Aurea-Shell/aurea-shell/src/runtime/text.rs`
+- `Aurea-Shell/aurea-shell/src/app/text_services.rs`
+
+The crate currently owns the shared emoji service and text insertion contracts re-exported from `aurea-desktop-api`. Shell attaches this service and coordinates recent emoji and compositor text-insertion outcomes.
+
+It has no direct shaping, rasterization, font parsing or font-discovery dependency.
+
+**Decision: KEEP SEPARATE.** Do not turn `aurea-text-services` into a font engine. Its domain is text capabilities and orchestration, not the low-level font catalog or renderer pixel pipeline.
+
+## 2. Dependency decisions
+
+| Dependency | Current role in inspected source | Decision |
+|---|---|---|
+| HarfRust | Terminal shaping | KEEP / isolate behind Terminal adapter |
+| Skrifa | Terminal font metadata, discovery and face validation | KEEP / integrate with shared catalog adapter |
+| Swash | Terminal glyph rasterization | KEEP / isolate behind Terminal adapter |
+| Rustybuzz | Panel Preview shaping | REVIEW / avoid second production shaping stack |
+| Fontdue | Panel Preview grayscale rasterization | REVIEW / keep preview-only unless a concrete shared requirement justifies it |
+| `aurea-font-services` | Shared immutable catalog, metadata, fallback and parser-cache contracts | KEEP / complete |
+| `aurea-text-services` | Emoji, text insertion and text-domain orchestration | KEEP separate |
+| `aurea-panel-raster` | Renderer-neutral text drawing contract and simple helpers | KEEP |
+
+No dependency is approved for removal solely from this document. The Preview dependencies may remain necessary for that developer tool until its renderer is migrated or explicitly retained as an isolated reference implementation.
+
+## 3. Target ownership model
+
+1. **Font inventory and face identity — `aurea-font-services`.** One catalog generation, curated font manifest, immutable face handles, deterministic matching, whole-grapheme fallback results and shared resource budgets.
+2. **Text-domain capabilities — `aurea-text-services`.** Emoji, insertion, text preferences and future text capabilities. It does not own glyph rendering.
+3. **Text analysis and shaping — Aurea-owned contract plus one selected shaping implementation.** Keep third-party shaper types private. Resolve script and bidi context before splitting into renderer-specific runs; never let a renderer's local family preference become a competing global fallback policy.
+4. **Terminal geometry — `aurea-terminal-wayland` / Terminal text contract.** Terminal rows, columns, wide-cell ownership, cluster-to-cell mapping, cursor and selection semantics remain AureaOS-owned.
+5. **Rasterization — renderer adapters.** Swash remains in the Terminal backend. A renderer may have a different pixel target, but it must consume compatible catalog and shaping/fallback decisions. Color glyph format and alpha semantics must be explicit.
+6. **Panel builders — `aurea-panel-raster`.** Consume a `TextPainter`; do not acquire a font database or third-party font engine.
+7. **Preview — `aurea-panel-preview`.** Developer-only adapter; not the canonical production text pipeline.
+
+A single shared service does not require forcing every renderer to use the same rasterizer. It requires one source of truth for font identity and fallback, stable Aurea-owned text contracts, and deliberate compatibility between shaping outputs and each renderer's pixel adapter.
+
+## 4. Gaps to close, in order
+
+### A. Remove duplicate discovery and family policy
+
+- Adapt Terminal's backend initialization to receive a ready `FontCatalog` snapshot.
+- Stop using recursive ambient font discovery as the production source of truth once the catalog integration is complete.
+- Move family/weight/style matching and fallback candidate ordering to the shared service.
+- Preserve Terminal-specific monospace preference as an explicit `FontRequest`, not a second hidden catalog.
+
+### B. Implement a real coverage provider
+
+- Implement a private parser/shaper adapter for `FontFaceParser` and `ParsedFontFace`.
+- Verify coverage for complete extended grapheme clusters, not only scalar cmap membership.
+- Keep `Unverified` distinct from `Missing`; do not claim a face covers a sequence when the backend cannot prove it.
+- Ensure fallback accounts for language/script and emoji/text presentation when the available metadata and shaping implementation support those hints.
+
+### C. Define the shared shaping boundary
+
+- Specify input as bounded text with explicit direction/script/language context and style runs.
+- Specify output glyph IDs, UTF-8 cluster ranges, advances, offsets and missing-cluster reporting.
+- Resolve bidi at the correct paragraph or terminal-row scope before visual run shaping.
+- Keep terminal cell mapping outside the shared generic text engine.
+- Do not expose HarfRust, Rustybuzz, Skrifa or Swash types in public Aurea APIs.
+
+### D. Reconcile Panel Preview
+
+- Decide whether Preview should use the production shaping adapter or remain a deliberately limited LTR developer renderer.
+- Avoid maintaining Fontdue + Rustybuzz as a second supported production stack.
+- Preserve the developer tool's ability to render PNGs without making its output authoritative for actual compositor typography.
+
+### E. Resource and correctness gates
+
+Before production integration, verify:
+- Latin shaping, kerning and combining marks.
+- Arabic and Hebrew bidi, including mixed-direction text.
+- CJK coverage and terminal wide-cell mapping.
+- Emoji ZWJ sequences, flags, keycaps, variation selectors and skin-tone modifiers.
+- Noto Color Emoji bitmap/color glyph behavior and the actual COLR version(s) in shipped fonts.
+- Variable font axes and style selection where required by the Aurea font manifest.
+- Malformed font files, unsupported tables, missing clusters and bounded allocation behavior.
+- Cache generation invalidation, concurrency and eviction/resource-pressure semantics.
+- Rendering at relevant DPI/output scales and correct Alpha8/RGBA8 compositing.
+
+## 5. Work explicitly not authorized by this audit
+
+- Do not remove HarfRust, Skrifa or Swash from Terminal.
+- Do not add COSMIC Text, GTK, Qt, Pango or another desktop toolkit as a replacement.
+- Do not make `aurea-text-services` own font rendering.
+- Do not move terminal grid/cell ownership into a third-party paragraph engine.
+- Do not add a font daemon or process boundary without a demonstrated lifecycle/security requirement.
+- Do not remove Preview's dependencies until its intended role and replacement are decided.
+- Do not modify the existing rendering path as part of this source-audit commit.
+- No build, test, CI, ISO or hardware verification was run for this audit.
+
+## 6. Source files inspected
+
+- `Aurea-APIs/aurea-font-services/Cargo.toml`
+- `Aurea-APIs/aurea-font-services/src/lib.rs`
+- `Aurea-APIs/aurea-font-services/src/catalog.rs`
+- `Aurea-APIs/aurea-font-services/src/face.rs`
+- `Aurea-APIs/aurea-font-services/src/face_cache.rs`
+- `Aurea-APIs/aurea-font-services/src/fallback.rs`
+- `Aurea-APIs/aurea-font-services/src/manifest.rs`
+- `Aurea-APIs/aurea-text-services/Cargo.toml`
+- `Aurea-APIs/aurea-text-services/README.md`
+- `Aurea-APIs/aurea-text-services/src/lib.rs`
+- `Aurea-APIs/aurea-text-services/src/text/mod.rs`
+- `Aurea-Terminal/aurea-terminal-wayland/Cargo.toml`
+- `Aurea-Terminal/aurea-terminal-wayland/src/font_backend/backend.rs`
+- `Aurea-Terminal/aurea-terminal-wayland/src/font_backend/face.rs`
+- `Aurea-Terminal/aurea-terminal-wayland/src/font_backend/family.rs`
+- `Aurea-Terminal/aurea-terminal-wayland/src/font_backend/discovery.rs`
+- `Aurea-Terminal/aurea-terminal-wayland/src/font_backend/shaping.rs`
+- `Aurea-Terminal/aurea-terminal-wayland/src/font_backend/raster.rs`
+- `Aurea-Platform/aurea-panel-preview/Cargo.toml`
+- `Aurea-Platform/aurea-panel-preview/src/text/backend.rs`
+- `Aurea-Platform/aurea-panel-preview/src/text/shaping.rs`
+- `Aurea-Platform/aurea-panel-preview/src/text/raster.rs`
+- `components/aurea-panel-raster/Cargo.toml`
+- `components/aurea-panel-raster/src/text.rs`
+- `Aurea-Shell/aurea-shell/src/runtime/text.rs`
+- `Aurea-Shell/aurea-shell/src/app/text_services.rs`
+- Existing architecture references: `AUREA-FONT-SERVICE-CONTRACT.md`, `AUREA-TERMINAL-TEXT-BACKEND-EVALUATION.md`, `AUREA-TERMINAL-TEXT-RENDERING.md`
+
+## Final status
+
+The source audit identifies a concrete next implementation sequence: **shared catalog adoption by Terminal → concrete whole-grapheme coverage provider → shared shaping contract → Preview reconciliation**. The current Terminal engine remains in place. The immediate issue is duplicated ownership and discovery policy, not a need to replace the selected font libraries.
