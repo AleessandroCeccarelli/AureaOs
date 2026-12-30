@@ -16,6 +16,7 @@ use crate::{
         MissingGlyphPolicy,
     },
     manifest::AUREA_FONT_MANIFEST,
+    open_type::read_variation_axes,
 };
 
 /// One selectable family and all of its available style/weight faces.
@@ -89,7 +90,9 @@ impl FontCatalog {
                 continue;
             }
             let bytes = Arc::<[u8]>::from(data);
-            builder.add_face(entry.face_info(), bytes, entry.primary)?;
+            let mut info = entry.face_info();
+            info.variation_axes = read_variation_axes(&bytes, info.face_index)?;
+            builder.add_face(info, bytes, entry.primary)?;
         }
         builder.build()
     }
