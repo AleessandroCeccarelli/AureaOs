@@ -38,7 +38,7 @@ supported, so a scaled buffer reports its pixel size). `WindowBridge::process` t
 into a `PlacementRequest` (surfaces); `surface_mapped_placed` resolves the
 parent surface to a window and calls
 `WindowingService::place_window(window, WindowPlacementRequest, work_area)`
-before mapping the window. The windowing service owns the cascade: it
+before mapping the window. If placement fails, the bridge leaves the window unmapped; without a work area it may still map with its placeholder geometry. Coordinate overflow is rejected rather than wrapping. The windowing service owns the cascade: it
 releases an application's cascade when its last window is removed.
 
 | File | Responsibility |
