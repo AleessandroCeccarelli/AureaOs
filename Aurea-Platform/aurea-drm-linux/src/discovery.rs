@@ -90,7 +90,7 @@ impl DrmCardDiscovery {
     }
 }
 
-fn is_card_node(device: &Device) -> bool {
+pub(crate) fn is_card_node(device: &Device) -> bool {
     let Some(sysname) = device.sysname().to_str() else {
         return false;
     };
