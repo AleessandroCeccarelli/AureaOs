@@ -44,7 +44,7 @@ pub fn read_variation_axes(
     let mut fvar = None;
     for index in 0..table_count {
         let record = sfnt_offset + SFNT_HEADER_SIZE + index * TABLE_RECORD_SIZE;
-        if data.get(record..record + 4) == Some(b"fvar") {
+        if data.get(record..record + 4).is_some_and(|tag| tag == b"fvar") {
             if fvar.is_some() {
                 return Err(FontServiceError::InvalidFaceMetadata);
             }
