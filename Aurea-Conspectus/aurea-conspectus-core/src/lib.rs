@@ -15,6 +15,7 @@ mod error;
 mod image_document;
 mod kind;
 mod page_range;
+mod page_source;
 mod print;
 mod rotation;
 mod text_document;
@@ -26,6 +27,9 @@ pub use error::DocumentError;
 pub use image_document::ImageDocument;
 pub use kind::DocumentKind;
 pub use page_range::{PageRange, PageRangeError};
+pub use page_source::{
+    MAX_RENDER_PIXELS, MAX_RENDER_SIDE, PageSource, RasterPage, RenderError, render_dimensions,
+};
 pub use print::{Orientation, PaperSize, PrintError, PrintScale, PrintSettings};
 pub use rotation::Rotation;
 pub use text_document::{MAX_TEXT_BYTES, TextDocument};

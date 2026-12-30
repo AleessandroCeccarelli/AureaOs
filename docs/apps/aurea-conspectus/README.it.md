@@ -6,7 +6,7 @@
 
 Conspectus è il visualizzatore di AureaOS per documenti PDF, immagini e testo semplice, con stampa. Svolge il ruolo di Anteprima su macOS. *Conspectus* in latino significa "vista, sguardo d'insieme".
 
-**Stato: solo fondamenta.** Esiste il nucleo indipendente dalla presentazione, con test unitari. Non c'è ancora una finestra, né un lettore PDF, né la stampa. Nulla è verificato su AureaOS.
+**Stato: solo fondamenta.** Esistono il nucleo indipendente dalla presentazione e il backend PDF, con test unitari. Non c'è ancora una finestra né la stampa. Nulla è verificato su AureaOS.
 
 ## Ambito
 
@@ -16,17 +16,48 @@ Conspectus apre un file, lo mostra, permette di muoversi al suo interno e di sta
 |---|---|---|
 | Apertura | Immagini (JPEG, PNG, BMP, TIFF, WebP, AVIF), PDF, testo semplice; il tipo si decide dal contenuto, non dal nome | Riconoscimento del tipo, decodifica immagini (tramite `aurea-media`) e caricamento del testo |
 | Vista | Adatta alla pagina, adatta alla larghezza, dimensione reale, zoom 5 %–800 % a gradini, rotazione a quarti di giro, navigazione tra le pagine | Stato della vista presente (nessuna finestra) |
-| PDF | Resa delle pagine, barra laterale con miniature, selezione e copia del testo, ricerca | Non implementato; il backend non è ancora scelto nel codice |
+| PDF | Resa delle pagine, barra laterale con miniature, selezione e copia del testo, ricerca | La resa delle pagine funziona nel backend; il resto non è implementato |
 | Stampa | Stampante, copie, carta, orientamento, scala, intervallo di pagine, fronte/retro | Impostazioni e validazione presenti; l'invio alla stampante no |
 | Esporta | Salva come PDF, esporta un'immagine in un altro formato | Non implementato |
+| Office | Anteprima in sola lettura di file Word, fogli di calcolo e presentazioni | Previsto; non iniziato |
 | Modifica (dopo) | Annotare, evidenziare, compilare moduli, firmare, ritagliare, regolare i colori, riordinare o unire pagine | Non iniziato |
 
-Fuori ambito: formati office (Word, fogli di calcolo, presentazioni), video e audio (spettano a Visio e a una futura app audio).
+Fuori ambito: video e audio (spettano a Visio e a una futura app audio). I documenti office rientrano nell'ambito come anteprima in sola lettura, più avanti.
+
+## File che Conspectus apre
+
+Il tipo si decide dal contenuto del file, non dall'estensione. "Funziona" significa che il percorso di codice esiste ed è provato con test nella sandbox; nulla è verificato su AureaOS.
+
+| Famiglia | Formato | Stato |
+|---|---|---|
+| Documenti | PDF (pagine, zoom, rotazione) | Il backend funziona (`aurea-conspectus-pdf`, `hayro`); manca la finestra. File protetti da password: Conspectus segnala che serve una password, l'applicazione la chiede e `open_with_password` apre il file (password giusta e sbagliata sono distinte, così la finestra può richiederla; la password non viene mai salvata né registrata). I file che limitano solo stampa o copia si aprono senza chiedere nulla. Moduli, annotazioni, selezione del testo e ricerca non sono implementati |
+| Immagini | JPEG, PNG, BMP, TIFF, WebP | La decodifica funziona tramite `aurea-media` (solo la prima pagina per i TIFF multipagina) |
+| Immagini | AVIF | Riconosciuto; la decodifica richiede la feature opzionale `heif` di `aurea-media`, spenta di default |
+| Immagini | GIF (fotogramma fisso), HEIC/HEIF, ICO | Previsti; il servizio media non li decodifica ancora come immagini fisse |
+| Immagini | GIF/WebP/APNG animati | Previsti; il servizio media ha un decoder di animazioni, Conspectus non lo usa ancora |
+| Immagini | SVG | Previsto (renderer in Rust puro da scegliere) |
+| Immagini | RAW delle fotocamere | Più avanti, tramite una libreria di sistema mantenuta dietro un adattatore |
+| Testo | Testo semplice con qualsiasi estensione (log, codice sorgente, Markdown, JSON, CSV, file di configurazione) | Funziona: mostrato come testo, UTF-8 o Latin-1, fino a 16 MiB; il Markdown non viene reso |
+| Testo | RTF | Candidato; da decidere |
+
+File office, come anteprima in sola lettura (previsti, dopo finestra e stampa):
+
+| Formato | Piano |
+|---|---|
+| Word (`.docx`, `.odt`) | Lettura in Rust puro del pacchetto (ZIP e XML); testo, titoli, elenchi, tabelle e immagini incorporate impaginati da Conspectus |
+| Fogli di calcolo (`.xlsx`, `.ods`, `.csv`) | Fogli come griglie di valori a pagine; le formule mostrano il risultato salvato, non vengono ricalcolate |
+| Presentazioni (`.pptx`, `.odp`) | Una diapositiva per pagina: testo, forme e immagini |
+| File office con password | Stessa finestra della password del PDF; i pacchetti office cifrati richiedono un lavoro di decifratura a parte |
+
+Va detto chiaramente all'utente: è un'*anteprima* il più fedele possibile, non Word né Excel. L'impaginazione può differire dall'originale e ciò che Conspectus non sa disegnare (macro, grafici complessi, alcuni font ed effetti) compare come segnaposto etichettato, mai scartato in silenzio. I formati binari storici (`.doc`, `.xls`, `.ppt`) non sono previsti. LibreOffice non è incluso né usato dietro le quinte, per la regola Rust-only e perché l'immagine non include applicazioni di terze parti.
+
+Non si aprono, per scelta: video e audio (Visio e una futura app audio), archivi e altri file binari. Questi file ricevono un semplice messaggio "tipo di file non supportato" e non vengono mai mostrati come testo illeggibile.
 
 ## Architettura
 
 - `Aurea-Conspectus/aurea-conspectus-core` — nessuna finestra, renderer o stampante. Riconoscimento del tipo di file, documenti immagine e testo, stato della vista (pagina, zoom, rotazione), impostazioni di stampa e intervalli di pagine.
-- Previsti: un crate backend PDF dietro un piccolo contratto di sorgente-pagine, un crate backend di stampa e il crate dell'applicazione Wayland nativa. Dipendono dal nucleo, mai il contrario.
+- `Aurea-Conspectus/aurea-conspectus-pdf` — il backend PDF. Implementa il contratto `PageSource` del nucleo (numero di pagine, dimensione, resa di una pagina a una scala) ed è l'unico crate che conosce `hayro`. Le pagine sono limitate a 64 megapixel e 16384 pixel per lato.
+- Previsti: un crate backend di stampa e il crate dell'applicazione Wayland nativa. Dipendono dal nucleo, mai il contrario.
 - Le immagini usano il decoder `aurea-media` esistente con i suoi limiti; la decodifica gira su un worker, mai sul thread dell'interfaccia.
 
 ### Decisioni registrate
@@ -40,4 +71,4 @@ Fuori ambito: formati office (Word, fogli di calcolo, presentazioni), video e au
 
 ## Test
 
-`Aurea-Conspectus/aurea-conspectus-core/tests/core/` (31): riconoscimento, immagine, testo, vista e stampa.
+`aurea-conspectus-core/tests/core/` (35): riconoscimento, immagine, testo, vista, stampa, pagine raster. `aurea-conspectus-pdf/tests/pdf/` (11): apertura e resa di PDF costruiti dentro i test, e PDF protetti da password (AES-128, AES-256, solo password del proprietario).

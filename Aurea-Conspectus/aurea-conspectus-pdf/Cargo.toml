@@ -1,0 +1,20 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# AureaOS — Conspectus
+# Copyright (C) 2026 Alessandro Ceccarelli
+
+[package]
+name = "aurea-conspectus-pdf"
+version = "0.1.0"
+edition = "2024"
+rust-version.workspace = true
+description = "Pure-Rust PDF page source for Conspectus"
+license = "GPL-3.0-or-later"
+
+[dependencies]
+aurea-conspectus-core = { path = "../aurea-conspectus-core" }
+hayro = "=0.10.0"
+
+[[test]]
+name = "pdf"
+path = "tests/pdf/main.rs"

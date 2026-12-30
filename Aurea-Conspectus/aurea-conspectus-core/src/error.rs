@@ -16,6 +16,14 @@ pub enum DocumentError {
     Unsupported,
     /// The file is larger than the viewer is willing to load.
     TooLarge,
+    /// The file is protected and needs a password to open.
+    PasswordRequired,
+    /// The password that was given does not open the file.
+    WrongPassword,
+    /// The file uses an encryption Conspectus cannot read.
+    UnsupportedEncryption,
+    /// The file is damaged and cannot be read.
+    Corrupt,
     /// The image could not be decoded.
     Image(DecodeError),
 }
@@ -26,6 +34,10 @@ impl fmt::Display for DocumentError {
             Self::Empty => f.write_str("the file is empty"),
             Self::Unsupported => f.write_str("the file type is not supported"),
             Self::TooLarge => f.write_str("the file is too large to open"),
+            Self::PasswordRequired => f.write_str("the file is protected by a password"),
+            Self::WrongPassword => f.write_str("the password is not correct"),
+            Self::UnsupportedEncryption => f.write_str("the file uses an unsupported encryption"),
+            Self::Corrupt => f.write_str("the file is damaged"),
             Self::Image(error) => write!(f, "{error}"),
         }
     }

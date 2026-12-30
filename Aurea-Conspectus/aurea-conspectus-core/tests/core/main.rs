@@ -7,6 +7,7 @@
 
 mod detect;
 mod image;
+mod page_source;
 mod print;
 mod text;
 mod view;

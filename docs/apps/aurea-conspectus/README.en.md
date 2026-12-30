@@ -6,7 +6,7 @@
 
 Conspectus is the AureaOS viewer for PDF documents, images and plain text, with printing. It plays the role that Preview plays on macOS. *Conspectus* is Latin for "view, survey, sight of the whole".
 
-**Status: foundation only.** The presentation-independent core exists and is unit-tested. There is no window yet, no PDF reader and no printing. Nothing here is verified on AureaOS.
+**Status: foundation only.** The presentation-independent core and the PDF back end exist and are unit-tested. There is no window yet and no printing. Nothing here is verified on AureaOS.
 
 ## Scope
 
@@ -16,17 +16,48 @@ Conspectus opens a file, shows it, lets the user move around it and print it. It
 |---|---|---|
 | Open | Images (JPEG, PNG, BMP, TIFF, WebP, AVIF), PDF, plain text; type decided from the file content, not its name | Type detection, image decoding (through `aurea-media`) and text loading exist |
 | View | Fit page, fit width, actual size, zoom steps 5 %–800 %, rotate in quarter turns, page navigation | View state exists (no window) |
-| PDF | Page rendering, thumbnails sidebar, text selection and copy, search | Not implemented; back end not yet chosen in code |
+| PDF | Page rendering, thumbnails sidebar, text selection and copy, search | Page rendering works in the back end; the rest is not implemented |
 | Print | Printer, copies, paper, orientation, scale, page range, two-sided | Settings and their validation exist; sending to a printer does not |
 | Export | Save as PDF, export an image in another format | Not implemented |
+| Office | Read-only preview of Word, spreadsheet and presentation files | Planned; not started |
 | Edit (later) | Annotate, highlight, fill forms, sign, crop, adjust colour, reorder or merge pages | Not started |
 
-Out of scope: office formats (Word, spreadsheets, presentations), video and audio (Visio and a future audio application own those).
+Out of scope: video and audio (Visio and a future audio application own those). Office documents are in scope as a read-only preview, later.
+
+## Files Conspectus opens
+
+The type is decided from the file content, not the extension. "Works now" means the code path exists and is unit-tested in the sandbox; none of it is verified on AureaOS.
+
+| Family | Format | Status |
+|---|---|---|
+| Documents | PDF (pages, zoom, rotation) | Back end works (`aurea-conspectus-pdf`, `hayro`); no window yet. Password-protected files: Conspectus reports that a password is needed, the application asks for it, and `open_with_password` opens the file (right and wrong passwords are told apart so the dialog can ask again; the password is never stored or logged). Files that only restrict printing or copying open without asking. Forms, annotations, text selection and search are not implemented |
+| Images | JPEG, PNG, BMP, TIFF, WebP | Decoding works through `aurea-media` (first page only for multi-page TIFF) |
+| Images | AVIF | Recognised; decoding needs the optional `heif` feature of `aurea-media`, which is off by default |
+| Images | GIF (still frame), HEIC/HEIF, ICO | Planned; the media service does not decode them as stills yet |
+| Images | Animated GIF/WebP/APNG | Planned; the media service has an animation decoder, Conspectus does not use it yet |
+| Images | SVG | Planned (pure-Rust renderer to be chosen) |
+| Images | Camera RAW | Later, through a maintained system library behind an adapter |
+| Text | Plain text of any extension (logs, source code, Markdown, JSON, CSV, configuration files) | Works: shown as text, UTF-8 or Latin-1, up to 16 MiB; Markdown is not rendered |
+| Text | RTF | Candidate; not decided |
+
+Office files, as a read-only preview (planned, after the window and printing exist):
+
+| Format | Plan |
+|---|---|
+| Word (`.docx`, `.odt`) | Pure-Rust reading of the package (ZIP and XML); text, headings, lists, tables and embedded images laid out by Conspectus |
+| Spreadsheets (`.xlsx`, `.ods`, `.csv`) | Sheets as paged grids of cell values; formulas show their stored result, they are not recalculated |
+| Presentations (`.pptx`, `.odp`) | One slide per page: text, shapes and images |
+| Password-protected Office files | Same password dialog as PDF; encrypted Office packages need their own decryption work |
+
+Be clear with users: this is a faithful-as-possible *preview*, not Word or Excel. Layout can differ from the original, and anything Conspectus cannot draw (macros, complex charts, some fonts and effects) is shown as a labelled placeholder, never silently dropped. Legacy binary formats (`.doc`, `.xls`, `.ppt`) are not planned. LibreOffice is not bundled and not used behind the scenes, because of the Rust-only rule and the no-third-party-applications scope of the image.
+
+Not opened, by decision: video and audio (Visio and a future audio application), archives and other binary files. Such a file gets a plain "this file type is not supported" message and is never shown as garbled text.
 
 ## Architecture
 
 - `Aurea-Conspectus/aurea-conspectus-core` — no window, renderer or printer. File type detection, image and text documents, view state (page, zoom, rotation), print settings and page ranges.
-- Planned: a PDF back end crate behind a small page-source contract, a print back end crate, and the native Wayland application crate. They depend on the core, never the reverse.
+- `Aurea-Conspectus/aurea-conspectus-pdf` — the PDF back end. It implements the core's `PageSource` contract (page count, page size, render a page at a scale) and is the only crate that knows `hayro`. Pages are limited to 64 megapixels and 16384 pixels a side.
+- Planned: a print back end crate and the native Wayland application crate. They depend on the core, never the reverse.
 - Images use the existing `aurea-media` decoder under its limits; decoding runs on a worker, never on the interface thread.
 
 ### Decisions recorded
@@ -40,4 +71,4 @@ Out of scope: office formats (Word, spreadsheets, presentations), video and audi
 
 ## Tests
 
-`Aurea-Conspectus/aurea-conspectus-core/tests/core/` (31): detection, image, text, view and print.
+`aurea-conspectus-core/tests/core/` (35): detection, image, text, view, print, raster pages. `aurea-conspectus-pdf/tests/pdf/` (11): opening and drawing PDFs built inside the tests, and password-protected PDFs (AES-128, AES-256, owner password only).
