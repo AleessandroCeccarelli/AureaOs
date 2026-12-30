@@ -81,6 +81,14 @@ pub struct KmsDetachedPresentationTarget {
     framebuffers: Vec<DrmFramebufferId>,
 }
 
+impl KmsValidatedScanoutDisableBatchLifecycle {
+    /// Framebuffer identities captured during read-only preflight for each
+    /// physical target. The proof remains single-use and is consumed by detach.
+    pub fn detached_targets(&self) -> &[KmsDetachedPresentationTarget] {
+        &self.detached_targets
+    }
+}
+
 impl KmsDetachedPresentationTarget {
     pub const fn presentation_target(&self) -> KmsPresentationTargetId {
         self.presentation_target
