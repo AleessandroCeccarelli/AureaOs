@@ -122,3 +122,34 @@ fn stale_or_reused_ticket_is_rejected() {
         FontServiceError::InvalidRefreshTicket
     );
 }
+
+#[test]
+fn worker_can_observe_deadline_and_it_moves_with_new_invalidations() {
+    let coordinator = FontCatalogRefreshCoordinator::new(Duration::from_millis(25));
+    let start = Instant::now();
+
+    assert_eq!(coordinator.next_deadline().unwrap(), None);
+    coordinator.request_refresh(start).unwrap();
+    assert_eq!(
+        coordinator.next_deadline().unwrap(),
+        Some(start + Duration::from_millis(25))
+    );
+
+    coordinator
+        .request_refresh(start + Duration::from_millis(10))
+        .unwrap();
+    assert_eq!(
+        coordinator.next_deadline().unwrap(),
+        Some(start + Duration::from_millis(35))
+    );
+
+    let ticket = coordinator
+        .begin_due_refresh(start + Duration::from_millis(35))
+        .unwrap()
+        .unwrap();
+    assert_eq!(coordinator.next_deadline().unwrap(), None);
+    coordinator
+        .complete_refresh(ticket, true, start + Duration::from_millis(36))
+        .unwrap();
+    assert_eq!(coordinator.next_deadline().unwrap(), None);
+}
