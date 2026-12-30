@@ -3,6 +3,49 @@
 use super::*;
 use crate::face::{FontFaceStyle, FontWeight};
 
+#[test]
+fn platform_face_registry_assigns_stable_ids_independent_of_resolution_order() {
+    let first_key = crate::face::FontFaceSourceKey::new(
+        "file:///usr/share/fonts/example/regular.ttf",
+        0,
+    )
+    .unwrap();
+    let second_key = crate::face::FontFaceSourceKey::new(
+        "file:///usr/share/fonts/example/collection.ttc",
+        1,
+    )
+    .unwrap();
+
+    let mut registry = crate::face::FontFaceIdRegistry::new();
+    let first_id = registry.resolve(first_key.clone()).unwrap();
+    let second_id = registry.resolve(second_key.clone()).unwrap();
+
+    assert_eq!(registry.resolve(first_key).unwrap(), first_id);
+    assert_eq!(registry.resolve(second_key).unwrap(), second_id);
+    assert_ne!(first_id, second_id);
+    assert!(first_id.0 >= crate::face::FontFaceIdRegistry::PLATFORM_ID_START);
+}
+
+#[test]
+fn platform_face_registry_preserves_ids_when_enumeration_order_changes() {
+    let alpha = crate::face::FontFaceSourceKey::new("file:///fonts/alpha.ttf", 0).unwrap();
+    let beta = crate::face::FontFaceSourceKey::new("file:///fonts/beta.ttf", 0).unwrap();
+
+    let mut first_refresh = crate::face::FontFaceIdRegistry::new();
+    let alpha_id = first_refresh.resolve(alpha.clone()).unwrap();
+    let beta_id = first_refresh.resolve(beta.clone()).unwrap();
+
+    let mut next_refresh = first_refresh.clone();
+    assert_eq!(next_refresh.resolve(beta).unwrap(), beta_id);
+    assert_eq!(next_refresh.resolve(alpha).unwrap(), alpha_id);
+    assert_eq!(next_refresh.len(), 2);
+}
+
+#[test]
+fn platform_source_key_rejects_empty_identity() {
+    assert!(crate::face::FontFaceSourceKey::new("  ", 0).is_none());
+}
+
 fn info(id: u64, family: &str, weight: u16) -> FontFaceInfo {
     FontFaceInfo {
         id: FontFaceId(id),
