@@ -1380,6 +1380,9 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
             .map_err(DisplayDeviceError::Kms)?;
         let retirement_framebuffers = preflight_framebuffers.clone();
         let result_framebuffers = preflight_framebuffers;
+        let prepared_members = vec![(id, generation)];
+        self.detached_outputs.reserve(1);
+        self.detached_targets.reserve(1);
 
         let completion = self
             .kms
@@ -1415,7 +1418,7 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
                 presentation_target: output.presentation_target(),
                 presentation_target_generation: output.presentation_target_generation(),
                 crtc: output.crtc(),
-                members: vec![(id, generation)],
+                members: prepared_members,
                 framebuffers_pending: retirement_framebuffers,
                 framebuffer_leases_pending_release: 0,
                 framebuffers_destroyed: false,
