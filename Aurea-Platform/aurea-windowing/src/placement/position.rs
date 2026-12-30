@@ -1,17 +1,17 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// AureaOS — Native compositor
+// AureaOS
 // Copyright (C) 2026 Alessandro Ceccarelli
 
 //! Where a window of a given size goes.
 
-use aurea_windowing::WindowGeometry;
+use crate::WindowGeometry;
 
 use super::request::CASCADE_STEP;
 
 /// The top-left corner that centres a window of `size` in `area`. A window
 /// larger than the area is anchored at the area's origin on that axis.
-pub fn centered(area: WindowGeometry, size: (u32, u32)) -> (i32, i32) {
+pub(crate) fn centered(area: WindowGeometry, size: (u32, u32)) -> (i32, i32) {
     (
         area.x + offset(area.size.width, size.0),
         area.y + offset(area.size.height, size.1),
@@ -22,7 +22,7 @@ pub fn centered(area: WindowGeometry, size: (u32, u32)) -> (i32, i32) {
 /// is at `previous`: centred when there is none, else offset by the cascade
 /// step. When the offset window would leave the area, the cascade starts
 /// again at the area's top-left corner.
-pub fn cascade_position(
+pub(crate) fn cascade_position(
     area: WindowGeometry,
     size: (u32, u32),
     previous: Option<(i32, i32)>,
@@ -43,7 +43,7 @@ pub fn cascade_position(
 
 /// The position of a dialog: centred on its parent, then moved so it stays
 /// inside `area` as far as its size allows.
-pub fn dialog_position(
+pub(crate) fn dialog_position(
     parent: WindowGeometry,
     area: WindowGeometry,
     size: (u32, u32),

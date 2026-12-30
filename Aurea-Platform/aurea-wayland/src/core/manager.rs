@@ -277,7 +277,7 @@ impl WaylandCoreState {
         if let Some(prepared) = prepared {
             self.resource_releases.publish_use(&prepared)?;
         }
-        self.drain_quiescent_buffer_uses()
+        self.drain_quiescent_buffer_uses().map(|_| ())
     }
 
     /// Transfers quiescent BufferUse identities to resource-level release cycles.

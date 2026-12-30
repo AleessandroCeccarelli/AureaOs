@@ -5,7 +5,9 @@
 # Window placement
 
 Where a window appears when it first becomes visible.
-Code: `aurea-compositor/src/service/window_bridge/placement/` and `place.rs`.
+The policy lives in `aurea-windowing/src/placement/` (window policy is that
+service's domain); the compositor only translates surfaces into windows
+(`aurea-compositor/src/service/window_bridge/place.rs`).
 
 ## Policy
 
@@ -33,16 +35,20 @@ Code: `aurea-compositor/src/service/window_bridge/placement/` and `place.rs`.
 at the commit that makes the window visible (`size` is the client's window
 geometry, or else its buffer's size in pixels; buffer scale is not yet
 supported, so a scaled buffer reports its pixel size). `WindowBridge::process` turns it
-into a `PlacementRequest` and `surface_mapped_placed` places the window before
-mapping it.
+into a `PlacementRequest` (surfaces); `surface_mapped_placed` resolves the
+parent surface to a window and calls
+`WindowingService::place_window(window, WindowPlacementRequest, work_area)`
+before mapping the window. The windowing service owns the cascade: it
+releases an application's cascade when its last window is removed.
 
 | File | Responsibility |
 |---|---|
-| `request.rs` | what the client said; the constants (30 px, 60%, 1280x800 cap) |
-| `size.rs` | `choose_size` |
-| `position.rs` | `centered`, `cascade_position`, `dialog_position` |
-| `cascade.rs` | which applications have windows open and where the last went |
-| `place.rs` | applying the placement when a window becomes visible |
+| `aurea-windowing/src/placement/request.rs` | what the client said; the constants (30 px, 60%, 1280x800 cap) |
+| `.../size.rs` | `choose_size` |
+| `.../position.rs` | `centered`, `cascade_position`, `dialog_position` |
+| `.../cascade.rs` | which applications have windows open and where the last went |
+| `aurea-windowing/src/manager/placement.rs` | `WindowingService::place_window` |
+| `aurea-compositor/.../window_bridge/place.rs` | surfaces to windows, then `place_window` |
 
 ## Related change: `xdg_wm_base` is now advertised
 
@@ -65,5 +71,5 @@ is disconnected until popups are implemented.
 
 ## Tests
 
-`aurea-compositor/tests/placement/` (27) and, with a real Wayland client,
+`aurea-windowing/tests/unit/placement_tests.rs` (17), `aurea-compositor/tests/placement/` (9, the surface side) and, with a real Wayland client,
 `aurea-wayland/tests/protocol/toplevel.rs` (5).

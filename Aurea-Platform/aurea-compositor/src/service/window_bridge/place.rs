@@ -3,16 +3,39 @@
 // AureaOS — Native compositor
 // Copyright (C) 2026 Alessandro Ceccarelli
 
-//! Giving a window its first position when it becomes visible.
+//! Handing a window to the placement policy when it becomes visible.
+//!
+//! Where a window goes is decided by `aurea-windowing`; this module only
+//! translates the surfaces the client named into windows.
 
 use std::hash::Hash;
 
-use aurea_windowing::WindowGeometry;
+use aurea_windowing::{WindowGeometry, WindowPlacementRequest};
 
-use super::{
-    bridge::WindowBridge,
-    placement::{PlacementRequest, cascade_position, choose_size, dialog_position},
-};
+use super::bridge::WindowBridge;
+
+/// What the client said about its window, in terms of surfaces.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct PlacementRequest<S> {
+    pub app_id: Option<String>,
+    /// The surface of the window this one is a dialog of.
+    pub parent: Option<S>,
+    pub size: Option<(u32, u32)>,
+    pub minimum_size: Option<(u32, u32)>,
+    pub maximum_size: Option<(u32, u32)>,
+}
+
+impl<S> Default for PlacementRequest<S> {
+    fn default() -> Self {
+        Self {
+            app_id: None,
+            parent: None,
+            size: None,
+            minimum_size: None,
+            maximum_size: None,
+        }
+    }
+}
 
 impl<S: Clone + Eq + Hash> WindowBridge<S> {
     /// The window has content: place it the first time, then show it.
@@ -27,44 +50,20 @@ impl<S: Clone + Eq + Hash> WindowBridge<S> {
         work_area: Option<WindowGeometry>,
     ) -> bool {
         if let Some(window) = self.window_of(surface)
-            && !self.placed.contains(&window)
             && let Some(area) = work_area
         {
-            self.place(window, request, area);
-            self.placed.insert(window);
+            let request = WindowPlacementRequest {
+                app_id: request.app_id,
+                parent: request
+                    .parent
+                    .as_ref()
+                    .and_then(|parent| self.window_of(parent)),
+                size: request.size,
+                minimum_size: request.minimum_size,
+                maximum_size: request.maximum_size,
+            };
+            let _ = self.windowing_mut().place_window(window, request, area);
         }
         self.surface_mapped(surface)
-    }
-
-    fn place(
-        &mut self,
-        window: aurea_windowing::WindowId,
-        request: PlacementRequest<S>,
-        area: WindowGeometry,
-    ) {
-        let size = choose_size(
-            request.size,
-            request.minimum_size,
-            request.maximum_size,
-            (area.size.width, area.size.height),
-        );
-        let parent = request
-            .parent
-            .as_ref()
-            .and_then(|parent| self.window_of(parent))
-            .and_then(|parent| self.windowing().window(parent))
-            .map(|parent| parent.geometry);
-        let (x, y) = match parent {
-            Some(parent) => dialog_position(parent, area, size),
-            None => {
-                let position = cascade_position(area, size, self.cascade.last(&request.app_id));
-                self.cascade.opened(request.app_id.clone(), position);
-                self.cascaded.insert(window, request.app_id);
-                position
-            }
-        };
-        let _ = self
-            .windowing_mut()
-            .commit_window_geometry(window, WindowGeometry::new(x, y, size.0, size.1));
     }
 }

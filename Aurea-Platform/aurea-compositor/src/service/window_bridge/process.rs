@@ -7,7 +7,7 @@
 
 use aurea_wayland::{WaylandCoreState, WaylandSurfaceId, XdgToplevelEvent};
 
-use super::{bridge::WindowBridge, placement::PlacementRequest};
+use super::{bridge::WindowBridge, place::PlacementRequest};
 
 impl WindowBridge<WaylandSurfaceId> {
     /// Applies everything the protocol layer reported since the last call:

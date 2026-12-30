@@ -14,16 +14,16 @@
 //! - `surface_map`: the surface to window mapping
 //! - `initial_geometry`: where a window starts until placement policy exists
 //! - `bridge`: the policy calls for each toplevel event and activation
-//! - `placement`: where a new window appears
-//! - `place`: applying the placement when a window becomes visible
+//! - `place`: handing a window to the placement policy when it becomes
+//!   visible (the policy itself is in `aurea-windowing`)
 //! - `process`: draining the Wayland events into the bridge
 
 mod bridge;
 mod initial_geometry;
 mod place;
-pub mod placement;
 mod process;
 mod surface_map;
 
 pub use bridge::{MAX_BRIDGED_WINDOWS, WindowBridge, WindowBridgeError};
+pub use place::PlacementRequest;
 pub use surface_map::SurfaceWindowMap;

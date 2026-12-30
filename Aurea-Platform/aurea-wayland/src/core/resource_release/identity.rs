@@ -5,9 +5,9 @@
 
 //! Stable identity for one resource-level buffer release cycle.
 
-use wayland_server::{backend::ObjectId, protocol::wl_buffer::WlBuffer};
+use wayland_server::{Resource, backend::ObjectId, protocol::wl_buffer::WlBuffer};
 
-use super::BufferUseId;
+use crate::core::buffer_use::BufferUseId;
 
 /// Identifies one exact release cycle of one protocol buffer resource.
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
@@ -41,6 +41,10 @@ pub(crate) struct PreparedResourceUse {
 }
 
 impl PreparedResourceUse {
+    pub(super) fn new(cycle: BufferReleaseCycleId, buffer_use: BufferUseId) -> Self {
+        Self { cycle, buffer_use }
+    }
+
     pub(crate) fn cycle(&self) -> &BufferReleaseCycleId {
         &self.cycle
     }

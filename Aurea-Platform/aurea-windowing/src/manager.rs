@@ -11,6 +11,7 @@ mod focus;
 pub use focus::WindowFocusSnapshot;
 mod geometry;
 mod layout;
+mod placement;
 mod state;
 mod workspaces;
 
@@ -41,6 +42,9 @@ pub struct WindowingService {
     pub(super) stacking: Vec<WindowId>,
     pub(super) focused: Option<WindowId>,
     pub(super) attention: BTreeSet<WindowId>,
+    pub(super) placed: BTreeSet<WindowId>,
+    pub(super) cascaded: BTreeMap<WindowId, Option<String>>,
+    pub(super) cascade: crate::placement::Cascade,
     pub(super) focus_generation: u64,
     pub(super) next_window_id: u64,
     pub(super) next_stacking_order: u64,
@@ -56,6 +60,9 @@ impl Default for WindowingService {
             stacking: Vec::new(),
             focused: None,
             attention: BTreeSet::new(),
+            placed: BTreeSet::new(),
+            cascaded: BTreeMap::new(),
+            cascade: crate::placement::Cascade::default(),
             focus_generation: 0,
             next_window_id: 1,
             next_stacking_order: 0,

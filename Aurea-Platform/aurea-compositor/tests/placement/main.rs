@@ -6,6 +6,3 @@
 //! Window placement tests, kept outside the source tree.
 
 mod bridge;
-mod cascade;
-mod position;
-mod size;

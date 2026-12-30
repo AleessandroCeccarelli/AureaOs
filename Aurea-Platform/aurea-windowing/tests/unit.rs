@@ -12,5 +12,8 @@ mod geometry_tests;
 #[path = "unit/identity_lifecycle_tests.rs"]
 mod identity_lifecycle_tests;
 
+#[path = "unit/placement_tests.rs"]
+mod placement_tests;
+
 #[path = "unit/workspace_tests.rs"]
 mod workspace_tests;

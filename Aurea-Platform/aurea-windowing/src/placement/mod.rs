@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// AureaOS — Native compositor
+// AureaOS
 // Copyright (C) 2026 Alessandro Ceccarelli
 
 //! Where a new window appears.
@@ -24,7 +24,7 @@ mod position;
 mod request;
 mod size;
 
-pub use cascade::Cascade;
-pub use position::{cascade_position, centered, dialog_position};
-pub use request::{CASCADE_STEP, DEFAULT_MAX_SIZE, DEFAULT_SIZE_PERCENT, PlacementRequest};
-pub use size::choose_size;
+pub(crate) use cascade::Cascade;
+pub(crate) use position::{cascade_position, dialog_position};
+pub use request::{CASCADE_STEP, DEFAULT_MAX_SIZE, DEFAULT_SIZE_PERCENT, WindowPlacementRequest};
+pub(crate) use size::choose_size;

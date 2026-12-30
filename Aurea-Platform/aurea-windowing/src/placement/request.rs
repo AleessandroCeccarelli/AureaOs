@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// AureaOS — Native compositor
+// AureaOS
 // Copyright (C) 2026 Alessandro Ceccarelli
 
 //! What the client said about its window, and the policy constants.
+
+use crate::WindowId;
 
 /// How far each window of an application is offset from the previous one, in
 /// logical pixels, down and to the right.
@@ -18,24 +20,12 @@ pub const DEFAULT_SIZE_PERCENT: u32 = 60;
 pub const DEFAULT_MAX_SIZE: (u32, u32) = (1280, 800);
 
 /// What placement needs to know about a window that became visible.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct PlacementRequest<S> {
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct WindowPlacementRequest {
     pub app_id: Option<String>,
     /// The window this one is a dialog of.
-    pub parent: Option<S>,
+    pub parent: Option<WindowId>,
     pub size: Option<(u32, u32)>,
     pub minimum_size: Option<(u32, u32)>,
     pub maximum_size: Option<(u32, u32)>,
-}
-
-impl<S> Default for PlacementRequest<S> {
-    fn default() -> Self {
-        Self {
-            app_id: None,
-            parent: None,
-            size: None,
-            minimum_size: None,
-            maximum_size: None,
-        }
-    }
 }

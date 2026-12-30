@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// AureaOS — Native compositor
+// AureaOS
 // Copyright (C) 2026 Alessandro Ceccarelli
 
 //! The size of a new window.
@@ -11,7 +11,7 @@ use super::request::{DEFAULT_MAX_SIZE, DEFAULT_SIZE_PERCENT};
 /// client asked for, or the default share of the work area (capped); kept within the
 /// client's maximum and minimum (a zero means no limit on that side); and
 /// never larger than the work area, nor smaller than one pixel.
-pub fn choose_size(
+pub(crate) fn choose_size(
     requested: Option<(u32, u32)>,
     minimum: Option<(u32, u32)>,
     maximum: Option<(u32, u32)>,

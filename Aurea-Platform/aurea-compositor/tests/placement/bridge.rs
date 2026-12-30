@@ -5,7 +5,7 @@
 
 //! Placement as the bridge applies it when a window becomes visible.
 
-use aurea_compositor::service::window_bridge::{WindowBridge, placement::PlacementRequest};
+use aurea_compositor::service::window_bridge::{PlacementRequest, WindowBridge};
 use aurea_windowing::{WindowGeometry, WindowId};
 
 fn area() -> WindowGeometry {

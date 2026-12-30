@@ -164,6 +164,10 @@ impl WindowingService {
         self.windows.remove(&id);
         self.restore_geometries.remove(&id);
         self.attention.remove(&id);
+        self.placed.remove(&id);
+        if let Some(app) = self.cascaded.remove(&id) {
+            self.cascade.closed(&app);
+        }
         self.stacking.retain(|candidate| *candidate != id);
         Ok(())
     }

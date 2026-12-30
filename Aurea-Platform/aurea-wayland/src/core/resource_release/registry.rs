@@ -13,7 +13,8 @@ use wayland_server::{
     protocol::wl_buffer::{self, WlBuffer},
 };
 
-use super::{BufferReleaseCycleId, BufferUseId, PreparedResourceUse};
+use super::{BufferReleaseCycleId, PreparedResourceUse};
+use crate::core::buffer_use::BufferUseId;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum ResourceReleaseError {
@@ -95,7 +96,7 @@ impl ResourceReleaseRegistry {
         if release_cycle.uses.insert(buffer_use.clone(), UseState::Prepared).is_some() {
             return Err(ResourceReleaseError::DuplicateUse);
         }
-        let token = PreparedResourceUse { cycle: cycle.clone(), buffer_use: buffer_use.clone() };
+        let token = PreparedResourceUse::new(cycle.clone(), buffer_use.clone());
         self.use_cycles.insert(buffer_use, cycle);
         Ok(token)
     }
@@ -107,7 +108,7 @@ impl ResourceReleaseRegistry {
     ) -> Result<(), ResourceReleaseError> {
         let cycle = self.cycle_mut(token)?;
         match cycle.uses.get_mut(token.buffer_use()) {
-            Some(state @ UseState::Prepared) => {
+            Some(state) if *state == UseState::Prepared => {
                 *state = UseState::Open;
                 Ok(())
             }
@@ -121,18 +122,18 @@ impl ResourceReleaseRegistry {
         &mut self,
         token: PreparedResourceUse,
     ) -> Result<(), ResourceReleaseError> {
-        let entry = self.resources.get_mut(token.cycle.resource())
+        let entry = self.resources.get_mut(token.cycle().resource())
             .ok_or(ResourceReleaseError::UnknownReservation)?;
-        let cycle = entry.cycles.get_mut(&token.cycle)
+        let cycle = entry.cycles.get_mut(token.cycle())
             .ok_or(ResourceReleaseError::UnknownReservation)?;
-        if cycle.uses.get(&token.buffer_use) != Some(&UseState::Prepared) {
+        if cycle.uses.get(token.buffer_use()) != Some(&UseState::Prepared) {
             return Err(ResourceReleaseError::NotPublished);
         }
-        cycle.uses.remove(&token.buffer_use);
-        self.use_cycles.remove(&token.buffer_use);
+        cycle.uses.remove(token.buffer_use());
+        self.use_cycles.remove(token.buffer_use());
         if cycle.uses.is_empty() {
-            entry.cycles.remove(&token.cycle);
-            if entry.active_cycle.as_ref() == Some(&token.cycle) {
+            entry.cycles.remove(token.cycle());
+            if entry.active_cycle.as_ref() == Some(token.cycle()) {
                 entry.active_cycle = None;
             }
         }
@@ -148,12 +149,14 @@ impl ResourceReleaseRegistry {
         let cycle = entry.cycles.get_mut(cycle_id)
             .ok_or(ResourceReleaseError::UnknownReservation)?;
         match cycle.uses.get_mut(buffer_use) {
-            Some(state @ UseState::Open) => {
-                *state = UseState::Closed;
-                Ok(())
-            }
-            Some(UseState::Prepared) => Err(ResourceReleaseError::NotPublished),
-            Some(UseState::Closed) => Err(ResourceReleaseError::AlreadyClosed),
+            Some(state) => match *state {
+                UseState::Open => {
+                    *state = UseState::Closed;
+                    Ok(())
+                }
+                UseState::Prepared => Err(ResourceReleaseError::NotPublished),
+                UseState::Closed => Err(ResourceReleaseError::AlreadyClosed),
+            },
             None => Err(ResourceReleaseError::UnknownReservation),
         }
     }
@@ -198,9 +201,9 @@ impl ResourceReleaseRegistry {
         &mut self,
         token: &PreparedResourceUse,
     ) -> Result<&mut ReleaseCycle, ResourceReleaseError> {
-        let entry = self.resources.get_mut(token.cycle.resource())
+        let entry = self.resources.get_mut(token.cycle().resource())
             .ok_or(ResourceReleaseError::UnknownReservation)?;
-        entry.cycles.get_mut(&token.cycle)
+        entry.cycles.get_mut(token.cycle())
             .ok_or(ResourceReleaseError::UnknownReservation)
     }
 
