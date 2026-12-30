@@ -285,3 +285,22 @@ No build or tests were run. The commits and source files were read back from Git
 ## Final status
 
 The first three implementation slices are committed: **Terminal chrome UI font → curated monospace grid/fallback inventory → shared whole-grapheme fallback adapter**. The next code slice is to verify the terminal cell-to-grapheme contract and pass reliable language/script/emoji-presentation metadata into shared fallback requests. Explicit developer font directories remain supported as an opt-in compatibility path.
+
+## Implementation update — terminal cell boundary verified and fallback inventory closed
+
+The next source inspection confirmed that the terminal grid already has an explicit extended-grapheme ownership model:
+
+- `aurea-terminal-screen/src/grapheme.rs` uses `unicode-segmentation` to decide whether an incoming scalar extends the previous cell's existing extended grapheme cluster.
+- `Grid::write_char` appends extending scalars to the previous leading cell; otherwise it creates a new leading cell. Zero-width scalars also follow the append path.
+- `TextRunCell` documents that each leading cell owns its text and that continuation cells are omitted. `TextRun::validate` documents the screen-model invariant that one extended grapheme is stored per leading cell.
+- The shaping backend therefore receives the cell's complete grapheme string, not an arbitrary scalar fragment, on the production grid path. The earlier caveat is narrowed: the contract is explicit and the write path implements incremental joining. Full Unicode conformance still needs test/runtime validation, particularly around control sequences, cursor movement and unusual combining input.
+
+A concrete catalog mapping gap was also fixed in the Terminal family loader:
+
+- Shared fallback selection may select the curated Noto Sans italic face.
+- The Terminal loader previously loaded only the normal Noto Sans fallback, so the selected catalog ID could have no corresponding private loaded-face index.
+- The loader now loads the curated Noto Sans italic face as an additional fallback and records its exact `FontFaceId → loaded face index` mapping. The fallback resolver can therefore draw the face the shared catalog actually selected.
+
+The current `TextRun` contract does not carry language or script metadata, and it does not carry an explicit emoji-presentation preference. The fallback request still uses `None` for language/script and `false` for emoji presentation. These values are intentionally not guessed from arbitrary cell strings. A follow-up should introduce metadata only at the layer that can provide it reliably, without changing terminal cell ownership or inferring locale from process state.
+
+The family-loader change was committed as `2e675bd076ee74ccfbd2ec5d38c95d67ca33c8ae`. No build, test, formatting, CI, ISO or hardware validation was run.
