@@ -3,7 +3,7 @@
 // AureaOS — Linux Fontconfig Backend
 // Copyright (C) 2026 Alessandro Ceccarelli
 
-use std::{collections::BTreeSet, fs, path::PathBuf};
+use std::{fs, path::PathBuf};
 
 use aurea_font_services::{FontFaceStyle, FontWeight};
 use fontconfig::{
@@ -16,6 +16,7 @@ use fontconfig::{
 
 use crate::FontconfigDiscoveryError;
 
+const MAX_FONTCONFIG_RECORDS: usize = 4096;
 const MAX_INVENTORY_FACES: usize = 512;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -51,14 +52,13 @@ impl FontconfigDiscovery {
             objects.add(object)?;
         }
 
-        // Fontconfig's list API materializes a FontSet; accepted records are
-        // capped here before any font bytes are opened or retained.
+        // Fontconfig's list API materializes a FontSet. Bound the number of
+        // records accepted from that API before opening or retaining font bytes.
         let font_set = fontconfig::list_fonts(&pattern, Some(&objects))?;
         let mut faces = Vec::new();
-        let mut seen = BTreeSet::new();
 
         for item in font_set.iter() {
-            if faces.len() == MAX_INVENTORY_FACES {
+            if faces.len() >= MAX_FONTCONFIG_RECORDS {
                 return Err(FontconfigDiscoveryError::ResourceLimit);
             }
             let family = match item.get_string(&FC_FAMILY) {
@@ -74,9 +74,6 @@ impl FontconfigDiscovery {
                 .map_err(|_| FontconfigDiscoveryError::InvalidPath(path.clone()))?;
             let face_index = u32::try_from(item.get_int(&FC_INDEX)?)
                 .map_err(|_| FontconfigDiscoveryError::InvalidMetadata("face index"))?;
-            if !seen.insert((canonical_path.clone(), face_index)) {
-                continue;
-            }
 
             let style_name = item.get_string(&FC_STYLE)
                 .ok().filter(|value| !value.trim().is_empty())
@@ -116,6 +113,12 @@ impl FontconfigDiscovery {
         faces.sort_by(|a, b| a.canonical_path.cmp(&b.canonical_path)
             .then_with(|| a.face_index.cmp(&b.face_index))
             .then_with(|| a.family.cmp(&b.family)));
+        faces.dedup_by(|a, b| {
+            a.canonical_path == b.canonical_path && a.face_index == b.face_index
+        });
+        if faces.len() > MAX_INVENTORY_FACES {
+            return Err(FontconfigDiscoveryError::ResourceLimit);
+        }
         Ok(faces)
     }
 }
