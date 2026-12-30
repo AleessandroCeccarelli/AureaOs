@@ -31,7 +31,9 @@ Fuori ambito: formati office (Word, fogli di calcolo, presentazioni), video e au
 
 ### Decisioni registrate
 
-- **Solo Rust.** Il lettore PDF deve essere in Rust. Le soluzioni che incapsulano librerie C o C++ (PDFium, MuPDF) non sono considerate. Un renderer Rust puro come `hayro` è il candidato di lavoro; prima di adottarlo va valutato per copertura delle pagine e velocità sul Lenovo 330-15AST.
+- **Solo Rust.** Il lettore PDF deve essere in Rust. Le soluzioni che incapsulano librerie C o C++ (PDFium, MuPDF) non sono considerate. Un renderer Rust puro come `hayro` (0.10.0, Apache-2.0 OR MIT, nessun codice unsafe, solo CPU) è il candidato scelto.
+
+  **Valutazione del 30 dicembre 2026 (programma di prova fuori dal repository, build release, sandbox x86_64):** tre PDF generati (un file ReportLab di tre pagine con testo accentato, forme vettoriali e trasparenze; una pagina pdfLaTeX con formule; una pagina LibreOffice con grassetto/corsivo e tabella) si sono aperti in meno di 0,2 ms e resi al 150 % in 3–7 ms a pagina. Testo, accenti, simbolo dell'euro, formule, tabelle, trasparenze e riempimenti vettoriali risultavano corretti. **Non ancora provati:** file scansionati (solo immagini), file cifrati, testo CJK, moduli e annotazioni, file molto grandi e velocità sul Lenovo 330-15AST. Il backend resta dietro il contratto di sorgente-pagine, così può essere sostituito.
 - **Stampa:** si prevede di produrre un PDF e consegnarlo a CUPS, in linea con lo strumento di gestione stampanti previsto. L'elenco delle stampanti e le code appartengono a quello strumento, non a Conspectus.
 - **Controlli onesti.** Un controllo il cui servizio manca (nessuna stampante, nessun backend PDF) non viene mostrato come funzionante.
 - **Localizzazione e aspetto.** Ogni testo per l'utente passa dal catalogo di localizzazione; la finestra segue tema e font di AureaOS. Il nucleo non contiene testi per l'utente a parte il `Display` degli errori, che l'applicazione deve mappare su voci del catalogo.

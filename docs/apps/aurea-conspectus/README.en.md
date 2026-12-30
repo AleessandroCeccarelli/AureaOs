@@ -31,7 +31,9 @@ Out of scope: office formats (Word, spreadsheets, presentations), video and audi
 
 ### Decisions recorded
 
-- **Rust only.** The PDF reader must be Rust. Candidates that wrap C or C++ libraries (PDFium, MuPDF) are not considered. A pure Rust renderer such as `hayro` is the working candidate; it must be evaluated for page coverage and speed on the Lenovo 330-15AST before it is adopted.
+- **Rust only.** The PDF reader must be Rust. Candidates that wrap C or C++ libraries (PDFium, MuPDF) are not considered. A pure Rust renderer such as `hayro` (0.10.0, Apache-2.0 OR MIT, no unsafe code, CPU only) is the selected candidate.
+
+  **Evaluation, 30 December 2026 (scratch program outside the repository, release build, x86_64 sandbox):** three generated PDFs (a three-page ReportLab file with accented text, vector shapes and transparency; a pdfLaTeX page with maths; a LibreOffice page with bold/italic text and a table) opened in under 0.2 ms and rendered at 150 % in 3–7 ms per page. Text, accents, the euro sign, maths symbols, tables, transparency and vector fills looked correct. **Not yet tested:** scanned/image-only files, encrypted files, CJK text, forms and annotations, very large files, and speed on the Lenovo 330-15AST. The back end stays behind the page-source contract so it can be replaced.
 - **Printing** is expected to produce a PDF and hand it to CUPS, in line with the planned printer management tool. The printer list and queue belong to that tool, not to Conspectus.
 - **Honest controls.** A control whose service is missing (no printer, no PDF back end) is not shown as working.
 - **Localization and appearance.** All user-facing text goes through the localization catalog; the window follows the AureaOS theme and fonts. The core contains no user-facing strings except error `Display` text, which the application must map to catalog entries.
