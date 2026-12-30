@@ -14,6 +14,7 @@ mod face;
 mod face_cache;
 mod fallback;
 mod manifest;
+mod open_type;
 
 pub use catalog::{FontCatalog, FontCatalogBuilder, FontFamilyInfo};
 pub use error::{FontServiceError, FontServiceResult};
@@ -26,3 +27,4 @@ pub use fallback::{
     MissingGlyphPolicy, ParsedFontFace,
 };
 pub use manifest::{AUREA_FONT_MANIFEST, FontManifestEntry};
+pub use open_type::read_variation_axes;
