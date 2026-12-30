@@ -142,6 +142,10 @@ optional devnode and kernel device-number identity. Connector nodes are
 excluded using the same card-node predicate as initial enumeration. The
 monitor exposes its borrowed FD and drains at most 256 queued events per
 readable callback, preserving level-triggered readiness when more remain.
+Composition must create the monitor before its initial inventory scan, then
+reconcile queued observations after that scan before treating the initial
+snapshot as current. The udev sequence number is retained for ordering and
+diagnostics; it is not, by itself, proof that no event was missed.
 
 The monitor is an owner-thread adapter only: its udev socket is not Send or
 Sync, it does not open or close DRM devices, and it does not mutate Session,
