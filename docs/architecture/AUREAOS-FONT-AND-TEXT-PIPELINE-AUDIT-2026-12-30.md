@@ -304,3 +304,41 @@ A concrete catalog mapping gap was also fixed in the Terminal family loader:
 The current `TextRun` contract does not carry language or script metadata, and it does not carry an explicit emoji-presentation preference. The fallback request still uses `None` for language/script and `false` for emoji presentation. These values are intentionally not guessed from arbitrary cell strings. A follow-up should introduce metadata only at the layer that can provide it reliably, without changing terminal cell ownership or inferring locale from process state.
 
 The family-loader change was committed as `2e675bd076ee74ccfbd2ec5d38c95d67ca33c8ae`. No build, test, formatting, CI, ISO or hardware validation was run.
+
+
+## Implementation update — Linux Fontconfig adapter scaffold
+
+A first source-only implementation slice has been committed under
+`Aurea-Platform/aurea-fontconfig-linux/`:
+
+- `discovery.rs` enumerates Fontconfig-visible face patterns using an explicit
+  object set for family, file, collection index, style, weight, slant, full
+  name, PostScript name and font format.
+- Fontconfig file paths are canonicalized and faces are ordered/deduplicated
+  by canonical file identity plus collection face index. Family aliases for
+  the same physical face therefore do not create duplicate catalog entries.
+- Fontconfig weight/slant values are normalized into the renderer-independent
+  `FontFaceInfo` model.
+- `source.rs` adapts discovered faces to `FontCatalogSource`, retains an
+  in-memory `FontFaceIdRegistry` across refreshes, skips the curated manifest
+  files so their original license/provenance metadata remains authoritative,
+  and reads bytes under the same 64 MiB per-file and 192 MiB aggregate limits.
+- Font files are opened from canonical paths with `O_NOFOLLOW` for the final
+  path component, checked as regular files, and verified not to change size
+  during the bounded read.
+
+This is deliberately a source scaffold, not yet an active workspace crate:
+the root workspace membership and `Cargo.lock` have not been changed. The
+adapter manifest is isolated with the workspace Rust floor recorded locally.
+The reviewed `fontconfig = 0.11.0` dependency must be resolved by Cargo on
+Fedora and the resulting lockfile committed before the crate is registered
+as a workspace member. No lockfile was edited by hand.
+
+Known implementation boundary: Fontconfig's `list_fonts` API materializes a
+native `FontSet` before Rust can cap the accepted records. The adapter limits
+accepted descriptors and font-byte retention, but this API does not provide
+a streaming inventory allocation guarantee. The platform source is also
+currently process-lifetime stable only: the existing face-ID registry is
+in-memory, and durable restart-stable identity remains a separate service
+requirement. Neither runtime behavior nor compile correctness is claimed;
+no build, test, CI, ISO or hardware validation was run.
