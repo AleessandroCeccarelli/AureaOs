@@ -34,6 +34,22 @@ Each committed buffer use requires a distinct identity containing at least the s
 
 Never release because a buffer was replaced, detached, destroyed at protocol level, removed from a map, or because a surface/client disconnected. A timeout, callback `done`, renderer error or unmatched page-flip event is not proof of safe reuse. Preserve unresolved leases until a verified completion or cancellation path exists.
 
+### Access closure is separate from lease completion
+
+A BufferUse must not become releasable merely because its currently recorded lease count reaches zero. While the use remains open, another consumer may still acquire a lease. The owner responsible for scheduling access must first close the use to new acquisitions, then wait for all existing leases to complete or be cancelled with proof.
+
+The states are:
+
+`Open -> Closing -> Quiescent`
+
+- `Open`: acquisitions are permitted.
+- `Closing`: acquisitions are rejected; already-issued leases remain outstanding.
+- `Quiescent`: the use is closed and has no outstanding leases.
+
+This access lifecycle is independent of whether the surface snapshot still has the same `WlBuffer` attached. The protocol reference may remain attached after its backing storage has been released for reuse, but the completed BufferUse must never be reacquired. If the compositor later needs the client's content again, it needs a new committed attachment/use cycle or an independently owned copy.
+
+The resource-level coordinator aggregates all BufferUses for the exact `WlBuffer` object across surfaces. A release event is eligible only when every use in that release cycle is quiescent. Registration of a new use and emission of a release event are serialized by the Wayland owner thread. A prepared use must reserve resource-level participation before the associated snapshot is published; dropping an unpublished preparation rolls that reservation back. A later use of the same live resource begins a new release cycle and must not be suppressed by a permanent one-shot flag.
+
 ## 4. Modular implementation boundaries
 
 Keep the implementation split into focused modules rather than adding these state machines to `core/surface.rs` or creating a monolithic lifecycle manager:
