@@ -1515,6 +1515,22 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
                 &self.generations,
             )
             .map_err(DisplayDeviceError::Kms)?;
+
+        // Prepare both Display-owned copies while scanout is still active:
+        // one for the retirement queue and one for the public detach result.
+        let mut prepared_framebuffers = proof
+            .detached_targets()
+            .iter()
+            .map(|target| {
+                (
+                    target.presentation_target(),
+                    target.generation(),
+                    target.framebuffers().to_vec(),
+                    target.framebuffers().to_vec(),
+                )
+            })
+            .collect::<Vec<_>>();
+
         let completion = self
             .kms
             .submit_scanout_disable_batch_blocking(device, validated, active_generation)
@@ -1555,6 +1571,22 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
                     KmsPresentationError::ScanoutDisableBatchMismatch,
                 ))?;
 
+            let prepared = prepared_framebuffers
+                .iter_mut()
+                .find(|(target, generation, _, _)| {
+                    *target == group.target() && *generation == group.target_generation()
+                })
+                .ok_or(DisplayDeviceError::Kms(
+                    KmsPresentationError::ScanoutDisableBatchMismatch,
+                ))?;
+            let retirement_framebuffers = std::mem::take(&mut prepared.2);
+            let result_framebuffers = std::mem::take(&mut prepared.3);
+            if retirement_framebuffers.as_slice() != framebuffers {
+                return Err(DisplayDeviceError::Kms(
+                    KmsPresentationError::ScanoutDisableBatchMismatch,
+                ));
+            }
+
             self.detached_targets.insert(
                 group.target(),
                 DisplayDetachedTargetState {
@@ -1562,7 +1594,7 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
                     presentation_target_generation: group.target_generation(),
                     crtc: group.crtc(),
                     members,
-                    framebuffers_pending: framebuffers.to_vec(),
+                    framebuffers_pending: retirement_framebuffers,
                     framebuffer_leases_pending_release: 0,
                     framebuffers_destroyed: framebuffers.is_empty(),
                     mode_retirement_started: false,
@@ -1574,7 +1606,7 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
             // One target owns one framebuffer queue. Expose its IDs on only
             // the first logical result so callers cannot mistake the shared
             // list for independently owned per-output resources.
-            let mut first_member = true;
+            let mut result_framebuffers = Some(result_framebuffers);
             for output in group.outputs() {
                 let id = output.id();
                 let generation = output.generation();
@@ -1598,12 +1630,9 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
                         crtc: group.crtc(),
                     },
                     output: output.clone(),
-                    framebuffers: if first_member {
-                        first_member = false;
-                        framebuffers.clone()
-                    } else {
-                        Vec::new()
-                    },
+                    framebuffers: result_framebuffers
+                        .take()
+                        .unwrap_or_default(),
                 });
             }
         }
