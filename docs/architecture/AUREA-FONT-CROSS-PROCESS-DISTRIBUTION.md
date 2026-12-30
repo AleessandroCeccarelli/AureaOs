@@ -8,7 +8,7 @@
 
 ## 1. Current boundary
 
-`TypographySnapshot` and `TypographyProvider` are renderer-neutral in-process contracts. `TypographyController` publishes only inside one process. The proposed `org.aureaos.Appearance1` D-Bus interface describes appearance snapshots and change signals, but its transport is pending. The current appearance client follows the XDG portal for color scheme and contrast; it does not publish AureaOS typography.
+`TypographySnapshot` and `TypographyProvider` are renderer-neutral in-process contracts. `TypographyController` publishes only inside one process. The `org.aureaos.Appearance1` introspection contract now includes typed typography fields; the service and client transport remain pending. The current appearance client follows the XDG portal for color scheme and contrast; it does not publish AureaOS typography.
 
 The font catalog is a different data set: grouped family inventory, stable face identities, metadata, immutable font bytes and a catalog generation. A resolved family preference is not a catalog and is not sufficient for Settings or a renderer to enumerate and load faces. Keep these data planes separate.
 
@@ -43,7 +43,7 @@ Expose a versioned `org.aureaos.FontCatalog1` interface on the existing `org.aur
 
 A page request specifies a catalog generation, opaque continuation cursor and bounded page size. Responses contain the generation, continuation/end marker, family records and face records with stable face IDs and validated metadata. Metadata must support Settings' family/style/weight/variable-axis presentation, but must not expose filesystem paths or private source locations.
 
-Enforce strict page-size, response-size, string-length and record-count limits. Cursors are scoped to a generation and session. A stale generation returns a typed error; the client restarts enumeration. A page never mixes generations.
+The checked-in signature returns grouped family records, each with face ID, style name, normalized style, weight, collection index, validated variation axes and optional public provenance metadata. It deliberately omits `source_id` and all filesystem paths. Enforce strict page-size, response-size, string-length and record-count limits in the service implementation. Cursors are scoped to a generation and session. A stale generation returns a typed error; the client restarts enumeration. A page never mixes generations.
 
 ### 4.2 Immutable face data
 
@@ -51,7 +51,7 @@ Do not return font bytes in ordinary D-Bus byte arrays. The preferred Linux tran
 
 On Linux, use a sealed memfd with write, grow and shrink seals applied before transfer. Enforce existing per-face and aggregate resource budgets before exposing data. If immutability cannot be guaranteed, fail explicitly; do not fall back to a writable descriptor or path. The receiver checks length and face index with its bounded parser and limits retained descriptors.
 
-This is a design requirement, not a claim that sealed-memfd publication or D-Bus FD passing is implemented. Exact introspection signatures and Linux adapters remain pending.
+The checked-in `OpenFace` method returns a D-Bus Unix FD (`h`), byte length and collection index. This is a wire contract only: sealed-memfd publication, descriptor validation and Linux adapters remain pending.
 
 ### 4.3 Invalidation
 
@@ -87,7 +87,7 @@ A temporarily disconnected client may continue using its last valid immutable sn
 ## 8. Implementation gates
 
 1. Review shared typography and face metadata types; add only missing transport-neutral values.
-2. Define introspection XML for Appearance1 typography fields and FontCatalog1 bounded methods, signals, errors and Unix-FD semantics.
+2. Introspection XML is now checked in for Appearance1 typography fields and FontCatalog1 bounded methods, signals and Unix-FD semantics; next define and enforce concrete service-side quotas and typed error mapping.
 3. Implement D-Bus and Linux FD adapters outside `aurea-font-services`.
 4. Select the catalog authority owner only after reviewing Shell/Desktop composition and service lifecycle. Do not add a generic singleton or daemon by default.
 5. Implement the Settings catalog picker over generation-consistent pages, showing every available family and face.
