@@ -66,7 +66,7 @@ durable preference ownership remain pending.
 The installed font inventory is deliberately separate from Appearance.
 `org.aureaos.Desktop1.FontCatalog1` is defined in
 `Aurea-APIs/aurea-desktop-api/dbus/org.aureaos.Desktop1.FontCatalog1.xml`.
-It provides generation-scoped family pages, stable face metadata,
+It provides generation-scoped face pages (bounded to 64 records per page), stable face metadata,
 `OpenFace` via Unix FD, and catalog-generation invalidation. It must not
 expose host font paths or send font bytes as ordinary D-Bus arrays. The Linux
 implementation is required to pass a read-only immutable descriptor (sealed
