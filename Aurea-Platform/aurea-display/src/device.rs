@@ -1539,18 +1539,23 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
 
         // Correlate KMS's unique physical-target result set with the
         // immutable plan before publishing any detached Display state.
-        let target_resources = plan
-            .validate_kms_detached_targets(&detached_targets)
+        plan.validate_kms_detached_targets(&detached_targets)
             .map_err(|_| {
                 DisplayDeviceError::Kms(KmsPresentationError::ScanoutDisableBatchMismatch)
             })?;
 
-        for ((group, members), framebuffers) in plan
-            .groups()
-            .iter()
-            .zip(prepared_members.drain(..))
-            .zip(target_resources)
-        {
+        for (group, members) in plan.groups().iter().zip(prepared_members.drain(..)) {
+            let framebuffers = detached_targets
+                .iter()
+                .find(|target| {
+                    target.presentation_target() == group.target()
+                        && target.generation() == group.target_generation()
+                })
+                .map(aurea_kms::KmsDetachedPresentationTarget::framebuffers)
+                .ok_or(DisplayDeviceError::Kms(
+                    KmsPresentationError::ScanoutDisableBatchMismatch,
+                ))?;
+
             self.detached_targets.insert(
                 group.target(),
                 DisplayDetachedTargetState {
@@ -1558,8 +1563,8 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
                     presentation_target_generation: group.target_generation(),
                     crtc: group.crtc(),
                     members,
-                    framebuffers: framebuffers.clone(),
-                    framebuffers_pending: framebuffers.clone(),
+                    framebuffers: framebuffers.to_vec(),
+                    framebuffers_pending: framebuffers.to_vec(),
                     framebuffer_leases_pending_release: 0,
                     framebuffers_destroyed: framebuffers.is_empty(),
                     mode_retirement_started: false,
