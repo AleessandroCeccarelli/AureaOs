@@ -96,6 +96,29 @@ impl FontCatalog {
         self.faces.values().map(|face| face.info())
     }
 
+    /// Returns every distinct installed family represented by this snapshot.
+    ///
+    /// The order is deterministic and follows the catalog's stable face IDs.
+    /// Settings can present this complete list; specialized families such as
+    /// symbols, mathematics and emoji are not silently hidden from users.
+    pub fn families(&self) -> Vec<&str> {
+        let mut families = self
+            .faces
+            .values()
+            .map(|face| face.info().family.as_str())
+            .collect::<Vec<_>>();
+        families.sort_unstable_by(|left, right| {
+            left.to_lowercase().cmp(&right.to_lowercase()).then_with(|| left.cmp(right))
+        });
+        families.dedup_by(|left, right| left.eq_ignore_ascii_case(right));
+        families
+    }
+
+    /// Number of individual font faces in this immutable catalog snapshot.
+    pub fn face_count(&self) -> usize {
+        self.faces.len()
+    }
+
     pub fn primary_face(&self) -> Option<FontFaceHandle> {
         self.primary.and_then(|id| self.face(id))
     }
