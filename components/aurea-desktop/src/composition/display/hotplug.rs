@@ -121,7 +121,7 @@ impl DrmHotplugOwner {
         }
         // The duplicated Calloop descriptor is gone; now release the udev
         // socket itself. On unregister failure both owners remain retained.
-        self.monitor.take();
+        drop(self.monitor.take());
         Ok(())
     }
 }
