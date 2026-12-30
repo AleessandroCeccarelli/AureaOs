@@ -5,7 +5,7 @@
 
 //! Constructs and dispatches the native Wayland runtime on its owner thread.
 
-use std::io;
+use std::{collections::HashMap, io};
 
 use aurea_compositor::service::WaylandCompositorService;
 use aurea_desktop_api::CompositorCreateInfo;
@@ -106,12 +106,19 @@ pub fn run_native_compositor(
 
                 // A Remove event is only a request to begin the existing
                 // owner-thread teardown. It never proves scanout detachment.
-                let removed_devices = batch
-                    .events
-                    .iter()
-                    .filter(|event| event.action == DrmCardHotplugAction::Removed)
-                    .filter_map(|event| event.identity)
-                    .collect::<Vec<_>>();
+                let mut latest_actions = HashMap::new();
+                let mut removed_devices = Vec::new();
+                for event in &batch.events {
+                    let Some(identity) = event.identity else {
+                        continue;
+                    };
+                    if event.action == DrmCardHotplugAction::Removed
+                        && !removed_devices.contains(&identity)
+                    {
+                        removed_devices.push(identity);
+                    }
+                    latest_actions.insert(identity, event.action);
+                }
                 let seat = session.seat_name()?;
                 let inventory = DrmCardInventoryManager::new(seat)
                     .discover()
@@ -143,7 +150,8 @@ pub fn run_native_compositor(
                 // owner teardown may a replacement be admitted through Session.
                 if display_owner.is_none() {
                     if let Some(candidate) = inventory.primary().cloned()
-                        && !removed_devices.contains(&candidate.identity())
+                        && latest_actions.get(&candidate.identity())
+                            != Some(&DrmCardHotplugAction::Removed)
                     {
                         let admitted = admit_drm_candidate(&session, candidate)?;
                         display_owner = Some(DisplayDeviceOwner::register(
