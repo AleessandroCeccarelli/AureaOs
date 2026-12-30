@@ -260,7 +260,9 @@ impl BufferUseRegistry {
         &mut self,
         prepared: PreparedBufferUse,
     ) -> Result<BufferUseId, BufferUseRegistryError> {
-        if self.current.get(&prepared.surface).is_some_and(|(owner, _)| owner != &prepared.client) {
+        if self.owners.get(&prepared.surface).is_some_and(|owner| owner != &prepared.client)
+            || self.current.get(&prepared.surface).is_some_and(|(owner, _)| owner != &prepared.client)
+        {
             return Err(BufferUseRegistryError::ClientMismatch);
         }
         if self.last_generation.get(&prepared.surface).is_some_and(|last| *last >= prepared.id.attachment_generation()) {
