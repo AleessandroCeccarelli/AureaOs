@@ -17,25 +17,36 @@ use aurea_font_services::{
     FontFaceSourceKey, FontServiceError, FontServiceResult, FontSourceFace,
 };
 
-use crate::{FontconfigDiscovery, FontconfigDiscoveryError};
+use crate::{
+    identity_store::{FontIdentityStore, FontIdentityStoreError},
+    FontconfigDiscovery, FontconfigDiscoveryError,
+};
 
 const MAX_FILE_BYTES: u64 = 64 * 1024 * 1024;
 const MAX_TOTAL_BYTES: u64 = 192 * 1024 * 1024;
 const MAX_FACES: usize = 512;
 
-/// Fontconfig-backed source. Keep this instance alive between refreshes so
-/// its face-ID registry remains stable for the lifetime of the service.
+/// Fontconfig-backed source with a durable source-key-to-face-ID registry.
 pub struct FontconfigCatalogSource {
     curated_root: PathBuf,
+    identity_store: FontIdentityStore,
     identities: Mutex<FontFaceIdRegistry>,
 }
 
 impl FontconfigCatalogSource {
-    pub fn new(curated_root: impl Into<PathBuf>) -> Self {
-        Self {
+    /// Opens the source and restores its persisted face identity mapping.
+    /// The registry file is created on the first successful enumeration.
+    pub fn new(
+        curated_root: impl Into<PathBuf>,
+        identity_store_path: impl Into<PathBuf>,
+    ) -> Result<Self, FontIdentityStoreError> {
+        let identity_store = FontIdentityStore::new(identity_store_path);
+        let identities = identity_store.load()?;
+        Ok(Self {
             curated_root: curated_root.into(),
-            identities: Mutex::new(FontFaceIdRegistry::new()),
-        }
+            identity_store,
+            identities: Mutex::new(identities),
+        })
     }
 
     fn curated_paths(&self) -> BTreeSet<PathBuf> {
@@ -99,6 +110,7 @@ impl FontCatalogSource for FontconfigCatalogSource {
         let curated = self.curated_paths();
         let mut registry = self.identities.lock()
             .map_err(|_| FontServiceError::CacheUnavailable)?;
+        let mut staged_registry = registry.clone();
         let mut byte_cache = BTreeMap::<PathBuf, Arc<[u8]>>::new();
         let mut retained_bytes = 0_u64;
         let mut added = 0_usize;
@@ -114,7 +126,7 @@ impl FontCatalogSource for FontconfigCatalogSource {
                 .map_err(|_| FontServiceError::FontSourceUnavailable)?;
             let key = FontFaceSourceKey::new(source_id.clone(), descriptor.face_index)
                 .ok_or(FontServiceError::InvalidFaceMetadata)?;
-            let id = registry.resolve(key)
+            let id = staged_registry.resolve(key)
                 .map_err(|_| FontServiceError::ResourceLimit)?;
             let bytes = match byte_cache.get(&descriptor.canonical_path) {
                 Some(bytes) => Arc::clone(bytes),
@@ -148,6 +160,12 @@ impl FontCatalogSource for FontconfigCatalogSource {
             visit(FontSourceFace { info, bytes, primary: false })?;
             added += 1;
         }
+
+        // Persist only after the entire enumeration and visitor transaction
+        // succeeded. The in-memory registry is replaced only after durable save.
+        self.identity_store.save(&staged_registry)
+            .map_err(|_| FontServiceError::FontSourceUnavailable)?;
+        *registry = staged_registry;
 
         Ok(added)
     }
