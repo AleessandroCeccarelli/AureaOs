@@ -1678,3 +1678,48 @@ The generic Display lifecycle forwarding methods may account for non-framebuffer
 ## 52. Framebuffer lease consistency audit
 
 Display exposes a read-only consistency check comparing the KMS lifecycle framebuffer lease count with the number of guards retained by the framebuffer registry plus the number of destroyed guards whose lease release remains pending in detached-target retirement state. A mismatch is surfaced as an explicit Display error rather than silently normalized. This check is accounting evidence only: it does not destroy resources, repair counters, or replace the ordered retirement protocol.
+
+## 53. Session transition queue is not yet consumed by the worker
+
+A fresh source trace of the current `main` branch found that
+`SessionOwner::register()` dispatches libseat readiness and appends the
+resulting `SessionEvent` values to `pending_transitions`. The owner exposes
+`take_pending_transitions()`, but `run_native_compositor()` does not call
+it. The post-dispatch hook currently processes DRM hotplug only. Consequently,
+the current worker has no composition-side handling for either `Pause` or
+`Activate`; collecting the event is not equivalent to coordinating the
+transition.
+
+The coordinator infrastructure under
+`composition/session/coordinator/` provides generation-scoped participant
+records and all-participant quiesce/reactivate operations, but the worker
+does not yet register concrete Display/Input owners as participants or invoke
+those operations. Do not treat the presence of the coordinator types as proof
+of a live Session coordinator.
+
+This gap must be resolved before claiming Session pause/resume support. The
+next implementation must:
+- consume transitions after libseat dispatch has returned and the Session
+  RefCell borrow has ended;
+- bind only concrete, live resource owners to participant records;
+- make Display quiescence prove the exact safe state of DRM event sources,
+  pending KMS work, GBM, framebuffer guards, mode blobs and Session device
+  registrations;
+- reacquire a fresh Session-granted descriptor and rebuild/revalidate
+  dependent resources on Activate rather than reusing stale descriptors;
+- preserve participant generations and exact retry state across partial
+  failure.
+
+There is an additional backend constraint: the AureaOS Live profile selects
+libseat's logind backend. The backend-specific PauseDeviceComplete timing
+described in section 10 means a post-dispatch consumer teardown cannot be
+assumed to precede logind's pause completion. A worker queue consumer alone
+does not solve that protocol constraint. The exact deployed libseat build and
+backend behavior must be handled explicitly; do not claim that a later
+`acknowledge_disable()` call gates logind's PauseDeviceComplete.
+
+Until the protocol and concrete participant adapters are implemented, this
+remains an explicit unsupported lifecycle path. Do not silently discard
+Session transitions or acknowledge them as if participant quiescence had
+been proven. No build, test, formatting, CI, ISO or hardware validation was
+performed for this source review.
