@@ -331,6 +331,7 @@ impl KmsPresentationCoordinator {
 
         let mut proof_outputs = outputs.to_vec();
         proof_outputs.sort_unstable_by_key(|(id, _)| *id);
+        let proof_target_generations = authority_targets.clone();
         let mut authority_targets_with_crtcs =
             Vec::with_capacity(authority_targets.len());
         let mut detached_targets = Vec::with_capacity(authority_targets.len());
@@ -354,6 +355,7 @@ impl KmsPresentationCoordinator {
             crtcs: expected_crtc_list,
             authority_outputs,
             authority_targets: authority_targets_with_crtcs,
+            target_generations: proof_target_generations,
             detached_targets,
         })
     }
@@ -499,13 +501,8 @@ impl KmsPresentationCoordinator {
         generations
             .validate_retire_outputs_batch(&proof.authority_outputs)
             .map_err(KmsPresentationError::Generation)?;
-        let target_generations: Vec<_> = proof
-            .authority_targets
-            .iter()
-            .map(|(target, generation, _)| (*target, *generation))
-            .collect();
         generations
-            .validate_retire_presentation_targets_batch(&target_generations)
+            .validate_retire_presentation_targets_batch(&proof.target_generations)
             .map_err(KmsPresentationError::Generation)?;
 
         // KMS disconnect ends presentation ownership, not Display's logical
