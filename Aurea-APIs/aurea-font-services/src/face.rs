@@ -14,7 +14,7 @@ pub struct FontFaceId(pub u64);
 pub struct CatalogGeneration(pub u64);
 
 /// Normalized style classification independent of any font backend.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum FontFaceStyle {
     Normal,
     Italic,
