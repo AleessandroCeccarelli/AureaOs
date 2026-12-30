@@ -60,9 +60,46 @@ impl BufferUseId {
 /// Concrete renderer and output submission identifiers are intentionally
 /// carried by the lease token in a later integration step.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub(crate) enum ConsumerDomain {
+pub enum BufferUseConsumer {
     Renderer,
     Display,
+}
+
+
+/// Opaque, single-owner token for one consumer's access to an applied buffer use.
+///
+/// The token is intentionally not Clone. Completion consumes it, preventing
+/// ordinary callers from accidentally reporting the same lease twice.
+#[derive(Debug)]
+pub struct BufferUseLease {
+    pub(crate) id: ConsumerLeaseId,
+    pub(crate) consumer: BufferUseConsumer,
+}
+
+impl BufferUseLease {
+    pub(crate) fn new(id: ConsumerLeaseId, consumer: BufferUseConsumer) -> Self {
+        Self { id, consumer }
+    }
+
+    /// Exact surface whose committed attachment was leased.
+    pub fn surface(&self) -> &WaylandSurfaceId {
+        self.id.buffer_use().surface()
+    }
+
+    /// Attachment generation captured by this lease.
+    pub fn attachment_generation(&self) -> u64 {
+        self.id.buffer_use().attachment_generation()
+    }
+
+    /// Monotonic lease sequence scoped to this attachment.
+    pub fn sequence(&self) -> u64 {
+        self.id.sequence()
+    }
+
+    /// Consumer domain that owns this lease.
+    pub fn consumer(&self) -> BufferUseConsumer {
+        self.consumer
+    }
 }
 
 /// Identifies one acquisition under an exact BufferUse.
