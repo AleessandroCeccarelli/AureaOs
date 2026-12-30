@@ -188,6 +188,9 @@ impl FontIdentityStore {
             let source_bytes = decode_hex(encoded_source)?;
             let source_id = String::from_utf8(source_bytes)
                 .map_err(|_| FontIdentityStoreError::InvalidFormat)?;
+            if !source_id.starts_with("file:/") {
+                return Err(FontIdentityStoreError::InvalidFormat);
+            }
             let key = FontFaceSourceKey::new(source_id, face_index)
                 .ok_or(FontIdentityStoreError::InvalidFormat)?;
             entries.push((key, FontFaceId(id)));
