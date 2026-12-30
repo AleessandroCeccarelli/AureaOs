@@ -246,3 +246,28 @@ fn omitted_family_matches_weight_only_within_primary_family() {
 
     assert_eq!(selected.info().id, FontFaceId(2));
 }
+
+
+#[test]
+fn family_inventory_exposes_every_distinct_family_in_deterministic_order() {
+    let mut builder = FontCatalogBuilder::new(CatalogGeneration(11));
+    builder
+        .add_face(info(1, "Noto Sans", 400), Arc::from([1_u8]), true)
+        .unwrap();
+    builder
+        .add_face(info(2, "Noto Sans", 700), Arc::from([2_u8]), false)
+        .unwrap();
+    builder
+        .add_face(info(3, "Noto Color Emoji", 400), Arc::from([3_u8]), false)
+        .unwrap();
+    builder
+        .add_face(info(4, "Noto Sans Math", 400), Arc::from([4_u8]), false)
+        .unwrap();
+    let catalog = builder.build().unwrap();
+
+    assert_eq!(
+        catalog.families(),
+        vec!["Noto Color Emoji", "Noto Sans", "Noto Sans Math"]
+    );
+    assert_eq!(catalog.face_count(), 4);
+}
