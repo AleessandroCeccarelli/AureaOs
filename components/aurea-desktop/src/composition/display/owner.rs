@@ -60,6 +60,7 @@ pub(crate) struct DisplayDeviceOwner {
 }
 
 mod scanout;
+mod scanout_disable;
 
 impl DisplayDeviceOwner {
     /// Activates Display and registers the DRM event stream on the existing
