@@ -40,6 +40,15 @@ pub enum DisplayFramebufferRegistryError {
         device: DrmDeviceIdentity,
         framebuffer: DrmFramebufferId,
     },
+    FramebufferSourceMismatch {
+        framebuffer: DrmFramebufferId,
+        output: DisplayOutputId,
+        generation: u64,
+    },
+    CompletionSequenceMismatch {
+        expected: u64,
+        actual: u64,
+    },
     FramebufferOwnerMismatch {
         framebuffer: DrmFramebufferId,
         target: KmsPresentationTargetId,
@@ -92,6 +101,15 @@ impl fmt::Display for DisplayFramebufferRegistryError {
             } => write!(
                 formatter,
                 "retirement list contains framebuffer {framebuffer:?} more than once on device {device}"
+            ),
+            Self::FramebufferSourceMismatch { framebuffer, output, generation } => write!(
+                formatter,
+                "framebuffer {framebuffer:?} is not registered to output {} generation {generation}",
+                output.raw()
+            ),
+            Self::CompletionSequenceMismatch { expected, actual } => write!(
+                formatter,
+                "page-flip retirement sequence mismatch: expected {expected}, got {actual}"
             ),
             Self::FramebufferOwnerMismatch {
                 framebuffer,
