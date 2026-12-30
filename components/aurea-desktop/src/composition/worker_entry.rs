@@ -159,8 +159,6 @@ pub fn run_native_compositor(
                                 &output_generations,
                                 validated,
                             )?;
-                            topology_owner
-                                .registry_mut();
                             owner.retire_detached_scanout_outputs(
                                 topology_owner.registry_mut(),
                                 detached,
@@ -203,15 +201,44 @@ pub fn run_native_compositor(
                 let display_result = match display_owner.as_mut() {
                     Some(owner) => {
                         let published_outputs = topology_owner.outputs_for_device(owner.identity());
-                        if !published_outputs.is_empty() {
-                            Err(io::Error::other(format!(
-                                "refusing compositor teardown for {} while {} logical output(s) remain published; output retirement must complete before descriptor close",
-                                owner.identity(),
-                                published_outputs.len()
-                            )))
+                        let retirement = if published_outputs.is_empty() {
+                            Ok(())
                         } else {
+                            let output_generations = published_outputs
+                                .iter()
+                                .map(|output| (output.id(), output.generation()))
+                                .collect::<Vec<_>>();
+                            owner
+                                .prepare_published_scanout_disable_batch(
+                                    topology_owner.registry(),
+                                    &output_generations,
+                                )
+                                .and_then(|validated| {
+                                    owner.disable_outputs_scanout_batch(
+                                        topology_owner.registry(),
+                                        &output_generations,
+                                        validated,
+                                    )
+                                })
+                                .and_then(|detached| {
+                                    owner.retire_detached_scanout_outputs(
+                                        topology_owner.registry_mut(),
+                                        detached,
+                                    )
+                                })
+                                .map(|_| ())
+                        };
+                        retirement.and_then(|()| {
+                            let remaining = topology_owner.outputs_for_device(owner.identity());
+                            if !remaining.is_empty() {
+                                return Err(io::Error::other(format!(
+                                    "refusing compositor teardown for {} while {} logical output(s) remain published after scanout retirement",
+                                    owner.identity(),
+                                    remaining.len()
+                                )));
+                            }
                             owner.shutdown(control, &session)
-                        }
+                        })
                     }
                     None => Ok(()),
                 };
