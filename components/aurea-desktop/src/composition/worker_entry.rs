@@ -49,7 +49,7 @@ pub fn run_native_compositor(
 
     // One composition-owned registry spans the worker lifetime. It is
     // deliberately independent from the per-device DisplayDeviceOwner.
-    let _topology_owner = DisplayTopologyOwner::new();
+    let mut topology_owner = DisplayTopologyOwner::new();
 
     // The udev monitor is installed before the initial inventory scan. This
     // closes the scan/subscribe race; queued observations are reconciled by
@@ -144,6 +144,14 @@ pub fn run_native_compositor(
                 });
                 if active_device_missing {
                     if let Some(owner) = display_owner.as_mut() {
+                        let published_outputs = topology_owner.outputs_for_device(owner.identity());
+                        if !published_outputs.is_empty() {
+                            return Err(io::Error::other(format!(
+                                "refusing DRM hot-unplug teardown for {} while {} logical output(s) remain published; output retirement must complete before descriptor close",
+                                owner.identity(),
+                                published_outputs.len()
+                            )));
+                        }
                         owner.shutdown(&source_control, &session)?;
                     }
                     display_owner = None;
@@ -171,7 +179,18 @@ pub fn run_native_compositor(
                     hotplug.shutdown(control)?;
                 }
                 let display_result = match display_owner.as_mut() {
-                    Some(owner) => owner.shutdown(control, &session),
+                    Some(owner) => {
+                        let published_outputs = topology_owner.outputs_for_device(owner.identity());
+                        if !published_outputs.is_empty() {
+                            Err(io::Error::other(format!(
+                                "refusing compositor teardown for {} while {} logical output(s) remain published; output retirement must complete before descriptor close",
+                                owner.identity(),
+                                published_outputs.len()
+                            )))
+                        } else {
+                            owner.shutdown(control, &session)
+                        }
+                    }
                     None => Ok(()),
                 };
                 let session_source_result = session.unregister_source(control);
