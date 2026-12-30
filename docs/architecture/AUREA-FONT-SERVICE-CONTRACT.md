@@ -399,3 +399,27 @@ malformed-table gap beyond validating the axis records alone.
 
 Additional unit cases cover truncated instance records and duplicate axis
 tags. These tests are committed but have not been run.
+
+## Platform inventory ingestion — bounded builder slice
+
+`FontCatalogBuilder` is now the common publication path for bundled and
+platform-discovered faces. Platform adapters must provide validated face
+metadata and immutable bytes to this builder; they cannot bypass catalog
+validation or publish a partially constructed snapshot. Duplicate face IDs,
+invalid provenance/variation metadata and multiple primary faces are rejected.
+
+The builder applies provisional defensive ceilings of 64 MiB per face,
+192 MiB retained source bytes per snapshot and 512 faces. These are safety
+guards for the current implementation, not a final sizing decision: they must
+be measured against the complete Fedora system/user font inventory and
+representative multi-window workloads before the installed-font integration
+is considered complete. A limit breach returns a typed error and does not
+publish the rejected face. The bundled loader retains its stricter
+manifest-specific handling for optional versus required faces.
+
+This slice does not yet enumerate fontconfig/system or per-user font sources,
+assign their stable IDs, or connect them to a live catalog refresh. Those
+responsibilities remain with the future platform discovery adapter. No
+filesystem-wide scan, fontconfig dependency or Settings UI is introduced
+here. A focused test has been authored for the face-count ceiling; it has
+not been executed.
