@@ -38,7 +38,7 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
         })?;
         if submission.device_generation != active_generation {
             return Err(DisplayFramebufferRetirementError::Validation(
-                DisplayFramebufferRegistryError::CompletionSequenceMismatch {
+                DisplayFramebufferRegistryError::DeviceGenerationMismatch {
                     expected: active_generation,
                     actual: submission.device_generation,
                 },
