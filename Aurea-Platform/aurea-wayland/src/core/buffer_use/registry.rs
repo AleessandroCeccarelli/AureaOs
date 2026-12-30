@@ -200,20 +200,27 @@ impl BufferUseRegistry {
     ) -> Result<Option<BufferUseId>, BufferUseRegistryError> {
         match prepared {
             PreparedBufferUseTransition::Unchanged { surface, client, expected_current } => {
+                if self.owners.get(&surface).is_some_and(|owner| owner != &client) {
+                    return Err(BufferUseRegistryError::ClientMismatch);
+                }
                 match self.current.get(&surface) {
                     Some((owner, id)) if owner == &client && Some(id) == expected_current.as_ref() => Ok(Some(id.clone())),
                     None if expected_current.is_none() => Ok(None),
-                    Some(_) => Err(BufferUseRegistryError::ClientMismatch),
-                    None => Err(BufferUseRegistryError::StaleSnapshot),
+                    Some((owner, _)) if owner != &client => Err(BufferUseRegistryError::ClientMismatch),
+                    Some(_) | None => Err(BufferUseRegistryError::StaleSnapshot),
                 }
             }
             PreparedBufferUseTransition::Detach { surface, client, expected_current, attachment_generation } => {
+                if self.owners.get(&surface).is_some_and(|owner| owner != &client) {
+                    return Err(BufferUseRegistryError::ClientMismatch);
+                }
                 if self.last_generation.get(&surface).copied().unwrap_or(0) != attachment_generation {
                     return Err(BufferUseRegistryError::StaleSnapshot);
                 }
                 match self.current.get(&surface) {
                     Some((owner, id)) if owner == &client && Some(id) == expected_current.as_ref() => {}
                     None if expected_current.is_none() => return Ok(None),
+                    Some((owner, _)) if owner != &client => return Err(BufferUseRegistryError::ClientMismatch),
                     _ => return Err(BufferUseRegistryError::StaleSnapshot),
                 }
                 if let Some((_, id)) = self.current.remove(&surface) {
