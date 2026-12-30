@@ -93,6 +93,43 @@ fn failed_refresh_remains_pending_and_is_deferred() {
 }
 
 #[test]
+fn failed_refresh_does_not_shorten_newer_invalidation_deadline() {
+    let coordinator = FontCatalogRefreshCoordinator::new(Duration::from_millis(30));
+    let start = Instant::now();
+
+    coordinator.request_refresh(start).unwrap();
+    let ticket = coordinator
+        .begin_due_refresh(start + Duration::from_millis(30))
+        .unwrap()
+        .unwrap();
+
+    coordinator
+        .request_refresh(start + Duration::from_millis(40))
+        .unwrap();
+    coordinator
+        .complete_refresh(ticket, false, start + Duration::from_millis(45))
+        .unwrap();
+
+    assert_eq!(
+        coordinator.next_deadline().unwrap(),
+        Some(start + Duration::from_millis(70))
+    );
+    assert!(coordinator
+        .begin_due_refresh(start + Duration::from_millis(69))
+        .unwrap()
+        .is_none());
+
+    let retry = coordinator
+        .begin_due_refresh(start + Duration::from_millis(70))
+        .unwrap()
+        .unwrap();
+    coordinator
+        .complete_refresh(retry, true, start + Duration::from_millis(71))
+        .unwrap();
+    assert!(!coordinator.has_pending_refresh().unwrap());
+}
+
+#[test]
 fn only_one_refresh_ticket_can_be_in_flight() {
     let coordinator = FontCatalogRefreshCoordinator::new(Duration::ZERO);
     let now = Instant::now();
