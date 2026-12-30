@@ -47,6 +47,7 @@ pub(crate) struct BufferUseRecord {
     leases: HashMap<ConsumerLeaseId, LeaseRecord>,
     _reservation: std::sync::Arc<BufferUseReservation>,
     access_closed: bool,
+    quiescence_reported: bool,
 }
 
 impl BufferUseRecord {
@@ -64,6 +65,7 @@ impl BufferUseRecord {
             leases: HashMap::new(),
             _reservation: reservation,
             access_closed: false,
+            quiescence_reported: false,
         })
     }
 
@@ -141,6 +143,15 @@ impl BufferUseRecord {
     /// True only when access is closed and no consumer lease remains.
     pub(crate) fn is_quiescent(&self) -> bool {
         self.access_closed && self.leases.is_empty()
+    }
+
+    /// Marks the quiescent transition as exported to the owner-thread queue.
+    pub(crate) fn mark_quiescence_reported(&mut self) -> bool {
+        if !self.is_quiescent() || self.quiescence_reported {
+            return false;
+        }
+        self.quiescence_reported = true;
+        true
     }
 
     pub(crate) fn outstanding_leases(&self) -> usize {
