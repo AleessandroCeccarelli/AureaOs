@@ -1168,3 +1168,32 @@ promotion and retirement. A failed explicit destroy still returns the
 intact guard; callers must retain it rather than dropping it or proceeding
 with device teardown. No build, test, CI, ISO or hardware validation was
 performed.
+
+## 32. Hot-unplug admission and resource-retention boundary — 30 December 2026
+
+The Desktop worker now observes seat-scoped DRM card lifecycle events through
+the dedicated `aurea-drm-linux::DrmCardMonitor` and registers its duplicated
+socket on the existing Calloop loop. The callback queues metadata only; the
+post-dispatch owner-thread coordinator performs inventory reconciliation and
+device lifecycle operations after all source callbacks have returned.
+
+An explicit matching udev Remove event or an authoritative inventory snapshot
+that no longer contains the active `DrmDeviceIdentity` initiates the existing
+`DisplayDeviceOwner::shutdown` path. The path unregisters the DRM event
+source, recovers pending KMS routes, retries retained framebuffer destruction
+and lease release, tears down GBM, closes the DRM descriptor, completes the
+Display lifecycle and returns the original Session token. If any step fails,
+the exact owner remains retained and the worker enters its existing recovery
+protocol. The udev event itself is never treated as proof of scanout disable.
+
+The hotplug event queue is bounded at 1,024 entries. Overflow invalidates the
+partial event batch and forces a complete inventory rescan. The worker does not
+activate a replacement until the old owner has completed teardown; a new
+candidate is opened through Aurea Session and its descriptor identity is
+compared again before Display registration.
+
+The current worker still activates at most one deterministic primary card.
+It does not yet perform multi-GPU output allocation, global topology
+reconciliation, replacement `wl_output` publication, or scanout restoration
+after Session pause/resume. No build, test, CI, ISO or hardware validation was
+run.
