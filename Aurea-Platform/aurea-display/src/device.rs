@@ -489,6 +489,11 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
         self.pending_aborted_prepared.push(record);
         Ok(())
     }
+    pub(crate) fn pending_aborted_prepared_mut(
+        &mut self,
+    ) -> &mut Vec<DisplayTransitionRecord<R>> {
+        &mut self.pending_aborted_prepared
+    }
     pub fn mark_transition_submitted(
         &mut self,
         identity: DisplayTransitionIdentity,
