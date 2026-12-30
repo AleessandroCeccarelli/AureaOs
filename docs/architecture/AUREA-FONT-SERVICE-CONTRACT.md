@@ -431,3 +431,25 @@ FontCatalogStore now owns the currently published immutable catalog snapshot beh
 This provides the publication primitive needed by a future Fontconfig inventory watcher and Settings preference updates. It does not itself perform font discovery, monitor directories, persist preferences or communicate across processes. Existing consumers must still be wired to the shared provider and must explicitly refresh their renderer caches when the catalog generation changes.
 
 A focused test covers monotonic generation publication and confirms that existing snapshots remain valid after replacement. It has been authored but not executed.
+
+## Platform source ingestion contract — implementation slice
+
+The shared font service now exposes `FontCatalogSource` and
+`FontSourceFace`. A source enumerates face descriptors and immutable font
+bytes; the service ingests them through the same bounded
+`FontCatalogBuilder` used for bundled assets. Stable `FontFaceId` and
+`source_id` values are the adapter's responsibility and must remain stable
+for the same underlying face across refreshes.
+
+For source faces, the builder reads variation-axis metadata from the actual
+SFNT/TTC bytes rather than trusting adapter-supplied axis guesses, then
+applies the existing metadata, duplicate-ID, face-count and memory-budget
+checks. A source enumeration or face-validation error aborts ingestion; the
+caller must discard that builder and must not publish a partial catalog.
+Only a completely built, validated snapshot may reach `FontCatalogStore`.
+
+This is the ingestion boundary, not a Fontconfig implementation. No system
+font enumeration, per-user directory discovery, file watching, stable-ID
+allocator or Settings UI is claimed yet. The next slice is the Linux platform
+adapter that enumerates Fontconfig-visible files and face indices, validates
+source identity and reads each file within the shared resource budgets.
