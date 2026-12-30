@@ -161,3 +161,34 @@ policy; it does not activate additional GPUs or publish replacement Wayland
 outputs.
 
 No build, test, CI, ISO or hardware validation was run.
+
+
+## 11. Desktop detached scanout retirement coordinator — 30 December 2026
+
+The per-device Desktop owner now exposes an ordered retirement boundary for
+outputs whose physical scanout has already been disabled and whose exact
+Display detach evidence was returned by KMS.
+
+`retire_detached_scanout_output` consumes the single-use mode-detach evidence,
+retires the detached CRTC mode blob, destroys the GBM/KMS framebuffer guards
+through Display's retained guard registry, and only then completes logical
+output retirement. A retry path uses Display's retained detached-output
+records and does not recreate or replay the consumed detach evidence.
+
+The batch boundary validates non-empty, unique output-generation pairs before
+resource mutation, consumes each exact mode-detach proof, retires the shared
+framebuffer queue once per physical target, and calls
+`complete_output_retirement_batch` only after all resource-retirement
+operations succeed. A retry batch follows the same order using retained
+Display state. This preserves the distinction between physical detach,
+resource destruction and logical topology retirement.
+
+These methods are now available on the Desktop owner but are not yet invoked
+by the worker's hotplug path. The worker still refuses to close a device while
+logical outputs remain published. Physical connector/CRTC/plane grouping for
+the disable request must be derived from an authoritative current KMS snapshot
+and matched against the complete Display output and scanout-membership
+registries; no guessed plane assignment is permitted. Until that integration
+is complete, hot-unplug and replacement admission remain incomplete.
+
+No build, test, CI, ISO or hardware validation was performed.
