@@ -21,6 +21,7 @@ use super::{
     },
     surface::{SurfaceCommitRegistry, SurfaceDamageAccounting},
     buffer_use::{BufferUseAccounting, BufferUseAccountingError, BufferUseLimits, BufferUseRegistry},
+    resource_release::ResourceReleaseRegistry,
     surface_tree::SurfaceTreeManager,
 };
 
@@ -48,6 +49,7 @@ pub struct WaylandCoreState {
     pub(super) surface_tree: SurfaceTreeManager,
     pub(super) surface_commits: SurfaceCommitRegistry,
     pub(super) buffer_uses: BufferUseRegistry,
+    pub(super) resource_releases: ResourceReleaseRegistry,
     pub(super) buffer_use_accounting: Option<Arc<BufferUseAccounting>>,
     pub(super) frame_completions: FrameCompletionCoordinator,
     pub(super) frame_callback_accounting: Arc<FrameCallbackAccounting>,
