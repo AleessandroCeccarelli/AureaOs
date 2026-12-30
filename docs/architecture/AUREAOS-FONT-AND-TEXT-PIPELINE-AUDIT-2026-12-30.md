@@ -252,6 +252,21 @@ A first narrow integration slice has now been committed:
 
 This change intentionally affects only proportional chrome text. The monospace terminal grid still uses the existing Terminal discovery/family backend because the current shared manifest does not yet represent the full monospace style and fallback inventory needed to preserve its behavior. No existing font engine was removed and no shaping/rasterization algorithm was changed.
 
+## Implementation update — Terminal monospace grid now uses the curated catalog
+
+A second implementation slice has been committed:
+
+- With no explicit developer font directories, `FontBackend` now loads the curated `FontCatalog` instead of recursively scanning all system and user font directories.
+- Primary monospace selection checks actual Skrifa monospace metrics and follows the catalog's curated family preference, selecting Source Code Pro when present.
+- The catalog's Source Code Pro regular and bold faces populate the real style slots. Missing italic and bold-italic variants continue to use the existing synthetic Swash styling path.
+- Fallback faces are loaded in a deterministic catalog order: Noto Sans Symbols 2, Noto Color Emoji, Noto Sans Math and Noto Sans. The existing per-cell HarfRust missing-glyph fallback and bounded Swash glyph cache remain unchanged.
+- Explicit `FontBackendConfig.directories` still uses the old bounded discovery path for developer-supplied font directories. This is an intentional compatibility escape hatch, not the production default.
+- The UI chrome font and monospace grid now both obtain face bytes from the same curated service catalog. The shaping and rasterization adapters remain private to Terminal.
+
+The curated manifest still contains only Source Code Pro regular and bold; no italic font path has been invented. This slice does not yet replace the existing per-cell fallback selection with `FontCoverageProvider`, and does not establish full grapheme/emoji sequence correctness.
+
+No build or tests were run. The updated source has been committed and the files were read back from GitHub; compile-time and runtime behavior remain unverified.
+
 ## Final status
 
-The first implementation slice is committed: **Terminal chrome UI font → shared curated catalog**. The next code slice is to extend catalog-backed face selection to the monospace grid without losing Source Code Pro style selection or the current symbol/emoji fallback behavior. That requires enriching and validating the shared manifest/fallback contract before removing Terminal's remaining discovery path. The whole-grapheme coverage provider and shared shaping contract follow after that.
+The first two implementation slices are committed: **Terminal chrome UI font → shared curated catalog → monospace grid and ordered fallback faces**. The next code slice is to implement a real whole-grapheme coverage provider and make the Terminal fallback decision consume the shared fallback contract, while preserving the current visible missing-glyph behavior. Explicit developer font directories remain supported as an opt-in compatibility path.
