@@ -1723,3 +1723,59 @@ remains an explicit unsupported lifecycle path. Do not silently discard
 Session transitions or acknowledge them as if participant quiescence had
 been proven. No build, test, formatting, CI, ISO or hardware validation was
 performed for this source review.
+## 54. Exact Fedora 45 libseat logind callback ordering — 30 December 2026
+
+The backend constraint was checked against the exact upstream seatd 0.9.3
+source used by Fedora 45's published libseat-0.9.3-2.fc45 package, rather
+than relying on the current upstream branch or on the Rust wrapper version.
+
+In libseat/backend/logind.c at tag 0.9.3:
+
+1. handle_pause_device() receives the logind PauseDevice signal.
+2. For the graceful pause type, it calls set_active(session, false).
+3. set_active() synchronously invokes the registered libseat
+   disable_seat listener callback.
+4. When that callback returns, handle_pause_device() immediately calls
+   logind's PauseDeviceComplete method.
+5. The backend's disable_seat() implementation itself is a no-op.
+
+AureaOS's pinned Rust libseat = 0.2.4 listener callback currently only
+sends SessionEvent::Pause through an MPSC channel. The worker consumes
+that event, if wired, only after Seat::dispatch(0) returns. That is later
+than the synchronous listener callback and therefore later than the
+backend's PauseDeviceComplete call. Calling
+AureaSession::acknowledge_disable() afterwards invokes the backend's
+no-op disable_seat(); it cannot defer or retract the already-issued
+logind completion.
+
+The public libseat event abstraction also translates the listener callback
+into only Pause or Activate. It does not expose the original PauseDevice
+type (pause, force, gone) or its major/minor device identity to AureaOS.
+Those distinctions must not be reconstructed from a generic seat transition.
+
+This confirms a hard integration boundary for the current Live profile:
+post-dispatch participant coordination cannot satisfy logind's
+device-specific graceful-pause ordering when using this libseat backend.
+The coordinator registry and Display resource leases remain useful
+primitives, but they do not solve the backend protocol. Do not wire a
+post-dispatch Pause handler that claims to quiesce before
+PauseDeviceComplete, and do not treat acknowledge_disable() as that gate.
+
+Before implementing production Pause/Activate, the platform contract must
+choose and document a backend interface that exposes the required pause
+identity and completion control, or another supported session/device
+revocation protocol with equivalent guarantees. Any replacement must
+preserve the single Session authority and Rust-native ownership model; it
+must not silently open DRM nodes outside Session or add an unreviewed
+language bridge. The exact backend choice and its failure semantics are
+still unresolved.
+
+Sources reviewed:
+- Fedora 45 package metadata: libseat-0.9.3-2.fc45, version 0.9.3.
+- Upstream source tag: seatd/libseat/backend/logind.c, tag 0.9.3,
+  functions handle_pause_device, set_active, and disable_seat.
+- AureaOS: aurea-session/src/session.rs,
+  composition/session/owner.rs, and composition/worker_entry.rs.
+
+No source code was changed. No build, test, formatting, CI, ISO or hardware
+validation was performed.
