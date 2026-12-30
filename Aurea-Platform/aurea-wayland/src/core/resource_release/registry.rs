@@ -33,11 +33,12 @@ enum UseState {
     Closed,
 }
 
-#[derive(Default)]
+#[derive(Debug, Default)]
 struct ReleaseCycle {
     uses: HashMap<BufferUseId, UseState>,
 }
 
+#[derive(Debug)]
 struct ResourceEntry {
     resource: WlBuffer,
     next_cycle: Option<u64>,
@@ -46,7 +47,7 @@ struct ResourceEntry {
 }
 
 /// Owner-thread coordinator. It never infers quiescence from object destruction.
-#[derive(Default)]
+#[derive(Debug, Default)]
 pub(crate) struct ResourceReleaseRegistry {
     resources: HashMap<ObjectId, ResourceEntry>,
     use_cycles: HashMap<BufferUseId, BufferReleaseCycleId>,
