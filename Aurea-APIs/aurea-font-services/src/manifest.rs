@@ -16,6 +16,8 @@ pub struct FontManifestEntry {
     pub style: FontFaceStyle,
     pub weight: FontWeight,
     pub relative_path: &'static str,
+    /// Index of the face inside a font collection (0 for standalone files).
+    pub face_index: u32,
     pub primary: bool,
 }
 
@@ -29,6 +31,7 @@ pub const AUREA_FONT_MANIFEST: &[FontManifestEntry] = &[
         style: FontFaceStyle::Normal,
         weight: FontWeight(400),
         relative_path: "noto-sans/NotoSans-Variable.ttf",
+        face_index: 0,
         primary: true,
     },
     FontManifestEntry {
@@ -38,6 +41,7 @@ pub const AUREA_FONT_MANIFEST: &[FontManifestEntry] = &[
         style: FontFaceStyle::Italic,
         weight: FontWeight(400),
         relative_path: "noto-sans/NotoSans-Italic-Variable.ttf",
+        face_index: 0,
         primary: false,
     },
     FontManifestEntry {
@@ -47,6 +51,7 @@ pub const AUREA_FONT_MANIFEST: &[FontManifestEntry] = &[
         style: FontFaceStyle::Normal,
         weight: FontWeight(400),
         relative_path: "noto-sans-symbols-2/NotoSansSymbols2-Regular.ttf",
+        face_index: 0,
         primary: false,
     },
     FontManifestEntry {
@@ -56,6 +61,7 @@ pub const AUREA_FONT_MANIFEST: &[FontManifestEntry] = &[
         style: FontFaceStyle::Normal,
         weight: FontWeight(400),
         relative_path: "noto-sans-math/NotoSansMath-Regular.ttf",
+        face_index: 0,
         primary: false,
     },
     FontManifestEntry {
@@ -65,6 +71,7 @@ pub const AUREA_FONT_MANIFEST: &[FontManifestEntry] = &[
         style: FontFaceStyle::Normal,
         weight: FontWeight(400),
         relative_path: "noto-color-emoji/NotoColorEmoji.ttf",
+        face_index: 0,
         primary: false,
     },
     FontManifestEntry {
@@ -74,6 +81,7 @@ pub const AUREA_FONT_MANIFEST: &[FontManifestEntry] = &[
         style: FontFaceStyle::Normal,
         weight: FontWeight(400),
         relative_path: "source-code-pro/SourceCodePro-Regular.ttf",
+        face_index: 0,
         primary: false,
     },
     FontManifestEntry {
@@ -83,6 +91,7 @@ pub const AUREA_FONT_MANIFEST: &[FontManifestEntry] = &[
         style: FontFaceStyle::Normal,
         weight: FontWeight(700),
         relative_path: "source-code-pro/SourceCodePro-Bold.ttf",
+        face_index: 0,
         primary: false,
     },
 ];
@@ -96,7 +105,7 @@ impl FontManifestEntry {
             style: self.style,
             weight: self.weight,
             source_id: self.relative_path.to_owned(),
-            face_index: 0,
+            face_index: self.face_index,
         }
     }
 }
