@@ -36,6 +36,44 @@ fn catalog_rejects_duplicate_face_ids() {
 }
 
 #[test]
+fn catalog_rejects_duplicate_source_face_identity_even_with_different_ids() {
+    let mut builder = FontCatalogBuilder::new(CatalogGeneration(1));
+    let mut primary = info(1, "Aurea Sans", 400);
+    primary.source_id = "fontconfig:file:///usr/share/fonts/aurea/aurea.ttf".to_owned();
+    primary.face_index = 0;
+    builder
+        .add_face(primary, Arc::from([1_u8, 2]), true)
+        .unwrap();
+
+    let mut duplicate = info(2, "Aurea Sans Alias", 400);
+    duplicate.source_id = "fontconfig:file:///usr/share/fonts/aurea/aurea.ttf".to_owned();
+    duplicate.face_index = 0;
+    let error = builder.add_face(duplicate, Arc::from([3_u8]), false);
+
+    assert_eq!(error.unwrap_err(), FontServiceError::DuplicateSourceFace);
+}
+
+#[test]
+fn distinct_faces_in_one_collection_share_source_but_not_face_index() {
+    let mut builder = FontCatalogBuilder::new(CatalogGeneration(1));
+    let mut primary = info(1, "Aurea Sans", 400);
+    primary.source_id = "fontconfig:file:///usr/share/fonts/aurea/collection.ttc".to_owned();
+    primary.face_index = 0;
+    builder
+        .add_face(primary, Arc::from([1_u8, 2]), true)
+        .unwrap();
+
+    let mut second = info(2, "Aurea Serif", 400);
+    second.source_id = "fontconfig:file:///usr/share/fonts/aurea/collection.ttc".to_owned();
+    second.face_index = 1;
+    builder
+        .add_face(second, Arc::from([3_u8]), false)
+        .unwrap();
+
+    assert_eq!(builder.faces.len(), 2);
+}
+
+#[test]
 fn catalog_matches_family_and_nearest_weight_deterministically() {
     let mut builder = FontCatalogBuilder::new(CatalogGeneration(7));
     builder
