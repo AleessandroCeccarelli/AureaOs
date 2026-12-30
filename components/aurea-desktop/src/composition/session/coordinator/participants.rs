@@ -415,3 +415,4 @@ impl SessionParticipantRegistry {
     pub(crate) fn snapshot(&self) -> &[SessionParticipantRecord] {
         &self.records
     }
+}
