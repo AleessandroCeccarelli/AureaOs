@@ -8,7 +8,7 @@
 use std::collections::HashSet;
 
 use aurea_drm::{DrmCrtcId, DrmDeviceIdentity};
-use drm::control::property::Handle as PropertyHandle;
+use drm::control::{connector, crtc, plane, property::Handle as PropertyHandle};
 
 use crate::{
     DrmAtomicPropertyWrite, DrmScanoutStateSnapshot, KmsCrtcStateBinding,
@@ -143,6 +143,47 @@ pub fn build_scanout_disable_batch_plan(
         connector_bindings,
         plane_bindings,
     })
+}
+
+/// Derives complete connector and plane handle sets from one physical snapshot
+/// for the requested CRTCs, then builds the canonical disable batch.
+///
+/// This is the preferred path for lifecycle teardown: callers select CRTCs from
+/// published Display output identities, while KMS derives every currently bound
+/// connector and plane from the same descriptor-scoped snapshot. No plane
+/// assignment is guessed from logical output metadata.
+pub fn build_scanout_disable_batch_plan_for_crtcs(
+    snapshot: &DrmScanoutStateSnapshot,
+    crtcs: &[DrmCrtcId],
+) -> Result<KmsScanoutDisableBatchPlan, KmsScanoutDisableBuildError> {
+    if crtcs.is_empty() {
+        return Err(KmsScanoutDisableBuildError::ZeroObjectId("CRTC batch"));
+    }
+
+    let mut entries = Vec::with_capacity(crtcs.len());
+    let mut connector_sets = Vec::with_capacity(crtcs.len());
+    let mut plane_sets = Vec::with_capacity(crtcs.len());
+    for crtc_id in crtcs {
+        let raw = crtc_id.raw();
+        let connectors = snapshot.connectors().iter()
+            .filter(|state| state.crtc_id == u64::from(raw))
+            .map(|state| connector::Handle::from(state.object_id))
+            .collect::<Vec<_>>();
+        let planes = snapshot.planes().iter()
+            .filter(|state| state.crtc_id == u64::from(raw))
+            .map(|state| plane::Handle::from(state.object_id))
+            .collect::<Vec<_>>();
+        connector_sets.push(connectors);
+        plane_sets.push(planes);
+    }
+    for (index, crtc_id) in crtcs.iter().enumerate() {
+        entries.push(KmsScanoutDisableObjects {
+            crtc: crtc::Handle::from(crtc_id.raw()),
+            connectors: &connector_sets[index],
+            planes: &plane_sets[index],
+        });
+    }
+    build_scanout_disable_batch_plan(snapshot, &entries)
 }
 
 /// Returns the physical CRTC IDs represented by this exact plan.
