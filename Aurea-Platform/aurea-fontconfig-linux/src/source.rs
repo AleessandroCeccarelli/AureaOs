@@ -34,6 +34,70 @@ pub struct FontconfigCatalogSource {
 }
 
 impl FontconfigCatalogSource {
+    /// Captures a bounded, deterministic view of the external Fontconfig
+    /// inventory. Call this from a worker, not a render or event-loop path.
+    ///
+    /// The snapshot includes canonical path, collection index, size and
+    /// modification time. It detects normal install/remove/replace operations;
+    /// it is not a cryptographic content identity and should be refreshed after
+    /// relevant Fontconfig configuration or directory notifications.
+    pub fn inventory_snapshot(
+        &self,
+    ) -> Result<FontconfigInventorySnapshot, FontconfigDiscoveryError> {
+        let curated = self.curated_paths();
+        let descriptors = FontconfigDiscovery::new().discover()?;
+        let mut entries = Vec::with_capacity(descriptors.len());
+
+        for descriptor in descriptors {
+            if curated.contains(&descriptor.canonical_path) {
+                continue;
+            }
+            let metadata = fs::metadata(&descriptor.canonical_path).map_err(|source| {
+                FontconfigDiscoveryError::Io {
+                    path: descriptor.canonical_path.clone(),
+                    source,
+                }
+            })?;
+            if !metadata.is_file() {
+                return Err(FontconfigDiscoveryError::NonRegularFile(
+                    descriptor.canonical_path,
+                ));
+            }
+            let modified = metadata.modified().map_err(|source| {
+                FontconfigDiscoveryError::Io {
+                    path: descriptor.canonical_path.clone(),
+                    source,
+                }
+            })?;
+            let duration = modified.duration_since(std::time::UNIX_EPOCH).map_err(|_| {
+                FontconfigDiscoveryError::InvalidMetadata("modification time")
+            })?;
+            entries.push(FontconfigInventoryEntry {
+                canonical_path: descriptor.canonical_path,
+                face_index: descriptor.face_index,
+                file_size: metadata.len(),
+                modified_seconds: duration.as_secs(),
+                modified_nanoseconds: duration.subsec_nanos(),
+            });
+        }
+
+        entries.sort_by(|left, right| {
+            left.canonical_path
+                .cmp(&right.canonical_path)
+                .then_with(|| left.face_index.cmp(&right.face_index))
+        });
+        Ok(FontconfigInventorySnapshot { entries })
+    }
+
+    /// Compares the current platform inventory with a previous snapshot.
+    /// Discovery/stat errors are returned, never interpreted as "unchanged".
+    pub fn inventory_changed_since(
+        &self,
+        previous: &FontconfigInventorySnapshot,
+    ) -> Result<bool, FontconfigDiscoveryError> {
+        Ok(self.inventory_snapshot()? != *previous)
+    }
+
     /// Opens the source and restores its persisted face identity mapping.
     /// The registry file is created on the first successful enumeration.
     pub fn new(
@@ -97,6 +161,28 @@ impl FontconfigCatalogSource {
         let text = canonical.to_str()
             .ok_or_else(|| FontconfigDiscoveryError::InvalidPath(canonical.clone()))?;
         Ok(format!("file:{text}"))
+    }
+}
+
+/// Stable metadata snapshot used to detect additions, removals and
+/// ordinary on-disk font updates between bounded inventory refreshes.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct FontconfigInventorySnapshot {
+    entries: Vec<FontconfigInventoryEntry>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct FontconfigInventoryEntry {
+    canonical_path: PathBuf,
+    face_index: u32,
+    file_size: u64,
+    modified_seconds: u64,
+    modified_nanoseconds: u32,
+}
+
+impl FontconfigInventorySnapshot {
+    pub fn face_count(&self) -> usize {
+        self.entries.len()
     }
 }
 
