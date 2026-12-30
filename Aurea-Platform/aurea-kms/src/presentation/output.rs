@@ -79,12 +79,29 @@ pub fn frame_accepted_batch(
 /// The Linux KMS adapter owns ioctl/event-source mechanics. This service owns
 /// ordering and guarantees that the previous scanout buffer is retired only
 /// after the matching completion event.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, PartialEq, Eq)]
 pub struct KmsOutputLifecycle {
     current: Option<DrmFramebufferId>,
     pending: Option<KmsFrameSubmission>,
     next_sequence: u64,
     disconnected: bool,
+    /// Storage reserved when the lifecycle is created, before scanout can be
+    /// disabled. It is moved out during detach, so teardown never allocates.
+    detached_buffers: Vec<DrmFramebufferId>,
+}
+
+impl Clone for KmsOutputLifecycle {
+    fn clone(&self) -> Self {
+        let mut detached_buffers = Vec::with_capacity(2);
+        detached_buffers.extend_from_slice(&self.detached_buffers);
+        Self {
+            current: self.current,
+            pending: self.pending,
+            next_sequence: self.next_sequence,
+            disconnected: self.disconnected,
+            detached_buffers,
+        }
+    }
 }
 
 impl Default for KmsOutputLifecycle {
@@ -94,6 +111,7 @@ impl Default for KmsOutputLifecycle {
             pending: None,
             next_sequence: 1,
             disconnected: false,
+            detached_buffers: Vec::with_capacity(2),
         }
     }
 }
@@ -189,7 +207,7 @@ impl KmsOutputLifecycle {
     /// ownership can be released after the platform has disabled scanout.
     pub fn disconnect_after_scanout_disabled(&mut self) -> Vec<DrmFramebufferId> {
         self.disconnected = true;
-        let mut buffers = Vec::with_capacity(2);
+        let mut buffers = std::mem::take(&mut self.detached_buffers);
         if let Some(pending) = self.pending.take() {
             buffers.push(pending.framebuffer);
         }
