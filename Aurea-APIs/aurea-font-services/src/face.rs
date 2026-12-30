@@ -34,6 +34,12 @@ pub struct FontFaceInfo {
     pub style: FontFaceStyle,
     pub weight: FontWeight,
     pub source_id: String,
+    /// Upstream project URL, when the face is repository-managed.
+    pub upstream_url: Option<String>,
+    /// SPDX license identifier, when known.
+    pub license_id: Option<String>,
+    /// Repository-relative retained license notice, when applicable.
+    pub license_path: Option<String>,
     pub face_index: u32,
 }
 
