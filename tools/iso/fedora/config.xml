@@ -144,6 +144,7 @@
     <package name="gcc"/>
     <package name="make"/>
     <package name="pkgconf-pkg-config"/>
+    <package name="fontconfig-devel"/>
     <package name="freetype-devel"/>
     <package name="libinput-devel"/>
     <package name="libheif-devel"/>
@@ -179,6 +180,7 @@
   </packages>
 
   <packages type="uninstall">
+    <package name="fontconfig-devel"/>
     <package name="freetype-devel"/>
     <package name="cargo"/>
     <package name="rust"/>
