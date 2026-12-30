@@ -11,7 +11,8 @@ mod router;
 mod token;
 
 pub use kernel::{
-    KmsEventDecodeError, KmsKernelEvent, create_event_source, decode_kernel_events,
+    KmsEventDecodeError, KmsEventReadError, KmsKernelEvent, create_event_source,
+    decode_kernel_events,
     receive_kernel_events,
 };
 pub use multi_crtc::{
