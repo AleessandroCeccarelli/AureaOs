@@ -132,6 +132,16 @@ impl WaylandCoreState {
             .map_err(|_| BufferUseLeaseError::ReleaseHandoffPending)
     }
 
+    /// Retries owner-thread processing of quiescent uses awaiting protocol release.
+    ///
+    /// This is useful after a transient event-delivery failure: the lease has
+    /// already completed, while the acknowledged handoff queue retains its
+    /// pending item until the resource coordinator accepts it.
+    pub fn process_buffer_use_releases(&mut self) -> Result<usize, BufferUseLeaseError> {
+        self.drain_quiescent_buffer_uses()
+            .map_err(|_| BufferUseLeaseError::ReleaseHandoffPending)
+    }
+
     /// Creates the wl_compositor and wl_seat globals once.
     pub fn initialize(&mut self, display: &DisplayHandle) {
         if self.compositor_global_created {
