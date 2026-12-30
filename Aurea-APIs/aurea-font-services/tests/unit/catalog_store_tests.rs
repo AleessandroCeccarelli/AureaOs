@@ -3,12 +3,12 @@
 
 use std::sync::Arc;
 
-use aurea_font_services::{
+use crate::{
     CatalogGeneration, FontCatalogBuilder, FontCatalogStore, FontFaceId, FontFaceInfo,
     FontFaceStyle, FontServiceError, FontWeight,
 };
 
-fn catalog(generation: u64) -> aurea_font_services::FontCatalog {
+fn catalog(generation: u64) -> crate::FontCatalog {
     let info = FontFaceInfo {
         id: FontFaceId(1),
         family: "Aurea Test Sans".to_owned(),
