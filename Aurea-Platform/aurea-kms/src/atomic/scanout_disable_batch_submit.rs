@@ -60,6 +60,8 @@ pub fn submit_scanout_disable_batch_blocking<F: AsFd>(
             device_generation
         ));
     }
+    // Allocate completion evidence before the irreversible ioctl.
+    let crtcs = validated.crtcs();
     let request = validated.canonical_request();
     if !validated.validated_request().allows_modeset() {
         return Err("scanout disable batch was not validated with ALLOW_MODESET".into());
@@ -136,7 +138,7 @@ pub fn submit_scanout_disable_batch_blocking<F: AsFd>(
         .map_err(|error| format!("blocking DRM scanout-disable batch ioctl failed: {error}"))?;
 
     Ok(KmsScanoutDisableBatchCompletion {
-        crtcs: validated.crtcs(),
+        crtcs,
         device_identity: validated.device_identity(),
         device_generation: validated.device_generation(),
     })
