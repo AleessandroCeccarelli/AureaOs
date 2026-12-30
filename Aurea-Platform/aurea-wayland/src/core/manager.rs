@@ -211,9 +211,14 @@ impl WaylandCoreState {
 
     /// Transfers quiescent BufferUse identities to resource-level release cycles.
     pub(super) fn drain_quiescent_buffer_uses(&mut self) -> Result<usize, ResourceReleaseError> {
-        let uses = self.buffer_uses.take_quiescent_uses();
-        for buffer_use in uses {
+        loop {
+            let Some(buffer_use) = self.buffer_uses.pending_quiescent_uses().next().cloned() else {
+                break;
+            };
             self.resource_releases.close_use(&buffer_use)?;
+            if !self.buffer_uses.acknowledge_quiescent_use(&buffer_use) {
+                return Err(ResourceReleaseError::UnknownReservation);
+            }
         }
         self.resource_releases.send_ready_releases()
     }
@@ -412,7 +417,9 @@ impl WaylandCoreState {
         let removed = self.surface_tree.remove_client(client);
         self.surface_commits.remove_client(client);
         self.buffer_uses.retire_client(client);
-        let _ = self.drain_quiescent_buffer_uses();
+        if self.drain_quiescent_buffer_uses().is_err() {
+            self.queue_buffer_use_failure(client.clone());
+        }
         self.frame_completions.remove_client(client);
         self.peer_credentials.remove(client);
         self.shm.reconcile_client(client);
