@@ -133,7 +133,8 @@ pub fn run_native_compositor(
                 // overflowed or udev could not provide a usable devnum.
                 let active_device_missing = display_owner.as_ref().is_some_and(|owner| {
                     let identity = owner.identity();
-                    removed_devices.contains(&identity)
+                    batch.rescan_required
+                        || removed_devices.contains(&identity)
                         || !inventory
                             .candidates()
                             .iter()
