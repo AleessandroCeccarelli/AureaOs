@@ -44,20 +44,11 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
                 },
             ));
         }
-        self.generations.validate_submission(&submission).map_err(|_| {
-            DisplayFramebufferRetirementError::Validation(
-                DisplayFramebufferRegistryError::FramebufferSourceMismatch {
-                    framebuffer: presentation.current_framebuffer,
-                    output: crate::DisplayOutputId::from_raw(submission.output_id),
-                    generation: submission.output_generation,
-                },
-            )
-        })?;
-
         let Some(retired) = presentation.retired else {
             return Ok(false);
         };
-        if retired.completed_sequence() != presentation.sequence
+        if presentation.sequence != submission.submission_sequence
+            || retired.completed_sequence() != presentation.sequence
             || retired.completed_sequence() != submission.submission_sequence
         {
             return Err(DisplayFramebufferRetirementError::Validation(
@@ -91,6 +82,39 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
         }
         if record.source_output().raw() != submission.output_id
             || record.source_output_generation() != submission.output_generation
+        {
+            return Err(DisplayFramebufferRetirementError::Validation(
+                DisplayFramebufferRegistryError::FramebufferSourceMismatch {
+                    framebuffer,
+                    output: record.source_output(),
+                    generation: record.source_output_generation(),
+                },
+            ));
+        }
+        let Some(active_output) = self.generations.active_output(submission.output_id) else {
+            return Err(DisplayFramebufferRetirementError::Validation(
+                DisplayFramebufferRegistryError::FramebufferSourceMismatch {
+                    framebuffer,
+                    output: record.source_output(),
+                    generation: record.source_output_generation(),
+                },
+            ));
+        };
+        let Some(active_target) = self.generations.active_presentation_target(
+            submission.presentation_target,
+        ) else {
+            return Err(DisplayFramebufferRetirementError::Validation(
+                DisplayFramebufferRegistryError::FramebufferOwnerMismatch {
+                    framebuffer,
+                    target: submission.presentation_target,
+                    generation: submission.presentation_target_generation,
+                },
+            ));
+        };
+        if active_output.generation != submission.output_generation
+            || active_output.crtc_id != submission.crtc_id
+            || active_target.generation != submission.presentation_target_generation
+            || active_target.crtc_id != submission.crtc_id
         {
             return Err(DisplayFramebufferRetirementError::Validation(
                 DisplayFramebufferRegistryError::FramebufferSourceMismatch {
