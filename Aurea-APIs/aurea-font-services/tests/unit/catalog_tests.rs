@@ -535,12 +535,16 @@ fn catalog_builder_rejects_excessive_face_count() {
 struct InvalidFontSource;
 
 impl FontCatalogSource for InvalidFontSource {
-    fn enumerate_faces(&self) -> FontServiceResult<Vec<FontSourceFace>> {
-        Ok(vec![FontSourceFace {
+    fn enumerate_faces(
+        &self,
+        visit: &mut dyn FnMut(FontSourceFace) -> FontServiceResult<()>,
+    ) -> FontServiceResult<usize> {
+        visit(FontSourceFace {
             info: info(77, "External Font", 400),
             bytes: Arc::from([0_u8, 1, 2, 3]),
             primary: false,
-        }])
+        })?;
+        Ok(1)
     }
 }
 
