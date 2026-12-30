@@ -286,6 +286,17 @@ impl FontCatalogBuilder {
         {
             return Err(FontServiceError::InvalidFaceMetadata);
         }
+        if info.variation_axes.iter().any(|axis| !axis.is_valid()) {
+            return Err(FontServiceError::InvalidFaceMetadata);
+        }
+        let mut axis_tags = std::collections::BTreeSet::new();
+        if info
+            .variation_axes
+            .iter()
+            .any(|axis| !axis_tags.insert(axis.tag))
+        {
+            return Err(FontServiceError::InvalidFaceMetadata);
+        }
         if bytes.is_empty() {
             return Err(FontServiceError::EmptyFontData);
         }
