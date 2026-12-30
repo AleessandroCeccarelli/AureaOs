@@ -32,6 +32,8 @@ use aurea_kms::{
 };
 use std::{collections::HashMap, error::Error, fmt, os::fd::AsFd};
 
+mod framebuffer_retirement;
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DisplayDeviceState {
     Closed,
@@ -262,6 +264,8 @@ pub struct DisplayDeviceRuntime<R = (), G = ()> {
     scanout_groups: Option<DisplayScanoutGroupRegistry>,
     detached_outputs: HashMap<DisplayOutputId, DisplayDetachedOutputState>,
     detached_targets: HashMap<KmsPresentationTargetId, DisplayDetachedTargetState>,
+    /// Framebuffers already destroyed whose lifecycle lease release must retry.
+    pending_framebuffer_lease_releases: usize,
     state: DisplayDeviceState,
 }
 
@@ -278,6 +282,7 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
             scanout_groups: None,
             detached_outputs: HashMap::new(),
             detached_targets: HashMap::new(),
+            pending_framebuffer_lease_releases: 0,
             state: DisplayDeviceState::Closed,
         }
     }
@@ -830,6 +835,7 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
             .try_fold(self.framebuffers.len(), |total, target| {
                 total.checked_add(target.framebuffer_leases_pending_release)
             })
+            .and_then(|total| total.checked_add(self.pending_framebuffer_lease_releases))
             .unwrap_or(usize::MAX);
         let lifecycle_leases = self
             .lifecycle
@@ -1781,6 +1787,11 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
         if !self.framebuffers.is_empty() {
             return Err(DisplayDeviceError::FramebuffersStillOwned(
                 self.framebuffers.len(),
+            ));
+        }
+        if self.pending_framebuffer_lease_releases != 0 {
+            return Err(DisplayDeviceError::FramebuffersStillOwned(
+                self.pending_framebuffer_lease_releases,
             ));
         }
         if self.scanout_groups.as_ref().is_some_and(|registry| !registry.is_empty()) {
