@@ -13,6 +13,7 @@
 
 mod backend;
 mod cache;
+mod coverage;
 mod discovery;
 mod error;
 mod face;
