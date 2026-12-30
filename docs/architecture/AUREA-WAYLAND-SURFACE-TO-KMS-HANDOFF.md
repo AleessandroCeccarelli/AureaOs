@@ -77,6 +77,18 @@ The former CRTC-only correlation limitation has been closed inside the KMS servi
 
 The `drm-rs` high-level `PageFlipEvent` still does not expose the token, so the KMS path deliberately uses its bounded raw UAPI event decoder rather than the lossy high-level parser. The remaining integration gap is outside the token algorithm: the desktop composition root must own the Calloop event source and serialize decoded events into `KmsManager`; source removal, pending-event drain and descriptor close must have an explicit quiescence boundary before a device activation is considered retired.
 
+### Current Desktop event-owner finding (30 December 2026)
+
+A source review of the current `main` branch confirms that the token-correlated KMS completion is produced but not handed to a presentation consumer:
+
+- `DisplayDeviceRuntime::dispatch_kms_event` returns `Option<KmsPageFlipDispatch>`.
+- `components/aurea-desktop/src/composition/display/owner.rs` iterates decoded DRM events and propagates dispatch errors, but discards every successful return value.
+- `KmsPresentation` contains the newly current framebuffer and an optional retired framebuffer. The retired ID is the KMS lifecycle outcome needed by Display to begin guard retirement; it is not itself proof that framebuffer destruction succeeded.
+- `DisplayFramebufferRegistry::retire_after_scanout_detached` already validates target identity/generation and retains a guard if its destruction callback fails. The missing link is delivery of the exact retired framebuffer identity to the owner that can call this registry.
+- The current Display owner has no completion queue or callback contract for forwarding these presentation outcomes. Adding a local unbounded queue without a real consumer would only hide the missing integration, so it is deliberately not introduced here.
+
+The scene/render side is also not a valid place to attach this completion yet: `AUREA-NATIVE-SCENE-AND-DISPLAY-PRESENTATION.md` describes the compositor as an architectural boundary and explicitly says the renderer-to-KMS presentation path is not established. Therefore the KMS completion result must first be connected to the actual Display resource-retirement owner; no Wayland lease should be completed from a page-flip result alone.
+
 ### Remaining requirements before end-to-end use
 
 1. Bind `KmsGenerationAuthority` activation/deactivation to the actual session-backed device open and fully-drained close lifecycle.
