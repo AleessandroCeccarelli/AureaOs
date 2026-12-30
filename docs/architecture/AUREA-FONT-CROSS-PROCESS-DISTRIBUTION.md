@@ -41,9 +41,9 @@ Expose a versioned `org.aureaos.FontCatalog1` interface on the existing `org.aur
 
 ### 4.1 Bounded inventory pages
 
-A page request specifies a catalog generation, opaque continuation cursor and bounded page size. Responses contain the generation, continuation/end marker, family records and face records with stable face IDs and validated metadata. Metadata must support Settings' family/style/weight/variable-axis presentation, but must not expose filesystem paths or private source locations.
+A page request specifies a catalog generation, opaque continuation cursor and bounded page size. The checked-in `ListFaces` method returns at most 64 flattened face records per page; each carries stable face ID, family name, style name, normalized style, weight, collection index, validated variation axes and optional public provenance metadata. Settings groups these records by family locally. The wire record omits `source_id` and all filesystem paths.
 
-The checked-in signature returns grouped family records, each with face ID, style name, normalized style, weight, collection index, validated variation axes and optional public provenance metadata. It deliberately omits `source_id` and all filesystem paths. Enforce strict page-size, response-size, string-length and record-count limits in the service implementation. Cursors are scoped to a generation and session. A stale generation returns a typed error; the client restarts enumeration. A page never mixes generations.
+The checked-in signature returns flattened face records, at most 64 per page. It deliberately omits `source_id` and all filesystem paths. The service must reject page sizes outside 1–64 and enforce response-size, cursor-length, string-length and descriptor quotas. Cursors are scoped to a generation and session. A stale generation returns a typed error; the client restarts enumeration. A page never mixes generations.
 
 ### 4.2 Immutable face data
 
