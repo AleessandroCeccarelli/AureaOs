@@ -151,7 +151,10 @@ Desktop now owns the monitor through `DrmHotplugOwner`. It duplicates the
 monitor FD into the existing Calloop loop and the readiness callback only
 drains observations into a bounded 1,024-event queue. Queue overflow discards
 partial event detail and sets an explicit full-rescan requirement; it never
-silently treats an incomplete event list as authoritative.
+silently treats an incomplete event list as authoritative. Because a lost
+Remove/Add pair makes descriptor continuity ambiguous even when Linux reuses
+the same device number, queue overflow also forces the active owner through
+safe teardown and fresh Session admission after the inventory snapshot.
 
 The worker consumes the queue in the runtime post-dispatch hook, after all
 readiness callbacks have returned. It compares the active device identity
