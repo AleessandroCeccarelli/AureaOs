@@ -8,8 +8,9 @@ name = "aurea-text-services"
 version = "0.1.0"
 edition = "2024"
 rust-version.workspace = true
-description = "Shared text, emoji and input-content services for AureaOS"
+description = "Shared, renderer-independent text, emoji and typography services for AureaOS"
 license = "GPL-3.0-or-later"
 
 [dependencies]
 aurea-desktop-api = { path = "../aurea-desktop-api" }
+aurea-font-services = { path = "../aurea-font-services" }
