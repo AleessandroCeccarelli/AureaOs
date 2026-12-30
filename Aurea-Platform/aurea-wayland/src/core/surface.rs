@@ -588,6 +588,7 @@ impl Dispatch<WlSurface, SurfaceObjectData> for super::WaylandCoreState {
                 }
                 state.surface_commits.remove(&surface_id);
                 state.buffer_uses.retire_surface(&surface_id);
+                let _ = state.drain_quiescent_buffer_uses();
                 state.frame_completions.remove_surface(&surface_id);
                 data.state
                     .lock()
