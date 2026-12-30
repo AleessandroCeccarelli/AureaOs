@@ -267,6 +267,21 @@ The curated manifest still contains only Source Code Pro regular and bold; no it
 
 No build or tests were run. The updated source has been committed and the files were read back from GitHub; compile-time and runtime behavior remain unverified.
 
+## Implementation update — shared whole-grapheme fallback connected to Terminal
+
+A third implementation slice has now been committed:
+
+- Terminal's catalog-backed family loader retains an explicit `FontFaceId → loaded face index` map for every catalog face that it successfully loads. This makes the selected shared-service face identity resolvable to the exact private HarfRust/Swash face used for drawing.
+- Added a private Terminal adapter implementing `FontFaceParser` and `ParsedFontFace`. It keeps HarfRust behind the Terminal boundary and reports only the shared `CoverageStatus`.
+- Production Terminal fallback now calls `FontCatalog::fallback_for_cluster_with` and the shared `CachedFontCoverage`; a fallback is accepted only when shaping the complete supplied cell grapheme yields non-empty output, no `.notdef` glyphs and one shared HarfRust cluster.
+- The parsed-face cache is bounded to 16 entries and 128 MiB of retained font bytes. It is generation-aware through the existing shared service cache.
+- A selected fallback face is resolved through the explicit catalog-ID map before Terminal shapes and rasterizes it. The shared API never receives a renderer object or a glyph bitmap.
+- The explicit developer-directory compatibility path remains separate and continues to use its existing local candidate fallback logic.
+
+Important boundary: this validates the complete string passed by Terminal for one cell. It does not yet prove that the terminal grid's upstream cell segmentation always supplies exactly one extended grapheme cluster, nor that every color-emoji presentation is rendered as intended. The request currently supplies no language/script hints and does not request emoji presentation explicitly. Those require a later integration with the terminal cell model and text-run metadata; they are not silently inferred here.
+
+No build or tests were run. The commits and source files were read back from GitHub; compile-time and runtime behavior remain unverified.
+
 ## Final status
 
-The first two implementation slices are committed: **Terminal chrome UI font → shared curated catalog → monospace grid and ordered fallback faces**. The next code slice is to implement a real whole-grapheme coverage provider and make the Terminal fallback decision consume the shared fallback contract, while preserving the current visible missing-glyph behavior. Explicit developer font directories remain supported as an opt-in compatibility path.
+The first three implementation slices are committed: **Terminal chrome UI font → curated monospace grid/fallback inventory → shared whole-grapheme fallback adapter**. The next code slice is to verify the terminal cell-to-grapheme contract and pass reliable language/script/emoji-presentation metadata into shared fallback requests. Explicit developer font directories remain supported as an opt-in compatibility path.
