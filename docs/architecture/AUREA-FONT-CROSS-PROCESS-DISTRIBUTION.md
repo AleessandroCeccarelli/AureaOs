@@ -1,0 +1,100 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+
+# AureaOS Font and Typography Cross-Process Distribution
+
+- Status: architecture contract; implementation pending.
+- Transport baseline: the existing AureaOS session-bus desktop service.
+- Related: `AUREAOS-DBUS-SERVICE-INTERFACES.md`, `AUREA-FONT-SERVICE-CONTRACT.md`, `APPLICATION-APPEARANCE-CONTRACT.md`.
+
+## 1. Current boundary
+
+`TypographySnapshot` and `TypographyProvider` are renderer-neutral in-process contracts. `TypographyController` publishes only inside one process. The proposed `org.aureaos.Appearance1` D-Bus interface describes appearance snapshots and change signals, but its transport is pending. The current appearance client follows the XDG portal for color scheme and contrast; it does not publish AureaOS typography.
+
+The font catalog is a different data set: grouped family inventory, stable face identities, metadata, immutable font bytes and a catalog generation. A resolved family preference is not a catalog and is not sufficient for Settings or a renderer to enumerate and load faces. Keep these data planes separate.
+
+## 2. Ownership
+
+- **Human Interfaces** owns the system default family and semantic typography roles.
+- **Appearance/Settings authority** owns persisted user preference, validates family selection against the installed catalog and publishes the resolved effective family.
+- **Font catalog authority** owns platform discovery, curated/platform merge, the persistent `FontFaceIdRegistry`, immutable catalog generations, refresh and safe face-data access.
+- **Desktop API** owns transport-neutral contracts; no Fontconfig, FreeType, renderer or D-Bus types escape into it.
+- **Applications** consume resolved preference and catalog data; they do not independently choose the global family.
+- **Renderer adapters** own shaping, rasterization and local caches, not system catalog policy.
+
+There must be one logical owner of the persistent face-ID registry. Do not instantiate competing registries in Settings, Shell and each application. The physical process hosting the authority must be selected through Desktop/Shell composition and lifecycle review. This contract does not create a new daemon.
+
+## 3. Typography preference transport
+
+Extend the existing `org.aureaos.Appearance1` snapshot instead of creating a parallel preference service. Its typed typography section maps the fields of `TypographySnapshot`:
+
+- preference kind: system default or explicit family;
+- canonical resolved family name;
+- monotonically increasing typography generation.
+
+A family preference is a name, never a path, URI, Fontconfig pattern or app-local alias. The authority validates explicit selections against the complete current catalog before publishing. If a selected family disappears, it publishes a valid Human Interfaces fallback while retaining the distinction between the user's stored request and the effective family for Settings recovery.
+
+Clients subscribe and obtain the initial snapshot without a lost-update window. They detect service-owner changes, reconnect and refresh. Generation comparisons prevent stale signals overwriting newer state. The D-Bus adapter translates wire snapshots into the existing in-process `TypographyProvider`; applications need not know D-Bus signatures.
+
+## 4. Separate catalog transport
+
+Expose a versioned `org.aureaos.FontCatalog1` interface on the existing `org.aureaos.Desktop1` bus name and object path. It has three conceptual operations.
+
+### 4.1 Bounded inventory pages
+
+A page request specifies a catalog generation, opaque continuation cursor and bounded page size. Responses contain the generation, continuation/end marker, family records and face records with stable face IDs and validated metadata. Metadata must support Settings' family/style/weight/variable-axis presentation, but must not expose filesystem paths or private source locations.
+
+Enforce strict page-size, response-size, string-length and record-count limits. Cursors are scoped to a generation and session. A stale generation returns a typed error; the client restarts enumeration. A page never mixes generations.
+
+### 4.2 Immutable face data
+
+Do not return font bytes in ordinary D-Bus byte arrays. The preferred Linux transport is a read-only Unix FD passed over the authenticated session bus. The operation returns a sealed immutable memory-backed descriptor plus generation, face ID, byte length and collection face index. The descriptor contains validated font bytes, not the original source path.
+
+On Linux, use a sealed memfd with write, grow and shrink seals applied before transfer. Enforce existing per-face and aggregate resource budgets before exposing data. If immutability cannot be guaranteed, fail explicitly; do not fall back to a writable descriptor or path. The receiver checks length and face index with its bounded parser and limits retained descriptors.
+
+This is a design requirement, not a claim that sealed-memfd publication or D-Bus FD passing is implemented. Exact introspection signatures and Linux adapters remain pending.
+
+### 4.3 Invalidation
+
+A catalog-changed signal carries only the new generation and a bounded change kind. It does not carry the full catalog or font bytes. Clients fetch a coherent new generation and invalidate affected shaping, metrics and glyph caches. After reconnect, generation comparison detects missed signals.
+
+## 5. Consistency and failure behavior
+
+- Published generations are immutable; pages and face handles remain tied to their requested generation.
+- Discovery and validation happen off the publication lock. Publish only a complete catalog.
+- Failed refresh leaves the previous generation available.
+- Stable face IDs survive refresh and restart through the catalog authority's persistent registry.
+- Stale face ID/generation pairs are rejected; clients reacquire metadata instead of guessing.
+- Restart invalidates transient cursors and descriptors. Clients reconnect and reopen required faces.
+- Use the existing typed errors: `IncompatibleVersion`, `InvalidRequest` and `NotAvailable`.
+
+No filesystem scan, OpenType parsing, memfd preparation or blocking discovery runs in a D-Bus handler, render callback or frame-critical path. Handlers serve already-published immutable state and enforce quotas.
+
+## 6. Security and privacy
+
+Authenticate the sender through the trusted bus/OS identity chain; never trust a caller-supplied application ID. Apply per-connection request and FD quotas. Do not expose host paths, home-directory structure or Fontconfig configuration. Validate generation, cursor, face ID, lengths and collection index before allocation or response. Treat all font files as untrusted input even when discovered by Fontconfig. Only the Settings authority may change global preference.
+
+## 7. Application integration sequence
+
+1. Obtain a coherent typography snapshot.
+2. Read the current catalog generation and resolve the selected family to stable face IDs.
+3. Open required face data through the bounded FD operation.
+4. Initialize renderer-local shaping and glyph caches.
+5. Subscribe to preference and catalog invalidations.
+6. Apply family changes atomically at a frame boundary and invalidate dependent caches.
+
+A temporarily disconnected client may continue using its last valid immutable snapshot and already-open face data, but marks its catalog stale and cannot claim a new selection has resolved. A terminal may keep a monospace semantic grid role, but cannot silently substitute an unrelated private family when the system-selected family is proportional; it must preserve cell geometry through its own layout policy.
+
+## 8. Implementation gates
+
+1. Review shared typography and face metadata types; add only missing transport-neutral values.
+2. Define introspection XML for Appearance1 typography fields and FontCatalog1 bounded methods, signals, errors and Unix-FD semantics.
+3. Implement D-Bus and Linux FD adapters outside `aurea-font-services`.
+4. Select the catalog authority owner only after reviewing Shell/Desktop composition and service lifecycle. Do not add a generic singleton or daemon by default.
+5. Implement the Settings catalog picker over generation-consistent pages, showing every available family and face.
+6. Migrate first-party consumers from independent curated-only runtime catalog loading to host-provided catalog access.
+7. Connect filesystem/Fontconfig invalidation to the single catalog authority.
+8. Only after this integration is complete, run a separately authorized build, test, packaging and hardware validation campaign.
+
+## 9. Non-goals
+
+This contract does not create a font daemon, duplicate catalog authority in every application, send font bytes as D-Bus arrays, expose filesystem paths, leak platform types into public APIs, or claim runtime integration is already available. It does not change workspace membership, dependencies or Cargo.lock; those require the reviewed integration step and Cargo lockfile regeneration on Fedora.
