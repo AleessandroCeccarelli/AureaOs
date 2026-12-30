@@ -511,6 +511,7 @@ name = "aurea-terminal-wayland"
 version = "0.1.0"
 dependencies = [
  "aurea-appearance-client",
+ "aurea-font-services",
  "aurea-desktop-api",
  "aurea-human-interfaces",
  "aurea-notification-client",
