@@ -7,7 +7,6 @@
 
 use std::{
     error::Error,
-    ffi::OsString,
     fmt,
     fs::{self, File, OpenOptions},
     io::{Read, Write},
