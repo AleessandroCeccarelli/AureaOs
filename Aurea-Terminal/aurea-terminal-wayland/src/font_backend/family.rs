@@ -154,7 +154,7 @@ impl FontFamily {
         catalog: &FontCatalog,
         requested: Option<&str>,
     ) -> Result<Self, FontBackendError> {
-        let mut handles: Vec<FontFaceHandle> = catalog
+        let handles: Vec<FontFaceHandle> = catalog
             .faces()
             .filter_map(|info| catalog.face(info.id))
             .collect();
@@ -239,9 +239,6 @@ impl FontFamily {
             }
         }
 
-        // Keep deterministic behavior if the catalog later grows beyond the
-        // current curated set.
-        handles.clear();
         Ok(Self {
             faces,
             style_slots,
