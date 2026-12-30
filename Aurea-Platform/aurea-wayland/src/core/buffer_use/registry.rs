@@ -327,6 +327,18 @@ impl BufferUseRegistry {
         Ok(quiescent)
     }
 
+    /// Resolves the exact current use only when its attachment generation matches.
+    pub(crate) fn current_id(
+        &self,
+        surface: &WaylandSurfaceId,
+        attachment_generation: u64,
+    ) -> Option<&BufferUseId> {
+        self.current
+            .get(surface)
+            .map(|(_, id)| id)
+            .filter(|id| id.attachment_generation() == attachment_generation)
+    }
+
     /// Acquires a consumer lease for a currently registered or retained use.
     pub(crate) fn acquire(
         &mut self,
