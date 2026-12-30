@@ -138,10 +138,6 @@ impl BufferUseRecord {
         self.close_access();
     }
 
-    pub(crate) fn is_access_closed(&self) -> bool {
-        self.access_closed
-    }
-
     /// True only when access is closed and no consumer lease remains.
     pub(crate) fn is_quiescent(&self) -> bool {
         self.access_closed && self.leases.is_empty()
