@@ -30,7 +30,7 @@ pub use activation::{
 };
 pub use client_access::{WaylandClientId, WaylandClientLifecycle, WaylandPeerCredentials};
 pub use core::{
-    AUREA_WL_COMPOSITOR_VERSION, BufferUseAccountingError, BufferUseLimits,
+    AUREA_WL_COMPOSITOR_VERSION, BufferUseAccountingError, BufferUseConsumer, BufferUseLease, BufferUseLeaseError, BufferUseLimits,
     CompositorObjectData, DamageRectangle, FrameCompletion,
     FrameCompletionError, FrameSubmission, RegionObjectData, RegionOperation,
     SurfaceBufferOffset, SurfaceDamage, SurfaceObjectData, SurfaceProtocolState,
