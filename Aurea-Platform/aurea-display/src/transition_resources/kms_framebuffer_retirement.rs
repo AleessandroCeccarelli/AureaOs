@@ -7,7 +7,9 @@
 
 use aurea_kms::{KmsOwnedGbmScanoutFramebuffer, KmsPresentation, KmsTokenPageFlipCompletion};
 
-use crate::{DisplayDeviceRuntime, DisplayFramebufferRetirementError};
+use crate::{
+    DisplayDeviceRuntime, DisplayFramebufferRetirementError, DisplayPreparedKmsRouteResources,
+};
 
 /// Concrete per-device retirement path for the owned GBM/KMS scanout guard.
 ///
@@ -74,6 +76,9 @@ impl<R> DisplayDeviceRuntime<R, KmsOwnedGbmScanoutFramebuffer> {
             }
         })
     }
+}
+
+impl DisplayDeviceRuntime<DisplayPreparedKmsRouteResources, KmsOwnedGbmScanoutFramebuffer> {
     /// Retries destruction of resources owned by transitions aborted before
     /// KMS submission. Each resource is retired independently; failed guards
     /// are restored to their exact prepared route for a later retry.
