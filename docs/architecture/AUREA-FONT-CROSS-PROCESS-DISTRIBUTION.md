@@ -16,12 +16,12 @@ The font catalog is a different data set: grouped family inventory, stable face 
 
 - **Human Interfaces** owns the system default family and semantic typography roles.
 - **Appearance/Settings authority** owns persisted user preference, validates family selection against the installed catalog and publishes the resolved effective family.
-- **Font catalog authority** owns platform discovery, curated/platform merge, the persistent `FontFaceIdRegistry`, immutable catalog generations, refresh and safe face-data access.
+- **Font catalog authority** owns platform discovery, curated/platform merge, the persistent `FontFaceIdRegistry`, immutable catalog generations, refresh and safe face-data access. The initial in-process authority is hosted by the Shell session composition root through `aurea_text_services::FontServices`; this is one shared session owner, not one registry per consumer. Linux discovery remains an adapter input and is not yet attached.
 - **Desktop API** owns transport-neutral contracts; no Fontconfig, FreeType, renderer or D-Bus types escape into it.
 - **Applications** consume resolved preference and catalog data; they do not independently choose the global family.
 - **Renderer adapters** own shaping, rasterization and local caches, not system catalog policy.
 
-There must be one logical owner of the persistent face-ID registry. Do not instantiate competing registries in Settings, Shell and each application. The physical process hosting the authority must be selected through Desktop/Shell composition and lifecycle review. This contract does not create a new daemon.
+There must be one logical owner of the persistent face-ID registry. Do not instantiate competing registries in Settings, Shell and each application. The initial physical owner is the Shell session runtime: `TextServices` holds one `FontServices` handle backed by one `FontCatalogStore`. This avoids a premature daemon and gives session components one immutable catalog publication point. A later cross-process transport may move the authority only through an explicit lifecycle review; it must not create parallel registries.
 
 ## 3. Typography preference transport
 
@@ -89,9 +89,9 @@ A temporarily disconnected client may continue using its last valid immutable sn
 1. Review shared typography and face metadata types; add only missing transport-neutral values.
 2. Introspection XML is checked in for Appearance1 typography fields and FontCatalog1 bounded methods, signals and Unix-FD semantics. Canonical appearance enum/preference wire identifiers are now exposed by `aurea_desktop_api::appearance::wire`; the remaining adapter work must use these mappings and define typed error mapping plus service-side quotas.
 3. Implement D-Bus and Linux FD adapters outside `aurea-font-services`.
-4. Select the catalog authority owner only after reviewing Shell/Desktop composition and service lifecycle. Do not add a generic singleton or daemon by default.
+4. The initial catalog authority is now attached to the Shell session runtime through `TextServices`; keep this as the only in-process owner. Do not add a generic singleton or daemon by default.
 5. Implement the Settings catalog picker over generation-consistent pages, showing every available family and face.
-6. Migrate first-party consumers from independent curated-only runtime catalog loading to host-provided catalog access.
+6. Migrate first-party consumers from independent curated-only runtime catalog loading to the session catalog authority; Terminal still has a private curated-only load and remains to be migrated.
 7. Connect filesystem/Fontconfig invalidation to the single catalog authority.
 8. Only after this integration is complete, run a separately authorized build, test, packaging and hardware validation campaign.
 
