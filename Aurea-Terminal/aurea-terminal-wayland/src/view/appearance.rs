@@ -9,9 +9,8 @@
 use std::sync::Arc;
 use std::sync::mpsc::Receiver;
 
-use aurea_desktop_api::appearance::{
-    AppearanceProvider, AppearanceSnapshot, ColorScheme, TypographyProvider, TypographySnapshot,
-};
+use aurea_desktop_api::appearance::{AppearanceProvider, AppearanceSnapshot, ColorScheme};
+use aurea_desktop_api::appearance::typography::{TypographyProvider, TypographySnapshot};
 
 use super::TerminalView;
 
