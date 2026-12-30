@@ -437,19 +437,27 @@ impl BufferUseRegistry {
     /// Transfers each newly quiescent use to the resource-release coordinator.
     /// A use is reported once, including when it became quiescent during detach,
     /// replacement, client teardown or the final consumer completion.
-    pub(crate) fn take_quiescent_uses(&mut self) -> Vec<BufferUseId> {
-        let uses = self.quiescent_uses.drain(..).collect::<Vec<_>>();
-        // Keep the use reservation until ownership has transferred to the
-        // resource-release coordinator. Current attachments remain addressable.
-        for id in &uses {
-            let is_current = self.current.values().any(|(_, current)| current == id);
-            if !is_current
-                && self.records.get(id).is_some_and(BufferUseRecord::is_quiescent)
-            {
-                self.records.remove(id);
-            }
+    /// Peeks at pending quiescent uses without relinquishing queue ownership.
+    /// The caller must acknowledge each item only after the resource coordinator
+    /// has accepted the matching close transition.
+    pub(crate) fn pending_quiescent_uses(&self) -> impl Iterator<Item = &BufferUseId> {
+        self.quiescent_uses.iter()
+    }
+
+    /// Acknowledges one successfully transferred quiescent use.
+    pub(crate) fn acknowledge_quiescent_use(
+        &mut self,
+        id: &BufferUseId,
+    ) -> bool {
+        if self.quiescent_uses.front() != Some(id) {
+            return false;
         }
-        uses
+        self.quiescent_uses.pop_front();
+        let is_current = self.current.values().any(|(_, current)| current == id);
+        if !is_current && self.records.get(id).is_some_and(BufferUseRecord::is_quiescent) {
+            self.records.remove(id);
+        }
+        true
     }
 
     pub(crate) fn record_count(&self) -> usize {
