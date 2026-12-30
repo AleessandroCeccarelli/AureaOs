@@ -644,6 +644,74 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
         Ok(())
     }
 
+    /// Consumes every exact detach proof in a batch and stages all active
+    /// CRTC mode guards in the retained retirement queue before destroying any
+    /// blob. A failure therefore leaves every remaining CRTC retryable.
+    pub fn retire_detached_active_modes_batch(
+        &mut self,
+        evidence: Vec<DisplayScanoutDetachEvidence>,
+    ) -> Result<(), DisplayDeviceError> {
+        if evidence.is_empty() {
+            return Err(DisplayDeviceError::PublishedRouteMismatch);
+        }
+        let generation = self.active_generation().ok_or(DisplayDeviceError::NotActive)?;
+        let mut seen_outputs = std::collections::HashSet::with_capacity(evidence.len());
+        let mut targets = std::collections::BTreeMap::new();
+        for proof in &evidence {
+            if proof.device != self.identity
+                || proof.device_generation != generation
+                || !seen_outputs.insert((proof.output, proof.output_generation))
+            {
+                return Err(DisplayDeviceError::DetachEvidenceMismatch);
+            }
+            let detached = self.detached_outputs.get(&proof.output)
+                .ok_or(DisplayDeviceError::OutputNotDetached(proof.output))?;
+            if detached.generation != proof.output_generation
+                || detached.presentation_target != proof.target
+                || detached.presentation_target_generation != proof.target_generation
+                || detached.crtc != proof.crtc
+            {
+                return Err(DisplayDeviceError::PublishedRouteMismatch);
+            }
+            let target = self.detached_targets.get(&proof.target)
+                .ok_or(DisplayDeviceError::OutputNotDetached(proof.output))?;
+            if target.presentation_target_generation != proof.target_generation
+                || target.crtc != proof.crtc
+                || !target.members.contains(&(proof.output, proof.output_generation))
+            {
+                return Err(DisplayDeviceError::PublishedRouteMismatch);
+            }
+            targets.insert(proof.target, proof.crtc);
+        }
+
+        let crtcs = targets.values().copied().collect::<Vec<_>>();
+        let pending = self.active_modes
+            .begin_detached_retirement_batch(self.identity, generation, &crtcs)
+            .map_err(DisplayDeviceError::ActiveModeOwner)?;
+        for (target_id, crtc) in &targets {
+            let blob_id = pending.iter()
+                .find(|(pending_crtc, _)| pending_crtc == crtc)
+                .map(|(_, blob_id)| *blob_id)
+                .ok_or(DisplayDeviceError::PublishedRouteMismatch)?;
+            let target = self.detached_targets.get_mut(target_id)
+                .ok_or(DisplayDeviceError::PublishedRouteMismatch)?;
+            target.mode_retirement_started = true;
+            target.mode_blob_id = Some(blob_id);
+        }
+
+        for (crtc, blob_id) in pending {
+            self.active_modes.retire_pending_blob(crtc, blob_id)
+                .map_err(DisplayDeviceError::ModeRetirement)?;
+            if let Some(target) = self.detached_targets.values_mut()
+                .find(|target| target.crtc == crtc && target.mode_blob_id == Some(blob_id))
+            {
+                target.mode_blob_id = None;
+                target.mode_blob_destroyed = true;
+            }
+        }
+        Ok(())
+    }
+
     pub fn retire_detached_active_mode(
         &mut self,
         evidence: DisplayScanoutDetachEvidence,
