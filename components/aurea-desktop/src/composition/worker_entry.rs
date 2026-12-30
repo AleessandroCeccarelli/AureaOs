@@ -146,10 +146,32 @@ pub fn run_native_compositor(
                     if let Some(owner) = display_owner.as_mut() {
                         let published_outputs = topology_owner.outputs_for_device(owner.identity());
                         if !published_outputs.is_empty() {
+                            let output_generations = published_outputs
+                                .iter()
+                                .map(|output| (output.id(), output.generation()))
+                                .collect::<Vec<_>>();
+                            let validated = owner.prepare_published_scanout_disable_batch(
+                                topology_owner.registry(),
+                                &output_generations,
+                            )?;
+                            let detached = owner.disable_outputs_scanout_batch(
+                                topology_owner.registry(),
+                                &output_generations,
+                                validated,
+                            )?;
+                            topology_owner
+                                .registry_mut();
+                            owner.retire_detached_scanout_outputs(
+                                topology_owner.registry_mut(),
+                                detached,
+                            )?;
+                        }
+                        let remaining = topology_owner.outputs_for_device(owner.identity());
+                        if !remaining.is_empty() {
                             return Err(io::Error::other(format!(
-                                "refusing DRM hot-unplug teardown for {} while {} logical output(s) remain published; output retirement must complete before descriptor close",
+                                "refusing DRM hot-unplug teardown for {} while {} logical output(s) remain published after scanout retirement",
                                 owner.identity(),
-                                published_outputs.len()
+                                remaining.len()
                             )));
                         }
                         owner.shutdown(&source_control, &session)?;
