@@ -43,18 +43,18 @@ impl WindowingService {
             .filter(|parent| *parent != id)
             .and_then(|parent| self.windows.get(&parent))
             .map(|parent| parent.geometry);
-        let (x, y) = match parent {
+        let is_dialog = parent.is_some();
+        let position = match parent {
             Some(parent) => dialog_position(parent, work_area, size),
-            None => {
-                let position =
-                    cascade_position(work_area, size, self.cascade.last(&request.app_id));
-                self.cascade.opened(request.app_id.clone(), position);
-                self.cascaded.insert(id, request.app_id);
-                position
-            }
-        };
-        let geometry = WindowGeometry::new(x, y, size.0, size.1);
+            None => cascade_position(work_area, size, self.cascade.last(&request.app_id)),
+        }
+        .ok_or(WindowingServiceError::InvalidGeometry)?;
+        let geometry = WindowGeometry::new(position.0, position.1, size.0, size.1);
         self.commit_window_geometry(id, geometry)?;
+        if !is_dialog {
+            self.cascade.opened(request.app_id.clone(), position);
+            self.cascaded.insert(id, request.app_id);
+        }
         self.placed.insert(id);
         Ok(geometry)
     }
