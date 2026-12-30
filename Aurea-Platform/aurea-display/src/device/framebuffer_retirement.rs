@@ -16,11 +16,12 @@ use crate::{
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) struct PendingCompletedFramebuffer {
     framebuffer: DrmFramebufferId,
+    device_generation: u64,
+    crtc_id: u32,
     output: DisplayOutputId,
     output_generation: u64,
     target: aurea_kms::KmsPresentationTargetId,
     target_generation: u64,
-    sequence: u64,
 }
 
 impl<R, G> DisplayDeviceRuntime<R, G> {
@@ -139,11 +140,12 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
 
         let pending = PendingCompletedFramebuffer {
             framebuffer,
+            device_generation: submission.device_generation,
+            crtc_id: submission.crtc_id,
             output: record.source_output(),
             output_generation: record.source_output_generation(),
             target: submission.presentation_target,
             target_generation: submission.presentation_target_generation,
-            sequence: submission.submission_sequence,
         };
         if let Some(existing) = self
             .pending_completed_framebuffers
@@ -189,12 +191,14 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
             })?;
             let active_output = self.generations.active_output(pending.output.raw());
             let active_target = self.generations.active_presentation_target(pending.target);
-            if active_generation == 0
+            if active_generation != pending.device_generation
                 || active_output.is_none_or(|output| {
                     output.generation != pending.output_generation
+                        || output.crtc_id != pending.crtc_id
                 })
                 || active_target.is_none_or(|target| {
                     target.generation != pending.target_generation
+                        || target.crtc_id != pending.crtc_id
                 })
             {
                 return Err(DisplayFramebufferRetirementError::Validation(
