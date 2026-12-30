@@ -4,6 +4,11 @@
 // Copyright (C) 2026 Alessandro Ceccarelli
 
 //! Choice of the primary monospace family and its fallback faces.
+//!
+//! Production selection consumes the shared curated catalog. The filesystem
+//! candidate path remains available only for explicit developer directories.
+
+use aurea_font_services::{FontCatalog, FontFaceHandle, FontFaceStyle};
 
 use super::discovery::FontCandidate;
 use super::error::FontBackendError;
@@ -11,7 +16,6 @@ use super::face::Face;
 
 /// Families tried, in order, when the caller does not request one.
 pub(super) const PREFERRED_FAMILIES: &[&str] = &[
-    // AureaOS managed monospace family first, then common developer fonts.
     "Source Code Pro",
     "JetBrains Mono",
     "Fira Code",
@@ -102,7 +106,6 @@ fn choose_fallbacks(candidates: &[FontCandidate], primary: &str) -> Vec<FontCand
         }
     };
     let regular = |candidate: &&FontCandidate| !candidate.bold && !candidate.italic;
-    // Symbols and emoji first: they cover what monospace families usually lack.
     for candidate in candidates.iter().filter(regular) {
         if candidate.family.contains("Symbols") || candidate.family.contains("Emoji") {
             push(candidate);
@@ -142,6 +145,110 @@ pub(super) struct FontFamily {
 }
 
 impl FontFamily {
+    /// Build the production Terminal family from the shared immutable catalog.
+    ///
+    /// The catalog currently ships Source Code Pro regular/bold and the Noto
+    /// symbol, emoji, math and proportional faces. Missing italic styles are
+    /// synthesized by the existing Swash rasterizer; no file paths are scanned.
+    pub(super) fn from_catalog(
+        catalog: &FontCatalog,
+        requested: Option<&str>,
+    ) -> Result<Self, FontBackendError> {
+        let mut handles: Vec<FontFaceHandle> = catalog
+            .faces()
+            .filter_map(|info| catalog.face(info.id))
+            .collect();
+
+        let is_monospace = |handle: &FontFaceHandle| {
+            skrifa::FontRef::from_index(handle.font_data(), handle.info().face_index)
+                .is_ok_and(|font| {
+                    font.metrics(
+                        skrifa::instance::Size::unscaled(),
+                        skrifa::instance::LocationRef::default(),
+                    )
+                    .is_monospace
+                })
+        };
+        let regular = |family: &str| {
+            handles.iter().find(|handle| {
+                handle.info().family.eq_ignore_ascii_case(family)
+                    && handle.info().style == FontFaceStyle::Normal
+                    && handle.info().weight.0 < 600
+                    && is_monospace(handle)
+            })
+        };
+
+        let selected = requested
+            .and_then(regular)
+            .or_else(|| PREFERRED_FAMILIES.iter().find_map(|name| regular(name)))
+            .cloned()
+            .ok_or(FontBackendError::NoMonospaceFont)?;
+        let primary_name = selected.info().family.clone();
+
+        let mut faces = vec![Face::from_bytes(
+            selected.font_data().to_vec(),
+            selected.info().face_index,
+        )?];
+        let mut style_slots = [Some(0), None, None, None];
+
+        let style_requests = [
+            (FontFaceStyle::Normal, 600u16, 1usize),
+            (FontFaceStyle::Italic, 0u16, 2usize),
+            (FontFaceStyle::Italic, 600u16, 3usize),
+        ];
+        for (style, minimum_weight, slot) in style_requests {
+            if let Some(handle) = handles.iter().find(|handle| {
+                handle.info().family == primary_name
+                    && handle.info().style == style
+                    && if minimum_weight == 0 {
+                        handle.info().weight.0 < 600
+                    } else {
+                        handle.info().weight.0 >= minimum_weight
+                    }
+            }) && let Ok(face) = Face::from_bytes(
+                handle.font_data().to_vec(),
+                handle.info().face_index,
+            ) {
+                faces.push(face);
+                style_slots[slot] = Some(faces.len() - 1);
+            }
+        }
+
+        // Stable catalog fallback order: symbols, emoji, math, then general
+        // proportional text. One regular face per family, bounded as before.
+        const FALLBACK_FAMILIES: &[&str] = &[
+            "Noto Sans Symbols 2",
+            "Noto Color Emoji",
+            "Noto Sans Math",
+            "Noto Sans",
+        ];
+        let fallback_start = faces.len();
+        for family in FALLBACK_FAMILIES {
+            if *family == primary_name {
+                continue;
+            }
+            if let Some(handle) = handles.iter().find(|handle| {
+                handle.info().family == *family
+                    && handle.info().style == FontFaceStyle::Normal
+                    && handle.info().weight.0 < 600
+            }) && let Ok(face) = Face::from_bytes(
+                handle.font_data().to_vec(),
+                handle.info().face_index,
+            ) {
+                faces.push(face);
+            }
+        }
+
+        // Keep deterministic behavior if the catalog later grows beyond the
+        // current curated set.
+        handles.clear();
+        Ok(Self {
+            faces,
+            style_slots,
+            fallback_start,
+        })
+    }
+
     pub(super) fn load(selection: &FamilySelection) -> Result<Self, FontBackendError> {
         let mut faces = vec![Face::load(
             &selection.regular.path,
@@ -159,7 +266,6 @@ impl FontFamily {
         }
         let fallback_start = faces.len();
         for candidate in &selection.fallbacks {
-            // A broken fallback must not prevent the terminal from starting.
             if let Ok(face) = Face::load(&candidate.path, candidate.index) {
                 faces.push(face);
             }
@@ -192,7 +298,6 @@ impl FontFamily {
                 synthetic_italic: false,
             };
         }
-        // Prefer a real bold or italic face over synthesizing both effects.
         let (face, has_bold, has_italic) = match (bold, italic) {
             (true, true) => match (self.style_slots[1], self.style_slots[2]) {
                 (Some(bold_face), _) => (bold_face, true, false),
