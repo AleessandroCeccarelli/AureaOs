@@ -111,30 +111,37 @@ destruction are complete.
 
 ### 2.5 Missing integration
 
-The current repository contains the Display domain's logical output identity,
-topology planning, per-device generation/runtime state, transition tracking
-and framebuffer-guard registry. It also contains a Desktop-owned Aurea Session
-owner whose libseat readiness source is registered on the compositor's
-existing Calloop loop. Desktop depends on `aurea-session` and
-`aurea-drm-linux`, but it does not yet depend on or construct
-`aurea-display`.
+The repository now contains the live Desktop composition path for one
+primary DRM device. Desktop depends on `aurea-session`, `aurea-drm-linux`,
+`aurea-display` and `aurea-kms`; it opens the selected inventory candidate
+through Aurea Session, derives identity from the admitted descriptor, and
+rejects identity mismatches before constructing the Display owner.
 
-The following integration remains incomplete:
-- a Display-owned live device/resource owner that binds the session-derived
-  descriptor to the KMS/GBM/framebuffer owners and their teardown outcomes;
-- session-coordinator participant registration and Display Disable/Enable
-  recovery (the current coordinator has an empty participant inventory and
-  acknowledges Pause on that empty-inventory path);
-- opening a discovered DRM candidate through Aurea Session, deriving identity
-  from the opened descriptor and rejecting any mismatch with discovery;
-- DRM readiness-source registration/removal and callback dispatch through the
-  existing compositor source registry;
-- a complete GBM/EGL renderer and its resource graph;
-- end-to-end output creation, hotplug, modeset, recovery and shutdown.
+`DisplayDeviceOwner` binds the session-derived descriptor, Display runtime,
+GBM manager, DRM Calloop source and original Session token. Its shutdown path
+retains the owner on incomplete cleanup and returns the Session token only
+after DRM source removal, pending KMS recovery, retained framebuffer
+retirement, GBM teardown and descriptor release.
 
-The DRM discovery adapter is inventory-only: it does not open nodes or grant
-device access. The current composition has not yet connected its candidates
-to Session or Display.
+Desktop also registers `DrmCardMonitor` through `DrmHotplugOwner` on the
+same compositor Calloop loop. The readiness callback queues bounded udev
+observations; the post-dispatch coordinator reconciles them against a fresh
+seat inventory. A removed active device is retired through the same
+`DisplayDeviceOwner::shutdown` path. A replacement is admitted only after
+that teardown succeeds and its opened descriptor identity is verified again.
+
+The remaining integration is:
+- Session Disable/Enable participant coordination and scanout restoration;
+- global multi-device output topology orchestration and policy;
+- replacement output publication to Wayland clients;
+- multi-GPU activation and per-output route allocation;
+- complete GBM/EGL renderer integration and frame submission;
+- end-to-end modeset, hotplug, recovery and hardware qualification.
+
+The DRM discovery adapter remains inventory-only: it never opens nodes or
+grants device access. Session admission and concrete device ownership remain
+in Desktop composition, while the adapter reports discovery and hotplug
+metadata only.
 
 ## 3. Target ownership graph
 
