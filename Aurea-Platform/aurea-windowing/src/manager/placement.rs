@@ -20,9 +20,6 @@ impl WindowingService {
         request: WindowPlacementRequest,
         work_area: WindowGeometry,
     ) -> Result<WindowGeometry, WindowingServiceError> {
-        if !work_area.is_valid() {
-            return Err(WindowingServiceError::InvalidGeometry);
-        }
         let current = self
             .windows
             .get(&id)
@@ -30,6 +27,9 @@ impl WindowingService {
             .geometry;
         if self.placed.contains(&id) {
             return Ok(current);
+        }
+        if !work_area.is_valid() {
+            return Err(WindowingServiceError::InvalidGeometry);
         }
 
         let size = choose_size(
