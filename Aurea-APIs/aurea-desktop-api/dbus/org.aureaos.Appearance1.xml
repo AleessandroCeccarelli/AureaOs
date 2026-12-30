@@ -1,0 +1,45 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<node name="/org/aureaos/Desktop1">
+  <interface name="org.aureaos.Appearance1">
+    <!--
+      Wire enum values are stable lowercase identifiers:
+      theme_preference: system, light, dark
+      color_scheme: light, dark
+      palette: aurea
+      form_profile: aurea
+      typography_preference: system_default, family
+      For system_default, family_name is the effective Human Interfaces family.
+      For family, family_name is the canonical resolved family, never a path.
+      The typography generation is monotonically increasing.
+    -->
+    <method name="GetSnapshot">
+      <arg name="theme_preference" type="s" direction="out"/>
+      <arg name="color_scheme" type="s" direction="out"/>
+      <arg name="palette" type="s" direction="out"/>
+      <arg name="form_profile" type="s" direction="out"/>
+      <arg name="reduced_motion" type="b" direction="out"/>
+      <arg name="reduced_transparency" type="b" direction="out"/>
+      <arg name="high_contrast" type="b" direction="out"/>
+      <arg name="typography_preference" type="s" direction="out"/>
+      <arg name="family_name" type="s" direction="out"/>
+      <arg name="typography_generation" type="t" direction="out"/>
+    </method>
+    <signal name="AppearanceChanged">
+      <arg name="theme_preference" type="s"/>
+      <arg name="color_scheme" type="s"/>
+      <arg name="palette" type="s"/>
+      <arg name="form_profile" type="s"/>
+      <arg name="reduced_motion" type="b"/>
+      <arg name="reduced_transparency" type="b"/>
+      <arg name="high_contrast" type="b"/>
+      <arg name="typography_preference" type="s"/>
+      <arg name="family_name" type="s"/>
+      <arg name="typography_generation" type="t"/>
+    </signal>
+    <method name="SetUserPreference">
+      <arg name="preference_key" type="s" direction="in"/>
+      <arg name="value" type="s" direction="in"/>
+      <arg name="accepted" type="b" direction="out"/>
+    </method>
+  </interface>
+</node>
