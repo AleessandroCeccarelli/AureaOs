@@ -1186,21 +1186,21 @@ device lifecycle operations after all source callbacks have returned.
 
 An explicit matching udev Remove event or an authoritative inventory snapshot
 that no longer contains the active `DrmDeviceIdentity` initiates the existing
-`DisplayDeviceOwner::shutdown` path. The path unregisters the DRM event
-source, recovers pending KMS routes, retries retained framebuffer destruction
-and lease release, tears down GBM, closes the DRM descriptor, completes the
-Display lifecycle and returns the original Session token. If any step fails,
-the exact owner remains retained and the worker enters its existing recovery
-protocol. The udev event itself is never treated as proof of scanout disable.
+`DisplayDeviceOwner::shutdown` path. That path unregisters the DRM event
+source, recovers pending KMS event routes and retries completed-framebuffer
+retirement. It does not yet execute the dedicated blocking atomic scanout
+disable operation. If active outputs, targets, mode blobs or framebuffer
+guards remain, Display close rejects the operation and the owner must remain
+retained; successful replacement admission is not yet guaranteed.
 
 The hotplug event queue is bounded at 1,024 entries. Overflow invalidates the
 partial event batch and forces a complete inventory rescan. Since a lost
 Remove/Add pair makes descriptor continuity ambiguous even if Linux reuses
-the same device number, overflow also forces the active owner through safe
-teardown and fresh Session admission. The worker does not activate a
-replacement until the old owner has completed teardown; a new candidate is
-opened through Aurea Session and its descriptor identity is compared again
-before Display registration.
+the same device number, overflow conservatively requests active-owner
+teardown and fresh Session admission. That admission can proceed only after
+the old owner has completed physical scanout disable, resource retirement
+and Session token return. The udev event itself is never proof that scanout
+is disabled.
 
 The current worker still activates at most one deterministic primary card.
 It does not yet perform multi-GPU output allocation, global topology
