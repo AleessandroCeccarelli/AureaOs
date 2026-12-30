@@ -162,30 +162,24 @@ impl FontFamily {
             .filter_map(|info| catalog.face(info.id))
             .collect();
 
-        let is_monospace = |handle: &FontFaceHandle| {
-            skrifa::FontRef::from_index(handle.font_data(), handle.info().face_index)
-                .is_ok_and(|font| {
-                    font.metrics(
-                        skrifa::instance::Size::unscaled(),
-                        skrifa::instance::LocationRef::default(),
-                    )
-                    .is_monospace
-                })
-        };
-        let regular = |family: &str| {
-            handles.iter().find(|handle| {
-                handle.info().family.eq_ignore_ascii_case(family)
-                    && handle.info().style == FontFaceStyle::Normal
-                    && handle.info().weight.0 < 600
-                    && is_monospace(handle)
-            })
-        };
-
-        let selected = requested
-            .and_then(regular)
-            .or_else(|| PREFERRED_FAMILIES.iter().find_map(|name| regular(name)))
-            .cloned()
-            .ok_or(FontBackendError::NoMonospaceFont)?;
+        // The system-resolved family is authoritative. When no explicit
+        // preference is supplied, use the catalog's declared system primary;
+        // never substitute a private monospace family.
+        let selected = match requested {
+            Some(name) => handles
+                .iter()
+                .filter(|handle| handle.info().family.eq_ignore_ascii_case(name))
+                .filter(|handle| handle.info().style == FontFaceStyle::Normal)
+                .min_by_key(|handle| {
+                    (handle.info().weight.0.abs_diff(400), handle.info().id)
+                }),
+            None => catalog
+                .primary_face()
+                .as_ref()
+                .and_then(|primary| handles.iter().find(|handle| handle.info().id == primary.info().id)),
+        }
+        .cloned()
+        .ok_or(FontBackendError::NoMonospaceFont)?;
         let primary_name = selected.info().family.clone();
 
         let mut faces = vec![Face::from_bytes(
@@ -196,70 +190,48 @@ impl FontFamily {
         catalog_face_indices.insert(selected.info().id, 0);
         let mut style_slots = [Some(0), None, None, None];
 
-        let style_requests = [
-            (FontFaceStyle::Normal, 600u16, 1usize),
-            (FontFaceStyle::Italic, 0u16, 2usize),
-            (FontFaceStyle::Italic, 600u16, 3usize),
-        ];
-        for (style, minimum_weight, slot) in style_requests {
-            if let Some(handle) = handles.iter().find(|handle| {
-                handle.info().family == primary_name
-                    && handle.info().style == style
-                    && if minimum_weight == 0 {
-                        handle.info().weight.0 < 600
-                    } else {
-                        handle.info().weight.0 >= minimum_weight
-                    }
-            }) && let Ok(face) = Face::from_bytes(
+        // Load every available face in the selected family. A proportional
+        // system family is valid for Terminal too; the cell grid owns
+        // placement and does not silently replace the user's family.
+        let mut family_faces = handles
+            .iter()
+            .filter(|handle| {
+                handle.info().family.eq_ignore_ascii_case(&primary_name)
+                    && handle.info().id != selected.info().id
+            })
+            .collect::<Vec<_>>();
+        family_faces.sort_by_key(|handle| {
+            (handle.info().style, handle.info().weight, handle.info().id)
+        });
+        for handle in family_faces {
+            if let Ok(face) = Face::from_bytes(
                 handle.font_data().to_vec(),
                 handle.info().face_index,
             ) {
                 faces.push(face);
                 let index = faces.len() - 1;
                 catalog_face_indices.insert(handle.info().id, index);
-                style_slots[slot] = Some(index);
+                let bold = handle.info().weight.0 >= 600;
+                let italic = handle.info().style != FontFaceStyle::Normal;
+                let slot = usize::from(bold) + 2 * usize::from(italic);
+                if style_slots[slot].is_none() {
+                    style_slots[slot] = Some(index);
+                }
             }
         }
 
-        // Stable catalog fallback order: symbols, emoji, math, then general
-        // proportional text. One regular face per family, bounded as before.
-        const FALLBACK_FAMILIES: &[&str] = &[
-            "Noto Sans Symbols 2",
-            "Noto Color Emoji",
-            "Noto Sans Math",
-            "Noto Sans",
-        ];
+        // Every other catalog family remains available to whole-grapheme
+        // fallback. This includes all repository-managed symbol, math and
+        // emoji faces, plus any additional faces added to the catalog later.
         let fallback_start = faces.len();
-        for family in FALLBACK_FAMILIES {
-            if *family == primary_name {
+        for handle in &handles {
+            if handle.info().family.eq_ignore_ascii_case(&primary_name) {
                 continue;
             }
-            if let Some(handle) = handles.iter().find(|handle| {
-                handle.info().family == *family
-                    && handle.info().style == FontFaceStyle::Normal
-                    && handle.info().weight.0 < 600
-            }) && let Ok(face) = Face::from_bytes(
+            if let Ok(face) = Face::from_bytes(
                 handle.font_data().to_vec(),
                 handle.info().face_index,
             ) {
-                faces.push(face);
-                catalog_face_indices.insert(handle.info().id, faces.len() - 1);
-            }
-
-            // The curated Noto Sans italic face is a distinct catalog entry.
-            // Load it too: shared fallback selection can legitimately choose
-            // it, and every selectable catalog face must have a local index.
-            if *family == "Noto Sans"
-                && let Some(handle) = handles.iter().find(|handle| {
-                    handle.info().family == "Noto Sans"
-                        && handle.info().style == FontFaceStyle::Italic
-                        && handle.info().weight.0 < 600
-                })
-                && let Ok(face) = Face::from_bytes(
-                    handle.font_data().to_vec(),
-                    handle.info().face_index,
-                )
-            {
                 faces.push(face);
                 catalog_face_indices.insert(handle.info().id, faces.len() - 1);
             }
