@@ -67,6 +67,22 @@ impl FontCatalogStore {
         self.publish(next)
     }
 
+    /// Refresh the complete curated-plus-platform inventory in one transaction.
+    ///
+    /// The platform source is enumerated and validated while readers continue
+    /// using the current immutable snapshot. The new snapshot becomes visible
+    /// only after the curated manifest and the complete platform source have
+    /// both been ingested successfully.
+    pub fn refresh_with_source(
+        &self,
+        curated_root: &std::path::Path,
+        source: &dyn crate::catalog::FontCatalogSource,
+    ) -> FontServiceResult<CatalogGeneration> {
+        self.refresh(|generation| {
+            FontCatalog::load_with_source(curated_root, generation, source)
+        })
+    }
+
     /// Publish only a strictly newer, fully built catalog generation.
     ///
     /// Callers must perform discovery, parsing and validation before calling
