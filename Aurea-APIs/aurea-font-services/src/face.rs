@@ -85,6 +85,40 @@ impl FontFaceIdRegistry {
         Ok(id)
     }
 
+    /// Returns a deterministic snapshot suitable for a versioned persistence
+    /// layer. The iterator is ordered by source identity, never discovery order.
+    pub fn entries(&self) -> impl Iterator<Item = (&FontFaceSourceKey, FontFaceId)> {
+        self.by_source.iter().map(|(key, id)| (key, *id))
+    }
+
+    /// Restores a registry snapshot after validating the reserved ID namespace,
+    /// unique source keys, unique IDs and allocator overflow.
+    pub fn from_entries(
+        entries: impl IntoIterator<Item = (FontFaceSourceKey, FontFaceId)>,
+    ) -> Result<Self, FontFaceIdentityError> {
+        let mut registry = Self::new();
+        let mut highest_id = None;
+
+        for (key, id) in entries {
+            if key.source_id.trim().is_empty() || id.0 < Self::PLATFORM_ID_START {
+                return Err(FontFaceIdentityError::InvalidSnapshot);
+            }
+            if registry.by_source.contains_key(&key) || registry.by_id.contains_key(&id) {
+                return Err(FontFaceIdentityError::InvalidSnapshot);
+            }
+            highest_id = Some(highest_id.map_or(id.0, |current: u64| current.max(id.0)));
+            registry.by_source.insert(key.clone(), id);
+            registry.by_id.insert(id, key);
+        }
+
+        if let Some(highest) = highest_id {
+            registry.next_id = highest
+                .checked_add(1)
+                .ok_or(FontFaceIdentityError::IdSpaceExhausted)?;
+        }
+        Ok(registry)
+    }
+
     pub fn len(&self) -> usize {
         self.by_source.len()
     }
@@ -98,6 +132,7 @@ impl FontFaceIdRegistry {
 pub enum FontFaceIdentityError {
     IdCollision,
     IdSpaceExhausted,
+    InvalidSnapshot,
 }
 
 /// Catalog-local generation. A new catalog snapshot receives a new value.
