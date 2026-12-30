@@ -316,8 +316,14 @@ pub struct FontSourceFace {
 }
 
 /// Backend-neutral boundary implemented by bundled, system and user font sources.
+///
+/// Sources stream faces into the supplied visitor. They must not materialize an
+/// unbounded inventory before the catalog can enforce its resource limits.
 pub trait FontCatalogSource {
-    fn enumerate_faces(&self) -> FontServiceResult<Vec<FontSourceFace>>;
+    fn enumerate_faces(
+        &self,
+        visit: &mut dyn FnMut(FontSourceFace) -> FontServiceResult<()>,
+    ) -> FontServiceResult<usize>;
 }
 
 /// Builder used during bounded service initialization, never in a frame path.
@@ -354,18 +360,27 @@ impl FontCatalogBuilder {
 
     /// Ingests a complete source transactionally before the caller builds and publishes a snapshot.
     /// On any enumeration or validation error, the existing builder remains unchanged.
+    ///
+    /// The visitor validates each face immediately, so source implementations
+    /// cannot force the service to buffer an unbounded inventory.
     pub fn add_source(&mut self, source: &dyn FontCatalogSource) -> FontServiceResult<usize> {
-        let faces = source.enumerate_faces()?;
         let mut staged = Self {
             generation: self.generation,
             faces: self.faces.clone(),
             primary: self.primary,
             total_bytes: self.total_bytes,
         };
-        for face in &faces {
-            staged.add_source_face(face.clone())?;
+        let mut added = 0_usize;
+        let reported = source.enumerate_faces(&mut |face| {
+            staged.add_source_face(face)?;
+            added = added
+                .checked_add(1)
+                .ok_or(FontServiceError::ResourceLimit)?;
+            Ok(())
+        })?;
+        if reported != added {
+            return Err(FontServiceError::InvalidFaceMetadata);
         }
-        let added = faces.len();
         *self = staged;
         Ok(added)
     }
