@@ -69,6 +69,36 @@ impl std::fmt::Display for KmsEventDecodeError {
 
 impl std::error::Error for KmsEventDecodeError {}
 
+/// Failure while reading a ready DRM event descriptor.
+///
+/// WouldBlock is a benign readiness race and carries no event. A
+/// DeviceUnavailable result means the descriptor can no longer be trusted
+/// as a live DRM event stream; callers must stop dispatch and retain all
+/// possibly scanned-out resources until a separate confirmed retirement path
+/// can resolve them.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum KmsEventReadError {
+    DeviceUnavailable { errno: i32 },
+    Io { errno: i32 },
+    EndOfFile,
+    Decode(KmsEventDecodeError),
+}
+
+impl std::fmt::Display for KmsEventReadError {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::DeviceUnavailable { errno } => {
+                write!(formatter, "DRM event device is unavailable (errno {errno})")
+            }
+            Self::Io { errno } => write!(formatter, "DRM event read failed (errno {errno})"),
+            Self::EndOfFile => formatter.write_str("DRM event descriptor returned end-of-file"),
+            Self::Decode(error) => write!(formatter, "{error}"),
+        }
+    }
+}
+
+impl std::error::Error for KmsEventReadError {}
+
 fn read_u32(bytes: &[u8], offset: usize) -> u32 {
     u32::from_ne_bytes(
         bytes[offset..offset + 4]
@@ -176,13 +206,32 @@ pub fn create_event_source<D: AsFd>(device: &D) -> io::Result<Generic<OwnedFd>> 
 /// descriptor must be configured nonblocking, so a concurrent consumer cannot
 /// stall the compositor owner thread. A successful read is decoded as one
 /// indivisible batch; malformed data returns an error without applying events.
-pub fn receive_kernel_events<D: AsFd>(device: &D) -> Result<Vec<KmsKernelEvent>, String> {
+pub fn receive_kernel_events<D: AsFd>(
+    device: &D,
+) -> Result<Vec<KmsKernelEvent>, KmsEventReadError> {
     let mut buffer = [0u8; DRM_EVENT_READ_CAPACITY];
-    let length = read(device, &mut buffer[..]).map_err(|error| error.to_string())?;
+    let length = match read(device, &mut buffer[..]) {
+        Ok(length) => length,
+        Err(error) if error == rustix::io::Errno::AGAIN => return Ok(Vec::new()),
+        Err(error)
+            if error == rustix::io::Errno::NODEV
+                || error == rustix::io::Errno::NXIO
+                || error == rustix::io::Errno::IO =>
+        {
+            return Err(KmsEventReadError::DeviceUnavailable {
+                errno: error.raw_os_error(),
+            });
+        }
+        Err(error) => {
+            return Err(KmsEventReadError::Io {
+                errno: error.raw_os_error(),
+            });
+        }
+    };
     if length == 0 {
-        return Err("DRM event descriptor returned end-of-file".into());
+        return Err(KmsEventReadError::EndOfFile);
     }
-    decode_kernel_events(&buffer[..length]).map_err(|error| error.to_string())
+    decode_kernel_events(&buffer[..length]).map_err(KmsEventReadError::Decode)
 }
 
 #[cfg(test)]
