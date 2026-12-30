@@ -287,3 +287,34 @@ fn placement_needs_a_known_window_and_a_valid_area() {
             .is_err()
     );
 }
+
+
+#[test]
+fn coordinate_overflow_is_rejected_without_consuming_cascade_state() {
+    let mut service = WindowingService::new();
+    let window = open(&mut service);
+    let overflowing_area = WindowGeometry::new(i32::MAX - 100, 0, 1000, 800);
+
+    assert_eq!(
+        service.place_window(window, request("terminal", (400, 300)), overflowing_area),
+        Err(aurea_windowing::WindowingServiceError::InvalidGeometry)
+    );
+
+    let geometry = service
+        .place_window(window, request("terminal", (400, 300)), area())
+        .unwrap();
+    assert_eq!(corner(geometry), (400, 300));
+}
+
+#[test]
+fn an_already_placed_window_keeps_its_geometry_when_the_new_area_is_invalid() {
+    let mut service = WindowingService::new();
+    let (window, first) = place(&mut service, request("terminal", (400, 300)));
+    let invalid_area = WindowGeometry::new(0, 0, 0, 0);
+
+    let again = service
+        .place_window(window, request("terminal", (900, 700)), invalid_area)
+        .unwrap();
+
+    assert_eq!(again, first);
+}
