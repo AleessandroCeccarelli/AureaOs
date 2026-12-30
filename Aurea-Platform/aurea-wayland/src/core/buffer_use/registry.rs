@@ -61,12 +61,32 @@ pub(crate) enum PreparedBufferUseTransition {
     Attach(PreparedBufferUse),
 }
 
+impl PreparedBufferUseTransition {
+    pub(crate) fn prepared_use(&self) -> Option<&PreparedBufferUse> {
+        match self {
+            Self::Attach(prepared) => Some(prepared),
+            Self::Unchanged { .. } | Self::Detach { .. } => None,
+        }
+    }
+}
+
 /// A capacity-reserved buffer use that has not crossed the publication boundary.
 pub(crate) struct PreparedBufferUse {
     surface: WaylandSurfaceId,
     client: WaylandClientId,
     id: BufferUseId,
+    buffer: WlBuffer,
     record: BufferUseRecord,
+}
+
+impl PreparedBufferUse {
+    pub(crate) fn id(&self) -> &BufferUseId {
+        &self.id
+    }
+
+    pub(crate) fn buffer(&self) -> &WlBuffer {
+        &self.buffer
+    }
 }
 
 /// Tracks the current applied use per surface and retired uses awaiting leases.
@@ -260,7 +280,7 @@ impl BufferUseRegistry {
         let id = BufferUseId::new(surface.clone(), attachment_generation, &buffer)
             .ok_or(BufferUseRegistryError::GenerationExhausted)?;
         let record = BufferUseRecord::new(id.clone(), client.clone(), accounting)?;
-        Ok(PreparedBufferUse { surface, client, id, record })
+        Ok(PreparedBufferUse { surface, client, id, buffer, record })
     }
 
     /// Publishes a previously reserved use and only then retires its predecessor.
