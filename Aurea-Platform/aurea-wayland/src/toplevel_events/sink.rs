@@ -7,7 +7,7 @@
 
 use crate::{WaylandClientId, WaylandSurfaceId};
 
-use super::{ToplevelEventQueue, XdgToplevelEvent};
+use super::{ToplevelEventQueue, ToplevelMapInfo, XdgToplevelEvent};
 
 /// The queue plus the surface it speaks for, so the protocol objects of one
 /// toplevel report without repeating the surface identity.
@@ -29,9 +29,14 @@ impl ToplevelEventSink {
         });
     }
 
-    pub fn mapped(&self) {
+    pub fn surface(&self) -> &WaylandSurfaceId {
+        &self.surface
+    }
+
+    pub fn mapped(&self, info: ToplevelMapInfo) {
         self.queue.push(XdgToplevelEvent::Mapped {
             surface: self.surface.clone(),
+            info,
         });
     }
 

@@ -10,6 +10,7 @@ use std::os::fd::OwnedFd;
 use wayland_client::{
     Connection, Dispatch, QueueHandle, WEnum, delegate_noop, event_created_child,
     protocol::{
+        wl_buffer::WlBuffer,
         wl_compositor::WlCompositor,
         wl_data_device::{self, WlDataDevice},
         wl_data_device_manager::WlDataDeviceManager,
@@ -20,8 +21,15 @@ use wayland_client::{
         wl_pointer::{self, WlPointer},
         wl_registry::{self, WlRegistry},
         wl_seat::{self, WlSeat},
+        wl_shm::WlShm,
+        wl_shm_pool::WlShmPool,
         wl_surface::WlSurface,
     },
+};
+use wayland_protocols::xdg::shell::client::{
+    xdg_surface::{self, XdgSurface},
+    xdg_toplevel::XdgToplevel,
+    xdg_wm_base::{self, XdgWmBase},
 };
 use wayland_protocols::xdg::xdg_output::zv1::client::{
     zxdg_output_manager_v1::ZxdgOutputManagerV1,
@@ -113,6 +121,8 @@ pub struct Client {
     pub send_fds: Vec<(String, OwnedFd)>,
     /// The most recent selection offer.
     pub offer: Option<WlOfferHandle>,
+    /// `xdg_surface.configure` serials not yet acknowledged.
+    pub xdg_configures: Vec<u32>,
 }
 
 pub type WlOfferHandle = WlDataOffer;
@@ -425,3 +435,50 @@ delegate_noop!(Client: WlCompositor);
 delegate_noop!(Client: WlSurface);
 delegate_noop!(Client: WlDataDeviceManager);
 delegate_noop!(Client: ZxdgOutputManagerV1);
+
+delegate_noop!(Client: ignore WlShm);
+delegate_noop!(Client: WlShmPool);
+delegate_noop!(Client: ignore WlBuffer);
+
+impl Dispatch<XdgToplevel, ()> for Client {
+    fn event(
+        _: &mut Self,
+        _: &XdgToplevel,
+        _: wayland_protocols::xdg::shell::client::xdg_toplevel::Event,
+        _: &(),
+        _: &Connection,
+        _: &QueueHandle<Self>,
+    ) {
+        // The configure the server sends is answered through the xdg_surface.
+    }
+}
+
+impl Dispatch<XdgWmBase, ()> for Client {
+    fn event(
+        _: &mut Self,
+        base: &XdgWmBase,
+        event: xdg_wm_base::Event,
+        _: &(),
+        _: &Connection,
+        _: &QueueHandle<Self>,
+    ) {
+        if let xdg_wm_base::Event::Ping { serial } = event {
+            base.pong(serial);
+        }
+    }
+}
+
+impl Dispatch<XdgSurface, ()> for Client {
+    fn event(
+        state: &mut Self,
+        _: &XdgSurface,
+        event: xdg_surface::Event,
+        _: &(),
+        _: &Connection,
+        _: &QueueHandle<Self>,
+    ) {
+        if let xdg_surface::Event::Configure { serial } = event {
+            state.xdg_configures.push(serial);
+        }
+    }
+}

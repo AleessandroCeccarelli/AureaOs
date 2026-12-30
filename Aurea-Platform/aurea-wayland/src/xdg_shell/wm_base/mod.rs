@@ -12,6 +12,10 @@ mod state;
 
 use wayland_protocols::xdg::shell::server::xdg_wm_base::XdgWmBase;
 
+/// The `xdg_wm_base` version advertised to clients. Toplevels are served;
+/// popups are refused with a protocol error until they are implemented.
+pub(crate) const AUREA_XDG_WM_BASE_VERSION: u32 = 5;
+
 pub(in crate::xdg_shell) use children::WmBaseChildLease;
 pub(super) use state::WmBaseObjectData;
 

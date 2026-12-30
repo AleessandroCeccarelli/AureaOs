@@ -63,6 +63,7 @@ pub(in crate::xdg_shell) enum SizeConstraintError {
 pub(in crate::xdg_shell) struct XdgToplevelState {
     title: Option<String>,
     app_id: Option<String>,
+    parent: Option<crate::WaylandSurfaceId>,
     current_constraints: SizeConstraints,
     pending_constraints: SizeConstraints,
 }
@@ -74,6 +75,14 @@ impl XdgToplevelState {
 
     pub(in crate::xdg_shell) fn set_app_id(&mut self, app_id: String) {
         self.app_id = Some(app_id);
+    }
+
+    pub(in crate::xdg_shell) fn set_parent(&mut self, parent: Option<crate::WaylandSurfaceId>) {
+        self.parent = parent;
+    }
+
+    pub(in crate::xdg_shell) fn parent(&self) -> Option<&crate::WaylandSurfaceId> {
+        self.parent.as_ref()
     }
 
     pub(in crate::xdg_shell) fn set_minimum(
@@ -175,6 +184,32 @@ impl XdgToplevelCommitHook {
         }
     }
 
+    /// What the client said about this window when it became visible.
+    fn map_info(&self) -> crate::toplevel_events::ToplevelMapInfo {
+        let state = self
+            .state
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let constraints = state.current_constraints();
+        let pair = |hint: SizeHint| match (hint.width, hint.height) {
+            (None, None) => None,
+            (width, height) => Some((width.unwrap_or(0), height.unwrap_or(0))),
+        };
+        let size = self
+            .window_geometry
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .current()
+            .map(|geometry| (geometry.width, geometry.height));
+        crate::toplevel_events::ToplevelMapInfo {
+            app_id: state.app_id().map(str::to_owned),
+            parent: state.parent().cloned(),
+            size,
+            minimum_size: pair(constraints.minimum),
+            maximum_size: pair(constraints.maximum),
+        }
+    }
+
     fn send_initial_configure(&self, next_serial: &mut dyn FnMut() -> u32) {
         let serial = next_serial();
         let snapshot = super::super::configure::ToplevelConfigureState::default();
@@ -266,7 +301,7 @@ impl crate::core::SurfaceCommitHook for XdgToplevelCommitHook {
         ) {
             let _ = lifecycle.commit_buffer();
             if !was_mapped && lifecycle.phase() == XdgSurfacePhase::Mapped {
-                self.events.mapped();
+                self.events.mapped(self.map_info());
             }
         }
 

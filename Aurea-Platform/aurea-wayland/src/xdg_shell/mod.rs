@@ -13,6 +13,7 @@ mod surface;
 mod toplevel;
 mod window_geometry;
 mod wm_base;
+pub(crate) use wm_base::AUREA_XDG_WM_BASE_VERSION;
 
 pub(in crate::xdg_shell) use configure::{ConfigureQueue, ConfigureQueueError, ConfigureRecord};
 pub(in crate::xdg_shell) use lifecycle::{

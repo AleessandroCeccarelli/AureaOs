@@ -296,9 +296,7 @@ impl WaylandCompositorService {
     pub fn run_until_with_source_teardown(
         &mut self,
         shutdown_requested: impl FnMut() -> bool,
-        before_source_teardown: impl FnMut(
-            &CompositorSourceControl<WaylandCoreState>,
-        ) -> io::Result<()>,
+        before_source_teardown: impl FnMut(&CompositorSourceControl<WaylandCoreState>) -> io::Result<()>,
     ) -> io::Result<()> {
         self.run_until_with_post_dispatch_and_source_teardown(
             shutdown_requested,
@@ -351,7 +349,15 @@ impl WaylandCompositorService {
             self.peer_identities.resolve(captured);
             let disconnected = self.state.take_disconnected_clients();
             self.peer_identities.remove_disconnected(disconnected);
-            self.windows.process(&mut self.state);
+            let work_area = self.input.display_under_pointer().map(|display| {
+                aurea_windowing::WindowGeometry::new(
+                    display.x,
+                    display.y,
+                    display.width,
+                    display.height,
+                )
+            });
+            self.windows.process(&mut self.state, work_area);
             self.input
                 .sync_keyboard_focus(&self.windows, &mut self.state);
             self.clipboard.process(&mut self.state);

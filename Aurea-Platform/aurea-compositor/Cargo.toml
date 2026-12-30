@@ -34,3 +34,7 @@ path = "tests/clipboard_bridge/main.rs"
 [[test]]
 name = "input_bridge"
 path = "tests/input_bridge/main.rs"
+
+[[test]]
+name = "placement"
+path = "tests/placement/main.rs"

@@ -46,6 +46,12 @@ impl InputRouter {
         self.pointer.set_areas(areas);
     }
 
+    /// The display the pointer is on, for placing new windows. `None` while
+    /// there are no displays.
+    pub fn display_under_pointer(&self) -> Option<super::pointer::PointerArea> {
+        self.pointer.area_under()
+    }
+
     pub fn pointer(&self) -> &PointerPosition {
         &self.pointer
     }

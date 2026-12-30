@@ -35,6 +35,7 @@ use wayland_server::{
 #[derive(Debug, Default)]
 pub struct WaylandCoreState {
     compositor_global_created: bool,
+    xdg_shell_global_created: bool,
     seat: SeatProtocolState,
     pub(crate) shm: crate::shm::ShmManager,
     pub(super) region_accounting: Arc<RegionAccounting>,
@@ -95,6 +96,13 @@ impl WaylandCoreState {
                 (),
             );
             self.data_device.global_created = true;
+        }
+        if !self.xdg_shell_global_created {
+            display.create_global::<Self, wayland_protocols::xdg::shell::server::xdg_wm_base::XdgWmBase, _>(
+                crate::xdg_shell::AUREA_XDG_WM_BASE_VERSION,
+                (),
+            );
+            self.xdg_shell_global_created = true;
         }
         self.data_device.display = Some(display.clone());
         self.compositor_global_created = true;

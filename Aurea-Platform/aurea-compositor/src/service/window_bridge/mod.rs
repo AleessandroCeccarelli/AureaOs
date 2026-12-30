@@ -14,10 +14,14 @@
 //! - `surface_map`: the surface to window mapping
 //! - `initial_geometry`: where a window starts until placement policy exists
 //! - `bridge`: the policy calls for each toplevel event and activation
+//! - `placement`: where a new window appears
+//! - `place`: applying the placement when a window becomes visible
 //! - `process`: draining the Wayland events into the bridge
 
 mod bridge;
 mod initial_geometry;
+mod place;
+pub mod placement;
 mod process;
 mod surface_map;
 

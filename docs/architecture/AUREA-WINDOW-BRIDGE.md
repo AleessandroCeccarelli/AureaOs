@@ -22,7 +22,8 @@ between them in `Aurea-Platform/aurea-compositor/src/service/window_bridge/`.
 | File | Responsibility |
 |---|---|
 | `surface_map.rs` | surface to window, both directions |
-| `initial_geometry.rs` | placeholder start rectangle (800x600 at 0,0) |
+| `initial_geometry.rs` | placeholder start rectangle (800x600 at 0,0), kept until the window is placed |
+| `placement/`, `place.rs` | where a window appears when it becomes visible (see AUREA-WINDOW-PLACEMENT.md) |
 | `bridge.rs` | policy calls per event; generic over the surface key, so it is testable without a client |
 | `process.rs` | draining `WaylandCoreState` into the bridge |
 
@@ -38,11 +39,11 @@ between them in `Aurea-Platform/aurea-compositor/src/service/window_bridge/`.
 
 ## Not done
 
-- Placement: every window starts at the placeholder rectangle, and the
-  configure round trip with the client (size, states) is not driven by the
-  policy yet.
+- The configure round trip with the client (size, states) is not driven by
+  the policy yet: the window record gets its placed geometry, the client is
+  not told.
 - Title and app id are not forwarded to the window record (needed by the dock
   and the task switcher).
-- The queue and the glue to xdg_shell are compiled but not exercised by a real
-  client; the bridge logic is tested with plain keys in
-  `aurea-compositor/tests/window_bridge/`.
+- The bridge logic is tested with plain keys in
+  `aurea-compositor/tests/window_bridge/`; what a real client reports when its
+  window becomes visible is tested in `aurea-wayland/tests/protocol/toplevel.rs`.

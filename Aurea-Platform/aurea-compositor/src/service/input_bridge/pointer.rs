@@ -86,6 +86,16 @@ impl PointerPosition {
         self.y
     }
 
+    /// The display the pointer is over.
+    pub fn area_under(&self) -> Option<PointerArea> {
+        self.areas.iter().copied().find(|area| {
+            self.x >= f64::from(area.x)
+                && self.y >= f64::from(area.y)
+                && self.x < f64::from(area.x) + f64::from(area.width)
+                && self.y < f64::from(area.y) + f64::from(area.height)
+        })
+    }
+
     pub fn areas(&self) -> &[PointerArea] {
         &self.areas
     }

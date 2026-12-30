@@ -118,6 +118,28 @@ impl Dispatch<XdgToplevel, XdgToplevelObjectData> for crate::core::WaylandCoreSt
                     resource.post_error(xdg_toplevel::Error::InvalidSize as u32, message);
                 }
             }
+            xdg_toplevel::Request::SetParent { parent } => {
+                // A parent must be a live toplevel of the same client and not
+                // the toplevel itself; anything else leaves the window
+                // without a parent.
+                let own = data.events.surface();
+                let parent_surface = parent
+                    .as_ref()
+                    .and_then(|parent| parent.data::<XdgToplevelObjectData>())
+                    .filter(|parent| parent.client_id == data.client_id)
+                    .map(|parent| parent.events.surface().clone());
+                if parent_surface.as_ref() == Some(own) {
+                    resource.post_error(
+                        xdg_toplevel::Error::InvalidParent as u32,
+                        "xdg_toplevel cannot be its own parent",
+                    );
+                    return;
+                }
+                data.state
+                    .lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner)
+                    .set_parent(parent_surface);
+            }
             xdg_toplevel::Request::Destroy => {
                 let mut lifecycle = data
                     .lifecycle
@@ -135,8 +157,7 @@ impl Dispatch<XdgToplevel, XdgToplevelObjectData> for crate::core::WaylandCoreSt
                 }
                 drop(lifecycle);
             }
-            // Parent relationships, interactive grabs and window-state
-            // requests require their own managers and authoritative
+            // Interactive grabs and window-state requests require their own managers and authoritative
             // Windowing/input/output contracts; they remain deferred.
             _ => {}
         }

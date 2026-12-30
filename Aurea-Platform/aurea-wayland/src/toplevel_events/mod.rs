@@ -19,7 +19,7 @@ mod event;
 mod queue;
 mod sink;
 
-pub use event::XdgToplevelEvent;
+pub use event::{ToplevelMapInfo, XdgToplevelEvent};
 pub use queue::{BoundedSharedQueue, MAX_TOPLEVEL_EVENTS};
 pub use sink::ToplevelEventSink;
 

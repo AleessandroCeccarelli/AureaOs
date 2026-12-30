@@ -12,3 +12,4 @@ mod harness;
 mod clipboard;
 mod output;
 mod seat;
+mod toplevel;

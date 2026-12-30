@@ -28,6 +28,11 @@ pub enum WindowBridgeError {
 pub struct WindowBridge<S> {
     windowing: WindowingService,
     map: SurfaceWindowMap<S>,
+    /// Windows that already had their first placement.
+    pub(super) placed: std::collections::HashSet<WindowId>,
+    /// Windows in their application's cascade, with that application.
+    pub(super) cascaded: std::collections::HashMap<WindowId, Option<String>>,
+    pub(super) cascade: super::placement::Cascade,
 }
 
 impl<S> Default for WindowBridge<S> {
@@ -35,6 +40,9 @@ impl<S> Default for WindowBridge<S> {
         Self {
             windowing: WindowingService::new(),
             map: SurfaceWindowMap::default(),
+            placed: std::collections::HashSet::new(),
+            cascaded: std::collections::HashMap::new(),
+            cascade: super::placement::Cascade::default(),
         }
     }
 }
@@ -95,7 +103,13 @@ impl<S: Clone + Eq + Hash> WindowBridge<S> {
     /// destroyed after a refused creation).
     pub fn surface_destroyed(&mut self, surface: &S) -> bool {
         match self.map.remove(surface) {
-            Some(window) => self.windowing.remove_window(window).is_ok(),
+            Some(window) => {
+                self.placed.remove(&window);
+                if let Some(app) = self.cascaded.remove(&window) {
+                    self.cascade.closed(&app);
+                }
+                self.windowing.remove_window(window).is_ok()
+            }
             None => false,
         }
     }
