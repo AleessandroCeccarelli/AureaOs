@@ -14,6 +14,7 @@ fn info(id: u64, family: &str, weight: u16) -> FontFaceInfo {
         upstream_url: None,
         license_id: None,
         license_path: None,
+        variation_axes: Vec::new(),
         face_index: 0,
     }
 }
