@@ -346,3 +346,23 @@ engine. No axis values are currently advertised to Settings until they have
 been discovered and validated from the actual font data. Variation
 coordinates must become part of face/shaping cache identity when user
 controls for them are introduced.
+
+
+## Variation-coordinate resolution — implementation slice
+
+The catalog now resolves per-face variation requests without exposing backend
+types. Callers provide OpenType four-byte tags and signed 16.16 coordinates.
+The service returns a deterministic complete coordinate vector in the face's
+declared axis order: unspecified axes receive their declared defaults and
+out-of-range values are clamped to the validated minimum/maximum.
+
+Unknown tags and duplicate requests return distinct typed errors. This
+prevents an application from sending an unsupported axis to a renderer and
+ensures equivalent user settings produce stable variation cache keys.
+
+The operation only works with axis metadata already present in the immutable
+catalog. Since the current bundled manifest does not yet populate axis tables,
+the current bundled faces do not advertise adjustable axes through this API.
+The next implementation step is a concrete, bounded OpenType metadata reader
+that discovers actual axis tags and ranges from font bytes and publishes a
+new catalog generation. No parser dependency has been added in this slice.
