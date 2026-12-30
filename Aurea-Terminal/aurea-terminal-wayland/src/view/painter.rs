@@ -33,11 +33,21 @@ pub struct Painter {
     /// Integer output scale; logical pixels times `scale` are device pixels.
     scale: u32,
     font_points: f32,
+    font_family: Option<String>,
 }
 
 impl Painter {
     pub fn new(font_points: f32) -> Result<Self, FontBackendError> {
+        Self::with_font_family(font_points, None)
+    }
+
+    /// Constructs both grid and chrome typography from one resolved family.
+    pub fn with_font_family(
+        font_points: f32,
+        font_family: Option<String>,
+    ) -> Result<Self, FontBackendError> {
         let backend = FontBackend::new(&FontBackendConfig {
+            family: font_family.clone(),
             size_px: points_to_pixels(font_points),
             ..FontBackendConfig::default()
         })?;
@@ -52,9 +62,10 @@ impl Painter {
             pipeline,
             metrics,
             icons: IconCache::default(),
-            ui_font: UiFont::new(CHROME_FONT_PX).ok(),
+            ui_font: UiFont::with_family(CHROME_FONT_PX, 1, font_family.as_deref()).ok(),
             scale: 1,
             font_points,
+            font_family,
         })
     }
 
@@ -62,8 +73,33 @@ impl Painter {
     pub fn set_scale(&mut self, scale: u32) -> Result<CellMetrics, FontBackendError> {
         self.scale = scale.max(1);
         self.icons = IconCache::default();
-        self.ui_font = UiFont::with_scale(CHROME_FONT_PX, self.scale).ok();
+        self.ui_font =
+            UiFont::with_family(CHROME_FONT_PX, self.scale, self.font_family.as_deref()).ok();
         self.set_font_points(self.font_points)
+    }
+
+    /// Applies a newly resolved system family to grid and chrome together.
+    /// The caller marks the view dirty and recomputes terminal geometry.
+    pub fn set_font_family(
+        &mut self,
+        family_name: Option<String>,
+    ) -> Result<CellMetrics, FontBackendError> {
+        let backend = FontBackend::new(&FontBackendConfig {
+            family: family_name.clone(),
+            size_px: points_to_pixels(self.font_points) * self.scale as f32,
+            ..FontBackendConfig::default()
+        })?;
+        let metrics = backend.metrics();
+        *self.pipeline.shaper_mut() = backend;
+        self.ui_font = UiFont::with_family(
+            CHROME_FONT_PX,
+            self.scale,
+            family_name.as_deref(),
+        )
+        .ok();
+        self.font_family = family_name;
+        self.metrics = metrics;
+        Ok(metrics)
     }
 
     pub fn metrics(&self) -> CellMetrics {
