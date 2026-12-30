@@ -240,6 +240,18 @@ Before production integration, verify:
 - `Aurea-Shell/aurea-shell/src/app/text_services.rs`
 - Existing architecture references: `AUREA-FONT-SERVICE-CONTRACT.md`, `AUREA-TERMINAL-TEXT-BACKEND-EVALUATION.md`, `AUREA-TERMINAL-TEXT-RENDERING.md`
 
+## Implementation update — Terminal chrome font catalog adoption
+
+A first narrow integration slice has now been committed:
+
+- `aurea-terminal-wayland` declares a path dependency on `aurea-font-services`.
+- `font_backend/ui_font.rs` now loads the curated catalog from `AUREA_FONT_ROOT`, defaulting to `/usr/share/fonts/aureaos`, and obtains the catalog's primary face (Noto Sans) for proportional window-chrome text.
+- The face bytes and manifest face index are passed into the existing private Terminal `Face` adapter, which continues to validate and serve HarfRust, Skrifa and Swash.
+- The UI font no longer performs its own recursive ambient font discovery or maintains a separate preferred-family ranking.
+- The unit test was narrowed to the proportional measurement/drawing behavior and now treats an absent curated AureaOS font installation as an unavailable local fixture. It was not executed.
+
+This change intentionally affects only proportional chrome text. The monospace terminal grid still uses the existing Terminal discovery/family backend because the current shared manifest does not yet represent the full monospace style and fallback inventory needed to preserve its behavior. No existing font engine was removed and no shaping/rasterization algorithm was changed.
+
 ## Final status
 
-The source audit identifies a concrete next implementation sequence: **shared catalog adoption by Terminal → concrete whole-grapheme coverage provider → shared shaping contract → Preview reconciliation**. The current Terminal engine remains in place. The immediate issue is duplicated ownership and discovery policy, not a need to replace the selected font libraries.
+The first implementation slice is committed: **Terminal chrome UI font → shared curated catalog**. The next code slice is to extend catalog-backed face selection to the monospace grid without losing Source Code Pro style selection or the current symbol/emoji fallback behavior. That requires enriching and validating the shared manifest/fallback contract before removing Terminal's remaining discovery path. The whole-grapheme coverage provider and shared shaping contract follow after that.
