@@ -41,10 +41,22 @@ pub struct FontVariationAxis {
 impl FontVariationAxis {
     /// Rejects invalid ranges and tags that are not printable ASCII.
     pub fn is_valid(&self) -> bool {
-        self.tag.iter().all(u8::is_ascii_graphic)
+        self.tag.iter().all(|byte| (0x20..=0x7e).contains(byte))
             && self.minimum <= self.default
             && self.default <= self.maximum
     }
+
+    /// Clamps a requested 16.16 coordinate to the supported axis range.
+    pub fn clamp(&self, value: i32) -> i32 {
+        value.clamp(self.minimum, self.maximum)
+    }
+}
+
+/// One requested OpenType variation coordinate in signed 16.16 units.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct FontVariationCoordinate {
+    pub tag: [u8; 4],
+    pub value: i32,
 }
 
 /// Renderer-independent metadata for one face in the AureaOS catalog.
