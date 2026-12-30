@@ -536,3 +536,24 @@ after the complete source visitor transaction succeeds. This closes the
 restart-stability implementation gap at the adapter level; the source crate
 is still not a root workspace member and has not passed a Fedora build or
 runtime validation. Tests are authored but not executed.
+
+## Unified curated and platform catalog construction — implementation slice
+
+The shared `FontCatalog` now exposes `load_with_source` as the single
+construction path for the curated AureaOS manifest plus a platform inventory
+source. Curated faces are loaded first, retaining their manifest-assigned IDs
+and licensing/provenance metadata. The platform source then streams its
+non-curated faces through the same bounded builder, including OpenType
+variation metadata validation, duplicate identity checks and aggregate
+resource accounting. The resulting immutable snapshot is built only after
+both inputs complete successfully; a platform enumeration failure therefore
+cannot publish a curated-only or partially populated replacement by accident.
+
+The Linux Fontconfig adapter already excludes canonical paths belonging to
+the curated manifest, so the two inputs do not duplicate the same physical
+face. The shared API remains backend-neutral: it accepts the
+`FontCatalogSource` contract and does not depend on Fontconfig. This makes
+the complete inventory available to a service caller through one snapshot,
+but it does not yet wire a long-lived font service, filesystem change
+monitor, cross-process distribution or Settings UI. The new entry point has
+been committed; no build or test execution is claimed.
