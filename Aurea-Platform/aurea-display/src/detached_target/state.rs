@@ -16,7 +16,7 @@ pub(super) struct DisplayDetachedTargetState {
     pub(super) crtc: DrmCrtcId,
     /// Logical output generations whose physical scanout is owned by this target.
     pub(super) members: Vec<(DisplayOutputId, u64)>,
-    pub(super) framebuffers: Vec<aurea_drm::DrmFramebufferId>,
+    /// Framebuffers whose guards still require destruction after scanout detach.
     pub(super) framebuffers_pending: Vec<aurea_drm::DrmFramebufferId>,
     /// Destroyed guards whose lifecycle lease release must be retried.
     pub(super) framebuffer_leases_pending_release: usize,
