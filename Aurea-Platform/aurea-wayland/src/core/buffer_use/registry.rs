@@ -290,6 +290,22 @@ impl BufferUseRegistry {
         Ok(prepared.id)
     }
 
+    /// Closes one use to future consumer acquisitions without detaching it.
+    /// Existing leases remain valid; the use becomes quiescent only after they drain.
+    pub(crate) fn close_access(
+        &mut self,
+        id: &BufferUseId,
+    ) -> Result<bool, BufferUseRegistryError> {
+        let record = self
+            .records
+            .get_mut(id)
+            .ok_or(BufferUseRegistryError::Record(BufferUseRecordError::UnknownLease))?;
+        record.close_access();
+        let quiescent = record.is_quiescent();
+        self.collect_quiescent();
+        Ok(quiescent)
+    }
+
     /// Acquires a consumer lease for a currently registered or retained use.
     pub(crate) fn acquire(
         &mut self,
@@ -402,6 +418,11 @@ impl BufferUseRegistry {
     }
 
     fn collect_quiescent(&mut self) {
-        self.records.retain(|_, record| !record.is_quiescent());
+        // A quiescent use may still be the current surface attachment. Keep its
+        // record until detach/replacement so current never points at a missing use.
+        self.records.retain(|id, record| {
+            !record.is_quiescent()
+                || self.current.values().any(|(_, current)| current == id)
+        });
     }
 }
