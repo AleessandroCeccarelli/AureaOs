@@ -10,9 +10,9 @@ use crate::WaylandSurfaceId;
 /// One active child in bottom-to-top stacking order.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SurfaceTreeChild {
-    surface: WaylandSurfaceId,
-    x: i32,
-    y: i32,
+    pub(super) surface: WaylandSurfaceId,
+    pub(super) x: i32,
+    pub(super) y: i32,
 }
 
 impl SurfaceTreeChild {
@@ -35,8 +35,8 @@ impl SurfaceTreeChild {
 /// its identities must be resolved again before a consumer acts on them.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SurfaceTreeSnapshot {
-    parent: Option<WaylandSurfaceId>,
-    children_bottom_to_top: Vec<SurfaceTreeChild>,
+    pub(super) parent: Option<WaylandSurfaceId>,
+    pub(super) children_bottom_to_top: Vec<SurfaceTreeChild>,
 }
 
 impl SurfaceTreeSnapshot {

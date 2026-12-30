@@ -27,7 +27,7 @@ pub(in crate::core) enum SurfaceCommitError {
 
 /// Maximum number of rectangles retained by one committed surface snapshot.
 pub(in crate::core) const MAX_COMMITTED_DAMAGE_RECTANGLES: usize =
-    super::MAX_PENDING_DAMAGE_RECTANGLES;
+    super::damage::MAX_PENDING_DAMAGE_RECTANGLES;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(in crate::core) enum SurfaceCommitBufferChange {
@@ -137,7 +137,7 @@ impl SurfaceCommitManager {
         width: i32,
         height: i32,
     ) -> bool {
-        if self.pending_damage.len() >= super::MAX_PENDING_DAMAGE_RECTANGLES {
+        if self.pending_damage.len() >= super::damage::MAX_PENDING_DAMAGE_RECTANGLES {
             return false;
         }
         let Some(reservation) = self.damage_accounting.reserve(self.client.clone(), 1) else {
@@ -157,7 +157,7 @@ impl SurfaceCommitManager {
         width: i32,
         height: i32,
     ) -> bool {
-        if self.pending_damage.len() >= super::MAX_PENDING_DAMAGE_RECTANGLES {
+        if self.pending_damage.len() >= super::damage::MAX_PENDING_DAMAGE_RECTANGLES {
             return false;
         }
         let Some(reservation) = self.damage_accounting.reserve(self.client.clone(), 1) else {

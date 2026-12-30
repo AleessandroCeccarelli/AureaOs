@@ -103,6 +103,15 @@ pub(crate) struct BufferUseRegistry {
     quiescent_uses: VecDeque<BufferUseId>,
 }
 
+impl std::fmt::Debug for BufferUseRegistry {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter
+            .debug_struct("BufferUseRegistry")
+            .field("records", &self.records.len())
+            .finish_non_exhaustive()
+    }
+}
+
 impl BufferUseRegistry {
     /// Applies one already-validated attachment transition.
     ///

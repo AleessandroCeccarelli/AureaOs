@@ -5,7 +5,7 @@
 
 //! Stable identities for committed buffer uses and consumer leases.
 
-use wayland_server::{backend::ObjectId, protocol::wl_buffer::WlBuffer};
+use wayland_server::{Resource, backend::ObjectId, protocol::wl_buffer::WlBuffer};
 
 use crate::core::surface::WaylandSurfaceId;
 

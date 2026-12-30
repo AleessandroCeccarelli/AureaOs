@@ -57,7 +57,7 @@ impl BufferUseRecord {
         client: WaylandClientId,
         accounting: &std::sync::Arc<BufferUseAccounting>,
     ) -> Result<Self, BufferUseRecordError> {
-        let reservation = accounting.reserve(client, BufferUseResource::Use)?;
+        let reservation = accounting.reserve(client.clone(), BufferUseResource::Use)?;
         Ok(Self {
             id,
             client,
