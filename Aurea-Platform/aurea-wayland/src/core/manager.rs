@@ -20,7 +20,7 @@ use super::{
         FrameSubmission,
     },
     surface::{SurfaceCommitRegistry, SurfaceDamageAccounting},
-    buffer_use::{BufferUseAccounting, BufferUseAccountingError, BufferUseLimits, BufferUseRegistry, BufferUseConsumer, BufferUseLease, ConsumerDomain, ConsumerLeaseId, PreparedBufferUseTransition},
+    buffer_use::{BufferUseAccounting, BufferUseAccountingError, BufferUseLimits, BufferUseRegistry, BufferUseConsumer, BufferUseLease, ConsumerDomain, PreparedBufferUseTransition},
     resource_release::{PreparedResourceUse, ResourceReleaseError, ResourceReleaseRegistry},
     surface_tree::SurfaceTreeManager,
 };
