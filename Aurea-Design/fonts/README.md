@@ -18,7 +18,7 @@ The upstream font family names and notices are preserved. AureaOS does not renam
 
 ## Complete repository catalog
 
-The repository currently retains seven font files across five font families:
+The repository currently retains seven font files across five font families. Their embedded name-table versions were inspected from the actual tracked binaries: Noto Sans 2.015, Noto Color Emoji 2.057, Noto Sans Symbols 2 2.008, Noto Sans Math 3.000 and Source Code Pro 2.042. The Noto Color Emoji file identifies upstream source revision `fc4ca365e7c20e78278ae702aa20434bfe704c8f` in its version string. The other release pins are recorded in `SOURCES.md`.
 
 - Noto Sans — variable upright and variable italic faces.
 - Source Code Pro — regular and bold faces.
@@ -48,7 +48,7 @@ paths as font preferences.
 
 ## Image integration
 
-`tools/iso/fedora/config.sh` installs all seven selected font files from this repository into `/usr/share/fonts/aureaos`, installs their upstream notices, registers AureaOS Fontconfig preferences and refreshes the font cache. Fedora supplies only the font loading infrastructure, not the font payloads.
+`tools/iso/fedora/config.sh` removes any installed Fedora `google-noto-*` RPM payloads, verifies the seven repository font binaries against `SHA256SUMS`, then installs those exact files into `/usr/share/fonts/aureaos`, installs their upstream notices, registers AureaOS Fontconfig preferences and refreshes the font cache. Fedora supplies fontconfig/FreeType infrastructure only; it must not supply a competing Google Noto font payload.
 
 ## Structure
 
@@ -59,6 +59,8 @@ paths as font preferences.
 ## Design and maintenance rules
 
 - Keep source font binaries and their upstream licenses together and unchanged.
+- Pin upstream release/source revision and SHA-256 for every shipped binary in `SOURCES.md` and `SHA256SUMS`.
+- Do not silently substitute Fedora RPM font payloads for the repository-managed files.
 - Update the repository source assets and this documentation together when the selected stack changes.
 - Keep the current sans-serif candidate and monospaced family aligned with typography tokens, while treating the final system font decision as open.
 - Ship Noto Color Emoji from the repository source tree; do not delegate the bundled emoji fallback to Fedora packages.
