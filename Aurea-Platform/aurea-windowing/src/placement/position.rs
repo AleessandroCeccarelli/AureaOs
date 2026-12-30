@@ -11,11 +11,11 @@ use super::request::CASCADE_STEP;
 
 /// The top-left corner that centres a window of `size` in `area`. A window
 /// larger than the area is anchored at the area's origin on that axis.
-pub(crate) fn centered(area: WindowGeometry, size: (u32, u32)) -> (i32, i32) {
-    (
-        area.x + offset(area.size.width, size.0),
-        area.y + offset(area.size.height, size.1),
-    )
+pub(crate) fn centered(area: WindowGeometry, size: (u32, u32)) -> Option<(i32, i32)> {
+    Some((
+        area.x.checked_add(offset(area.size.width, size.0))?,
+        area.y.checked_add(offset(area.size.height, size.1))?,
+    ))
 }
 
 /// The position for the next window of an application whose previous window
@@ -26,7 +26,7 @@ pub(crate) fn cascade_position(
     area: WindowGeometry,
     size: (u32, u32),
     previous: Option<(i32, i32)>,
-) -> (i32, i32) {
+) -> Option<(i32, i32)> {
     let Some((x, y)) = previous else {
         return centered(area, size);
     };
@@ -35,9 +35,9 @@ pub(crate) fn cascade_position(
         y.saturating_add(CASCADE_STEP),
     );
     if fits(area, next, size) {
-        next
+        Some(next)
     } else {
-        (area.x, area.y)
+        Some((area.x, area.y))
     }
 }
 
@@ -47,12 +47,12 @@ pub(crate) fn dialog_position(
     parent: WindowGeometry,
     area: WindowGeometry,
     size: (u32, u32),
-) -> (i32, i32) {
-    let (x, y) = centered(parent, size);
-    (
+) -> Option<(i32, i32)> {
+    let (x, y) = centered(parent, size)?;
+    Some((
         keep_inside(x, size.0, area.x, area.size.width),
         keep_inside(y, size.1, area.y, area.size.height),
-    )
+    ))
 }
 
 fn offset(outer: u32, inner: u32) -> i32 {
