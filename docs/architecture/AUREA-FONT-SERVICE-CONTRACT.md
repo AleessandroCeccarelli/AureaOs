@@ -423,3 +423,11 @@ responsibilities remain with the future platform discovery adapter. No
 filesystem-wide scan, fontconfig dependency or Settings UI is introduced
 here. A focused test has been authored for the face-count ceiling; it has
 not been executed.
+
+## Immutable catalog refresh publication — implementation slice
+
+FontCatalogStore now owns the currently published immutable catalog snapshot behind a short-lived read/write lock. Consumers acquire an Arc snapshot and can continue using it while a newer generation is published. Publication accepts only a strictly newer, fully built catalog; stale or duplicate generations are rejected. Discovery, font parsing and validation must happen before publication, so the write lock protects only the snapshot pointer replacement.
+
+This provides the publication primitive needed by a future Fontconfig inventory watcher and Settings preference updates. It does not itself perform font discovery, monitor directories, persist preferences or communicate across processes. Existing consumers must still be wired to the shared provider and must explicitly refresh their renderer caches when the catalog generation changes.
+
+A focused test covers monotonic generation publication and confirms that existing snapshots remain valid after replacement. It has been authored but not executed.
