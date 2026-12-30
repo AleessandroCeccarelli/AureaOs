@@ -59,7 +59,7 @@ paths as font preferences.
 ## Design and maintenance rules
 
 - Keep source font binaries and their upstream licenses together and unchanged.
-- Pin upstream release/source revision and SHA-256 for every shipped binary in `SOURCES.md` and `SHA256SUMS`.
+- Pin upstream release/source revision and SHA-256 for every shipped binary in `SOURCES.md` and `GIT-BLOBSUMS`.
 - Do not silently substitute Fedora RPM font payloads for the repository-managed files.
 - Update the repository source assets and this documentation together when the selected stack changes.
 - Keep the current sans-serif candidate and monospaced family aligned with typography tokens, while treating the final system font decision as open.
