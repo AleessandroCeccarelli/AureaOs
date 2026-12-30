@@ -99,37 +99,46 @@ pub fn run_native_compositor(
                 let Some(hotplug) = hotplug_owner.as_ref() else {
                     return Ok(());
                 };
-                let events = hotplug.take_pending_events()?;
-                if events.is_empty() {
+                let batch = hotplug.take_pending_events()?;
+                if batch.events.is_empty() && !batch.rescan_required {
                     return Ok(());
                 }
 
                 // A Remove event is only a request to begin the existing
                 // owner-thread teardown. It never proves scanout detachment.
-                let removed_devices = events
+                let removed_devices = batch
+                    .events
                     .iter()
                     .filter(|event| event.action == DrmCardHotplugAction::Removed)
                     .filter_map(|event| event.identity)
                     .collect::<Vec<_>>();
-                if let Some(owner) = display_owner.as_mut()
-                    && removed_devices.contains(&owner.identity())
-                {
-                    owner.shutdown(&source_control, &session)?;
-                    display_owner = None;
+                let seat = session.seat_name()?;
+                let inventory = DrmCardInventoryManager::new(seat)
+                    .discover()
+                    .map_err(|error| {
+                        io::Error::other(format!(
+                            "unable to refresh seat DRM inventory after hotplug: {error}"
+                        ))
+                    })?;
+
+                // The event identity is the fast removal signal. A complete
+                // inventory diff is the fallback when the bounded event queue
+                // overflowed or udev could not provide a usable devnum.
+                if let Some(owner) = display_owner.as_mut() {
+                    let identity = owner.identity();
+                    let still_discovered = inventory
+                        .candidates()
+                        .iter()
+                        .any(|candidate| candidate.identity() == identity);
+                    if removed_devices.contains(&identity) || !still_discovered {
+                        owner.shutdown(&source_control, &session)?;
+                        display_owner = None;
+                    }
                 }
 
-                // Keep the current admitted device stable. If its removal
-                // completed, re-scan and admit the next deterministic primary
-                // candidate through Session; never reuse the removed identity.
+                // Keep an admitted device stable. Only after its confirmed
+                // owner teardown may a replacement be admitted through Session.
                 if display_owner.is_none() {
-                    let seat = session.seat_name()?;
-                    let inventory = DrmCardInventoryManager::new(seat)
-                        .discover()
-                        .map_err(|error| {
-                            io::Error::other(format!(
-                                "unable to refresh seat DRM inventory after hotplug: {error}"
-                            ))
-                        })?;
                     if let Some(candidate) = inventory.primary().cloned()
                         && !removed_devices.contains(&candidate.identity())
                     {
