@@ -89,6 +89,12 @@ pub fn run_native_compositor(
     // keeps every owner alive and is retried only after an exact Shell command.
     let mut generation = 0_u64;
     let mut dispatch_error = None;
+    // Once atomic detach succeeds, retries must resume resource retirement and
+    // must never replay the physical disable transaction.
+    let mut pending_scanout_retirement: Option<(
+        aurea_drm::DrmDeviceIdentity,
+        Vec<(aurea_display::DisplayOutputId, u64)>,
+    )> = None;
 
     loop {
         let mut owner_teardown_complete = false;
@@ -150,19 +156,34 @@ pub fn run_native_compositor(
                                 .iter()
                                 .map(|output| (output.id(), output.generation()))
                                 .collect::<Vec<_>>();
-                            let validated = owner.prepare_published_scanout_disable_batch(
-                                topology_owner.registry(),
-                                &output_generations,
-                            )?;
-                            let detached = owner.disable_outputs_scanout_batch(
-                                topology_owner.registry(),
-                                &output_generations,
-                                validated,
-                            )?;
-                            owner.retire_detached_scanout_outputs(
-                                topology_owner.registry_mut(),
-                                detached,
-                            )?;
+                            if let Some((device, pending)) = pending_scanout_retirement.as_ref()
+                                && *device == owner.identity()
+                            {
+                                owner.retry_detached_scanout_outputs_retirement(
+                                    topology_owner.registry_mut(),
+                                    pending,
+                                )?;
+                                pending_scanout_retirement = None;
+                            } else {
+                                let validated = owner.prepare_published_scanout_disable_batch(
+                                    topology_owner.registry(),
+                                    &output_generations,
+                                )?;
+                                let detached = owner.disable_outputs_scanout_batch(
+                                    topology_owner.registry(),
+                                    &output_generations,
+                                    validated,
+                                )?;
+                                pending_scanout_retirement = Some((
+                                    owner.identity(),
+                                    output_generations,
+                                ));
+                                owner.retire_detached_scanout_outputs(
+                                    topology_owner.registry_mut(),
+                                    detached,
+                                )?;
+                                pending_scanout_retirement = None;
+                            }
                         }
                         let remaining = topology_owner.outputs_for_device(owner.identity());
                         if !remaining.is_empty() {
@@ -208,25 +229,41 @@ pub fn run_native_compositor(
                                 .iter()
                                 .map(|output| (output.id(), output.generation()))
                                 .collect::<Vec<_>>();
-                            owner
-                                .prepare_published_scanout_disable_batch(
-                                    topology_owner.registry(),
-                                    &output_generations,
-                                )
-                                .and_then(|validated| {
-                                    owner.disable_outputs_scanout_batch(
+                            if let Some((device, pending)) = pending_scanout_retirement.as_ref()
+                                && *device == owner.identity()
+                            {
+                                owner
+                                    .retry_detached_scanout_outputs_retirement(
+                                        topology_owner.registry_mut(),
+                                        pending,
+                                    )
+                                    .map(|_| ())
+                                    .map(|()| pending_scanout_retirement = None)
+                            } else {
+                                owner
+                                    .prepare_published_scanout_disable_batch(
                                         topology_owner.registry(),
                                         &output_generations,
-                                        validated,
                                     )
-                                })
-                                .and_then(|detached| {
-                                    owner.retire_detached_scanout_outputs(
-                                        topology_owner.registry_mut(),
-                                        detached,
-                                    )
-                                })
-                                .map(|_| ())
+                                    .and_then(|validated| {
+                                        owner.disable_outputs_scanout_batch(
+                                            topology_owner.registry(),
+                                            &output_generations,
+                                            validated,
+                                        )
+                                    })
+                                    .and_then(|detached| {
+                                        pending_scanout_retirement = Some((
+                                            owner.identity(),
+                                            output_generations,
+                                        ));
+                                        owner.retire_detached_scanout_outputs(
+                                            topology_owner.registry_mut(),
+                                            detached,
+                                        )
+                                    })
+                                    .map(|_| pending_scanout_retirement = None)
+                            }
                         };
                         retirement.and_then(|()| {
                             let remaining = topology_owner.outputs_for_device(owner.identity());
