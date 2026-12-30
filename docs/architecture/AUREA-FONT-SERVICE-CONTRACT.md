@@ -561,3 +561,28 @@ This makes the complete inventory available to a service caller through one
 snapshot, but it does not yet wire a long-lived font service, filesystem
 change monitor, cross-process distribution or Settings UI. The new entry
 points have been committed; no build or test execution is claimed.
+
+## Fontconfig inventory change snapshots — implementation slice
+
+The Linux adapter now exposes a deterministic `FontconfigInventorySnapshot`
+for bounded worker-side polling. It records each non-curated face by
+canonical file path and collection index, together with file size and
+modification timestamp. Snapshot comparison detects ordinary font
+installation, removal, replacement and collection-face changes. Curated
+manifest files are excluded because their inventory is owned by the
+repository/image manifest and is loaded separately.
+
+The snapshot is deliberately metadata-based, not a cryptographic content
+identity. A file replaced while preserving both size and modification time
+may not be detected by polling alone. The service must therefore also react
+to relevant Fontconfig configuration and font-directory notifications where
+available, and may perform an explicit full refresh after package or user
+font-management operations. Discovery and metadata reads belong on a bounded
+worker; errors are surfaced and never treated as an unchanged inventory.
+
+This slice provides change detection data, not a background watcher, timer,
+debounce scheduler or cross-process notification channel. Those lifecycle
+pieces must be owned by the future font service coordinator so a burst of
+filesystem notifications results in one serialized `refresh_with_source`
+transaction. Tests for snapshot equality, addition/removal and replacement
+metadata are committed outside production source and have not been executed.
