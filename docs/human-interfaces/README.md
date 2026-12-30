@@ -69,9 +69,11 @@ Changes to visual values belong in that file rather than in individual applicati
 
 All first-party applications must follow the [Application Appearance Contract](APPLICATION-APPEARANCE-CONTRACT.md). They request the resolved theme and accessibility state through `aurea-desktop-api::appearance::AppearanceProvider`, then consume semantic color roles owned by Human Interfaces. Applications must not define private system palettes or hard-code theme colors.
 
-## Font status
+## Font status and system policy
 
-The default system font remains **to be defined**. The current Noto Sans token mapping is a bundled development/runtime choice, not a final system-font approval. Aurea Sans is deferred and is not the current font milestone. See [font resources](../../Aurea-Design/fonts/README.md).
+AureaOS has one system-wide default font family, selected by Human Interfaces and distributed through the shared font catalog. Users can change the family in Settings to any font family installed and available in that catalog. First-party applications must consume the resolved system typography preference; they must not silently impose an application-specific default family. Applications may still define semantic text roles, sizes, weights and layout constraints appropriate to their function.
+
+The final default family remains **to be selected**. The current Noto Sans token mapping is a bundled development/runtime choice, not a final system-font approval. Aurea Sans is deferred and is not the current font milestone. See [font resources](../../Aurea-Design/fonts/README.md).
 
 ## Implementation status
 
