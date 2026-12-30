@@ -2,7 +2,7 @@
 
 # AureaOS Font and Typography Cross-Process Distribution
 
-- Status: architecture contract; implementation pending.
+- Status: architecture contract; initial in-process curated-plus-platform catalog is now attached to Shell session startup. Cross-process transport remains pending.
 - Transport baseline: the existing AureaOS session-bus desktop service.
 - Related: `AUREAOS-DBUS-SERVICE-INTERFACES.md`, `AUREA-FONT-SERVICE-CONTRACT.md`, `APPLICATION-APPEARANCE-CONTRACT.md`.
 
@@ -16,7 +16,7 @@ The font catalog is a different data set: grouped family inventory, stable face 
 
 - **Human Interfaces** owns the system default family and semantic typography roles.
 - **Appearance/Settings authority** owns persisted user preference, validates family selection against the installed catalog and publishes the resolved effective family.
-- **Font catalog authority** owns platform discovery, curated/platform merge, the persistent `FontFaceIdRegistry`, immutable catalog generations, refresh and safe face-data access. The initial in-process authority is hosted by the Shell session composition root through `aurea_text_services::FontServices`; this is one shared session owner, not one registry per consumer. Linux discovery remains an adapter input and is not yet attached.
+- **Font catalog authority** owns platform discovery, curated/platform merge, the persistent `FontFaceIdRegistry`, immutable catalog generations, refresh and safe face-data access. The initial in-process authority is hosted by the Shell session composition root through `aurea_text_services::FontServices`; this is one shared session owner, not one registry per consumer. The Shell composition root injects `aurea-fontconfig-linux::FontconfigCatalogSource` into the same catalog refresh, using an AureaOS-owned per-user state path for persistent face identities. Fontconfig contributes discovery only; curated manifest entries, stable catalog identities, validation, budgets and publication remain AureaOS-owned.
 - **Desktop API** owns transport-neutral contracts; no Fontconfig, FreeType, renderer or D-Bus types escape into it.
 - **Applications** consume resolved preference and catalog data; they do not independently choose the global family.
 - **Renderer adapters** own shaping, rasterization and local caches, not system catalog policy.
@@ -89,12 +89,12 @@ A temporarily disconnected client may continue using its last valid immutable sn
 1. Review shared typography and face metadata types; add only missing transport-neutral values.
 2. Introspection XML is checked in for Appearance1 typography fields and FontCatalog1 bounded methods, signals and Unix-FD semantics. Canonical appearance enum/preference wire identifiers are now exposed by `aurea_desktop_api::appearance::wire`; the remaining adapter work must use these mappings and define typed error mapping plus service-side quotas.
 3. Implement D-Bus and Linux FD adapters outside `aurea-font-services`.
-4. The initial catalog authority is now attached to the Shell session runtime through `TextServices`; keep this as the only in-process owner. Do not add a generic singleton or daemon by default.
+4. The initial catalog authority is attached to the Shell session runtime through `TextServices`; curated and Fontconfig-discovered faces are merged through one serialized catalog refresh. Keep this as the only in-process owner. Do not add a generic singleton or daemon by default.
 5. Implement the Settings catalog picker over generation-consistent pages, showing every available family and face.
 6. Migrate first-party consumers from independent curated-only runtime catalog loading to the session catalog authority; Terminal still has a private curated-only load and remains to be migrated.
-7. Connect filesystem/Fontconfig invalidation to the single catalog authority.
+7. Add bounded Fontconfig/filesystem invalidation and refresh scheduling to the single catalog authority; current integration performs discovery during session startup and does not yet monitor changes.
 8. Only after this integration is complete, run a separately authorized build, test, packaging and hardware validation campaign.
 
 ## 9. Non-goals
 
-This contract does not create a font daemon, duplicate catalog authority in every application, send font bytes as D-Bus arrays, expose filesystem paths, leak platform types into public APIs, or claim runtime integration is already available. It does not change workspace membership, dependencies or Cargo.lock; those require the reviewed integration step and Cargo lockfile regeneration on Fedora.
+This contract does not create a font daemon, duplicate catalog authority in every application, send font bytes as D-Bus arrays, expose filesystem paths, leak platform types into public APIs, or claim runtime integration is already available. The Linux adapter is now a root workspace member and is injected only by the Shell platform composition root. The new dependency is committed, but Cargo.lock has intentionally not been edited; regenerate it with Cargo on Fedora.
