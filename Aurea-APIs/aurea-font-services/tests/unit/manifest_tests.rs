@@ -19,6 +19,11 @@ fn manifest_has_unique_ids_and_paths() {
     assert!(AUREA_FONT_MANIFEST
         .iter()
         .all(|entry| entry.face_info().face_index == entry.face_index));
+    assert!(AUREA_FONT_MANIFEST.iter().all(|entry| {
+        entry.upstream_url.starts_with("https://")
+            && entry.license_id == "OFL-1.1"
+            && !entry.license_path.trim().is_empty()
+    }));
 }
 
 #[test]
