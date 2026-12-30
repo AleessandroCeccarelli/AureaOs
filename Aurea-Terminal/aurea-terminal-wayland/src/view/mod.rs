@@ -129,6 +129,7 @@ pub struct TerminalView {
     cursor_epoch: std::time::Instant,
     cursor_shown: bool,
     appearance: Option<appearance::AppearanceFeed>,
+    typography: Option<appearance::TypographyFeed>,
     persisted_preferences: aurea_terminal_runtime::TerminalPreferences,
 }
 
@@ -197,6 +198,7 @@ impl TerminalView {
             cursor_epoch: std::time::Instant::now(),
             cursor_shown: true,
             appearance: None,
+            typography: None,
             persisted_preferences: initial,
         })
     }
