@@ -141,9 +141,21 @@ if rpm -qa --qf '%{NAME}\n' 'google-noto-*' | grep -q .; then
     fail "Fedora Google Noto font packages remain installed; refusing mixed font inventory"
 fi
 
-# Verify the exact repository-managed font payloads against the reviewed
-# SHA-256 lock before copying anything into the image.
-(cd "$SOURCE" && sha256sum --check Aurea-Design/fonts/SHA256SUMS) || fail "AureaOS font source checksum verification failed"
+# Verify each exact repository-managed font against its Git blob object ID.
+# Git's blob identity is SHA-1("blob <length>\\0" + file bytes); compute it
+# directly so this check does not require Git in the target image.
+while read -r expected_blob relative_path; do
+    [[ -n "$expected_blob" && -n "$relative_path" ]] || fail "invalid AureaOS font blob manifest row"
+    font_file="$SOURCE/$relative_path"
+    [[ -s "$font_file" ]] || fail "AureaOS font source is missing: $relative_path"
+    actual_blob="$(
+        {
+            printf 'blob %s\\0' "$(stat -c '%s' "$font_file")"
+            cat "$font_file"
+        } | sha1sum | awk '{print $1}'
+    )"
+    [[ "$actual_blob" == "$expected_blob" ]] || fail "AureaOS font source identity mismatch: $relative_path"
+done < "$SOURCE/Aurea-Design/fonts/GIT-BLOBSUMS"
 
 # AureaOS owns and ships its complete selected typography stack. Fedora only
 # supplies the fontconfig/FreeType infrastructure used to load these assets.
