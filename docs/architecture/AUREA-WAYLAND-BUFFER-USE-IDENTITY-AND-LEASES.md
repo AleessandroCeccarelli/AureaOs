@@ -103,6 +103,10 @@ The release coordinator must not use a permanent one-shot boolean on the resourc
 
 Destroying the `wl_buffer` protocol object is not a release event. Resource destruction removes protocol reachability but cannot invalidate backing storage still retained by outstanding consumer leases.
 
+### Quiescence handoff to resource release
+
+The BufferUse registry records each transition to quiescence once and exposes the exact `BufferUseId` values through an owner-thread drain. This handoff is deliberately separate from protocol event emission: a drained identity is evidence that one use closed access and has no outstanding leases, not evidence that the resource-level release cycle is complete. A retired quiescent record keeps its accounting reservation until its identity is transferred; this bounds undrained handoff work by the existing BufferUse capacity. A still-current attachment remains addressable after its identity is transferred, but it cannot accept another lease. The resource-release coordinator must aggregate all transferred/current uses for the exact `WlBuffer` before emitting `wl_buffer.release`.
+
 ## 7. Copy rendering versus direct scanout
 
 A CPU copy of SHM pixels completes the source-buffer read when the copy operation has actually finished. If downstream rendering uses only AureaOS-owned copied pixels, the original client buffer does not need to remain leased through KMS scanout of the separate output buffer.
