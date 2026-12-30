@@ -113,7 +113,7 @@ impl DisplayDeviceRuntime<DisplayPreparedKmsRouteResources, KmsOwnedGbmScanoutFr
                         let blob = error.into_guard();
                         if resource.restore_mode_blob(blob).is_err() {
                             return Err(crate::DisplayDeviceError::PreparedRecoveryPending(
-                                self.pending_aborted_prepared.len(),
+                                pending_count,
                             ));
                         }
                     }
