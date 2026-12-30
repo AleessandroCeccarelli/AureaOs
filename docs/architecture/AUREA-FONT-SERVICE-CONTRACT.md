@@ -434,6 +434,19 @@ This provides the publication primitive needed by a future Fontconfig inventory 
 
 A focused test covers monotonic generation publication and confirms that existing snapshots remain valid after replacement. It has been authored but not executed.
 
+The store now also exposes a serialized `refresh` operation. It reserves the
+next generation under a dedicated refresh gate, releases the catalog pointer
+lock while the caller performs discovery and builds the complete snapshot,
+then publishes only if the builder returns exactly the reserved generation.
+Concurrent refresh requests cannot select the same generation. A failed
+discovery/build leaves the old snapshot available, and readers continue to
+hold their existing immutable `Arc` snapshots throughout the operation.
+Generation overflow and refresh-gate poisoning are reported as typed errors.
+This is the lifecycle coordinator for refresh transactions; it does not
+schedule refreshes or watch filesystem changes by itself. A future platform
+monitor must debounce changes and invoke this operation from a bounded worker.
+The new focused tests are committed but have not been executed.
+
 ## Platform source ingestion contract — implementation slice
 
 The shared font service now exposes `FontCatalogSource` and
