@@ -122,15 +122,15 @@ Do not route a normal page-flip through the output-detach queue: that would conf
 This also clarifies the current dependency order: first implement the Display-owned normal framebuffer retirement boundary, then preserve and route page-flip results from the Desktop event callback, and only then attach direct-scanout BufferUse lease completion. Renderer-read completion remains a separate, still-unimplemented consumer path.
 
 
-A source review of the current `main` branch confirms that the token-correlated KMS completion is produced but not handed to a presentation consumer:
+The Desktop DRM callback now preserves and consumes the token-correlated KMS presentation result directly on the serialized compositor owner thread:
 
 - `DisplayDeviceRuntime::dispatch_kms_event` returns `Option<KmsPageFlipDispatch>`.
-- `components/aurea-desktop/src/composition/display/owner.rs` iterates decoded DRM events and propagates dispatch errors, but discards every successful return value.
-- `KmsPresentation` contains the newly current framebuffer and an optional retired framebuffer. The retired ID is the KMS lifecycle outcome needed by Display to begin guard retirement; it is not itself proof that framebuffer destruction succeeded.
-- `DisplayFramebufferRegistry::retire_after_scanout_detached` already validates target identity/generation and retains a guard if its destruction callback fails. The missing link is delivery of the exact retired framebuffer identity to the owner that can call this registry.
-- The current Display owner has no completion queue or callback contract for forwarding these presentation outcomes. Adding a local unbounded queue without a real consumer would only hide the missing integration, so it is deliberately not introduced here.
+- `components/aurea-desktop/src/composition/display/owner.rs` now matches both `SingleCrtc` and `MultiCrtc` results and passes the exact completion together with its paired `KmsPresentation` to `retire_completed_kms_framebuffer`. Multi-CRTC progress is processed per physical CRTC completion; it is not treated as an all-target completion.
+- Display validates the completion/presentation sequence and device/output/target generations, then destroys only the exact prior framebuffer returned by KMS. A presentation without a retired framebuffer is a no-op.
+- A successful DRM destroy releases the corresponding Display framebuffer lifecycle lease. A failed destroy keeps the concrete guard and retirement obligation in Display; it is not treated as a successful release.
+- The callback currently propagates a retirement error through the Calloop source result. A separate non-fatal retry trigger for retained destroy failures is still required; this integration does not yet claim retry scheduling or end-to-end presentation.
 
-The scene/render side is also not a valid place to attach this completion yet: `AUREA-NATIVE-SCENE-AND-DISPLAY-PRESENTATION.md` describes the compositor as an architectural boundary and explicitly says the renderer-to-KMS presentation path is not established. Therefore the KMS completion result must first be connected to the actual Display resource-retirement owner; no Wayland lease should be completed from a page-flip result alone.
+The scene/render side is still not a valid place to attach client-buffer completion: `AUREA-NATIVE-SCENE-AND-DISPLAY-PRESENTATION.md` describes the renderer-to-KMS presentation path as not established. No Wayland lease should be completed from a page-flip result alone.
 
 ### Remaining requirements before end-to-end use
 
