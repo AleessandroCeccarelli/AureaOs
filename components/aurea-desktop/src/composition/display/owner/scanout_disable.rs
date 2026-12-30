@@ -6,12 +6,13 @@
 //! Session-scoped physical scanout-disable preparation and submission.
 
 use aurea_display::{
-    DisplayOutputRegistry, DisplayScanoutDetachedOutput,
+    DisplayOutputId, DisplayOutputRegistry, DisplayScanoutDetachedOutput,
 };
 use aurea_kms::{
     DrmScanoutStateSnapshot, KmsScanoutDisableObjects,
     ValidatedScanoutDisableBatchRequest, build_scanout_disable_batch_plan,
-    scan_physical_scanout_state, validate_scanout_disable_batch_plan,
+    build_scanout_disable_batch_plan_for_crtcs, scan_physical_scanout_state,
+    validate_scanout_disable_batch_plan,
 };
 
 use super::DisplayDeviceOwner;
@@ -53,6 +54,70 @@ impl DisplayDeviceOwner {
         let plan = build_scanout_disable_batch_plan(&snapshot, objects)
             .map_err(|error| io::Error::other(format!(
                 "unable to prepare physical scanout-disable batch: {error}"
+            )))?;
+        validate_scanout_disable_batch_plan(device, &plan)
+            .map_err(|error| io::Error::other(format!(
+                "physical scanout-disable TEST_ONLY validation failed: {error}"
+            )))
+    }
+
+    /// Prepares a complete device-wide detach for an exact set of published
+    /// Display output generations. Connector and plane handles are derived
+    /// from the same physical KMS snapshot; callers never supply guessed planes.
+    pub(crate) fn prepare_published_scanout_disable_batch(
+        &self,
+        registry: &DisplayOutputRegistry,
+        outputs: &[(DisplayOutputId, u64)],
+    ) -> io::Result<ValidatedScanoutDisableBatchRequest> {
+        if outputs.is_empty() {
+            return Err(io::Error::other("published scanout disable selection is empty"));
+        }
+        let mut selected = std::collections::HashSet::with_capacity(outputs.len());
+        let mut crtcs = Vec::with_capacity(outputs.len());
+        for (id, generation) in outputs {
+            if !selected.insert(*id) {
+                return Err(io::Error::other(format!(
+                    "duplicate Display output {} in scanout disable selection", id.raw()
+                )));
+            }
+            let output = registry.get(*id).ok_or_else(|| io::Error::other(format!(
+                "Display output {} is not published", id.raw()
+            )))?;
+            if output.device() != self.identity || output.generation() != *generation {
+                return Err(io::Error::other(format!(
+                    "Display output {} device or generation does not match the active owner", id.raw()
+                )));
+            }
+            if !crtcs.contains(&output.crtc()) {
+                crtcs.push(output.crtc());
+            }
+        }
+        crtcs.sort_unstable();
+
+        let generation = {
+            let runtime = self.runtime.try_borrow().map_err(|_| {
+                io::Error::other("Display runtime is already borrowed")
+            })?;
+            match runtime.state() {
+                aurea_display::DisplayDeviceState::Active { generation } => generation,
+                _ => return Err(io::Error::other("Display device is not active")),
+            }
+        };
+        let device = self.drm_device.as_ref().ok_or_else(|| {
+            io::Error::other("Session-derived DRM descriptor is unavailable")
+        })?;
+        let snapshot = scan_physical_scanout_state(device, generation)
+            .map_err(|error| io::Error::other(format!(
+                "unable to capture physical DRM scanout state: {error}"
+            )))?;
+        if snapshot.device_identity() != self.identity {
+            return Err(io::Error::other(
+                "physical scanout snapshot belongs to another DRM device",
+            ));
+        }
+        let plan = build_scanout_disable_batch_plan_for_crtcs(&snapshot, &crtcs)
+            .map_err(|error| io::Error::other(format!(
+                "unable to derive complete physical scanout-disable batch: {error}"
             )))?;
         validate_scanout_disable_batch_plan(device, &plan)
             .map_err(|error| io::Error::other(format!(
