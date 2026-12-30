@@ -69,10 +69,6 @@ impl UiFont {
         Self::with_family(size_px, scale, None)
     }
 
-    pub fn new(size_px: f32) -> Result<Self, FontBackendError> {
-        Self::with_scale(size_px, 1)
-    }
-
     fn from_face(face: Face, size_px: f32, scale: u32) -> Result<Self, FontBackendError> {
         let output_scale = scale.max(1) as f32;
         let size_px = validate_size(size_px * output_scale)?;
