@@ -18,7 +18,8 @@ mod manifest;
 pub use catalog::{FontCatalog, FontCatalogBuilder, FontFamilyInfo};
 pub use error::{FontServiceError, FontServiceResult};
 pub use face::{
-    CatalogGeneration, FontFaceHandle, FontFaceId, FontFaceInfo, FontFaceStyle, FontWeight,
+    CatalogGeneration, FontFaceHandle, FontFaceId, FontFaceInfo, FontFaceStyle, FontVariationAxis,
+    FontWeight,
 };
 pub use face_cache::{CachedFontCoverage, FontFaceParser, ParsedFaceCache};
 pub use fallback::{
