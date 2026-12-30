@@ -8,7 +8,9 @@
 //! Production selection consumes the shared curated catalog. The filesystem
 //! candidate path remains available only for explicit developer directories.
 
-use aurea_font_services::{FontCatalog, FontFaceHandle, FontFaceStyle};
+use std::collections::BTreeMap;
+
+use aurea_font_services::{FontCatalog, FontFaceHandle, FontFaceId, FontFaceStyle};
 
 use super::discovery::FontCandidate;
 use super::error::FontBackendError;
@@ -142,6 +144,7 @@ pub(super) struct FontFamily {
     faces: Vec<Face>,
     style_slots: [Option<usize>; 4],
     fallback_start: usize,
+    catalog_face_indices: BTreeMap<FontFaceId, usize>,
 }
 
 impl FontFamily {
@@ -189,6 +192,8 @@ impl FontFamily {
             selected.font_data().to_vec(),
             selected.info().face_index,
         )?];
+        let mut catalog_face_indices = BTreeMap::new();
+        catalog_face_indices.insert(selected.info().id, 0);
         let mut style_slots = [Some(0), None, None, None];
 
         let style_requests = [
@@ -210,7 +215,9 @@ impl FontFamily {
                 handle.info().face_index,
             ) {
                 faces.push(face);
-                style_slots[slot] = Some(faces.len() - 1);
+                let index = faces.len() - 1;
+                catalog_face_indices.insert(handle.info().id, index);
+                style_slots[slot] = Some(index);
             }
         }
 
@@ -236,6 +243,7 @@ impl FontFamily {
                 handle.info().face_index,
             ) {
                 faces.push(face);
+                catalog_face_indices.insert(handle.info().id, faces.len() - 1);
             }
         }
 
@@ -243,6 +251,7 @@ impl FontFamily {
             faces,
             style_slots,
             fallback_start,
+            catalog_face_indices,
         })
     }
 
@@ -271,6 +280,7 @@ impl FontFamily {
             faces,
             style_slots,
             fallback_start,
+            catalog_face_indices: BTreeMap::new(),
         })
     }
 
@@ -280,6 +290,10 @@ impl FontFamily {
 
     pub(super) fn primary(&self) -> &Face {
         &self.faces[0]
+    }
+
+    pub(super) fn loaded_index(&self, id: FontFaceId) -> Option<usize> {
+        self.catalog_face_indices.get(&id).copied()
     }
 
     pub(super) fn fallback_indices(&self) -> std::ops::Range<usize> {
