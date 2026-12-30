@@ -29,7 +29,7 @@ The font service must not depend on Wayland protocol objects, client toolkits, G
 
 The public surface should remain small and backend-neutral:
 
-- `FontCatalog`: immutable snapshot of installed AureaOS faces and their metadata.
+- `FontCatalog`: immutable snapshot of every available bundled and platform-installed face and its metadata; exposes both individual faces and a deterministic distinct-family inventory.
 - `FontFaceId`: stable identifier within a catalog generation; never a vector index exposed to consumers.
 - `FontFaceInfo`: family, style, weight, stretch, supported axes, source identity and coverage summary where available.
 - `FontFaceHandle`: cheap, cloneable handle to immutable face bytes/metadata; no raw FreeType face or third-party parser type escapes.
@@ -43,12 +43,13 @@ Exact Rust signatures are intentionally deferred until the first backend prototy
 
 ## Font discovery and loading
 
-1. The initial catalog is built from the curated AureaOS font manifest and installed font assets. Do not recursively scan arbitrary user/system paths on every renderer startup.
-2. The manifest defines deterministic family/style priority and licensing/provenance metadata. Runtime discovery may extend the catalog later, but must be explicit, bounded and generation-tracked.
-3. Read each font source once per catalog generation. Validate file size and face index before parsing; retain immutable bytes behind shared ownership.
-4. A malformed optional face is quarantined and reported. It must not prevent the desktop or Terminal from starting if a valid primary face remains.
-5. A missing or malformed primary face produces a typed service error. Callers choose a documented safe fallback; they must not panic or repeatedly retry filesystem I/O in a frame loop.
-6. Face handles are immutable and may be shared across workers. Mutable rasterizer state and thread-affine native handles remain private to renderer workers.
+1. The catalog includes every font face shipped from the AureaOS repository manifest and every supported user-installed/system-installed font discovered through the platform font catalog. The current repository inventory contains seven font files across five families; none may be omitted from the future Settings → Fonts inventory.
+2. The repository manifest defines deterministic metadata, stable identity, face/style information and licensing/provenance for bundled assets. Platform discovery adds installed families without replacing or hiding repository-managed entries.
+3. Discovery is explicit, bounded, performed off the frame path and generation-tracked. Do not recursively scan arbitrary user/system paths on every renderer startup; use the supported system font catalog for installed-font enumeration.
+4. Read each font source once per catalog generation. Validate file size and face index before parsing; retain immutable bytes behind shared ownership.
+5. A malformed optional face is quarantined and reported. It must not prevent the desktop or Terminal from starting if a valid primary face remains.
+6. A missing or malformed primary face produces a typed service error. Callers choose a documented safe fallback; they must not panic or repeatedly retry filesystem I/O in a frame loop.
+7. Face handles are immutable and may be shared across workers. Mutable rasterizer state and thread-affine native handles remain private to renderer workers.
 
 ## Matching and fallback
 
@@ -272,3 +273,29 @@ Rationale:
 This is a deliberate compatibility floor, not a claim that every target/dependency combination has already passed on 1.85.0. The pinned MSRV CI job is the acceptance gate. If the current locked dependency graph cannot compile at this floor, fix or pin the incompatible dependency where practical; raise the MSRV only if there is no reasonable compatible alternative. Do not silently let a transitive dependency raise the workspace baseline.
 
 The workspace root defines `workspace.package.rust-version = "1.85"`; each package inherits it using `rust-version.workspace = true`. The current stable CI remains the primary build/test environment, while the MSRV job is a compatibility guard.
+
+
+## Complete inventory and Settings → Fonts requirement
+
+The seven repository-managed font files are all first-class catalog entries:
+Noto Sans variable upright and italic, Source Code Pro regular and bold,
+Noto Color Emoji, Noto Sans Symbols 2 and Noto Sans Math. The catalog's
+family inventory groups multiple faces under one family name while retaining
+the individual face metadata for style/weight selection.
+
+Settings → Fonts must display every valid family in the complete catalog,
+including specialized symbol, math and emoji families. A family must not be
+hidden merely because it is commonly used for fallback. The system default
+remains a separate preference from the full selectable inventory.
+
+Additional font assets committed to the repository must be added to the
+manifest and image packaging with their licenses/provenance. User-installed
+and system-installed fonts must be enumerated from the platform font catalog
+when that integration is available. The picker may select only families
+whose font data is present and successfully loadable; it must not treat a
+font path as a user preference.
+
+The current implementation now exposes `FontCatalog::families()` and
+`FontCatalog::face_count()`. The distinct-family list is deterministic and
+includes every family represented by the snapshot. This is catalog API
+support, not yet the complete installed-font discovery or Settings UI.
