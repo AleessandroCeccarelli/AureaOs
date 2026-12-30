@@ -76,6 +76,8 @@ pub fn read_variation_axes(
     let axes_offset = read_u16(data, offset + 4)? as usize;
     let axis_count = read_u16(data, offset + 8)? as usize;
     let axis_size = read_u16(data, offset + 10)? as usize;
+    let instance_count = read_u16(data, offset + 12)? as usize;
+    let instance_size = read_u16(data, offset + 14)? as usize;
     if axis_count > MAX_AXES || axis_size < FVAR_AXIS_RECORD_MIN_SIZE {
         return Err(FontServiceError::InvalidFaceMetadata);
     }
@@ -92,7 +94,24 @@ pub fn read_variation_axes(
     let table_end = offset
         .checked_add(length)
         .ok_or(FontServiceError::InvalidFaceMetadata)?;
-    if axes_start < offset + FVAR_HEADER_SIZE || axes_end > table_end || table_end > data.len() {
+    let minimum_instance_size = 4_usize
+        .checked_add(axis_count.checked_mul(4).ok_or(FontServiceError::InvalidFaceMetadata)?)
+        .ok_or(FontServiceError::InvalidFaceMetadata)?;
+    if axes_start < offset + FVAR_HEADER_SIZE
+        || axes_end > table_end
+        || table_end > data.len()
+        || (instance_count > 0 && instance_size < minimum_instance_size)
+    {
+        return Err(FontServiceError::InvalidFaceMetadata);
+    }
+    let instances_start = axes_end;
+    let instances_bytes = instance_count
+        .checked_mul(instance_size)
+        .ok_or(FontServiceError::InvalidFaceMetadata)?;
+    let instances_end = instances_start
+        .checked_add(instances_bytes)
+        .ok_or(FontServiceError::InvalidFaceMetadata)?;
+    if instances_end > table_end {
         return Err(FontServiceError::InvalidFaceMetadata);
     }
 
