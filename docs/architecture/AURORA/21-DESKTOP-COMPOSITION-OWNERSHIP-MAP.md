@@ -184,11 +184,20 @@ Display state. This preserves the distinction between physical detach,
 resource destruction and logical topology retirement.
 
 These methods are now available on the Desktop owner but are not yet invoked
-by the worker's hotplug path. The worker still refuses to close a device while
-logical outputs remain published. Physical connector/CRTC/plane grouping for
-the disable request must be derived from an authoritative current KMS snapshot
-and matched against the complete Display output and scanout-membership
-registries; no guessed plane assignment is permitted. Until that integration
-is complete, hot-unplug and replacement admission remain incomplete.
+by the worker's hotplug path. The KMS layer now exposes
+`build_scanout_disable_batch_plan_for_crtcs`, which derives every connector
+and plane currently bound to each selected CRTC from the same
+descriptor-scoped physical snapshot. Desktop exposes
+`prepare_published_scanout_disable_batch`: it accepts exact published
+output-generation pairs, verifies device ownership, derives the unique CRTC
+set from `DisplayOutputRegistry`, captures the physical snapshot and runs
+TEST_ONLY validation. No plane assignment is guessed from logical metadata.
+
+The worker still refuses to close a device while logical outputs remain
+published. The remaining integration must submit the validated batch, consume
+its exact `DisplayScanoutDetachedOutput` proofs through the batch retirement
+coordinator, and retry retained resource-destruction failures before allowing
+Session close/re-admission. Until that worker transaction is complete,
+hot-unplug and replacement admission remain incomplete.
 
 No build, test, CI, ISO or hardware validation was performed.
