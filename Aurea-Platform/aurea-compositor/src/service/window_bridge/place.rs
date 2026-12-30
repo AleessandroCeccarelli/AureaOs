@@ -49,9 +49,10 @@ impl<S: Clone + Eq + Hash> WindowBridge<S> {
         request: PlacementRequest<S>,
         work_area: Option<WindowGeometry>,
     ) -> bool {
-        if let Some(window) = self.window_of(surface)
-            && let Some(area) = work_area
-        {
+        let Some(window) = self.window_of(surface) else {
+            return false;
+        };
+        if let Some(area) = work_area {
             let request = WindowPlacementRequest {
                 app_id: request.app_id,
                 parent: request
@@ -62,8 +63,14 @@ impl<S: Clone + Eq + Hash> WindowBridge<S> {
                 minimum_size: request.minimum_size,
                 maximum_size: request.maximum_size,
             };
-            let _ = self.windowing_mut().place_window(window, request, area);
+            if self
+                .windowing_mut()
+                .place_window(window, request, area)
+                .is_err()
+            {
+                return false;
+            }
         }
-        self.surface_mapped(surface)
+        self.windowing_mut().map_window(window).is_ok()
     }
 }
