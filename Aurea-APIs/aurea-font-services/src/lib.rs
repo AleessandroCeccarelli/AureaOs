@@ -15,6 +15,7 @@ mod face;
 mod face_cache;
 mod fallback;
 mod manifest;
+mod refresh_coordinator;
 mod open_type;
 
 pub use catalog::{
@@ -33,6 +34,7 @@ pub use fallback::{
     MissingGlyphPolicy, ParsedFontFace,
 };
 pub use manifest::{AUREA_FONT_MANIFEST, FontManifestEntry};
+pub use refresh_coordinator::{FontCatalogRefreshCoordinator, FontCatalogRefreshTicket};
 pub use open_type::read_variation_axes;
 
 #[cfg(test)]
