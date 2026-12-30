@@ -11,9 +11,11 @@
 mod discovery;
 mod error;
 mod manager;
+mod monitor;
 mod seat_filter;
 
 pub use discovery::{DrmCardCandidate, DrmCardDiscovery};
 pub use error::DrmDiscoveryError;
 pub use manager::{DrmCardInventory, DrmCardInventoryManager};
+pub use monitor::{DrmCardHotplugAction, DrmCardHotplugEvent, DrmCardMonitor};
 pub use seat_filter::{DEFAULT_SEAT, belongs_to_seat};
