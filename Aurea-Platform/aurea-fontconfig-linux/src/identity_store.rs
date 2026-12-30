@@ -218,3 +218,7 @@ fn hex_digit(value: u8) -> Option<u8> {
         _ => None,
     }
 }
+
+#[cfg(test)]
+#[path = "../tests/unit/identity_store_tests.rs"]
+mod tests;
