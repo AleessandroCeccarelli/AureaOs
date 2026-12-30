@@ -4,7 +4,7 @@ use super::*;
 use crate::face::{FontFaceStyle, FontWeight};
 
 #[test]
-fn platform_face_registry_assigns_stable_ids_independent_of_resolution_order() {
+fn platform_face_registry_reuses_ids_for_repeated_source_keys() {
     let first_key = crate::face::FontFaceSourceKey::new(
         "file:///usr/share/fonts/example/regular.ttf",
         0,
@@ -27,7 +27,7 @@ fn platform_face_registry_assigns_stable_ids_independent_of_resolution_order() {
 }
 
 #[test]
-fn platform_face_registry_preserves_ids_when_enumeration_order_changes() {
+fn retained_platform_registry_preserves_ids_when_enumeration_order_changes() {
     let alpha = crate::face::FontFaceSourceKey::new("file:///fonts/alpha.ttf", 0).unwrap();
     let beta = crate::face::FontFaceSourceKey::new("file:///fonts/beta.ttf", 0).unwrap();
 
