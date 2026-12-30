@@ -40,3 +40,7 @@ pub use open_type::read_variation_axes;
 #[cfg(test)]
 #[path = "../tests/unit/catalog_store_tests.rs"]
 mod catalog_store_tests;
+
+#[cfg(test)]
+#[path = "../tests/unit/refresh_coordinator_tests.rs"]
+mod refresh_coordinator_tests;
