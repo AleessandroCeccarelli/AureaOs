@@ -453,3 +453,9 @@ font enumeration, per-user directory discovery, file watching, stable-ID
 allocator or Settings UI is claimed yet. The next slice is the Linux platform
 adapter that enumerates Fontconfig-visible files and face indices, validates
 source identity and reads each file within the shared resource budgets.
+
+Source ingestion is transactional. The builder stages the complete source against
+a copy of its current face map and accounting state, then replaces its state only
+when every face has passed OpenType metadata parsing and catalog validation.
+Enumeration or validation failure leaves the existing builder unchanged; a
+partially ingested source cannot accidentally enter a published snapshot.
