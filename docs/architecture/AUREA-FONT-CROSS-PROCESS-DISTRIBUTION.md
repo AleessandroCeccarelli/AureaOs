@@ -87,7 +87,7 @@ A temporarily disconnected client may continue using its last valid immutable sn
 ## 8. Implementation gates
 
 1. Review shared typography and face metadata types; add only missing transport-neutral values.
-2. Introspection XML is now checked in for Appearance1 typography fields and FontCatalog1 bounded methods, signals and Unix-FD semantics; next define and enforce concrete service-side quotas and typed error mapping.
+2. Introspection XML is checked in for Appearance1 typography fields and FontCatalog1 bounded methods, signals and Unix-FD semantics. Canonical appearance enum/preference wire identifiers are now exposed by `aurea_desktop_api::appearance::wire`; the remaining adapter work must use these mappings and define typed error mapping plus service-side quotas.
 3. Implement D-Bus and Linux FD adapters outside `aurea-font-services`.
 4. Select the catalog authority owner only after reviewing Shell/Desktop composition and service lifecycle. Do not add a generic singleton or daemon by default.
 5. Implement the Settings catalog picker over generation-consistent pages, showing every available family and face.
