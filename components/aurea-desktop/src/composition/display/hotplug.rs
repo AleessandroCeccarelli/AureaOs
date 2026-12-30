@@ -13,6 +13,19 @@ use std::{
     rc::Rc,
 };
 
+const MAX_PENDING_HOTPLUG_EVENTS: usize = 1024;
+
+#[derive(Default)]
+struct PendingHotplug {
+    events: VecDeque<DrmCardHotplugEvent>,
+    rescan_required: bool,
+}
+
+pub(crate) struct DrmHotplugBatch {
+    pub(crate) events: Vec<DrmCardHotplugEvent>,
+    pub(crate) rescan_required: bool,
+}
+
 use aurea_compositor::service::{CompositorSourceControl, CompositorSourceId};
 use aurea_drm_linux::{DrmCardHotplugEvent, DrmCardMonitor};
 use calloop::{Interest, Mode, PostAction, generic::Generic};
@@ -22,7 +35,7 @@ use calloop::{Interest, Mode, PostAction, generic::Generic};
 /// changes are performed later by the composition post-dispatch coordinator.
 pub(crate) struct DrmHotplugOwner {
     monitor: Rc<RefCell<DrmCardMonitor>>,
-    pending: Rc<RefCell<VecDeque<DrmCardHotplugEvent>>>,
+    pending: Rc<RefCell<PendingHotplug>>,
     source_id: Option<CompositorSourceId>,
 }
 
@@ -42,7 +55,7 @@ impl DrmHotplugOwner {
             .try_clone_to_owned()?;
         let source = Generic::new(descriptor, Interest::READ, Mode::Level);
         let callback_monitor = Rc::clone(&monitor);
-        let pending = Rc::new(RefCell::new(VecDeque::new()));
+        let pending = Rc::new(RefCell::new(PendingHotplug::default()));
         let callback_pending = Rc::clone(&pending);
 
         let source_id = control.register_source(source, move |_, _, _| {
@@ -50,10 +63,19 @@ impl DrmHotplugOwner {
                 .try_borrow()
                 .map_err(|_| io::Error::other("DRM hotplug monitor is already borrowed during readiness"))?
                 .drain_events();
-            callback_pending
+            let mut pending = callback_pending
                 .try_borrow_mut()
-                .map_err(|_| io::Error::other("DRM hotplug queue is already borrowed during readiness"))?
-                .extend(events);
+                .map_err(|_| io::Error::other("DRM hotplug queue is already borrowed during readiness"))?;
+            for event in events {
+                if pending.events.len() == MAX_PENDING_HOTPLUG_EVENTS {
+                    // Event detail is no longer complete. Discard the partial
+                    // queue and force an authoritative inventory reconciliation.
+                    pending.events.clear();
+                    pending.rescan_required = true;
+                    break;
+                }
+                pending.events.push_back(event);
+            }
             Ok(PostAction::Continue)
         }).map_err(|error| {
             io::Error::other(format!("unable to register DRM hotplug source: {error}"))
@@ -67,11 +89,14 @@ impl DrmHotplugOwner {
     }
 
     /// Drains observations after Calloop has returned from all source callbacks.
-    pub(crate) fn take_pending_events(&self) -> io::Result<Vec<DrmCardHotplugEvent>> {
+    pub(crate) fn take_pending_events(&self) -> io::Result<DrmHotplugBatch> {
         let mut pending = self.pending.try_borrow_mut().map_err(|_| {
             io::Error::other("DRM hotplug queue is already borrowed while draining")
         })?;
-        Ok(pending.drain(..).collect())
+        Ok(DrmHotplugBatch {
+            events: pending.events.drain(..).collect(),
+            rescan_required: std::mem::take(&mut pending.rescan_required),
+        })
     }
 
     /// Removes the exact readiness source before releasing the udev socket.
