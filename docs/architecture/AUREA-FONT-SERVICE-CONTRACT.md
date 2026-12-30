@@ -552,8 +552,12 @@ cannot publish a curated-only or partially populated replacement by accident.
 The Linux Fontconfig adapter already excludes canonical paths belonging to
 the curated manifest, so the two inputs do not duplicate the same physical
 face. The shared API remains backend-neutral: it accepts the
-`FontCatalogSource` contract and does not depend on Fontconfig. This makes
-the complete inventory available to a service caller through one snapshot,
-but it does not yet wire a long-lived font service, filesystem change
-monitor, cross-process distribution or Settings UI. The new entry point has
-been committed; no build or test execution is claimed.
+`FontCatalogSource` contract and does not depend on Fontconfig.
+`FontCatalogStore::refresh_with_source` now connects this construction path
+to serialized generation refresh: it rebuilds the complete inventory off the
+catalog pointer lock and atomically replaces the published snapshot only on
+success. A failed platform enumeration leaves the previous snapshot intact.
+This makes the complete inventory available to a service caller through one
+snapshot, but it does not yet wire a long-lived font service, filesystem
+change monitor, cross-process distribution or Settings UI. The new entry
+points have been committed; no build or test execution is claimed.
