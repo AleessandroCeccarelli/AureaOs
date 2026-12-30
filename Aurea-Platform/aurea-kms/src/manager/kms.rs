@@ -190,6 +190,17 @@ impl KmsManager {
             .cancel_single_crtc_routes_after_event_stream_teardown()
     }
 
+    /// Returns the exact framebuffer identities that will be detached by
+    /// the validated single-output scanout disable.
+    pub fn scanout_disable_framebuffers(
+        &self,
+        output_id: u128,
+        output_generation: u64,
+    ) -> Result<Vec<aurea_drm::DrmFramebufferId>, KmsPresentationError> {
+        self.presentation
+            .scanout_disable_framebuffers(output_id, output_generation)
+    }
+
     /// Preflights lifecycle ownership before the physical disable ioctl.
     pub fn validate_scanout_disable(
         &self,
