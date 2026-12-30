@@ -1,0 +1,17 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// AureaOS — Linux Fontconfig Backend
+// Copyright (C) 2026 Alessandro Ceccarelli
+
+//! Linux font discovery through the host Fontconfig service.
+//!
+//! Fontconfig owns platform discovery. AureaOS owns face identity, bounded
+//! byte ingestion, OpenType validation and catalog publication.
+
+mod discovery;
+mod error;
+mod source;
+
+pub use discovery::{FontconfigDiscovery, FontconfigFaceDescriptor};
+pub use error::FontconfigDiscoveryError;
+pub use source::FontconfigCatalogSource;
