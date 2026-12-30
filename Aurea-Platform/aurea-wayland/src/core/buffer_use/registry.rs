@@ -5,7 +5,7 @@
 
 //! Owner-thread registry for applied buffer uses and their consumer leases.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, VecDeque};
 
 use wayland_server::protocol::wl_buffer::WlBuffer;
 
@@ -80,6 +80,7 @@ pub(crate) struct BufferUseRegistry {
     owners: HashMap<WaylandSurfaceId, WaylandClientId>,
     last_generation: HashMap<WaylandSurfaceId, u64>,
     records: HashMap<BufferUseId, BufferUseRecord>,
+    quiescent_uses: VecDeque<BufferUseId>,
 }
 
 impl BufferUseRegistry {
@@ -306,19 +307,6 @@ impl BufferUseRegistry {
         Ok(quiescent)
     }
 
-    /// Reports whether one exact use has closed access and drained every lease.
-    /// A quiescent use may still be the current surface attachment; this query
-    /// does not remove it or imply that a resource-level release was emitted.
-    pub(crate) fn is_quiescent(
-        &self,
-        id: &BufferUseId,
-    ) -> Result<bool, BufferUseRegistryError> {
-        self.records
-            .get(id)
-            .map(|record| record.is_quiescent())
-            .ok_or(BufferUseRegistryError::Record(BufferUseRecordError::UnknownLease))
-    }
-
     /// Acquires a consumer lease for a currently registered or retained use.
     pub(crate) fn acquire(
         &mut self,
@@ -426,11 +414,26 @@ impl BufferUseRegistry {
         self.apply(surface, client, snapshot.attachment_generation(), transition, accounting)
     }
 
+    /// Transfers each newly quiescent use to the resource-release coordinator.
+    /// A use is reported once, including when it became quiescent during detach,
+    /// replacement, client teardown or the final consumer completion.
+    pub(crate) fn take_quiescent_uses(&mut self) -> Vec<BufferUseId> {
+        self.quiescent_uses.drain(..).collect()
+    }
+
     pub(crate) fn record_count(&self) -> usize {
         self.records.len()
     }
 
     fn collect_quiescent(&mut self) {
+        // Export the transition before collection so the resource-level owner
+        // can account for retired uses even when they have no outstanding leases.
+        for (id, record) in &mut self.records {
+            if record.mark_quiescence_reported() {
+                self.quiescent_uses.push_back(id.clone());
+            }
+        }
+
         // A quiescent use may still be the current surface attachment. Keep its
         // record until detach/replacement so current never points at a missing use.
         self.records.retain(|id, record| {
