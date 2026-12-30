@@ -484,6 +484,15 @@ impl KmsPresentationCoordinator {
             {
                 return Err(KmsPresentationError::Frame(KmsFrameError::FrameAlreadyPending));
             }
+            let prepared = proof
+                .detached_targets
+                .iter()
+                .find(|detached| detached.presentation_target == *target_id)
+                .ok_or(KmsPresentationError::ScanoutDisableBatchMismatch)?;
+            let current_framebuffers = target.lifecycle.current_framebuffer().into_iter();
+            if current_framebuffers.ne(prepared.framebuffers.iter().copied()) {
+                return Err(KmsPresentationError::ScanoutDisableBatchMismatch);
+            }
             let active_target = generations
                 .active_presentation_target(*target_id)
                 .ok_or(KmsPresentationError::Generation(
@@ -522,8 +531,15 @@ impl KmsPresentationCoordinator {
                 .targets
                 .remove(detached.presentation_target)
                 .ok_or(KmsPresentationError::Frame(KmsFrameError::NoFramePending))?;
-            detached.framebuffers =
+            // The proof already owns the exact framebuffer identity list
+            // captured before the DRM commit. Consume the lifecycle's
+            // preallocated detach vector and verify it without replacing the
+            // preflight storage.
+            let detached_framebuffers =
                 target_record.lifecycle.disconnect_after_scanout_disabled();
+            if detached_framebuffers.as_slice() != detached.framebuffers.as_slice() {
+                return Err(KmsPresentationError::ScanoutDisableBatchMismatch);
+            }
         }
         Ok(proof.detached_targets)
     }
