@@ -551,11 +551,9 @@ impl DisplayDeviceOwner {
             .runtime
             .try_borrow_mut()
             .map_err(|_| DisplayTopologyAdmissionError::RuntimeBorrowed)?;
-        let record = runtime
+        runtime
             .abort_unsubmitted_transition(identity)
-            .map_err(DisplayTopologyAdmissionError::Runtime)?;
-        drop(record);
-        Ok(())
+            .map_err(DisplayTopologyAdmissionError::Runtime)
     }
 
     /// Performs ordered teardown while retaining every step's progress.
