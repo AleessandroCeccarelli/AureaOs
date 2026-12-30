@@ -19,6 +19,8 @@ pub enum FontServiceError {
     DuplicateVariationAxis,
     UnsupportedVariationAxis,
     CatalogUnavailable,
+    CatalogGenerationNotNewer,
+    CatalogLockUnavailable,
     FaceUnavailable,
     MissingGlyphCoverage,
     EmptyGrapheme,
