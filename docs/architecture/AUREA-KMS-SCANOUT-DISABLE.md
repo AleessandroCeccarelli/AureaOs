@@ -144,13 +144,13 @@ The required successful shutdown order is:
 9. Return the original Session device token to Aurea Session.
 10. Close the Session only after every admitted device token has been returned.
 
-The current `DisplayDeviceOwner::shutdown` removes the event source and drains
-multi-CRTC routes before attempting logical Display close. It cannot complete
-while output/framebuffer ownership remains. The current worker then drops the
-owner and calls `SessionOwner::close()` even when Display teardown failed.
-Because `AureaSession::Drop` also attempts best-effort closure of registrations
-still present in its map, merely skipping the explicit close call is not a
-safe quarantine strategy.
+The current `DisplayDeviceOwner::shutdown` removes the event source and
+drains single- and multi-CRTC routes, then retries completed-framebuffer
+retirement. It does not yet orchestrate the physical scanout-disable sequence
+for every active output. Display close therefore rejects teardown while
+output/target generations, active mode blobs or framebuffer guards remain.
+The worker must retain the owner and Session registration on this failure;
+dropping the owner or closing Session is not a valid recovery strategy.
 
 The worker must retain the Display owner, Session token and Session itself
 when teardown is unresolved. A future owner-level shutdown result must make
@@ -416,3 +416,44 @@ close or Session token return.
 
 No tests, builds, formatting, CI jobs, ISO creation or hardware validation
 were run for this change.
+
+## 17. Desktop shutdown integration boundary
+
+The lower-level physical disable chain is present in the repository:
+
+- `scan_physical_scanout_state` provides the descriptor-scoped physical
+  connector/CRTC/plane observation.
+- The dedicated disable builder and TEST_ONLY validator produce a
+  `ValidatedScanoutDisableRequest` bound to descriptor identity and active
+  device generation.
+- `KmsManager::submit_scanout_disable_blocking` submits the exact validated
+  request and returns `KmsScanoutDisableCompletion` only after the blocking
+  ioctl succeeds.
+- `DisplayDeviceRuntime::disable_output_scanout` checks output and device
+  generations, rejects unsupported shared-CRTC membership, performs KMS
+  preflight, consumes the completion for lifecycle detach and retains exact
+  framebuffer identities.
+- Display exposes guarded framebuffer retirement and
+  `complete_output_retirement_batch`, which coordinates output generations,
+  physical scanout-group membership and detached target state after both
+  framebuffer and active mode-blob retirement have completed.
+
+These primitives are not yet composed by `DisplayDeviceOwner::shutdown`.
+The Desktop owner currently has no complete orchestration that discovers all
+active logical outputs for its device, builds and validates the exact disable
+plan for every physical CRTC, destroys returned framebuffer guards, retires
+the corresponding mode blobs, and commits matching output-generation and
+scanout-group retirement batches. The global `DisplayTopologyOwner` registry
+is also not yet wired into this per-device retirement transaction. This is
+the current integration gap: the lower-level disable operation exists, but
+hot-unplug teardown is not complete.
+
+The next implementation unit is the owner-level, per-device retirement
+coordinator. It must take a stable exact output/generation snapshot, group
+outputs by physical target, preflight complete target membership, and retain
+all resources and Session ownership on any failed or ambiguous step. It must
+not mutate the global output registry until the device-local retirement
+transaction has returned exact retired output identities. A subsequent
+serialized commit can then retire those identities from the global registry
+using its generation authority. No tests, builds, CI jobs, ISO creation or
+hardware validation were performed.
