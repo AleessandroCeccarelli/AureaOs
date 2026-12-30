@@ -324,7 +324,7 @@ impl KmsPresentationCoordinator {
             if target.generation != output.presentation_target_generation
                 || target.crtc_id != output.crtc_id
                 || target.pending_token.is_some()
-                || target.lifecycle.pending().is_some()
+                || (target.lifecycle.pending().is_some() && !self.event_stream_detached)
                 || target.lifecycle.is_disconnected()
                 || self.multi_crtc_tokens.is_crtc_pending(output.crtc_id)
             {
@@ -380,7 +380,12 @@ impl KmsPresentationCoordinator {
                 .ok_or(KmsPresentationError::Frame(KmsFrameError::NoFramePending))?;
             authority_targets_with_crtcs.push((target_id, target_generation, target.crtc_id));
             let mut framebuffers = Vec::with_capacity(2);
-            if let Some(current) = target.lifecycle.current_framebuffer() {
+            if let Some(pending) = target.lifecycle.pending() {
+                framebuffers.push(pending.framebuffer());
+            }
+            if let Some(current) = target.lifecycle.current_framebuffer()
+                && !framebuffers.contains(&current)
+            {
                 framebuffers.push(current);
             }
             detached_targets.push(super::KmsDetachedPresentationTarget {
@@ -518,7 +523,7 @@ impl KmsPresentationCoordinator {
             if target.generation != *target_generation
                 || target.crtc_id != *crtc_id
                 || target.pending_token.is_some()
-                || target.lifecycle.pending().is_some()
+                || (target.lifecycle.pending().is_some() && !self.event_stream_detached)
                 || target.lifecycle.is_disconnected()
             {
                 return Err(KmsPresentationError::Frame(KmsFrameError::FrameAlreadyPending));
