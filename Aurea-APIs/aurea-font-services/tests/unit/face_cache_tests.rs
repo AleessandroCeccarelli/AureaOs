@@ -45,6 +45,7 @@ fn catalog(id: u64, generation: u64) -> FontCatalog {
                 upstream_url: None,
                 license_id: None,
                 license_path: None,
+                variation_axes: Vec::new(),
                 face_index: 0,
             },
             Arc::<[u8]>::from([1_u8, 2, 3]),
