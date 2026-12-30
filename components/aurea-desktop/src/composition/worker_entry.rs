@@ -238,7 +238,9 @@ pub fn run_native_compositor(
                                         pending,
                                     )
                                     .map(|_| ())
-                                    .map(|()| pending_scanout_retirement = None)
+                                    .map(|()| {
+                                        pending_scanout_retirement = None;
+                                    })
                             } else {
                                 owner
                                     .prepare_published_scanout_disable_batch(
@@ -262,7 +264,9 @@ pub fn run_native_compositor(
                                             detached,
                                         )
                                     })
-                                    .map(|_| pending_scanout_retirement = None)
+                                    .map(|_| {
+                                        pending_scanout_retirement = None;
+                                    })
                             }
                         };
                         retirement.and_then(|()| {
