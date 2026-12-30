@@ -16,6 +16,36 @@ This directory contains the retained source font assets and their upstream notic
 
 The upstream font family names and notices are preserved. AureaOS does not rename third-party fonts or claim authorship of their designs.
 
+## Complete repository catalog
+
+The repository currently retains seven font files across five font families:
+
+- Noto Sans — variable upright and variable italic faces.
+- Source Code Pro — regular and bold faces.
+- Noto Color Emoji — color emoji face.
+- Noto Sans Symbols 2 — supplementary symbol face.
+- Noto Sans Math — mathematical face.
+
+All seven faces are represented in `aurea-font-services`' curated manifest. The
+catalog exposes the distinct family inventory as well as the individual faces,
+so the future Settings → Fonts picker can show every repository-managed family
+and its available styles. Specialized families (emoji, symbols and mathematics)
+remain visible in the inventory; they are not silently discarded just because
+they are also useful as fallback faces.
+
+The catalog must not stop at these bundled assets. When additional font files
+are added to the repository, their metadata, source path, face index and
+licensing/provenance record must be added to the manifest and image packaging
+together. When the system is running on Fedora, the installed-font integration
+must also enumerate user-installed and system-installed families through the
+system font catalog. Settings will present the complete resolved inventory,
+not only the current seven bundled files.
+
+A family becomes selectable only when its installed font data can be loaded
+and validated by the catalog. The picker must distinguish available families
+from unavailable or malformed files, and must never expose arbitrary file
+paths as font preferences.
+
 ## Image integration
 
 `tools/iso/fedora/config.sh` installs all seven selected font files from this repository into `/usr/share/fonts/aureaos`, installs their upstream notices, registers AureaOS Fontconfig preferences and refreshes the font cache. Fedora supplies only the font loading infrastructure, not the font payloads.
