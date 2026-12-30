@@ -329,7 +329,31 @@ impl FontCatalogBuilder {
         }
     }
 
-    /// Ingests one platform-discovered face and derives variable axes from its bytes.\n    pub fn add_source_face(&mut self, mut face: FontSourceFace) -> FontServiceResult<()> {\n        face.info.variation_axes = read_variation_axes(&face.bytes, face.info.face_index)?;\n        self.add_face(face.info, face.bytes, face.primary)\n    }\n\n    /// Ingests a complete source before the caller builds and publishes a snapshot.\n    /// A failure aborts ingestion; the caller must discard this builder rather than\n    /// publish a partial view of a source that failed enumeration or validation.\n    pub fn add_source(&mut self, source: &dyn FontCatalogSource) -> FontServiceResult<usize> {\n        let faces = source.enumerate_faces()?;\n        let mut added = 0;\n        for face in faces {\n            self.add_source_face(face)?;\n            added += 1;\n        }\n        Ok(added)\n    }\n\n    pub fn add_face(
+    /// Ingests one platform-discovered face and derives variable axes from its bytes.
+    pub fn add_source_face(&mut self, mut face: FontSourceFace) -> FontServiceResult<()> {
+        face.info.variation_axes = read_variation_axes(&face.bytes, face.info.face_index)?;
+        self.add_face(face.info, face.bytes, face.primary)
+    }
+
+    /// Ingests a complete source transactionally before the caller builds and publishes a snapshot.
+    /// On any enumeration or validation error, the existing builder remains unchanged.
+    pub fn add_source(&mut self, source: &dyn FontCatalogSource) -> FontServiceResult<usize> {
+        let faces = source.enumerate_faces()?;
+        let mut staged = Self {
+            generation: self.generation,
+            faces: self.faces.clone(),
+            primary: self.primary,
+            total_bytes: self.total_bytes,
+        };
+        for face in &faces {
+            staged.add_source_face(face.clone())?;
+        }
+        let added = faces.len();
+        *self = staged;
+        Ok(added)
+    }
+
+    pub fn add_face(
         &mut self,
         info: FontFaceInfo,
         bytes: Arc<[u8]>,
