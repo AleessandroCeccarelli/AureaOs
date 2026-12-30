@@ -5,7 +5,9 @@
 
 //! Explicit retirement adapter for Display-owned GBM/KMS framebuffer guards.
 
-use aurea_kms::KmsOwnedGbmScanoutFramebuffer;
+use aurea_kms::{
+    KmsOwnedGbmScanoutFramebuffer, KmsPresentation, KmsTokenPageFlipCompletion,
+};
 
 use crate::{DisplayDeviceRuntime, DisplayFramebufferRetirementError};
 
@@ -15,6 +17,26 @@ use crate::{DisplayDeviceRuntime, DisplayFramebufferRetirementError};
 /// The backing GBM allocation is released only after the kernel framebuffer
 /// registration has been removed successfully.
 impl<R> DisplayDeviceRuntime<R, KmsOwnedGbmScanoutFramebuffer> {
+    /// Retires the prior GBM/KMS framebuffer after its exact page-flip
+    /// completion. The output remains active and the backing allocation is
+    /// returned only after DRM framebuffer destruction succeeds.
+    pub fn retire_completed_kms_framebuffer(
+        &mut self,
+        completion: KmsTokenPageFlipCompletion,
+        presentation: KmsPresentation,
+    ) -> Result<bool, DisplayFramebufferRetirementError<String>> {
+        self.retire_completed_framebuffer(completion, presentation, |guard| {
+            match guard.try_destroy() {
+                Ok(_backing) => Ok(()),
+                Err(error) => {
+                    let message = error.message().to_owned();
+                    let guard = error.into_guard();
+                    Err((guard, message))
+                }
+            }
+        })
+    }
+
     pub fn retire_detached_kms_framebuffers(
         &mut self,
         output: crate::DisplayOutputId,
