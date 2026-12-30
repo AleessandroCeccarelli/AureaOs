@@ -145,7 +145,9 @@ owner's canonical `DrmDeviceIdentity`, and begins removal only for an
 explicit matching Remove observation or when the authoritative inventory no
 longer contains that identity. Queue overflow is represented as a mandatory
 full-rescan condition rather than silently dropping events and trusting a
-partial queue.
+partial queue. Because a lost Remove/Add pair makes descriptor continuity
+ambiguous even if Linux reuses the same device number, overflow also forces
+the active owner through teardown and fresh Session admission.
 
 A removed device goes through the existing `DisplayDeviceOwner::shutdown`
 sequence. The owner remains retained on every incomplete teardown result.
