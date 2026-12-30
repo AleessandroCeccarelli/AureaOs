@@ -327,3 +327,55 @@ fn matching_prefers_requested_style_before_weight_distance() {
         .unwrap();
     assert_eq!(selected.info().id, FontFaceId(2));
 }
+
+
+#[test]
+fn catalog_accepts_valid_variation_axis_metadata() {
+    let mut face = info(1, "Noto Sans", 400);
+    face.variation_axes.push(crate::face::FontVariationAxis {
+        tag: *b"wght",
+        minimum: 100 << 16,
+        default: 400 << 16,
+        maximum: 900 << 16,
+    });
+    let mut builder = FontCatalogBuilder::new(CatalogGeneration(21));
+    builder
+        .add_face(face, Arc::from([1_u8]), true)
+        .unwrap();
+    let catalog = builder.build().unwrap();
+    assert_eq!(catalog.primary_face().unwrap().info().variation_axes.len(), 1);
+}
+
+#[test]
+fn catalog_rejects_invalid_or_duplicate_variation_axes() {
+    let mut invalid = info(1, "Noto Sans", 400);
+    invalid.variation_axes.push(crate::face::FontVariationAxis {
+        tag: *b"wght",
+        minimum: 900 << 16,
+        default: 400 << 16,
+        maximum: 100 << 16,
+    });
+    let mut builder = FontCatalogBuilder::new(CatalogGeneration(22));
+    assert_eq!(
+        builder
+            .add_face(invalid, Arc::from([1_u8]), true)
+            .unwrap_err(),
+        FontServiceError::InvalidFaceMetadata
+    );
+
+    let mut duplicate = info(2, "Noto Sans", 400);
+    let axis = crate::face::FontVariationAxis {
+        tag: *b"wght",
+        minimum: 100 << 16,
+        default: 400 << 16,
+        maximum: 900 << 16,
+    };
+    duplicate.variation_axes = vec![axis, axis];
+    let mut builder = FontCatalogBuilder::new(CatalogGeneration(23));
+    assert_eq!(
+        builder
+            .add_face(duplicate, Arc::from([1_u8]), true)
+            .unwrap_err(),
+        FontServiceError::InvalidFaceMetadata
+    );
+}
