@@ -18,7 +18,7 @@ use aurea_display::{
 use aurea_drm::DrmDeviceIdentity;
 use aurea_kms::{
     DrmDeviceResource, GbmDeviceManager, KmsOwnedGbmScanoutFramebuffer, LinuxDrmDevice,
-    create_event_source, receive_kernel_events, KmsPageFlipDispatch,
+    create_event_source, receive_kernel_events, KmsEventReadError, KmsPageFlipDispatch,
 };
 use aurea_session::SessionDevice;
 
@@ -141,7 +141,15 @@ impl DisplayDeviceOwner {
         let runtime = Rc::new(RefCell::new(display_runtime));
         let callback_runtime = Rc::clone(&runtime);
         let source_id = match control.register_source(source, move |_readiness, descriptor, _| {
-            let events = receive_kernel_events(descriptor).map_err(io::Error::other)?;
+            let events = receive_kernel_events(descriptor).map_err(|error| match error {
+                KmsEventReadError::DeviceUnavailable { .. } | KmsEventReadError::EndOfFile => {
+                    io::Error::new(
+                        io::ErrorKind::NotConnected,
+                        format!("DRM device event stream was lost: {error}"),
+                    )
+                }
+                other => io::Error::other(other),
+            })?;
             let mut display = callback_runtime.try_borrow_mut().map_err(|_| {
                 io::Error::other("Display device is already borrowed during KMS dispatch")
             })?;
