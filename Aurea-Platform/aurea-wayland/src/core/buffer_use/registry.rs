@@ -473,8 +473,8 @@ impl BufferUseRegistry {
             }
         }
 
-        // Quiescent records stay accounted until take_quiescent_uses transfers
-        // their identities to the resource-release coordinator. This bounds the
-        // pending handoff by the same use reservations as the registry itself.
+        // Quiescent records stay accounted until the resource-release coordinator
+        // accepts and acknowledges their close transition. This bounds pending
+        // handoff work by the same use reservations as the registry itself.
     }
 }
