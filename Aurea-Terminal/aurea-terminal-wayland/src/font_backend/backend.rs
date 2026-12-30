@@ -8,9 +8,13 @@
 
 use std::{path::PathBuf, path::Path};
 
-use aurea_font_services::{CatalogGeneration, FontCatalog};
+use aurea_font_services::{
+    CachedFontCoverage, CatalogGeneration, FallbackRequest, FontCatalog, FontCoverageProvider,
+    MissingGlyphPolicy,
+};
 
 use super::cache::{GlyphCache, GlyphKey};
+use super::coverage::HarfRustCoverageParser;
 use super::discovery::{self, FontCandidate};
 use super::error::FontBackendError;
 use super::family::{self, FamilySelection, FontFamily};
@@ -48,6 +52,8 @@ pub struct FontBackend {
     cache: GlyphCache,
     size_px: f32,
     metrics: CellMetrics,
+    catalog: Option<FontCatalog>,
+    coverage: Option<CachedFontCoverage<HarfRustCoverageParser>>,
 }
 
 /// A glyph assigned to a terminal cell and the face that provides it.
@@ -71,6 +77,8 @@ impl FontBackend {
         let catalog = FontCatalog::load_curated(&root, CatalogGeneration(1))
             .map_err(|_| FontBackendError::NoMonospaceFont)?;
         let family = FontFamily::from_catalog(&catalog, config.family.as_deref())?;
+        let coverage = CachedFontCoverage::new(HarfRustCoverageParser, 16, 128 * 1024 * 1024)
+            .map_err(|_| FontBackendError::NoMonospaceFont)?;
         let metrics = metrics::cell_metrics(family.primary(), size_px)?;
         Ok(Self {
             family,
@@ -78,6 +86,8 @@ impl FontBackend {
             cache: GlyphCache::default(),
             size_px,
             metrics,
+            catalog: Some(catalog),
+            coverage: Some(coverage),
         })
     }
 
@@ -96,6 +106,8 @@ impl FontBackend {
             cache: GlyphCache::default(),
             size_px,
             metrics,
+            catalog: None,
+            coverage: None,
         })
     }
 
@@ -190,6 +202,34 @@ impl FontBackend {
         cell_text: &str,
         run: &TextRun<'_>,
     ) -> Option<(usize, Vec<ShapedGlyph>)> {
+        if let (Some(catalog), Some(coverage)) = (&self.catalog, &self.coverage) {
+            let request = FallbackRequest {
+                grapheme: cell_text,
+                language: None,
+                script: None,
+                emoji_presentation: false,
+            };
+            let result = catalog
+                .fallback_for_cluster_with(
+                    &request,
+                    MissingGlyphPolicy::ReportMissing,
+                    coverage,
+                )
+                .ok()?;
+            if result.coverage != aurea_font_services::CoverageStatus::Covered {
+                return None;
+            }
+            let handle = result.face?;
+            let index = self.family.loaded_index(handle.info().id)?;
+            let face = self.family.face(index)?;
+            let glyphs = shaping::shape(face, cell_text, run.direction)?;
+            return (!glyphs.is_empty()
+                && glyphs.iter().all(|glyph| !glyph.is_missing() && glyph.cluster == 0))
+                .then_some((index, glyphs));
+        }
+
+        // Explicit developer directories retain their isolated legacy
+        // discovery path; production uses the shared whole-grapheme contract.
         self.family.fallback_indices().find_map(|index| {
             let face = self.family.face(index)?;
             let glyphs = shaping::shape(face, cell_text, run.direction)?;
