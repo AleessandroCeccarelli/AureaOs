@@ -533,8 +533,18 @@ impl KmsPresentationCoordinator {
                 .iter()
                 .find(|detached| detached.presentation_target == *target_id)
                 .ok_or(KmsPresentationError::ScanoutDisableBatchMismatch)?;
-            let current_framebuffers = target.lifecycle.current_framebuffer().into_iter();
-            if current_framebuffers.ne(prepared.framebuffers.iter().copied()) {
+            let pending_framebuffer = target
+                .lifecycle
+                .pending()
+                .map(|frame| frame.framebuffer());
+            let current_framebuffer = target
+                .lifecycle
+                .current_framebuffer()
+                .filter(|current| pending_framebuffer != Some(*current));
+            let live_framebuffers = pending_framebuffer
+                .into_iter()
+                .chain(current_framebuffer);
+            if live_framebuffers.ne(prepared.framebuffers.iter().copied()) {
                 return Err(KmsPresentationError::ScanoutDisableBatchMismatch);
             }
             let active_target = generations
