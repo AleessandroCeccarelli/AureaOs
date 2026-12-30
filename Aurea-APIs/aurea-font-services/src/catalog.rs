@@ -272,6 +272,20 @@ impl FontCatalogBuilder {
         if info.family.trim().is_empty() || info.source_id.trim().is_empty() {
             return Err(FontServiceError::InvalidFaceMetadata);
         }
+        let provenance_fields = [
+            info.upstream_url.as_deref(),
+            info.license_id.as_deref(),
+            info.license_path.as_deref(),
+        ];
+        let provenance_count = provenance_fields.iter().filter(|field| field.is_some()).count();
+        if provenance_count != 0
+            && (provenance_count != provenance_fields.len()
+                || !info.upstream_url.as_deref().is_some_and(|url| url.starts_with("https://"))
+                || !info.license_id.as_deref().is_some_and(|license| !license.trim().is_empty())
+                || !info.license_path.as_deref().is_some_and(|path| !path.trim().is_empty()))
+        {
+            return Err(FontServiceError::InvalidFaceMetadata);
+        }
         if bytes.is_empty() {
             return Err(FontServiceError::EmptyFontData);
         }
