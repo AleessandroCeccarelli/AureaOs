@@ -203,3 +203,25 @@ detach evidence. Replacement admission happens only after successful owner
 teardown and fresh Session admission.
 
 No build, test, CI, ISO or hardware validation was performed.
+
+## 12. Retry-safe multi-CRTC mode-blob retirement — 30 December 2026
+
+A batch of physical scanout detach proofs is now consumed by Display as one
+two-phase mode-retirement operation. Display first validates the complete
+proof set and every active CRTC mode owner, reserves retirement capacity, then
+moves all selected mode guards into its retained retirement queue before
+attempting destruction of any blob.
+
+If destruction fails on one CRTC, the remaining CRTC mode guards are already
+owned by the retirement queue and their detached-target records are marked as
+retirement-started. Desktop retry can therefore visit the entire original
+output-generation batch: already destroyed mode blobs are idempotently
+accepted, while retained blobs are retried by exact CRTC/blob identity. The
+worker retains the batch identity after physical disable and never submits a
+second disable transaction for that already-detached batch.
+
+This closes the partial-consumption hole where an early mode-blob destroy
+failure could previously leave later one-shot detach proofs unconsumed and
+then dropped. Framebuffer retirement and final output-generation retirement
+remain ordered after successful mode-blob retirement. No build, test, CI, ISO
+or hardware validation was performed.
