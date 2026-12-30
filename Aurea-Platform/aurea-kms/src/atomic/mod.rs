@@ -27,7 +27,8 @@ pub use scanout_disable::{
     KmsConnectorStateBinding, KmsScanoutDisableBatchPlan, KmsScanoutDisableBuildError,
     ValidatedScanoutDisableBatchRequest, KmsScanoutDisableObjects, KmsScanoutDisablePlan,
     KmsScanoutDisableValidationError, ValidatedScanoutDisableRequest, build_scanout_disable_plan,
-    build_scanout_disable_batch_plan, scanout_disable_batch_crtcs,
+    build_scanout_disable_batch_plan, build_scanout_disable_batch_plan_for_crtcs,
+    scanout_disable_batch_crtcs,
     validate_scanout_disable_batch_plan, validate_scanout_disable_plan,
 };
 pub use scanout_disable_batch_submit::{
