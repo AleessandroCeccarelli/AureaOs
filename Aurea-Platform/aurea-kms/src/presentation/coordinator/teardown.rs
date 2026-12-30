@@ -331,11 +331,30 @@ impl KmsPresentationCoordinator {
 
         let mut proof_outputs = outputs.to_vec();
         proof_outputs.sort_unstable_by_key(|(id, _)| *id);
+        let mut authority_targets_with_crtcs =
+            Vec::with_capacity(authority_targets.len());
+        let mut detached_targets = Vec::with_capacity(authority_targets.len());
+        for (target_id, target_generation) in authority_targets {
+            let target = self
+                .targets
+                .get(target_id)
+                .ok_or(KmsPresentationError::Frame(KmsFrameError::NoFramePending))?;
+            authority_targets_with_crtcs.push((target_id, target_generation, target.crtc_id));
+            detached_targets.push(super::KmsDetachedPresentationTarget {
+                presentation_target: target_id,
+                generation: target_generation,
+                crtc_id: target.crtc_id,
+                framebuffers: Vec::new(),
+            });
+        }
         Ok(super::KmsValidatedScanoutDisableBatchLifecycle {
             device_identity: request.device_identity(),
             device_generation: request.device_generation(),
             outputs: proof_outputs,
             crtcs: expected_crtc_list,
+            authority_outputs,
+            authority_targets: authority_targets_with_crtcs,
+            detached_targets,
         })
     }
 
@@ -344,23 +363,31 @@ impl KmsPresentationCoordinator {
     pub fn disconnect_after_scanout_disabled_batch(
         &mut self,
         outputs: &[(u128, u64)],
-        proof: super::KmsValidatedScanoutDisableBatchLifecycle,
+        mut proof: super::KmsValidatedScanoutDisableBatchLifecycle,
         completion: crate::KmsScanoutDisableBatchCompletion,
         expected_device_identity: aurea_drm::DrmDeviceIdentity,
         generations: &KmsGenerationAuthority,
     ) -> Result<Vec<super::KmsDetachedPresentationTarget>, KmsPresentationError> {
-        let mut supplied_outputs = outputs.to_vec();
-        supplied_outputs.sort_unstable_by_key(|(id, _)| *id);
-        let mut completed_crtcs: Vec<u32> =
-            completion.crtcs().iter().map(|crtc| crtc.raw()).collect();
-        completed_crtcs.sort_unstable();
         if proof.device_identity != expected_device_identity
             || proof.device_identity != completion.device_identity()
             || proof.device_generation != completion.device_generation()
-            || proof.outputs != supplied_outputs
-            || proof.crtcs != completed_crtcs
+            || proof.outputs.len() != outputs.len()
+            || proof.crtcs.len() != completion.crtcs().len()
         {
             return Err(KmsPresentationError::ScanoutDisableBatchMismatch);
+        }
+        for (output_id, generation) in proof.outputs.iter().copied() {
+            if !outputs
+                .iter()
+                .any(|candidate| *candidate == (output_id, generation))
+            {
+                return Err(KmsPresentationError::ScanoutDisableBatchMismatch);
+            }
+        }
+        for crtc in &proof.crtcs {
+            if !completion.crtcs().iter().any(|completed| completed.raw() == *crtc) {
+                return Err(KmsPresentationError::ScanoutDisableBatchMismatch);
+            }
         }
         if outputs.is_empty() {
             return Err(KmsPresentationError::Frame(KmsFrameError::NoFramePending));
@@ -380,149 +407,122 @@ impl KmsPresentationCoordinator {
                 },
             ));
         }
-        if completion.device_identity() != expected_device_identity {
-            return Err(KmsPresentationError::ScanoutDisableBatchMismatch);
-        }
 
-        let mut seen_outputs = HashSet::with_capacity(outputs.len());
-        let mut expected_crtcs = HashSet::with_capacity(outputs.len());
-        let mut authority_outputs = Vec::with_capacity(outputs.len());
-        let mut target_generations = HashMap::new();
-
-        for (output_id, generation) in outputs.iter().copied() {
-            if !seen_outputs.insert(output_id) {
-                return Err(KmsPresentationError::DuplicateOutputInBatch { output_id });
-            }
+        // Revalidate the exact preflighted output and target identities without
+        // constructing any temporary collections after the DRM commit.
+        for (output_id, generation, crtc_id) in &proof.authority_outputs {
             let output = self
                 .outputs
-                .get(&output_id)
-                .ok_or(KmsPresentationError::UnknownOutput { output_id })?;
-            if output.generation != generation {
+                .get(output_id)
+                .ok_or(KmsPresentationError::UnknownOutput { output_id: *output_id })?;
+            if output.generation != *generation {
                 return Err(KmsPresentationError::OutputGenerationMismatch {
                     expected: output.generation,
-                    actual: generation,
+                    actual: *generation,
                 });
             }
-
+            if output.crtc_id != *crtc_id {
+                return Err(KmsPresentationError::CrtcMismatch {
+                    expected: output.crtc_id,
+                    actual: *crtc_id,
+                });
+            }
             let active_output =
                 generations
-                    .active_output(output_id)
+                    .active_output(*output_id)
                     .ok_or(KmsPresentationError::Generation(
-                        KmsGenerationError::OutputNotActive { output_id },
+                        KmsGenerationError::OutputNotActive { output_id: *output_id },
                     ))?;
-            if active_output.generation != generation {
+            if active_output.generation != *generation {
                 return Err(KmsPresentationError::Generation(
                     KmsGenerationError::OutputGenerationMismatch {
-                        output_id,
+                        output_id: *output_id,
                         expected: active_output.generation,
-                        actual: generation,
+                        actual: *generation,
                     },
                 ));
             }
-            if active_output.crtc_id != output.crtc_id {
+            if active_output.crtc_id != *crtc_id {
                 return Err(KmsPresentationError::CrtcMismatch {
                     expected: active_output.crtc_id,
-                    actual: output.crtc_id,
+                    actual: *crtc_id,
                 });
             }
-
-            let active_target = generations
-                .active_presentation_target(output.presentation_target)
-                .ok_or(KmsPresentationError::Generation(
-                    KmsGenerationError::PresentationTargetNotActive {
-                        target_id: output.presentation_target.raw(),
-                    },
-                ))?;
-            if active_target.generation != output.presentation_target_generation {
-                return Err(KmsPresentationError::Generation(
-                    KmsGenerationError::PresentationTargetGenerationMismatch {
-                        target_id: output.presentation_target.raw(),
-                        expected: active_target.generation,
-                        actual: output.presentation_target_generation,
-                    },
-                ));
+            if !proof.outputs.iter().any(|candidate| *candidate == (*output_id, *generation)) {
+                return Err(KmsPresentationError::ScanoutDisableBatchMismatch);
             }
-            if active_target.crtc_id != output.crtc_id {
-                return Err(KmsPresentationError::CrtcMismatch {
-                    expected: active_target.crtc_id,
-                    actual: output.crtc_id,
-                });
+            if self.outputs.iter().any(|(other_id, other)| {
+                other.presentation_target == output.presentation_target
+                    && !proof.outputs.iter().any(|(selected_id, _)| selected_id == other_id)
+            }) {
+                return Err(KmsPresentationError::Frame(KmsFrameError::FrameAlreadyPending));
             }
+        }
 
+        for (target_id, target_generation, crtc_id) in &proof.authority_targets {
             let target = self
                 .targets
-                .get(output.presentation_target)
+                .get(*target_id)
                 .ok_or(KmsPresentationError::Frame(KmsFrameError::NoFramePending))?;
-            if target.generation != output.presentation_target_generation
-                || target.crtc_id != output.crtc_id
+            if target.generation != *target_generation
+                || target.crtc_id != *crtc_id
                 || target.pending_token.is_some()
                 || target.lifecycle.pending().is_some()
                 || target.lifecycle.is_disconnected()
             {
-                return Err(KmsPresentationError::Frame(
-                    KmsFrameError::FrameAlreadyPending,
+                return Err(KmsPresentationError::Frame(KmsFrameError::FrameAlreadyPending));
+            }
+            let active_target = generations
+                .active_presentation_target(*target_id)
+                .ok_or(KmsPresentationError::Generation(
+                    KmsGenerationError::PresentationTargetNotActive {
+                        target_id: target_id.raw(),
+                    },
+                ))?;
+            if active_target.generation != *target_generation {
+                return Err(KmsPresentationError::Generation(
+                    KmsGenerationError::PresentationTargetGenerationMismatch {
+                        target_id: target_id.raw(),
+                        expected: active_target.generation,
+                        actual: *target_generation,
+                    },
                 ));
             }
-
-            // Every logical member of a shared target must participate.
-            if self.outputs.iter().any(|(other_id, other)| {
-                other.presentation_target == output.presentation_target
-                    && !seen_outputs.contains(other_id)
-                    && !outputs.iter().any(|(candidate, _)| candidate == other_id)
-            }) {
-                return Err(KmsPresentationError::Frame(
-                    KmsFrameError::FrameAlreadyPending,
-                ));
+            if active_target.crtc_id != *crtc_id {
+                return Err(KmsPresentationError::CrtcMismatch {
+                    expected: active_target.crtc_id,
+                    actual: *crtc_id,
+                });
             }
-
-            expected_crtcs.insert(output.crtc_id);
-            authority_outputs.push((output_id, generation, output.crtc_id));
-            target_generations.insert(
-                output.presentation_target,
-                output.presentation_target_generation,
-            );
         }
 
-        let mut completed_crtcs: Vec<u32> =
-            completion.crtcs().iter().map(|crtc| crtc.raw()).collect();
-        let mut expected_crtc_list: Vec<u32> = expected_crtcs.into_iter().collect();
-        completed_crtcs.sort_unstable();
-        expected_crtc_list.sort_unstable();
-        if completed_crtcs != expected_crtc_list {
-            return Err(KmsPresentationError::ScanoutDisableBatchMismatch);
-        }
-
-        let mut authority_targets: Vec<_> = target_generations.into_iter().collect();
-        authority_targets.sort_by_key(|(target, _)| target.raw());
         generations
-            .validate_retire_outputs_batch(&authority_outputs)
+            .validate_retire_outputs_batch(&proof.authority_outputs)
             .map_err(KmsPresentationError::Generation)?;
+        let target_generations: Vec<_> = proof
+            .authority_targets
+            .iter()
+            .map(|(target, generation, _)| (*target, *generation))
+            .collect();
         generations
-            .validate_retire_presentation_targets_batch(&authority_targets)
+            .validate_retire_presentation_targets_batch(&target_generations)
             .map_err(KmsPresentationError::Generation)?;
 
         // KMS disconnect ends presentation ownership, not Display's logical
         // output generations. Display retains those generations until every
         // framebuffer guard and mode blob has been explicitly retired.
-        for (output_id, _) in outputs.iter().copied() {
-            self.outputs.remove(&output_id);
+        for (output_id, _) in &proof.outputs {
+            self.outputs.remove(output_id);
         }
-
-        let mut detached_targets = Vec::with_capacity(authority_targets.len());
-        for (target_id, target_generation) in authority_targets {
+        for detached in &mut proof.detached_targets {
             let target_record = self
                 .targets
-                .remove(target_id)
+                .remove(detached.presentation_target)
                 .ok_or(KmsPresentationError::Frame(KmsFrameError::NoFramePending))?;
-            let framebuffers = target_record.lifecycle.disconnect_after_scanout_disabled();
-            detached_targets.push(super::KmsDetachedPresentationTarget {
-                presentation_target: target_id,
-                generation: target_generation,
-                crtc_id: target_record.crtc_id,
-                framebuffers,
-            });
+            detached.framebuffers =
+                target_record.lifecycle.disconnect_after_scanout_disabled();
         }
-        Ok(detached_targets)
+        Ok(proof.detached_targets)
     }
 
     pub fn pending_count(&self) -> usize {
