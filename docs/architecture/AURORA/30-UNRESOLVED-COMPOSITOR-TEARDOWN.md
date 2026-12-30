@@ -1843,3 +1843,53 @@ zbus was not added to aurea-session, and libseat was not removed. This
 avoids a half-migration in which two components control the same logind
 session. No build, test, formatting, CI, ISO or hardware validation was
 performed.
+## 56. logind device signal contract and descriptor replacement — 30 December 2026
+
+The systemd-logind D-Bus contract adds two requirements to the backend
+replacement described in section 55:
+
+- TakeControl is exclusive per D-Bus connection for a session. A second
+  controller is rejected unless it uses the privileged force path, which
+  AureaOS must not use to displace another session manager.
+- PauseDevice and ResumeDevice are delivered exclusively to the active
+  controller for devices admitted through TakeDevice. Both carry the
+  character-device major/minor identity.
+- PauseDevice("pause") is a synchronous handshake: the controller must
+  quiesce that exact device and call PauseDeviceComplete(major, minor).
+  logind may force completion if the controller does not respond in time.
+- PauseDevice("force") is already revoked and is notification only;
+  it must not be handled as though a graceful pause window remains.
+- PauseDevice("gone") means the device was unplugged; no ReleaseDevice
+  call is required for that registration.
+- ResumeDevice supplies a new file descriptor. The consumer must switch
+  to the new descriptor and close the old one; the descriptors are not
+  guaranteed to refer to the same underlying kernel open-file description.
+- Active property changes are not a replacement for device-specific events.
+  PauseDevice precedes the Active property change; ResumeDevice precedes
+  the corresponding active-state update. A device can remain paused even
+  while the session is Active.
+
+These rules mean that AureaSession's current SessionDevice token model
+cannot simply keep the original descriptor across Activate. The backend
+must be able to replace the descriptor while preserving the logical
+registration identity, increment a device-access generation, and notify
+the owning domain to replace its descriptor duplicate and rebuild
+descriptor-derived state. A ResumeDevice descriptor must be validated
+against the expected device identity before it is published to consumers.
+
+The backend event queue must preserve ordering and exact device identity.
+It must not coalesce PauseDevice and ResumeDevice by session-wide boolean,
+nor infer a ResumeDevice from Active=true. It must also retain pending
+PauseDeviceComplete work across a failed D-Bus call without falsely marking
+the device quiesced. Device removal (gone) and forced revocation (force)
+must invalidate the current descriptor generation even when graceful
+resource retirement could not finish.
+
+Source: systemd-logind D-Bus interface documentation, methods TakeControl,
+TakeDevice, ReleaseDevice and PauseDeviceComplete, plus PauseDevice and
+ResumeDevice signal contracts. The current systemd interface documentation
+explicitly states exclusive controller ownership, the synchronous pause
+handshake, forced/gone semantics and replacement descriptor delivery.
+
+No source code or dependencies were changed in this review. No build, test,
+formatting, CI, ISO or hardware validation was performed.
