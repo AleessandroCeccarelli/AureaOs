@@ -35,13 +35,41 @@ pub struct FontCatalog {
 }
 
 impl FontCatalog {
-    /// Loads the curated AureaOS font set once during service initialization.
-    /// Optional faces are skipped when absent; the primary face is mandatory.
-    /// Every file and the aggregate catalog are bounded before allocation.
+    /// Loads only the repository-managed font inventory.
+    ///
+    /// Optional manifest faces are skipped when absent; the primary face is
+    /// mandatory. Use `load_with_source` when the platform inventory must be
+    /// included in the same immutable snapshot.
     pub fn load_curated(root: &Path, generation: CatalogGeneration) -> FontServiceResult<Self> {
+        let mut builder = FontCatalogBuilder::new(generation);
+        Self::add_curated_faces(root, &mut builder)?;
+        builder.build()
+    }
+
+    /// Builds one catalog snapshot from the curated manifest and a platform
+    /// source such as Fontconfig.
+    ///
+    /// Curated faces are inserted first, preserving their manifest IDs and
+    /// licensing metadata. The platform source then contributes only
+    /// non-curated faces through the same bounded, transactional builder.
+    /// Nothing is published until both inputs have completed successfully.
+    pub fn load_with_source(
+        root: &Path,
+        generation: CatalogGeneration,
+        source: &dyn FontCatalogSource,
+    ) -> FontServiceResult<Self> {
+        let mut builder = FontCatalogBuilder::new(generation);
+        Self::add_curated_faces(root, &mut builder)?;
+        builder.add_source(source)?;
+        builder.build()
+    }
+
+    fn add_curated_faces(
+        root: &Path,
+        builder: &mut FontCatalogBuilder,
+    ) -> FontServiceResult<()> {
         const MAX_FACE_BYTES: u64 = 64 * 1024 * 1024;
         const MAX_CATALOG_BYTES: u64 = 192 * 1024 * 1024;
-        let mut builder = FontCatalogBuilder::new(generation);
         let mut total_bytes = 0_u64;
 
         for entry in AUREA_FONT_MANIFEST {
@@ -98,7 +126,7 @@ impl FontCatalog {
             };
             builder.add_face(info, bytes, entry.primary)?;
         }
-        builder.build()
+        Ok(())
     }
 
     pub fn generation(&self) -> CatalogGeneration {
