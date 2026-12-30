@@ -471,3 +471,25 @@ fn variation_coordinate_resolution_rejects_unknown_and_duplicate_axes() {
         FontServiceError::DuplicateVariationAxis
     );
 }
+
+
+#[test]
+fn catalog_builder_rejects_excessive_face_count() {
+    let mut builder = FontCatalogBuilder::new(CatalogGeneration(31));
+    for id in 1..=512 {
+        builder
+            .add_face(
+                info(id, "Aurea Sans", 400),
+                Arc::from([1_u8]),
+                id == 1,
+            )
+            .unwrap();
+    }
+
+    assert_eq!(
+        builder
+            .add_face(info(513, "Aurea Sans", 400), Arc::from([1_u8]), false)
+            .unwrap_err(),
+        FontServiceError::ResourceLimit
+    );
+}
