@@ -81,6 +81,15 @@ The `drm-rs` high-level `PageFlipEvent` still does not expose the token, so the 
 
 ### Normal page-flip retirement is distinct from output detach
 
+### Exact target provenance is available from the paired completion
+
+The completion result carries more provenance than `KmsPresentation.retired` alone. Both `KmsTokenPageFlipCompletion` and the multi-CRTC progress completion contain the immutable `KmsPendingSubmission`, including device generation, logical output ID/generation, presentation-target ID/generation, CRTC and submission sequence. The paired `KmsPresentation.retired` supplies the exact old framebuffer ID and its completed sequence.
+
+Therefore the Display normal-retirement operation can be designed around the pair, not a caller-supplied framebuffer ID alone. It must reject a missing retired buffer, sequence mismatch, device-generation mismatch, target/generation mismatch, and any framebuffer guard whose registered target provenance does not match the completion. For multi-CRTC dispatch, each progress item is one completed physical target and must be processed independently.
+
+The remaining ownership issue is lifecycle accounting after irreversible guard destruction. The detached-target state already retains a retry count for this exact situation, but normal frame replacement cannot reuse that output-detach state. Display needs a separate pending framebuffer-lease-release counter (included in `validate_framebuffer_lease_consistency` and device-close gating), or an equivalent retryable owner record. Only after successful guard destruction may the framebuffer lifecycle lease be released; if that release fails, the obligation must remain represented and retryable.
+
+
 A further source review shows that the existing Display framebuffer-destruction path is specifically keyed to a confirmed output/target detach. `DisplayDeviceRuntime::retire_detached_output_framebuffers` consumes the retained detached-target queue and marks its framebuffer guards destroyed before logical output retirement.
 
 That is not yet a normal frame-replacement API. In ordinary presentation, `KmsPresentation` returns the previous framebuffer as `retired` after the matching page flip, but there is no corresponding Display operation in the current owner path that accepts that exact retired framebuffer and destroys its guard while keeping the output generation active.
