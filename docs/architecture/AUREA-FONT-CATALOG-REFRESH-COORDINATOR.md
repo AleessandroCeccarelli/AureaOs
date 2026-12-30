@@ -49,8 +49,9 @@ generation allocation and atomic publication of a complete immutable catalog.
 
 1. Construct one coordinator with a reviewed service-level debounce interval.
 2. On each relevant platform invalidation, call `request_refresh(now)`.
-3. The bounded worker waits until the quiet-period deadline and calls
-   `begin_due_refresh(now)`.
+3. The bounded worker reads `next_deadline()`, waits until that monotonic
+   deadline, then re-reads the deadline and calls `begin_due_refresh(now)`.
+   Re-reading is required because a later notification can move the deadline.
 4. If a ticket is returned, the worker performs
    `FontCatalogStore::refresh_with_source`.
 5. Call `complete_refresh(ticket, succeeded, now)` with the actual outcome.
