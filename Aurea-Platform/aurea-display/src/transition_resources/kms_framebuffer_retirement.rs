@@ -37,6 +37,31 @@ impl<R> DisplayDeviceRuntime<R, KmsOwnedGbmScanoutFramebuffer> {
         })
     }
 
+    /// Retries normal frame-replacement framebuffer destruction. Failed
+    /// destroys retain their exact guard and queue entry in Display.
+    pub fn retry_completed_kms_framebuffer_retirements(
+        &mut self,
+    ) -> Result<usize, DisplayFramebufferRetirementError<String>> {
+        self.retry_completed_framebuffer_retirements(|guard| {
+            match guard.try_destroy() {
+                Ok(_backing) => Ok(()),
+                Err(error) => {
+                    let message = error.message().to_owned();
+                    let guard = error.into_guard();
+                    Err((guard, message))
+                }
+            }
+        })
+    }
+
+    /// Retries lifecycle accounting after DRM framebuffer destruction already
+    /// succeeded. This never repeats the irreversible framebuffer destroy.
+    pub fn retry_completed_kms_framebuffer_lease_releases(
+        &mut self,
+    ) -> Result<usize, aurea_kms::DrmDeviceLifecycleError> {
+        self.retry_completed_framebuffer_lease_releases()
+    }
+
     pub fn retire_detached_kms_framebuffers(
         &mut self,
         output: crate::DisplayOutputId,
