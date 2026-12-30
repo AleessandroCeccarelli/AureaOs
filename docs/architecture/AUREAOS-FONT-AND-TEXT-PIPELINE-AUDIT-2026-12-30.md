@@ -342,3 +342,34 @@ currently process-lifetime stable only: the existing face-ID registry is
 in-memory, and durable restart-stable identity remains a separate service
 requirement. Neither runtime behavior nor compile correctness is claimed;
 no build, test, CI, ISO or hardware validation was run.
+
+
+## Implementation update — persistent Linux platform face identities
+
+The next slice closes the restart-stability gap in the Fontconfig adapter:
+
+- The shared `FontFaceIdRegistry` now exports deterministic ordered entries
+  and can restore a registry from a validated snapshot. Restore rejects
+  duplicate source keys, duplicate IDs, IDs outside the reserved platform
+  namespace and allocator overflow.
+- Added `identity_store.rs` to the Linux adapter. It stores a versioned
+  source-key-to-ID mapping, encodes source identities without delimiter
+  ambiguity, caps the file at 4 MiB / 4096 entries, rejects malformed or
+  symlink-backed stores, and requires owner-only file permissions.
+- Updates use a same-directory temporary file, `fsync`, atomic rename and
+  parent-directory sync. A malformed existing registry is not silently
+  replaced with an empty one.
+- `FontconfigCatalogSource::new` now requires the registry path and restores
+  the mapping on startup. Each refresh stages registry changes separately;
+  IDs are persisted only after source enumeration and the catalog visitor
+  have completed successfully. The live in-memory registry is replaced only
+  after the durable save succeeds.
+- Added external test cases for snapshot round-trip, monotonic next allocation,
+  duplicate/colliding identity rejection, invalid curated namespace, file
+  permissions, malformed-file preservation and final-symlink rejection.
+
+The shared registry snapshot API and its tests are committed separately from
+the Linux adapter's filesystem persistence. The adapter remains isolated from
+the root workspace and Cargo.lock pending a Fedora Cargo resolution of the
+pinned Fontconfig dependency. No build, test, formatter, CI, ISO or hardware
+validation was run; all newly authored test cases remain unexecuted.
