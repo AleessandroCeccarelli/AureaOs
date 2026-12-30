@@ -493,3 +493,28 @@ fn catalog_builder_rejects_excessive_face_count() {
         FontServiceError::ResourceLimit
     );
 }
+
+struct InvalidFontSource;
+
+impl FontCatalogSource for InvalidFontSource {
+    fn enumerate_faces(&self) -> FontServiceResult<Vec<FontSourceFace>> {
+        Ok(vec![FontSourceFace {
+            info: info(77, "External Font", 400),
+            bytes: Arc::from([0_u8, 1, 2, 3]),
+            primary: false,
+        }])
+    }
+}
+
+#[test]
+fn source_ingestion_is_transactional_when_a_face_is_invalid() {
+    let mut builder = FontCatalogBuilder::new(CatalogGeneration(41));
+    builder
+        .add_face(info(1, "Aurea Sans", 400), Arc::from([1_u8]), true)
+        .unwrap();
+
+    assert!(builder.add_source(&InvalidFontSource).is_err());
+    assert_eq!(builder.faces.len(), 1);
+    assert_eq!(builder.primary, Some(FontFaceId(1)));
+    assert_eq!(builder.total_bytes, 1);
+}
