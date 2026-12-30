@@ -9,6 +9,7 @@
 //! dependency. Backend-specific font objects stay inside renderer adapters.
 
 mod catalog;
+mod catalog_store;
 mod error;
 mod face;
 mod face_cache;
@@ -17,6 +18,7 @@ mod manifest;
 mod open_type;
 
 pub use catalog::{FontCatalog, FontCatalogBuilder, FontFamilyInfo};
+pub use catalog_store::FontCatalogStore;
 pub use error::{FontServiceError, FontServiceResult};
 pub use face::{
     CatalogGeneration, FontFaceHandle, FontFaceId, FontFaceInfo, FontFaceStyle, FontVariationAxis, FontVariationCoordinate, FontWeight,
