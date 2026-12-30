@@ -5,7 +5,7 @@
 
 use crate::{
     catalog::FontCatalog,
-    face::{FontFaceHandle, FontFaceId, FontWeight},
+    face::{FontFaceHandle, FontFaceId, FontFaceStyle, FontWeight},
 };
 
 /// Preferred face characteristics. Matching order is owned by the catalog.
@@ -13,6 +13,7 @@ use crate::{
 pub struct FontRequest {
     pub family: Option<String>,
     pub weight: Option<FontWeight>,
+    pub style: Option<FontFaceStyle>,
     pub language: Option<String>,
     pub script: Option<String>,
 }
