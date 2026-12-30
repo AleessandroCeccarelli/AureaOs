@@ -303,7 +303,7 @@ impl FontCoverageProvider for UnverifiedCoverage {
     }
 }
 
-/// Builder used during bounded service initialization, never in a frame path.
+/// A face discovered by a platform or repository font source.\n///\n/// The source must provide a stable ID and source_id for the same underlying\n/// face across refreshes. The shared builder re-reads OpenType variation axes\n/// from the supplied bytes, so adapters cannot publish guessed axis metadata.\n#[derive(Debug, Clone)]\npub struct FontSourceFace {\n    pub info: FontFaceInfo,\n    pub bytes: Arc<[u8]>,\n    pub primary: bool,\n}\n\n/// Backend-neutral boundary implemented by bundled, system and user font sources.\npub trait FontCatalogSource {\n    fn enumerate_faces(&self) -> FontServiceResult<Vec<FontSourceFace>>;\n}\n\n/// Builder used during bounded service initialization, never in a frame path.
 ///
 /// The same limits apply to repository-managed and platform-discovered faces.
 /// A platform adapter may enumerate system and per-user fonts, but it must
@@ -329,7 +329,7 @@ impl FontCatalogBuilder {
         }
     }
 
-    pub fn add_face(
+    /// Ingests one platform-discovered face and derives variable axes from its bytes.\n    pub fn add_source_face(&mut self, mut face: FontSourceFace) -> FontServiceResult<()> {\n        face.info.variation_axes = read_variation_axes(&face.bytes, face.info.face_index)?;\n        self.add_face(face.info, face.bytes, face.primary)\n    }\n\n    /// Ingests a complete source before the caller builds and publishes a snapshot.\n    /// A failure aborts ingestion; the caller must discard this builder rather than\n    /// publish a partial view of a source that failed enumeration or validation.\n    pub fn add_source(&mut self, source: &dyn FontCatalogSource) -> FontServiceResult<usize> {\n        let faces = source.enumerate_faces()?;\n        let mut added = 0;\n        for face in faces {\n            self.add_source_face(face)?;\n            added += 1;\n        }\n        Ok(added)\n    }\n\n    pub fn add_face(
         &mut self,
         info: FontFaceInfo,
         bytes: Arc<[u8]>,
