@@ -48,7 +48,7 @@ AureaOS will make deliberate choices about its default experience.
 
 The system should be ready to use after installation, with sensible defaults and essential functionality already integrated.
 
-AureaOS will provide a deliberately curated set of user-facing choices rather than an unrestricted theming environment. Supported settings may include practical preferences such as light or dark appearance, accessibility, and other documented desktop options. Third-party themes and unapproved fonts will not be part of the supported desktop customization model; visual consistency and compatibility are maintained through AureaOS Human Interfaces and its approved resources.
+AureaOS will provide a deliberately curated set of user-facing choices rather than an unrestricted theming environment. Supported settings may include practical preferences such as light or dark appearance, accessibility, and other documented desktop options. Typography has one system-wide default family, selected and distributed by AureaOS Human Interfaces; users may change that family in Settings to any font family installed and available in the system font catalog. First-party applications must consume the resolved system typography preference instead of choosing private defaults. The selected family must be applied consistently while applications retain responsibility for appropriate text roles, sizing, shaping and layout.
 
 We want the approachability of Windows and macOS, the foundations of Linux, and the identity of AureaOS.
 
