@@ -16,9 +16,11 @@ Code: `aurea-compositor/src/service/window_bridge/placement/` and `place.rs`.
    the last window of an application closes, its next window is centred again.
    Windows without an `app_id` share one cascade.
 3. **Size**: the size the client set with `xdg_surface.set_window_geometry`;
-   otherwise 70% of the work area. Kept within the client's minimum and maximum
-   (`xdg_toplevel.set_min_size` / `set_max_size`, zero meaning no limit) and
-   never larger than the work area.
+   else the size of the first buffer it committed; only for a client that gives
+   neither, 60% of the work area capped at 1280x800. Kept within the client's
+   minimum and maximum (`xdg_toplevel.set_min_size` / `set_max_size`, zero
+   meaning no limit) and never larger than the work area. So a file manager
+   that draws a 900x600 window opens at 900x600.
 4. **Dialogs** (`xdg_toplevel.set_parent`, parent a toplevel of the same
    client): centred on the parent window, kept inside the work area. Dialogs do
    not take part in the cascade.
@@ -28,13 +30,15 @@ Code: `aurea-compositor/src/service/window_bridge/placement/` and `place.rs`.
 
 `aurea-wayland` reports `XdgToplevelEvent::Mapped { surface, info }` with
 `ToplevelMapInfo { app_id, parent, size, minimum_size, maximum_size }` taken
-at the commit that makes the window visible. `WindowBridge::process` turns it
+at the commit that makes the window visible (`size` is the client's window
+geometry, or else its buffer's size in pixels; buffer scale is not yet
+supported, so a scaled buffer reports its pixel size). `WindowBridge::process` turns it
 into a `PlacementRequest` and `surface_mapped_placed` places the window before
 mapping it.
 
 | File | Responsibility |
 |---|---|
-| `request.rs` | what the client said; the constants (30 px, 70%) |
+| `request.rs` | what the client said; the constants (30 px, 60%, 1280x800 cap) |
 | `size.rs` | `choose_size` |
 | `position.rs` | `centered`, `cascade_position`, `dialog_position` |
 | `cascade.rs` | which applications have windows open and where the last went |
@@ -52,8 +56,8 @@ is disconnected until popups are implemented.
 
 - The work area is the whole display. Panel and shell bars are not yet
   subtracted; that needs the shell to report its reserved areas.
-- The size the client's first buffer has is not used when it set no window
-  geometry: such a window gets the 70% default.
+- `wl_surface.set_buffer_scale` is not implemented yet, so a HiDPI client's
+  buffer size is taken as logical pixels.
 - Remembering the last position and size of each application across runs.
 - The client is not sent a configure with the placed size.
 - The placed geometry is kept inside one display only; windows are not
@@ -61,5 +65,5 @@ is disconnected until popups are implemented.
 
 ## Tests
 
-`aurea-compositor/tests/placement/` (26) and, with a real Wayland client,
+`aurea-compositor/tests/placement/` (27) and, with a real Wayland client,
 `aurea-wayland/tests/protocol/toplevel.rs` (5).

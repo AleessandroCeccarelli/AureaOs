@@ -166,7 +166,10 @@ impl Dispatch<XdgSurface, XdgSurfaceObjectData> for crate::core::WaylandCoreStat
                     data.configure(),
                     resource.clone(),
                     toplevel,
-                    data.window_geometry(),
+                    super::toplevel::MapSizeSources {
+                        window_geometry: data.window_geometry(),
+                        buffer_size: data.surface.committed_size_reader(),
+                    },
                     events.clone(),
                 ));
                 if !data.surface.install_commit_hook(commit_hook) {

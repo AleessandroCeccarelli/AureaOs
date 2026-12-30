@@ -86,6 +86,22 @@ impl SurfaceObjectData {
         &self.client_id
     }
 
+    /// Reads the size, in pixels, of the buffer the surface last committed.
+    /// The reader holds no reference back to the surface, so a role can keep
+    /// it without making a cycle.
+    pub(crate) fn committed_size_reader(
+        &self,
+    ) -> Arc<dyn Fn() -> Option<(u32, u32)> + Send + Sync> {
+        let commits = self.commit_manager.clone();
+        Arc::new(move || {
+            let commits = commits
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            let info = crate::shm::shm_buffer(commits.current().buffer()?)?.info()?;
+            Some((info.width, info.height))
+        })
+    }
+
     pub(super) fn commit_manager(&self) -> Arc<Mutex<SurfaceCommitManager>> {
         self.commit_manager.clone()
     }

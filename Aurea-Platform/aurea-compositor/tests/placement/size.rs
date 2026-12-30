@@ -10,8 +10,14 @@ use aurea_compositor::service::window_bridge::placement::choose_size;
 const WORK: (u32, u32) = (1920, 1000);
 
 #[test]
-fn without_a_request_a_window_takes_seventy_percent() {
-    assert_eq!(choose_size(None, None, None, WORK), (1344, 700));
+fn without_a_request_a_window_takes_sixty_percent() {
+    assert_eq!(choose_size(None, None, None, (1600, 900)), (960, 540));
+}
+
+#[test]
+fn the_default_size_is_capped_on_a_large_display() {
+    assert_eq!(choose_size(None, None, None, WORK), (1152, 600));
+    assert_eq!(choose_size(None, None, None, (3840, 2160)), (1280, 800));
 }
 
 #[test]
@@ -21,7 +27,7 @@ fn the_requested_size_is_used() {
 
 #[test]
 fn a_zero_side_of_a_request_falls_back_to_the_default() {
-    assert_eq!(choose_size(Some((800, 0)), None, None, WORK), (800, 700));
+    assert_eq!(choose_size(Some((800, 0)), None, None, WORK), (800, 600));
 }
 
 #[test]

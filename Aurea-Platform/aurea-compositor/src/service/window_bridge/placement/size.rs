@@ -5,10 +5,10 @@
 
 //! The size of a new window.
 
-use super::request::DEFAULT_SIZE_PERCENT;
+use super::request::{DEFAULT_MAX_SIZE, DEFAULT_SIZE_PERCENT};
 
 /// The size for a window in a work area of `work` (width, height): what the
-/// client asked for, or the default share of the work area; kept within the
+/// client asked for, or the default share of the work area (capped); kept within the
 /// client's maximum and minimum (a zero means no limit on that side); and
 /// never larger than the work area, nor smaller than one pixel.
 pub fn choose_size(
@@ -18,8 +18,8 @@ pub fn choose_size(
     work: (u32, u32),
 ) -> (u32, u32) {
     let default = (
-        share(work.0, DEFAULT_SIZE_PERCENT),
-        share(work.1, DEFAULT_SIZE_PERCENT),
+        share(work.0, DEFAULT_SIZE_PERCENT).min(DEFAULT_MAX_SIZE.0),
+        share(work.1, DEFAULT_SIZE_PERCENT).min(DEFAULT_MAX_SIZE.1),
     );
     let (mut width, mut height) = requested.map_or(default, |(width, height)| {
         (

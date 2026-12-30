@@ -11,7 +11,11 @@ pub const CASCADE_STEP: i32 = 30;
 
 /// The share of the work area, in percent, a window takes when the client
 /// asks for no size.
-pub const DEFAULT_SIZE_PERCENT: u32 = 70;
+pub const DEFAULT_SIZE_PERCENT: u32 = 60;
+
+/// The largest default size, in logical pixels, whatever the work area: on a
+/// large display a window that asked for nothing stays a comfortable size.
+pub const DEFAULT_MAX_SIZE: (u32, u32) = (1280, 800);
 
 /// What placement needs to know about a window that became visible.
 #[derive(Clone, Debug, PartialEq, Eq)]

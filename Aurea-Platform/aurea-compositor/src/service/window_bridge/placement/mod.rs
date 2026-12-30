@@ -10,8 +10,9 @@
 //!   (a cascade); at the edge of the work area it starts again at the
 //!   top-left corner.
 //! - A dialog is centred on its parent window.
-//! - The size is the one the client asked for, or 70% of the work area, kept
-//!   within the client's own limits and never larger than the work area.
+//! - The size is the one the client asked for or its first buffer has, or
+//!   else 60% of the work area up to 1280x800, kept within the client's own
+//!   limits and never larger than the work area.
 //!
 //! - `request`: what the client said, and the policy constants
 //! - `size`: the size of the window
@@ -25,5 +26,5 @@ mod size;
 
 pub use cascade::Cascade;
 pub use position::{cascade_position, centered, dialog_position};
-pub use request::{CASCADE_STEP, DEFAULT_SIZE_PERCENT, PlacementRequest};
+pub use request::{CASCADE_STEP, DEFAULT_MAX_SIZE, DEFAULT_SIZE_PERCENT, PlacementRequest};
 pub use size::choose_size;

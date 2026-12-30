@@ -156,9 +156,26 @@ pub(in crate::xdg_shell) struct XdgToplevelCommitHook {
     configure: std::sync::Arc<std::sync::Mutex<super::super::configure::XdgConfigureManager>>,
     xdg_surface: wayland_protocols::xdg::shell::server::xdg_surface::XdgSurface,
     toplevel: wayland_protocols::xdg::shell::server::xdg_toplevel::XdgToplevel,
-    window_geometry:
-        std::sync::Arc<std::sync::Mutex<super::super::window_geometry::WindowGeometryManager>>,
+    sizes: MapSizeSources,
     events: crate::toplevel_events::ToplevelEventSink,
+}
+
+/// Where the size of a window comes from: the geometry its client set, or
+/// else the buffer it committed.
+#[derive(Clone)]
+pub(in crate::xdg_shell) struct MapSizeSources {
+    pub(in crate::xdg_shell) window_geometry:
+        std::sync::Arc<std::sync::Mutex<super::super::window_geometry::WindowGeometryManager>>,
+    pub(in crate::xdg_shell) buffer_size:
+        std::sync::Arc<dyn Fn() -> Option<(u32, u32)> + Send + Sync>,
+}
+
+impl std::fmt::Debug for MapSizeSources {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter
+            .debug_struct("MapSizeSources")
+            .finish_non_exhaustive()
+    }
 }
 
 impl XdgToplevelCommitHook {
@@ -168,9 +185,7 @@ impl XdgToplevelCommitHook {
         configure: std::sync::Arc<std::sync::Mutex<super::super::configure::XdgConfigureManager>>,
         xdg_surface: wayland_protocols::xdg::shell::server::xdg_surface::XdgSurface,
         toplevel: wayland_protocols::xdg::shell::server::xdg_toplevel::XdgToplevel,
-        window_geometry: std::sync::Arc<
-            std::sync::Mutex<super::super::window_geometry::WindowGeometryManager>,
-        >,
+        sizes: MapSizeSources,
         events: crate::toplevel_events::ToplevelEventSink,
     ) -> Self {
         Self {
@@ -179,7 +194,7 @@ impl XdgToplevelCommitHook {
             configure,
             xdg_surface,
             toplevel,
-            window_geometry,
+            sizes,
             events,
         }
     }
@@ -196,11 +211,13 @@ impl XdgToplevelCommitHook {
             (width, height) => Some((width.unwrap_or(0), height.unwrap_or(0))),
         };
         let size = self
+            .sizes
             .window_geometry
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
             .current()
-            .map(|geometry| (geometry.width, geometry.height));
+            .map(|geometry| (geometry.width, geometry.height))
+            .or_else(|| (self.sizes.buffer_size)());
         crate::toplevel_events::ToplevelMapInfo {
             app_id: state.app_id().map(str::to_owned),
             parent: state.parent().cloned(),
@@ -236,7 +253,8 @@ impl crate::core::SurfaceCommitHook for XdgToplevelCommitHook {
         buffer: crate::core::SurfaceBufferCommit,
         next_serial: &mut dyn FnMut() -> u32,
     ) {
-        self.window_geometry
+        self.sizes
+            .window_geometry
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
             .apply_pending();

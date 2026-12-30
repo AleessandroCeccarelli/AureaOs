@@ -41,12 +41,12 @@ fn the_first_window_opens_centred_at_the_size_it_asked_for() {
 }
 
 #[test]
-fn a_window_without_a_size_takes_seventy_percent() {
+fn a_window_without_a_size_takes_sixty_percent() {
     let mut bridge = WindowBridge::new();
     let window = open(&mut bridge, 1, PlacementRequest::default());
     assert_eq!(
         geometry(&bridge, window),
-        WindowGeometry::new(150, 120, 700, 560)
+        WindowGeometry::new(200, 160, 600, 480)
     );
 }
 

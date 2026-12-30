@@ -108,7 +108,7 @@ fn the_map_event_carries_app_id_and_the_size_the_client_set() {
 }
 
 #[test]
-fn a_window_that_says_nothing_maps_with_no_details() {
+fn a_window_that_sets_no_geometry_reports_the_size_of_its_buffer() {
     let mut harness = Harness::new();
     let base: XdgWmBase = harness.bind(5);
     let window = open_toplevel(&mut harness, &base);
@@ -116,7 +116,13 @@ fn a_window_that_says_nothing_maps_with_no_details() {
 
     let events = mapped(&mut harness);
     assert_eq!(events.len(), 1);
-    assert_eq!(events[0].1, ToplevelMapInfo::default());
+    assert_eq!(
+        events[0].1,
+        ToplevelMapInfo {
+            size: Some((64, 64)),
+            ..ToplevelMapInfo::default()
+        }
+    );
 }
 
 #[test]
