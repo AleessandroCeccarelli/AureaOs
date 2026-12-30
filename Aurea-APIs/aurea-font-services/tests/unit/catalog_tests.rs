@@ -603,3 +603,66 @@ fn source_ingestion_is_transactional_when_a_face_is_invalid() {
     assert_eq!(builder.primary, Some(FontFaceId(1)));
     assert_eq!(builder.total_bytes, 1);
 }
+
+
+#[test]
+fn platform_registry_snapshot_round_trip_preserves_ids_and_allocator() {
+    let alpha = crate::face::FontFaceSourceKey::new("file:///fonts/alpha.ttf", 0).unwrap();
+    let beta = crate::face::FontFaceSourceKey::new("file:///fonts/beta.ttc", 2).unwrap();
+
+    let mut original = crate::face::FontFaceIdRegistry::new();
+    let alpha_id = original.resolve(alpha.clone()).unwrap();
+    let beta_id = original.resolve(beta.clone()).unwrap();
+
+    let snapshot = original
+        .entries()
+        .map(|(key, id)| (key.clone(), id))
+        .collect::<Vec<_>>();
+    let mut restored = crate::face::FontFaceIdRegistry::from_entries(snapshot).unwrap();
+
+    assert_eq!(restored.resolve(alpha).unwrap(), alpha_id);
+    assert_eq!(restored.resolve(beta).unwrap(), beta_id);
+
+    let gamma = crate::face::FontFaceSourceKey::new("file:///fonts/gamma.ttf", 0).unwrap();
+    let gamma_id = restored.resolve(gamma).unwrap();
+    assert!(gamma_id.0 > alpha_id.0.max(beta_id.0));
+    assert_eq!(restored.len(), 3);
+}
+
+#[test]
+fn platform_registry_snapshot_rejects_duplicate_ids_and_sources() {
+    use crate::face::{FontFaceId, FontFaceIdRegistry, FontFaceSourceKey};
+
+    let alpha = FontFaceSourceKey::new("file:///fonts/alpha.ttf", 0).unwrap();
+    let beta = FontFaceSourceKey::new("file:///fonts/beta.ttf", 0).unwrap();
+    let start = FontFaceIdRegistry::PLATFORM_ID_START;
+
+    assert_eq!(
+        FontFaceIdRegistry::from_entries([
+            (alpha.clone(), FontFaceId(start)),
+            (beta, FontFaceId(start)),
+        ])
+        .unwrap_err(),
+        crate::face::FontFaceIdentityError::InvalidSnapshot
+    );
+
+    assert_eq!(
+        FontFaceIdRegistry::from_entries([
+            (alpha.clone(), FontFaceId(start)),
+            (alpha, FontFaceId(start + 1)),
+        ])
+        .unwrap_err(),
+        crate::face::FontFaceIdentityError::InvalidSnapshot
+    );
+}
+
+#[test]
+fn platform_registry_snapshot_rejects_curated_id_namespace() {
+    use crate::face::{FontFaceId, FontFaceIdRegistry, FontFaceSourceKey};
+
+    let key = FontFaceSourceKey::new("file:///fonts/alpha.ttf", 0).unwrap();
+    assert_eq!(
+        FontFaceIdRegistry::from_entries([(key, FontFaceId(7))]).unwrap_err(),
+        crate::face::FontFaceIdentityError::InvalidSnapshot
+    );
+}
