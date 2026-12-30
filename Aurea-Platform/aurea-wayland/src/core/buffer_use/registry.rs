@@ -306,6 +306,19 @@ impl BufferUseRegistry {
         Ok(quiescent)
     }
 
+    /// Reports whether one exact use has closed access and drained every lease.
+    /// A quiescent use may still be the current surface attachment; this query
+    /// does not remove it or imply that a resource-level release was emitted.
+    pub(crate) fn is_quiescent(
+        &self,
+        id: &BufferUseId,
+    ) -> Result<bool, BufferUseRegistryError> {
+        self.records
+            .get(id)
+            .map(|record| record.is_quiescent())
+            .ok_or(BufferUseRegistryError::Record(BufferUseRecordError::UnknownLease))
+    }
+
     /// Acquires a consumer lease for a currently registered or retained use.
     pub(crate) fn acquire(
         &mut self,
