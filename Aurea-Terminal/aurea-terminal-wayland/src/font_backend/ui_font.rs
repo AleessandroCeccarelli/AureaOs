@@ -5,50 +5,23 @@
 
 //! Proportional system font used for window chrome text (menus, tab titles).
 //!
-//! The terminal grid stays monospace; chrome text follows the desktop UI font.
+//! The terminal grid stays monospace; chrome text follows the shared AureaOS
+//! font catalog and uses the catalog's primary proportional face.
+
+use std::path::PathBuf;
+
+use aurea_font_services::{CatalogGeneration, FontCatalog};
 
 use skrifa::MetadataProvider;
 use skrifa::instance::{LocationRef, Size};
 
 use super::cache::{GlyphCache, GlyphKey};
-use super::discovery::{self, FontCandidate};
 use super::error::FontBackendError;
 use super::face::Face;
 use super::metrics::validate_size;
 use super::raster::Rasterizer;
 use super::shaping;
 use crate::{GlyphPixelFormat, TextDirection};
-
-/// UI families in order of preference (AureaOS managed font first).
-const UI_FAMILIES: &[&str] = &[
-    "Noto Sans",
-    "Inter",
-    "Open Sans",
-    "Source Sans 3",
-    "Fira Sans",
-    "DejaVu Sans",
-    "Liberation Sans",
-];
-
-/// Choose the regular face of the first installed preferred proportional family.
-pub(super) fn choose_ui_candidate(candidates: &[FontCandidate]) -> Option<&FontCandidate> {
-    let regular = |name: &str| {
-        candidates.iter().find(|candidate| {
-            candidate.family.eq_ignore_ascii_case(name)
-                && !candidate.bold
-                && !candidate.italic
-                && !candidate.monospace
-        })
-    };
-    UI_FAMILIES
-        .iter()
-        .find_map(|name| regular(name))
-        .or_else(|| {
-            candidates
-                .iter()
-                .find(|candidate| !candidate.bold && !candidate.italic && !candidate.monospace)
-        })
-}
 
 pub struct UiFont {
     face: Face,
@@ -67,14 +40,20 @@ impl UiFont {
     }
 
     /// `size_px` is logical; glyphs are rasterized at `size_px * scale`.
+    ///
+    /// The catalog is loaded from the curated AureaOS font root. No ambient
+    /// filesystem scan or renderer-local family ranking is performed here.
     pub fn with_scale(size_px: f32, scale: u32) -> Result<Self, FontBackendError> {
-        let candidates = discovery::discover(&discovery::default_font_directories());
-        let candidate = choose_ui_candidate(&candidates).ok_or(FontBackendError::NoUiFont)?;
-        Self::from_face(
-            Face::load(&candidate.path, candidate.index)?,
-            size_px,
-            scale,
-        )
+        let root = std::env::var_os("AUREA_FONT_ROOT")
+            .map(PathBuf::from)
+            .unwrap_or_else(|| PathBuf::from("/usr/share/fonts/aureaos"));
+        let catalog = FontCatalog::load_curated(&root, CatalogGeneration(1))
+            .map_err(|_| FontBackendError::NoUiFont)?;
+        let handle = catalog
+            .primary_face()
+            .ok_or(FontBackendError::NoUiFont)?;
+        let face = Face::from_bytes(handle.font_data().to_vec(), handle.info().face_index)?;
+        Self::from_face(face, size_px, scale)
     }
 
     fn from_face(face: Face, size_px: f32, scale: u32) -> Result<Self, FontBackendError> {
