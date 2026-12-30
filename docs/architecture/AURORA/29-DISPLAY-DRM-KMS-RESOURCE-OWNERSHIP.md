@@ -1194,10 +1194,13 @@ the exact owner remains retained and the worker enters its existing recovery
 protocol. The udev event itself is never treated as proof of scanout disable.
 
 The hotplug event queue is bounded at 1,024 entries. Overflow invalidates the
-partial event batch and forces a complete inventory rescan. The worker does not
-activate a replacement until the old owner has completed teardown; a new
-candidate is opened through Aurea Session and its descriptor identity is
-compared again before Display registration.
+partial event batch and forces a complete inventory rescan. Since a lost
+Remove/Add pair makes descriptor continuity ambiguous even if Linux reuses
+the same device number, overflow also forces the active owner through safe
+teardown and fresh Session admission. The worker does not activate a
+replacement until the old owner has completed teardown; a new candidate is
+opened through Aurea Session and its descriptor identity is compared again
+before Display registration.
 
 The current worker still activates at most one deterministic primary card.
 It does not yet perform multi-GPU output allocation, global topology
