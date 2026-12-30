@@ -83,6 +83,20 @@ The `drm-rs` high-level `PageFlipEvent` still does not expose the token, so the 
 
 ### Exact target provenance is available from the paired completion
 
+### Display normal framebuffer retirement API implemented
+
+The Display service now has a normal frame-replacement retirement path separate from output detach:
+
+- `DisplayDeviceRuntime::retire_completed_framebuffer` consumes the exact token-correlated completion and its paired `KmsPresentation`.
+- It checks the active device generation, completion/presentation/submission sequence equality, registered framebuffer source output and generation, presentation-target identity and generation, and active output/target CRTC generations.
+- It destroys only the prior framebuffer returned by `KmsPresentation.retired`; a presentation with no prior framebuffer is a no-op.
+- `DisplayFramebufferRegistry::retire_after_scanout_completed` is a distinct semantic entry point and does not change output membership or mode ownership.
+- Failed DRM destruction restores the guard in the registry and retains a bounded-by-owned-guards pending retirement entry. The concrete GBM/KMS adapter exposes retry methods.
+- After successful destruction, Display releases the matching framebuffer lifecycle lease. If that accounting release fails, the guard is not destroyed again; a separate pending-release counter is included in framebuffer lease consistency and blocks device close until retried.
+
+This completes the Display-owned normal framebuffer retirement primitive. It does not yet connect the Desktop Calloop DRM callback to this API: `components/aurea-desktop/src/composition/display/owner.rs` still discards the successful `KmsPageFlipDispatch` result. That integration must preserve the paired completion/presentation and provide a reliable retry trigger for retained destroy failures before it can be considered complete.
+
+
 The completion result carries more provenance than `KmsPresentation.retired` alone. Both `KmsTokenPageFlipCompletion` and the multi-CRTC progress completion contain the immutable `KmsPendingSubmission`, including device generation, logical output ID/generation, presentation-target ID/generation, CRTC and submission sequence. The paired `KmsPresentation.retired` supplies the exact old framebuffer ID and its completed sequence.
 
 Therefore the Display normal-retirement operation can be designed around the pair, not a caller-supplied framebuffer ID alone. It must reject a missing retired buffer, sequence mismatch, device-generation mismatch, target/generation mismatch, and any framebuffer guard whose registered target provenance does not match the completion. For multi-CRTC dispatch, each progress item is one completed physical target and must be processed independently.
