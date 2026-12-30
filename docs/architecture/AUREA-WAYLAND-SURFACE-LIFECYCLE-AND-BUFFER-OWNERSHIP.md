@@ -119,6 +119,24 @@ For a buffer copied or sampled by the renderer, release must wait until the rend
 
 If the implementation cannot prove safe completion, it must retain the buffer-use record and report the unresolved condition. It must not send an early release merely to keep the client moving.
 
+### 4.5 Access closure and reuse cycles
+
+Attachment to a surface and permission to access the backing storage are separate state dimensions. A current surface snapshot may continue to retain a `WlBuffer` protocol reference after the current BufferUse has stopped permitting reads of its backing storage.
+
+Each BufferUse must therefore have an explicit access-closure transition, distinct from surface detach/replacement:
+
+- **Open:** new consumer leases may be acquired.
+- **Closing:** no new leases may be acquired; leases already issued remain valid and must complete or be cancelled with proof.
+- **Quiescent:** access is closed and no consumer lease remains. The use may contribute to resource-level release eligibility.
+
+The access owner must close a use only when it can guarantee that no later renderer read, GPU sample or scanout acquisition will be made against that use. Completing the last currently known lease is not, by itself, sufficient while the use remains open: another consumer could still acquire access.
+
+After access closure and quiescence, the Wayland owner may count that use as complete for the resource-level release coordinator. The surface snapshot may still retain the protocol object, but downstream consumers must not read its client-owned backing storage through that completed use. If the surface needs the same content again after release, it must obtain a new committed attachment/use cycle (including an explicit re-attachment of the same `WlBuffer` where applicable), or use an AureaOS-owned copy whose lifetime is independently managed.
+
+Resource-level release aggregation must account for every use of the exact `WlBuffer` resource across all surfaces and consumers. It may emit one release only when every use participating in that release cycle is access-closed and quiescent. A later attachment of the same live resource starts a later cycle; event emission and new-use registration must be serialized on the Wayland owner thread. A prepared but unpublished use must reserve its place in the release accounting before snapshot publication and must roll that reservation back if publication is abandoned.
+
+This distinction prevents a zero-lease moment from being mistaken for permanent permission to reuse storage while the compositor still considers the use open.
+
 ### Surface commit registry and synchronized release
 
 A dedicated `SurfaceCommitRegistry` now maps each stable `WaylandSurfaceId` to the corresponding per-surface `SurfaceCommitManager`. The registry is owned by `WaylandCoreState`; the surface-tree manager remains responsible only for relationships, ordering and synchronization decisions. Each registry entry records its owning `WaylandClientId`, allowing client-disconnect reconciliation to remove the matching commit managers. Surface destruction unregisters that surface's manager. Removing a surface or destroying a subsurface relation also reconciles synchronization ancestry: cached snapshots that are no longer effectively synchronized are promoted through the commit registry, while snapshots still protected by a surviving synchronized ancestor remain cached. This reconciliation walks active and pending descendants in their established order and transfers any newly applicable frame-callback batches through the normal completion coordinator. It does not turn an immutable snapshot already returned to a consumer into a renderer or KMS resource lease.
