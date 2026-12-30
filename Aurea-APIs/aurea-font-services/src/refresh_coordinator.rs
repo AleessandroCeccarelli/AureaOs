@@ -137,6 +137,24 @@ impl FontCatalogRefreshCoordinator {
         Ok(())
     }
 
+    /// Earliest monotonic deadline a worker should wait for.
+    ///
+    /// Returns None when no refresh is pending or a refresh is already in
+    /// flight. The caller owns the actual wait and must re-check the state
+    /// after waking because a newer invalidation may move the deadline.
+    pub fn next_deadline(&self) -> FontServiceResult<Option<Instant>> {
+        let state = self
+            .state
+            .lock()
+            .map_err(|_| FontServiceError::RefreshLockUnavailable)?;
+        if state.in_flight.is_some()
+            || state.requested_sequence == state.completed_sequence
+        {
+            return Ok(None);
+        }
+        Ok(state.deadline)
+    }
+
     /// Whether invalidations remain uncompleted.
     pub fn has_pending_refresh(&self) -> FontServiceResult<bool> {
         let state = self
