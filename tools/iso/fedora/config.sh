@@ -128,6 +128,23 @@ install -D -m 0755 "$SOURCE/tools/security/configure-fedora-clamd.sh" \
 rpm -q nano >/dev/null 2>&1 || fail "Nano terminal editor package is missing"
 command -v nano >/dev/null 2>&1 || fail "Nano executable is missing from the target root"
 
+# Remove every Fedora-packaged Google Noto font before installing the
+# repository-pinned AureaOS copies. This prevents duplicate families and
+# Fontconfig choosing a distro payload instead of our audited asset.
+mapfile -t FEDORA_NOTO_PACKAGES < <(rpm -qa --qf '%{NAME}\n' 'google-noto-*' | sort -u)
+if (("${#FEDORA_NOTO_PACKAGES[@]}" > 0)); then
+    printf 'Removing Fedora-provided Noto font packages:\n'
+    printf '  %s\n' "${FEDORA_NOTO_PACKAGES[@]}"
+    dnf5 remove -y "${FEDORA_NOTO_PACKAGES[@]}"
+fi
+if rpm -qa --qf '%{NAME}\n' 'google-noto-*' | grep -q .; then
+    fail "Fedora Google Noto font packages remain installed; refusing mixed font inventory"
+fi
+
+# Verify the exact repository-managed font payloads against the reviewed
+# SHA-256 lock before copying anything into the image.
+(cd "$SOURCE" && sha256sum --check Aurea-Design/fonts/SHA256SUMS) || fail "AureaOS font source checksum verification failed"
+
 # AureaOS owns and ships its complete selected typography stack. Fedora only
 # supplies the fontconfig/FreeType infrastructure used to load these assets.
 FONT_SOURCE="$SOURCE/Aurea-Design/fonts/source"
