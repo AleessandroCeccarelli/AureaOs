@@ -3,10 +3,13 @@
 // AureaOS
 // Copyright (C) 2026 Alessandro Ceccarelli
 
-//! Native Linux DRM discovery, separated from session-mediated device access.
+//! Native Linux DRM discovery and hotplug observations, separated from
+//! session-mediated device access.
 //!
-//! This crate discovers seat-scoped DRM card-node candidates only. It never
-//! opens a device node, creates a DRM client, or owns a session registration.
+//! This crate discovers seat-scoped DRM card-node candidates and observes
+//! typed udev lifecycle events. It never opens a device node, creates a DRM
+//! client, or owns a session registration. The monitor remains on its
+//! owner-thread consumer and does not mutate Display or KMS state.
 
 mod discovery;
 mod error;
