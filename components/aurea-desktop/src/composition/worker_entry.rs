@@ -283,7 +283,16 @@ pub fn run_native_compositor(
                     }
                     None => Ok(()),
                 };
-                let session_source_result = session.unregister_source(control);
+                // Session readiness must remain registered while Display
+                // still owns an admitted DRM device. A blocked Display
+                // teardown can be retried after recovery; removing Session's
+                // source early would leave that retained device without its
+                // authoritative seat-transition notifications.
+                let session_source_result = if display_result.is_ok() {
+                    session.unregister_source(control)
+                } else {
+                    Ok(())
+                };
 
                 match (display_result, session_source_result) {
                     (Ok(()), Ok(())) => {
