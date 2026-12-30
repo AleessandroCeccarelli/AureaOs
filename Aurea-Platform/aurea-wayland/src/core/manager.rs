@@ -20,8 +20,8 @@ use super::{
         FrameSubmission,
     },
     surface::{SurfaceCommitRegistry, SurfaceDamageAccounting},
-    buffer_use::{BufferUseAccounting, BufferUseAccountingError, BufferUseLimits, BufferUseRegistry},
-    resource_release::ResourceReleaseRegistry,
+    buffer_use::{BufferUseAccounting, BufferUseAccountingError, BufferUseLimits, BufferUseRegistry, PreparedBufferUseTransition},
+    resource_release::{PreparedResourceUse, ResourceReleaseError, ResourceReleaseRegistry},
     surface_tree::SurfaceTreeManager,
 };
 
@@ -182,6 +182,40 @@ impl WaylandCoreState {
         {
             self.pending_buffer_use_failures.push(client);
         }
+    }
+
+    /// Reserves resource-level participation for a newly prepared attachment.
+    /// Unchanged and detach transitions do not create a new resource use.
+    pub(super) fn prepare_resource_use(
+        &mut self,
+        transition: &PreparedBufferUseTransition,
+    ) -> Result<Option<PreparedResourceUse>, ResourceReleaseError> {
+        let Some(prepared) = transition.prepared_use() else {
+            return Ok(None);
+        };
+        self.resource_releases
+            .prepare_use(prepared.buffer().clone(), prepared.id().clone())
+            .map(Some)
+    }
+
+    /// Publishes resource participation after the matching surface snapshot and BufferUse.
+    pub(super) fn publish_resource_use(
+        &mut self,
+        prepared: Option<PreparedResourceUse>,
+    ) -> Result<(), ResourceReleaseError> {
+        if let Some(prepared) = prepared {
+            self.resource_releases.publish_use(&prepared)?;
+        }
+        self.drain_quiescent_buffer_uses()
+    }
+
+    /// Transfers quiescent BufferUse identities to resource-level release cycles.
+    pub(super) fn drain_quiescent_buffer_uses(&mut self) -> Result<usize, ResourceReleaseError> {
+        let uses = self.buffer_uses.take_quiescent_uses();
+        for buffer_use in uses {
+            self.resource_releases.close_use(&buffer_use)?;
+        }
+        self.resource_releases.send_ready_releases()
     }
 
     /// Applies one cached surface snapshot and notifies its role owner.
