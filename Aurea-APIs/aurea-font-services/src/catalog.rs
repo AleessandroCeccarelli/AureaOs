@@ -304,12 +304,22 @@ impl FontCoverageProvider for UnverifiedCoverage {
 }
 
 /// Builder used during bounded service initialization, never in a frame path.
+///
+/// The same limits apply to repository-managed and platform-discovered faces.
+/// A platform adapter may enumerate system and per-user fonts, but it must
+/// submit each validated face through this builder rather than bypassing the
+/// catalog's resource budget.
 #[derive(Debug, Default)]
 pub struct FontCatalogBuilder {
     generation: Option<CatalogGeneration>,
     faces: BTreeMap<FontFaceId, FontFaceHandle>,
     primary: Option<FontFaceId>,
+    total_bytes: u64,
 }
+
+const MAX_CATALOG_FACE_BYTES: u64 = 64 * 1024 * 1024;
+const MAX_CATALOG_TOTAL_BYTES: u64 = 192 * 1024 * 1024;
+const MAX_CATALOG_FACES: usize = 512;
 
 impl FontCatalogBuilder {
     pub fn new(generation: CatalogGeneration) -> Self {
@@ -356,6 +366,20 @@ impl FontCatalogBuilder {
         if bytes.is_empty() {
             return Err(FontServiceError::EmptyFontData);
         }
+        let face_bytes = u64::try_from(bytes.len()).map_err(|_| FontServiceError::FontFileTooLarge)?;
+        if face_bytes > MAX_CATALOG_FACE_BYTES {
+            return Err(FontServiceError::FontFileTooLarge);
+        }
+        if self.faces.len() >= MAX_CATALOG_FACES {
+            return Err(FontServiceError::ResourceLimit);
+        }
+        let total_bytes = self
+            .total_bytes
+            .checked_add(face_bytes)
+            .ok_or(FontServiceError::CatalogBudgetExceeded)?;
+        if total_bytes > MAX_CATALOG_TOTAL_BYTES {
+            return Err(FontServiceError::CatalogBudgetExceeded);
+        }
         if primary && self.primary.is_some() {
             return Err(FontServiceError::MultiplePrimaryFaces);
         }
@@ -373,6 +397,7 @@ impl FontCatalogBuilder {
         if primary {
             self.primary = Some(id);
         }
+        self.total_bytes = total_bytes;
         Ok(())
     }
 
