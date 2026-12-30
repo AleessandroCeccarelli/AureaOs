@@ -85,7 +85,7 @@ pub fn run_native_compositor(
         let mut owner_teardown_complete = false;
         let mut blocked_phase = aurea_shell::app::worker_protocol::TeardownPhase::Runtime;
         let dispatch_result = runtime.run_until_with_source_teardown(
-            || setup_error.is_some() || context.shutdown_requested(),
+            || setup_error.is_some() || dispatch_error.is_some() || context.shutdown_requested(),
             |control| {
                 let display_result = match display_owner.as_mut() {
                     Some(owner) => owner.shutdown(control, &session),
