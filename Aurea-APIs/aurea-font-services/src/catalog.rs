@@ -427,6 +427,12 @@ impl FontCatalogBuilder {
         if self.faces.contains_key(&info.id) {
             return Err(FontServiceError::DuplicateFaceId);
         }
+        if self.faces.values().any(|face| {
+            face.info().source_id == info.source_id
+                && face.info().face_index == info.face_index
+        }) {
+            return Err(FontServiceError::DuplicateSourceFace);
+        }
         let id = info.id;
         self.faces.insert(
             id,
