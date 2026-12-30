@@ -5,7 +5,7 @@
 
 //! Resource-scoped aggregation for wl_buffer.release.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 
 use wayland_server::{
     Resource,
@@ -18,6 +18,7 @@ use super::{BufferReleaseCycleId, BufferUseId, PreparedResourceUse};
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum ResourceReleaseError {
     SequenceExhausted,
+    ResourceNotAlive,
     DuplicateUse,
     UnknownReservation,
     NotPublished,
@@ -58,6 +59,9 @@ impl ResourceReleaseRegistry {
         resource: WlBuffer,
         buffer_use: BufferUseId,
     ) -> Result<PreparedResourceUse, ResourceReleaseError> {
+        if !resource.is_alive() {
+            return Err(ResourceReleaseError::ResourceNotAlive);
+        }
         if self.use_cycles.contains_key(&buffer_use) {
             return Err(ResourceReleaseError::DuplicateUse);
         }
