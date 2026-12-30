@@ -272,3 +272,36 @@ separate surface border and foreground labels/controls remain sharp. The
 processed texture is composed between the panel shadow and its plate/foreground
 layers. A failed capture or processing pass selects the opaque fallback rather
 than displaying a stale or unmasked texture.
+
+## System typography contract
+
+Typography follows the same ownership boundary as visual appearance, but uses
+its own typed snapshot through
+`aurea_desktop_api::appearance::typography`.
+
+- Human Interfaces selects the system default font family and defines semantic
+  typography roles.
+- The appearance/settings service owns the user's persisted family preference,
+  resolves it against the installed system font catalog and publishes the
+  effective family.
+- Applications consume `TypographyProvider` snapshots and subscribe to
+  changes. They must not silently impose a private default family.
+- `SystemDefault` means the current Human Interfaces default. An explicit
+  family preference is accepted only after the system catalog resolves it to
+  an installed family; applications never pass filesystem paths as preferences.
+- Applications retain responsibility for semantic roles, point/pixel sizes,
+  weight, line height, shaping, bidi behavior and layout. These are not a
+  license to replace the selected family.
+- A font-family change invalidates affected shaping, metrics and glyph caches.
+  Each application applies the new snapshot coherently rather than mixing
+  families within one frame.
+- Terminal grid geometry remains cell-based, but its selected family must be
+  the system-resolved family. The terminal may calculate cell metrics and
+  handle glyph placement to preserve its grid; it may not silently switch to
+  a private monospace family when the selected family is proportional.
+
+The current provider/controller is an in-process contract only. Durable
+settings storage, installed-font enumeration, catalog resolution and
+cross-process publication remain implementation work. The curated bundled
+manifest is not the complete installed-font catalog and must not be presented
+as supporting every installed family until that catalog integration exists.
