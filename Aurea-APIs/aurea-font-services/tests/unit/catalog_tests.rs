@@ -267,7 +267,59 @@ fn family_inventory_exposes_every_distinct_family_in_deterministic_order() {
 
     assert_eq!(
         catalog.families(),
-        vec!["Noto Color Emoji", "Noto Sans", "Noto Sans Math"]
+        vec!["Noto Color Emoji".to_owned(), "Noto Sans".to_owned(), "Noto Sans Math".to_owned()]
     );
     assert_eq!(catalog.face_count(), 4);
+}
+
+
+#[test]
+fn family_inventory_keeps_all_styles_and_weights_grouped() {
+    let mut builder = FontCatalogBuilder::new(CatalogGeneration(12));
+    builder
+        .add_face(info(1, "Noto Sans", 400), Arc::from([1_u8]), true)
+        .unwrap();
+    let mut italic = info(2, "Noto Sans", 400);
+    italic.style = FontFaceStyle::Italic;
+    italic.style_name = "Italic".to_owned();
+    builder.add_face(italic, Arc::from([2_u8]), false).unwrap();
+    builder
+        .add_face(info(3, "Noto Sans", 700), Arc::from([3_u8]), false)
+        .unwrap();
+    let catalog = builder.build().unwrap();
+
+    let families = catalog.family_inventory();
+    assert_eq!(families.len(), 1);
+    assert_eq!(families[0].name, "Noto Sans");
+    assert_eq!(families[0].faces.len(), 3);
+    assert_eq!(families[0].faces[0].style, FontFaceStyle::Normal);
+    assert_eq!(families[0].faces[0].weight, FontWeight(400));
+    assert_eq!(families[0].faces[1].style, FontFaceStyle::Normal);
+    assert_eq!(families[0].faces[1].weight, FontWeight(700));
+    assert_eq!(families[0].faces[2].style, FontFaceStyle::Italic);
+}
+
+#[test]
+fn matching_prefers_requested_style_before_weight_distance() {
+    let mut builder = FontCatalogBuilder::new(CatalogGeneration(13));
+    builder
+        .add_face(info(1, "Noto Sans", 400), Arc::from([1_u8]), true)
+        .unwrap();
+    let mut italic = info(2, "Noto Sans", 400);
+    italic.style = FontFaceStyle::Italic;
+    italic.style_name = "Italic".to_owned();
+    builder.add_face(italic, Arc::from([2_u8]), false).unwrap();
+    builder
+        .add_face(info(3, "Noto Sans", 700), Arc::from([3_u8]), false)
+        .unwrap();
+    let catalog = builder.build().unwrap();
+
+    let selected = catalog
+        .match_face(&FontRequest {
+            style: Some(FontFaceStyle::Italic),
+            weight: Some(FontWeight(700)),
+            ..FontRequest::default()
+        })
+        .unwrap();
+    assert_eq!(selected.info().id, FontFaceId(2));
 }
