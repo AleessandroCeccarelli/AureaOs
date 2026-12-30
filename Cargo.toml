@@ -33,6 +33,7 @@ members = [
     "Aurea-Platform/aurea-panel-preview",
     "Aurea-Platform/aurea-input",
     "Aurea-Platform/aurea-input-linux",
+    "Aurea-Platform/aurea-fontconfig-linux",
     "components/aurea-desktop",
     "components/aurea-media",
     "components/aurea-panel-raster",
