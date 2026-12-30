@@ -1,0 +1,19 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# AureaOS — Conspectus
+# Copyright (C) 2026 Alessandro Ceccarelli
+
+[package]
+name = "aurea-conspectus-core"
+version = "0.1.0"
+edition = "2024"
+rust-version.workspace = true
+description = "Presentation-independent document model for Conspectus, the AureaOS document and image viewer"
+license = "GPL-3.0-or-later"
+
+[dependencies]
+aurea-media = { path = "../../components/aurea-media" }
+
+[[test]]
+name = "core"
+path = "tests/core/main.rs"

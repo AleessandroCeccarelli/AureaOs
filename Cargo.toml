@@ -47,6 +47,7 @@ members = [
     "Aurea-Terminal/aurea-terminal-runtime",
     "Aurea-Terminal/aurea-terminal-app",
     "Aurea-Terminal/aurea-terminal-wayland",
+    "Aurea-Conspectus/aurea-conspectus-core",
     "Aurea-APIs/aurea-power-manager",
     "components/aurea-human-interfaces",
     "components/aurea-intelligence-host",

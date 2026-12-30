@@ -225,6 +225,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "aurea-conspectus-core"
+version = "0.1.0"
+dependencies = [
+ "aurea-media",
+]
+
+[[package]]
 name = "aurea-desktop"
 version = "0.1.0"
 dependencies = [

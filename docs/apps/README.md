@@ -9,6 +9,7 @@ This directory contains application-specific documentation. Each application own
 | Application | Documentation | Scope and current boundary |
 |---|---|---|
 | **Aurea Terminal** | [English](aurea-terminal/README.en.md) · [Italiano](aurea-terminal/README.it.md) | Native Wayland application (themed chrome, tabs, menus, command palette, find, preferences panel, HiDPI, links, prompt navigation) over the backend/runtime crates, with explicit gaps: menu publication to the Shell, localization, persistent preferences, and appearance/notification provider wiring. Unit-tested; not yet verified on AureaOS. |
+| **Conspectus** | [English](aurea-conspectus/README.en.md) · [Italiano](aurea-conspectus/README.it.md) | Viewer for PDF, images and plain text, with printing (the Preview role). Foundation only: presentation-independent core (type detection, image/text documents, view state, print settings) with unit tests; no window, PDF reader or printing yet. |
 
 ## Ownership and authority
 
