@@ -133,6 +133,14 @@ impl WaylandCompositorService {
         self.peer_identities.peer_for(client)
     }
 
+    /// Transfers clients whose synchronized BufferUse promotion failed.
+    ///
+    /// The composition root must apply its connection-termination policy to
+    /// every returned identity before continuing normal compositor operation.
+    pub fn take_buffer_use_failures(&mut self) -> Vec<WaylandClientId> {
+        self.state.take_buffer_use_failures()
+    }
+
     /// Publishes the connected, enabled displays to clients as `wl_output`
     /// and xdg-output. Call again whenever the displays or the layout change;
     /// only the differences reach the clients. A list that cannot be published
