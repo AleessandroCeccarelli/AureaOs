@@ -11,6 +11,9 @@ fn info(id: u64, family: &str, weight: u16) -> FontFaceInfo {
         style: FontFaceStyle::Normal,
         weight: FontWeight(weight),
         source_id: format!("aurea-test-{id}"),
+        upstream_url: None,
+        license_id: None,
+        license_path: None,
         face_index: 0,
     }
 }
