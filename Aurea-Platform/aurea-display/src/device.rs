@@ -1374,6 +1374,12 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
         self.kms
             .validate_scanout_disable(id.raw(), generation)
             .map_err(DisplayDeviceError::Kms)?;
+        let preflight_framebuffers = self
+            .kms
+            .scanout_disable_framebuffers(id.raw(), generation)
+            .map_err(DisplayDeviceError::Kms)?;
+        let retirement_framebuffers = preflight_framebuffers.clone();
+        let result_framebuffers = preflight_framebuffers;
 
         let completion = self
             .kms
@@ -1385,10 +1391,15 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
                 actual: completion.device_identity(),
             });
         }
-        let framebuffers = self
+        let detached_framebuffers = self
             .kms
             .disconnect_after_scanout_disabled(id.raw(), generation, completion, &self.generations)
             .map_err(DisplayDeviceError::Kms)?;
+        if detached_framebuffers.as_slice() != retirement_framebuffers.as_slice() {
+            return Err(DisplayDeviceError::Kms(
+                KmsPresentationError::ScanoutDisableBatchMismatch,
+            ));
+        }
         self.detached_outputs.insert(
             id,
             DisplayDetachedOutputState {
@@ -1405,7 +1416,7 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
                 presentation_target_generation: output.presentation_target_generation(),
                 crtc: output.crtc(),
                 members: vec![(id, generation)],
-                framebuffers_pending: framebuffers.clone(),
+                framebuffers_pending: retirement_framebuffers,
                 framebuffer_leases_pending_release: 0,
                 framebuffers_destroyed: false,
                 mode_retirement_started: false,
@@ -1423,7 +1434,7 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
                 crtc: output.crtc(),
             },
             output,
-            framebuffers,
+            framebuffers: result_framebuffers,
         })
     }
 
