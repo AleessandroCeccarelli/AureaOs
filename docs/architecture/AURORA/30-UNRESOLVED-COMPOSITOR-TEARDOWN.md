@@ -1779,3 +1779,67 @@ Sources reviewed:
 
 No source code was changed. No build, test, formatting, CI, ISO or hardware
 validation was performed.
+## 55. Session backend ownership decision — no parallel logind controller
+
+Source review confirms that the workspace already locks zbus 5.19.0 and
+uses it in several Rust platform adapters. This makes a Rust-native logind
+implementation technically plausible without introducing a C/C++ bridge.
+It does not make it safe to add a second logind controller beside libseat.
+
+The current AureaSession directly owns libseat::Seat and its Device
+registrations. The selected Live profile sets LIBSEAT_BACKEND=logind, so
+libseat already owns the logind session control path and device TakeDevice
+and ReleaseDevice operations. A parallel zbus connection that independently
+calls TakeControl, TakeDevice or ReleaseDevice would create overlapping
+authorities and ambiguous descriptor/registration lifetimes. Do not add
+such a parallel path.
+
+Any Rust-native replacement must be a backend substitution behind the
+single AureaSession authority, not a sidecar. The backend boundary must
+own, as one coherent unit:
+- seat acquisition and release, including session identity and seat name;
+- readiness/dispatch and typed lifecycle notifications;
+- device admission and release, returning owned descriptors plus opaque
+  backend registration handles;
+- device-specific graceful pause completion, preserving major/minor
+  identity and the pause cause (pause, force, gone);
+- active/inactive state and fresh device admission after reactivation;
+- failure semantics that retain unresolved registrations and never
+  fabricate successful release.
+
+The composition-facing API must not expose raw D-Bus connections, logind
+object paths, or backend registration handles. It should expose typed
+session/device capabilities and typed transitions. Display and Input must
+continue to acquire devices only through AureaSession.
+
+Implementation must also establish how logind PauseDevice signals are
+correlated with the exact device registrations already owned by AureaOS,
+how duplicate or out-of-order signals are handled, and how the event loop
+can finish the required PauseDeviceComplete operation without blocking or
+re-entering a mutable AureaSession borrow. A generic Pause/Activate event
+alone is insufficient. The backend must not report graceful pause complete
+until the relevant device consumers have reached the backend-defined safe
+point; force and gone must remain distinct and must not be treated as a
+graceful acknowledgement request.
+
+Recommended implementation sequence:
+1. Define the private backend contract and typed event/device-registration
+   records inside aurea-session without changing the public AureaSession
+   API or the current libseat behavior.
+2. Move the current libseat implementation behind that contract and
+   explicitly mark its generic Pause/Activate path as lacking
+   device-specific graceful-pause completion control.
+3. Implement a separate Rust logind backend behind the same contract,
+   using the existing zbus dependency only after verifying the exact
+   logind D-Bus protocol, signal ordering, session identity and error
+   recovery semantics.
+4. Make the Live profile select exactly one backend and remove the
+   parallel libseat control path for that profile.
+5. Only then connect concrete Display/Input participant quiescence and
+   resume to the backend's typed device-pause lifecycle.
+
+No dependency or source code was changed in this decision. In particular,
+zbus was not added to aurea-session, and libseat was not removed. This
+avoids a half-migration in which two components control the same logind
+session. No build, test, formatting, CI, ISO or hardware validation was
+performed.
