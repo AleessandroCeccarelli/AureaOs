@@ -7,7 +7,10 @@ use std::{collections::BTreeMap, fs, io::Read, path::Path, sync::Arc};
 
 use crate::{
     error::{FontServiceError, FontServiceResult},
-    face::{CatalogGeneration, FontFaceHandle, FontFaceId, FontFaceInfo, FontFaceStyle},
+    face::{
+        CatalogGeneration, FontFaceHandle, FontFaceId, FontFaceInfo, FontFaceStyle,
+        FontVariationCoordinate,
+    },
     fallback::{
         CoverageStatus, FallbackRequest, FallbackResult, FontCoverageProvider, FontRequest,
         MissingGlyphPolicy,
@@ -149,6 +152,52 @@ impl FontCatalog {
 
     pub fn primary_face(&self) -> Option<FontFaceHandle> {
         self.primary.and_then(|id| self.face(id))
+    }
+
+    /// Resolves requested variation coordinates against one catalog face.
+    ///
+    /// Every supported axis is returned: unspecified axes use their declared
+    /// defaults, requested values are clamped to the supported range, and
+    /// unknown or duplicate tags are rejected. This keeps renderer cache keys
+    /// deterministic and prevents invalid coordinates reaching a backend.
+    pub fn resolve_variation_coordinates(
+        &self,
+        face_id: FontFaceId,
+        requested: &[FontVariationCoordinate],
+    ) -> FontServiceResult<Vec<FontVariationCoordinate>> {
+        let face = self
+            .faces
+            .get(&face_id)
+            .ok_or(FontServiceError::FaceUnavailable)?;
+        let mut requested_by_tag = BTreeMap::new();
+        for coordinate in requested {
+            if requested_by_tag.insert(coordinate.tag, coordinate.value).is_some() {
+                return Err(FontServiceError::DuplicateVariationAxis);
+            }
+        }
+
+        let supported = face
+            .info()
+            .variation_axes
+            .iter()
+            .map(|axis| axis.tag)
+            .collect::<std::collections::BTreeSet<_>>();
+        if requested_by_tag.keys().any(|tag| !supported.contains(tag)) {
+            return Err(FontServiceError::UnsupportedVariationAxis);
+        }
+
+        Ok(face
+            .info()
+            .variation_axes
+            .iter()
+            .map(|axis| FontVariationCoordinate {
+                tag: axis.tag,
+                value: requested_by_tag
+                    .get(&axis.tag)
+                    .copied()
+                    .map_or(axis.default, |value| axis.clamp(value)),
+            })
+            .collect())
     }
 
     /// Deterministic family/weight matching. An omitted family means the
