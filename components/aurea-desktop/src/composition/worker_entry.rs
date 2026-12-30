@@ -124,16 +124,19 @@ pub fn run_native_compositor(
                 // The event identity is the fast removal signal. A complete
                 // inventory diff is the fallback when the bounded event queue
                 // overflowed or udev could not provide a usable devnum.
-                if let Some(owner) = display_owner.as_mut() {
+                let active_device_missing = display_owner.as_ref().is_some_and(|owner| {
                     let identity = owner.identity();
-                    let still_discovered = inventory
-                        .candidates()
-                        .iter()
-                        .any(|candidate| candidate.identity() == identity);
-                    if removed_devices.contains(&identity) || !still_discovered {
+                    removed_devices.contains(&identity)
+                        || !inventory
+                            .candidates()
+                            .iter()
+                            .any(|candidate| candidate.identity() == identity)
+                });
+                if active_device_missing {
+                    if let Some(owner) = display_owner.as_mut() {
                         owner.shutdown(&source_control, &session)?;
-                        display_owner = None;
                     }
+                    display_owner = None;
                 }
 
                 // Keep an admitted device stable. Only after its confirmed
