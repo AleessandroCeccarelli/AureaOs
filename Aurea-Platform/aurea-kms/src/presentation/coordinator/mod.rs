@@ -107,6 +107,7 @@ pub struct KmsValidatedScanoutDisableBatchLifecycle {
     pub(crate) crtcs: Vec<u32>,
     pub(crate) authority_outputs: Vec<(u128, u64, u32)>,
     pub(crate) authority_targets: Vec<(KmsPresentationTargetId, u64, u32)>,
+    pub(crate) target_generations: Vec<(KmsPresentationTargetId, u64)>,
     pub(crate) detached_targets: Vec<KmsDetachedPresentationTarget>,
 }
 
