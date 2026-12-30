@@ -94,13 +94,14 @@ impl DisplayDeviceOwner {
         // Consume each exact one-shot detach proof before attempting resource
         // destruction. A failed operation is resumed through Display's
         // retained detached records, never by replaying the consumed proof.
-        for item in &detached {
+        for item in detached {
+            let output = item.output.id();
             runtime
                 .retire_detached_active_mode(item.mode_detach)
                 .map_err(|error| {
                     io::Error::other(format!(
                         "unable to retire detached mode blob for output {}: {error}",
-                        item.output.id().raw()
+                        output.raw()
                     ))
                 })?;
         }
