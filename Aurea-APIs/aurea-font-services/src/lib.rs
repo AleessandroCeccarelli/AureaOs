@@ -17,7 +17,7 @@ mod fallback;
 mod manifest;
 mod open_type;
 
-pub use catalog::{FontCatalog, FontCatalogBuilder, FontFamilyInfo};
+pub use catalog::{\n    FontCatalog, FontCatalogBuilder, FontCatalogSource, FontFamilyInfo, FontSourceFace,\n};
 pub use catalog_store::FontCatalogStore;
 pub use error::{FontServiceError, FontServiceResult};
 pub use face::{
