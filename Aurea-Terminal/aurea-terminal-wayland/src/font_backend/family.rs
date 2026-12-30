@@ -245,6 +245,24 @@ impl FontFamily {
                 faces.push(face);
                 catalog_face_indices.insert(handle.info().id, faces.len() - 1);
             }
+
+            // The curated Noto Sans italic face is a distinct catalog entry.
+            // Load it too: shared fallback selection can legitimately choose
+            // it, and every selectable catalog face must have a local index.
+            if *family == "Noto Sans"
+                && let Some(handle) = handles.iter().find(|handle| {
+                    handle.info().family == "Noto Sans"
+                        && handle.info().style == FontFaceStyle::Italic
+                        && handle.info().weight.0 < 600
+                })
+                && let Ok(face) = Face::from_bytes(
+                    handle.font_data().to_vec(),
+                    handle.info().face_index,
+                )
+            {
+                faces.push(face);
+                catalog_face_indices.insert(handle.info().id, faces.len() - 1);
+            }
         }
 
         Ok(Self {
