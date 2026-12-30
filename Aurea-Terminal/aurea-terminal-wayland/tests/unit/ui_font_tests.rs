@@ -1,41 +1,9 @@
-use std::path::PathBuf;
-
-use super::{UiFont, choose_ui_candidate};
-use crate::font_backend::discovery::FontCandidate;
-
-fn candidate(family: &str, monospace: bool, bold: bool) -> FontCandidate {
-    FontCandidate {
-        path: PathBuf::from(family),
-        index: 0,
-        family: family.into(),
-        bold,
-        italic: false,
-        monospace,
-    }
-}
-
-#[test]
-fn preferred_proportional_regular_face_wins() {
-    let list = [
-        candidate("DejaVu Sans", false, false),
-        candidate("Noto Sans", false, true),
-        candidate("Noto Sans", false, false),
-        candidate("Source Code Pro", true, false),
-    ];
-    assert_eq!(choose_ui_candidate(&list).unwrap().family, "Noto Sans");
-    assert!(!choose_ui_candidate(&list).unwrap().bold);
-}
-
-#[test]
-fn monospace_fonts_are_never_ui_fonts() {
-    let list = [candidate("Source Code Pro", true, false)];
-    assert!(choose_ui_candidate(&list).is_none());
-}
+use super::UiFont;
 
 #[test]
 fn text_is_measured_and_drawn_proportionally() {
     let Ok(mut font) = UiFont::new(15.0) else {
-        return; // no proportional font on this machine
+        return; // the curated AureaOS font catalog is not installed here
     };
     assert!(font.measure("iiii") < font.measure("MMMM"));
     let fitted = font.fit("a very long tab title indeed", 60.0);
