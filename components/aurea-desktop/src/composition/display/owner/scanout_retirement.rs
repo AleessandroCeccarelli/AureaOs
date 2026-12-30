@@ -91,20 +91,20 @@ impl DisplayDeviceOwner {
             io::Error::other("Display runtime is already borrowed during scanout batch retirement")
         })?;
 
-        // Consume each exact one-shot detach proof before attempting resource
-        // destruction. A failed operation is resumed through Display's
-        // retained detached records, never by replaying the consumed proof.
-        for item in detached {
-            let output = item.output.id();
-            runtime
-                .retire_detached_active_mode(item.mode_detach)
-                .map_err(|error| {
-                    io::Error::other(format!(
-                        "unable to retire detached mode blob for output {}: {error}",
-                        output.raw()
-                    ))
-                })?;
-        }
+        // Stage every CRTC mode guard in Display's retained retirement
+        // queue before attempting destruction. A failure on one CRTC cannot
+        // drop proofs for later CRTCs in this already-detached batch.
+        let mode_evidence = detached
+            .into_iter()
+            .map(|item| item.mode_detach)
+            .collect::<Vec<_>>();
+        runtime
+            .retire_detached_active_modes_batch(mode_evidence)
+            .map_err(|error| {
+                io::Error::other(format!(
+                    "unable to retire detached CRTC mode-blob batch: {error}"
+                ))
+            })?;
 
         // Each output is visited once. Shared physical targets retain one
         // internal framebuffer queue; subsequent members observe it completed.
