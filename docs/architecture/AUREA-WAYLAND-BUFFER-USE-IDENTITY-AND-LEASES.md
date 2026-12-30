@@ -145,6 +145,12 @@ If resource-scoped release aggregation requires a separate state machine, it bel
 
 The Wayland service owns protocol identity and release-event emission. Renderer and Display/KMS own their concrete resources and report exact completion through neutral tokens. This module must not import or duplicate EGL, GBM, DRM framebuffer or KMS object ownership.
 
+### Resource-release coordinator implementation boundary
+
+The initial `core/resource_release/` domain now contains a resource-cycle identity and an owner-thread registry. It reserves each exact `BufferUseId` against the active cycle for its exact `WlBuffer`, supports explicit publication or rollback of prepared participation, accepts closure only for a published use, and emits `wl_buffer.release` only when every participation in that cycle is closed. A live-resource send failure leaves the cycle pending for retry; a dead protocol resource is not sent an event. New participation joins the active cycle until its release is actually sent, preventing a ready-but-not-yet-emitted cycle from racing a new attachment.
+
+This is the coordinator state machine, not yet the completed end-to-end release path. The current commit and synchronized-promotion paths have not yet been changed to reserve/publish/cancel these resource tokens, and quiescence notifications have not yet been drained into `close_use` and `send_ready_releases`. Therefore production `wl_buffer.release` emission remains unintegrated and must not be described as active. The next implementation step is to connect those owner-thread handoffs transactionally at both commit publication boundaries.
+
 ## 10. Implementation order
 
 1. Add identity value types, including distinct surface and attachment generations.
