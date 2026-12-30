@@ -5,24 +5,34 @@
 
 //! Normal page-flip retirement for Display-owned framebuffer guards.
 
+use aurea_drm::DrmFramebufferId;
 use aurea_kms::{KmsPresentation, KmsTokenPageFlipCompletion};
 
 use crate::{
     device::{DisplayDeviceRuntime, DisplayDeviceState},
-    DisplayFramebufferRegistryError, DisplayFramebufferRetirementError,
+    DisplayFramebufferRegistryError, DisplayFramebufferRetirementError, DisplayOutputId,
 };
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) struct PendingCompletedFramebuffer {
+    framebuffer: DrmFramebufferId,
+    output: DisplayOutputId,
+    output_generation: u64,
+    target: aurea_kms::KmsPresentationTargetId,
+    target_generation: u64,
+    sequence: u64,
+}
 
 impl<R, G> DisplayDeviceRuntime<R, G> {
     /// Retires the prior framebuffer identified by one exact KMS completion.
     ///
-    /// The output and presentation target remain active. This operation only
-    /// destroys the old framebuffer guard and releases its Display lifecycle
-    /// lease; it does not change output membership or mode ownership.
+    /// The output and presentation target remain active. A failed DRM destroy
+    /// leaves the guard registered and the exact retirement obligation queued.
     pub fn retire_completed_framebuffer<E>(
         &mut self,
         completion: KmsTokenPageFlipCompletion,
         presentation: KmsPresentation,
-        mut destroy: impl FnMut(G) -> Result<(), (G, E)>,
+        destroy: impl FnMut(G) -> Result<(), (G, E)>,
     ) -> Result<bool, DisplayFramebufferRetirementError<E>> {
         if !matches!(self.state, DisplayDeviceState::Active { .. }) {
             return Err(DisplayFramebufferRetirementError::Validation(
@@ -44,6 +54,7 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
                 },
             ));
         }
+
         let Some(retired) = presentation.retired else {
             return Ok(false);
         };
@@ -91,6 +102,7 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
                 },
             ));
         }
+
         let Some(active_output) = self.generations.active_output(submission.output_id) else {
             return Err(DisplayFramebufferRetirementError::Validation(
                 DisplayFramebufferRegistryError::FramebufferSourceMismatch {
@@ -125,21 +137,93 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
             ));
         }
 
-        self.framebuffers.retire_after_scanout_completed(
-            self.identity,
-            submission.presentation_target,
-            submission.presentation_target_generation,
-            &[framebuffer],
-            &mut destroy,
-        )?;
-
-        if let Err(error) =
-            self.lifecycle.release(aurea_kms::DrmDeviceResource::Framebuffer)
+        let pending = PendingCompletedFramebuffer {
+            framebuffer,
+            output: record.source_output(),
+            output_generation: record.source_output_generation(),
+            target: submission.presentation_target,
+            target_generation: submission.presentation_target_generation,
+            sequence: submission.submission_sequence,
+        };
+        if let Some(existing) = self
+            .pending_completed_framebuffers
+            .iter()
+            .find(|entry| entry.framebuffer == framebuffer)
         {
-            self.pending_framebuffer_lease_releases += 1;
-            return Err(DisplayFramebufferRetirementError::Lifecycle(error));
+            if *existing != pending {
+                return Err(DisplayFramebufferRetirementError::Validation(
+                    DisplayFramebufferRegistryError::FramebufferOwnerMismatch {
+                        framebuffer,
+                        target: submission.presentation_target,
+                        generation: submission.presentation_target_generation,
+                    },
+                ));
+            }
+        } else {
+            self.pending_completed_framebuffers.push(pending);
         }
+
+        self.retry_completed_framebuffer_retirements(destroy)?;
         Ok(true)
+    }
+
+    /// Retries queued framebuffer destroys and their lifecycle lease releases.
+    /// Successful destroys are removed from the queue before lease release, so
+    /// a failed accounting release never causes a second DRM destroy.
+    pub fn retry_completed_framebuffer_retirements<E>(
+        &mut self,
+        mut destroy: impl FnMut(G) -> Result<(), (G, E)>,
+    ) -> Result<usize, DisplayFramebufferRetirementError<E>> {
+        if !matches!(self.state, DisplayDeviceState::Active { .. }) {
+            return Err(DisplayFramebufferRetirementError::Validation(
+                DisplayFramebufferRegistryError::DeviceNotActive,
+            ));
+        }
+
+        let mut retired_count = 0usize;
+        while let Some(pending) = self.pending_completed_framebuffers.first().copied() {
+            let active_generation = self.generations.active_device_generation().ok_or_else(|| {
+                DisplayFramebufferRetirementError::Validation(
+                    DisplayFramebufferRegistryError::DeviceNotActive,
+                )
+            })?;
+            let active_output = self.generations.active_output(pending.output.raw());
+            let active_target = self.generations.active_presentation_target(pending.target);
+            if active_generation == 0
+                || active_output.is_none_or(|output| {
+                    output.generation != pending.output_generation
+                })
+                || active_target.is_none_or(|target| {
+                    target.generation != pending.target_generation
+                })
+            {
+                return Err(DisplayFramebufferRetirementError::Validation(
+                    DisplayFramebufferRegistryError::FramebufferOwnerMismatch {
+                        framebuffer: pending.framebuffer,
+                        target: pending.target,
+                        generation: pending.target_generation,
+                    },
+                ));
+            }
+
+            self.framebuffers.retire_after_scanout_completed(
+                self.identity,
+                pending.target,
+                pending.target_generation,
+                &[pending.framebuffer],
+                &mut destroy,
+            )?;
+
+            self.pending_completed_framebuffers.remove(0);
+            if let Err(error) =
+                self.lifecycle.release(aurea_kms::DrmDeviceResource::Framebuffer)
+            {
+                self.pending_framebuffer_lease_releases += 1;
+                return Err(DisplayFramebufferRetirementError::Lifecycle(error));
+            }
+            retired_count += 1;
+        }
+        Ok(retired_count)
     }
 
     /// Retries lifecycle lease releases after their framebuffer guards were
