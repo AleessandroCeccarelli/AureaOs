@@ -1489,6 +1489,24 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
             }
         }
 
+        // Reserve Display-owned publication storage before the irreversible
+        // DRM commit. The prepared member snapshots are moved into target
+        // records after KMS confirms the detach.
+        self.detached_targets.reserve(plan.groups().len());
+        self.detached_outputs.reserve(outputs.len());
+        let mut results = Vec::with_capacity(outputs.len());
+        let mut prepared_members = plan
+            .groups()
+            .iter()
+            .map(|group| {
+                group
+                    .outputs()
+                    .iter()
+                    .map(|output| (output.id(), output.generation()))
+                    .collect::<Vec<_>>()
+            })
+            .collect::<Vec<_>>();
+
         let proof: KmsValidatedScanoutDisableBatchLifecycle = self
             .kms
             .validate_scanout_disable_batch(
@@ -1527,19 +1545,19 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
                 DisplayDeviceError::Kms(KmsPresentationError::ScanoutDisableBatchMismatch)
             })?;
 
-        let mut results = Vec::with_capacity(outputs.len());
-        for (group, framebuffers) in plan.groups().iter().zip(target_resources) {
+        for ((group, members), framebuffers) in plan
+            .groups()
+            .iter()
+            .zip(prepared_members.drain(..))
+            .zip(target_resources)
+        {
             self.detached_targets.insert(
                 group.target(),
                 DisplayDetachedTargetState {
                     presentation_target: group.target(),
                     presentation_target_generation: group.target_generation(),
                     crtc: group.crtc(),
-                    members: group
-                        .outputs()
-                        .iter()
-                        .map(|output| (output.id(), output.generation()))
-                        .collect(),
+                    members,
                     framebuffers: framebuffers.clone(),
                     framebuffers_pending: framebuffers.clone(),
                     framebuffer_leases_pending_release: 0,
