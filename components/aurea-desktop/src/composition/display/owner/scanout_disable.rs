@@ -14,7 +14,7 @@ use aurea_kms::{
     scan_physical_scanout_state, validate_scanout_disable_batch_plan,
 };
 
-use super::{DesktopDisplayRuntime, DisplayDeviceOwner};
+use super::DisplayDeviceOwner;
 use std::io;
 
 impl DisplayDeviceOwner {
