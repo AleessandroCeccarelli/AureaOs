@@ -595,6 +595,36 @@ impl DisplayDeviceOwner {
             }
         }
 
+        // Normal page-flip retirement may have retained a framebuffer guard
+        // after an explicit DRM destroy failure. The event source is already
+        // unregistered and KMS pending routes have been recovered above, so
+        // retry those exact completed-frame obligations before device close.
+        // Destroy retries and post-destroy lease retries are separate: never
+        // repeat an irreversible framebuffer destroy after it already worked.
+        {
+            let mut runtime = self.runtime.try_borrow_mut().map_err(|_| {
+                io::Error::other(
+                    "Display device is borrowed while retrying completed framebuffer retirement",
+                )
+            })?;
+            runtime
+                .retry_completed_kms_framebuffer_retirements()
+                .map_err(|error| {
+                    io::Error::other(format!(
+                        "unable to retry completed KMS framebuffer retirement for {}: {error}",
+                        self.candidate_path.display()
+                    ))
+                })?;
+            runtime
+                .retry_completed_kms_framebuffer_lease_releases()
+                .map_err(|error| {
+                    io::Error::other(format!(
+                        "unable to retry completed KMS framebuffer lease release for {}: {error}",
+                        self.candidate_path.display()
+                    ))
+                })?;
+        }
+
         // GBM is a dependent owner: destroy its concrete registration first,
         // then release its lifecycle lease. On failure both owner and lease
         // remain retained for an exact retry.
