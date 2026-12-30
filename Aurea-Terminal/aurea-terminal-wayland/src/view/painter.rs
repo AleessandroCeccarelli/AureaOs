@@ -98,12 +98,12 @@ impl Painter {
             ..FontBackendConfig::default()
         })?;
         let metrics = backend.metrics();
-        *self.pipeline.shaper_mut() = backend;
         let ui_font = UiFont::with_family(
             CHROME_FONT_PX,
             self.scale,
             family_name.as_deref(),
         )?;
+        *self.pipeline.shaper_mut() = backend;
         self.ui_font = Some(ui_font);
         self.font_family = family_name;
         self.metrics = metrics;
