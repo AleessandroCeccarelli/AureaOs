@@ -303,7 +303,9 @@ pub enum DisplayScanoutGroupTransitionError {
     DuplicateTargetGroup(DisplayScanoutGroupIdentity),
     UnresolvedCurrentMember { group: DisplayScanoutGroupIdentity, connector: aurea_drm::DrmConnectorId },
     PreflightIdentityMismatch,
-    MissingPublishedRouteBinding { connector: aurea_drm::DrmConnectorId },\n    MissingCurrentMember { connector: aurea_drm::DrmConnectorId },\n    CurrentMemberMismatch { connector: aurea_drm::DrmConnectorId },
+    MissingPublishedRouteBinding { connector: aurea_drm::DrmConnectorId },
+    MissingCurrentMember { connector: aurea_drm::DrmConnectorId },
+    CurrentMemberMismatch { connector: aurea_drm::DrmConnectorId },
     InvalidMembership(crate::DisplayScanoutGroupMembershipError),
     TargetGroups(crate::DisplayTargetScanoutGroupError),
 }
