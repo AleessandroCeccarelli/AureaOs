@@ -299,3 +299,26 @@ The current implementation now exposes `FontCatalog::families()` and
 `FontCatalog::face_count()`. The distinct-family list is deterministic and
 includes every family represented by the snapshot. This is catalog API
 support, not yet the complete installed-font discovery or Settings UI.
+
+
+## Family and face selection detail
+
+The catalog exposes a grouped `FontFamilyInfo` inventory. Each family entry
+contains its canonical display name and every available `FontFaceInfo`, so a
+picker can show family names while a style/weight selector can inspect the
+actual installed variants. The family list is not a lossy replacement for face
+identity: stable `FontFaceId` values and catalog generation remain available
+for cache keys and renderer adapters.
+
+`FontRequest` includes both family and normalized style in addition to weight.
+Matching is constrained to the requested family (or the system primary family
+when omitted), prefers the requested style, then the closest available weight,
+and finally stable face identity for deterministic ties. With no explicit
+style, normal faces are preferred. If the requested style is unavailable,
+matching falls back predictably to another face in the same family; it never
+silently crosses into a different family to satisfy weight.
+
+This selection contract does not imply that every family is equally suitable
+for every semantic role. Settings may let the user select any installed
+family as the global family; applications still request the weight/style
+needed for a role and the catalog resolves the closest available face.
