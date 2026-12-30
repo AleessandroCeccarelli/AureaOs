@@ -19,6 +19,7 @@ use super::{BufferReleaseCycleId, BufferUseId, PreparedResourceUse};
 pub(crate) enum ResourceReleaseError {
     SequenceExhausted,
     ResourceNotAlive,
+    ResourceMismatch,
     DuplicateUse,
     UnknownReservation,
     NotPublished,
@@ -67,6 +68,9 @@ impl ResourceReleaseRegistry {
             return Err(ResourceReleaseError::DuplicateUse);
         }
         let resource_id = resource.id();
+        if buffer_use.buffer_object_id() != &resource_id {
+            return Err(ResourceReleaseError::ResourceMismatch);
+        }
         let entry = self.resources.entry(resource_id.clone()).or_insert_with(|| ResourceEntry {
             resource: resource.clone(),
             next_cycle: Some(1),
