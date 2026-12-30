@@ -158,21 +158,31 @@ safe teardown and fresh Session admission after the inventory snapshot.
 
 The worker consumes the queue in the runtime post-dispatch hook, after all
 readiness callbacks have returned. It compares the active device identity
-against the fresh seat inventory and explicit Remove observations. A removed
-owner is passed through the existing Display teardown path: unregister its
-DRM source, recover pending KMS routes, retry retained framebuffer retirement,
-release GBM, close the descriptor and return the exact Session token. Only
-after that succeeds may the worker admit a replacement candidate through
-Aurea Session and verify the opened descriptor identity again. The current
-policy remains one active primary DRM card; other cards remain inventory
-candidates, not active devices.
+against a fresh seat inventory and explicit Remove observations. A matching
+removal currently invokes the existing `DisplayDeviceOwner::shutdown`
+sequence. That sequence unregisters the DRM event source, recovers pending
+KMS event routes and retries completed-framebuffer retirement, then attempts
+GBM teardown and Display close.
 
-The udev socket remains owner-thread-only and never opens or closes DRM
-devices or mutates KMS state. A Remove observation is not proof that scanout
-is disabled and never authorizes framebuffer or GBM release. This is the
-first live hotplug lifecycle integration, not yet multi-GPU activation,
-output-route re-publication, Session pause/resume restoration, or hardware
-qualification. No build, test, CI, ISO or hardware validation was performed.
+This is not yet a complete safe hot-unplug implementation for an active
+scanning device. The current Display shutdown path does not execute the
+dedicated blocking atomic scanout-disable operation. If active outputs,
+targets, mode blobs or framebuffer guards remain, `begin_close` rejects
+closure and the owner must remain retained; the worker cannot safely admit a
+replacement on that path. The hotplug queue and reconciliation are connected,
+but successful removal/re-admission is conditional on the Display owner
+already being closable. The event itself never proves scanout disabled and
+never authorizes framebuffer or GBM release.
+
+The next required work is to integrate the descriptor-scoped physical
+scanout snapshot, exact atomic disable plan, TEST_ONLY validation, blocking
+disable completion evidence, KMS detach, framebuffer destruction and output
+generation retirement into Display owner shutdown. Only after that chain
+succeeds may the worker return the Session token and admit a replacement.
+The current policy remains one active primary DRM card; multi-GPU activation,
+output-route re-publication, Session pause/resume restoration and hardware
+qualification remain outstanding. No build, test, CI, ISO or hardware
+validation was performed.
 
 ## Current implementation boundary
 
