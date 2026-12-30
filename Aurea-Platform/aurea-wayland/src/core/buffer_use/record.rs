@@ -17,7 +17,7 @@ use super::{
 /// A lifecycle error raised while acquiring or completing a consumer lease.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum BufferUseRecordError {
-    Retiring,
+    AccessClosed,
     SequenceExhausted,
     UnknownLease,
     ConsumerMismatch,
@@ -39,14 +39,14 @@ struct LeaseRecord {
 ///
 /// The use reservation lives for the record's full lifetime. Each consumer
 /// lease owns a separate reservation until that exact lease is completed.
-/// Retiring blocks new acquisitions but never discards outstanding leases.
+/// Closing access blocks new acquisitions but never discards outstanding leases.
 pub(crate) struct BufferUseRecord {
     id: BufferUseId,
     client: WaylandClientId,
     next_sequence: Option<u64>,
     leases: HashMap<ConsumerLeaseId, LeaseRecord>,
     _reservation: std::sync::Arc<BufferUseReservation>,
-    retiring: bool,
+    access_closed: bool,
 }
 
 impl BufferUseRecord {
@@ -63,7 +63,7 @@ impl BufferUseRecord {
             next_sequence: Some(1),
             leases: HashMap::new(),
             _reservation: reservation,
-            retiring: false,
+            access_closed: false,
         })
     }
 
@@ -80,8 +80,8 @@ impl BufferUseRecord {
         domain: ConsumerDomain,
         accounting: &std::sync::Arc<BufferUseAccounting>,
     ) -> Result<ConsumerLeaseId, BufferUseRecordError> {
-        if self.retiring {
-            return Err(BufferUseRecordError::Retiring);
+        if self.access_closed {
+            return Err(BufferUseRecordError::AccessClosed);
         }
 
         let sequence = self
@@ -127,18 +127,24 @@ impl BufferUseRecord {
         }
     }
 
-    /// Stops new acquisitions while allowing existing consumers to finish.
+    /// Closes this use to new acquisitions while existing consumers finish.
+    /// This is independent of whether the surface still has the buffer attached.
+    pub(crate) fn close_access(&mut self) {
+        self.access_closed = true;
+    }
+
+    /// Surface retirement also closes access; it does not cancel leases.
     pub(crate) fn retire(&mut self) {
-        self.retiring = true;
+        self.close_access();
     }
 
-    pub(crate) fn is_retiring(&self) -> bool {
-        self.retiring
+    pub(crate) fn is_access_closed(&self) -> bool {
+        self.access_closed
     }
 
-    /// True only when this use is retired and no consumer lease remains.
+    /// True only when access is closed and no consumer lease remains.
     pub(crate) fn is_quiescent(&self) -> bool {
-        self.retiring && self.leases.is_empty()
+        self.access_closed && self.leases.is_empty()
     }
 
     pub(crate) fn outstanding_leases(&self) -> usize {
