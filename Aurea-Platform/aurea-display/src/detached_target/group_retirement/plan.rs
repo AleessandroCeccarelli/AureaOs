@@ -182,10 +182,7 @@ impl DisplayDetachedTargetRetirementPlan {
     pub(super) fn validate_kms_detached_targets(
         &self,
         detached: &[aurea_kms::KmsDetachedPresentationTarget],
-    ) -> Result<Vec<Vec<aurea_drm::DrmFramebufferId>>, DisplayDetachedTargetRetirementKmsError>
-    {
-        use std::collections::HashSet;
-
+    ) -> Result<(), DisplayDetachedTargetRetirementKmsError> {
         if detached.len() != self.groups.len() {
             return Err(
                 DisplayDetachedTargetRetirementKmsError::TargetCountMismatch {
@@ -194,9 +191,24 @@ impl DisplayDetachedTargetRetirementPlan {
                 },
             );
         }
-        let mut seen_targets = HashSet::with_capacity(detached.len());
-        let mut seen_framebuffers = HashSet::new();
-        let mut resources = Vec::with_capacity(self.groups.len());
+
+        // The plan and KMS target set are both small, bounded teardown batches.
+        // Pairwise checks avoid allocating HashSets or cloning framebuffer IDs
+        // after the irreversible kernel disable has already completed.
+        for (index, target) in detached.iter().enumerate() {
+            if detached[..index].iter().any(|previous| {
+                previous.presentation_target() == target.presentation_target()
+            }) {
+                return Err(DisplayDetachedTargetRetirementKmsError::DuplicateTarget);
+            }
+            if !self.groups.iter().any(|group| {
+                group.target() == target.presentation_target()
+                    && group.target_generation() == target.generation()
+            }) {
+                return Err(DisplayDetachedTargetRetirementKmsError::UnexpectedTarget);
+            }
+        }
+
         for group in &self.groups {
             let target = detached
                 .iter()
@@ -205,29 +217,29 @@ impl DisplayDetachedTargetRetirementPlan {
                         && target.generation() == group.target_generation()
                 })
                 .ok_or(DisplayDetachedTargetRetirementKmsError::MissingTarget)?;
-            if !seen_targets.insert(target.presentation_target()) {
-                return Err(DisplayDetachedTargetRetirementKmsError::DuplicateTarget);
-            }
             if target.crtc_id() != group.crtc().raw() {
                 return Err(DisplayDetachedTargetRetirementKmsError::CrtcMismatch {
                     expected: group.crtc().raw(),
                     actual: target.crtc_id(),
                 });
             }
-            let framebuffers = target.framebuffers();
-            for framebuffer in framebuffers {
-                if !seen_framebuffers.insert(*framebuffer) {
+        }
+
+        for (target_index, target) in detached.iter().enumerate() {
+            for (framebuffer_index, framebuffer) in target.framebuffers().iter().enumerate() {
+                if detached[target_index + 1..]
+                    .iter()
+                    .flat_map(|other| other.framebuffers())
+                    .chain(target.framebuffers()[framebuffer_index + 1..].iter())
+                    .any(|other| other == framebuffer)
+                {
                     return Err(
                         DisplayDetachedTargetRetirementKmsError::DuplicateFramebuffer(*framebuffer),
                     );
                 }
             }
-            resources.push(framebuffers.to_vec());
         }
-        if seen_targets.len() != detached.len() {
-            return Err(DisplayDetachedTargetRetirementKmsError::UnexpectedTarget);
-        }
-        Ok(resources)
+        Ok(())
     }
 
     /// Reserves exact membership snapshots for the group-level retirement
