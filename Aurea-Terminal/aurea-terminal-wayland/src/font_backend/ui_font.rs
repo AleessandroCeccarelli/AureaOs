@@ -39,6 +39,13 @@ impl UiFont {
         Self::with_scale(size_px, 1)
     }
 
+    /// Build chrome typography from the same resolved family as the terminal grid.
+    pub fn with_family(
+        size_px: f32,
+        scale: u32,
+        family_name: Option<&str>,
+    ) -> Result<Self, FontBackendError> {
+
     /// `size_px` is logical; glyphs are rasterized at `size_px * scale`.
     ///
     /// The catalog is loaded from the curated AureaOS font root. No ambient
@@ -49,11 +56,23 @@ impl UiFont {
             .unwrap_or_else(|| PathBuf::from("/usr/share/fonts/aureaos"));
         let catalog = FontCatalog::load_curated(&root, CatalogGeneration(1))
             .map_err(|_| FontBackendError::NoUiFont)?;
-        let handle = catalog
-            .primary_face()
-            .ok_or(FontBackendError::NoUiFont)?;
+        let handle = match family_name {
+            Some(name) => catalog
+                .faces()
+                .filter(|face| face.family.eq_ignore_ascii_case(name))
+                .filter(|face| face.style == aurea_font_services::FontFaceStyle::Normal)
+                .min_by_key(|face| (face.weight.0.abs_diff(400), face.id))
+                .and_then(|face| catalog.face(face.id)),
+            None => catalog.primary_face(),
+        }
+        .ok_or(FontBackendError::NoUiFont)?;
         let face = Face::from_bytes(handle.font_data().to_vec(), handle.info().face_index)?;
         Self::from_face(face, size_px, scale)
+    }
+
+    /// Uses the catalog primary family when no resolved family is supplied.
+    pub fn with_scale(size_px: f32, scale: u32) -> Result<Self, FontBackendError> {
+        Self::with_family(size_px, scale, None)
     }
 
     fn from_face(face: Face, size_px: f32, scale: u32) -> Result<Self, FontBackendError> {
