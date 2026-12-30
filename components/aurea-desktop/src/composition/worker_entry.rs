@@ -9,11 +9,11 @@ use std::io;
 
 use aurea_compositor::service::WaylandCompositorService;
 use aurea_desktop_api::CompositorCreateInfo;
-use aurea_drm_linux::DrmCardInventoryManager;
+use aurea_drm_linux::{DrmCardHotplugAction, DrmCardInventoryManager};
 use aurea_shell::app::CompositorWorkerContext;
 
 use super::{
-    display::{DisplayDeviceOwner, DisplayTopologyOwner, admit_drm_candidate},
+    display::{DrmHotplugOwner, DisplayDeviceOwner, DisplayTopologyOwner, admit_drm_candidate},
     session::SessionOwner,
 };
 
@@ -45,16 +45,26 @@ pub fn run_native_compositor(
     }
 
     let mut session = SessionOwner::register(&mut runtime)?;
+    let source_control = runtime.source_control();
 
     // One composition-owned registry spans the worker lifetime. It is
     // deliberately independent from the per-device DisplayDeviceOwner.
     let _topology_owner = DisplayTopologyOwner::new();
+
+    // The udev monitor is installed before the initial inventory scan. This
+    // closes the scan/subscribe race; queued observations are reconciled by
+    // the first post-dispatch pass.
+    let mut hotplug_owner = None;
 
     // Keep every post-Session setup failure inside the same teardown path.
     // Never let an early return drop Session while its Calloop source is
     // still registered on the runtime.
     let setup_result = (|| {
         let seat = session.seat_name()?;
+        hotplug_owner = Some(DrmHotplugOwner::register(
+            seat.clone(),
+            &source_control,
+        )?);
         let inventory = DrmCardInventoryManager::new(seat)
             .discover()
             .map_err(|error| {
@@ -64,8 +74,7 @@ pub fn run_native_compositor(
         match inventory.primary().cloned() {
             Some(candidate) => {
                 let admitted = admit_drm_candidate(&session, candidate)?;
-                DisplayDeviceOwner::register(admitted, &runtime.source_control(), &session)
-                    .map(Some)
+                DisplayDeviceOwner::register(admitted, &source_control, &session).map(Some)
             }
             None => Ok(None),
         }
@@ -84,9 +93,60 @@ pub fn run_native_compositor(
     loop {
         let mut owner_teardown_complete = false;
         let mut blocked_phase = aurea_shell::app::worker_protocol::TeardownPhase::Runtime;
-        let dispatch_result = runtime.run_until_with_source_teardown(
+        let dispatch_result = runtime.run_until_with_post_dispatch_and_source_teardown(
             || setup_error.is_some() || dispatch_error.is_some() || context.shutdown_requested(),
+            || {
+                let Some(hotplug) = hotplug_owner.as_ref() else {
+                    return Ok(());
+                };
+                let events = hotplug.take_pending_events()?;
+                if events.is_empty() {
+                    return Ok(());
+                }
+
+                // A Remove event is only a request to begin the existing
+                // owner-thread teardown. It never proves scanout detachment.
+                let removed_devices = events
+                    .iter()
+                    .filter(|event| event.action == DrmCardHotplugAction::Removed)
+                    .filter_map(|event| event.identity)
+                    .collect::<Vec<_>>();
+                if let Some(owner) = display_owner.as_mut()
+                    && removed_devices.contains(&owner.identity())
+                {
+                    owner.shutdown(&source_control, &session)?;
+                    display_owner = None;
+                }
+
+                // Keep the current admitted device stable. If its removal
+                // completed, re-scan and admit the next deterministic primary
+                // candidate through Session; never reuse the removed identity.
+                if display_owner.is_none() {
+                    let seat = session.seat_name()?;
+                    let inventory = DrmCardInventoryManager::new(seat)
+                        .discover()
+                        .map_err(|error| {
+                            io::Error::other(format!(
+                                "unable to refresh seat DRM inventory after hotplug: {error}"
+                            ))
+                        })?;
+                    if let Some(candidate) = inventory.primary().cloned()
+                        && !removed_devices.contains(&candidate.identity())
+                    {
+                        let admitted = admit_drm_candidate(&session, candidate)?;
+                        display_owner = Some(DisplayDeviceOwner::register(
+                            admitted,
+                            &source_control,
+                            &session,
+                        )?);
+                    }
+                }
+                Ok(())
+            },
             |control| {
+                if let Some(hotplug) = hotplug_owner.as_mut() {
+                    hotplug.shutdown(control)?;
+                }
                 let display_result = match display_owner.as_mut() {
                     Some(owner) => owner.shutdown(control, &session),
                     None => Ok(()),
