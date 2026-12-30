@@ -7,7 +7,9 @@
 
 use std::collections::HashSet;
 
-use aurea_kms::{DrmDeviceLifecycle, DrmDeviceResource, KmsModeBlob, KmsOwnedGbmScanoutFramebuffer};
+use aurea_kms::{
+    DrmDeviceLifecycle, DrmDeviceResource, KmsModeBlob, KmsOwnedGbmScanoutFramebuffer,
+};
 
 use crate::{
     DisplayActiveModeOwner, DisplayFramebufferRegistry, DisplayScanoutGroupRegistry,
@@ -208,7 +210,10 @@ pub fn commit(
     let mut admitted_leases = 0usize;
     while admitted_leases < staging.routes().len() {
         if lifecycle.acquire(DrmDeviceResource::Framebuffer).is_err() {
-            if lifecycle.release_many(DrmDeviceResource::Framebuffer, admitted_leases).is_err() {
+            if lifecycle
+                .release_many(DrmDeviceResource::Framebuffer, admitted_leases)
+                .is_err()
+            {
                 return Err(DisplayPublishedResourceCommitError::new(
                     DisplayPublishedResourceCommitFailure::FramebufferLeaseRollback,
                     staging,

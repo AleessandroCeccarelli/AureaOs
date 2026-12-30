@@ -5,15 +5,15 @@
 
 //! Per-device scanout allocation and transition resource composition.
 
-use aurea_display::{
-    DisplayBoundNativeMode, DisplayDeviceDiscoverySnapshot, DisplayPreparedKmsFramebuffer,
-    DisplayDeviceState, DisplayPreparedKmsRouteResources, DisplayTargetRoute,
-    DisplayTransitionIdentity, DisplayTransitionState,
+use super::super::topology::{
+    DisplayNativeResourcePreparationError, DisplayScanoutPreparationError, DisplayScanoutRequest,
+    DisplayScanoutRoutePreparationError,
 };
 use super::DisplayDeviceOwner;
-use super::super::topology::{
-    DisplayNativeResourcePreparationError, DisplayScanoutPreparationError,
-    DisplayScanoutRequest, DisplayScanoutRoutePreparationError,
+use aurea_display::{
+    DisplayBoundNativeMode, DisplayDeviceDiscoverySnapshot, DisplayDeviceState,
+    DisplayPreparedKmsFramebuffer, DisplayPreparedKmsRouteResources, DisplayTargetRoute,
+    DisplayTransitionIdentity, DisplayTransitionState,
 };
 
 impl DisplayDeviceOwner {
@@ -32,13 +32,10 @@ impl DisplayDeviceOwner {
     ) -> Result<DisplayPreparedKmsFramebuffer, DisplayScanoutPreparationError> {
         {
             let runtime = self.runtime.try_borrow().map_err(|_| {
-                DisplayScanoutPreparationError::Owner(
-                    "Display runtime is already borrowed".into(),
-                )
+                DisplayScanoutPreparationError::Owner("Display runtime is already borrowed".into())
             })?;
             match runtime.state() {
-                DisplayDeviceState::Active { generation }
-                    if generation == expected_generation => {}
+                DisplayDeviceState::Active { generation } if generation == expected_generation => {}
                 _ => {
                     return Err(DisplayScanoutPreparationError::StaleModeSelection);
                 }
@@ -51,9 +48,7 @@ impl DisplayDeviceOwner {
             )
         })?;
         let gbm = self.gbm.as_ref().ok_or_else(|| {
-            DisplayScanoutPreparationError::Owner(
-                "GBM device is unavailable".into(),
-            )
+            DisplayScanoutPreparationError::Owner("GBM device is unavailable".into())
         })?;
 
         super::super::topology::prepare_scanout_framebuffer(
@@ -162,8 +157,16 @@ impl DisplayDeviceOwner {
                     None,
                 ));
             }
-            let route_is_planned = record.plan().additions.iter().any(|item| item.route == route)
-                || record.plan().reconfigurations.iter().any(|item| item.route == route);
+            let route_is_planned = record
+                .plan()
+                .additions
+                .iter()
+                .any(|item| item.route == route)
+                || record
+                    .plan()
+                    .reconfigurations
+                    .iter()
+                    .any(|item| item.route == route);
             if !route_is_planned {
                 return Err((
                     DisplayScanoutRoutePreparationError::Transition(

@@ -30,13 +30,12 @@ pub use activation::{
 };
 pub use client_access::{WaylandClientId, WaylandClientLifecycle, WaylandPeerCredentials};
 pub use core::{
-    AUREA_WL_COMPOSITOR_VERSION, BufferUseAccountingError, BufferUseConsumer, BufferUseLease, BufferUseLeaseError, BufferUseLimits,
-    CompositorObjectData, DamageRectangle, FrameCompletion,
-    FrameCompletionError, FrameSubmission, RegionObjectData, RegionOperation,
-    SurfaceBufferOffset, SurfaceDamage, SurfaceObjectData, SurfaceProtocolState,
-    SurfaceCommitSnapshot, SurfaceTreeChild, SurfaceTreeSnapshot, SurfaceRoleAssignmentError,
-    SurfaceRoleKind, WaylandCoreState,
-    WaylandSurfaceId,
+    AUREA_WL_COMPOSITOR_VERSION, BufferUseAccountingError, BufferUseConsumer, BufferUseLease,
+    BufferUseLeaseError, BufferUseLimits, CompositorObjectData, DamageRectangle, FrameCompletion,
+    FrameCompletionError, FrameSubmission, RegionObjectData, RegionOperation, SurfaceBufferOffset,
+    SurfaceCommitSnapshot, SurfaceDamage, SurfaceObjectData, SurfaceProtocolState,
+    SurfaceRoleAssignmentError, SurfaceRoleKind, SurfaceTreeChild, SurfaceTreeSnapshot,
+    WaylandCoreState, WaylandSurfaceId,
 };
 pub use data_device::{
     AUREA_WL_DATA_DEVICE_MANAGER_VERSION, MAX_DATA_SOURCES_PER_CLIENT, MAX_MIME_TYPE_BYTES,

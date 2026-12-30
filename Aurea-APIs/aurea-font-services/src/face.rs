@@ -65,10 +65,7 @@ impl FontFaceIdRegistry {
     }
 
     /// Returns the existing ID for a source face or allocates a new one.
-    pub fn resolve(
-        &mut self,
-        key: FontFaceSourceKey,
-    ) -> Result<FontFaceId, FontFaceIdentityError> {
+    pub fn resolve(&mut self, key: FontFaceSourceKey) -> Result<FontFaceId, FontFaceIdentityError> {
         if let Some(id) = self.by_source.get(&key) {
             return Ok(*id);
         }

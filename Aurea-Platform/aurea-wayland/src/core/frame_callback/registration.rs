@@ -23,7 +23,11 @@ impl FrameCallbackRegistration {
         client: WaylandClientId,
         reservation: std::sync::Arc<FrameCallbackReservation>,
     ) -> Self {
-        Self { resource, client, _reservation: reservation }
+        Self {
+            resource,
+            client,
+            _reservation: reservation,
+        }
     }
 
     pub(in crate::core) fn resource(&self) -> &WlCallback {

@@ -9,8 +9,7 @@ mod group_retirement;
 mod state;
 
 pub(super) use group_retirement::{
-    DisplayDetachedTargetRetirementGroup,
-    DisplayDetachedTargetRetirementPlan,
+    DisplayDetachedTargetRetirementGroup, DisplayDetachedTargetRetirementPlan,
     DisplayDetachedTargetRetirementPlanError,
 };
 pub(super) use state::DisplayDetachedTargetState;

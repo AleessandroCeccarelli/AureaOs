@@ -298,9 +298,10 @@ impl KmsGenerationAuthority {
             if !seen.insert(output_id) {
                 return Err(KmsGenerationError::DuplicateOutputInBatch { output_id });
             }
-            let active = self.active_outputs.get(&output_id).ok_or(
-                KmsGenerationError::OutputNotActive { output_id },
-            )?;
+            let active = self
+                .active_outputs
+                .get(&output_id)
+                .ok_or(KmsGenerationError::OutputNotActive { output_id })?;
             if active.generation != generation {
                 return Err(KmsGenerationError::OutputGenerationMismatch {
                     output_id,

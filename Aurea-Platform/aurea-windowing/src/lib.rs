@@ -23,8 +23,6 @@ pub use geometry::{SnapEdge, WindowGeometry, WindowSize};
 pub use manager::{
     WindowActivationOutcome, WindowFocusSnapshot, WindowingService, WindowingServiceError,
 };
-pub use placement::{
-    CASCADE_STEP, DEFAULT_MAX_SIZE, DEFAULT_SIZE_PERCENT, WindowPlacementRequest,
-};
 pub use model::{WindowId, WindowRecord, WindowRelocation, WindowSnapshot, WindowState};
+pub use placement::{CASCADE_STEP, DEFAULT_MAX_SIZE, DEFAULT_SIZE_PERCENT, WindowPlacementRequest};
 pub use workspace::{WorkspaceId, WorkspaceRegistry};

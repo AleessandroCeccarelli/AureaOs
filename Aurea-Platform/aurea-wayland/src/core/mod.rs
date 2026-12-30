@@ -7,7 +7,9 @@
 
 mod buffer_use;
 mod resource_release;
-pub use buffer_use::{BufferUseAccountingError, BufferUseConsumer, BufferUseLease, BufferUseLimits};
+pub use buffer_use::{
+    BufferUseAccountingError, BufferUseConsumer, BufferUseLease, BufferUseLimits,
+};
 mod compositor;
 mod frame_callback;
 mod manager;
@@ -20,11 +22,11 @@ pub use compositor::CompositorObjectData;
 pub use frame_callback::{FrameCompletion, FrameCompletionError, FrameSubmission};
 pub use manager::{BufferUseLeaseError, WaylandCoreState};
 pub use region::{RegionObjectData, RegionOperation};
-pub use surface_tree::{SurfaceTreeChild, SurfaceTreeSnapshot};
 pub use surface::{
-    SurfaceBufferCommit, SurfaceCommitHook, SurfaceCommitSnapshot, SurfaceObjectData,
-    SurfaceProtocolState, SurfaceRoleAssignmentError, SurfaceRoleKind, SurfaceBufferOffset,
-    SurfaceDamage, DamageRectangle, WaylandSurfaceId,
+    DamageRectangle, SurfaceBufferCommit, SurfaceBufferOffset, SurfaceCommitHook,
+    SurfaceCommitSnapshot, SurfaceDamage, SurfaceObjectData, SurfaceProtocolState,
+    SurfaceRoleAssignmentError, SurfaceRoleKind, WaylandSurfaceId,
 };
+pub use surface_tree::{SurfaceTreeChild, SurfaceTreeSnapshot};
 
 pub const AUREA_WL_COMPOSITOR_VERSION: u32 = 4;

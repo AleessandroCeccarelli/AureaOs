@@ -15,8 +15,8 @@ mod face;
 mod face_cache;
 mod fallback;
 mod manifest;
-mod refresh_coordinator;
 mod open_type;
+mod refresh_coordinator;
 
 pub use catalog::{
     FontCatalog, FontCatalogBuilder, FontCatalogSource, FontFamilyInfo, FontSourceFace,
@@ -25,8 +25,8 @@ pub use catalog_store::FontCatalogStore;
 pub use error::{FontServiceError, FontServiceResult};
 pub use face::{
     CatalogGeneration, FontFaceHandle, FontFaceId, FontFaceIdRegistry, FontFaceIdentityError,
-    FontFaceInfo, FontFaceSourceKey, FontFaceStyle, FontVariationAxis,
-    FontVariationCoordinate, FontWeight,
+    FontFaceInfo, FontFaceSourceKey, FontFaceStyle, FontVariationAxis, FontVariationCoordinate,
+    FontWeight,
 };
 pub use face_cache::{CachedFontCoverage, FontFaceParser, ParsedFaceCache};
 pub use fallback::{
@@ -34,8 +34,8 @@ pub use fallback::{
     MissingGlyphPolicy, ParsedFontFace,
 };
 pub use manifest::{AUREA_FONT_MANIFEST, FontManifestEntry};
-pub use refresh_coordinator::{FontCatalogRefreshCoordinator, FontCatalogRefreshTicket};
 pub use open_type::read_variation_axes;
+pub use refresh_coordinator::{FontCatalogRefreshCoordinator, FontCatalogRefreshTicket};
 
 #[cfg(test)]
 #[path = "../tests/unit/catalog_store_tests.rs"]

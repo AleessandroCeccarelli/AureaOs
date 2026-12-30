@@ -9,8 +9,7 @@
 //! output. D-Bus adapters must use this exhaustive mapping.
 
 use super::{
-    ColorScheme, FormProfile, PaletteId, ThemePreference,
-    typography::FontFamilyPreference,
+    ColorScheme, FormProfile, PaletteId, ThemePreference, typography::FontFamilyPreference,
 };
 
 pub const fn theme_preference_wire_id(value: ThemePreference) -> &'static str {
@@ -71,9 +70,7 @@ pub fn form_profile_from_wire_id(value: &str) -> Option<FormProfile> {
     })
 }
 
-pub const fn font_family_preference_kind_wire_id(
-    value: &FontFamilyPreference,
-) -> &'static str {
+pub const fn font_family_preference_kind_wire_id(value: &FontFamilyPreference) -> &'static str {
     match value {
         FontFamilyPreference::SystemDefault => "system_default",
         FontFamilyPreference::Family(_) => "family",
@@ -89,9 +86,7 @@ pub fn font_family_preference_from_wire(
     family_name: &str,
 ) -> Option<FontFamilyPreference> {
     match kind {
-        "system_default" if family_name.is_empty() => {
-            Some(FontFamilyPreference::SystemDefault)
-        }
+        "system_default" if family_name.is_empty() => Some(FontFamilyPreference::SystemDefault),
         "family" if !family_name.trim().is_empty() => {
             Some(FontFamilyPreference::Family(family_name.to_owned()))
         }

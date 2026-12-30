@@ -82,10 +82,18 @@ pub struct KmsDetachedPresentationTarget {
 }
 
 impl KmsDetachedPresentationTarget {
-    pub const fn presentation_target(&self) -> KmsPresentationTargetId { self.presentation_target }
-    pub const fn generation(&self) -> u64 { self.generation }
-    pub const fn crtc_id(&self) -> u32 { self.crtc_id }
-    pub fn framebuffers(&self) -> &[DrmFramebufferId] { &self.framebuffers }
+    pub const fn presentation_target(&self) -> KmsPresentationTargetId {
+        self.presentation_target
+    }
+    pub const fn generation(&self) -> u64 {
+        self.generation
+    }
+    pub const fn crtc_id(&self) -> u32 {
+        self.crtc_id
+    }
+    pub fn framebuffers(&self) -> &[DrmFramebufferId] {
+        &self.framebuffers
+    }
 }
 
 /// Non-clonable proof that a complete logical-output batch passed the KMS

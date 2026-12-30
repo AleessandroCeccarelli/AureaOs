@@ -21,13 +21,25 @@ impl fmt::Display for FontconfigDiscoveryError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::Fontconfig(message) => write!(f, "Fontconfig discovery failed: {message}"),
-            Self::InvalidMetadata(field) => write!(f, "Fontconfig returned invalid {field} metadata"),
+            Self::InvalidMetadata(field) => {
+                write!(f, "Fontconfig returned invalid {field} metadata")
+            }
             Self::InvalidPath(path) => write!(f, "Invalid font path: {}", path.display()),
             Self::EmptyFontFile(path) => write!(f, "Font source is empty: {}", path.display()),
-            Self::NonRegularFile(path) => write!(f, "Font source is not a regular file: {}", path.display()),
-            Self::FileTooLarge(path) => write!(f, "Font source exceeds the per-file limit: {}", path.display()),
-            Self::ResourceLimit => f.write_str("Fontconfig inventory exceeds the configured resource limit"),
-            Self::Io { path, source } => write!(f, "Unable to read font source {}: {source}", path.display()),
+            Self::NonRegularFile(path) => {
+                write!(f, "Font source is not a regular file: {}", path.display())
+            }
+            Self::FileTooLarge(path) => write!(
+                f,
+                "Font source exceeds the per-file limit: {}",
+                path.display()
+            ),
+            Self::ResourceLimit => {
+                f.write_str("Fontconfig inventory exceeds the configured resource limit")
+            }
+            Self::Io { path, source } => {
+                write!(f, "Unable to read font source {}: {source}", path.display())
+            }
         }
     }
 }

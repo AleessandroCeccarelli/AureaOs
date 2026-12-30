@@ -10,7 +10,10 @@ mod output;
 mod targets;
 
 pub(crate) use coordinator::KmsPresentationCoordinator;
-pub use coordinator::{KmsDetachedPresentationTarget, KmsFrameBatchEntry, KmsPageFlipDispatch, KmsPresentationError, KmsValidatedScanoutDisableBatchLifecycle};
+pub use coordinator::{
+    KmsDetachedPresentationTarget, KmsFrameBatchEntry, KmsPageFlipDispatch, KmsPresentationError,
+    KmsValidatedScanoutDisableBatchLifecycle,
+};
 pub use output::{
     KmsFrameError, KmsFrameSubmission, KmsOutputLifecycle, KmsPresentation, KmsRetiredBuffer,
     frame_accepted_batch,

@@ -48,11 +48,8 @@ impl Dispatch<WlRegion, RegionObjectData> for super::super::WaylandCoreState {
             drop(manager);
             client.kill(
                 display,
-                crate::display_error::no_memory(
-                    "AureaOS wl_region operation limit exceeded",
-                ),
+                crate::display_error::no_memory("AureaOS wl_region operation limit exceeded"),
             );
         }
-
     }
 }

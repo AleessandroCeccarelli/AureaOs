@@ -67,9 +67,7 @@ pub(crate) struct BufferUseAccounting {
 }
 
 impl BufferUseAccounting {
-    pub(crate) fn new(
-        limits: BufferUseLimits,
-    ) -> Result<Arc<Self>, BufferUseAccountingError> {
+    pub(crate) fn new(limits: BufferUseLimits) -> Result<Arc<Self>, BufferUseAccountingError> {
         if !limits.is_valid() {
             return Err(BufferUseAccountingError::InvalidLimits);
         }
@@ -99,13 +97,16 @@ impl BufferUseAccounting {
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
 
-        let client_count = clients.get(&client).copied().unwrap_or_default().count(resource);
+        let client_count = clients
+            .get(&client)
+            .copied()
+            .unwrap_or_default()
+            .count(resource);
         let global_count = global.count(resource);
         let (client_limit, global_limit) = match resource {
-            BufferUseResource::Use => (
-                self.limits.max_uses_per_client,
-                self.limits.max_uses_global,
-            ),
+            BufferUseResource::Use => {
+                (self.limits.max_uses_per_client, self.limits.max_uses_global)
+            }
             BufferUseResource::Lease => (
                 self.limits.max_leases_per_client,
                 self.limits.max_leases_global,
@@ -119,7 +120,10 @@ impl BufferUseAccounting {
             return Err(BufferUseAccountingError::GlobalLimitExceeded);
         }
 
-        clients.entry(client.clone()).or_default().increment(resource);
+        clients
+            .entry(client.clone())
+            .or_default()
+            .increment(resource);
         global.increment(resource);
         drop(global);
         drop(clients);

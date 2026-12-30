@@ -3,7 +3,7 @@
 
 use std::{
     fs,
-    os::unix::{fs::{symlink, PermissionsExt},},
+    os::unix::fs::{PermissionsExt, symlink},
     path::PathBuf,
     sync::atomic::{AtomicU64, Ordering},
 };

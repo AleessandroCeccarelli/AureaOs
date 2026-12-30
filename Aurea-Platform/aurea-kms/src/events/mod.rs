@@ -12,8 +12,7 @@ mod token;
 
 pub use kernel::{
     KmsEventDecodeError, KmsEventReadError, KmsKernelEvent, create_event_source,
-    decode_kernel_events,
-    receive_kernel_events,
+    decode_kernel_events, receive_kernel_events,
 };
 pub use multi_crtc::{
     KmsMultiCrtcPageFlipProgress, KmsMultiCrtcPageFlipRouter, KmsMultiCrtcRouteError,

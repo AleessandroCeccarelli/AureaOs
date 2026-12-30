@@ -96,7 +96,11 @@ pub fn submit_scanout_disable_batch_blocking<F: AsFd>(
         || property_counts.len() != objects.len()
         || properties.len() != values.len()
         || properties.len() != writes.len()
-        || property_counts.iter().map(|count| *count as usize).sum::<usize>() != properties.len()
+        || property_counts
+            .iter()
+            .map(|count| *count as usize)
+            .sum::<usize>()
+            != properties.len()
     {
         return Err("DRM atomic batch arrays are internally inconsistent".into());
     }

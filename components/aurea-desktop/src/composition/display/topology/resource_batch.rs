@@ -249,10 +249,12 @@ pub(crate) fn install_complete_device_resources(
         let mut plane_owners = HashMap::with_capacity(resources.len());
         for (route, prepared) in resources {
             let Some(framebuffer) = prepared.framebuffer() else {
-                return Err(DisplayTopologyResourceBatchError::MissingScanoutFramebuffer {
-                    device: *device,
-                    connector: route.connector,
-                });
+                return Err(
+                    DisplayTopologyResourceBatchError::MissingScanoutFramebuffer {
+                        device: *device,
+                        connector: route.connector,
+                    },
+                );
             };
             if prepared.mode_blob().is_none() {
                 return Err(DisplayTopologyResourceBatchError::MissingNativeModeBlob {
@@ -269,8 +271,7 @@ pub(crate) fn install_complete_device_resources(
                     second_connector: route.connector,
                 });
             }
-            if let Some(first_connector) =
-                plane_owners.insert(framebuffer.plane(), route.connector)
+            if let Some(first_connector) = plane_owners.insert(framebuffer.plane(), route.connector)
             {
                 return Err(DisplayTopologyResourceBatchError::DuplicatePlaneScanout {
                     device: *device,

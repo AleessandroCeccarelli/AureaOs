@@ -25,12 +25,22 @@ impl DisplayScanoutGroupMember {
         output: DisplayOutputId,
         output_generation: u64,
     ) -> Self {
-        Self { connector, output, output_generation }
+        Self {
+            connector,
+            output,
+            output_generation,
+        }
     }
 
-    pub const fn connector(self) -> DrmConnectorId { self.connector }
-    pub const fn output(self) -> DisplayOutputId { self.output }
-    pub const fn output_generation(self) -> u64 { self.output_generation }
+    pub const fn connector(self) -> DrmConnectorId {
+        self.connector
+    }
+    pub const fn output(self) -> DisplayOutputId {
+        self.output
+    }
+    pub const fn output_generation(self) -> u64 {
+        self.output_generation
+    }
 }
 
 /// Immutable membership snapshot for one device incarnation and physical CRTC.
@@ -71,9 +81,11 @@ impl DisplayScanoutGroupMembership {
         let mut outputs = HashSet::with_capacity(members.len());
         for member in &members {
             if member.output_generation == 0 {
-                return Err(DisplayScanoutGroupMembershipError::InvalidOutputGeneration {
-                    output: member.output,
-                });
+                return Err(
+                    DisplayScanoutGroupMembershipError::InvalidOutputGeneration {
+                        output: member.output,
+                    },
+                );
             }
             if !connectors.insert(member.connector) {
                 return Err(DisplayScanoutGroupMembershipError::DuplicateConnector {
@@ -91,21 +103,43 @@ impl DisplayScanoutGroupMembership {
         }
         members.sort_by_key(|member| member.connector);
 
-        Ok(Self { group, transition, mode, clone_group, members })
+        Ok(Self {
+            group,
+            transition,
+            mode,
+            clone_group,
+            members,
+        })
     }
 
-    pub const fn group(&self) -> DisplayScanoutGroupIdentity { self.group }
-    pub const fn transition(&self) -> DisplayTransitionIdentity { self.transition }
-    pub const fn crtc(&self) -> DrmCrtcId { self.group.crtc() }
-    pub const fn mode(&self) -> DrmDisplayMode { self.mode }
-    pub const fn clone_group(&self) -> Option<u64> { self.clone_group }
-    pub fn members(&self) -> &[DisplayScanoutGroupMember] { &self.members }
-    pub fn member_count(&self) -> usize { self.members.len() }
-    pub fn is_clone(&self) -> bool { self.members.len() > 1 }
+    pub const fn group(&self) -> DisplayScanoutGroupIdentity {
+        self.group
+    }
+    pub const fn transition(&self) -> DisplayTransitionIdentity {
+        self.transition
+    }
+    pub const fn crtc(&self) -> DrmCrtcId {
+        self.group.crtc()
+    }
+    pub const fn mode(&self) -> DrmDisplayMode {
+        self.mode
+    }
+    pub const fn clone_group(&self) -> Option<u64> {
+        self.clone_group
+    }
+    pub fn members(&self) -> &[DisplayScanoutGroupMember] {
+        &self.members
+    }
+    pub fn member_count(&self) -> usize {
+        self.members.len()
+    }
+    pub fn is_clone(&self) -> bool {
+        self.members.len() > 1
+    }
     pub fn contains_output(&self, output: DisplayOutputId, generation: u64) -> bool {
-        self.members.iter().any(|member| {
-            member.output == output && member.output_generation == generation
-        })
+        self.members
+            .iter()
+            .any(|member| member.output == output && member.output_generation == generation)
     }
 }
 
@@ -125,12 +159,27 @@ impl std::fmt::Display for DisplayScanoutGroupMembershipError {
     fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             Self::Empty => formatter.write_str("scanout group has no logical consumers"),
-            Self::TransitionIdentityMismatch => formatter.write_str("scanout group identity does not match the transition device incarnation"),
+            Self::TransitionIdentityMismatch => formatter.write_str(
+                "scanout group identity does not match the transition device incarnation",
+            ),
             Self::InvalidCloneGroup => formatter.write_str("clone-group ID zero is reserved"),
-            Self::MissingCloneGroup => formatter.write_str("multiple scanout consumers require an explicit clone-group ID"),
-            Self::InvalidOutputGeneration { output } => write!(formatter, "output {} has an invalid zero generation", output.raw()),
-            Self::DuplicateConnector { connector } => write!(formatter, "scanout membership repeats connector {connector:?}"),
-            Self::DuplicateOutput { output } => write!(formatter, "scanout membership repeats output {}", output.raw()),
+            Self::MissingCloneGroup => {
+                formatter.write_str("multiple scanout consumers require an explicit clone-group ID")
+            }
+            Self::InvalidOutputGeneration { output } => write!(
+                formatter,
+                "output {} has an invalid zero generation",
+                output.raw()
+            ),
+            Self::DuplicateConnector { connector } => write!(
+                formatter,
+                "scanout membership repeats connector {connector:?}"
+            ),
+            Self::DuplicateOutput { output } => write!(
+                formatter,
+                "scanout membership repeats output {}",
+                output.raw()
+            ),
         }
     }
 }

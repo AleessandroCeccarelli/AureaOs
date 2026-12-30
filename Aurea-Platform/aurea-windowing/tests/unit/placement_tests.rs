@@ -288,7 +288,6 @@ fn placement_needs_a_known_window_and_a_valid_area() {
     );
 }
 
-
 #[test]
 fn coordinate_overflow_is_rejected_without_consuming_cascade_state() {
     let mut service = WindowingService::new();

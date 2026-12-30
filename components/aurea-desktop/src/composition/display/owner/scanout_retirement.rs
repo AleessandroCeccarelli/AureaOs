@@ -6,8 +6,7 @@
 //! Ordered retirement of a physically detached Display output.
 
 use aurea_display::{
-    DisplayOutputId, DisplayOutputRegistry, DisplayRetiredOutput,
-    DisplayScanoutDetachedOutput,
+    DisplayOutputId, DisplayOutputRegistry, DisplayRetiredOutput, DisplayScanoutDetachedOutput,
 };
 
 use super::DisplayDeviceOwner;
@@ -58,7 +57,6 @@ impl DisplayDeviceOwner {
                 ))
             })
     }
-
 
     /// Retires a complete set of independently detached outputs as one
     /// logical topology batch. Every physical detach proof is consumed before

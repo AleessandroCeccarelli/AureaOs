@@ -17,13 +17,11 @@ mod transaction;
 
 pub(in crate::core) use attachment::BufferAttachmentDelta;
 pub(in crate::core) use damage::PendingSurfaceDamage;
-pub(in crate::core) use damage_accounting::{
-    SurfaceDamageAccounting, SurfaceDamageReservation,
-};
 pub use damage::{DamageRectangle, SurfaceDamage};
+pub(in crate::core) use damage_accounting::{SurfaceDamageAccounting, SurfaceDamageReservation};
 pub(in crate::core) use manager::{
-    PreparedCachedPromotion, PreparedSurfaceCommit, SurfaceCommitBufferChange,
-    SurfaceCommitError, SurfaceCommitManager,
+    PreparedCachedPromotion, PreparedSurfaceCommit, SurfaceCommitBufferChange, SurfaceCommitError,
+    SurfaceCommitManager,
 };
 pub(in crate::core) use offset::PendingBufferOffset;
 pub use offset::SurfaceBufferOffset;

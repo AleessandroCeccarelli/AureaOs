@@ -15,8 +15,7 @@ pub(super) fn attach(runtime: &mut ShellRuntime) {
         .map(PathBuf::from)
         .unwrap_or_else(|| PathBuf::from("/usr/share/fonts/aureaos"));
 
-    let services = match aurea_text_services::TextServices::load_with_curated_fonts(&curated_root)
-    {
+    let services = match aurea_text_services::TextServices::load_with_curated_fonts(&curated_root) {
         Ok(services) => services,
         Err(error) => {
             // A missing font payload must not prevent the session emoji and

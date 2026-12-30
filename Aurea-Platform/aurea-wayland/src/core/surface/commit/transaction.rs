@@ -9,7 +9,7 @@ use std::sync::Arc;
 
 use super::{
     BufferAttachmentDelta, PendingBufferOffset, SurfaceCommitSnapshot, SurfaceDamage,
-    SurfaceRegionDelta, SurfaceDamageReservation,
+    SurfaceDamageReservation, SurfaceRegionDelta,
 };
 
 /// Pending state captured for one wl_surface.commit boundary.

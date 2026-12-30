@@ -11,14 +11,11 @@ use aurea_drm::{DrmCrtcId, DrmDeviceIdentity};
 use drm::control::{connector, crtc, plane, property::Handle as PropertyHandle};
 
 use crate::{
-    DrmAtomicPropertyWrite, DrmScanoutStateSnapshot, KmsCrtcStateBinding,
-    KmsPlaneStateBinding, merge_atomic_property_writes, property_handle_from_id,
-    resolve_atomic_property,
+    DrmAtomicPropertyWrite, DrmScanoutStateSnapshot, KmsCrtcStateBinding, KmsPlaneStateBinding,
+    merge_atomic_property_writes, property_handle_from_id, resolve_atomic_property,
 };
 
-use super::{
-    KmsScanoutDisableBuildError, KmsScanoutDisableObjects, build_scanout_disable_plan,
-};
+use super::{KmsScanoutDisableBuildError, KmsScanoutDisableObjects, build_scanout_disable_plan};
 
 /// One device-wide physical scanout-disable write set.
 ///
@@ -101,25 +98,37 @@ pub fn build_scanout_disable_batch_plan(
         for handle in entry.connectors {
             let connector_id = u32::from(*handle);
             if !seen_connectors.insert(connector_id) {
-                return Err(KmsScanoutDisableBuildError::DuplicateConnectorHandle(connector_id));
+                return Err(KmsScanoutDisableBuildError::DuplicateConnectorHandle(
+                    connector_id,
+                ));
             }
-            let state = snapshot.connectors().iter()
+            let state = snapshot
+                .connectors()
+                .iter()
                 .find(|state| state.object_id == connector_id)
-                .ok_or(KmsScanoutDisableBuildError::MissingConnectorHandle(connector_id))?;
-            let property_id = resolve_atomic_property(connector_id, &state.properties, "CRTC_ID")
-                .map_err(|error| KmsScanoutDisableBuildError::Property(error.to_string()))?;
-            let crtc_property = property_handle_from_id(property_id)
-                .ok_or_else(|| KmsScanoutDisableBuildError::InvalidPropertyHandle {
-                    object_id: connector_id, name: "CRTC_ID".to_owned()
-                })?;
+                .ok_or(KmsScanoutDisableBuildError::MissingConnectorHandle(
+                    connector_id,
+                ))?;
+            let property_id =
+                resolve_atomic_property(connector_id, &state.properties, "CRTC_ID")
+                    .map_err(|error| KmsScanoutDisableBuildError::Property(error.to_string()))?;
+            let crtc_property = property_handle_from_id(property_id).ok_or_else(|| {
+                KmsScanoutDisableBuildError::InvalidPropertyHandle {
+                    object_id: connector_id,
+                    name: "CRTC_ID".to_owned(),
+                }
+            })?;
             connector_bindings.push(KmsConnectorStateBinding {
-                connector_id, crtc_property, previous_crtc: state.crtc_id
+                connector_id,
+                crtc_property,
+                previous_crtc: state.crtc_id,
             });
         }
         for binding in plan.plane_bindings() {
-            if plane_bindings.iter().any(|existing: &KmsPlaneStateBinding| {
-                existing.plane == binding.plane
-            }) {
+            if plane_bindings
+                .iter()
+                .any(|existing: &KmsPlaneStateBinding| existing.plane == binding.plane)
+            {
                 return Err(KmsScanoutDisableBuildError::DuplicatePlaneHandle(
                     binding.plane.raw(),
                 ));
@@ -165,11 +174,15 @@ pub fn build_scanout_disable_batch_plan_for_crtcs(
     let mut plane_sets = Vec::with_capacity(crtcs.len());
     for crtc_id in crtcs {
         let raw = crtc_id.raw();
-        let connectors = snapshot.connectors().iter()
+        let connectors = snapshot
+            .connectors()
+            .iter()
             .filter(|state| state.crtc_id == u64::from(raw))
             .map(|state| connector::Handle::from(state.object_id))
             .collect::<Vec<_>>();
-        let planes = snapshot.planes().iter()
+        let planes = snapshot
+            .planes()
+            .iter()
             .filter(|state| state.crtc_id == u64::from(raw))
             .map(|state| plane::Handle::from(state.object_id))
             .collect::<Vec<_>>();
@@ -188,5 +201,8 @@ pub fn build_scanout_disable_batch_plan_for_crtcs(
 
 /// Returns the physical CRTC IDs represented by this exact plan.
 pub fn scanout_disable_batch_crtcs(plan: &KmsScanoutDisableBatchPlan) -> Vec<DrmCrtcId> {
-    plan.crtc_bindings.iter().map(|binding| binding.crtc).collect()
+    plan.crtc_bindings
+        .iter()
+        .map(|binding| binding.crtc)
+        .collect()
 }

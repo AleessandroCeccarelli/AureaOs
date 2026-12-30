@@ -7,11 +7,11 @@ use std::{fs, path::PathBuf};
 
 use aurea_font_services::{FontFaceStyle, FontWeight};
 use fontconfig::{
-    Fontconfig, ObjectSet, Pattern, FC_FAMILY, FC_FILE, FC_FONTFORMAT, FC_FULLNAME, FC_INDEX,
-    FC_POSTSCRIPT_NAME, FC_SLANT, FC_SLANT_ITALIC, FC_SLANT_OBLIQUE, FC_SLANT_ROMAN, FC_STYLE,
-    FC_WEIGHT, FC_WEIGHT_BLACK, FC_WEIGHT_BOLD, FC_WEIGHT_BOOK, FC_WEIGHT_DEMIBOLD,
-    FC_WEIGHT_EXTRABOLD, FC_WEIGHT_EXTRALIGHT, FC_WEIGHT_HEAVY, FC_WEIGHT_LIGHT,
-    FC_WEIGHT_MEDIUM, FC_WEIGHT_NORMAL, FC_WEIGHT_REGULAR, FC_WEIGHT_SEMIBOLD, FC_WEIGHT_THIN,
+    FC_FAMILY, FC_FILE, FC_FONTFORMAT, FC_FULLNAME, FC_INDEX, FC_POSTSCRIPT_NAME, FC_SLANT,
+    FC_SLANT_ITALIC, FC_SLANT_OBLIQUE, FC_SLANT_ROMAN, FC_STYLE, FC_WEIGHT, FC_WEIGHT_BLACK,
+    FC_WEIGHT_BOLD, FC_WEIGHT_BOOK, FC_WEIGHT_DEMIBOLD, FC_WEIGHT_EXTRABOLD, FC_WEIGHT_EXTRALIGHT,
+    FC_WEIGHT_HEAVY, FC_WEIGHT_LIGHT, FC_WEIGHT_MEDIUM, FC_WEIGHT_NORMAL, FC_WEIGHT_REGULAR,
+    FC_WEIGHT_SEMIBOLD, FC_WEIGHT_THIN, Fontconfig, ObjectSet, Pattern,
 };
 
 use crate::FontconfigDiscoveryError;
@@ -46,8 +46,15 @@ impl FontconfigDiscovery {
         let pattern = Pattern::new(&config)?;
         let mut objects = ObjectSet::new(&config)?;
         for object in [
-            FC_FAMILY, FC_FILE, FC_INDEX, FC_STYLE, FC_WEIGHT, FC_SLANT,
-            FC_FULLNAME, FC_POSTSCRIPT_NAME, FC_FONTFORMAT,
+            FC_FAMILY,
+            FC_FILE,
+            FC_INDEX,
+            FC_STYLE,
+            FC_WEIGHT,
+            FC_SLANT,
+            FC_FULLNAME,
+            FC_POSTSCRIPT_NAME,
+            FC_FONTFORMAT,
         ] {
             objects.add(object)?;
         }
@@ -75,9 +82,12 @@ impl FontconfigDiscovery {
             let face_index = u32::try_from(item.get_int(FC_INDEX)?)
                 .map_err(|_| FontconfigDiscoveryError::InvalidMetadata("face index"))?;
 
-            let style_name = item.get_string(FC_STYLE)
-                .ok().filter(|value| !value.trim().is_empty())
-                .unwrap_or("Regular").to_owned();
+            let style_name = item
+                .get_string(FC_STYLE)
+                .ok()
+                .filter(|value| !value.trim().is_empty())
+                .unwrap_or("Regular")
+                .to_owned();
             let style = match item.get_int(FC_SLANT).unwrap_or(FC_SLANT_ROMAN) {
                 FC_SLANT_ITALIC => FontFaceStyle::Italic,
                 FC_SLANT_OBLIQUE => FontFaceStyle::Oblique,
@@ -110,12 +120,13 @@ impl FontconfigDiscovery {
             });
         }
 
-        faces.sort_by(|a, b| a.canonical_path.cmp(&b.canonical_path)
-            .then_with(|| a.face_index.cmp(&b.face_index))
-            .then_with(|| a.family.cmp(&b.family)));
-        faces.dedup_by(|a, b| {
-            a.canonical_path == b.canonical_path && a.face_index == b.face_index
+        faces.sort_by(|a, b| {
+            a.canonical_path
+                .cmp(&b.canonical_path)
+                .then_with(|| a.face_index.cmp(&b.face_index))
+                .then_with(|| a.family.cmp(&b.family))
         });
+        faces.dedup_by(|a, b| a.canonical_path == b.canonical_path && a.face_index == b.face_index);
         if faces.len() > MAX_INVENTORY_FACES {
             return Err(FontconfigDiscoveryError::ResourceLimit);
         }

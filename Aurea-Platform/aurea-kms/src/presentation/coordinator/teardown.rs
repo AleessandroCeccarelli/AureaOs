@@ -235,29 +235,39 @@ impl KmsPresentationCoordinator {
             if !seen_outputs.insert(output_id) {
                 return Err(KmsPresentationError::DuplicateOutputInBatch { output_id });
             }
-            let output = self.outputs.get(&output_id)
+            let output = self
+                .outputs
+                .get(&output_id)
                 .ok_or(KmsPresentationError::UnknownOutput { output_id })?;
             if output.generation != generation {
                 return Err(KmsPresentationError::OutputGenerationMismatch {
-                    expected: output.generation, actual: generation,
+                    expected: output.generation,
+                    actual: generation,
                 });
             }
-            let active_output = generations.active_output(output_id).ok_or(
-                KmsPresentationError::Generation(KmsGenerationError::OutputNotActive { output_id }),
-            )?;
+            let active_output =
+                generations
+                    .active_output(output_id)
+                    .ok_or(KmsPresentationError::Generation(
+                        KmsGenerationError::OutputNotActive { output_id },
+                    ))?;
             if active_output.generation != generation {
                 return Err(KmsPresentationError::Generation(
                     KmsGenerationError::OutputGenerationMismatch {
-                        output_id, expected: active_output.generation, actual: generation,
+                        output_id,
+                        expected: active_output.generation,
+                        actual: generation,
                     },
                 ));
             }
             if active_output.crtc_id != output.crtc_id {
                 return Err(KmsPresentationError::CrtcMismatch {
-                    expected: active_output.crtc_id, actual: output.crtc_id,
+                    expected: active_output.crtc_id,
+                    actual: output.crtc_id,
                 });
             }
-            let active_target = generations.active_presentation_target(output.presentation_target)
+            let active_target = generations
+                .active_presentation_target(output.presentation_target)
                 .ok_or(KmsPresentationError::Generation(
                     KmsGenerationError::PresentationTargetNotActive {
                         target_id: output.presentation_target.raw(),
@@ -268,7 +278,9 @@ impl KmsPresentationCoordinator {
             {
                 return Err(KmsPresentationError::ScanoutDisableBatchMismatch);
             }
-            let target = self.targets.get(output.presentation_target)
+            let target = self
+                .targets
+                .get(output.presentation_target)
                 .ok_or(KmsPresentationError::Frame(KmsFrameError::NoFramePending))?;
             if target.generation != output.presentation_target_generation
                 || target.crtc_id != output.crtc_id
@@ -277,22 +289,30 @@ impl KmsPresentationCoordinator {
                 || target.lifecycle.is_disconnected()
                 || self.multi_crtc_tokens.is_crtc_pending(output.crtc_id)
             {
-                return Err(KmsPresentationError::Frame(KmsFrameError::FrameAlreadyPending));
+                return Err(KmsPresentationError::Frame(
+                    KmsFrameError::FrameAlreadyPending,
+                ));
             }
             if self.outputs.iter().any(|(member_id, member)| {
                 member.presentation_target == output.presentation_target
                     && !seen_outputs.contains(member_id)
                     && !outputs.iter().any(|(candidate, _)| candidate == member_id)
             }) {
-                return Err(KmsPresentationError::Frame(KmsFrameError::FrameAlreadyPending));
+                return Err(KmsPresentationError::Frame(
+                    KmsFrameError::FrameAlreadyPending,
+                ));
             }
             expected_crtcs.insert(output.crtc_id);
             authority_outputs.push((output_id, generation, output.crtc_id));
-            target_generations.insert(output.presentation_target, output.presentation_target_generation);
+            target_generations.insert(
+                output.presentation_target,
+                output.presentation_target_generation,
+            );
         }
 
         let mut expected_crtc_list: Vec<u32> = expected_crtcs.into_iter().collect();
-        let mut request_crtc_list: Vec<u32> = request.crtcs().into_iter().map(|crtc| crtc.raw()).collect();
+        let mut request_crtc_list: Vec<u32> =
+            request.crtcs().into_iter().map(|crtc| crtc.raw()).collect();
         expected_crtc_list.sort_unstable();
         request_crtc_list.sort_unstable();
         if expected_crtc_list != request_crtc_list
@@ -302,9 +322,11 @@ impl KmsPresentationCoordinator {
         }
         let mut authority_targets: Vec<_> = target_generations.into_iter().collect();
         authority_targets.sort_by_key(|(target, _)| target.raw());
-        generations.validate_retire_outputs_batch(&authority_outputs)
+        generations
+            .validate_retire_outputs_batch(&authority_outputs)
             .map_err(KmsPresentationError::Generation)?;
-        generations.validate_retire_presentation_targets_batch(&authority_targets)
+        generations
+            .validate_retire_presentation_targets_batch(&authority_targets)
             .map_err(KmsPresentationError::Generation)?;
 
         let mut proof_outputs = outputs.to_vec();
@@ -329,7 +351,8 @@ impl KmsPresentationCoordinator {
     ) -> Result<Vec<super::KmsDetachedPresentationTarget>, KmsPresentationError> {
         let mut supplied_outputs = outputs.to_vec();
         supplied_outputs.sort_unstable_by_key(|(id, _)| *id);
-        let mut completed_crtcs: Vec<u32> = completion.crtcs().iter().map(|crtc| crtc.raw()).collect();
+        let mut completed_crtcs: Vec<u32> =
+            completion.crtcs().iter().map(|crtc| crtc.raw()).collect();
         completed_crtcs.sort_unstable();
         if proof.device_identity != expected_device_identity
             || proof.device_identity != completion.device_identity()
@@ -344,9 +367,11 @@ impl KmsPresentationCoordinator {
         }
 
         let active_device_generation =
-            generations.active_device_generation().ok_or(
-                KmsPresentationError::Generation(KmsGenerationError::DeviceNotActive),
-            )?;
+            generations
+                .active_device_generation()
+                .ok_or(KmsPresentationError::Generation(
+                    KmsGenerationError::DeviceNotActive,
+                ))?;
         if completion.device_generation() != active_device_generation {
             return Err(KmsPresentationError::Generation(
                 KmsGenerationError::DeviceGenerationMismatch {
@@ -368,9 +393,10 @@ impl KmsPresentationCoordinator {
             if !seen_outputs.insert(output_id) {
                 return Err(KmsPresentationError::DuplicateOutputInBatch { output_id });
             }
-            let output = self.outputs.get(&output_id).ok_or(
-                KmsPresentationError::UnknownOutput { output_id },
-            )?;
+            let output = self
+                .outputs
+                .get(&output_id)
+                .ok_or(KmsPresentationError::UnknownOutput { output_id })?;
             if output.generation != generation {
                 return Err(KmsPresentationError::OutputGenerationMismatch {
                     expected: output.generation,
@@ -378,11 +404,12 @@ impl KmsPresentationCoordinator {
                 });
             }
 
-            let active_output = generations.active_output(output_id).ok_or(
-                KmsPresentationError::Generation(KmsGenerationError::OutputNotActive {
-                    output_id,
-                }),
-            )?;
+            let active_output =
+                generations
+                    .active_output(output_id)
+                    .ok_or(KmsPresentationError::Generation(
+                        KmsGenerationError::OutputNotActive { output_id },
+                    ))?;
             if active_output.generation != generation {
                 return Err(KmsPresentationError::Generation(
                     KmsGenerationError::OutputGenerationMismatch {
@@ -422,9 +449,10 @@ impl KmsPresentationCoordinator {
                 });
             }
 
-            let target = self.targets.get(output.presentation_target).ok_or(
-                KmsPresentationError::Frame(KmsFrameError::NoFramePending),
-            )?;
+            let target = self
+                .targets
+                .get(output.presentation_target)
+                .ok_or(KmsPresentationError::Frame(KmsFrameError::NoFramePending))?;
             if target.generation != output.presentation_target_generation
                 || target.crtc_id != output.crtc_id
                 || target.pending_token.is_some()
@@ -482,7 +510,9 @@ impl KmsPresentationCoordinator {
 
         let mut detached_targets = Vec::with_capacity(authority_targets.len());
         for (target_id, target_generation) in authority_targets {
-            let target_record = self.targets.remove(target_id)
+            let target_record = self
+                .targets
+                .remove(target_id)
                 .ok_or(KmsPresentationError::Frame(KmsFrameError::NoFramePending))?;
             let framebuffers = target_record.lifecycle.disconnect_after_scanout_disabled();
             detached_targets.push(super::KmsDetachedPresentationTarget {

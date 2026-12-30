@@ -535,7 +535,11 @@ impl SurfaceTreeManager {
         // deeper descendants. Promote only snapshots whose effective
         // synchronization has actually ended; synchronized descendants remain
         // cached behind their surviving parent boundary.
-        for child in node.children_bottom_to_top.iter().chain(pending_children.iter()) {
+        for child in node
+            .children_bottom_to_top
+            .iter()
+            .chain(pending_children.iter())
+        {
             self.collect_orphaned_cached_commits(child, false, &mut orphaned);
         }
         orphaned

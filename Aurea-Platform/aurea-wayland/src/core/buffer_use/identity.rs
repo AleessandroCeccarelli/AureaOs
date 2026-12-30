@@ -67,7 +67,6 @@ pub enum BufferUseConsumer {
 
 pub(crate) type ConsumerDomain = BufferUseConsumer;
 
-
 /// Opaque, single-owner token for one consumer's access to an applied buffer use.
 ///
 /// The token is intentionally not Clone. Completion consumes it, preventing

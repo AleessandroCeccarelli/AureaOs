@@ -11,12 +11,11 @@ use crate::WaylandClientId;
 
 use super::{
     BufferAttachmentDelta, PendingBufferOffset, PendingSurfaceDamage, SurfaceBufferOffset,
-    SurfaceCommitSnapshot, SurfaceCommitTransaction, SurfaceRegionDelta,
-    SurfaceDamageAccounting,
+    SurfaceCommitSnapshot, SurfaceCommitTransaction, SurfaceDamageAccounting, SurfaceRegionDelta,
 };
 use crate::core::{
-    region::RegionSnapshot,
     frame_callback::{FrameCallbackBatch, FrameCallbackManager, FrameCallbackRegistration},
+    region::RegionSnapshot,
     surface::WaylandSurfaceId,
 };
 
@@ -114,7 +113,6 @@ impl SurfaceCommitManager {
         }
     }
 
-
     pub(in crate::core) fn stage_frame_callback(
         &mut self,
         registration: FrameCallbackRegistration,
@@ -171,12 +169,12 @@ impl SurfaceCommitManager {
     }
 
     /// Replaces the pending opaque-region property; None resets it to the protocol default.
-    pub(in crate::core) fn stage_opaque_region(&mut self, region: Option<Arc<RegionSnapshot>>)  {
+    pub(in crate::core) fn stage_opaque_region(&mut self, region: Option<Arc<RegionSnapshot>>) {
         self.pending_opaque_region = SurfaceRegionDelta::Set(region);
     }
 
     /// Replaces the pending input-region property; None resets it to the protocol default.
-    pub(in crate::core) fn stage_input_region(&mut self, region: Option<Arc<RegionSnapshot>>)  {
+    pub(in crate::core) fn stage_input_region(&mut self, region: Option<Arc<RegionSnapshot>>) {
         self.pending_input_region = SurfaceRegionDelta::Set(region);
     }
 
@@ -283,9 +281,7 @@ impl SurfaceCommitManager {
     }
 
     /// Prepares the final synchronized snapshot without consuming the cache.
-    pub(in crate::core) fn prepare_cached_promotion(
-        &self,
-    ) -> Option<PreparedCachedPromotion> {
+    pub(in crate::core) fn prepare_cached_promotion(&self) -> Option<PreparedCachedPromotion> {
         let cached = self.synchronized_cached.as_ref()?;
         let change = match (self.current.buffer().is_some(), cached.buffer().is_some()) {
             (true, false) => SurfaceCommitBufferChange::Detached,
@@ -311,7 +307,10 @@ impl SurfaceCommitManager {
         prepared: PreparedCachedPromotion,
     ) -> Option<SurfaceCommitBufferChange> {
         if self.current.generation() != prepared.current_generation
-            || self.synchronized_cached.as_ref().map(SurfaceCommitSnapshot::generation)
+            || self
+                .synchronized_cached
+                .as_ref()
+                .map(SurfaceCommitSnapshot::generation)
                 != Some(prepared.cached_generation)
         {
             return None;
@@ -356,7 +355,10 @@ impl SurfaceCommitManager {
         &mut self,
     ) -> (u64, Vec<FrameCallbackBatch>) {
         let generation = self.current.generation();
-        (generation, std::mem::take(&mut self.current_frame_callbacks))
+        (
+            generation,
+            std::mem::take(&mut self.current_frame_callbacks),
+        )
     }
 
     pub(in crate::core) fn current_snapshot(&self) -> SurfaceCommitSnapshot {

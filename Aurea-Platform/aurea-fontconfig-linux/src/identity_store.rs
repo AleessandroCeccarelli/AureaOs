@@ -28,7 +28,10 @@ const MAX_REGISTRY_BYTES: u64 = 4 * 1024 * 1024;
 /// Failure to load or atomically persist the font identity registry.
 #[derive(Debug)]
 pub enum FontIdentityStoreError {
-    Io { path: PathBuf, source: std::io::Error },
+    Io {
+        path: PathBuf,
+        source: std::io::Error,
+    },
     InvalidFormat,
     ResourceLimit,
     InvalidIdentity(FontFaceIdentityError),
@@ -37,10 +40,19 @@ pub enum FontIdentityStoreError {
 impl fmt::Display for FontIdentityStoreError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::Io { path, source } => write!(f, "Font identity store I/O error at {}: {source}", path.display()),
-            Self::InvalidFormat => f.write_str("Font identity store has an unsupported or malformed format"),
+            Self::Io { path, source } => write!(
+                f,
+                "Font identity store I/O error at {}: {source}",
+                path.display()
+            ),
+            Self::InvalidFormat => {
+                f.write_str("Font identity store has an unsupported or malformed format")
+            }
             Self::ResourceLimit => f.write_str("Font identity store exceeds its resource limit"),
-            Self::InvalidIdentity(error) => write!(f, "Font identity store contains invalid identities: {error:?}"),
+            Self::InvalidIdentity(error) => write!(
+                f,
+                "Font identity store contains invalid identities: {error:?}"
+            ),
         }
     }
 }
@@ -75,9 +87,7 @@ impl FontIdentityStore {
             }
             Err(source) => return Err(self.io_error(source)),
         };
-        if !metadata.file_type().is_file()
-            || metadata.permissions().mode() & 0o077 != 0
-        {
+        if !metadata.file_type().is_file() || metadata.permissions().mode() & 0o077 != 0 {
             return Err(FontIdentityStoreError::InvalidFormat);
         }
         if metadata.len() > MAX_REGISTRY_BYTES {
@@ -85,15 +95,16 @@ impl FontIdentityStore {
         }
 
         let mut options = OpenOptions::new();
-        options.read(true).custom_flags(libc::O_CLOEXEC | libc::O_NOFOLLOW);
-        let file = options.open(&self.path).map_err(|source| self.io_error(source))?;
+        options
+            .read(true)
+            .custom_flags(libc::O_CLOEXEC | libc::O_NOFOLLOW);
+        let file = options
+            .open(&self.path)
+            .map_err(|source| self.io_error(source))?;
         Self::parse(file, &self.path)
     }
 
-    pub fn save(
-        &self,
-        registry: &FontFaceIdRegistry,
-    ) -> Result<(), FontIdentityStoreError> {
+    pub fn save(&self, registry: &FontFaceIdRegistry) -> Result<(), FontIdentityStoreError> {
         if registry.len() > MAX_REGISTRY_ENTRIES {
             return Err(FontIdentityStoreError::ResourceLimit);
         }
@@ -115,7 +126,10 @@ impl FontIdentityStore {
             return Err(FontIdentityStoreError::ResourceLimit);
         }
 
-        let parent = self.path.parent().filter(|path| !path.as_os_str().is_empty())
+        let parent = self
+            .path
+            .parent()
+            .filter(|path| !path.as_os_str().is_empty())
             .unwrap_or_else(|| Path::new("."));
         fs::create_dir_all(parent).map_err(|source| self.io_error(source))?;
 
@@ -126,9 +140,13 @@ impl FontIdentityStore {
 
         let write_result = (|| {
             let mut options = OpenOptions::new();
-            options.write(true).create_new(true).mode(0o600)
+            options
+                .write(true)
+                .create_new(true)
+                .mode(0o600)
                 .custom_flags(libc::O_CLOEXEC | libc::O_NOFOLLOW);
-            let mut file = options.open(&temp_path)
+            let mut file = options
+                .open(&temp_path)
                 .map_err(|source| self.io_error(source))?;
             file.set_permissions(fs::Permissions::from_mode(0o600))
                 .map_err(|source| self.io_error(source))?;
@@ -136,7 +154,8 @@ impl FontIdentityStore {
                 .map_err(|source| self.io_error(source))?;
             file.sync_all().map_err(|source| self.io_error(source))?;
             fs::rename(&temp_path, &self.path).map_err(|source| self.io_error(source))?;
-            File::open(parent).and_then(|directory| directory.sync_all())
+            File::open(parent)
+                .and_then(|directory| directory.sync_all())
                 .map_err(|source| self.io_error(source))?;
             Ok(())
         })();
@@ -147,10 +166,7 @@ impl FontIdentityStore {
         write_result
     }
 
-    fn parse(
-        mut file: File,
-        path: &Path,
-    ) -> Result<FontFaceIdRegistry, FontIdentityStoreError> {
+    fn parse(mut file: File, path: &Path) -> Result<FontFaceIdRegistry, FontIdentityStoreError> {
         let mut bytes = Vec::new();
         file.take(MAX_REGISTRY_BYTES + 1)
             .read_to_end(&mut bytes)
@@ -161,8 +177,8 @@ impl FontIdentityStore {
         if bytes.len() as u64 > MAX_REGISTRY_BYTES {
             return Err(FontIdentityStoreError::ResourceLimit);
         }
-        let text = std::str::from_utf8(&bytes)
-            .map_err(|_| FontIdentityStoreError::InvalidFormat)?;
+        let text =
+            std::str::from_utf8(&bytes).map_err(|_| FontIdentityStoreError::InvalidFormat)?;
         let mut lines = text.lines();
         if lines.next() != Some(HEADER) {
             return Err(FontIdentityStoreError::InvalidFormat);
@@ -177,12 +193,17 @@ impl FontIdentityStore {
                 return Err(FontIdentityStoreError::ResourceLimit);
             }
             let mut fields = line.split('\t');
-            let id = fields.next().and_then(|value| value.parse::<u64>().ok())
+            let id = fields
+                .next()
+                .and_then(|value| value.parse::<u64>().ok())
                 .ok_or(FontIdentityStoreError::InvalidFormat)?;
-            let face_index = fields.next().and_then(|value| value.parse::<u32>().ok())
+            let face_index = fields
+                .next()
+                .and_then(|value| value.parse::<u32>().ok())
                 .ok_or(FontIdentityStoreError::InvalidFormat)?;
             let encoded_source = fields.next().ok_or(FontIdentityStoreError::InvalidFormat)?;
-            if fields.next().is_some() || encoded_source.is_empty() || encoded_source.len() % 2 != 0 {
+            if fields.next().is_some() || encoded_source.is_empty() || encoded_source.len() % 2 != 0
+            {
                 return Err(FontIdentityStoreError::InvalidFormat);
             }
             let source_bytes = decode_hex(encoded_source)?;
@@ -196,8 +217,7 @@ impl FontIdentityStore {
             entries.push((key, FontFaceId(id)));
         }
 
-        FontFaceIdRegistry::from_entries(entries)
-            .map_err(FontIdentityStoreError::InvalidIdentity)
+        FontFaceIdRegistry::from_entries(entries).map_err(FontIdentityStoreError::InvalidIdentity)
     }
 
     fn io_error(&self, source: std::io::Error) -> FontIdentityStoreError {

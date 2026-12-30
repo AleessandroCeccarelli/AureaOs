@@ -107,7 +107,9 @@ impl LibseatBackend {
     }
 
     pub(super) fn close_device(&mut self, device: LibseatDevice) -> Result<(), String> {
-        self.seat.close_device(device.0).map_err(|error| error.to_string())
+        self.seat
+            .close_device(device.0)
+            .map_err(|error| error.to_string())
     }
 
     pub(super) fn switch_session(&mut self, vt: i32) -> SessionResult<()> {

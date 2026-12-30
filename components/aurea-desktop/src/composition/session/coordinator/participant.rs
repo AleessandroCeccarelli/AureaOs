@@ -5,9 +5,7 @@
 
 //! Owner-thread contract implemented by domains that own Session-backed resources.
 
-use super::participants::{
-    SessionParticipantKey, SessionQuiescenceOutcome,
-};
+use super::participants::{SessionParticipantKey, SessionQuiescenceOutcome};
 
 /// Operation requested by the composition-owned Session coordinator.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

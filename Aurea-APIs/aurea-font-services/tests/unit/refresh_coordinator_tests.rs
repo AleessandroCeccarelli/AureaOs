@@ -15,10 +15,12 @@ fn burst_of_invalidations_is_coalesced_until_the_latest_deadline() {
         .request_refresh(start + Duration::from_millis(10))
         .unwrap();
 
-    assert!(coordinator
-        .begin_due_refresh(start + Duration::from_millis(49))
-        .unwrap()
-        .is_none());
+    assert!(
+        coordinator
+            .begin_due_refresh(start + Duration::from_millis(49))
+            .unwrap()
+            .is_none()
+    );
 
     let ticket = coordinator
         .begin_due_refresh(start + Duration::from_millis(50))
@@ -50,10 +52,12 @@ fn invalidation_during_refresh_remains_pending_after_completion() {
         .unwrap();
 
     assert!(coordinator.has_pending_refresh().unwrap());
-    assert!(coordinator
-        .begin_due_refresh(start + Duration::from_millis(44))
-        .unwrap()
-        .is_none());
+    assert!(
+        coordinator
+            .begin_due_refresh(start + Duration::from_millis(44))
+            .unwrap()
+            .is_none()
+    );
 
     let second = coordinator
         .begin_due_refresh(start + Duration::from_millis(45))
@@ -81,15 +85,19 @@ fn failed_refresh_remains_pending_and_is_deferred() {
         .unwrap();
 
     assert!(coordinator.has_pending_refresh().unwrap());
-    assert!(coordinator
-        .begin_due_refresh(start + Duration::from_millis(60))
-        .unwrap()
-        .is_none());
+    assert!(
+        coordinator
+            .begin_due_refresh(start + Duration::from_millis(60))
+            .unwrap()
+            .is_none()
+    );
 
-    assert!(coordinator
-        .begin_due_refresh(start + Duration::from_millis(61))
-        .unwrap()
-        .is_some());
+    assert!(
+        coordinator
+            .begin_due_refresh(start + Duration::from_millis(61))
+            .unwrap()
+            .is_some()
+    );
 }
 
 #[test]
@@ -114,10 +122,12 @@ fn failed_refresh_does_not_shorten_newer_invalidation_deadline() {
         coordinator.next_deadline().unwrap(),
         Some(start + Duration::from_millis(70))
     );
-    assert!(coordinator
-        .begin_due_refresh(start + Duration::from_millis(69))
-        .unwrap()
-        .is_none());
+    assert!(
+        coordinator
+            .begin_due_refresh(start + Duration::from_millis(69))
+            .unwrap()
+            .is_none()
+    );
 
     let retry = coordinator
         .begin_due_refresh(start + Duration::from_millis(70))
@@ -138,9 +148,7 @@ fn only_one_refresh_ticket_can_be_in_flight() {
     let ticket = coordinator.begin_due_refresh(now).unwrap().unwrap();
 
     assert!(coordinator.begin_due_refresh(now).unwrap().is_none());
-    coordinator
-        .complete_refresh(ticket, true, now)
-        .unwrap();
+    coordinator.complete_refresh(ticket, true, now).unwrap();
 }
 
 #[test]
@@ -150,9 +158,7 @@ fn stale_or_reused_ticket_is_rejected() {
 
     coordinator.request_refresh(now).unwrap();
     let ticket = coordinator.begin_due_refresh(now).unwrap().unwrap();
-    coordinator
-        .complete_refresh(ticket, true, now)
-        .unwrap();
+    coordinator.complete_refresh(ticket, true, now).unwrap();
 
     assert_eq!(
         coordinator.complete_refresh(ticket, true, now).unwrap_err(),

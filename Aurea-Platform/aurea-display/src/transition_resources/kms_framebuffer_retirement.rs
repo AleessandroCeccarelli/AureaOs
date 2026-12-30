@@ -5,9 +5,7 @@
 
 //! Explicit retirement adapter for Display-owned GBM/KMS framebuffer guards.
 
-use aurea_kms::{
-    KmsOwnedGbmScanoutFramebuffer, KmsPresentation, KmsTokenPageFlipCompletion,
-};
+use aurea_kms::{KmsOwnedGbmScanoutFramebuffer, KmsPresentation, KmsTokenPageFlipCompletion};
 
 use crate::{DisplayDeviceRuntime, DisplayFramebufferRetirementError};
 
@@ -42,14 +40,12 @@ impl<R> DisplayDeviceRuntime<R, KmsOwnedGbmScanoutFramebuffer> {
     pub fn retry_completed_kms_framebuffer_retirements(
         &mut self,
     ) -> Result<usize, DisplayFramebufferRetirementError<String>> {
-        self.retry_completed_framebuffer_retirements(|guard| {
-            match guard.try_destroy() {
-                Ok(_backing) => Ok(()),
-                Err(error) => {
-                    let message = error.message().to_owned();
-                    let guard = error.into_guard();
-                    Err((guard, message))
-                }
+        self.retry_completed_framebuffer_retirements(|guard| match guard.try_destroy() {
+            Ok(_backing) => Ok(()),
+            Err(error) => {
+                let message = error.message().to_owned();
+                let guard = error.into_guard();
+                Err((guard, message))
             }
         })
     }

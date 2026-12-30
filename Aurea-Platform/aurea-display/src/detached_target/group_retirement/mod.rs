@@ -8,9 +8,7 @@
 mod plan;
 
 pub(super) use plan::{
-    DisplayDetachedTargetRetirementGroup,
-    DisplayDetachedTargetRetirementKmsError,
-    DisplayDetachedTargetRetirementPlan,
-    DisplayDetachedTargetRetirementPlanError,
+    DisplayDetachedTargetRetirementGroup, DisplayDetachedTargetRetirementKmsError,
+    DisplayDetachedTargetRetirementPlan, DisplayDetachedTargetRetirementPlanError,
     DisplayScanoutGroupRetirementPreparationError,
 };

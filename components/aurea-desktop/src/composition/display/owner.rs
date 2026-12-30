@@ -10,15 +10,15 @@ use std::{cell::RefCell, io, os::fd::OwnedFd, rc::Rc};
 use aurea_compositor::service::{CompositorSourceControl, CompositorSourceId};
 use aurea_display::{
     DisplayBoundNativeMode, DisplayDeviceDiscoverySnapshot, DisplayDeviceRuntime,
-    DisplayDeviceState, DisplayPreparedKmsFramebuffer,
-    DisplayPreparedKmsRouteResources, DisplayPreparedOutputResource, DisplayPreparedResources,
-    DisplayPreparedResourcesError, DisplayRouteTransitionPlan, DisplayTargetRoute,
-    DisplayTransitionIdentity, DisplayTransitionState, discover_display_device,
+    DisplayDeviceState, DisplayPreparedKmsFramebuffer, DisplayPreparedKmsRouteResources,
+    DisplayPreparedOutputResource, DisplayPreparedResources, DisplayPreparedResourcesError,
+    DisplayRouteTransitionPlan, DisplayTargetRoute, DisplayTransitionIdentity,
+    DisplayTransitionState, discover_display_device,
 };
 use aurea_drm::DrmDeviceIdentity;
 use aurea_kms::{
-    DrmDeviceResource, GbmDeviceManager, KmsOwnedGbmScanoutFramebuffer, LinuxDrmDevice,
-    create_event_source, receive_kernel_events, KmsEventReadError, KmsPageFlipDispatch,
+    DrmDeviceResource, GbmDeviceManager, KmsEventReadError, KmsOwnedGbmScanoutFramebuffer,
+    KmsPageFlipDispatch, LinuxDrmDevice, create_event_source, receive_kernel_events,
 };
 use aurea_session::SessionDevice;
 
@@ -205,7 +205,9 @@ impl DisplayDeviceOwner {
         // source and use the existing setup rollback path without a lease.
         if let Err(error) = runtime
             .try_borrow_mut()
-            .map_err(|_| io::Error::other("Display runtime is borrowed during GBM lease admission"))?
+            .map_err(|_| {
+                io::Error::other("Display runtime is borrowed during GBM lease admission")
+            })?
             .acquire_device_resource(DrmDeviceResource::GbmAllocator)
         {
             let unregister = control.unregister_source(source_id);
@@ -225,13 +227,17 @@ impl DisplayDeviceOwner {
 
         let event_lease_result = runtime
             .try_borrow_mut()
-            .map_err(|_| io::Error::other("Display runtime is borrowed during event-source lease admission"))?
+            .map_err(|_| {
+                io::Error::other("Display runtime is borrowed during event-source lease admission")
+            })?
             .acquire_device_resource(DrmDeviceResource::EventNotifier);
         if let Err(error) = event_lease_result {
             let unregister = control.unregister_source(source_id);
             let gbm_lease_release = runtime
                 .try_borrow_mut()
-                .map_err(|_| io::Error::other("Display runtime is borrowed during GBM lease rollback"))?
+                .map_err(|_| {
+                    io::Error::other("Display runtime is borrowed during GBM lease rollback")
+                })?
                 .release_device_resource(DrmDeviceResource::GbmAllocator);
             return rollback_active_device(
                 session,
@@ -575,11 +581,17 @@ impl DisplayDeviceOwner {
         if self.event_source_lease_active {
             self.runtime
                 .try_borrow_mut()
-                .map_err(|_| io::Error::other("Display runtime is borrowed while releasing DRM event-source lease"))?
+                .map_err(|_| {
+                    io::Error::other(
+                        "Display runtime is borrowed while releasing DRM event-source lease",
+                    )
+                })?
                 .release_device_resource(DrmDeviceResource::EventNotifier)
-                .map_err(|error| io::Error::other(format!(
-                    "unable to release DRM event-source lifecycle lease: {error}"
-                )))?;
+                .map_err(|error| {
+                    io::Error::other(format!(
+                        "unable to release DRM event-source lifecycle lease: {error}"
+                    ))
+                })?;
             self.event_source_lease_active = false;
         }
 
@@ -650,11 +662,15 @@ impl DisplayDeviceOwner {
         if self.gbm_lease_active {
             self.runtime
                 .try_borrow_mut()
-                .map_err(|_| io::Error::other("Display runtime is borrowed while releasing GBM lease"))?
+                .map_err(|_| {
+                    io::Error::other("Display runtime is borrowed while releasing GBM lease")
+                })?
                 .release_device_resource(DrmDeviceResource::GbmAllocator)
-                .map_err(|error| io::Error::other(format!(
-                    "unable to release GBM lifecycle lease after GBM teardown: {error}"
-                )))?;
+                .map_err(|error| {
+                    io::Error::other(format!(
+                        "unable to release GBM lifecycle lease after GBM teardown: {error}"
+                    ))
+                })?;
             self.gbm_lease_active = false;
         }
 

@@ -11,10 +11,13 @@ mod limits;
 mod record;
 mod registry;
 
-pub(crate) use accounting::{BufferUseAccounting, BufferUseReservation, BufferUseResource};
 pub use accounting::BufferUseAccountingError;
+pub(crate) use accounting::{BufferUseAccounting, BufferUseReservation, BufferUseResource};
 pub use identity::{BufferUseConsumer, BufferUseLease};
 pub(crate) use identity::{BufferUseId, ConsumerDomain, ConsumerLeaseId};
 pub use limits::BufferUseLimits;
 pub(crate) use record::{BufferUseRecord, BufferUseRecordError};
-pub(crate) use registry::{BufferUseRegistry, BufferUseRegistryError, BufferUseTransition, PreparedBufferUse, PreparedBufferUseTransition};
+pub(crate) use registry::{
+    BufferUseRegistry, BufferUseRegistryError, BufferUseTransition, PreparedBufferUse,
+    PreparedBufferUseTransition,
+};

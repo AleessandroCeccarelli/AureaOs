@@ -84,13 +84,26 @@ impl DisplayActiveModeOwner {
     }
 
     pub(crate) fn has_pending_retirement_for_blob(&self, crtc: DrmCrtcId, blob_id: u64) -> bool {
-        self.retiring.iter().any(|mode| mode.crtc == crtc && mode.blob.id() == blob_id)
+        self.retiring
+            .iter()
+            .any(|mode| mode.crtc == crtc && mode.blob.id() == blob_id)
     }
 
     /// Retries only the exact mode blob retained by a failed detached-mode destroy.
-    pub(crate) fn retire_pending_blob(&mut self, crtc: DrmCrtcId, blob_id: u64) -> Result<(), DisplayModeRetirementError> {
-        let Some(index) = self.retiring.iter().position(|mode| mode.crtc == crtc && mode.blob.id() == blob_id) else {
-            return Err(DisplayModeRetirementError::validation(DisplayActiveModeOwnerError::UnknownCrtc, self.retiring.len()));
+    pub(crate) fn retire_pending_blob(
+        &mut self,
+        crtc: DrmCrtcId,
+        blob_id: u64,
+    ) -> Result<(), DisplayModeRetirementError> {
+        let Some(index) = self
+            .retiring
+            .iter()
+            .position(|mode| mode.crtc == crtc && mode.blob.id() == blob_id)
+        else {
+            return Err(DisplayModeRetirementError::validation(
+                DisplayActiveModeOwnerError::UnknownCrtc,
+                self.retiring.len(),
+            ));
         };
         let mode = self.retiring.remove(index);
         let mode_generation = mode.device_generation;
@@ -99,8 +112,20 @@ impl DisplayActiveModeOwner {
             Err(error) => {
                 let message = error.message().to_owned();
                 let blob = error.into_guard();
-                self.retiring.insert(index, DisplayActiveMode { crtc, device_generation: mode_generation, blob });
-                Err(DisplayModeRetirementError { message, remaining: self.retiring.len(), retired: 0, guard_retained: true })
+                self.retiring.insert(
+                    index,
+                    DisplayActiveMode {
+                        crtc,
+                        device_generation: mode_generation,
+                        blob,
+                    },
+                );
+                Err(DisplayModeRetirementError {
+                    message,
+                    remaining: self.retiring.len(),
+                    retired: 0,
+                    guard_retained: true,
+                })
             }
         }
     }
@@ -291,7 +316,9 @@ impl DisplayActiveModeOwner {
             if !seen.insert(*crtc) {
                 return Err(DisplayActiveModeOwnerError::DuplicateCrtc);
             }
-            let active = self.modes.get(crtc)
+            let active = self
+                .modes
+                .get(crtc)
                 .ok_or(DisplayActiveModeOwnerError::UnknownCrtc)?;
             if active.blob.device_identity() != device {
                 return Err(DisplayActiveModeOwnerError::DeviceMismatch);
@@ -302,12 +329,15 @@ impl DisplayActiveModeOwner {
                 return Err(DisplayActiveModeOwnerError::GenerationMismatch);
             }
         }
-        self.retiring.try_reserve(crtcs.len())
+        self.retiring
+            .try_reserve(crtcs.len())
             .map_err(|_| DisplayActiveModeOwnerError::CapacityReservationFailed)?;
 
         let mut pending = Vec::with_capacity(crtcs.len());
         for crtc in crtcs {
-            let mode = self.modes.remove(crtc)
+            let mode = self
+                .modes
+                .remove(crtc)
                 .expect("all detached CRTC modes were validated before mutation");
             pending.push((*crtc, mode.blob.id()));
             self.retiring.push(mode);

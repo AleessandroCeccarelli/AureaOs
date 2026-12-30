@@ -9,16 +9,14 @@ use std::collections::{HashMap, HashSet};
 
 use crate::{
     DisplayRouteTransitionPlan, DisplayScanoutGroupIdentity, DisplayScanoutGroupMembership,
-    DisplayScanoutGroupRegistry, DisplayTransitionIdentity, DisplayTargetScanoutGroup,
+    DisplayScanoutGroupRegistry, DisplayTargetScanoutGroup, DisplayTransitionIdentity,
 };
 
 /// One physical group's role in a proposed topology transition.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum DisplayScanoutGroupDelta {
     /// A target physical CRTC has no currently published membership.
-    Addition {
-        target: DisplayTargetScanoutGroup,
-    },
+    Addition { target: DisplayTargetScanoutGroup },
     /// The physical group and all known logical consumers remain identical.
     Retained {
         current: DisplayScanoutGroupMembership,
@@ -73,16 +71,22 @@ impl DisplayScanoutGroupTransition {
             for member in membership.members() {
                 if plan.unresolved.iter().any(|unresolved| match unresolved {
                     crate::UnresolvedDisplayConnector::MissingIdentity { device, connector }
-                    | crate::UnresolvedDisplayConnector::IdentityNeedsReview { device, connector }
-                    | crate::UnresolvedDisplayConnector::IdentityAmbiguous { device, connector }
-                    | crate::UnresolvedDisplayConnector::MissingCrtcAssignment { device, connector } => {
-                        *device == identity.device() && *connector == member.connector()
+                    | crate::UnresolvedDisplayConnector::IdentityNeedsReview {
+                        device,
+                        connector,
                     }
+                    | crate::UnresolvedDisplayConnector::IdentityAmbiguous { device, connector }
+                    | crate::UnresolvedDisplayConnector::MissingCrtcAssignment {
+                        device,
+                        connector,
+                    } => *device == identity.device() && *connector == member.connector(),
                 }) {
-                    return Err(DisplayScanoutGroupTransitionError::UnresolvedCurrentMember {
-                        group: membership.group(),
-                        connector: member.connector(),
-                    });
+                    return Err(
+                        DisplayScanoutGroupTransitionError::UnresolvedCurrentMember {
+                            group: membership.group(),
+                            connector: member.connector(),
+                        },
+                    );
                 }
             }
             current.insert(membership.group(), membership.clone());
@@ -102,7 +106,9 @@ impl DisplayScanoutGroupTransition {
             )
             .map_err(|_| DisplayScanoutGroupTransitionError::InvalidDeviceGeneration)?;
             if !seen.insert(group) {
-                return Err(DisplayScanoutGroupTransitionError::DuplicateTargetGroup(group));
+                return Err(DisplayScanoutGroupTransitionError::DuplicateTargetGroup(
+                    group,
+                ));
             }
 
             match current.remove(&group) {
@@ -188,13 +194,10 @@ impl DisplayScanoutGroupTransition {
                                     member.connector() == target_member.route.connector
                                 })
                             })
-                            .ok_or(
-                                DisplayScanoutGroupTransitionError::MissingCurrentMember {
-                                    connector: target_member.route.connector,
-                                },
-                            )?;
-                        if existing.output() != output
-                            || existing.output_generation() != generation
+                            .ok_or(DisplayScanoutGroupTransitionError::MissingCurrentMember {
+                                connector: target_member.route.connector,
+                            })?;
+                        if existing.output() != output || existing.output_generation() != generation
                         {
                             return Err(
                                 DisplayScanoutGroupTransitionError::CurrentMemberMismatch {
@@ -236,8 +239,7 @@ impl DisplayScanoutGroupTransition {
 
             let expected = current.map(DisplayScanoutGroupMembership::transition);
             replacements.push(crate::DisplayScanoutGroupMembershipReplacement::new(
-                expected,
-                membership,
+                expected, membership,
             ));
         }
 
@@ -252,15 +254,24 @@ impl DisplayScanoutGroupTransition {
     }
 
     pub fn addition_count(&self) -> usize {
-        self.deltas.iter().filter(|delta| matches!(delta, DisplayScanoutGroupDelta::Addition { .. })).count()
+        self.deltas
+            .iter()
+            .filter(|delta| matches!(delta, DisplayScanoutGroupDelta::Addition { .. }))
+            .count()
     }
 
     pub fn reconfiguration_count(&self) -> usize {
-        self.deltas.iter().filter(|delta| matches!(delta, DisplayScanoutGroupDelta::Reconfiguration { .. })).count()
+        self.deltas
+            .iter()
+            .filter(|delta| matches!(delta, DisplayScanoutGroupDelta::Reconfiguration { .. }))
+            .count()
     }
 
     pub fn retirement_count(&self) -> usize {
-        self.deltas.iter().filter(|delta| matches!(delta, DisplayScanoutGroupDelta::RetirementCandidate { .. })).count()
+        self.deltas
+            .iter()
+            .filter(|delta| matches!(delta, DisplayScanoutGroupDelta::RetirementCandidate { .. }))
+            .count()
     }
 }
 
@@ -301,18 +312,30 @@ pub enum DisplayScanoutGroupTransitionError {
     TargetDeviceMismatch,
     InvalidDeviceGeneration,
     DuplicateTargetGroup(DisplayScanoutGroupIdentity),
-    UnresolvedCurrentMember { group: DisplayScanoutGroupIdentity, connector: aurea_drm::DrmConnectorId },
+    UnresolvedCurrentMember {
+        group: DisplayScanoutGroupIdentity,
+        connector: aurea_drm::DrmConnectorId,
+    },
     PreflightIdentityMismatch,
-    MissingPublishedRouteBinding { connector: aurea_drm::DrmConnectorId },
-    MissingCurrentMember { connector: aurea_drm::DrmConnectorId },
-    CurrentMemberMismatch { connector: aurea_drm::DrmConnectorId },
+    MissingPublishedRouteBinding {
+        connector: aurea_drm::DrmConnectorId,
+    },
+    MissingCurrentMember {
+        connector: aurea_drm::DrmConnectorId,
+    },
+    CurrentMemberMismatch {
+        connector: aurea_drm::DrmConnectorId,
+    },
     InvalidMembership(crate::DisplayScanoutGroupMembershipError),
     TargetGroups(crate::DisplayTargetScanoutGroupError),
 }
 
 impl std::fmt::Display for DisplayScanoutGroupTransitionError {
     fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(formatter, "scanout group transition planning failed: {self:?}")
+        write!(
+            formatter,
+            "scanout group transition planning failed: {self:?}"
+        )
     }
 }
 

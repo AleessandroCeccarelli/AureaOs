@@ -159,18 +159,13 @@ fn without_a_work_area_the_window_keeps_its_placeholder() {
     assert_eq!(geometry(&bridge, window), before);
 }
 
-
 #[test]
 fn a_failed_placement_does_not_map_the_window() {
     let mut bridge = WindowBridge::new();
     let window = bridge.surface_created(1).unwrap();
     let overflowing_area = WindowGeometry::new(i32::MAX - 100, 0, 1000, 800);
 
-    assert!(!bridge.surface_mapped_placed(
-        &1,
-        request("terminal"),
-        Some(overflowing_area)
-    ));
+    assert!(!bridge.surface_mapped_placed(&1, request("terminal"), Some(overflowing_area)));
     assert!(!bridge.windowing().window(window).unwrap().mapped);
 
     assert!(bridge.surface_mapped_placed(&1, request("terminal"), Some(area())));

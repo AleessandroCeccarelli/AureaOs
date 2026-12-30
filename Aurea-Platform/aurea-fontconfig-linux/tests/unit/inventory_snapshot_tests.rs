@@ -5,7 +5,12 @@ use std::path::PathBuf;
 
 use crate::source::{FontconfigInventoryEntry, FontconfigInventorySnapshot};
 
-fn entry(path: &str, face_index: u32, file_size: u64, modified_seconds: u64) -> FontconfigInventoryEntry {
+fn entry(
+    path: &str,
+    face_index: u32,
+    file_size: u64,
+    modified_seconds: u64,
+) -> FontconfigInventoryEntry {
     FontconfigInventoryEntry {
         canonical_path: PathBuf::from(path),
         face_index,

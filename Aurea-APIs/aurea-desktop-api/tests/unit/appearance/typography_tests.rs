@@ -1,8 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-use super::{
-    FontFamilyPreference, TypographyController, TypographyProvider, TypographySnapshot,
-};
+use super::{FontFamilyPreference, TypographyController, TypographyProvider, TypographySnapshot};
 
 fn default_snapshot() -> TypographySnapshot {
     TypographySnapshot::new(
@@ -15,18 +13,17 @@ fn default_snapshot() -> TypographySnapshot {
 
 #[test]
 fn rejects_empty_or_unresolved_family_names() {
-    assert!(TypographySnapshot::new(
-        FontFamilyPreference::SystemDefault,
-        "  ".to_owned(),
-        1,
-    )
-    .is_none());
-    assert!(TypographySnapshot::new(
-        FontFamilyPreference::Family("Liberation Sans".to_owned()),
-        "Noto Sans".to_owned(),
-        2,
-    )
-    .is_none());
+    assert!(
+        TypographySnapshot::new(FontFamilyPreference::SystemDefault, "  ".to_owned(), 1,).is_none()
+    );
+    assert!(
+        TypographySnapshot::new(
+            FontFamilyPreference::Family("Liberation Sans".to_owned()),
+            "Noto Sans".to_owned(),
+            2,
+        )
+        .is_none()
+    );
 }
 
 #[test]

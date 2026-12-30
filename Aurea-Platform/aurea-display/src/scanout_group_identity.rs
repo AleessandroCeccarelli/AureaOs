@@ -27,12 +27,22 @@ impl DisplayScanoutGroupIdentity {
         if device_generation == 0 {
             return Err(DisplayScanoutGroupIdentityError::InvalidDeviceGeneration);
         }
-        Ok(Self { device, device_generation, crtc })
+        Ok(Self {
+            device,
+            device_generation,
+            crtc,
+        })
     }
 
-    pub const fn device(self) -> DrmDeviceIdentity { self.device }
-    pub const fn device_generation(self) -> u64 { self.device_generation }
-    pub const fn crtc(self) -> DrmCrtcId { self.crtc }
+    pub const fn device(self) -> DrmDeviceIdentity {
+        self.device
+    }
+    pub const fn device_generation(self) -> u64 {
+        self.device_generation
+    }
+    pub const fn crtc(self) -> DrmCrtcId {
+        self.crtc
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

@@ -112,7 +112,11 @@ impl std::fmt::Display for SessionParticipantError {
                 key.id.get(),
                 key.generation
             ),
-            Self::StaleGeneration { id, expected, actual } => write!(
+            Self::StaleGeneration {
+                id,
+                expected,
+                actual,
+            } => write!(
                 f,
                 "stale Session participant {} generation {actual}; expected {expected}",
                 id.get()
@@ -205,7 +209,11 @@ impl SessionParticipantRegistry {
         key: SessionParticipantKey,
         outcome: SessionQuiescenceOutcome,
     ) -> Result<(), SessionParticipantError> {
-        let Some(record) = self.records.iter_mut().find(|record| record.key.id == key.id) else {
+        let Some(record) = self
+            .records
+            .iter_mut()
+            .find(|record| record.key.id == key.id)
+        else {
             return Err(SessionParticipantError::UnknownParticipant(key));
         };
         if record.key.generation != key.generation {
@@ -255,9 +263,7 @@ impl SessionParticipantRegistry {
     }
 
     /// Returns success only when every registered participant is Quiesced.
-    pub(crate) fn validate_all_quiesced(
-        &self,
-    ) -> Result<(), SessionParticipantError> {
+    pub(crate) fn validate_all_quiesced(&self) -> Result<(), SessionParticipantError> {
         let pending = self
             .records
             .iter()
@@ -334,7 +340,11 @@ impl SessionParticipantRegistry {
         key: SessionParticipantKey,
         phase: SessionParticipantBlockedPhase,
     ) -> Result<SessionParticipantKey, SessionParticipantError> {
-        let Some(record) = self.records.iter_mut().find(|record| record.key.id == key.id) else {
+        let Some(record) = self
+            .records
+            .iter_mut()
+            .find(|record| record.key.id == key.id)
+        else {
             return Err(SessionParticipantError::UnknownParticipant(key));
         };
         if record.key.generation != key.generation {
@@ -364,7 +374,11 @@ impl SessionParticipantRegistry {
         &mut self,
         key: SessionParticipantKey,
     ) -> Result<(), SessionParticipantError> {
-        let Some(index) = self.records.iter().position(|record| record.key.id == key.id) else {
+        let Some(index) = self
+            .records
+            .iter()
+            .position(|record| record.key.id == key.id)
+        else {
             return Err(SessionParticipantError::UnknownParticipant(key));
         };
         let record = &self.records[index];
@@ -391,7 +405,11 @@ impl SessionParticipantRegistry {
         &mut self,
         key: SessionParticipantKey,
     ) -> Result<(), SessionParticipantError> {
-        let Some(index) = self.records.iter().position(|record| record.key.id == key.id) else {
+        let Some(index) = self
+            .records
+            .iter()
+            .position(|record| record.key.id == key.id)
+        else {
             return Err(SessionParticipantError::UnknownParticipant(key));
         };
         let record = &self.records[index];

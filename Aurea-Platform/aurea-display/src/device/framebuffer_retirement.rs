@@ -9,8 +9,8 @@ use aurea_drm::DrmFramebufferId;
 use aurea_kms::{KmsPresentation, KmsTokenPageFlipCompletion};
 
 use crate::{
-    device::{DisplayDeviceRuntime, DisplayDeviceState},
     DisplayFramebufferRegistryError, DisplayFramebufferRetirementError, DisplayOutputId,
+    device::{DisplayDeviceRuntime, DisplayDeviceState},
 };
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -72,17 +72,19 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
         }
 
         let framebuffer = retired.framebuffer();
-        let record = self.framebuffers.get(self.identity, framebuffer).ok_or_else(|| {
-            DisplayFramebufferRetirementError::Validation(
-                DisplayFramebufferRegistryError::MissingFramebuffer {
-                    device: self.identity,
-                    framebuffer,
-                },
-            )
-        })?;
+        let record = self
+            .framebuffers
+            .get(self.identity, framebuffer)
+            .ok_or_else(|| {
+                DisplayFramebufferRetirementError::Validation(
+                    DisplayFramebufferRegistryError::MissingFramebuffer {
+                        device: self.identity,
+                        framebuffer,
+                    },
+                )
+            })?;
         if record.presentation_target() != submission.presentation_target
-            || record.presentation_target_generation()
-                != submission.presentation_target_generation
+            || record.presentation_target_generation() != submission.presentation_target_generation
         {
             return Err(DisplayFramebufferRetirementError::Validation(
                 DisplayFramebufferRegistryError::FramebufferOwnerMismatch {
@@ -113,9 +115,10 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
                 },
             ));
         };
-        let Some(active_target) = self.generations.active_presentation_target(
-            submission.presentation_target,
-        ) else {
+        let Some(active_target) = self
+            .generations
+            .active_presentation_target(submission.presentation_target)
+        else {
             return Err(DisplayFramebufferRetirementError::Validation(
                 DisplayFramebufferRegistryError::FramebufferOwnerMismatch {
                     framebuffer,
@@ -184,11 +187,12 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
 
         let mut retired_count = 0usize;
         while let Some(pending) = self.pending_completed_framebuffers.first().copied() {
-            let active_generation = self.generations.active_device_generation().ok_or_else(|| {
-                DisplayFramebufferRetirementError::Validation(
-                    DisplayFramebufferRegistryError::DeviceNotActive,
-                )
-            })?;
+            let active_generation =
+                self.generations.active_device_generation().ok_or_else(|| {
+                    DisplayFramebufferRetirementError::Validation(
+                        DisplayFramebufferRegistryError::DeviceNotActive,
+                    )
+                })?;
             let active_output = self.generations.active_output(pending.output.raw());
             let active_target = self.generations.active_presentation_target(pending.target);
             if active_generation != pending.device_generation
@@ -219,8 +223,9 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
             )?;
 
             self.pending_completed_framebuffers.remove(0);
-            if let Err(error) =
-                self.lifecycle.release(aurea_kms::DrmDeviceResource::Framebuffer)
+            if let Err(error) = self
+                .lifecycle
+                .release(aurea_kms::DrmDeviceResource::Framebuffer)
             {
                 self.pending_framebuffer_lease_releases += 1;
                 return Err(DisplayFramebufferRetirementError::Lifecycle(error));

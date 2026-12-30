@@ -9,8 +9,8 @@ use std::{error::Error, fmt};
 
 use crate::{
     DisplayPublishedResourceCommitError, DisplayPublishedResourcePreflightError,
-    DisplayPublishedResourceStagingError, DisplayTransitionSlotError,
-    DisplayScanoutGroupRegistryBatchError, DisplayScanoutGroupTransitionError,
+    DisplayPublishedResourceStagingError, DisplayScanoutGroupRegistryBatchError,
+    DisplayScanoutGroupTransitionError, DisplayTransitionSlotError,
 };
 
 /// Failure from the runtime-owned framebuffer and mode-blob handoff.
@@ -44,9 +44,16 @@ impl fmt::Display for DisplayPublishedResourceTransactionError {
             Self::Preflight(error) => {
                 write!(formatter, "published-resource preflight rejected: {error}")
             }
-            Self::ScanoutGroupTransition(error) => write!(formatter, "scanout-group transition rejected: {error}"),
-            Self::ScanoutGroupRegistryUnavailable => formatter.write_str("scanout-group registry is unavailable for the active device"),
-            Self::ScanoutGroupRegistryBatch(error) => write!(formatter, "scanout-group membership batch rejected: {error}"),
+            Self::ScanoutGroupTransition(error) => {
+                write!(formatter, "scanout-group transition rejected: {error}")
+            }
+            Self::ScanoutGroupRegistryUnavailable => {
+                formatter.write_str("scanout-group registry is unavailable for the active device")
+            }
+            Self::ScanoutGroupRegistryBatch(error) => write!(
+                formatter,
+                "scanout-group membership batch rejected: {error}"
+            ),
             Self::Staging { error, slot_error } => {
                 write!(formatter, "published-resource staging failed: {error}")?;
                 if let Some(slot_error) = slot_error {

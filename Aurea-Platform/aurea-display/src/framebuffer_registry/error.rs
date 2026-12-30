@@ -153,7 +153,10 @@ impl<E: fmt::Display> fmt::Display for DisplayFramebufferRetirementError<E> {
                 write!(formatter, "framebuffer retirement rejected: {error}")
             }
             Self::Lifecycle(error) => {
-                write!(formatter, "framebuffer guard was destroyed but its lifecycle lease could not be released: {error}")
+                write!(
+                    formatter,
+                    "framebuffer guard was destroyed but its lifecycle lease could not be released: {error}"
+                )
             }
             Self::Destruction { framebuffer, error } => write!(
                 formatter,

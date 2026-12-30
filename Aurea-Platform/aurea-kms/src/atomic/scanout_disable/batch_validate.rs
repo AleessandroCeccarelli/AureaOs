@@ -11,9 +11,9 @@ use crate::LinuxDrmDevice;
 
 use super::super::request::build_atomic_request;
 use super::super::validation::validate_atomic_request;
-use super::errors::KmsScanoutDisableValidationError;
 use super::batch::KmsScanoutDisableBatchPlan;
 use super::batch_types::ValidatedScanoutDisableBatchRequest;
+use super::errors::KmsScanoutDisableValidationError;
 
 fn require_zero_write(
     request: &crate::AureaAtomicRequest,
@@ -21,9 +21,10 @@ fn require_zero_write(
     property: drm::control::property::Handle,
     crtc: bool,
 ) -> Result<(), KmsScanoutDisableValidationError> {
-    let mut writes = request.writes().iter().filter(|write| {
-        u32::from(write.object_id()) == object_id && write.property() == property
-    });
+    let mut writes = request
+        .writes()
+        .iter()
+        .filter(|write| u32::from(write.object_id()) == object_id && write.property() == property);
     let write = writes.next();
     if writes.next().is_some() {
         return Err(KmsScanoutDisableValidationError::RequestBuild(
@@ -42,7 +43,9 @@ fn require_zero_write(
         return Err(if crtc {
             KmsScanoutDisableValidationError::NonZeroCrtcTarget { crtc_id: object_id }
         } else {
-            KmsScanoutDisableValidationError::NonZeroPlaneTarget { plane_id: object_id }
+            KmsScanoutDisableValidationError::NonZeroPlaneTarget {
+                plane_id: object_id,
+            }
         });
     }
     Ok(())
@@ -80,10 +83,14 @@ pub fn validate_scanout_disable_batch_plan<F: AsFd>(
         });
     }
     for binding in plan.connector_bindings() {
-        let mut writes = validated.canonical_request().writes().iter().filter(|write| {
-            u32::from(write.object_id()) == binding.connector_id
-                && write.property() == binding.crtc_property
-        });
+        let mut writes = validated
+            .canonical_request()
+            .writes()
+            .iter()
+            .filter(|write| {
+                u32::from(write.object_id()) == binding.connector_id
+                    && write.property() == binding.crtc_property
+            });
         let write = writes.next();
         if writes.next().is_some() || write.is_none() {
             return Err(KmsScanoutDisableValidationError::RequestBuild(

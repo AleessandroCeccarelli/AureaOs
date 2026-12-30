@@ -79,7 +79,9 @@ impl SurfaceCommitSnapshot {
     }
 
     pub fn opaque_region(&self) -> Option<&[RegionOperation]> {
-        self.opaque_region.as_deref().map(RegionSnapshot::operations)
+        self.opaque_region
+            .as_deref()
+            .map(RegionSnapshot::operations)
     }
 
     pub fn input_region(&self) -> Option<&[RegionOperation]> {

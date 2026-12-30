@@ -9,8 +9,8 @@
 //! byte ingestion, OpenType validation and catalog publication.
 
 mod discovery;
-mod identity_store;
 mod error;
+mod identity_store;
 mod source;
 
 pub use discovery::{FontconfigDiscovery, FontconfigFaceDescriptor};

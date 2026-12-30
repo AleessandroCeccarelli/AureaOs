@@ -14,14 +14,17 @@ use crate::{
 
 use super::{
     AUREA_WL_COMPOSITOR_VERSION, CompositorObjectData,
-    region::RegionAccounting,
-    frame_callback::{
-        FrameCallbackAccounting, FrameCallbackBatch, FrameCompletion, FrameCompletionCoordinator, FrameCompletionError,
-        FrameSubmission,
+    buffer_use::{
+        BufferUseAccounting, BufferUseAccountingError, BufferUseConsumer, BufferUseLease,
+        BufferUseLimits, BufferUseRegistry, ConsumerDomain, PreparedBufferUseTransition,
     },
-    surface::{SurfaceCommitRegistry, SurfaceDamageAccounting},
-    buffer_use::{BufferUseAccounting, BufferUseAccountingError, BufferUseLimits, BufferUseRegistry, BufferUseConsumer, BufferUseLease, ConsumerDomain, PreparedBufferUseTransition},
+    frame_callback::{
+        FrameCallbackAccounting, FrameCallbackBatch, FrameCompletion, FrameCompletionCoordinator,
+        FrameCompletionError, FrameSubmission,
+    },
+    region::RegionAccounting,
     resource_release::{PreparedResourceUse, ResourceReleaseError, ResourceReleaseRegistry},
+    surface::{SurfaceCommitRegistry, SurfaceDamageAccounting},
     surface_tree::SurfaceTreeManager,
 };
 
@@ -305,7 +308,8 @@ impl WaylandCoreState {
         display: &DisplayHandle,
     ) {
         if let Some(accounting) = self.buffer_use_accounting.as_ref() {
-            let Some((owner, prepared, snapshot)) = self.surface_commits.prepare_cached(surface) else {
+            let Some((owner, prepared, snapshot)) = self.surface_commits.prepare_cached(surface)
+            else {
                 return;
             };
             let transition = match self.buffer_uses.prepare_snapshot(
@@ -347,9 +351,15 @@ impl WaylandCoreState {
             self.register_frame_callback_batches(display, generation, batches);
             if let Some(hook) = hook {
                 let change = match change {
-                    super::surface::SurfaceCommitBufferChange::Attached => super::surface::SurfaceBufferCommit::Attached,
-                    super::surface::SurfaceCommitBufferChange::Detached => super::surface::SurfaceBufferCommit::Detached,
-                    super::surface::SurfaceCommitBufferChange::Unchanged => super::surface::SurfaceBufferCommit::Unchanged,
+                    super::surface::SurfaceCommitBufferChange::Attached => {
+                        super::surface::SurfaceBufferCommit::Attached
+                    }
+                    super::surface::SurfaceCommitBufferChange::Detached => {
+                        super::surface::SurfaceBufferCommit::Detached
+                    }
+                    super::surface::SurfaceCommitBufferChange::Unchanged => {
+                        super::surface::SurfaceBufferCommit::Unchanged
+                    }
                 };
                 hook.on_commit(change, &mut || self.next_protocol_serial());
             }

@@ -5,16 +5,12 @@ use crate::face::{FontFaceStyle, FontWeight};
 
 #[test]
 fn platform_face_registry_reuses_ids_for_repeated_source_keys() {
-    let first_key = crate::face::FontFaceSourceKey::new(
-        "file:///usr/share/fonts/example/regular.ttf",
-        0,
-    )
-    .unwrap();
-    let second_key = crate::face::FontFaceSourceKey::new(
-        "file:///usr/share/fonts/example/collection.ttc",
-        1,
-    )
-    .unwrap();
+    let first_key =
+        crate::face::FontFaceSourceKey::new("file:///usr/share/fonts/example/regular.ttf", 0)
+            .unwrap();
+    let second_key =
+        crate::face::FontFaceSourceKey::new("file:///usr/share/fonts/example/collection.ttc", 1)
+            .unwrap();
 
     let mut registry = crate::face::FontFaceIdRegistry::new();
     let first_id = registry.resolve(first_key.clone()).unwrap();
@@ -109,9 +105,7 @@ fn distinct_faces_in_one_collection_share_source_but_not_face_index() {
     let mut second = info(2, "Aurea Serif", 400);
     second.source_id = "fontconfig:file:///usr/share/fonts/aurea/collection.ttc".to_owned();
     second.face_index = 1;
-    builder
-        .add_face(second, Arc::from([3_u8]), false)
-        .unwrap();
+    builder.add_face(second, Arc::from([3_u8]), false).unwrap();
 
     assert_eq!(builder.faces.len(), 2);
 }
@@ -332,7 +326,6 @@ fn omitted_family_matches_weight_only_within_primary_family() {
     assert_eq!(selected.info().id, FontFaceId(2));
 }
 
-
 #[test]
 fn family_inventory_exposes_every_distinct_family_in_deterministic_order() {
     let mut builder = FontCatalogBuilder::new(CatalogGeneration(11));
@@ -352,11 +345,14 @@ fn family_inventory_exposes_every_distinct_family_in_deterministic_order() {
 
     assert_eq!(
         catalog.families(),
-        vec!["Noto Color Emoji".to_owned(), "Noto Sans".to_owned(), "Noto Sans Math".to_owned()]
+        vec![
+            "Noto Color Emoji".to_owned(),
+            "Noto Sans".to_owned(),
+            "Noto Sans Math".to_owned()
+        ]
     );
     assert_eq!(catalog.face_count(), 4);
 }
-
 
 #[test]
 fn family_inventory_keeps_all_styles_and_weights_grouped() {
@@ -409,7 +405,6 @@ fn matching_prefers_requested_style_before_weight_distance() {
     assert_eq!(selected.info().id, FontFaceId(2));
 }
 
-
 #[test]
 fn catalog_accepts_valid_variation_axis_metadata() {
     let mut face = info(1, "Noto Sans", 400);
@@ -420,11 +415,12 @@ fn catalog_accepts_valid_variation_axis_metadata() {
         maximum: 900 << 16,
     });
     let mut builder = FontCatalogBuilder::new(CatalogGeneration(21));
-    builder
-        .add_face(face, Arc::from([1_u8]), true)
-        .unwrap();
+    builder.add_face(face, Arc::from([1_u8]), true).unwrap();
     let catalog = builder.build().unwrap();
-    assert_eq!(catalog.primary_face().unwrap().info().variation_axes.len(), 1);
+    assert_eq!(
+        catalog.primary_face().unwrap().info().variation_axes.len(),
+        1
+    );
 }
 
 #[test]
@@ -460,7 +456,6 @@ fn catalog_rejects_invalid_or_duplicate_variation_axes() {
         FontServiceError::InvalidFaceMetadata
     );
 }
-
 
 #[test]
 fn variation_coordinates_default_clamp_and_sort_by_face_axis_order() {
@@ -553,17 +548,12 @@ fn variation_coordinate_resolution_rejects_unknown_and_duplicate_axes() {
     );
 }
 
-
 #[test]
 fn catalog_builder_rejects_excessive_face_count() {
     let mut builder = FontCatalogBuilder::new(CatalogGeneration(31));
     for id in 1..=512 {
         builder
-            .add_face(
-                info(id, "Aurea Sans", 400),
-                Arc::from([1_u8]),
-                id == 1,
-            )
+            .add_face(info(id, "Aurea Sans", 400), Arc::from([1_u8]), id == 1)
             .unwrap();
     }
 
@@ -603,7 +593,6 @@ fn source_ingestion_is_transactional_when_a_face_is_invalid() {
     assert_eq!(builder.primary, Some(FontFaceId(1)));
     assert_eq!(builder.total_bytes, 1);
 }
-
 
 #[test]
 fn platform_registry_snapshot_round_trip_preserves_ids_and_allocator() {

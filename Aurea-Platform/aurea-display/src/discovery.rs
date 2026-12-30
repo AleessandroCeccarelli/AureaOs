@@ -18,9 +18,9 @@ use aurea_kms::{
     DrmConnectorEdidError, DrmConnectorRoutingObservation, DrmConnectorRoutingScanError,
     DrmConnectorSysfsError, DrmConnectorSysfsPath, DrmPlaneCapabilityScanError,
     DrmResourceScanError, KmsConnectorRouteCandidate, LinuxDrmDevice, PlaneScanoutCapabilities,
-    scan_connector_edid_identity, scan_connector_routing_with_crtcs, scan_connector_sysfs_path,
-    scan_plane_capabilities_for_handles_with_resources, scan_connector_routing_with_resources,
-    scan_resources_with_connector_handles,
+    scan_connector_edid_identity, scan_connector_routing_with_crtcs,
+    scan_connector_routing_with_resources, scan_connector_sysfs_path,
+    scan_plane_capabilities_for_handles_with_resources, scan_resources_with_connector_handles,
 };
 use std::{
     os::fd::AsFd,
@@ -202,8 +202,9 @@ pub fn discover_display_device<F: AsFd>(
             .map_err(|error: DrmConnectorEdidError| error.to_string());
         let sysfs_path = scan_connector_sysfs_path(device.identity(), connector_id)
             .map_err(|error: DrmConnectorSysfsError| error.to_string());
-        let routing = scan_connector_routing_with_resources(device, *handle, &scan.resource_handles)
-            .map_err(|error: DrmConnectorRoutingScanError| error.to_string());
+        let routing =
+            scan_connector_routing_with_resources(device, *handle, &scan.resource_handles)
+                .map_err(|error: DrmConnectorRoutingScanError| error.to_string());
 
         connectors.push(DisplayConnectorDiscovery {
             connector: connector_id,

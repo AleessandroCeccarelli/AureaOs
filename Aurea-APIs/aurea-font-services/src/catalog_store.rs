@@ -78,9 +78,7 @@ impl FontCatalogStore {
         curated_root: &std::path::Path,
         source: &dyn crate::catalog::FontCatalogSource,
     ) -> FontServiceResult<CatalogGeneration> {
-        self.refresh(|generation| {
-            FontCatalog::load_with_source(curated_root, generation, source)
-        })
+        self.refresh(|generation| FontCatalog::load_with_source(curated_root, generation, source))
     }
 
     /// Publish only a strictly newer, fully built catalog generation.

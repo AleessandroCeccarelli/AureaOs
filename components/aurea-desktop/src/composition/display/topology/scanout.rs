@@ -15,10 +15,9 @@ use aurea_display::{
 };
 use aurea_drm::{DrmConnectorStatus, DrmDeviceIdentity, DrmPlaneId};
 use aurea_kms::{
-    GbmDeviceManager, GbmDeviceManagerError, KmsScanoutFramebufferAllocator, KmsScanoutFramebufferError,
-    DrmPlaneType, KmsScanoutLayout, KmsScanoutModifier, KmsScanoutUsage, LinuxDrmDevice,
-    ScanoutFormat,
-    select_scanout_plane,
+    DrmPlaneType, GbmDeviceManager, GbmDeviceManagerError, KmsScanoutFramebufferAllocator,
+    KmsScanoutFramebufferError, KmsScanoutLayout, KmsScanoutModifier, KmsScanoutUsage,
+    LinuxDrmDevice, ScanoutFormat, select_scanout_plane,
 };
 
 /// Renderer/allocation-provider facts required to prepare one scanout buffer.
@@ -60,11 +59,14 @@ impl fmt::Display for DisplayScanoutPreparationError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::WrongDevice { expected, actual } => {
-                write!(f, "scanout device mismatch: expected {expected}, got {actual}")
+                write!(
+                    f,
+                    "scanout device mismatch: expected {expected}, got {actual}"
+                )
             }
-            Self::StaleModeSelection => {
-                f.write_str("scanout mode selection belongs to another device generation or discovery revision")
-            }
+            Self::StaleModeSelection => f.write_str(
+                "scanout mode selection belongs to another device generation or discovery revision",
+            ),
             Self::MissingRouteAssignment => {
                 f.write_str("route has no successful KMS connector assignment")
             }
@@ -74,7 +76,9 @@ impl fmt::Display for DisplayScanoutPreparationError {
             Self::RouteAssignmentMismatch => {
                 f.write_str("route does not match the exact KMS connector assignment")
             }
-            Self::MissingConnector => f.write_str("route connector is absent from discovery snapshot"),
+            Self::MissingConnector => {
+                f.write_str("route connector is absent from discovery snapshot")
+            }
             Self::DisconnectedConnector => f.write_str("route connector is not connected"),
             Self::MissingConnectorResources => {
                 f.write_str("route connector is absent from the DRM resource inventory")
@@ -88,9 +92,9 @@ impl fmt::Display for DisplayScanoutPreparationError {
             Self::MissingCrtcResourceIndex => {
                 f.write_str("route CRTC has no valid index in this discovery snapshot")
             }
-            Self::NoCompatiblePlane => {
-                f.write_str("no unreserved primary plane supports the requested format/layout on this CRTC")
-            }
+            Self::NoCompatiblePlane => f.write_str(
+                "no unreserved primary plane supports the requested format/layout on this CRTC",
+            ),
             Self::MissingSelectedPlane => {
                 f.write_str("selected plane disappeared from the discovery snapshot")
             }
@@ -195,8 +199,7 @@ pub(crate) fn prepare_scanout_framebuffer<F: AsFd>(
         .as_ref()
         .map_err(|_| DisplayScanoutPreparationError::EncoderCrtcMismatch)?;
     if !routing.encoders.iter().any(|encoder| {
-        encoder.encoder_id == route.encoder_id
-            && encoder.compatible_crtcs.contains(&route.crtc)
+        encoder.encoder_id == route.encoder_id && encoder.compatible_crtcs.contains(&route.crtc)
     }) {
         return Err(DisplayScanoutPreparationError::EncoderCrtcMismatch);
     }
@@ -284,4 +287,3 @@ impl Error for DisplayScanoutRoutePreparationError {
         }
     }
 }
-

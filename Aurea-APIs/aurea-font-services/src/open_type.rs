@@ -44,7 +44,10 @@ pub fn read_variation_axes(
     let mut fvar = None;
     for index in 0..table_count {
         let record = sfnt_offset + SFNT_HEADER_SIZE + index * TABLE_RECORD_SIZE;
-        if data.get(record..record + 4).is_some_and(|tag| tag == b"fvar") {
+        if data
+            .get(record..record + 4)
+            .is_some_and(|tag| tag == b"fvar")
+        {
             if fvar.is_some() {
                 return Err(FontServiceError::InvalidFaceMetadata);
             }
@@ -95,7 +98,11 @@ pub fn read_variation_axes(
         .checked_add(length)
         .ok_or(FontServiceError::InvalidFaceMetadata)?;
     let minimum_instance_size = 4_usize
-        .checked_add(axis_count.checked_mul(4).ok_or(FontServiceError::InvalidFaceMetadata)?)
+        .checked_add(
+            axis_count
+                .checked_mul(4)
+                .ok_or(FontServiceError::InvalidFaceMetadata)?,
+        )
         .ok_or(FontServiceError::InvalidFaceMetadata)?;
     if axes_start < offset + FVAR_HEADER_SIZE
         || axes_end > table_end
@@ -129,7 +136,11 @@ pub fn read_variation_axes(
             default: read_i32(data, record + 8)?,
             maximum: read_i32(data, record + 12)?,
         };
-        if !axis.is_valid() || axes.iter().any(|existing: &FontVariationAxis| existing.tag == tag) {
+        if !axis.is_valid()
+            || axes
+                .iter()
+                .any(|existing: &FontVariationAxis| existing.tag == tag)
+        {
             return Err(FontServiceError::InvalidFaceMetadata);
         }
         axes.push(axis);
@@ -144,13 +155,17 @@ fn face_offset(data: &[u8], face_index: u32) -> FontServiceResult<usize> {
         .ok_or(FontServiceError::InvalidFaceMetadata)?;
     if signature == b"ttcf" {
         let count = read_u32(data, 8)? as usize;
-        let index = usize::try_from(face_index)
-            .map_err(|_| FontServiceError::InvalidFaceMetadata)?;
+        let index =
+            usize::try_from(face_index).map_err(|_| FontServiceError::InvalidFaceMetadata)?;
         if index >= count || count > 4096 {
             return Err(FontServiceError::InvalidFaceMetadata);
         }
         let offset_position = 12_usize
-            .checked_add(index.checked_mul(4).ok_or(FontServiceError::InvalidFaceMetadata)?)
+            .checked_add(
+                index
+                    .checked_mul(4)
+                    .ok_or(FontServiceError::InvalidFaceMetadata)?,
+            )
             .ok_or(FontServiceError::InvalidFaceMetadata)?;
         let offset = read_u32(data, offset_position)? as usize;
         if data.get(offset..offset + SFNT_HEADER_SIZE).is_none() {
@@ -171,25 +186,39 @@ fn face_offset(data: &[u8], face_index: u32) -> FontServiceResult<usize> {
 
 fn read_u16(data: &[u8], offset: usize) -> FontServiceResult<u16> {
     let bytes = data
-        .get(offset..offset.checked_add(2).ok_or(FontServiceError::InvalidFaceMetadata)?)
+        .get(
+            offset
+                ..offset
+                    .checked_add(2)
+                    .ok_or(FontServiceError::InvalidFaceMetadata)?,
+        )
         .ok_or(FontServiceError::InvalidFaceMetadata)?;
     Ok(u16::from_be_bytes([bytes[0], bytes[1]]))
 }
 
 fn read_u32(data: &[u8], offset: usize) -> FontServiceResult<u32> {
     let bytes = data
-        .get(offset..offset.checked_add(4).ok_or(FontServiceError::InvalidFaceMetadata)?)
+        .get(
+            offset
+                ..offset
+                    .checked_add(4)
+                    .ok_or(FontServiceError::InvalidFaceMetadata)?,
+        )
         .ok_or(FontServiceError::InvalidFaceMetadata)?;
     Ok(u32::from_be_bytes([bytes[0], bytes[1], bytes[2], bytes[3]]))
 }
 
 fn read_i32(data: &[u8], offset: usize) -> FontServiceResult<i32> {
     let bytes = data
-        .get(offset..offset.checked_add(4).ok_or(FontServiceError::InvalidFaceMetadata)?)
+        .get(
+            offset
+                ..offset
+                    .checked_add(4)
+                    .ok_or(FontServiceError::InvalidFaceMetadata)?,
+        )
         .ok_or(FontServiceError::InvalidFaceMetadata)?;
     Ok(i32::from_be_bytes([bytes[0], bytes[1], bytes[2], bytes[3]]))
 }
-
 
 #[cfg(test)]
 mod tests {
@@ -242,7 +271,6 @@ mod tests {
         );
     }
 }
-
 
 #[cfg(test)]
 mod additional_tests {

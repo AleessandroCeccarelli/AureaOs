@@ -43,10 +43,7 @@ fn store_publishes_only_newer_complete_generations() {
         FontServiceError::CatalogGenerationNotNewer
     );
 
-    assert_eq!(
-        store.publish(catalog(2)).unwrap(),
-        CatalogGeneration(2)
-    );
+    assert_eq!(store.publish(catalog(2)).unwrap(), CatalogGeneration(2));
     assert_eq!(store.snapshot().unwrap().generation(), CatalogGeneration(2));
 
     // Consumers holding an earlier snapshot are not invalidated or mutated.
@@ -88,9 +85,7 @@ fn refresh_rejects_a_builder_that_returns_the_wrong_generation() {
     let store = FontCatalogStore::new(catalog(4));
 
     assert_eq!(
-        store
-            .refresh(|_| Ok(catalog(99)))
-            .unwrap_err(),
+        store.refresh(|_| Ok(catalog(99))).unwrap_err(),
         FontServiceError::CatalogGenerationNotNewer
     );
     assert_eq!(store.snapshot().unwrap().generation(), CatalogGeneration(4));

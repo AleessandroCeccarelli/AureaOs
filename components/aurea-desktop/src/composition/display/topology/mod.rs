@@ -37,10 +37,10 @@ pub(crate) use observation::{
     DisplayTopologyObservationError, PreparedTopologyObservation,
 };
 
+pub(crate) use resource_batch::{
+    DisplayTopologyResourceBatchError, install_complete_device_resources,
+};
 pub(crate) use scanout::{
     DisplayScanoutPreparationError, DisplayScanoutRequest, DisplayScanoutRoutePreparationError,
     prepare_scanout_framebuffer,
-};
-pub(crate) use resource_batch::{
-    DisplayTopologyResourceBatchError, install_complete_device_resources,
 };

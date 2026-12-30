@@ -64,9 +64,7 @@ impl AureaSession {
 
     /// Creates an owned Calloop readiness source for the backend event FD.
     /// The caller must invoke `dispatch` when the source becomes readable.
-    pub fn create_event_source(
-        &mut self,
-    ) -> SessionResult<calloop::generic::Generic<OwnedFd>> {
+    pub fn create_event_source(&mut self) -> SessionResult<calloop::generic::Generic<OwnedFd>> {
         self.backend.create_event_source()
     }
 
@@ -190,12 +188,10 @@ impl AureaSession {
             .iter()
             .filter_map(|(id, registration)| match registration {
                 DeviceRegistration::Open(_) => None,
-                DeviceRegistration::CloseFailed { diagnostic } => {
-                    Some(SessionDeviceCloseFailure {
-                        id: *id,
-                        diagnostic: diagnostic.clone(),
-                    })
-                }
+                DeviceRegistration::CloseFailed { diagnostic } => Some(SessionDeviceCloseFailure {
+                    id: *id,
+                    diagnostic: diagnostic.clone(),
+                }),
             })
             .collect()
     }
@@ -235,10 +231,7 @@ impl AureaSession {
         self.backend.open_device(path)
     }
 
-    pub(super) fn register_device(
-        &mut self,
-        device: LibseatDevice,
-    ) -> (u64, Rc<()>) {
+    pub(super) fn register_device(&mut self, device: LibseatDevice) -> (u64, Rc<()>) {
         let id = self.next_device_id;
         self.devices.insert(id, DeviceRegistration::Open(device));
         (id, Rc::clone(&self.device_identity))
@@ -252,7 +245,10 @@ impl AureaSession {
     ) -> SessionResult<SessionDevice> {
         let reason = reason.to_string();
         match self.backend.close_device(device) {
-            Ok(()) => Err(SessionError::new("Session device admission rejected", reason)),
+            Ok(()) => Err(SessionError::new(
+                "Session device admission rejected",
+                reason,
+            )),
             Err(close_error) => {
                 let id = self.next_device_id;
                 self.next_device_id = next_id;

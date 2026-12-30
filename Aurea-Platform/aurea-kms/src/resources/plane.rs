@@ -32,8 +32,8 @@ fn scan_plane_type<D: ControlDevice>(
     plane: drm::control::plane::Handle,
 ) -> Result<DrmPlaneType, String> {
     let plane_id = u32::from(plane);
-    let properties = scan_object_properties(device, plane, plane_id)
-        .map_err(|error| error.to_string())?;
+    let properties =
+        scan_object_properties(device, plane, plane_id).map_err(|error| error.to_string())?;
     let raw = properties
         .iter()
         .find(|property| property.name == "type")
@@ -381,12 +381,11 @@ pub fn scan_plane_capabilities_for_handles_with_resources<D: ControlDevice>(
                 plane_id: Some(plane_id),
                 message: error.to_string(),
             })?;
-        let plane_type = scan_plane_type(device, handle).map_err(|message| {
-            DrmPlaneCapabilityScanError {
+        let plane_type =
+            scan_plane_type(device, handle).map_err(|message| DrmPlaneCapabilityScanError {
                 plane_id: Some(plane_id),
                 message,
-            }
-        })?;
+            })?;
         let mut formats = info.formats().to_vec();
         formats.sort_unstable();
         formats.dedup();

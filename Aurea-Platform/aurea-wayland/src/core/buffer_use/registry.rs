@@ -9,7 +9,10 @@ use std::collections::{HashMap, VecDeque};
 
 use wayland_server::protocol::wl_buffer::WlBuffer;
 
-use crate::{WaylandClientId, core::surface::{SurfaceCommitSnapshot, WaylandSurfaceId}};
+use crate::{
+    WaylandClientId,
+    core::surface::{SurfaceCommitSnapshot, WaylandSurfaceId},
+};
 
 use super::{
     BufferUseAccounting, BufferUseId, BufferUseRecord, BufferUseRecordError, ConsumerDomain,
@@ -171,7 +174,11 @@ impl BufferUseRegistry {
         snapshot: &SurfaceCommitSnapshot,
         accounting: &std::sync::Arc<BufferUseAccounting>,
     ) -> Result<PreparedBufferUseTransition, BufferUseRegistryError> {
-        if self.owners.get(&surface).is_some_and(|owner| owner != &client) {
+        if self
+            .owners
+            .get(&surface)
+            .is_some_and(|owner| owner != &client)
+        {
             return Err(BufferUseRegistryError::ClientMismatch);
         }
         let current = self.current.get(&surface);
@@ -181,12 +188,9 @@ impl BufferUseRegistry {
         let expected_current = current.map(|(_, id)| id.clone());
         match snapshot.buffer() {
             Some(buffer) => {
-                let candidate = BufferUseId::new(
-                    surface.clone(),
-                    snapshot.attachment_generation(),
-                    buffer,
-                )
-                .ok_or(BufferUseRegistryError::GenerationExhausted)?;
+                let candidate =
+                    BufferUseId::new(surface.clone(), snapshot.attachment_generation(), buffer)
+                        .ok_or(BufferUseRegistryError::GenerationExhausted)?;
                 if expected_current.as_ref() == Some(&candidate) {
                     return Ok(PreparedBufferUseTransition::Unchanged {
                         surface,
@@ -229,32 +233,61 @@ impl BufferUseRegistry {
         prepared: PreparedBufferUseTransition,
     ) -> Result<Option<BufferUseId>, BufferUseRegistryError> {
         match prepared {
-            PreparedBufferUseTransition::Unchanged { surface, client, expected_current } => {
-                if self.owners.get(&surface).is_some_and(|owner| owner != &client) {
+            PreparedBufferUseTransition::Unchanged {
+                surface,
+                client,
+                expected_current,
+            } => {
+                if self
+                    .owners
+                    .get(&surface)
+                    .is_some_and(|owner| owner != &client)
+                {
                     return Err(BufferUseRegistryError::ClientMismatch);
                 }
                 match self.current.get(&surface) {
-                    Some((owner, id)) if owner == &client && Some(id) == expected_current.as_ref() => Ok(Some(id.clone())),
+                    Some((owner, id))
+                        if owner == &client && Some(id) == expected_current.as_ref() =>
+                    {
+                        Ok(Some(id.clone()))
+                    }
                     None if expected_current.is_none() => Ok(None),
-                    Some((owner, _)) if owner != &client => Err(BufferUseRegistryError::ClientMismatch),
+                    Some((owner, _)) if owner != &client => {
+                        Err(BufferUseRegistryError::ClientMismatch)
+                    }
                     Some(_) | None => Err(BufferUseRegistryError::StaleSnapshot),
                 }
             }
-            PreparedBufferUseTransition::Detach { surface, client, expected_current, attachment_generation } => {
-                if self.owners.get(&surface).is_some_and(|owner| owner != &client) {
+            PreparedBufferUseTransition::Detach {
+                surface,
+                client,
+                expected_current,
+                attachment_generation,
+            } => {
+                if self
+                    .owners
+                    .get(&surface)
+                    .is_some_and(|owner| owner != &client)
+                {
                     return Err(BufferUseRegistryError::ClientMismatch);
                 }
-                if self.last_generation.get(&surface).copied().unwrap_or(0) != attachment_generation {
+                if self.last_generation.get(&surface).copied().unwrap_or(0) != attachment_generation
+                {
                     return Err(BufferUseRegistryError::StaleSnapshot);
                 }
                 match self.current.get(&surface) {
-                    Some((owner, id)) if owner == &client && Some(id) == expected_current.as_ref() => {}
+                    Some((owner, id))
+                        if owner == &client && Some(id) == expected_current.as_ref() => {}
                     None if expected_current.is_none() => return Ok(None),
-                    Some((owner, _)) if owner != &client => return Err(BufferUseRegistryError::ClientMismatch),
+                    Some((owner, _)) if owner != &client => {
+                        return Err(BufferUseRegistryError::ClientMismatch);
+                    }
                     _ => return Err(BufferUseRegistryError::StaleSnapshot),
                 }
                 if let Some((_, id)) = self.current.remove(&surface) {
-                    if let Some(record) = self.records.get_mut(&id) { record.retire(); }
+                    if let Some(record) = self.records.get_mut(&id) {
+                        record.retire();
+                    }
                 }
                 self.collect_quiescent();
                 Ok(None)
@@ -275,21 +308,38 @@ impl BufferUseRegistry {
         buffer: WlBuffer,
         accounting: &std::sync::Arc<BufferUseAccounting>,
     ) -> Result<PreparedBufferUse, BufferUseRegistryError> {
-        if self.owners.get(&surface).is_some_and(|owner| owner != &client) {
+        if self
+            .owners
+            .get(&surface)
+            .is_some_and(|owner| owner != &client)
+        {
             return Err(BufferUseRegistryError::ClientMismatch);
         }
-        if self.current.get(&surface).is_some_and(|(owner, _)| owner != &client) {
+        if self
+            .current
+            .get(&surface)
+            .is_some_and(|(owner, _)| owner != &client)
+        {
             return Err(BufferUseRegistryError::ClientMismatch);
         }
         if attachment_generation == 0
-            || self.last_generation.get(&surface).is_some_and(|last| *last >= attachment_generation)
+            || self
+                .last_generation
+                .get(&surface)
+                .is_some_and(|last| *last >= attachment_generation)
         {
             return Err(BufferUseRegistryError::GenerationExhausted);
         }
         let id = BufferUseId::new(surface.clone(), attachment_generation, &buffer)
             .ok_or(BufferUseRegistryError::GenerationExhausted)?;
         let record = BufferUseRecord::new(id.clone(), client.clone(), accounting)?;
-        Ok(PreparedBufferUse { surface, client, id, buffer, record })
+        Ok(PreparedBufferUse {
+            surface,
+            client,
+            id,
+            buffer,
+            record,
+        })
     }
 
     /// Publishes a previously reserved use and only then retires its predecessor.
@@ -297,20 +347,34 @@ impl BufferUseRegistry {
         &mut self,
         prepared: PreparedBufferUse,
     ) -> Result<BufferUseId, BufferUseRegistryError> {
-        if self.owners.get(&prepared.surface).is_some_and(|owner| owner != &prepared.client)
-            || self.current.get(&prepared.surface).is_some_and(|(owner, _)| owner != &prepared.client)
+        if self
+            .owners
+            .get(&prepared.surface)
+            .is_some_and(|owner| owner != &prepared.client)
+            || self
+                .current
+                .get(&prepared.surface)
+                .is_some_and(|(owner, _)| owner != &prepared.client)
         {
             return Err(BufferUseRegistryError::ClientMismatch);
         }
-        if self.last_generation.get(&prepared.surface).is_some_and(|last| *last >= prepared.id.attachment_generation()) {
+        if self
+            .last_generation
+            .get(&prepared.surface)
+            .is_some_and(|last| *last >= prepared.id.attachment_generation())
+        {
             return Err(BufferUseRegistryError::GenerationExhausted);
         }
-        self.owners.insert(prepared.surface.clone(), prepared.client.clone());
-        self.last_generation.insert(prepared.surface.clone(), prepared.id.attachment_generation());
-        if let Some((_, previous)) = self.current.insert(
-            prepared.surface,
-            (prepared.client, prepared.id.clone()),
-        ) {
+        self.owners
+            .insert(prepared.surface.clone(), prepared.client.clone());
+        self.last_generation.insert(
+            prepared.surface.clone(),
+            prepared.id.attachment_generation(),
+        );
+        if let Some((_, previous)) = self
+            .current
+            .insert(prepared.surface, (prepared.client, prepared.id.clone()))
+        {
             if let Some(previous_record) = self.records.get_mut(&previous) {
                 previous_record.retire();
             }
@@ -329,7 +393,9 @@ impl BufferUseRegistry {
         let record = self
             .records
             .get_mut(id)
-            .ok_or(BufferUseRegistryError::Record(BufferUseRecordError::UnknownLease))?;
+            .ok_or(BufferUseRegistryError::Record(
+                BufferUseRecordError::UnknownLease,
+            ))?;
         record.close_access();
         let quiescent = record.is_quiescent();
         self.collect_quiescent();
@@ -358,7 +424,9 @@ impl BufferUseRegistry {
         let record = self
             .records
             .get_mut(id)
-            .ok_or(BufferUseRegistryError::Record(BufferUseRecordError::UnknownLease))?;
+            .ok_or(BufferUseRegistryError::Record(
+                BufferUseRecordError::UnknownLease,
+            ))?;
         record.acquire(domain, accounting).map_err(Into::into)
     }
 
@@ -372,7 +440,9 @@ impl BufferUseRegistry {
         let record = self
             .records
             .get_mut(&id)
-            .ok_or(BufferUseRegistryError::Record(BufferUseRecordError::UnknownLease))?;
+            .ok_or(BufferUseRegistryError::Record(
+                BufferUseRecordError::UnknownLease,
+            ))?;
         record.complete(lease, domain)?;
         self.collect_quiescent();
         Ok(())
@@ -404,10 +474,7 @@ impl BufferUseRegistry {
 
     /// Retires the current use of one destroyed surface without touching
     /// historical uses belonging to other surfaces.
-    pub(crate) fn retire_surface(
-        &mut self,
-        surface: &WaylandSurfaceId,
-    ) {
+    pub(crate) fn retire_surface(&mut self, surface: &WaylandSurfaceId) {
         if let Some((_, id)) = self.current.remove(surface) {
             if let Some(record) = self.records.get_mut(&id) {
                 record.retire();
@@ -430,13 +497,14 @@ impl BufferUseRegistry {
         let known_generation = self.last_generation.get(&surface).copied().unwrap_or(0);
         let transition = match snapshot.buffer() {
             Some(buffer) => {
-                let candidate = BufferUseId::new(
-                    surface.clone(),
-                    snapshot.attachment_generation(),
-                    buffer,
-                )
-                .ok_or(BufferUseRegistryError::GenerationExhausted)?;
-                if self.current.get(&surface).is_some_and(|(_, current)| current == &candidate) {
+                let candidate =
+                    BufferUseId::new(surface.clone(), snapshot.attachment_generation(), buffer)
+                        .ok_or(BufferUseRegistryError::GenerationExhausted)?;
+                if self
+                    .current
+                    .get(&surface)
+                    .is_some_and(|(_, current)| current == &candidate)
+                {
                     BufferUseTransition::Unchanged
                 } else {
                     if snapshot.attachment_generation() <= known_generation {
@@ -452,7 +520,13 @@ impl BufferUseRegistry {
                 BufferUseTransition::Detach
             }
         };
-        self.apply(surface, client, snapshot.attachment_generation(), transition, accounting)
+        self.apply(
+            surface,
+            client,
+            snapshot.attachment_generation(),
+            transition,
+            accounting,
+        )
     }
 
     /// Transfers each newly quiescent use to the resource-release coordinator.
@@ -466,16 +540,18 @@ impl BufferUseRegistry {
     }
 
     /// Acknowledges one successfully transferred quiescent use.
-    pub(crate) fn acknowledge_quiescent_use(
-        &mut self,
-        id: &BufferUseId,
-    ) -> bool {
+    pub(crate) fn acknowledge_quiescent_use(&mut self, id: &BufferUseId) -> bool {
         if self.quiescent_uses.front() != Some(id) {
             return false;
         }
         self.quiescent_uses.pop_front();
         let is_current = self.current.values().any(|(_, current)| current == id);
-        if !is_current && self.records.get(id).is_some_and(BufferUseRecord::is_quiescent) {
+        if !is_current
+            && self
+                .records
+                .get(id)
+                .is_some_and(BufferUseRecord::is_quiescent)
+        {
             self.records.remove(id);
         }
         true

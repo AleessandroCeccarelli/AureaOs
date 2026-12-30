@@ -26,11 +26,21 @@ pub(super) struct DisplayDetachedTargetRetirementGroup {
 }
 
 impl DisplayDetachedTargetRetirementGroup {
-    pub(super) const fn target(&self) -> KmsPresentationTargetId { self.target }
-    pub(super) const fn target_generation(&self) -> u64 { self.target_generation }
-    pub(super) const fn crtc(&self) -> DrmCrtcId { self.crtc }
-    pub(super) fn outputs(&self) -> &[DisplayOutput] { &self.outputs }
-    pub(super) fn membership(&self) -> &DisplayScanoutGroupMembership { &self.membership }
+    pub(super) const fn target(&self) -> KmsPresentationTargetId {
+        self.target
+    }
+    pub(super) const fn target_generation(&self) -> u64 {
+        self.target_generation
+    }
+    pub(super) const fn crtc(&self) -> DrmCrtcId {
+        self.crtc
+    }
+    pub(super) fn outputs(&self) -> &[DisplayOutput] {
+        &self.outputs
+    }
+    pub(super) fn membership(&self) -> &DisplayScanoutGroupMembership {
+        &self.membership
+    }
 }
 
 /// Validated, immutable selection of complete physical targets for teardown.
@@ -64,27 +74,36 @@ impl DisplayDetachedTargetRetirementPlan {
         let mut by_target = HashMap::<KmsPresentationTargetId, Vec<DisplayOutput>>::new();
         for (id, generation) in selected.iter().copied() {
             if !selected_ids.insert(id) {
-                return Err(DisplayDetachedTargetRetirementPlanError::DuplicateOutput(id));
+                return Err(DisplayDetachedTargetRetirementPlanError::DuplicateOutput(
+                    id,
+                ));
             }
-            let output = registry.get(id)
+            let output = registry
+                .get(id)
                 .ok_or(DisplayDetachedTargetRetirementPlanError::UnknownOutput(id))?;
             if output.device() != device {
                 return Err(DisplayDetachedTargetRetirementPlanError::DeviceScopeMismatch);
             }
             if output.generation() != generation {
-                return Err(DisplayDetachedTargetRetirementPlanError::OutputGenerationMismatch {
-                    output: id,
-                    expected: output.generation(),
-                    actual: generation,
-                });
+                return Err(
+                    DisplayDetachedTargetRetirementPlanError::OutputGenerationMismatch {
+                        output: id,
+                        expected: output.generation(),
+                        actual: generation,
+                    },
+                );
             }
-            by_target.entry(output.presentation_target()).or_default().push(output.clone());
+            by_target
+                .entry(output.presentation_target())
+                .or_default()
+                .push(output.clone());
         }
 
         let mut groups = Vec::with_capacity(by_target.len());
         for (target, mut outputs) in by_target {
             outputs.sort_by_key(|output| output.id());
-            let first = outputs.first()
+            let first = outputs
+                .first()
                 .ok_or(DisplayDetachedTargetRetirementPlanError::EmptyTarget)?;
             let target_generation = first.presentation_target_generation();
             let crtc = first.crtc();
@@ -112,12 +131,10 @@ impl DisplayDetachedTargetRetirementPlan {
                 });
             }
 
-            let group_identity = DisplayScanoutGroupIdentity::new(
-                device,
-                device_generation,
-                crtc,
-            ).map_err(|_| DisplayDetachedTargetRetirementPlanError::DeviceScopeMismatch)?;
-            let membership = memberships.get(group_identity)
+            let group_identity = DisplayScanoutGroupIdentity::new(device, device_generation, crtc)
+                .map_err(|_| DisplayDetachedTargetRetirementPlanError::DeviceScopeMismatch)?;
+            let membership = memberships
+                .get(group_identity)
                 .cloned()
                 .ok_or(DisplayDetachedTargetRetirementPlanError::MembershipMissing)?;
             if membership.member_count() != outputs.len()
@@ -149,9 +166,15 @@ impl DisplayDetachedTargetRetirementPlan {
     }
 
     pub(super) fn output_generations(&self) -> Vec<(DisplayOutputId, u64)> {
-        self.groups.iter().flat_map(|group| {
-            group.outputs().iter().map(|output| (output.id(), output.generation()))
-        }).collect()
+        self.groups
+            .iter()
+            .flat_map(|group| {
+                group
+                    .outputs()
+                    .iter()
+                    .map(|output| (output.id(), output.generation()))
+            })
+            .collect()
     }
 
     /// Correlates KMS's post-disable physical target records against this
@@ -159,23 +182,29 @@ impl DisplayDetachedTargetRetirementPlan {
     pub(super) fn validate_kms_detached_targets(
         &self,
         detached: &[aurea_kms::KmsDetachedPresentationTarget],
-    ) -> Result<Vec<Vec<aurea_drm::DrmFramebufferId>>, DisplayDetachedTargetRetirementKmsError> {
+    ) -> Result<Vec<Vec<aurea_drm::DrmFramebufferId>>, DisplayDetachedTargetRetirementKmsError>
+    {
         use std::collections::HashSet;
 
         if detached.len() != self.groups.len() {
-            return Err(DisplayDetachedTargetRetirementKmsError::TargetCountMismatch {
-                expected: self.groups.len(),
-                actual: detached.len(),
-            });
+            return Err(
+                DisplayDetachedTargetRetirementKmsError::TargetCountMismatch {
+                    expected: self.groups.len(),
+                    actual: detached.len(),
+                },
+            );
         }
         let mut seen_targets = HashSet::with_capacity(detached.len());
         let mut seen_framebuffers = HashSet::new();
         let mut resources = Vec::with_capacity(self.groups.len());
         for group in &self.groups {
-            let target = detached.iter().find(|target| {
-                target.presentation_target() == group.target()
-                    && target.generation() == group.target_generation()
-            }).ok_or(DisplayDetachedTargetRetirementKmsError::MissingTarget)?;
+            let target = detached
+                .iter()
+                .find(|target| {
+                    target.presentation_target() == group.target()
+                        && target.generation() == group.target_generation()
+                })
+                .ok_or(DisplayDetachedTargetRetirementKmsError::MissingTarget)?;
             if !seen_targets.insert(target.presentation_target()) {
                 return Err(DisplayDetachedTargetRetirementKmsError::DuplicateTarget);
             }
@@ -188,7 +217,9 @@ impl DisplayDetachedTargetRetirementPlan {
             let framebuffers = target.framebuffers();
             for framebuffer in framebuffers {
                 if !seen_framebuffers.insert(*framebuffer) {
-                    return Err(DisplayDetachedTargetRetirementKmsError::DuplicateFramebuffer(*framebuffer));
+                    return Err(
+                        DisplayDetachedTargetRetirementKmsError::DuplicateFramebuffer(*framebuffer),
+                    );
                 }
             }
             resources.push(framebuffers.to_vec());
@@ -204,16 +235,24 @@ impl DisplayDetachedTargetRetirementPlan {
     pub(super) fn prepare_membership_retirement(
         &self,
         registry: &DisplayScanoutGroupRegistry,
-    ) -> Result<crate::scanout_group_registry::DisplayScanoutGroupRegistryPreparedRetirement, DisplayScanoutGroupRetirementPreparationError> {
+    ) -> Result<
+        crate::scanout_group_registry::DisplayScanoutGroupRegistryPreparedRetirement,
+        DisplayScanoutGroupRetirementPreparationError,
+    > {
         if self.groups.iter().any(|group| {
             group.membership().group().device() != registry.device()
                 || group.membership().group().device_generation() != registry.device_generation()
         }) {
             return Err(DisplayScanoutGroupRetirementPreparationError::DeviceScopeMismatch);
         }
-        registry.prepare_retirements_batch(
-            self.groups.iter().map(|group| group.membership().clone()).collect()
-        ).map_err(DisplayScanoutGroupRetirementPreparationError::Registry)
+        registry
+            .prepare_retirements_batch(
+                self.groups
+                    .iter()
+                    .map(|group| group.membership().clone())
+                    .collect(),
+            )
+            .map_err(DisplayScanoutGroupRetirementPreparationError::Registry)
     }
 
     /// Revalidates the prepared membership token immediately before the
@@ -222,7 +261,8 @@ impl DisplayDetachedTargetRetirementPlan {
         registry: &DisplayScanoutGroupRegistry,
         prepared: &crate::scanout_group_registry::DisplayScanoutGroupRegistryPreparedRetirement,
     ) -> Result<(), DisplayScanoutGroupRetirementPreparationError> {
-        registry.validate_prepared_retirements_batch(prepared)
+        registry
+            .validate_prepared_retirements_batch(prepared)
             .map_err(DisplayScanoutGroupRetirementPreparationError::Registry)
     }
 
@@ -259,9 +299,17 @@ pub(super) enum DisplayDetachedTargetRetirementPlanError {
     EmptyTarget,
     DuplicateOutput(DisplayOutputId),
     UnknownOutput(DisplayOutputId),
-    OutputGenerationMismatch { output: DisplayOutputId, expected: u64, actual: u64 },
+    OutputGenerationMismatch {
+        output: DisplayOutputId,
+        expected: u64,
+        actual: u64,
+    },
     TargetBindingMismatch,
-    IncompleteTarget { target: KmsPresentationTargetId, expected: usize, selected: usize },
+    IncompleteTarget {
+        target: KmsPresentationTargetId,
+        expected: usize,
+        selected: usize,
+    },
     MembershipMissing,
     MembershipMismatch,
 }

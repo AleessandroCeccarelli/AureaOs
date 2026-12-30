@@ -344,13 +344,7 @@ impl<G> DisplayFramebufferRegistry<G> {
         framebuffers: &[DrmFramebufferId],
         destroy: impl FnMut(G) -> Result<(), (G, E)>,
     ) -> Result<(), DisplayFramebufferRetirementError<E>> {
-        self.retire_after_scanout_detached(
-            device,
-            target,
-            target_generation,
-            framebuffers,
-            destroy,
-        )
+        self.retire_after_scanout_detached(device, target, target_generation, framebuffers, destroy)
     }
 
     pub fn get(

@@ -61,7 +61,10 @@ impl RegionAccounting {
             });
         }
         usage.entry(client.clone()).or_default().regions = next.unwrap_or(current.regions);
-        Ok(Arc::new(RegionObjectReservation { accounting: Arc::clone(self), client }))
+        Ok(Arc::new(RegionObjectReservation {
+            accounting: Arc::clone(self),
+            client,
+        }))
     }
 
     /// Reserves operation capacity until the returned lease is dropped.
@@ -115,7 +118,9 @@ impl RegionAccounting {
 
     fn release_region(&self, client: &WaylandClientId) {
         let mut usage = self.usage.lock().unwrap_or_else(PoisonError::into_inner);
-        let Some(current) = usage.get_mut(client) else { return; };
+        let Some(current) = usage.get_mut(client) else {
+            return;
+        };
         current.regions = current.regions.saturating_sub(1);
         if current.operations == 0 && current.snapshots == 0 && current.regions == 0 {
             usage.remove(client);

@@ -10,8 +10,8 @@ use std::sync::{Arc, Mutex};
 use crate::WaylandClientId;
 
 use super::{
-    RegionAccounting, RegionAccountingError, RegionManager, RegionOperation,
-    RegionObjectReservation, RegionSnapshotReservation,
+    RegionAccounting, RegionAccountingError, RegionManager, RegionObjectReservation,
+    RegionOperation, RegionSnapshotReservation,
 };
 
 /// Immutable region data whose budget lease follows every shared reference.
@@ -22,10 +22,7 @@ pub(in crate::core) struct RegionSnapshot {
 }
 
 impl RegionSnapshot {
-    fn new(
-        operations: Vec<RegionOperation>,
-        reservation: RegionSnapshotReservation,
-    ) -> Self {
+    fn new(operations: Vec<RegionOperation>, reservation: RegionSnapshotReservation) -> Self {
         Self {
             operations,
             _reservation: reservation,

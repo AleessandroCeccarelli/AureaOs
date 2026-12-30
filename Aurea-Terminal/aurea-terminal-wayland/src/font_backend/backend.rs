@@ -6,7 +6,7 @@
 //! Font backend manager: composes discovery, family choice, shaping,
 //! rasterization and caching behind the Aurea-owned [`TextShaper`] contract.
 
-use std::{path::PathBuf, path::Path};
+use std::{path::Path, path::PathBuf};
 
 use aurea_font_services::{
     CachedFontCoverage, CatalogGeneration, FallbackRequest, FontCatalog, FontCoverageProvider,
@@ -211,11 +211,7 @@ impl FontBackend {
                 emoji_presentation: false,
             };
             let result = catalog
-                .fallback_for_cluster_with(
-                    &request,
-                    MissingGlyphPolicy::ReportMissing,
-                    coverage,
-                )
+                .fallback_for_cluster_with(&request, MissingGlyphPolicy::ReportMissing, coverage)
                 .ok()?;
             if result.coverage != aurea_font_services::CoverageStatus::Covered {
                 return None;
@@ -225,8 +221,10 @@ impl FontBackend {
             let face = self.family.face(index)?;
             let glyphs = shaping::shape(face, cell_text, run.direction)?;
             return (!glyphs.is_empty()
-                && glyphs.iter().all(|glyph| !glyph.is_missing() && glyph.cluster == 0))
-                .then_some((index, glyphs));
+                && glyphs
+                    .iter()
+                    .all(|glyph| !glyph.is_missing() && glyph.cluster == 0))
+            .then_some((index, glyphs));
         }
 
         // Explicit developer directories retain their isolated legacy

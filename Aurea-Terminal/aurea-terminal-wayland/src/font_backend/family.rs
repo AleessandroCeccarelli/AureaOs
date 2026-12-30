@@ -170,13 +170,12 @@ impl FontFamily {
                 .iter()
                 .filter(|handle| handle.info().family.eq_ignore_ascii_case(name))
                 .filter(|handle| handle.info().style == FontFaceStyle::Normal)
-                .min_by_key(|handle| {
-                    (handle.info().weight.0.abs_diff(400), handle.info().id)
-                }),
-            None => catalog
-                .primary_face()
-                .as_ref()
-                .and_then(|primary| handles.iter().find(|handle| handle.info().id == primary.info().id)),
+                .min_by_key(|handle| (handle.info().weight.0.abs_diff(400), handle.info().id)),
+            None => catalog.primary_face().as_ref().and_then(|primary| {
+                handles
+                    .iter()
+                    .find(|handle| handle.info().id == primary.info().id)
+            }),
         }
         .cloned()
         .ok_or(FontBackendError::NoMonospaceFont)?;
@@ -200,14 +199,12 @@ impl FontFamily {
                     && handle.info().id != selected.info().id
             })
             .collect::<Vec<_>>();
-        family_faces.sort_by_key(|handle| {
-            (handle.info().style, handle.info().weight, handle.info().id)
-        });
+        family_faces
+            .sort_by_key(|handle| (handle.info().style, handle.info().weight, handle.info().id));
         for handle in family_faces {
-            if let Ok(face) = Face::from_bytes(
-                handle.font_data().to_vec(),
-                handle.info().face_index,
-            ) {
+            if let Ok(face) =
+                Face::from_bytes(handle.font_data().to_vec(), handle.info().face_index)
+            {
                 faces.push(face);
                 let index = faces.len() - 1;
                 catalog_face_indices.insert(handle.info().id, index);
@@ -228,10 +225,9 @@ impl FontFamily {
             if handle.info().family.eq_ignore_ascii_case(&primary_name) {
                 continue;
             }
-            if let Ok(face) = Face::from_bytes(
-                handle.font_data().to_vec(),
-                handle.info().face_index,
-            ) {
+            if let Ok(face) =
+                Face::from_bytes(handle.font_data().to_vec(), handle.info().face_index)
+            {
                 faces.push(face);
                 catalog_face_indices.insert(handle.info().id, faces.len() - 1);
             }

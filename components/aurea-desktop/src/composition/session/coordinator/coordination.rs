@@ -18,7 +18,10 @@ use super::{
 pub(crate) enum SessionCoordinationError {
     Registry(SessionParticipantError),
     MissingOwner(SessionParticipantKey),
-    DuplicateOwner { key: SessionParticipantKey, matches: usize },
+    DuplicateOwner {
+        key: SessionParticipantKey,
+        matches: usize,
+    },
     OwnerKeyMismatch {
         registered: SessionParticipantKey,
         reported: SessionParticipantKey,
@@ -50,18 +53,28 @@ impl std::fmt::Display for SessionCoordinationError {
                 key.id.get(),
                 key.generation
             ),
-            Self::OwnerKeyMismatch { registered, reported } => write!(
+            Self::OwnerKeyMismatch {
+                registered,
+                reported,
+            } => write!(
                 f,
                 "Session participant owner key mismatch: registered {:?}, owner {:?}",
                 registered, reported
             ),
-            Self::OwnerOperation { key, operation, diagnostic } => write!(
+            Self::OwnerOperation {
+                key,
+                operation,
+                diagnostic,
+            } => write!(
                 f,
                 "Session participant {} generation {} {operation:?} failed: {diagnostic}",
                 key.id.get(),
                 key.generation
             ),
-            Self::Incomplete { operation, failures } => write!(
+            Self::Incomplete {
+                operation,
+                failures,
+            } => write!(
                 f,
                 "Session participant {operation:?} incomplete: {} failure(s): {}",
                 failures.len(),
@@ -101,12 +114,19 @@ impl SessionParticipantCoordinator {
         let mut failures = Vec::new();
 
         for key in keys {
-            let matches = participants.iter().filter(|item| item.key().id == key.id).count();
+            let matches = participants
+                .iter()
+                .filter(|item| item.key().id == key.id)
+                .count();
             if matches > 1 {
-                let diagnostic = SessionCoordinationError::DuplicateOwner { key, matches }.to_string();
-                let _ = registry.report(key, SessionQuiescenceOutcome::Blocked {
-                    diagnostic: diagnostic.clone(),
-                });
+                let diagnostic =
+                    SessionCoordinationError::DuplicateOwner { key, matches }.to_string();
+                let _ = registry.report(
+                    key,
+                    SessionQuiescenceOutcome::Blocked {
+                        diagnostic: diagnostic.clone(),
+                    },
+                );
                 failures.push(diagnostic);
                 continue;
             }
@@ -186,12 +206,19 @@ impl SessionParticipantCoordinator {
         let mut failures = Vec::new();
 
         for key in keys {
-            let matches = participants.iter().filter(|item| item.key().id == key.id).count();
+            let matches = participants
+                .iter()
+                .filter(|item| item.key().id == key.id)
+                .count();
             if matches > 1 {
-                let diagnostic = SessionCoordinationError::DuplicateOwner { key, matches }.to_string();
-                let _ = registry.report(key, SessionQuiescenceOutcome::ReactivationBlocked {
-                    diagnostic: diagnostic.clone(),
-                });
+                let diagnostic =
+                    SessionCoordinationError::DuplicateOwner { key, matches }.to_string();
+                let _ = registry.report(
+                    key,
+                    SessionQuiescenceOutcome::ReactivationBlocked {
+                        diagnostic: diagnostic.clone(),
+                    },
+                );
                 failures.push(diagnostic);
                 continue;
             }

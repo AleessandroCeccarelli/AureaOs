@@ -13,7 +13,7 @@ use aurea_drm_linux::{DrmCardHotplugAction, DrmCardInventoryManager};
 use aurea_shell::app::CompositorWorkerContext;
 
 use super::{
-    display::{DrmHotplugOwner, DisplayDeviceOwner, DisplayTopologyOwner, admit_drm_candidate},
+    display::{DisplayDeviceOwner, DisplayTopologyOwner, DrmHotplugOwner, admit_drm_candidate},
     session::SessionOwner,
 };
 
@@ -61,10 +61,7 @@ pub fn run_native_compositor(
     // still registered on the runtime.
     let setup_result = (|| {
         let seat = session.seat_name()?;
-        hotplug_owner = Some(DrmHotplugOwner::register(
-            seat.clone(),
-            &source_control,
-        )?);
+        hotplug_owner = Some(DrmHotplugOwner::register(seat.clone(), &source_control)?);
         let inventory = DrmCardInventoryManager::new(seat)
             .discover()
             .map_err(|error| {

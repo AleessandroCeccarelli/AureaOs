@@ -600,7 +600,10 @@ impl DisplayOutputRegistry {
                 });
             }
             output_generations.push((id.raw(), generation, output.crtc().raw()));
-            match target_generations.get(&output.presentation_target()).copied() {
+            match target_generations
+                .get(&output.presentation_target())
+                .copied()
+            {
                 Some((generation, crtc))
                     if generation != output.presentation_target_generation()
                         || crtc != output.crtc().raw() =>

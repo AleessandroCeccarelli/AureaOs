@@ -64,10 +64,7 @@ impl FontCatalog {
         builder.build()
     }
 
-    fn add_curated_faces(
-        root: &Path,
-        builder: &mut FontCatalogBuilder,
-    ) -> FontServiceResult<()> {
+    fn add_curated_faces(root: &Path, builder: &mut FontCatalogBuilder) -> FontServiceResult<()> {
         const MAX_FACE_BYTES: u64 = 64 * 1024 * 1024;
         const MAX_CATALOG_BYTES: u64 = 192 * 1024 * 1024;
         let mut total_bytes = 0_u64;
@@ -206,7 +203,10 @@ impl FontCatalog {
             .ok_or(FontServiceError::FaceUnavailable)?;
         let mut requested_by_tag = BTreeMap::new();
         for coordinate in requested {
-            if requested_by_tag.insert(coordinate.tag, coordinate.value).is_some() {
+            if requested_by_tag
+                .insert(coordinate.tag, coordinate.value)
+                .is_some()
+            {
                 return Err(FontServiceError::DuplicateVariationAxis);
             }
         }
@@ -427,12 +427,24 @@ impl FontCatalogBuilder {
             info.license_id.as_deref(),
             info.license_path.as_deref(),
         ];
-        let provenance_count = provenance_fields.iter().filter(|field| field.is_some()).count();
+        let provenance_count = provenance_fields
+            .iter()
+            .filter(|field| field.is_some())
+            .count();
         if provenance_count != 0
             && (provenance_count != provenance_fields.len()
-                || !info.upstream_url.as_deref().is_some_and(|url| url.starts_with("https://"))
-                || !info.license_id.as_deref().is_some_and(|license| !license.trim().is_empty())
-                || !info.license_path.as_deref().is_some_and(|path| !path.trim().is_empty()))
+                || !info
+                    .upstream_url
+                    .as_deref()
+                    .is_some_and(|url| url.starts_with("https://"))
+                || !info
+                    .license_id
+                    .as_deref()
+                    .is_some_and(|license| !license.trim().is_empty())
+                || !info
+                    .license_path
+                    .as_deref()
+                    .is_some_and(|path| !path.trim().is_empty()))
         {
             return Err(FontServiceError::InvalidFaceMetadata);
         }
@@ -450,7 +462,8 @@ impl FontCatalogBuilder {
         if bytes.is_empty() {
             return Err(FontServiceError::EmptyFontData);
         }
-        let face_bytes = u64::try_from(bytes.len()).map_err(|_| FontServiceError::FontFileTooLarge)?;
+        let face_bytes =
+            u64::try_from(bytes.len()).map_err(|_| FontServiceError::FontFileTooLarge)?;
         if face_bytes > MAX_CATALOG_FACE_BYTES {
             return Err(FontServiceError::FontFileTooLarge);
         }
@@ -471,8 +484,7 @@ impl FontCatalogBuilder {
             return Err(FontServiceError::DuplicateFaceId);
         }
         if self.faces.values().any(|face| {
-            face.info().source_id == info.source_id
-                && face.info().face_index == info.face_index
+            face.info().source_id == info.source_id && face.info().face_index == info.face_index
         }) {
             return Err(FontServiceError::DuplicateSourceFace);
         }

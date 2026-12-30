@@ -154,9 +154,7 @@ impl FontCatalogRefreshCoordinator {
             .state
             .lock()
             .map_err(|_| FontServiceError::RefreshLockUnavailable)?;
-        if state.in_flight.is_some()
-            || state.requested_sequence == state.completed_sequence
-        {
+        if state.in_flight.is_some() || state.requested_sequence == state.completed_sequence {
             return Ok(None);
         }
         Ok(state.deadline)

@@ -143,12 +143,27 @@ impl DrmDeviceLifecycle {
 
     /// Pauses acquisition of new resources while existing owners are drained.
     /// Releases an exact batch of leases atomically after validating the full count.
-    pub fn release_many(&mut self, resource: DrmDeviceResource, amount: usize) -> Result<(), DrmDeviceLifecycleError> {
-        if amount == 0 { return Ok(()); }
-        let count = self.resources.get(&resource).copied().ok_or(DrmDeviceLifecycleError::ResourceNotOwned(resource))?;
-        if count < amount { return Err(DrmDeviceLifecycleError::ResourceNotOwned(resource)); }
-        if count == amount { self.resources.remove(&resource); }
-        else { self.resources.insert(resource, count - amount); }
+    pub fn release_many(
+        &mut self,
+        resource: DrmDeviceResource,
+        amount: usize,
+    ) -> Result<(), DrmDeviceLifecycleError> {
+        if amount == 0 {
+            return Ok(());
+        }
+        let count = self
+            .resources
+            .get(&resource)
+            .copied()
+            .ok_or(DrmDeviceLifecycleError::ResourceNotOwned(resource))?;
+        if count < amount {
+            return Err(DrmDeviceLifecycleError::ResourceNotOwned(resource));
+        }
+        if count == amount {
+            self.resources.remove(&resource);
+        } else {
+            self.resources.insert(resource, count - amount);
+        }
         Ok(())
     }
 
@@ -163,9 +178,7 @@ impl DrmDeviceLifecycle {
     /// Confirms that every dependent owner has released its resource
     /// lease after the device entered Paused. Pausing alone only blocks new
     /// acquisitions; it does not imply that existing resources are quiesced.
-    pub fn validate_paused_resources_released(
-        &self,
-    ) -> Result<(), DrmDeviceLifecycleError> {
+    pub fn validate_paused_resources_released(&self) -> Result<(), DrmDeviceLifecycleError> {
         if self.phase != DrmDevicePhase::Paused {
             return Err(DrmDeviceLifecycleError::NotPaused);
         }

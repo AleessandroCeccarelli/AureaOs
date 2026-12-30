@@ -14,18 +14,18 @@
 //! KMS requests or render frames.
 
 mod active_mode;
-mod device;
-mod discovery;
 mod detached_output;
 mod detached_target;
+mod device;
+mod discovery;
 mod framebuffer_registry;
 mod mode_catalog;
 mod output;
 mod published_resources;
 mod scanout_group_identity;
 mod scanout_group_registry;
-mod scanout_groups;
 mod scanout_group_transition;
+mod scanout_groups;
 mod scanout_membership;
 mod topology;
 mod transition;
@@ -59,25 +59,21 @@ pub use output::{
     DisplayOutputRegistration, DisplayOutputRegistry, DisplayOutputRoute,
     DisplayPreparedOutputBatch,
 };
-pub use scanout_group_identity::{
-    DisplayScanoutGroupIdentity, DisplayScanoutGroupIdentityError,
-};
-pub use scanout_membership::{
-    DisplayScanoutGroupMembership, DisplayScanoutGroupMembershipError,
-    DisplayScanoutGroupMember,
-};
+pub use scanout_group_identity::{DisplayScanoutGroupIdentity, DisplayScanoutGroupIdentityError};
 pub use scanout_group_registry::{
     DisplayScanoutGroupMembershipReplacement, DisplayScanoutGroupRegistry,
     DisplayScanoutGroupRegistryBatchError, DisplayScanoutGroupRegistryError,
     DisplayScanoutGroupRegistryPreparedBatch,
 };
 pub use scanout_group_transition::{
-    DisplayScanoutGroupDelta, DisplayScanoutGroupTransition,
-    DisplayScanoutGroupTransitionError,
+    DisplayScanoutGroupDelta, DisplayScanoutGroupTransition, DisplayScanoutGroupTransitionError,
 };
 pub use scanout_groups::{
     DisplayScanoutMemberChange, DisplayTargetScanoutGroup, DisplayTargetScanoutGroupError,
     DisplayTargetScanoutMember,
+};
+pub use scanout_membership::{
+    DisplayScanoutGroupMember, DisplayScanoutGroupMembership, DisplayScanoutGroupMembershipError,
 };
 
 pub use published_resources::{

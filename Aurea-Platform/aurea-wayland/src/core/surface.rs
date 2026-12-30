@@ -264,11 +264,8 @@ impl Dispatch<WlSurface, SurfaceObjectData> for super::WaylandCoreState {
                     );
                     return;
                 };
-                let registration = FrameCallbackRegistration::new(
-                    callback,
-                    data.client_id().clone(),
-                    reservation,
-                );
+                let registration =
+                    FrameCallbackRegistration::new(callback, data.client_id().clone(), reservation);
                 let staged = data
                     .commit_manager
                     .lock()

@@ -9,7 +9,9 @@ use std::{cell::RefCell, io, rc::Rc, time::Duration};
 
 use super::wayland_identity::WaylandPeerIdentityManager;
 use aurea_desktop_api::application::UnixPeerCredentials;
-use aurea_wayland::{BufferUseLimits, WaylandClientId, WaylandCoreState, WaylandServer, WaylandSurfaceId};
+use aurea_wayland::{
+    BufferUseLimits, WaylandClientId, WaylandCoreState, WaylandServer, WaylandSurfaceId,
+};
 use calloop::EventSource;
 
 use super::source_registry::{
@@ -91,8 +93,12 @@ impl WaylandCompositorService {
         server: WaylandServer<WaylandCoreState>,
         limits: BufferUseLimits,
     ) -> io::Result<Self> {
-        let state = WaylandCoreState::with_buffer_use_limits(limits)
-            .map_err(|error| io::Error::new(io::ErrorKind::InvalidInput, format!("invalid BufferUse limits: {error:?}")))?;
+        let state = WaylandCoreState::with_buffer_use_limits(limits).map_err(|error| {
+            io::Error::new(
+                io::ErrorKind::InvalidInput,
+                format!("invalid BufferUse limits: {error:?}"),
+            )
+        })?;
         Self::from_server_state(server, state)
     }
 

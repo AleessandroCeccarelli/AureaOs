@@ -35,9 +35,7 @@ impl SurfaceDamageAccounting {
                 .lock()
                 .unwrap_or_else(std::sync::PoisonError::into_inner);
             let count = counts.get(&client).copied().unwrap_or_default();
-            if count.saturating_add(rectangles)
-                > MAX_RETAINED_DAMAGE_RECTANGLES_PER_CLIENT
-            {
+            if count.saturating_add(rectangles) > MAX_RETAINED_DAMAGE_RECTANGLES_PER_CLIENT {
                 return None;
             }
             counts.insert(client.clone(), count + rectangles);

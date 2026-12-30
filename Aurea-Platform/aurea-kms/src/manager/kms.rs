@@ -12,10 +12,11 @@ use drm::control::property::Handle as PropertyHandle;
 
 use crate::presentation::KmsPresentationCoordinator;
 use crate::{
-    KmsFrameBatchEntry, KmsGenerationAuthority, KmsKernelEvent, KmsPageFlipDispatch,
-    KmsPendingSubmission, KmsPresentation, KmsPresentationError, KmsPresentationTargetId,
-    KmsDetachedPresentationTarget, KmsScanoutDisableBatchCompletion, KmsScanoutDisableCompletion, KmsSubmissionToken, KmsTokenPageFlipCompletion, LinuxDrmDevice,
-    ValidatedAtomicRequest, ValidatedScanoutDisableBatchRequest, ValidatedScanoutDisableRequest,
+    KmsDetachedPresentationTarget, KmsFrameBatchEntry, KmsGenerationAuthority, KmsKernelEvent,
+    KmsPageFlipDispatch, KmsPendingSubmission, KmsPresentation, KmsPresentationError,
+    KmsPresentationTargetId, KmsScanoutDisableBatchCompletion, KmsScanoutDisableCompletion,
+    KmsSubmissionToken, KmsTokenPageFlipCompletion, LinuxDrmDevice, ValidatedAtomicRequest,
+    ValidatedScanoutDisableBatchRequest, ValidatedScanoutDisableRequest,
     submit_scanout_disable_batch_blocking, submit_scanout_disable_blocking,
 };
 
@@ -208,7 +209,10 @@ impl KmsManager {
         generations: &KmsGenerationAuthority,
     ) -> Result<crate::KmsValidatedScanoutDisableBatchLifecycle, KmsPresentationError> {
         self.presentation.validate_scanout_disable_batch(
-            outputs, request, expected_device_identity, generations,
+            outputs,
+            request,
+            expected_device_identity,
+            generations,
         )
     }
 

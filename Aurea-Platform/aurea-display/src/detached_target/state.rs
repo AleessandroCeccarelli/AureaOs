@@ -5,9 +5,9 @@
 
 //! Resource retirement progress shared by every logical output on one CRTC.
 
+use crate::DisplayOutputId;
 use aurea_drm::DrmCrtcId;
 use aurea_kms::KmsPresentationTargetId;
-use crate::DisplayOutputId;
 
 #[derive(Debug, Clone)]
 pub(super) struct DisplayDetachedTargetState {

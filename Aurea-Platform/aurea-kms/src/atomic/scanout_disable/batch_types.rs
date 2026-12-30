@@ -8,10 +8,8 @@
 use aurea_drm::{DrmCrtcId, DrmDeviceIdentity};
 
 use super::super::request::AureaAtomicRequest;
+use super::super::validation::{KmsCrtcStateBinding, KmsPlaneStateBinding, ValidatedAtomicRequest};
 use super::batch::KmsConnectorStateBinding;
-use super::super::validation::{
-    KmsCrtcStateBinding, KmsPlaneStateBinding, ValidatedAtomicRequest,
-};
 
 /// One multi-CRTC request that passed TEST_ONLY as one atomic transaction.
 #[derive(Debug)]
@@ -34,7 +32,10 @@ impl ValidatedScanoutDisableBatchRequest {
     }
 
     pub fn crtcs(&self) -> Vec<DrmCrtcId> {
-        self.crtc_bindings.iter().map(|binding| binding.crtc).collect()
+        self.crtc_bindings
+            .iter()
+            .map(|binding| binding.crtc)
+            .collect()
     }
 
     pub fn crtc_bindings(&self) -> &[KmsCrtcStateBinding] {

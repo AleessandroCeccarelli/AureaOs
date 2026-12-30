@@ -5,13 +5,7 @@
 
 //! Owner-thread Calloop registration and event queue for DRM udev hotplug.
 
-use std::{
-    cell::RefCell,
-    collections::VecDeque,
-    io,
-    os::fd::AsFd,
-    rc::Rc,
-};
+use std::{cell::RefCell, collections::VecDeque, io, os::fd::AsFd, rc::Rc};
 
 use aurea_compositor::service::{CompositorSourceControl, CompositorSourceId};
 use aurea_drm_linux::{DrmCardHotplugEvent, DrmCardMonitor};
@@ -45,11 +39,7 @@ impl DrmHotplugOwner {
         control: &CompositorSourceControl<State>,
     ) -> io::Result<Self> {
         let monitor = Rc::new(RefCell::new(DrmCardMonitor::new(seat).map_err(
-            |error| {
-                io::Error::other(format!(
-                    "unable to create DRM hotplug monitor: {error}"
-                ))
-            },
+            |error| io::Error::other(format!("unable to create DRM hotplug monitor: {error}")),
         )?));
         let descriptor = monitor
             .try_borrow()
@@ -66,9 +56,7 @@ impl DrmHotplugOwner {
                 let events = callback_monitor
                     .try_borrow()
                     .map_err(|_| {
-                        io::Error::other(
-                            "DRM hotplug monitor is already borrowed during readiness",
-                        )
+                        io::Error::other("DRM hotplug monitor is already borrowed during readiness")
                     })?
                     .drain_events();
                 let mut pending = callback_pending.try_borrow_mut().map_err(|_| {
