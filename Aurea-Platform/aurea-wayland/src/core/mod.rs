@@ -7,7 +7,7 @@
 
 mod buffer_use;
 mod resource_release;
-pub use buffer_use::{BufferUseAccountingError, BufferUseLimits};
+pub use buffer_use::{BufferUseAccountingError, BufferUseConsumer, BufferUseLease, BufferUseLimits};
 mod compositor;
 mod frame_callback;
 mod manager;
@@ -18,7 +18,7 @@ mod surface_tree;
 
 pub use compositor::CompositorObjectData;
 pub use frame_callback::{FrameCompletion, FrameCompletionError, FrameSubmission};
-pub use manager::WaylandCoreState;
+pub use manager::{BufferUseLeaseError, WaylandCoreState};
 pub use region::{RegionObjectData, RegionOperation};
 pub use surface_tree::{SurfaceTreeChild, SurfaceTreeSnapshot};
 pub use surface::{
