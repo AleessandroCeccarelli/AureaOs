@@ -1,0 +1,135 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// AureaOS
+// Copyright (C) 2026 Alessandro Ceccarelli
+
+//! Normal page-flip retirement for Display-owned framebuffer guards.
+
+use aurea_kms::{KmsPresentation, KmsTokenPageFlipCompletion};
+
+use crate::{
+    device::{DisplayDeviceRuntime, DisplayDeviceState},
+    DisplayFramebufferRegistryError, DisplayFramebufferRetirementError,
+};
+
+impl<R, G> DisplayDeviceRuntime<R, G> {
+    /// Retires the prior framebuffer identified by one exact KMS completion.
+    ///
+    /// The output and presentation target remain active. This operation only
+    /// destroys the old framebuffer guard and releases its Display lifecycle
+    /// lease; it does not change output membership or mode ownership.
+    pub fn retire_completed_framebuffer<E>(
+        &mut self,
+        completion: KmsTokenPageFlipCompletion,
+        presentation: KmsPresentation,
+        mut destroy: impl FnMut(G) -> Result<(), (G, E)>,
+    ) -> Result<bool, DisplayFramebufferRetirementError<E>> {
+        if !matches!(self.state, DisplayDeviceState::Active { .. }) {
+            return Err(DisplayFramebufferRetirementError::Validation(
+                DisplayFramebufferRegistryError::DeviceNotActive,
+            ));
+        }
+
+        let submission = completion.submission;
+        let active_generation = self.generations.active_device_generation().ok_or_else(|| {
+            DisplayFramebufferRetirementError::Validation(
+                DisplayFramebufferRegistryError::DeviceNotActive,
+            )
+        })?;
+        if submission.device_generation != active_generation {
+            return Err(DisplayFramebufferRetirementError::Validation(
+                DisplayFramebufferRegistryError::CompletionSequenceMismatch {
+                    expected: active_generation,
+                    actual: submission.device_generation,
+                },
+            ));
+        }
+        self.generations.validate_submission(&submission).map_err(|_| {
+            DisplayFramebufferRetirementError::Validation(
+                DisplayFramebufferRegistryError::FramebufferSourceMismatch {
+                    framebuffer: presentation.current_framebuffer,
+                    output: crate::DisplayOutputId::from_raw(submission.output_id),
+                    generation: submission.output_generation,
+                },
+            )
+        })?;
+
+        let Some(retired) = presentation.retired else {
+            return Ok(false);
+        };
+        if retired.completed_sequence() != presentation.sequence
+            || retired.completed_sequence() != submission.submission_sequence
+        {
+            return Err(DisplayFramebufferRetirementError::Validation(
+                DisplayFramebufferRegistryError::CompletionSequenceMismatch {
+                    expected: submission.submission_sequence,
+                    actual: retired.completed_sequence(),
+                },
+            ));
+        }
+
+        let framebuffer = retired.framebuffer();
+        let record = self.framebuffers.get(self.identity, framebuffer).ok_or_else(|| {
+            DisplayFramebufferRetirementError::Validation(
+                DisplayFramebufferRegistryError::MissingFramebuffer {
+                    device: self.identity,
+                    framebuffer,
+                },
+            )
+        })?;
+        if record.presentation_target() != submission.presentation_target
+            || record.presentation_target_generation()
+                != submission.presentation_target_generation
+        {
+            return Err(DisplayFramebufferRetirementError::Validation(
+                DisplayFramebufferRegistryError::FramebufferOwnerMismatch {
+                    framebuffer,
+                    target: submission.presentation_target,
+                    generation: submission.presentation_target_generation,
+                },
+            ));
+        }
+        if record.source_output().raw() != submission.output_id
+            || record.source_output_generation() != submission.output_generation
+        {
+            return Err(DisplayFramebufferRetirementError::Validation(
+                DisplayFramebufferRegistryError::FramebufferSourceMismatch {
+                    framebuffer,
+                    output: record.source_output(),
+                    generation: record.source_output_generation(),
+                },
+            ));
+        }
+
+        self.framebuffers.retire_after_scanout_completed(
+            self.identity,
+            submission.presentation_target,
+            submission.presentation_target_generation,
+            &[framebuffer],
+            &mut destroy,
+        )?;
+
+        if let Err(error) =
+            self.lifecycle.release(aurea_kms::DrmDeviceResource::Framebuffer)
+        {
+            self.pending_framebuffer_lease_releases += 1;
+            return Err(DisplayFramebufferRetirementError::Lifecycle(error));
+        }
+        Ok(true)
+    }
+
+    /// Retries lifecycle lease releases after their framebuffer guards were
+    /// already destroyed successfully. No framebuffer destroy is repeated.
+    pub fn retry_completed_framebuffer_lease_releases(
+        &mut self,
+    ) -> Result<usize, aurea_kms::DrmDeviceLifecycleError> {
+        let mut released = 0usize;
+        while self.pending_framebuffer_lease_releases != 0 {
+            self.lifecycle
+                .release(aurea_kms::DrmDeviceResource::Framebuffer)?;
+            self.pending_framebuffer_lease_releases -= 1;
+            released += 1;
+        }
+        Ok(released)
+    }
+}
