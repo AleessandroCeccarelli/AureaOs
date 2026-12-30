@@ -32,7 +32,7 @@ are present. The required structural tables were found:
 This is a structural sanity check, not a full FontBakery run, full OpenType
 sanitizer pass, visual glyph-coverage review or runtime rendering validation.
 Those checks remain part of the separately authorized Fedora validation
-campaign. The ISO build now verifies exact SHA-256 values before installation.
+campaign. The ISO build recomputes each Git blob object ID from the file bytes before installation. These SHA-1 object IDs detect accidental or unintended content changes; they are not a cryptographic signature or a substitute for signed upstream releases.
 
 ## Emoji format note
 
