@@ -183,21 +183,23 @@ operations succeed. A retry batch follows the same order using retained
 Display state. This preserves the distinction between physical detach,
 resource destruction and logical topology retirement.
 
-These methods are now available on the Desktop owner but are not yet invoked
-by the worker's hotplug path. The KMS layer now exposes
-`build_scanout_disable_batch_plan_for_crtcs`, which derives every connector
-and plane currently bound to each selected CRTC from the same
-descriptor-scoped physical snapshot. Desktop exposes
-`prepare_published_scanout_disable_batch`: it accepts exact published
-output-generation pairs, verifies device ownership, derives the unique CRTC
-set from `DisplayOutputRegistry`, captures the physical snapshot and runs
-TEST_ONLY validation. No plane assignment is guessed from logical metadata.
+The worker's active-device removal path now performs the ordered transaction:
+it snapshots the exact published output generations, prepares a KMS disable
+batch from the current descriptor-scoped physical snapshot, runs TEST_ONLY,
+submits the blocking atomic disable, and passes the returned one-shot detach
+proofs to the batch retirement coordinator. Display retires mode blobs and
+framebuffer guards before removing logical outputs and generations. The
+worker rechecks that no output remains published before closing the device
+through Session.
 
-The worker still refuses to close a device while logical outputs remain
-published. The remaining integration must submit the validated batch, consume
-its exact `DisplayScanoutDetachedOutput` proofs through the batch retirement
-coordinator, and retry retained resource-destruction failures before allowing
-Session close/re-admission. Until that worker transaction is complete,
-hot-unplug and replacement admission remain incomplete.
+The same transaction is used during final compositor teardown. If the DRM
+descriptor is already unavailable, the physical snapshot or atomic disable
+cannot be completed, or any resource retirement fails, teardown remains
+blocked and the owner is retained for the existing recovery path. A udev
+Remove event is still not treated as proof that scanout has stopped. This
+path does not yet provide automatic recovery after a physically vanished
+device; it deliberately fails closed rather than releasing resources without
+detach evidence. Replacement admission happens only after successful owner
+teardown and fresh Session admission.
 
 No build, test, CI, ISO or hardware validation was performed.
