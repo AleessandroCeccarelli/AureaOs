@@ -58,11 +58,16 @@ impl Painter {
             FALLBACK_SYSTEM_IS_DARK,
         );
         pipeline.set_cursor_drawn(false);
+        let ui_font = Some(UiFont::with_family(
+            CHROME_FONT_PX,
+            1,
+            font_family.as_deref(),
+        )?);
         Ok(Self {
             pipeline,
             metrics,
             icons: IconCache::default(),
-            ui_font: UiFont::with_family(CHROME_FONT_PX, 1, font_family.as_deref()).ok(),
+            ui_font,
             scale: 1,
             font_points,
             font_family,
@@ -73,8 +78,11 @@ impl Painter {
     pub fn set_scale(&mut self, scale: u32) -> Result<CellMetrics, FontBackendError> {
         self.scale = scale.max(1);
         self.icons = IconCache::default();
-        self.ui_font =
-            UiFont::with_family(CHROME_FONT_PX, self.scale, self.font_family.as_deref()).ok();
+        self.ui_font = Some(UiFont::with_family(
+            CHROME_FONT_PX,
+            self.scale,
+            self.font_family.as_deref(),
+        )?);
         self.set_font_points(self.font_points)
     }
 
@@ -91,12 +99,12 @@ impl Painter {
         })?;
         let metrics = backend.metrics();
         *self.pipeline.shaper_mut() = backend;
-        self.ui_font = UiFont::with_family(
+        let ui_font = UiFont::with_family(
             CHROME_FONT_PX,
             self.scale,
             family_name.as_deref(),
-        )
-        .ok();
+        )?;
+        self.ui_font = Some(ui_font);
         self.font_family = family_name;
         self.metrics = metrics;
         Ok(metrics)
