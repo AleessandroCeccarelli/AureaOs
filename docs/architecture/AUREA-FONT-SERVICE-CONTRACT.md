@@ -322,3 +322,27 @@ This selection contract does not imply that every family is equally suitable
 for every semantic role. Settings may let the user select any installed
 family as the global family; applications still request the weight/style
 needed for a role and the catalog resolves the closest available face.
+
+
+## Variable-font metadata — implementation slice
+
+The backend-neutral face model now includes `FontVariationAxis`. Each axis
+preserves its exact four-byte OpenType tag and its minimum, default and
+maximum values in signed 16.16 fixed-point representation. The catalog
+validates printable tags, ordered ranges and uniqueness of axis tags before
+publishing a face.
+
+The curated manifest currently leaves `variation_axes` empty. This is
+intentional: the repository's Noto Sans files are identified as variable
+faces, but axis tags and ranges must be read from their actual OpenType
+variation tables by a validated parser. The catalog must not infer ranges
+from a family name or silently assume that every variable font exposes the
+same axes. A future parser adapter will populate the metadata from the
+loaded face and preserve it in the immutable catalog snapshot.
+
+The model can represent common axes such as `wght`, `wdth`, `slnt`,
+`ital` and `opsz` without coupling the public API to a specific font
+engine. No axis values are currently advertised to Settings until they have
+been discovered and validated from the actual font data. Variation
+coordinates must become part of face/shaping cache identity when user
+controls for them are introduced.
