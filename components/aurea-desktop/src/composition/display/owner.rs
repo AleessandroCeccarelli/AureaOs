@@ -542,7 +542,8 @@ impl DisplayDeviceOwner {
     }
 
     /// Rolls back a Planned/Prepared transition that has not been submitted.
-    /// The returned record is dropped only after it has been detached from the slot.
+    /// The Display runtime retains the record until every prepared KMS resource
+    /// has been explicitly destroyed or remains available for a later retry.
     pub(crate) fn abort_unsubmitted_topology_transition(
         &self,
         identity: DisplayTransitionIdentity,
@@ -640,6 +641,25 @@ impl DisplayDeviceOwner {
                 .map_err(|error| {
                     io::Error::other(format!(
                         "unable to retry completed KMS framebuffer lease release for {}: {error}",
+                        self.candidate_path.display()
+                    ))
+                })?;
+        }
+
+        // Aborted, never-submitted transitions still own concrete prepared
+        // framebuffer and mode-blob guards. Retire them before GBM and device
+        // teardown; failed destroys remain in Display for the next shutdown retry.
+        {
+            let mut runtime = self.runtime.try_borrow_mut().map_err(|_| {
+                io::Error::other(
+                    "Display device is borrowed while retrying aborted prepared-resource retirement",
+                )
+            })?;
+            runtime
+                .retry_aborted_prepared_kms_resources()
+                .map_err(|error| {
+                    io::Error::other(format!(
+                        "unable to retire aborted prepared KMS resources for {}: {error}",
                         self.candidate_path.display()
                     ))
                 })?;
