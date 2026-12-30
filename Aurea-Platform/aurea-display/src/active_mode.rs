@@ -276,6 +276,45 @@ impl DisplayActiveModeOwner {
         }
     }
 
+    /// Transfers a complete set of detached active CRTC modes into the
+    /// retained retirement queue before attempting any destruction. This
+    /// two-phase boundary ensures one destroy failure cannot lose the
+    /// unprocessed detach obligations for other CRTCs in the same batch.
+    pub(crate) fn begin_detached_retirement_batch(
+        &mut self,
+        device: DrmDeviceIdentity,
+        generation: u64,
+        crtcs: &[DrmCrtcId],
+    ) -> Result<Vec<(DrmCrtcId, u64)>, DisplayActiveModeOwnerError> {
+        let mut seen = std::collections::HashSet::with_capacity(crtcs.len());
+        for crtc in crtcs {
+            if !seen.insert(*crtc) {
+                return Err(DisplayActiveModeOwnerError::DuplicateCrtc);
+            }
+            let active = self.modes.get(crtc)
+                .ok_or(DisplayActiveModeOwnerError::UnknownCrtc)?;
+            if active.blob.device_identity() != device {
+                return Err(DisplayActiveModeOwnerError::DeviceMismatch);
+            }
+            if active.device_generation != generation
+                || active.blob.device_generation() != generation
+            {
+                return Err(DisplayActiveModeOwnerError::GenerationMismatch);
+            }
+        }
+        self.retiring.try_reserve(crtcs.len())
+            .map_err(|_| DisplayActiveModeOwnerError::CapacityReservationFailed)?;
+
+        let mut pending = Vec::with_capacity(crtcs.len());
+        for crtc in crtcs {
+            let mode = self.modes.remove(crtc)
+                .expect("all detached CRTC modes were validated before mutation");
+            pending.push((*crtc, mode.blob.id()));
+            self.retiring.push(mode);
+        }
+        Ok(pending)
+    }
+
     /// Destroys a detached active mode blob without transferring its guard
     /// outside the per-device owner. Failed destruction restores the exact
     /// guard to the retirement queue and keeps device close blocked.
