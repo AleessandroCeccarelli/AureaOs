@@ -131,8 +131,15 @@ impl FontCatalogRefreshCoordinator {
             if state.requested_sequence == state.completed_sequence {
                 state.deadline = None;
             }
-        } else {
-            state.deadline = retry_deadline;
+        } else if let Some(retry_deadline) = retry_deadline {
+            // A newer invalidation may have moved the quiet-period deadline
+            // while this ticket was in flight. Never let failure retry earlier
+            // than that newer request's debounce window.
+            state.deadline = Some(
+                state
+                    .deadline
+                    .map_or(retry_deadline, |deadline| deadline.max(retry_deadline)),
+            );
         }
         Ok(())
     }
