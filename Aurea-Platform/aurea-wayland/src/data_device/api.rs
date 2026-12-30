@@ -7,7 +7,7 @@
 
 use std::{io, os::fd::AsFd, os::unix::net::UnixStream};
 
-use wayland_server::Resource;
+use wayland_server::{Resource, protocol::wl_surface::WlSurface};
 
 use crate::core::WaylandCoreState;
 
@@ -17,6 +17,36 @@ use super::{
 };
 
 impl WaylandCoreState {
+    /// Returns the active client-provided drag icon surface for compositor
+    /// overlay rendering, when a drag source supplied one.
+    pub fn active_drag_icon_surface(&self) -> Option<WlSurface> {
+        self.data_device.drag_drop.icon_surface()
+    }
+
+    /// Returns the last committed buffer state for the active drag icon.
+    pub fn active_drag_icon_snapshot(&self) -> Option<crate::SurfaceCommitSnapshot> {
+        let surface = self.active_drag_icon_surface()?;
+        self.committed_surface_snapshot(&crate::WaylandSurfaceId::from_resource(&surface))
+    }
+
+    /// Display-global coordinates for the active drag icon overlay.
+    pub fn active_drag_icon_position(&self) -> Option<(f64, f64)> {
+        self.data_device.drag_drop.pointer_position()
+    }
+
+    /// Returns one coherent surface/content/position snapshot for the drag overlay.
+    pub fn active_drag_visual(&self) -> Option<super::drag_drop::DragIconSnapshot> {
+        let surface = self.active_drag_icon_surface()?;
+        let (x, y) = self.active_drag_icon_position()?;
+        let content = self.active_drag_icon_snapshot()?;
+        Some(super::drag_drop::DragIconSnapshot {
+            surface,
+            content,
+            x,
+            y,
+        })
+    }
+
     /// Who owns the selection and what it offers, if anything.
     pub fn selection_info(&self) -> Option<SelectionInfo> {
         let source = self

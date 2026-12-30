@@ -18,6 +18,7 @@ pub trait SeatPort {
     ) -> Result<(), SeatError>;
     fn set_keyboard_focus(&mut self, surface: Option<&Self::Surface>) -> Result<(), SeatError>;
     fn pointer_motion(&mut self, time_ms: u32, x: f64, y: f64);
+    fn set_drag_pointer_position(&mut self, _x: f64, _y: f64) {}
     fn pointer_button(&mut self, time_ms: u32, button: u32, pressed: bool);
     fn pointer_axis(&mut self, time_ms: u32, vertical: bool, value: f64);
     fn keyboard_key(&mut self, time_ms: u32, key: u32, pressed: bool);
@@ -40,6 +41,10 @@ impl SeatPort for WaylandCoreState {
 
     fn pointer_motion(&mut self, time_ms: u32, x: f64, y: f64) {
         WaylandCoreState::pointer_motion(self, time_ms, x, y);
+    }
+
+    fn set_drag_pointer_position(&mut self, x: f64, y: f64) {
+        WaylandCoreState::set_drag_pointer_position(self, x, y);
     }
 
     fn pointer_button(&mut self, time_ms: u32, button: u32, pressed: bool) {

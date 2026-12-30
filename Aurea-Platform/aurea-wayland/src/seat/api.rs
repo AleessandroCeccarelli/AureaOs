@@ -25,6 +25,11 @@ fn owner_of(surface: &WlSurface) -> Option<WaylandClientId> {
 }
 
 impl WaylandCoreState {
+    /// Updates the display-global position used by drag icon overlays.
+    pub fn set_drag_pointer_position(&mut self, x: f64, y: f64) {
+        self.data_device.drag_drop.set_pointer_position(x, y);
+    }
+
     /// Chooses which devices the seat advertises and tells every bound client.
     /// A keyboard needs a keymap first: clients cannot interpret key codes
     /// without one.
@@ -154,12 +159,28 @@ impl WaylandCoreState {
         &mut self,
         surface: Option<(&WaylandSurfaceId, f64, f64)>,
     ) -> Result<(), SeatError> {
+        if self.data_device.drag_drop.is_active() {
+            let target = match surface {
+                Some((id, x, y)) => {
+                    let resource = self
+                        .seat_runtime
+                        .surfaces
+                        .live(id)
+                        .ok_or(SeatError::UnknownSurface)?;
+                    owner_of(&resource).map(|owner| (owner, resource, x, y))
+                }
+                None => None,
+            };
+            self.data_device.drag_drop.set_pointer_target(target);
+            return Ok(());
+        }
         if let (Some(current), Some((next, _, _))) =
             (self.seat_runtime.focus.pointer.as_ref(), surface)
             && current == next
         {
             return Ok(());
         }
+        self.leave_drag_target();
         let next = match surface {
             Some((id, x, y)) => Some((
                 id.clone(),
@@ -195,18 +216,47 @@ impl WaylandCoreState {
 
     /// The pointer moved inside the focused surface.
     pub fn pointer_motion(&mut self, time_ms: u32, x: f64, y: f64) {
+        if self.data_device.drag_drop.is_active() {
+            self.update_drag_target(time_ms, x, y);
+            return;
+        }
         let Some((resource, owner)) = self.focused_pointer_target() else {
+            self.leave_drag_target();
             return;
         };
         let _ = resource;
         for pointer in self.seat_runtime.binds.pointers_of(&owner) {
             pointer_events::send_motion(&pointer, time_ms, x, y);
         }
+        self.update_drag_target(time_ms, x, y);
     }
 
     /// A pointer button went down or up. A press also becomes proof of user
     /// input for `xdg_activation`.
     pub fn pointer_button(&mut self, time_ms: u32, button: u32, pressed: bool) {
+        if let Some(owner) = self
+            .data_device
+            .drag_drop
+            .active()
+            .map(|drag| drag.owner.clone())
+        {
+            let serial = self.next_protocol_serial();
+            for pointer in self.seat_runtime.binds.pointers_of(&owner) {
+                pointer_events::send_button(&pointer, serial, time_ms, button, pressed);
+            }
+            if pressed {
+                self.seat_runtime.pressed_pointer_buttons.insert(button);
+            } else {
+                self.seat_runtime.pressed_pointer_buttons.remove(&button);
+            }
+            if !pressed && button == 0x110 {
+                self.finish_drag(true);
+            }
+            if self.seat_runtime.pressed_pointer_buttons.is_empty() {
+                self.seat_runtime.pointer_grab = None;
+            }
+            return;
+        }
         let Some((_resource, owner)) = self.focused_pointer_target() else {
             return;
         };
@@ -216,7 +266,34 @@ impl WaylandCoreState {
         }
         if pressed {
             self.record_input_serial(&owner, serial);
+            self.seat_runtime.pressed_pointer_buttons.insert(button);
+            if self.seat_runtime.pointer_grab.is_none()
+                && let Some(origin) = self.seat_runtime.focus.pointer.clone()
+            {
+                self.seat_runtime.pointer_grab = Some(super::runtime::PointerGrabProof {
+                    owner: owner.clone(),
+                    origin,
+                    serial,
+                });
+            }
+        } else {
+            self.seat_runtime.pressed_pointer_buttons.remove(&button);
+            if self.seat_runtime.pressed_pointer_buttons.is_empty() {
+                self.seat_runtime.pointer_grab = None;
+            }
         }
+    }
+
+    pub(crate) fn active_pointer_grab_matches(
+        &self,
+        owner: &WaylandClientId,
+        origin: &WaylandSurfaceId,
+        serial: u32,
+    ) -> bool {
+        !self.seat_runtime.pressed_pointer_buttons.is_empty()
+            && self.seat_runtime.pointer_grab.as_ref().is_some_and(|grab| {
+                &grab.owner == owner && &grab.origin == origin && grab.serial == serial
+            })
     }
 
     /// A scroll step on one axis, in the protocol's surface-local units.
@@ -234,7 +311,7 @@ impl WaylandCoreState {
         self.seat_runtime.surfaces.live(id)
     }
 
-    fn focused_pointer_target(&self) -> Option<(WlSurface, WaylandClientId)> {
+    pub(crate) fn focused_pointer_target(&self) -> Option<(WlSurface, WaylandClientId)> {
         let id = self.seat_runtime.focus.pointer.as_ref()?;
         let resource = self.seat_runtime.surfaces.live(id)?;
         let owner = owner_of(&resource)?;
@@ -246,6 +323,28 @@ impl WaylandCoreState {
     /// A surface is gone: forget its resource and drop any focus on it
     /// without events (the client destroyed it, so there is nobody to tell).
     pub(crate) fn forget_surface_for_seat(&mut self, surface: &WaylandSurfaceId) {
+        let drag_surface_gone = self.data_device.drag_drop.active().is_some_and(|drag| {
+            &drag.origin == surface
+                || drag
+                    .icon
+                    .as_ref()
+                    .is_some_and(|icon| &WaylandSurfaceId::from_resource(icon) == surface)
+                || drag.target.as_ref().is_some_and(|target| {
+                    &WaylandSurfaceId::from_resource(&target.surface) == surface
+                })
+        });
+        if drag_surface_gone {
+            self.finish_drag(false);
+        }
+        if self
+            .seat_runtime
+            .pointer_grab
+            .as_ref()
+            .is_some_and(|grab| &grab.origin == surface)
+        {
+            self.seat_runtime.pointer_grab = None;
+            self.seat_runtime.pressed_pointer_buttons.clear();
+        }
         self.seat_runtime.surfaces.remove(surface);
         if self.seat_runtime.focus.keyboard.as_ref() == Some(surface) {
             self.seat_runtime.focus.keyboard = None;

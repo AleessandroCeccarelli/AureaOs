@@ -8,7 +8,7 @@
 use std::os::fd::AsFd;
 
 use wayland_server::{
-    Client, DataInit, Dispatch, DisplayHandle, GlobalDispatch, New, Resource,
+    Client, DataInit, Dispatch, DisplayHandle, GlobalDispatch, New, Resource, WEnum,
     protocol::{
         wl_data_device::{self, WlDataDevice},
         wl_data_device_manager::{self, WlDataDeviceManager},
@@ -17,7 +17,7 @@ use wayland_server::{
     },
 };
 
-use crate::{WaylandClientId, core::WaylandCoreState};
+use crate::{SurfaceObjectData, SurfaceRoleKind, WaylandClientId, core::WaylandCoreState};
 
 use super::{
     limits::MAX_DATA_SOURCES_PER_CLIENT, offer::OfferObjectData, selection::SelectionEvent,
@@ -93,23 +93,43 @@ impl Dispatch<WlDataSource, SourceObjectData> for WaylandCoreState {
         _display: &DisplayHandle,
         _data_init: &mut DataInit<'_, Self>,
     ) {
-        if let wl_data_source::Request::Offer { mime_type } = request {
-            if data.with(|state| state.used) {
-                resource.post_error(
-                    wl_data_source::Error::InvalidSource as u32,
-                    "the source is already the selection",
-                );
-                return;
+        match request {
+            wl_data_source::Request::Offer { mime_type } => {
+                if data.with(|state| state.used) {
+                    resource.post_error(
+                        wl_data_source::Error::InvalidSource as u32,
+                        "source is already in use",
+                    );
+                } else if data.offer(mime_type).is_err() {
+                    resource.post_error(
+                        wl_data_source::Error::InvalidSource as u32,
+                        "mime type refused",
+                    );
+                }
             }
-            if data.offer(mime_type).is_err() {
-                resource.post_error(
-                    wl_data_source::Error::InvalidSource as u32,
-                    "mime type refused: invalid, too long or too many",
-                );
+            wl_data_source::Request::SetActions { dnd_actions } => {
+                let Some(actions) = action_bits(dnd_actions) else {
+                    resource.post_error(
+                        wl_data_source::Error::InvalidActionMask as u32,
+                        "invalid drag action mask",
+                    );
+                    return;
+                };
+                let reused = data.with(|state| state.actions_set || state.used);
+                if reused {
+                    resource.post_error(
+                        wl_data_source::Error::InvalidSource as u32,
+                        "actions must be set once before drag",
+                    );
+                } else {
+                    data.with(|state| {
+                        state.actions = actions;
+                        state.actions_set = true;
+                    });
+                }
             }
+            _ => {}
         }
-        // `set_actions` belongs to drag and drop; `destroy` is handled by
-        // `destroyed`.
     }
 
     fn destroyed(
@@ -120,6 +140,14 @@ impl Dispatch<WlDataSource, SourceObjectData> for WaylandCoreState {
     ) {
         if let Some(count) = state.data_device.sources_per_client.get_mut(&data.owner) {
             *count = count.saturating_sub(1);
+        }
+        let drag_source_gone = state.data_device.drag_drop.active().is_some_and(|drag| {
+            drag.source
+                .as_ref()
+                .is_some_and(|source| source.id() == resource.id())
+        });
+        if drag_source_gone {
+            state.finish_drag(false);
         }
         if state.data_device.selection.source.as_ref() == Some(resource) {
             state.clear_selection_state();
@@ -141,11 +169,12 @@ impl Dispatch<WlDataDevice, DataDeviceObjectData> for WaylandCoreState {
         let owner = WaylandClientId::from_client(client);
         match request {
             wl_data_device::Request::StartDrag {
-                source: Some(source),
-                ..
+                source,
+                origin,
+                icon,
+                serial,
             } => {
-                // Drag and drop is not implemented: tell the client at once.
-                source.cancelled();
+                state.handle_start_drag(resource, &owner, source, origin, icon, serial);
             }
             wl_data_device::Request::SetSelection { source, serial } => {
                 state.handle_set_selection(resource, &owner, source, serial);
@@ -165,19 +194,198 @@ impl Dispatch<WlDataOffer, OfferObjectData> for WaylandCoreState {
         _display: &DisplayHandle,
         _data_init: &mut DataInit<'_, Self>,
     ) {
-        if let wl_data_offer::Request::Receive { mime_type, fd } = request
-            && data.source.is_alive()
-            && let Some(source) = data.source.data::<SourceObjectData>()
-            && source.offers(&mime_type)
-        {
-            data.source.send(mime_type, fd.as_fd());
+        match request {
+            wl_data_offer::Request::Receive { mime_type, fd }
+                if data.source.is_alive()
+                    && data
+                        .source
+                        .data::<SourceObjectData>()
+                        .is_some_and(|source| source.offers(&mime_type)) =>
+            {
+                data.source.send(mime_type, fd.as_fd());
+            }
+            wl_data_offer::Request::Accept { mime_type, .. } => {
+                let accepted = mime_type.filter(|mime| {
+                    data.source
+                        .data::<SourceObjectData>()
+                        .is_some_and(|source| source.offers(mime))
+                });
+                *data
+                    .accepted
+                    .lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner) = accepted.clone();
+                data.source.target(accepted);
+            }
+            wl_data_offer::Request::SetActions {
+                dnd_actions,
+                preferred_action,
+            } => {
+                if !data.is_drag {
+                    _resource.post_error(
+                        wl_data_offer::Error::InvalidOffer as u32,
+                        "actions require a drag offer",
+                    );
+                    return;
+                }
+                let Some(destination_actions) = action_bits(dnd_actions) else {
+                    _resource.post_error(
+                        wl_data_offer::Error::InvalidActionMask as u32,
+                        "invalid destination action mask",
+                    );
+                    return;
+                };
+                let Some(preferred) = action_bits(preferred_action) else {
+                    _resource.post_error(
+                        wl_data_offer::Error::InvalidAction as u32,
+                        "invalid preferred action",
+                    );
+                    return;
+                };
+                if preferred & !destination_actions != 0 || preferred.count_ones() > 1 {
+                    _resource.post_error(
+                        wl_data_offer::Error::InvalidAction as u32,
+                        "preferred action is not supported",
+                    );
+                    return;
+                }
+                let source_actions = data
+                    .source
+                    .data::<SourceObjectData>()
+                    .map_or(0, |source| source.with(|state| state.actions));
+                let selected = choose_action(source_actions, destination_actions, preferred);
+                *data
+                    .selected_action
+                    .lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner) = selected;
+                data.source.action(action_value(selected));
+                _resource.action(action_value(selected));
+            }
+            wl_data_offer::Request::Finish => {
+                if !data.is_drag {
+                    _resource.post_error(
+                        wl_data_offer::Error::InvalidFinish as u32,
+                        "finish requires a completed drag",
+                    );
+                    return;
+                }
+                if !data
+                    .drop_performed
+                    .load(std::sync::atomic::Ordering::Acquire)
+                {
+                    _resource.post_error(
+                        wl_data_offer::Error::InvalidFinish as u32,
+                        "finish arrived before drop",
+                    );
+                    return;
+                }
+                if data
+                    .accepted
+                    .lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner)
+                    .is_some()
+                    && (data.source.version() < 3
+                        || *data
+                            .selected_action
+                            .lock()
+                            .unwrap_or_else(std::sync::PoisonError::into_inner)
+                            != 0)
+                {
+                    data.source.dnd_finished();
+                } else {
+                    data.source.cancelled();
+                }
+            }
+            _ => {}
         }
-        // Anything else: the descriptor is dropped, which closes it and tells
-        // the receiver there is no data.
     }
 }
 
+fn choose_action(source: u32, destination: u32, preferred: u32) -> u32 {
+    let common = source & destination;
+    if preferred != 0 && common & preferred != 0 {
+        return preferred;
+    }
+    [1, 2, 4]
+        .into_iter()
+        .find(|action| common & action != 0)
+        .unwrap_or(0)
+}
+
+fn action_bits(value: WEnum<wl_data_device_manager::DndAction>) -> Option<u32> {
+    match value {
+        WEnum::Value(value) => Some(value.bits()),
+        WEnum::Unknown(_) => None,
+    }
+}
+
+fn action_value(bits: u32) -> wl_data_device_manager::DndAction {
+    wl_data_device_manager::DndAction::from_bits_truncate(bits)
+}
+
 impl WaylandCoreState {
+    fn handle_start_drag(
+        &mut self,
+        device: &WlDataDevice,
+        owner: &WaylandClientId,
+        source: Option<WlDataSource>,
+        origin: wayland_server::protocol::wl_surface::WlSurface,
+        icon: Option<wayland_server::protocol::wl_surface::WlSurface>,
+        serial: u32,
+    ) {
+        let origin_id = crate::WaylandSurfaceId::from_resource(&origin);
+        let valid_grab = self.activation.has_recent_input_serial(owner, serial)
+            && self.active_pointer_grab_matches(owner, &origin_id, serial);
+        let source_data = source
+            .as_ref()
+            .and_then(|source| source.data::<SourceObjectData>());
+        let valid_source = source.is_none()
+            || source_data
+                .as_ref()
+                .is_some_and(|data| &data.owner == owner && !data.with(|source| source.used));
+        if !valid_grab || !valid_source || self.data_device.drag_drop.is_active() {
+            if let Some(source) = source {
+                source.cancelled();
+            }
+            return;
+        }
+        if let Some(icon_surface) = icon.as_ref() {
+            let icon_owner = icon_surface
+                .client()
+                .map(|client| WaylandClientId::from_client(&client));
+            let Some(icon_data) = icon_surface.data::<SurfaceObjectData>() else {
+                device.post_error(
+                    wl_data_device::Error::Role as u32,
+                    "drag icon is not a live surface",
+                );
+                if let Some(source) = source {
+                    source.cancelled();
+                }
+                return;
+            };
+            if icon_owner.as_ref() != Some(owner)
+                || icon_data.assign_role(SurfaceRoleKind::DragIcon).is_err()
+            {
+                device.post_error(
+                    wl_data_device::Error::Role as u32,
+                    "drag icon has an invalid owner or role",
+                );
+                if let Some(source) = source {
+                    source.cancelled();
+                }
+                return;
+            }
+        }
+        if let Some(data) = source_data {
+            data.with(|source| source.used = true);
+        }
+        let session = super::drag_drop::DragSession::new(source, owner.clone(), origin_id, icon);
+        if let Err(session) = self.data_device.drag_drop.begin(session)
+            && let Some(source) = session.source
+        {
+            source.cancelled();
+        }
+    }
+
     fn handle_set_selection(
         &mut self,
         device: &WlDataDevice,

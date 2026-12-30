@@ -125,6 +125,7 @@ impl InputRouter {
         S: Clone + Eq + Hash,
         P: SeatPort<Surface = S>,
     {
+        seat.set_drag_pointer_position(self.pointer.x(), self.pointer.y());
         let hit = window_at(bridge, self.pointer.x(), self.pointer.y());
         let focused = hit.as_ref().is_some_and(|hit| {
             seat.set_pointer_focus(Some((&hit.surface, hit.local_x, hit.local_y)))

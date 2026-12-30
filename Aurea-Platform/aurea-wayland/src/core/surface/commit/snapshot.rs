@@ -53,7 +53,8 @@ impl SurfaceCommitSnapshot {
     /// Monotonic identity generation for applied buffer attachment changes.
     /// Unchanged commits preserve this value; synchronized cached transitions
     /// may advance it more than once before their final snapshot is promoted.
-    pub(crate) fn attachment_generation(&self) -> u64 {
+    /// Exact applied attachment generation, used to acquire a consumer lease.
+    pub fn attachment_generation(&self) -> u64 {
         self.attachment_generation
     }
 

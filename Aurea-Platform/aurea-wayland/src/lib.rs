@@ -38,8 +38,8 @@ pub use core::{
     WaylandCoreState, WaylandSurfaceId,
 };
 pub use data_device::{
-    AUREA_WL_DATA_DEVICE_MANAGER_VERSION, MAX_DATA_SOURCES_PER_CLIENT, MAX_MIME_TYPE_BYTES,
-    MAX_MIME_TYPES_PER_SOURCE, SelectionEvent, SelectionInfo,
+    AUREA_WL_DATA_DEVICE_MANAGER_VERSION, DragIconSnapshot, MAX_DATA_SOURCES_PER_CLIENT,
+    MAX_MIME_TYPE_BYTES, MAX_MIME_TYPES_PER_SOURCE, SelectionEvent, SelectionInfo,
 };
 pub use output::{
     AUREA_WL_OUTPUT_VERSION, AUREA_XDG_OUTPUT_VERSION, LogicalRect, MAX_OUTPUT_TEXT_BYTES,
@@ -58,6 +58,8 @@ pub use socket::{MAX_WAYLAND_CLIENTS, validate_socket_name};
 pub use toplevel_events::{
     BoundedSharedQueue, MAX_TOPLEVEL_EVENTS, ToplevelMapInfo, XdgToplevelEvent,
 };
+/// A live client surface, used by compositor subsystems such as drag visuals.
+pub use wayland_server::protocol::wl_surface::WlSurface as WaylandSurface;
 
 pub use seat::{
     AUREA_WL_SEAT_NAME, AUREA_WL_SEAT_VERSION, KeyRepeat, KeyboardModifiers, KeyboardObjectData,

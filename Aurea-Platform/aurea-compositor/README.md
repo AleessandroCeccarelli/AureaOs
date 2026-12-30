@@ -12,6 +12,9 @@ Current Rust modules provide:
   protocol state, event loop and source registrations as one runtime unit.
 - `service/source_registry`: runtime-local opaque identities and explicit
   registration/removal for domain-owned Calloop sources on that same loop.
+- `service/drag_overlay`: renderer-facing drag icon snapshots with an explicit
+  renderer buffer lease. The renderer must complete each captured frame after
+  it stops reading the icon buffer.
 
 Domain adapters submit their concrete Calloop source and callback through
 `WaylandCompositorService::register_source`; they do not receive or retain a

@@ -10,7 +10,9 @@
 //! objects. The compositor can also observe the selection and read it, which
 //! is how the Clipboard service captures history; it decides what to keep.
 //!
-//! Drag and drop is not implemented: `start_drag` cancels the source.
+//! Drag and drop is managed by `drag_drop`: `start_drag` requires the active
+//! pointer grab, targets receive Wayland offers and motion/drop events, and
+//! MIME types and actions are negotiated through the data-offer protocol.
 //!
 //! - `limits`: bounds on mime types and objects
 //! - `source`: the data a client offers
@@ -26,12 +28,14 @@ mod api;
 mod binds;
 mod delivery;
 mod dispatch;
+mod drag_drop;
 mod limits;
 mod offer;
 mod runtime;
 mod selection;
 mod source;
 
+pub use drag_drop::DragIconSnapshot;
 pub use limits::{MAX_DATA_SOURCES_PER_CLIENT, MAX_MIME_TYPE_BYTES, MAX_MIME_TYPES_PER_SOURCE};
 pub use selection::{SelectionEvent, SelectionInfo};
 

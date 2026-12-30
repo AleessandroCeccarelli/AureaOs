@@ -33,6 +33,7 @@ pub struct WaylandCompositorService {
     windows: super::window_bridge::WindowBridge<WaylandSurfaceId>,
     clipboard: super::clipboard_bridge::ClipboardBridge,
     input: super::input_bridge::InputRouter,
+    drag_overlay: super::drag_overlay::DragOverlayManager,
 }
 
 impl WaylandCompositorService {
@@ -131,6 +132,7 @@ impl WaylandCompositorService {
             windows: super::window_bridge::WindowBridge::new(),
             clipboard: super::clipboard_bridge::ClipboardBridge::new(),
             input: super::input_bridge::InputRouter::new(),
+            drag_overlay: super::drag_overlay::DragOverlayManager,
         })
     }
 
@@ -204,6 +206,42 @@ impl WaylandCompositorService {
         surface: &WaylandSurfaceId,
     ) -> Option<aurea_wayland::SurfaceCommitSnapshot> {
         self.state.committed_surface_snapshot(surface)
+    }
+
+    /// Returns the active drag icon surface for the desktop overlay renderer.
+    pub fn active_drag_icon_surface(&self) -> Option<aurea_wayland::WaylandSurface> {
+        self.state.active_drag_icon_surface()
+    }
+
+    /// Returns the active drag icon position in display-global logical pixels.
+    pub fn active_drag_icon_position(&self) -> Option<(f64, f64)> {
+        self.state.active_drag_icon_position()
+    }
+
+    /// Returns the active drag icon's committed buffer for overlay rendering.
+    pub fn active_drag_icon_snapshot(&self) -> Option<aurea_wayland::SurfaceCommitSnapshot> {
+        self.state.active_drag_icon_snapshot()
+    }
+
+    /// Returns coherent drag icon content and position for an overlay renderer.
+    pub fn active_drag_visual(&self) -> Option<aurea_wayland::DragIconSnapshot> {
+        self.state.active_drag_visual()
+    }
+
+    /// Captures a drawable drag overlay and leases its backing buffer.
+    pub fn capture_drag_overlay(
+        &mut self,
+    ) -> Result<Option<super::drag_overlay::DragOverlayFrame>, aurea_wayland::BufferUseLeaseError>
+    {
+        self.drag_overlay.capture(&mut self.state)
+    }
+
+    /// Completes a captured overlay frame after the renderer releases its buffer.
+    pub fn complete_drag_overlay(
+        &mut self,
+        frame: super::drag_overlay::DragOverlayFrame,
+    ) -> Result<usize, aurea_wayland::BufferUseLeaseError> {
+        self.drag_overlay.complete(&mut self.state, frame)
     }
 
     /// Connects the Clipboard service. From then on every copy an application

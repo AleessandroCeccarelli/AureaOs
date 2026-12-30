@@ -16,6 +16,7 @@ It must remain independent of compositor implementation details, the renderer, a
 - `notifications`: typed notification requests, notification-center policy and Do Not Disturb contracts.
 - `credentials`: mediated WebAuthn/passkey assertion request and result contracts; private key material is never exposed.
 - `windows`: application window-management intent contracts.
+- `drag_drop`: shared source and destination contracts for MIME-based drag payloads, streaming providers, pointer-relative events, and copy/move action negotiation. Live surface-to-surface transfer currently uses the compositor-owned Wayland `wl_data_device` protocol; the API module defines application-facing types and does not add a second transfer transport.
 - `accessibility`: session-wide assistive preferences and accessibility capability contracts; no screen reader, speech engine or hardware adapter is implied.
 - `calendar` and `notes`: application-facing event and notes data/provider contracts; no calendar or notes storage/synchronization service is implied.
 - Clipboard is deliberately not an application API module. Basic Copy/Paste uses the standard Wayland `wl_data_device` protocol owned by the AureaOS Wayland compositor; platform-specific adapters belong in the application host and must not define a parallel live-selection provider, private IPC transport or history subsystem. See [Clipboard Architecture](../../docs/architecture/AUREAOS-CLIPBOARD-AND-HISTORY.md).

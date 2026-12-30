@@ -578,6 +578,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "aurea-wayland-drag-drop"
+version = "0.1.0"
+dependencies = [
+ "aurea-desktop-api",
+ "libc",
+ "wayland-client",
+]
+
+[[package]]
 name = "aurea-windowing"
 version = "0.1.0"
 

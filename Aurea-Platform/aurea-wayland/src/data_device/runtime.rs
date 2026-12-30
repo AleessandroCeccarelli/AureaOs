@@ -13,6 +13,7 @@ use crate::WaylandClientId;
 
 use super::{
     binds::DataDeviceBinds,
+    drag_drop::DragDropManager,
     selection::{Selection, SelectionEvent},
 };
 
@@ -24,4 +25,5 @@ pub(crate) struct DataDeviceRuntime {
     pub binds: DataDeviceBinds,
     pub events: crate::toplevel_events::BoundedSharedQueue<SelectionEvent>,
     pub sources_per_client: HashMap<WaylandClientId, usize>,
+    pub drag_drop: DragDropManager,
 }

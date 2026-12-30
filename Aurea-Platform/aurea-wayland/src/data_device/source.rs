@@ -24,6 +24,8 @@ pub struct SourceState {
     pub mimes: Vec<String>,
     /// The source became the selection; it cannot take more offers.
     pub used: bool,
+    pub actions: u32,
+    pub actions_set: bool,
 }
 
 /// Object data of `wl_data_source`.

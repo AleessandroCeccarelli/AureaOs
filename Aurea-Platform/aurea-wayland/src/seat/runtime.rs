@@ -5,6 +5,10 @@
 
 //! The state the seat keeps while the compositor drives it.
 
+use std::collections::HashSet;
+
+use crate::{WaylandClientId, WaylandSurfaceId};
+
 use super::{
     binds::SeatBinds,
     capabilities::SeatCapabilities,
@@ -22,4 +26,13 @@ pub(crate) struct SeatRuntime {
     pub focus: SeatFocus,
     pub binds: SeatBinds,
     pub surfaces: SurfaceResources,
+    pub pressed_pointer_buttons: HashSet<u32>,
+    pub pointer_grab: Option<PointerGrabProof>,
+}
+
+#[derive(Clone, Debug)]
+pub(crate) struct PointerGrabProof {
+    pub owner: WaylandClientId,
+    pub origin: WaylandSurfaceId,
+    pub serial: u32,
 }
