@@ -129,3 +129,29 @@ coordinated resource commit and retirement are wired in order.
 
 No build, test, CI, ISO or hardware validation was performed or authorized
 during this architecture/refactoring step.
+
+## 10. DRM hotplug composition — 30 December 2026
+
+Desktop now constructs the seat-scoped `DrmCardMonitor` before the initial
+DRM inventory scan and registers a duplicate of its socket on the existing
+compositor Calloop loop through `DrmHotplugOwner`. The readiness callback
+only drains typed udev observations into a bounded queue. It does not mutate
+Display owners, Session registrations or KMS resources.
+
+The worker consumes queued events in
+`run_until_with_post_dispatch_and_source_teardown`, after all readiness
+callbacks have returned. It refreshes the seat inventory, compares the active
+owner's canonical `DrmDeviceIdentity`, and begins removal only for an
+explicit matching Remove observation or when the authoritative inventory no
+longer contains that identity. Queue overflow is represented as a mandatory
+full-rescan condition rather than silently dropping events and trusting a
+partial queue.
+
+A removed device goes through the existing `DisplayDeviceOwner::shutdown`
+sequence. The owner remains retained on every incomplete teardown result.
+Only after shutdown succeeds can Desktop admit the next deterministic primary
+candidate through the same Aurea Session and revalidate the opened descriptor
+identity. This remains a single-active-primary policy; it does not activate
+additional GPUs or publish replacement Wayland outputs.
+
+No build, test, CI, ISO or hardware validation was run.
