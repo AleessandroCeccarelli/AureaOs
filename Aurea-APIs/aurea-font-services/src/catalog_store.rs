@@ -5,7 +5,7 @@
 
 //! Atomic publication of immutable font catalog generations.
 
-use std::sync::{Arc, RwLock};
+use std::sync::{Arc, Mutex, RwLock};
 
 use crate::{
     catalog::FontCatalog,
@@ -18,6 +18,7 @@ use crate::{
 #[derive(Debug)]
 pub struct FontCatalogStore {
     current: RwLock<Arc<FontCatalog>>,
+    refresh_gate: Mutex<()>,
 }
 
 impl FontCatalogStore {
@@ -25,6 +26,7 @@ impl FontCatalogStore {
     pub fn new(initial: FontCatalog) -> Self {
         Self {
             current: RwLock::new(Arc::new(initial)),
+            refresh_gate: Mutex::new(()),
         }
     }
 
@@ -35,6 +37,34 @@ impl FontCatalogStore {
             .read()
             .map(|catalog| Arc::clone(&catalog))
             .map_err(|_| FontServiceError::CatalogLockUnavailable)
+    }
+
+    /// Build and publish the next generation as one serialized refresh.
+    ///
+    /// The refresh gate prevents concurrent refreshes from selecting the same
+    /// generation. Discovery, file I/O and validation happen without holding
+    /// the catalog pointer lock, so readers continue using the old snapshot.
+    /// A failed build leaves the currently published catalog untouched.
+    pub fn refresh(
+        &self,
+        build: impl FnOnce(CatalogGeneration) -> FontServiceResult<FontCatalog>,
+    ) -> FontServiceResult<CatalogGeneration> {
+        let _refresh = self
+            .refresh_gate
+            .lock()
+            .map_err(|_| FontServiceError::RefreshLockUnavailable)?;
+        let current_generation = self.snapshot()?.generation();
+        let next_generation = CatalogGeneration(
+            current_generation
+                .0
+                .checked_add(1)
+                .ok_or(FontServiceError::CatalogGenerationExhausted)?,
+        );
+        let next = build(next_generation)?;
+        if next.generation() != next_generation {
+            return Err(FontServiceError::CatalogGenerationNotNewer);
+        }
+        self.publish(next)
     }
 
     /// Publish only a strictly newer, fully built catalog generation.
