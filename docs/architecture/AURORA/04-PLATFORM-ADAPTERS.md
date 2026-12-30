@@ -147,14 +147,29 @@ reconcile queued observations after that scan before treating the initial
 snapshot as current. The udev sequence number is retained for ordering and
 diagnostics; it is not, by itself, proof that no event was missed.
 
-The monitor is an owner-thread adapter only: its udev socket is not Send or
-Sync, it does not open or close DRM devices, and it does not mutate Session,
-Display or KMS ownership. Desktop Calloop registration, event-queue
-coordination, active-device removal, retained-resource recovery and
-re-admission of a replacement device are not yet integrated. In particular,
-a Remove observation is not proof that scanout is disabled and must never
-authorize framebuffer or GBM release. No build, test, CI, ISO or hardware
-validation was performed.
+Desktop now owns the monitor through `DrmHotplugOwner`. It duplicates the
+monitor FD into the existing Calloop loop and the readiness callback only
+drains observations into a bounded 1,024-event queue. Queue overflow discards
+partial event detail and sets an explicit full-rescan requirement; it never
+silently treats an incomplete event list as authoritative.
+
+The worker consumes the queue in the runtime post-dispatch hook, after all
+readiness callbacks have returned. It compares the active device identity
+against the fresh seat inventory and explicit Remove observations. A removed
+owner is passed through the existing Display teardown path: unregister its
+DRM source, recover pending KMS routes, retry retained framebuffer retirement,
+release GBM, close the descriptor and return the exact Session token. Only
+after that succeeds may the worker admit a replacement candidate through
+Aurea Session and verify the opened descriptor identity again. The current
+policy remains one active primary DRM card; other cards remain inventory
+candidates, not active devices.
+
+The udev socket remains owner-thread-only and never opens or closes DRM
+devices or mutates KMS state. A Remove observation is not proof that scanout
+is disabled and never authorizes framebuffer or GBM release. This is the
+first live hotplug lifecycle integration, not yet multi-GPU activation,
+output-route re-publication, Session pause/resume restoration, or hardware
+qualification. No build, test, CI, ISO or hardware validation was performed.
 
 ## Current implementation boundary
 
@@ -168,18 +183,12 @@ observations for connector, CRTC, plane and framebuffer identifiers, display
 timings and resource snapshots. These are value contracts only: no descriptor,
 kernel object, event source or KMS operation is hidden inside them.
 
-Historical compositor-owned primary-GPU discovery used the native `udev`
-crate to filter DRM card nodes by seat, prefer PCI `boot_vga=1`, and otherwise
-select the first sorted card path. The new `aurea-drm-linux` adapter now owns
-that read-only discovery policy as a separate crate; Desktop composition has
-not yet connected it to Aurea Session or the Display runtime.
-
-The compositor hotplug monitor also uses libudev directly. AureaOS enumerates
-seat-filtered DRM card nodes, installs a native udev monitor on Calloop
-readiness, drains queued events only from the readable callback, and routes
-add/change/remove into the existing device lifecycle. The monitor itself is
-AureaOS-owned; downstream device/output lifecycle still uses legacy compositor backend DRM node
-and presentation types.
+Historical compositor-owned primary-GPU discovery and hotplug handling
+used the native `udev` crate before the dedicated `aurea-drm-linux` adapter
+and the current Desktop/Calloop owner were introduced. The active implementation
+now uses `DrmCardInventoryManager`, `DrmCardMonitor` and
+`DrmHotplugOwner`; it does not route lifecycle work through legacy
+compositor-backend DRM node or presentation types.
 
 legacy compositor backend still owns the opened DRM device abstraction and its notifier, as well
 as KMS surfaces/presenters and GLES integration. Those implementations are
