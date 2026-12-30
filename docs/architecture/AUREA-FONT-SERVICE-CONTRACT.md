@@ -366,3 +366,24 @@ the current bundled faces do not advertise adjustable axes through this API.
 The next implementation step is a concrete, bounded OpenType metadata reader
 that discovers actual axis tags and ranges from font bytes and publishes a
 new catalog generation. No parser dependency has been added in this slice.
+
+
+## OpenType variation metadata reader — implementation slice
+
+The shared font service now contains a bounded reader for the SFNT table
+directory and the OpenType `fvar` table. It supports standalone SFNT faces
+and face-indexed TrueType Collections. It validates table and record bounds,
+limits directory entries and axis count, accepts only the supported `fvar`
+version, validates printable four-byte axis tags and ordered signed 16.16
+ranges, and rejects duplicate axis tags.
+
+`FontCatalog::load_curated` populates each face's variation metadata from
+its actual font bytes. A malformed optional face is skipped; malformed
+metadata in the required primary face fails catalog initialization. Faces
+without an `fvar` table simply expose no variable axes.
+
+This reader deliberately does not attempt to replace the existing HarfRust,
+Skrifa or Swash shaping/rasterization adapters. It reads only the metadata
+needed by the shared catalog and keeps those renderer dependencies out of
+`aurea-font-services`. The reader's unit tests are added but have not been
+executed; no build or runtime validation is claimed.
