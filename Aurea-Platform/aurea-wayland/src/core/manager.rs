@@ -54,6 +54,7 @@ pub struct WaylandCoreState {
     pub(super) surface_damage_accounting: Arc<SurfaceDamageAccounting>,
     peer_credentials: WaylandPeerCredentialsRegistry,
     disconnected_clients: Vec<crate::WaylandClientId>,
+    pending_buffer_use_failures: Vec<crate::WaylandClientId>,
 }
 
 impl WaylandCoreState {
@@ -164,6 +165,23 @@ impl WaylandCoreState {
         self.compositor_global_created
     }
 
+    /// Returns clients whose synchronized BufferUse promotion failed.
+    ///
+    /// The compositor owner must treat these clients as failed and terminate
+    /// their Wayland connections. Entries are deduplicated and bounded by the
+    /// server's maximum client count.
+    pub fn take_buffer_use_failures(&mut self) -> Vec<crate::WaylandClientId> {
+        std::mem::take(&mut self.pending_buffer_use_failures)
+    }
+
+    fn queue_buffer_use_failure(&mut self, client: crate::WaylandClientId) {
+        if self.pending_buffer_use_failures.len() < crate::MAX_WAYLAND_CLIENTS
+            && !self.pending_buffer_use_failures.contains(&client)
+        {
+            self.pending_buffer_use_failures.push(client);
+        }
+    }
+
     /// Applies one cached surface snapshot and notifies its role owner.
     ///
     /// The role hook must observe a cached commit when synchronization is
@@ -180,19 +198,24 @@ impl WaylandCoreState {
             };
             let transition = match self.buffer_uses.prepare_snapshot(
                 surface.clone(),
-                owner,
+                owner.clone(),
                 &snapshot,
                 accounting,
             ) {
                 Ok(transition) => transition,
-                Err(_) => return,
+                Err(_) => {
+                    self.queue_buffer_use_failure(owner);
+                    return;
+                }
             };
             let Some((change, hook, generation, batches)) =
                 self.surface_commits.publish_cached(surface, prepared)
             else {
+                self.queue_buffer_use_failure(owner);
                 return;
             };
             if self.buffer_uses.publish_transition(transition).is_err() {
+                self.queue_buffer_use_failure(owner);
                 return;
             }
             self.register_frame_callback_batches(display, generation, batches);
