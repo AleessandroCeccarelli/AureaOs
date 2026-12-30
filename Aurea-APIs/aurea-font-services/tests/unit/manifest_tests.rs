@@ -15,6 +15,10 @@ fn manifest_has_unique_ids_and_paths() {
         .collect::<BTreeSet<_>>();
     assert_eq!(ids.len(), AUREA_FONT_MANIFEST.len());
     assert_eq!(paths.len(), AUREA_FONT_MANIFEST.len());
+    assert!(AUREA_FONT_MANIFEST.iter().all(|entry| entry.face_index == 0));
+    assert!(AUREA_FONT_MANIFEST
+        .iter()
+        .all(|entry| entry.face_info().face_index == entry.face_index));
 }
 
 #[test]
