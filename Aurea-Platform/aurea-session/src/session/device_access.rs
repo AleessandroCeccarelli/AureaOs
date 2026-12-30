@@ -3,31 +3,31 @@
 // AureaOS
 // Copyright (C) 2026 Alessandro Ceccarelli
 
-//! Typed admission and descriptor-flag policy for libseat-managed devices.
+//! Typed admission and descriptor-flag policy for session-managed devices.
 
 use std::{os::fd::AsFd, path::Path};
 
-use libseat::Device;
 use rustix::{
     fs::{OFlags, fcntl_getfl, fcntl_setfl},
     io::{FdFlags, fcntl_getfd, fcntl_setfd},
 };
 
-use super::DeviceRegistration;
-use crate::{AureaSession, SessionDevice, SessionDeviceId, SessionError, SessionResult};
+use super::{AureaSession, backend::LibseatDevice};
+use crate::{SessionDevice, SessionDeviceId, SessionError, SessionResult};
 
 /// Access mode required by a session device consumer.
 ///
 /// This is deliberately not a raw open(2) flag mask. Session validates the
-/// access mode actually granted by the selected libseat backend.
+/// access mode actually granted by the selected backend.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SessionDeviceAccess {
     ReadWrite,
 }
 
 impl AureaSession {
-    /// Opens a device through libseat, validates the granted access mode,
-    /// establishes the shared nonblocking policy and returns a CLOEXEC token.
+    /// Opens a device through the active backend, validates the granted access
+    /// mode, establishes the shared nonblocking policy and returns a CLOEXEC
+    /// token.
     pub fn open_device(
         &mut self,
         path: impl AsRef<Path>,
@@ -39,24 +39,17 @@ impl AureaSession {
             ));
         }
 
-        let next_id = self
-            .next_device_id
-            .checked_add(1)
-            .ok_or_else(|| SessionError::policy("Session device identity space exhausted"))?;
-
-        let device = self
-            .seat
-            .open_device(&path)
-            .map_err(|error| SessionError::new("Unable to open session device", error))?;
+        let next_id = self.next_device_id()?;
+        let device = self.backend_open_device(path)?;
 
         if let Err(error) = prepare_device_descriptor(&device, access) {
-            return self.reject_opened_device(device, next_id, error);
+            return self.reject_backend_device(device, next_id, error);
         }
 
         let descriptor = match device.as_fd().try_clone_to_owned() {
             Ok(descriptor) => descriptor,
             Err(error) => {
-                return self.reject_opened_device(
+                return self.reject_backend_device(
                     device,
                     next_id,
                     format!("unable to duplicate session device descriptor: {error}"),
@@ -64,56 +57,28 @@ impl AureaSession {
             }
         };
 
-        let id = self.next_device_id;
-        self.next_device_id = next_id;
-        self.devices.insert(id, DeviceRegistration::Open(device));
+        let (id, identity) = self.register_device(device);
+        self.commit_device_id(next_id);
 
         Ok(SessionDevice::new(
             SessionDeviceId::new(id),
-            std::rc::Rc::clone(&self.device_identity),
+            identity,
             descriptor,
         ))
     }
-
-    fn reject_opened_device(
-        &mut self,
-        device: Device,
-        next_id: u64,
-        reason: impl ToString,
-    ) -> SessionResult<SessionDevice> {
-        let reason = reason.to_string();
-        match self.seat.close_device(device) {
-            Ok(()) => Err(SessionError::new(
-                "Session device admission rejected",
-                reason,
-            )),
-            Err(close_error) => {
-                let id = self.next_device_id;
-                self.next_device_id = next_id;
-                let diagnostic = format!("{reason}; rollback: {close_error}");
-                self.devices.insert(
-                    id,
-                    DeviceRegistration::CloseFailed {
-                        diagnostic: diagnostic.clone(),
-                    },
-                );
-                Err(SessionError::new(
-                    "Session device admission failed and libseat rollback remains unresolved",
-                    diagnostic,
-                ))
-            }
-        }
-    }
 }
 
-fn prepare_device_descriptor(device: &Device, access: SessionDeviceAccess) -> Result<(), String> {
+fn prepare_device_descriptor(
+    device: &LibseatDevice,
+    access: SessionDeviceAccess,
+) -> Result<(), String> {
     let current = fcntl_getfl(device)
         .map_err(|error| format!("unable to inspect session device access flags: {error}"))?;
 
     match access {
         SessionDeviceAccess::ReadWrite if current & OFlags::ACCMODE != OFlags::RDWR => {
             return Err(format!(
-                "libseat granted incompatible access mode: expected O_RDWR, received {:?}",
+                "backend granted incompatible access mode: expected O_RDWR, received {:?}",
                 current & OFlags::ACCMODE
             ));
         }
