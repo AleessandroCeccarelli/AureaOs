@@ -9,6 +9,97 @@ use std::sync::Arc;
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct FontFaceId(pub u64);
 
+/// Stable identity of one physical font face, independent of display names.
+///
+/// A collection file may contain several faces, distinguished by face_index.
+/// The source identifier must be canonicalized by the platform adapter.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct FontFaceSourceKey {
+    pub source_id: String,
+    pub face_index: u32,
+}
+
+impl FontFaceSourceKey {
+    pub fn new(source_id: impl Into<String>, face_index: u32) -> Option<Self> {
+        let source_id = source_id.into();
+        if source_id.trim().is_empty() {
+            return None;
+        }
+        Some(Self {
+            source_id,
+            face_index,
+        })
+    }
+}
+
+/// In-memory stable ID allocator for platform-discovered faces.
+///
+/// IDs are monotonic within this registry lifetime and are not derived from
+/// enumeration order, family names or randomized hashers. A persistent
+/// service must serialize the key-to-ID mapping before claiming stability
+/// across process restarts.
+#[derive(Debug, Clone)]
+pub struct FontFaceIdRegistry {
+    by_source: std::collections::BTreeMap<FontFaceSourceKey, FontFaceId>,
+    by_id: std::collections::BTreeMap<FontFaceId, FontFaceSourceKey>,
+    next_id: u64,
+}
+
+impl Default for FontFaceIdRegistry {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl FontFaceIdRegistry {
+    /// Platform IDs occupy the upper half of the ID space; curated manifest
+    /// IDs remain in their existing low-numbered namespace.
+    pub const PLATFORM_ID_START: u64 = 1_u64 << 63;
+
+    pub fn new() -> Self {
+        Self {
+            by_source: std::collections::BTreeMap::new(),
+            by_id: std::collections::BTreeMap::new(),
+            next_id: Self::PLATFORM_ID_START,
+        }
+    }
+
+    /// Returns the existing ID for a source face or allocates a new one.
+    pub fn resolve(
+        &mut self,
+        key: FontFaceSourceKey,
+    ) -> Result<FontFaceId, FontFaceIdentityError> {
+        if let Some(id) = self.by_source.get(&key) {
+            return Ok(*id);
+        }
+        let id = FontFaceId(self.next_id);
+        if self.by_id.contains_key(&id) {
+            return Err(FontFaceIdentityError::IdCollision);
+        }
+        self.next_id = self
+            .next_id
+            .checked_add(1)
+            .ok_or(FontFaceIdentityError::IdSpaceExhausted)?;
+        self.by_source.insert(key.clone(), id);
+        self.by_id.insert(id, key);
+        Ok(id)
+    }
+
+    pub fn len(&self) -> usize {
+        self.by_source.len()
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.by_source.is_empty()
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum FontFaceIdentityError {
+    IdCollision,
+    IdSpaceExhausted,
+}
+
 /// Catalog-local generation. A new catalog snapshot receives a new value.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct CatalogGeneration(pub u64);
