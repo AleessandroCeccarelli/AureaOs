@@ -465,7 +465,19 @@ impl Dispatch<WlSurface, SurfaceObjectData> for super::WaylandCoreState {
                                     return;
                                 }
                             };
-                            (prepared, transition)
+                            let prepared_resource = match state.prepare_resource_use(&transition) {
+                                Ok(prepared_resource) => prepared_resource,
+                                Err(error) => {
+                                    client.kill(
+                                        display,
+                                        crate::display_error::no_memory(&format!(
+                                            "AureaOS resource release reservation failed: {error:?}"
+                                        )),
+                                    );
+                                    return;
+                                }
+                            };
+                            (prepared, transition, prepared_resource)
                         }
                         Ok(None) => return,
                         Err(commit::SurfaceCommitError::DamageLimitExceeded) => {
@@ -478,11 +490,14 @@ impl Dispatch<WlSurface, SurfaceObjectData> for super::WaylandCoreState {
                             return;
                         }
                     };
-                    let (prepared_commit, prepared_use) = prepared;
+                    let (prepared_commit, prepared_use, prepared_resource) = prepared;
                     let Some((change, _hook, generation, batches)) = state
                         .surface_commits
                         .publish_prepared(&surface_id, prepared_commit)
                     else {
+                        if let Some(token) = prepared_resource {
+                            let _ = state.resource_releases.cancel_prepared(token);
+                        }
                         return;
                     };
                     if state.buffer_uses.publish_transition(prepared_use).is_err() {
@@ -492,6 +507,15 @@ impl Dispatch<WlSurface, SurfaceObjectData> for super::WaylandCoreState {
                             display,
                             crate::display_error::no_memory(
                                 "AureaOS BufferUse publication invariant failed",
+                            ),
+                        );
+                        return;
+                    }
+                    if state.publish_resource_use(prepared_resource).is_err() {
+                        client.kill(
+                            display,
+                            crate::display_error::no_memory(
+                                "AureaOS resource release publication invariant failed",
                             ),
                         );
                         return;
