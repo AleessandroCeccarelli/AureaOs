@@ -33,7 +33,9 @@ timestamps, waiting for the debounce deadline, and invoking
 - An invalidation received while a refresh is running remains pending after
   the older ticket succeeds.
 - A failed attempt remains pending and is deferred by one configured debounce
-  interval; it is not silently marked complete.
+  interval; it is not silently marked complete. If a newer invalidation already
+  established a later quiet-period deadline while the attempt was in flight,
+  failure cannot shorten that deadline.
 - A stale, reused or mismatched ticket is rejected.
 - Lock poisoning, deadline overflow and request-sequence exhaustion are
   surfaced as typed errors.
