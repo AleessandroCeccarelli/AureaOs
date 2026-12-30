@@ -412,6 +412,7 @@ impl WaylandCoreState {
         let removed = self.surface_tree.remove_client(client);
         self.surface_commits.remove_client(client);
         self.buffer_uses.retire_client(client);
+        let _ = self.drain_quiescent_buffer_uses();
         self.frame_completions.remove_client(client);
         self.peer_credentials.remove(client);
         self.shm.reconcile_client(client);
