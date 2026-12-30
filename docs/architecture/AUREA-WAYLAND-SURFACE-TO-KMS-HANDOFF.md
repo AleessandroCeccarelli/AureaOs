@@ -79,6 +79,26 @@ The `drm-rs` high-level `PageFlipEvent` still does not expose the token, so the 
 
 ### Current Desktop event-owner finding (30 December 2026)
 
+### Normal page-flip retirement is distinct from output detach
+
+A further source review shows that the existing Display framebuffer-destruction path is specifically keyed to a confirmed output/target detach. `DisplayDeviceRuntime::retire_detached_output_framebuffers` consumes the retained detached-target queue and marks its framebuffer guards destroyed before logical output retirement.
+
+That is not yet a normal frame-replacement API. In ordinary presentation, `KmsPresentation` returns the previous framebuffer as `retired` after the matching page flip, but there is no corresponding Display operation in the current owner path that accepts that exact retired framebuffer and destroys its guard while keeping the output generation active.
+
+The next implementation must add a separate, narrowly scoped normal-retirement operation (or an equivalent existing-owner path if one is found) with these checks:
+
+- exact device identity and active device generation;
+- exact presentation target and target generation;
+- exact framebuffer ID returned by the completed KMS presentation;
+- the framebuffer is no longer current or pending in KMS;
+- concrete guard destruction succeeds before the Display framebuffer lifecycle lease is released;
+- on destruction failure, the exact guard remains registered and the retirement obligation remains retryable.
+
+Do not route a normal page-flip through the output-detach queue: that would conflate frame replacement with output removal and could accidentally retire output membership or mode ownership. Multi-CRTC completion must be handled per completed physical target; a partial batch progress event is not evidence that the remaining targets have retired their prior framebuffers.
+
+This also clarifies the current dependency order: first implement the Display-owned normal framebuffer retirement boundary, then preserve and route page-flip results from the Desktop event callback, and only then attach direct-scanout BufferUse lease completion. Renderer-read completion remains a separate, still-unimplemented consumer path.
+
+
 A source review of the current `main` branch confirms that the token-correlated KMS completion is produced but not handed to a presentation consumer:
 
 - `DisplayDeviceRuntime::dispatch_kms_event` returns `Option<KmsPageFlipDispatch>`.
