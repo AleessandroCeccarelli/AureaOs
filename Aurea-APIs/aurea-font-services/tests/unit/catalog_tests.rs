@@ -379,3 +379,95 @@ fn catalog_rejects_invalid_or_duplicate_variation_axes() {
         FontServiceError::InvalidFaceMetadata
     );
 }
+
+
+#[test]
+fn variation_coordinates_default_clamp_and_sort_by_face_axis_order() {
+    let mut face = info(1, "Noto Sans", 400);
+    face.variation_axes = vec![
+        crate::face::FontVariationAxis {
+            tag: *b"wght",
+            minimum: 100 << 16,
+            default: 400 << 16,
+            maximum: 900 << 16,
+        },
+        crate::face::FontVariationAxis {
+            tag: *b"wdth",
+            minimum: 75 << 16,
+            default: 100 << 16,
+            maximum: 125 << 16,
+        },
+    ];
+    let mut builder = FontCatalogBuilder::new(CatalogGeneration(24));
+    builder.add_face(face, Arc::from([1_u8]), true).unwrap();
+    let catalog = builder.build().unwrap();
+
+    let resolved = catalog
+        .resolve_variation_coordinates(
+            FontFaceId(1),
+            &[crate::face::FontVariationCoordinate {
+                tag: *b"wght",
+                value: 1200 << 16,
+            }],
+        )
+        .unwrap();
+
+    assert_eq!(
+        resolved,
+        vec![
+            crate::face::FontVariationCoordinate {
+                tag: *b"wght",
+                value: 900 << 16,
+            },
+            crate::face::FontVariationCoordinate {
+                tag: *b"wdth",
+                value: 100 << 16,
+            },
+        ]
+    );
+}
+
+#[test]
+fn variation_coordinate_resolution_rejects_unknown_and_duplicate_axes() {
+    let mut face = info(1, "Noto Sans", 400);
+    face.variation_axes.push(crate::face::FontVariationAxis {
+        tag: *b"wght",
+        minimum: 100 << 16,
+        default: 400 << 16,
+        maximum: 900 << 16,
+    });
+    let mut builder = FontCatalogBuilder::new(CatalogGeneration(25));
+    builder.add_face(face, Arc::from([1_u8]), true).unwrap();
+    let catalog = builder.build().unwrap();
+
+    assert_eq!(
+        catalog
+            .resolve_variation_coordinates(
+                FontFaceId(1),
+                &[crate::face::FontVariationCoordinate {
+                    tag: *b"opsz",
+                    value: 12 << 16,
+                }],
+            )
+            .unwrap_err(),
+        FontServiceError::UnsupportedVariationAxis
+    );
+    assert_eq!(
+        catalog
+            .resolve_variation_coordinates(
+                FontFaceId(1),
+                &[
+                    crate::face::FontVariationCoordinate {
+                        tag: *b"wght",
+                        value: 500 << 16,
+                    },
+                    crate::face::FontVariationCoordinate {
+                        tag: *b"wght",
+                        value: 600 << 16,
+                    },
+                ],
+            )
+            .unwrap_err(),
+        FontServiceError::DuplicateVariationAxis
+    );
+}
