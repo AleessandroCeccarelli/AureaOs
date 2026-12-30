@@ -215,3 +215,19 @@ Resolve these only when the corresponding consumer is reconstructed. Do not add 
 - [Input Service Boundaries](10-INPUT-SERVICE-BOUNDARIES.md)
 
 No code, API, test, build, CI, ISO or hardware change is authorized by this document.
+
+
+## 8. Private backend isolation — 30 December 2026
+
+The current source has introduced a private backend module boundary under `aurea-session/src/session/backend/`:
+
+- `backend/libseat.rs` owns the concrete `libseat::Seat`, translates native seat callbacks into Aurea `SessionEvent` values, and encapsulates native device handles.
+- `backend/mod.rs` exposes only the private adapter and device wrapper to the parent Session module tree.
+- `session.rs` owns AureaOS session state, stable registration IDs, participant-visible transitions and unresolved-close diagnostics; it delegates backend operations rather than storing `libseat::Seat` or `libseat::Device` directly.
+- `session/device_access.rs` retains typed access-mode validation and descriptor flag policy at the Aurea Session boundary. It operates on the private backend device wrapper and does not depend directly on `libseat::Device`.
+
+This is an isolation boundary, not yet a pluggable backend framework. There is still exactly one implementation, libseat. No public backend trait, runtime backend selector, second logind controller or descriptor-replacement API has been introduced. The Live profile's logind PauseDevice completion limitation remains unresolved and is not changed by this refactor.
+
+The stable registration ID and descriptor-generation gap documented in [Unresolved Compositor Teardown, section 57](30-UNRESOLVED-COMPOSITOR-TEARDOWN.md) also remains open. This refactor does not claim ResumeDevice support.
+
+No build, test, CI, ISO or hardware validation was performed.
