@@ -7,13 +7,20 @@ use std::{collections::BTreeMap, fs, io::Read, path::Path, sync::Arc};
 
 use crate::{
     error::{FontServiceError, FontServiceResult},
-    face::{CatalogGeneration, FontFaceHandle, FontFaceId, FontFaceInfo},
+    face::{CatalogGeneration, FontFaceHandle, FontFaceId, FontFaceInfo, FontFaceStyle},
     fallback::{
         CoverageStatus, FallbackRequest, FallbackResult, FontCoverageProvider, FontRequest,
         MissingGlyphPolicy,
     },
     manifest::AUREA_FONT_MANIFEST,
 };
+
+/// One selectable family and all of its available style/weight faces.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct FontFamilyInfo {
+    pub name: String,
+    pub faces: Vec<FontFaceInfo>,
+}
 
 /// Immutable catalog snapshot shared by compositor, shell and applications.
 #[derive(Debug, Clone)]
@@ -96,22 +103,43 @@ impl FontCatalog {
         self.faces.values().map(|face| face.info())
     }
 
-    /// Returns every distinct installed family represented by this snapshot.
+    /// Returns every distinct family with its complete available face list.
     ///
-    /// The order is deterministic and follows the catalog's stable face IDs.
-    /// Settings can present this complete list; specialized families such as
-    /// symbols, mathematics and emoji are not silently hidden from users.
-    pub fn families(&self) -> Vec<&str> {
-        let mut families = self
-            .faces
-            .values()
-            .map(|face| face.info().family.as_str())
+    /// Family and face ordering is deterministic. Settings can expose every
+    /// family and its styles/weights without losing the underlying face IDs.
+    pub fn family_inventory(&self) -> Vec<FontFamilyInfo> {
+        let mut grouped = BTreeMap::<String, Vec<FontFaceInfo>>::new();
+        for face in self.faces.values() {
+            grouped
+                .entry(face.info().family.to_lowercase())
+                .or_default()
+                .push(face.info().clone());
+        }
+        let mut families = grouped
+            .into_values()
+            .map(|mut faces| {
+                faces.sort_by_key(|face| (face.style, face.weight, face.id));
+                FontFamilyInfo {
+                    name: faces[0].family.clone(),
+                    faces,
+                }
+            })
             .collect::<Vec<_>>();
-        families.sort_unstable_by(|left, right| {
-            left.to_lowercase().cmp(&right.to_lowercase()).then_with(|| left.cmp(right))
+        families.sort_by(|left, right| {
+            left.name
+                .to_lowercase()
+                .cmp(&right.name.to_lowercase())
+                .then_with(|| left.name.cmp(&right.name))
         });
-        families.dedup_by(|left, right| left.eq_ignore_ascii_case(right));
         families
+    }
+
+    /// Returns every distinct family name in deterministic order.
+    pub fn families(&self) -> Vec<String> {
+        self.family_inventory()
+            .into_iter()
+            .map(|family| family.name)
+            .collect()
     }
 
     /// Number of individual font faces in this immutable catalog snapshot.
@@ -133,12 +161,22 @@ impl FontCatalog {
             family.is_none_or(|family| face.info().family.eq_ignore_ascii_case(family))
         });
 
-        match request.weight {
-            Some(weight) => candidates
-                .min_by_key(|face| (face.info().weight.0.abs_diff(weight.0), face.info().id))
-                .cloned(),
-            None => candidates.min_by_key(|face| face.info().id).cloned(),
-        }
+        candidates
+            .min_by_key(|face| {
+                let style_penalty = match request.style {
+                    Some(style) if face.info().style == style => 0_u8,
+                    Some(FontFaceStyle::Normal) if face.info().style == FontFaceStyle::Italic => 2,
+                    Some(_) if face.info().style == FontFaceStyle::Normal => 1,
+                    Some(_) => 2,
+                    None if face.info().style == FontFaceStyle::Normal => 0,
+                    None => 1,
+                };
+                let weight_distance = request
+                    .weight
+                    .map_or(0, |weight| face.info().weight.0.abs_diff(weight.0));
+                (style_penalty, weight_distance, face.info().id)
+            })
+            .cloned()
     }
 
     /// Conservative fallback while no shaping-aware provider is configured.
