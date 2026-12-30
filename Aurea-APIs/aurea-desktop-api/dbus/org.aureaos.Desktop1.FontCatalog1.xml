@@ -1,0 +1,41 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<node name="/org/aureaos/Desktop1">
+  <interface name="org.aureaos.Desktop1.FontCatalog1">
+    <!--
+      ListFamilies returns a generation-consistent page. The family record is:
+        (family_name, faces)
+      Each face record is:
+        (face_id, style_name, style, weight, face_index, variation_axes,
+         upstream_url, license_id)
+      variation_axes records are (four_byte_tag, minimum_16_16,
+      default_16_16, maximum_16_16). Empty strings represent absent optional
+      provenance fields. Filesystem paths and source_id are never exposed.
+      style values are normal, italic or oblique.
+    -->
+    <method name="ListFamilies">
+      <arg name="requested_generation" type="t" direction="in"/>
+      <arg name="cursor" type="s" direction="in"/>
+      <arg name="page_size" type="q" direction="in"/>
+      <arg name="generation" type="t" direction="out"/>
+      <arg name="families" type="a(sa(tssqua(siii)ss))" direction="out"/>
+      <arg name="next_cursor" type="s" direction="out"/>
+      <arg name="done" type="b" direction="out"/>
+    </method>
+    <!--
+      The returned Unix FD is read-only and references immutable sealed
+      memory. The receiver must validate byte_length and face_index before
+      parsing. The service must not expose the original source path.
+    -->
+    <method name="OpenFace">
+      <arg name="generation" type="t" direction="in"/>
+      <arg name="face_id" type="t" direction="in"/>
+      <arg name="font_data_fd" type="h" direction="out"/>
+      <arg name="byte_length" type="t" direction="out"/>
+      <arg name="face_index" type="u" direction="out"/>
+    </method>
+    <signal name="CatalogChanged">
+      <arg name="generation" type="t"/>
+      <arg name="change_kind" type="s"/>
+    </signal>
+  </interface>
+</node>
