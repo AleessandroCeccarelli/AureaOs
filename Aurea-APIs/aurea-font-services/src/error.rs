@@ -16,6 +16,8 @@ pub enum FontServiceError {
     DuplicateFaceId,
     MultiplePrimaryFaces,
     InvalidFaceMetadata,
+    DuplicateVariationAxis,
+    UnsupportedVariationAxis,
     CatalogUnavailable,
     FaceUnavailable,
     MissingGlyphCoverage,
