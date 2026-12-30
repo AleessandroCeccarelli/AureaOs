@@ -34,7 +34,7 @@ pub(crate) struct DrmHotplugBatch {
 /// thread. The readiness callback only appends observations; device lifecycle
 /// changes are performed later by the composition post-dispatch coordinator.
 pub(crate) struct DrmHotplugOwner {
-    monitor: Rc<RefCell<DrmCardMonitor>>,
+    monitor: Option<Rc<RefCell<DrmCardMonitor>>>,
     pending: Rc<RefCell<PendingHotplug>>,
     source_id: Option<CompositorSourceId>,
 }
@@ -91,7 +91,7 @@ impl DrmHotplugOwner {
             })?;
 
         Ok(Self {
-            monitor,
+            monitor: Some(monitor),
             pending,
             source_id: Some(source_id),
         })
@@ -119,8 +119,9 @@ impl DrmHotplugOwner {
             })?;
             self.source_id = None;
         }
-        // Keep the socket owner alive until its duplicate has been unregistered.
-        let _ = &self.monitor;
+        // The duplicated Calloop descriptor is gone; now release the udev
+        // socket itself. On unregister failure both owners remain retained.
+        self.monitor.take();
         Ok(())
     }
 }
