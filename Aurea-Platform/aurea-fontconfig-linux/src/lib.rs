@@ -16,4 +16,4 @@ mod source;
 pub use discovery::{FontconfigDiscovery, FontconfigFaceDescriptor};
 pub use error::FontconfigDiscoveryError;
 pub use identity_store::FontIdentityStoreError;
-pub use source::FontconfigCatalogSource;
+pub use source::{FontconfigCatalogSource, FontconfigInventorySnapshot};
