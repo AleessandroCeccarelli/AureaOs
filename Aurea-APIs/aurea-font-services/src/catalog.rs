@@ -303,7 +303,24 @@ impl FontCoverageProvider for UnverifiedCoverage {
     }
 }
 
-/// A face discovered by a platform or repository font source.\n///\n/// The source must provide a stable ID and source_id for the same underlying\n/// face across refreshes. The shared builder re-reads OpenType variation axes\n/// from the supplied bytes, so adapters cannot publish guessed axis metadata.\n#[derive(Debug, Clone)]\npub struct FontSourceFace {\n    pub info: FontFaceInfo,\n    pub bytes: Arc<[u8]>,\n    pub primary: bool,\n}\n\n/// Backend-neutral boundary implemented by bundled, system and user font sources.\npub trait FontCatalogSource {\n    fn enumerate_faces(&self) -> FontServiceResult<Vec<FontSourceFace>>;\n}\n\n/// Builder used during bounded service initialization, never in a frame path.
+/// A face discovered by a platform or repository font source.
+///
+/// The source must provide a stable ID and source_id for the same underlying
+/// face across refreshes. The shared builder re-reads OpenType variation axes
+/// from the supplied bytes, so adapters cannot publish guessed axis metadata.
+#[derive(Debug, Clone)]
+pub struct FontSourceFace {
+    pub info: FontFaceInfo,
+    pub bytes: Arc<[u8]>,
+    pub primary: bool,
+}
+
+/// Backend-neutral boundary implemented by bundled, system and user font sources.
+pub trait FontCatalogSource {
+    fn enumerate_faces(&self) -> FontServiceResult<Vec<FontSourceFace>>;
+}
+
+/// Builder used during bounded service initialization, never in a frame path.
 ///
 /// The same limits apply to repository-managed and platform-discovered faces.
 /// A platform adapter may enumerate system and per-user fonts, but it must
