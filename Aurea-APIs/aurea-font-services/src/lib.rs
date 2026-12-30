@@ -30,3 +30,7 @@ pub use fallback::{
 };
 pub use manifest::{AUREA_FONT_MANIFEST, FontManifestEntry};
 pub use open_type::read_variation_axes;
+
+#[cfg(test)]
+#[path = "../tests/unit/catalog_store_tests.rs"]
+mod catalog_store_tests;
