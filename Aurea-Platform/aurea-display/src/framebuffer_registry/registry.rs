@@ -248,9 +248,8 @@ impl<G> DisplayFramebufferRegistry<G> {
         framebuffers: &[DrmFramebufferId],
         mut destroy: impl FnMut(G) -> Result<(), (G, E)>,
     ) -> Result<(), DisplayFramebufferRetirementError<E>> {
-        let mut unique = HashSet::with_capacity(framebuffers.len());
-        for framebuffer in framebuffers {
-            if !unique.insert(*framebuffer) {
+        for (index, framebuffer) in framebuffers.iter().enumerate() {
+            if framebuffers[..index].contains(framebuffer) {
                 return Err(DisplayFramebufferRetirementError::Validation(
                     DisplayFramebufferRegistryError::DuplicateRetirementId {
                         device,
