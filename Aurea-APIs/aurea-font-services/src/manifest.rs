@@ -135,6 +135,7 @@ impl FontManifestEntry {
             upstream_url: Some(self.upstream_url.to_owned()),
             license_id: Some(self.license_id.to_owned()),
             license_path: Some(self.license_path.to_owned()),
+            variation_axes: Vec::new(),
             face_index: self.face_index,
         }
     }
