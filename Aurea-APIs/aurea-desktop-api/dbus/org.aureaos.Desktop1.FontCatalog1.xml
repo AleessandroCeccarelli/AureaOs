@@ -2,22 +2,22 @@
 <node name="/org/aureaos/Desktop1">
   <interface name="org.aureaos.Desktop1.FontCatalog1">
     <!--
-      ListFamilies returns a generation-consistent page. The family record is:
-        (family_name, faces)
-      Each face record is:
-        (face_id, style_name, style, weight, face_index, variation_axes,
-         upstream_url, license_id)
+      ListFaces returns a generation-consistent page of at most 64 face
+      records. Each record is:
+        (face_id, family_name, style_name, style, weight, face_index,
+         variation_axes, upstream_url, license_id)
       variation_axes records are (four_byte_tag, minimum_16_16,
       default_16_16, maximum_16_16). Empty strings represent absent optional
       provenance fields. Filesystem paths and source_id are never exposed.
-      style values are normal, italic or oblique.
+      style values are normal, italic or oblique. The service must reject a
+      page_size outside 1..64 and bound cursor and encoded response sizes.
     -->
-    <method name="ListFamilies">
+    <method name="ListFaces">
       <arg name="requested_generation" type="t" direction="in"/>
       <arg name="cursor" type="s" direction="in"/>
       <arg name="page_size" type="q" direction="in"/>
       <arg name="generation" type="t" direction="out"/>
-      <arg name="families" type="a(sa(tssqua(siii)ss))" direction="out"/>
+      <arg name="faces" type="a(tssqua(siii)ss)" direction="out"/>
       <arg name="next_cursor" type="s" direction="out"/>
       <arg name="done" type="b" direction="out"/>
     </method>
