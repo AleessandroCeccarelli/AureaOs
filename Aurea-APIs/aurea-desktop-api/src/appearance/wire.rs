@@ -98,3 +98,7 @@ pub fn font_family_preference_from_wire(
         _ => None,
     }
 }
+
+#[cfg(test)]
+#[path = "../../tests/unit/appearance/wire_tests.rs"]
+mod tests;
