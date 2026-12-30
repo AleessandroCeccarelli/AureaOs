@@ -502,3 +502,24 @@ The shared face model now exposes FontFaceSourceKey (canonical source ID plus co
 The registry is deliberately an in-memory service-owned primitive. Cloning and retaining the registry across catalog refreshes preserves IDs when Fontconfig enumeration order changes. It does not yet claim stability across process restarts: that requires a durable, versioned key-to-ID mapping owned by the font service. Until persistence is implemented, a platform adapter must not advertise these IDs as restart-stable identifiers to applications or persist them in user preferences. The source key must be canonicalized before it reaches the registry.
 
 Focused tests cover repeat resolution, changed enumeration order, distinct collection indices and rejection of empty source identities. They are committed but have not been executed.
+
+
+## Persistent platform face identity — implementation update
+
+The shared `FontFaceIdRegistry` now provides deterministic ordered snapshot
+entries and validated restoration. Restore rejects duplicate keys, duplicate
+IDs, IDs outside the reserved platform namespace and allocator overflow.
+
+The Linux Fontconfig adapter now owns a versioned persistent registry file.
+Its format is bounded to 4096 entries and 4 MiB, uses unambiguous hexadecimal
+source-key encoding, rejects malformed or symlink-backed files, and enforces
+owner-only permissions. Writes use a same-directory temporary file, file
+sync, atomic rename and parent-directory sync. Invalid existing state fails
+closed rather than being overwritten.
+
+The adapter restores the registry during construction and stages identity
+changes during enumeration. It persists and adopts the staged mapping only
+after the complete source visitor transaction succeeds. This closes the
+restart-stability implementation gap at the adapter level; the source crate
+is still not a root workspace member and has not passed a Fedora build or
+runtime validation. Tests are authored but not executed.
