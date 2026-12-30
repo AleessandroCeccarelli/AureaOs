@@ -16,6 +16,9 @@ use std::sync::{
 /// System-managed environmental adaptation, separate from the Light/Dark theme.
 pub mod lumen;
 
+/// Shared system-wide font-family preference and publication contract.
+pub mod typography;
+
 /// User's requested appearance policy.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum ThemePreference {
