@@ -1403,6 +1403,7 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
                 KmsPresentationError::ScanoutDisableBatchMismatch,
             ));
         }
+        let framebuffers_destroyed = retirement_framebuffers.is_empty();
         self.detached_outputs.insert(
             id,
             DisplayDetachedOutputState {
@@ -1421,7 +1422,7 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
                 members: prepared_members,
                 framebuffers_pending: retirement_framebuffers,
                 framebuffer_leases_pending_release: 0,
-                framebuffers_destroyed: false,
+                framebuffers_destroyed,
                 mode_retirement_started: false,
                 mode_blob_destroyed: false,
             },
