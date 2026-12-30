@@ -330,6 +330,29 @@ impl<G> DisplayFramebufferRegistry<G> {
         Ok(())
     }
 
+    /// Destroys one or more framebuffer guards after an exact matching
+    /// presentation completion proved that their prior scanout ended.
+    ///
+    /// Unlike output-detach retirement, this operation does not mutate output
+    /// membership or mode ownership. The caller must validate the completion's
+    /// device/output/target generations and source-output provenance first.
+    pub fn retire_after_scanout_completed<E>(
+        &mut self,
+        device: DrmDeviceIdentity,
+        target: KmsPresentationTargetId,
+        target_generation: u64,
+        framebuffers: &[DrmFramebufferId],
+        destroy: impl FnMut(G) -> Result<(), (G, E)>,
+    ) -> Result<(), DisplayFramebufferRetirementError<E>> {
+        self.retire_after_scanout_detached(
+            device,
+            target,
+            target_generation,
+            framebuffers,
+            destroy,
+        )
+    }
+
     pub fn get(
         &self,
         device: DrmDeviceIdentity,
