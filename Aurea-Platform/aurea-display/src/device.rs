@@ -266,6 +266,7 @@ pub struct DisplayDeviceRuntime<R = (), G = ()> {
     detached_targets: HashMap<KmsPresentationTargetId, DisplayDetachedTargetState>,
     /// Framebuffers already destroyed whose lifecycle lease release must retry.
     pending_framebuffer_lease_releases: usize,
+    pending_completed_framebuffers: Vec<framebuffer_retirement::PendingCompletedFramebuffer>,
     state: DisplayDeviceState,
 }
 
@@ -283,6 +284,7 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
             detached_outputs: HashMap::new(),
             detached_targets: HashMap::new(),
             pending_framebuffer_lease_releases: 0,
+            pending_completed_framebuffers: Vec::new(),
             state: DisplayDeviceState::Closed,
         }
     }
@@ -1782,6 +1784,11 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
         if !self.active_modes.is_empty() {
             return Err(DisplayDeviceError::ActiveModesStillOwned(
                 self.active_modes.len(),
+            ));
+        }
+        if !self.pending_completed_framebuffers.is_empty() {
+            return Err(DisplayDeviceError::FramebuffersStillOwned(
+                self.pending_completed_framebuffers.len(),
             ));
         }
         if !self.framebuffers.is_empty() {
