@@ -116,7 +116,7 @@ The compositor and Terminal use the same catalog and fallback decisions but reta
 
 ## Current repository facts
 
-At the time of this contract, `aurea-compositor` owns a process-wide font set in `render/text/font_set.rs` using hardcoded Aurea font paths, Rustybuzz 0.14.1 and fontdue 0.9.3. Color emoji use a separate FreeType path with worker-local faces. `aurea-text-services` currently owns emoji and text-domain services, not font loading. `aurea-terminal-wayland` has an Aurea-owned shaping contract but no font backend dependency yet.
+Current repository state (30 December 2026): `aurea-font-services` owns the backend-neutral catalog, face identities, immutable face data and fallback contracts. `aurea-text-services` now exposes a `FontServices` facade backed by one `FontCatalogStore`, and the Shell session composition root initializes it from the curated AureaOS manifest. This is the initial in-process catalog authority; it is not a daemon. The Linux Fontconfig adapter exists as a separate platform crate but is not yet attached to the session catalog, so user/system font discovery is not yet available through this authority. Aurea Terminal still loads a curated-only catalog privately and has not yet migrated to the session/cross-process catalog. The compositor renderer and color-emoji path remain renderer-owned adapters; full-color CBDT/CBLC rendering is not claimed.
 
 The inspected HarfRust 0.16.2 release uses `read-fonts ^0.47.0`, requires Rust 1.85 or later and scales shaping metrics manually from font units. This supports a low-level prototype but does not remove the need to set and enforce AureaOS's own workspace MSRV. Keep the current compositor dependency versions unchanged during this work.
 
