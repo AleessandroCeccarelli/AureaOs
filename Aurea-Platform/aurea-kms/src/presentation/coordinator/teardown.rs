@@ -159,6 +159,45 @@ impl KmsPresentationCoordinator {
         Ok(())
     }
 
+    /// Captures the exact framebuffer identities owned by one output
+    /// lifecycle before the irreversible scanout-disable commit.
+    pub fn scanout_disable_framebuffers(
+        &self,
+        output_id: u128,
+        output_generation: u64,
+    ) -> Result<Vec<aurea_drm::DrmFramebufferId>, KmsPresentationError> {
+        let output = self
+            .outputs
+            .get(&output_id)
+            .ok_or(KmsPresentationError::UnknownOutput { output_id })?;
+        if output.generation != output_generation {
+            return Err(KmsPresentationError::OutputGenerationMismatch {
+                expected: output.generation,
+                actual: output_generation,
+            });
+        }
+        let target = self
+            .targets
+            .get(output.presentation_target)
+            .ok_or(KmsPresentationError::Frame(KmsFrameError::NoFramePending))?;
+        if target.generation != output.presentation_target_generation
+            || target.crtc_id != output.crtc_id
+            || target.lifecycle.is_disconnected()
+        {
+            return Err(KmsPresentationError::ScanoutDisableBatchMismatch);
+        }
+        let mut framebuffers = Vec::with_capacity(2);
+        if let Some(pending) = target.lifecycle.pending() {
+            framebuffers.push(pending.framebuffer());
+        }
+        if let Some(current) = target.lifecycle.current_framebuffer()
+            && !framebuffers.contains(&current)
+        {
+            framebuffers.push(current);
+        }
+        Ok(framebuffers)
+    }
+
     pub fn disconnect_after_scanout_disabled(
         &mut self,
         output_id: u128,
