@@ -418,7 +418,18 @@ impl BufferUseRegistry {
     /// A use is reported once, including when it became quiescent during detach,
     /// replacement, client teardown or the final consumer completion.
     pub(crate) fn take_quiescent_uses(&mut self) -> Vec<BufferUseId> {
-        self.quiescent_uses.drain(..).collect()
+        let uses = self.quiescent_uses.drain(..).collect::<Vec<_>>();
+        // Keep the use reservation until ownership has transferred to the
+        // resource-release coordinator. Current attachments remain addressable.
+        for id in &uses {
+            let is_current = self.current.values().any(|(_, current)| current == id);
+            if !is_current
+                && self.records.get(id).is_some_and(BufferUseRecord::is_quiescent)
+            {
+                self.records.remove(id);
+            }
+        }
+        uses
     }
 
     pub(crate) fn record_count(&self) -> usize {
@@ -434,11 +445,8 @@ impl BufferUseRegistry {
             }
         }
 
-        // A quiescent use may still be the current surface attachment. Keep its
-        // record until detach/replacement so current never points at a missing use.
-        self.records.retain(|id, record| {
-            !record.is_quiescent()
-                || self.current.values().any(|(_, current)| current == id)
-        });
+        // Quiescent records stay accounted until take_quiescent_uses transfers
+        // their identities to the resource-release coordinator. This bounds the
+        // pending handoff by the same use reservations as the registry itself.
     }
 }
