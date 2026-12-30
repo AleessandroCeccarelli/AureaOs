@@ -132,6 +132,9 @@ impl FontManifestEntry {
             style: self.style,
             weight: self.weight,
             source_id: self.relative_path.to_owned(),
+            upstream_url: Some(self.upstream_url.to_owned()),
+            license_id: Some(self.license_id.to_owned()),
+            license_path: Some(self.license_path.to_owned()),
             face_index: self.face_index,
         }
     }
