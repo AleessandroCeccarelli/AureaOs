@@ -26,5 +26,52 @@ pub(super) fn attach(runtime: &mut ShellRuntime) {
         }
     };
 
+    if let Some(fonts) = services.fonts() {
+        match resolve_font_identity_store_path() {
+            Some(identity_path) => {
+                match aurea_fontconfig_linux::FontconfigCatalogSource::new(
+                    &curated_root,
+                    identity_path,
+                ) {
+                    Ok(source) => {
+                        if let Err(error) = fonts.refresh_with_source(&curated_root, &source) {
+                            // A failed platform refresh leaves the already-published
+                            // curated generation intact.
+                            eprintln!("AureaOS: platform font inventory unavailable: {error}");
+                        }
+                    }
+                    Err(error) => {
+                        eprintln!("AureaOS: font identity registry unavailable: {error}");
+                    }
+                }
+            }
+            None => {
+                eprintln!(
+                    "AureaOS: user state directory unavailable; platform font discovery skipped"
+                );
+            }
+        }
+    }
+
     runtime.attach_text_services(services);
+}
+
+/// Resolves AureaOS-owned per-user state without depending on a distribution path.
+fn resolve_font_identity_store_path() -> Option<PathBuf> {
+    let state_root = std::env::var_os("XDG_STATE_HOME")
+        .filter(|value| !value.is_empty())
+        .map(PathBuf::from)
+        .or_else(|| {
+            std::env::var_os("HOME")
+                .filter(|value| !value.is_empty())
+                .map(PathBuf::from)
+                .map(|home| home.join(".local").join("state"))
+        })?;
+
+    Some(
+        state_root
+            .join("aureaos")
+            .join("fonts")
+            .join("face-identities.v1"),
+    )
 }
