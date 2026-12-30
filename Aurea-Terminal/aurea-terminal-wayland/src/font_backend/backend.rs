@@ -29,7 +29,8 @@ pub const DEFAULT_FONT_SIZE_PX: f32 = 15.0;
 /// Caller-visible font settings.
 #[derive(Debug, Clone, PartialEq)]
 pub struct FontBackendConfig {
-    /// Preferred monospace family; `None` uses the built-in preference order.
+    /// Resolved system font family supplied by AureaOS appearance settings.
+    /// `None` uses the shared catalog's declared system primary family.
     pub family: Option<String>,
     pub size_px: f32,
     /// Explicit developer font directories. Empty uses the curated AureaOS catalog.
