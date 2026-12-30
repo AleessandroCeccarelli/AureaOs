@@ -21,6 +21,7 @@ aurea-appearance-client = { path = "../../Aurea-APIs/aurea-appearance-client" }
 aurea-notification-client = { path = "../../Aurea-APIs/aurea-notification-client" }
 aurea-wayland-clipboard = { path = "../../Aurea-APIs/aurea-wayland-clipboard" }
 aurea-human-interfaces = { path = "../../components/aurea-human-interfaces" }
+aurea-font-services = { path = "../../Aurea-APIs/aurea-font-services" }
 wayland-client = "=0.31.15"
 wayland-protocols = { version = "=0.32.13", features = ["client", "staging", "unstable"] }
 calloop = "=0.14.5"
