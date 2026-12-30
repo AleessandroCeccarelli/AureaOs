@@ -6,7 +6,9 @@
 //! Font backend manager: composes discovery, family choice, shaping,
 //! rasterization and caching behind the Aurea-owned [`TextShaper`] contract.
 
-use std::path::PathBuf;
+use std::{path::PathBuf, path::Path};
+
+use aurea_font_services::{CatalogGeneration, FontCatalog};
 
 use super::cache::{GlyphCache, GlyphKey};
 use super::discovery::{self, FontCandidate};
@@ -26,7 +28,7 @@ pub struct FontBackendConfig {
     /// Preferred monospace family; `None` uses the built-in preference order.
     pub family: Option<String>,
     pub size_px: f32,
-    /// Directories to scan; empty means the standard system and user font folders.
+    /// Explicit developer font directories. Empty uses the curated AureaOS catalog.
     pub directories: Vec<PathBuf>,
 }
 
@@ -57,13 +59,26 @@ struct PlacedGlyph {
 
 impl FontBackend {
     pub fn new(config: &FontBackendConfig) -> Result<Self, FontBackendError> {
-        let directories = if config.directories.is_empty() {
-            discovery::default_font_directories()
-        } else {
-            config.directories.clone()
-        };
-        let candidates = discovery::discover(&directories);
-        Self::from_candidates(&candidates, config.family.as_deref(), config.size_px)
+        let size_px = metrics::validate_size(config.size_px)?;
+        if !config.directories.is_empty() {
+            let candidates = discovery::discover(&config.directories);
+            return Self::from_candidates(&candidates, config.family.as_deref(), size_px);
+        }
+
+        let root = std::env::var_os("AUREA_FONT_ROOT")
+            .map(PathBuf::from)
+            .unwrap_or_else(|| Path::new("/usr/share/fonts/aureaos").to_path_buf());
+        let catalog = FontCatalog::load_curated(&root, CatalogGeneration(1))
+            .map_err(|_| FontBackendError::NoMonospaceFont)?;
+        let family = FontFamily::from_catalog(&catalog, config.family.as_deref())?;
+        let metrics = metrics::cell_metrics(family.primary(), size_px)?;
+        Ok(Self {
+            family,
+            rasterizer: Rasterizer::default(),
+            cache: GlyphCache::default(),
+            size_px,
+            metrics,
+        })
     }
 
     pub(super) fn from_candidates(
