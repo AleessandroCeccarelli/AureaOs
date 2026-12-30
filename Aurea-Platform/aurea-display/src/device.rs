@@ -131,6 +131,8 @@ pub enum DisplayDeviceError {
     PublishedRouteMismatch,
     Topology(DisplayTopologyError),
     NativeModeBlobCreate(KmsNativeModeBlobCreateError),
+    PreparedRecoveryCapacityUnavailable,
+    PreparedRecoveryPending(usize),
 }
 
 impl fmt::Display for DisplayDeviceError {
@@ -243,6 +245,13 @@ impl fmt::Display for DisplayDeviceError {
             Self::NativeModeBlobCreate(error) => {
                 write!(f, "Display native mode preparation failed: {error}")
             }
+            Self::PreparedRecoveryCapacityUnavailable => f.write_str(
+                "Display could not reserve ownership for an aborted prepared transition",
+            ),
+            Self::PreparedRecoveryPending(count) => write!(
+                f,
+                "Display still owns {count} aborted prepared transition(s) awaiting resource retirement",
+            ),
         }
     }
 }
@@ -265,6 +274,9 @@ pub struct DisplayDeviceRuntime<R = (), G = ()> {
     /// Framebuffers already destroyed whose lifecycle lease release must retry.
     pending_framebuffer_lease_releases: usize,
     pending_completed_framebuffers: Vec<framebuffer_retirement::PendingCompletedFramebuffer>,
+    /// Prepared resources from transitions aborted before KMS submission.
+    /// Their guards remain owned here until explicit retirement succeeds.
+    pending_aborted_prepared: Vec<DisplayTransitionRecord<R>>,
     state: DisplayDeviceState,
 }
 
@@ -283,6 +295,7 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
             detached_targets: HashMap::new(),
             pending_framebuffer_lease_releases: 0,
             pending_completed_framebuffers: Vec::new(),
+            pending_aborted_prepared: Vec::new(),
             state: DisplayDeviceState::Closed,
         }
     }
@@ -465,10 +478,16 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
     pub fn abort_unsubmitted_transition(
         &mut self,
         identity: DisplayTransitionIdentity,
-    ) -> Result<DisplayTransitionRecord<R>, DisplayDeviceError> {
-        self.transition_slot
+    ) -> Result<(), DisplayDeviceError> {
+        self.pending_aborted_prepared
+            .try_reserve(1)
+            .map_err(|_| DisplayDeviceError::PreparedRecoveryCapacityUnavailable)?;
+        let record = self
+            .transition_slot
             .abort_unsubmitted(identity)
-            .map_err(DisplayDeviceError::TransitionSlot)
+            .map_err(DisplayDeviceError::TransitionSlot)?;
+        self.pending_aborted_prepared.push(record);
+        Ok(())
     }
     pub fn mark_transition_submitted(
         &mut self,
@@ -2125,6 +2144,11 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
         if !self.active_modes.is_empty() {
             return Err(DisplayDeviceError::ActiveModesStillOwned(
                 self.active_modes.len(),
+            ));
+        }
+        if !self.pending_aborted_prepared.is_empty() {
+            return Err(DisplayDeviceError::PreparedRecoveryPending(
+                self.pending_aborted_prepared.len(),
             ));
         }
         if !self.pending_completed_framebuffers.is_empty() {
