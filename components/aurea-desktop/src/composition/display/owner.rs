@@ -18,7 +18,7 @@ use aurea_display::{
 use aurea_drm::DrmDeviceIdentity;
 use aurea_kms::{
     DrmDeviceResource, GbmDeviceManager, KmsOwnedGbmScanoutFramebuffer, LinuxDrmDevice,
-    create_event_source, receive_kernel_events,
+    create_event_source, receive_kernel_events, KmsPageFlipDispatch,
 };
 use aurea_session::SessionDevice;
 
@@ -146,9 +146,33 @@ impl DisplayDeviceOwner {
                 io::Error::other("Display device is already borrowed during KMS dispatch")
             })?;
             for event in events {
-                display.dispatch_kms_event(event).map_err(|error| {
+                let dispatch = display.dispatch_kms_event(event).map_err(|error| {
                     io::Error::other(format!("Display rejected DRM event: {error}"))
                 })?;
+                match dispatch {
+                    Some(KmsPageFlipDispatch::SingleCrtc(completion, presentation)) => {
+                        display
+                            .retire_completed_kms_framebuffer(completion, presentation)
+                            .map_err(|error| {
+                                io::Error::other(format!(
+                                    "Display failed to retire completed KMS framebuffer: {error}"
+                                ))
+                            })?;
+                    }
+                    Some(KmsPageFlipDispatch::MultiCrtc(progress, presentation)) => {
+                        display
+                            .retire_completed_kms_framebuffer(
+                                progress.completion,
+                                presentation,
+                            )
+                            .map_err(|error| {
+                                io::Error::other(format!(
+                                    "Display failed to retire completed multi-CRTC framebuffer: {error}"
+                                ))
+                            })?;
+                    }
+                    None => {}
+                }
             }
             Ok(calloop::PostAction::Continue)
         }) {
