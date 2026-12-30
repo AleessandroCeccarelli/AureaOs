@@ -165,14 +165,15 @@ KMS event routes and retries completed-framebuffer retirement, then attempts
 GBM teardown and Display close.
 
 This is not yet a complete safe hot-unplug implementation for an active
-scanning device. The current Display shutdown path does not execute the
-dedicated blocking atomic scanout-disable operation. If active outputs,
-targets, mode blobs or framebuffer guards remain, `begin_close` rejects
-closure and the owner must remain retained; the worker cannot safely admit a
-replacement on that path. The hotplug queue and reconciliation are connected,
-but successful removal/re-admission is conditional on the Display owner
-already being closable. The event itself never proves scanout disabled and
-never authorizes framebuffer or GBM release.
+scanning device. The lower-level blocking atomic scanout-disable and
+generation-retirement primitives exist, but Desktop shutdown does not yet
+orchestrate them across every published output. The worker now checks its
+global `DisplayTopologyOwner` registry before teardown and refuses to close
+the DRM owner or admit a replacement while any logical outputs for that
+device remain published. This fail-closed guard prevents the global registry
+from retaining stale output identities after descriptor close. It is a safety
+boundary, not the completed retirement coordinator. The event itself never
+proves scanout disabled and never authorizes framebuffer or GBM release.
 
 The next required work is to integrate the descriptor-scoped physical
 scanout snapshot, exact atomic disable plan, TEST_ONLY validation, blocking
