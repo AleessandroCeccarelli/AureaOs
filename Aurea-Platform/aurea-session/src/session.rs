@@ -1,20 +1,19 @@
 use crate::{SessionDevice, SessionError, SessionEvent, SessionResult};
 
+mod backend;
 mod device_access;
 pub use device_access::SessionDeviceAccess;
-use libseat::{Device, Seat, SeatEvent};
+
+use backend::{LibseatBackend, LibseatDevice};
 use std::{
     collections::{HashMap, VecDeque},
-    os::fd::{AsFd, BorrowedFd},
+    os::fd::OwnedFd,
     rc::Rc,
-    sync::mpsc::{self, Receiver, TryRecvError},
 };
 
 /// Owns one system seat and the devices opened through it.
 pub struct AureaSession {
-    seat: Seat,
-    seat_name: String,
-    events: Receiver<SessionEvent>,
+    backend: LibseatBackend,
     pending: VecDeque<SessionEvent>,
     devices: HashMap<u64, DeviceRegistration>,
     next_device_id: u64,
@@ -22,15 +21,16 @@ pub struct AureaSession {
     active: bool,
     disable_pending: bool,
 }
+
 enum DeviceRegistration {
-    Open(Device),
+    Open(LibseatDevice),
     CloseFailed { diagnostic: String },
 }
 
-/// A snapshot of one libseat registration whose close outcome is unresolved.
+/// A snapshot of one backend registration whose close outcome is unresolved.
 ///
-/// This contains diagnostics only: it never exposes the consumed libseat
-/// handle, a descriptor, or a retry capability.
+/// This contains diagnostics only: it never exposes a backend handle, a
+/// descriptor, or a retry capability.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SessionDeviceCloseFailure {
     pub id: u64,
@@ -38,26 +38,11 @@ pub struct SessionDeviceCloseFailure {
 }
 
 impl AureaSession {
-    /// Opens a seat using the system-selected libseat backend.
+    /// Opens a seat using the configured private session backend.
     pub fn open() -> SessionResult<Self> {
-        let (sender, events) = mpsc::channel();
-        let mut seat = Seat::open(move |_seat, event| {
-            // The callback only records the transition. Domain consumers must
-            // quiesce after dispatch returns and before acknowledge_disable().
-            let translated = match event {
-                SeatEvent::Enable => SessionEvent::Activate,
-                SeatEvent::Disable => SessionEvent::Pause,
-            };
-            let _ = sender.send(translated);
-        })
-        .map_err(|e| SessionError::new("Unable to acquire system seat", e))?;
-        let seat_name = seat.name().to_owned();
-        seat.dispatch(0)
-            .map_err(|e| SessionError::new("Unable to dispatch initial seat state", e))?;
+        let (backend, initial_events) = LibseatBackend::open()?;
         let mut this = Self {
-            seat,
-            seat_name,
-            events,
+            backend,
             pending: VecDeque::new(),
             devices: HashMap::new(),
             next_device_id: 1,
@@ -65,81 +50,62 @@ impl AureaSession {
             active: false,
             disable_pending: false,
         };
-        this.collect_events();
+        this.collect_events(initial_events);
         Ok(this)
     }
+
     pub fn seat_name(&self) -> &str {
-        &self.seat_name
+        self.backend.seat_name()
     }
+
     pub fn is_active(&self) -> bool {
         self.active
     }
-    pub fn event_fd(&mut self) -> SessionResult<BorrowedFd<'_>> {
-        self.seat
-            .get_fd()
-            .map_err(|e| SessionError::new("Unable to obtain seat event descriptor", e))
-    }
 
-    /// Creates an owned Calloop readiness source for the libseat event FD.
+    /// Creates an owned Calloop readiness source for the backend event FD.
     /// The caller must invoke `dispatch` when the source becomes readable.
     pub fn create_event_source(
         &mut self,
-    ) -> SessionResult<calloop::generic::Generic<std::os::fd::OwnedFd>> {
-        use calloop::{Interest, Mode, generic::Generic};
-        let descriptor = self.event_fd()?.try_clone_to_owned().map_err(|error| {
-            SessionError::new("Unable to duplicate seat event descriptor", error)
-        })?;
-        Ok(Generic::new(descriptor, Interest::READ, Mode::Level))
+    ) -> SessionResult<calloop::generic::Generic<OwnedFd>> {
+        self.backend.create_event_source()
     }
-    /// Dispatches pending libseat events and returns the resulting transitions.
+
+    /// Dispatches backend events and returns the resulting transitions.
     pub fn dispatch(&mut self) -> SessionResult<Vec<SessionEvent>> {
-        self.seat
-            .dispatch(0)
-            .map_err(|e| SessionError::new("Unable to dispatch seat events", e))?;
-        self.collect_events();
+        let events = self.backend.dispatch()?;
+        self.collect_events(events);
         Ok(self.pending.drain(..).collect())
     }
-    fn collect_events(&mut self) {
-        loop {
-            match self.events.try_recv() {
-                Ok(event) => {
-                    match event {
-                        SessionEvent::Activate if !self.disable_pending => self.active = true,
-                        SessionEvent::Pause => {
-                            self.active = false;
-                            self.disable_pending = true;
-                        }
-                        SessionEvent::Activate => {}
-                    }
-                    self.pending.push_back(event);
+
+    fn collect_events(&mut self, events: Vec<SessionEvent>) {
+        for event in events {
+            match event {
+                SessionEvent::Activate if !self.disable_pending => self.active = true,
+                SessionEvent::Pause => {
+                    self.active = false;
+                    self.disable_pending = true;
                 }
-                Err(TryRecvError::Empty | TryRecvError::Disconnected) => break,
+                SessionEvent::Activate => {}
             }
+            self.pending.push_back(event);
         }
     }
-    /// Acknowledges a pending libseat Disable after every session participant
-    /// has quiesced and released its registrations.
-    ///
-    /// This must be called outside the libseat callback and only after the
-    /// composition-owned session coordinator has collected successful
-    /// participant outcomes. A failed acknowledgement leaves the session
-    /// inactive and the transition pending.
+
+    /// Acknowledges a pending backend Disable after the required session
+    /// participants have quiesced and released their registrations.
     pub fn acknowledge_disable(&mut self) -> SessionResult<()> {
         if !self.disable_pending {
             return Err(SessionError::policy(
                 "There is no pending session disable to acknowledge",
             ));
         }
-        self.seat
-            .disable()
-            .map_err(|error| SessionError::new("Unable to acknowledge session disable", error))?;
+        self.backend.acknowledge_disable()?;
         self.disable_pending = false;
         self.active = false;
         Ok(())
     }
 
-    // Device admission is implemented in the focused device_access module.
-    /// Closes the libseat registration associated with an opened device.
+    /// Closes the backend registration associated with an opened device.
     pub fn close_device(&mut self, device: SessionDevice) -> SessionResult<()> {
         if !device.belongs_to(&self.device_identity) {
             return Err(SessionError::policy(
@@ -163,8 +129,7 @@ impl AureaSession {
                 ));
             }
         };
-        self.seat.close_device(registered).map_err(|error| {
-            let diagnostic = error.to_string();
+        self.backend.close_device(registered).map_err(|diagnostic| {
             self.devices.insert(
                 id,
                 DeviceRegistration::CloseFailed {
@@ -177,6 +142,7 @@ impl AureaSession {
             )
         })
     }
+
     /// Closes every device registration owned by this session.
     ///
     /// Callers must first stop all device consumers and drop their descriptor
@@ -187,8 +153,7 @@ impl AureaSession {
         for (id, registration) in devices {
             match registration {
                 DeviceRegistration::Open(device) => {
-                    if let Err(error) = self.seat.close_device(device) {
-                        let diagnostic = error.to_string();
+                    if let Err(diagnostic) = self.backend.close_device(device) {
                         self.devices.insert(
                             id,
                             DeviceRegistration::CloseFailed {
@@ -220,38 +185,33 @@ impl AureaSession {
     }
 
     /// Returns diagnostic snapshots for unresolved registrations.
-    ///
-    /// The snapshots are observational only and cannot be used to retry a
-    /// close operation whose libseat device handle has already been consumed.
     pub fn unresolved_close_failures(&self) -> Vec<SessionDeviceCloseFailure> {
         self.devices
             .iter()
             .filter_map(|(id, registration)| match registration {
                 DeviceRegistration::Open(_) => None,
-                DeviceRegistration::CloseFailed { diagnostic } => Some(SessionDeviceCloseFailure {
-                    id: *id,
-                    diagnostic: diagnostic.clone(),
-                }),
+                DeviceRegistration::CloseFailed { diagnostic } => {
+                    Some(SessionDeviceCloseFailure {
+                        id: *id,
+                        diagnostic: diagnostic.clone(),
+                    })
+                }
             })
             .collect()
     }
 
     pub fn switch_session(&mut self, vt: i32) -> SessionResult<()> {
-        self.seat
-            .switch_session(vt)
-            .map_err(|e| SessionError::new("Unable to switch session", e))
+        self.backend.switch_session(vt)
     }
 }
 
 impl Drop for AureaSession {
     fn drop(&mut self) {
-        // Best-effort cleanup: normal shutdown should call close_all_devices
-        // after consumers release their duplicated descriptors.
         let devices = std::mem::take(&mut self.devices);
         for (id, registration) in devices {
             match registration {
                 DeviceRegistration::Open(device) => {
-                    if let Err(error) = self.seat.close_device(device) {
+                    if let Err(error) = self.backend.close_device(device) {
                         eprintln!(
                             "AureaOS session device cleanup failed for registration {id}: {error}"
                         );
@@ -264,5 +224,60 @@ impl Drop for AureaSession {
                 }
             }
         }
+    }
+}
+
+impl AureaSession {
+    pub(super) fn backend_open_device(
+        &mut self,
+        path: impl AsRef<std::path::Path>,
+    ) -> SessionResult<LibseatDevice> {
+        self.backend.open_device(path)
+    }
+
+    pub(super) fn register_device(
+        &mut self,
+        device: LibseatDevice,
+    ) -> (u64, Rc<()>) {
+        let id = self.next_device_id;
+        self.devices.insert(id, DeviceRegistration::Open(device));
+        (id, Rc::clone(&self.device_identity))
+    }
+
+    pub(super) fn reject_backend_device(
+        &mut self,
+        device: LibseatDevice,
+        next_id: u64,
+        reason: impl ToString,
+    ) -> SessionResult<SessionDevice> {
+        let reason = reason.to_string();
+        match self.backend.close_device(device) {
+            Ok(()) => Err(SessionError::new("Session device admission rejected", reason)),
+            Err(close_error) => {
+                let id = self.next_device_id;
+                self.next_device_id = next_id;
+                let diagnostic = format!("{reason}; rollback: {close_error}");
+                self.devices.insert(
+                    id,
+                    DeviceRegistration::CloseFailed {
+                        diagnostic: diagnostic.clone(),
+                    },
+                );
+                Err(SessionError::new(
+                    "Session device admission failed and backend rollback remains unresolved",
+                    diagnostic,
+                ))
+            }
+        }
+    }
+
+    pub(super) fn next_device_id(&self) -> SessionResult<u64> {
+        self.next_device_id
+            .checked_add(1)
+            .ok_or_else(|| SessionError::policy("Session device identity space exhausted"))
+    }
+
+    pub(super) fn commit_device_id(&mut self, next_id: u64) {
+        self.next_device_id = next_id;
     }
 }
