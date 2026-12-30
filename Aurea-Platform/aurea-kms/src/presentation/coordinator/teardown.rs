@@ -448,7 +448,15 @@ impl KmsPresentationCoordinator {
                     actual: *crtc_id,
                 });
             }
-            if !proof.outputs.iter().any(|candidate| *candidate == (*output_id, *generation)) {
+            if !proof.outputs.iter().any(|candidate| *candidate == (*output_id, *generation))
+                || !proof.authority_targets.iter().any(
+                    |(target_id, target_generation, target_crtc)| {
+                        *target_id == output.presentation_target
+                            && *target_generation == output.presentation_target_generation
+                            && *target_crtc == *crtc_id
+                    },
+                )
+            {
                 return Err(KmsPresentationError::ScanoutDisableBatchMismatch);
             }
             if self.outputs.iter().any(|(other_id, other)| {
