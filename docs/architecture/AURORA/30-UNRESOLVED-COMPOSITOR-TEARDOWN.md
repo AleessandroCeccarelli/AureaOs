@@ -1893,3 +1893,28 @@ handshake, forced/gone semantics and replacement descriptor delivery.
 
 No source code or dependencies were changed in this review. No build, test,
 formatting, CI, ISO or hardware validation was performed.
+
+## 57. SessionDevice has stable registration identity but no descriptor generation — 30 December 2026
+
+The current `aurea-session` source defines `SessionDeviceId` as a stable registration identifier and `SessionDevice` as an owned duplicate of the descriptor returned when the registration is opened. `SessionDevice` exposes borrowed access and `try_clone_fd()`, but it has no descriptor-generation field, replacement operation, or event that publishes a replacement descriptor.
+
+The current consumers rely on this fixed-descriptor model:
+
+- Desktop Display duplicates the descriptor while constructing its DRM device owner and retains the original `SessionDevice` token for coordinated close.
+- Linux Input duplicates the descriptor for libinput and retains its Session registration token until the close callback returns it to Aurea Session.
+
+This model is adequate only for the existing open/close lifecycle. It does not represent logind `ResumeDevice`, which supplies a new descriptor for the device. A stable registration ID must not be interpreted as proof that an old descriptor remains valid or that existing duplicates have been refreshed.
+
+The replacement contract must distinguish at least:
+
+1. **Registration identity** — stable identity of the logical device admission within one Aurea Session instance.
+2. **Descriptor generation** — monotonically advancing identity for each descriptor instance accepted for that registration.
+3. **Descriptor replacement** — a newly received descriptor becomes the current descriptor only after validation; prior-generation consumers are invalidated and must stop using their duplicates.
+4. **Consumer recovery** — Display, Input and any other device owner must explicitly release prior-generation state, obtain access to the new descriptor, and independently revalidate their device-specific state before reporting availability.
+5. **Close ownership** — the original backend registration remains owned by Aurea Session and is closed through its backend-specific lifecycle; descriptor replacement must not silently create a second logical registration or lose the close capability.
+
+Do not mutate a shared descriptor in place and assume existing `OwnedFd` duplicates follow it: duplicated descriptors refer to the same open file description, and a newly supplied ResumeDevice descriptor is a new descriptor instance. Do not make `SessionDeviceId` itself generation-scoped; that would conflate logical registration identity with descriptor incarnation.
+
+No descriptor-generation API is implemented yet. Do not wire ResumeDevice recovery or claim that the current SessionDevice token supports it. The next implementation design must define how the owner-thread Session authority delivers replacement descriptors to consumers without transferring backend ownership or allowing stale generations to continue operating.
+
+No source, dependency or runtime change was made. No build, test, CI, ISO or hardware validation was performed.
