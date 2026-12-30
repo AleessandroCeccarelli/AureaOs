@@ -149,11 +149,15 @@ partial queue. Because a lost Remove/Add pair makes descriptor continuity
 ambiguous even if Linux reuses the same device number, overflow also forces
 the active owner through teardown and fresh Session admission.
 
-A removed device goes through the existing `DisplayDeviceOwner::shutdown`
-sequence. The owner remains retained on every incomplete teardown result.
-Only after shutdown succeeds can Desktop admit the next deterministic primary
-candidate through the same Aurea Session and revalidate the opened descriptor
-identity. This remains a single-active-primary policy; it does not activate
-additional GPUs or publish replacement Wayland outputs.
+A removed device currently enters the existing `DisplayDeviceOwner::shutdown`
+sequence. That sequence unregisters the DRM source, recovers pending event
+routes and retries completed-framebuffer retirement, but it does not yet
+execute the dedicated blocking atomic scanout-disable operation. If active
+outputs, targets, mode blobs or framebuffer guards remain, Display close
+rejects the operation and the owner must remain retained. Replacement
+admission is therefore not guaranteed until physical scanout disable and
+logical output retirement are integrated. This remains a single-active-primary
+policy; it does not activate additional GPUs or publish replacement Wayland
+outputs.
 
 No build, test, CI, ISO or hardware validation was run.
