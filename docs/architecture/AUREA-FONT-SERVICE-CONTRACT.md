@@ -47,9 +47,10 @@ Exact Rust signatures are intentionally deferred until the first backend prototy
 2. The repository manifest defines deterministic metadata, stable identity, face/style information and licensing/provenance for bundled assets. Platform discovery adds installed families without replacing or hiding repository-managed entries.
 3. Discovery is explicit, bounded, performed off the frame path and generation-tracked. Do not recursively scan arbitrary user/system paths on every renderer startup; use the supported system font catalog for installed-font enumeration.
 4. Read each font source once per catalog generation. Validate file size and face index before parsing; retain immutable bytes behind shared ownership.
-5. A malformed optional face is quarantined and reported. It must not prevent the desktop or Terminal from starting if a valid primary face remains.
-6. A missing or malformed primary face produces a typed service error. Callers choose a documented safe fallback; they must not panic or repeatedly retry filesystem I/O in a frame loop.
-7. Face handles are immutable and may be shared across workers. Mutable rasterizer state and thread-affine native handles remain private to renderer workers.
+5. A source identity is the stable identity of the underlying font file, paired with its collection face index. The same `(source_id, face_index)` must occur at most once in a catalog, even if an adapter proposes different `FontFaceId` values or family aliases. A collection file may contribute multiple faces only when their face indices differ. Source IDs must be stable across refreshes and must not be derived from an in-memory vector position.
+6. A malformed optional face is quarantined and reported. It must not prevent the desktop or Terminal from starting if a valid primary face remains.
+7. A missing or malformed primary face produces a typed service error. Callers choose a documented safe fallback; they must not panic or repeatedly retry filesystem I/O in a frame loop.
+8. Face handles are immutable and may be shared across workers. Mutable rasterizer state and thread-affine native handles remain private to renderer workers.
 
 ## Matching and fallback
 
