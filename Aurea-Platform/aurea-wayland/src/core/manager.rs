@@ -20,7 +20,7 @@ use super::{
         FrameSubmission,
     },
     surface::{SurfaceCommitRegistry, SurfaceDamageAccounting},
-    buffer_use::{BufferUseAccounting, BufferUseAccountingError, BufferUseLimits, BufferUseRegistry, PreparedBufferUseTransition},
+    buffer_use::{BufferUseAccounting, BufferUseAccountingError, BufferUseLimits, BufferUseRegistry, BufferUseConsumer, BufferUseLease, ConsumerDomain, ConsumerLeaseId, PreparedBufferUseTransition},
     resource_release::{PreparedResourceUse, ResourceReleaseError, ResourceReleaseRegistry},
     surface_tree::SurfaceTreeManager,
 };
@@ -31,6 +31,15 @@ use wayland_server::{
     Client, DataInit, DisplayHandle, GlobalDispatch, Resource,
     protocol::{wl_callback, wl_compositor::WlCompositor, wl_seat, wl_shm::WlShm},
 };
+
+/// Failure to acquire or complete a Wayland buffer-use consumer lease.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum BufferUseLeaseError {
+    AccountingNotConfigured,
+    StaleAttachment,
+    RegistryRejected,
+    ReleaseHandoffPending,
+}
 
 /// State implementing AureaOS's initial Wayland core protocol boundary.
 #[derive(Debug, Default)]
@@ -69,6 +78,58 @@ impl WaylandCoreState {
         let mut state = Self::default();
         state.buffer_use_accounting = Some(accounting);
         Ok(state)
+    }
+
+    /// Acquires one lease for the exact currently applied attachment.
+    ///
+    /// The caller must pass the attachment generation from the immutable
+    /// snapshot it is about to consume. A stale snapshot cannot lease a newer
+    /// attachment, and retired/closed uses cannot be reacquired.
+    pub fn acquire_buffer_use(
+        &mut self,
+        surface: &crate::WaylandSurfaceId,
+        attachment_generation: u64,
+        consumer: BufferUseConsumer,
+    ) -> Result<BufferUseLease, BufferUseLeaseError> {
+        let accounting = self
+            .buffer_use_accounting
+            .as_ref()
+            .ok_or(BufferUseLeaseError::AccountingNotConfigured)?
+            .clone();
+        let id = self
+            .buffer_uses
+            .current_id(surface, attachment_generation)
+            .cloned()
+            .ok_or(BufferUseLeaseError::StaleAttachment)?;
+        let domain = match consumer {
+            BufferUseConsumer::Renderer => ConsumerDomain::Renderer,
+            BufferUseConsumer::Display => ConsumerDomain::Display,
+        };
+        let lease = self
+            .buffer_uses
+            .acquire(&id, domain, &accounting)
+            .map_err(|_| BufferUseLeaseError::RegistryRejected)?;
+        Ok(BufferUseLease::new(lease, consumer))
+    }
+
+    /// Completes exactly the lease represented by the consumed token.
+    ///
+    /// Resource-level release handoff is processed on this owner thread. If
+    /// protocol event delivery fails, the quiescent queue remains pending for
+    /// a later retry; the lease itself is not completed a second time.
+    pub fn complete_buffer_use(
+        &mut self,
+        lease: BufferUseLease,
+    ) -> Result<usize, BufferUseLeaseError> {
+        let domain = match lease.consumer {
+            BufferUseConsumer::Renderer => ConsumerDomain::Renderer,
+            BufferUseConsumer::Display => ConsumerDomain::Display,
+        };
+        self.buffer_uses
+            .complete(&lease.id, domain)
+            .map_err(|_| BufferUseLeaseError::RegistryRejected)?;
+        self.drain_quiescent_buffer_uses()
+            .map_err(|_| BufferUseLeaseError::ReleaseHandoffPending)
     }
 
     /// Creates the wl_compositor and wl_seat globals once.
