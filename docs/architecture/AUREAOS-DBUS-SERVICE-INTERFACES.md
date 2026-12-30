@@ -49,11 +49,34 @@ Interface: `org.aureaos.Appearance1`.
 
 | Method / signal | Input | Output | Capability |
 |---|---|---|---|
-| `GetSnapshot` | none | theme, color scheme, palette, form and accessibility flags | none |
-| `AppearanceChanged` signal | none | new snapshot | none |
+| `GetSnapshot` | none | theme, color scheme, palette, form, accessibility flags, resolved typography preference, canonical family and typography generation | none |
+| `AppearanceChanged` signal | none | same typed snapshot fields | none |
 | `SetUserPreference` | preference key and validated value | accepted/rejected | user settings UI only |
 
-Applications may read appearance and accessibility state. Ordinary applications cannot globally change another user's theme, contrast, motion or transparency preferences.
+The checked-in introspection mapping is
+`Aurea-APIs/aurea-desktop-api/dbus/org.aureaos.Appearance1.xml`.
+Typography is carried in this existing interface: preference kind
+(`system_default` or `family`), canonical resolved family name and a
+monotonically increasing typography generation. Family names are not paths.
+The D-Bus adapter translates this wire state into the shared
+`TypographySnapshot` / `TypographyProvider` contract. The XML is an
+interface definition, not a running service; transport implementation and
+durable preference ownership remain pending.
+
+The installed font inventory is deliberately separate from Appearance.
+`org.aureaos.Desktop1.FontCatalog1` is defined in
+`Aurea-APIs/aurea-desktop-api/dbus/org.aureaos.Desktop1.FontCatalog1.xml`.
+It provides generation-scoped family pages, stable face metadata,
+`OpenFace` via Unix FD, and catalog-generation invalidation. It must not
+expose host font paths or send font bytes as ordinary D-Bus arrays. The Linux
+implementation is required to pass a read-only immutable descriptor (sealed
+memfd) and enforce bounded requests, response sizes and descriptor quotas.
+Neither the catalog authority nor this transport is currently a shipped
+runtime service.
+
+Applications may read appearance, typography and catalog state. Ordinary
+applications cannot globally change another user's theme, contrast, motion,
+transparency or font-family preference.
 
 ## 5. Window-management service
 
