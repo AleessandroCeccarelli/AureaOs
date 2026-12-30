@@ -85,7 +85,9 @@ impl DisplayDeviceRuntime<DisplayPreparedKmsRouteResources, KmsOwnedGbmScanoutFr
     pub fn retry_aborted_prepared_kms_resources(
         &mut self,
     ) -> Result<usize, crate::DisplayDeviceError> {
-        for record in &mut self.pending_aborted_prepared {
+        let pending = self.pending_aborted_prepared_mut();
+        let pending_count = pending.len();
+        for record in pending.iter_mut() {
             let Some(prepared) = record.prepared_resources_mut() else {
                 continue;
             };
@@ -101,7 +103,7 @@ impl DisplayDeviceRuntime<DisplayPreparedKmsRouteResources, KmsOwnedGbmScanoutFr
                             .is_err()
                         {
                             return Err(crate::DisplayDeviceError::PreparedRecoveryPending(
-                                self.pending_aborted_prepared.len(),
+                                pending_count,
                             ));
                         }
                     }
@@ -119,7 +121,7 @@ impl DisplayDeviceRuntime<DisplayPreparedKmsRouteResources, KmsOwnedGbmScanoutFr
             }
         }
 
-        self.pending_aborted_prepared.retain(|record| {
+        pending.retain(|record| {
             record.prepared_resources().is_some_and(|prepared| {
                 prepared.resources().iter().any(|entry| {
                     entry.resource().framebuffer().is_some()
@@ -127,11 +129,11 @@ impl DisplayDeviceRuntime<DisplayPreparedKmsRouteResources, KmsOwnedGbmScanoutFr
                 })
             })
         });
-        if self.pending_aborted_prepared.is_empty() {
+        if pending.is_empty() {
             Ok(0)
         } else {
             Err(crate::DisplayDeviceError::PreparedRecoveryPending(
-                self.pending_aborted_prepared.len(),
+                pending.len(),
             ))
         }
     }
