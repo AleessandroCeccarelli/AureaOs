@@ -129,8 +129,10 @@ pub fn run_native_compositor(
                     })?;
 
                 // The event identity is the fast removal signal. A complete
-                // inventory diff is the fallback when the bounded event queue
-                // overflowed or udev could not provide a usable devnum.
+                // inventory diff is the fallback when udev could not provide a
+                // usable devnum. Queue overflow also invalidates descriptor
+                // continuity, so the active owner is conservatively reopened
+                // through Session even if the kernel device number is reused.
                 let active_device_missing = display_owner.as_ref().is_some_and(|owner| {
                     let identity = owner.identity();
                     batch.rescan_required
