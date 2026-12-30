@@ -498,12 +498,8 @@ impl KmsPresentationCoordinator {
             }
         }
 
-        generations
-            .validate_retire_outputs_batch(&proof.authority_outputs)
-            .map_err(KmsPresentationError::Generation)?;
-        generations
-            .validate_retire_presentation_targets_batch(&proof.target_generations)
-            .map_err(KmsPresentationError::Generation)?;
+        // The preflight proof already validated batch uniqueness. The live
+        // generation identities were rechecked above without allocating sets.
 
         // KMS disconnect ends presentation ownership, not Display's logical
         // output generations. Display retains those generations until every
