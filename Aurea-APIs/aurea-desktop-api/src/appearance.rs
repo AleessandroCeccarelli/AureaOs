@@ -18,6 +18,7 @@ pub mod lumen;
 
 /// Shared system-wide font-family preference and publication contract.
 pub mod typography;
+pub mod wire;
 
 /// User's requested appearance policy.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
