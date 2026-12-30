@@ -176,7 +176,7 @@ impl WaylandCoreState {
         std::mem::take(&mut self.pending_buffer_use_failures)
     }
 
-    fn queue_buffer_use_failure(&mut self, client: crate::WaylandClientId) {
+    pub(super) fn queue_buffer_use_failure(&mut self, client: crate::WaylandClientId) {
         if self.pending_buffer_use_failures.len() < crate::MAX_WAYLAND_CLIENTS
             && !self.pending_buffer_use_failures.contains(&client)
         {
