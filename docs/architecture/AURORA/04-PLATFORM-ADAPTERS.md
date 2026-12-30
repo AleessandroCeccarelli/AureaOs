@@ -135,10 +135,22 @@ before constructing `LinuxDrmDevice` or invoking Display discovery. A path
 must never be treated as proof that the opened descriptor refers to the same
 device.
 
-The live udev hotplug monitor and safe remove handling are not part of this
-first slice. Nor does this crate register KMS readiness sources or create a
-Display runtime. Those remain the next integration boundaries. No build,
-test, CI, ISO or hardware validation was performed.
+The crate now also provides `DrmCardMonitor`, a nonblocking, seat-scoped
+udev monitor for DRM card nodes. It reports typed add/change/remove/bind/
+unbind/unknown observations with the udev sequence number, card sysname,
+optional devnode and kernel device-number identity. Connector nodes are
+excluded using the same card-node predicate as initial enumeration. The
+monitor exposes its borrowed FD and drains at most 256 queued events per
+readable callback, preserving level-triggered readiness when more remain.
+
+The monitor is an owner-thread adapter only: its udev socket is not Send or
+Sync, it does not open or close DRM devices, and it does not mutate Session,
+Display or KMS ownership. Desktop Calloop registration, event-queue
+coordination, active-device removal, retained-resource recovery and
+re-admission of a replacement device are not yet integrated. In particular,
+a Remove observation is not proof that scanout is disabled and must never
+authorize framebuffer or GBM release. No build, test, CI, ISO or hardware
+validation was performed.
 
 ## Current implementation boundary
 
