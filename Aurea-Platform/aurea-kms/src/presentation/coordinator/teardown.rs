@@ -331,7 +331,6 @@ impl KmsPresentationCoordinator {
 
         let mut proof_outputs = outputs.to_vec();
         proof_outputs.sort_unstable_by_key(|(id, _)| *id);
-        let proof_target_generations = authority_targets.clone();
         let mut authority_targets_with_crtcs =
             Vec::with_capacity(authority_targets.len());
         let mut detached_targets = Vec::with_capacity(authority_targets.len());
@@ -355,7 +354,6 @@ impl KmsPresentationCoordinator {
             crtcs: expected_crtc_list,
             authority_outputs,
             authority_targets: authority_targets_with_crtcs,
-            target_generations: proof_target_generations,
             detached_targets,
         })
     }
