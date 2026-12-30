@@ -577,3 +577,18 @@ run.
 The single-CRTC token router now exposes a stable pending-submission snapshot and a drain operation that is callable only by its owner after the DRM event stream has been permanently detached. The presentation coordinator validates every pending record against its current output generation, presentation target, CRTC and target lifecycle before draining any token. Only after the complete validation pass does it clear the router indexes and each matching target's pending-token marker. The KMS manager and Display runtime expose this operation separately from the existing multi-CRTC drain, and Desktop teardown invokes both after unregistering the Calloop DRM source.
 
 This drain is not a page-flip completion and does not prove that scanout is disabled. It does not release framebuffer guards, disconnect outputs or retire output generations. Those still require the confirmed scanout-disable and framebuffer-retirement sequence. A failed validation leaves the pending token table intact and causes teardown to fail closed.
+
+## DRM event descriptor loss and readiness races — 30 December 2026
+
+The raw event reader now distinguishes four outcomes:
+
+- WouldBlock (EAGAIN/EWOULDBLOCK) is an ordinary readiness race on the required nonblocking descriptor. It returns an empty event batch and does not tear down the compositor.
+- DeviceUnavailable covers the kernel's ENODEV, ENXIO and EIO read failures. Desktop surfaces this as io::ErrorKind::NotConnected, causing the existing compositor dispatch-failure and owner-thread teardown/recovery path to run.
+- End-of-file is also surfaced as NotConnected; a DRM event descriptor that has reached EOF is not treated as an empty healthy stream.
+- Other read failures and malformed event batches remain errors and are never silently discarded.
+
+This classification prevents a stale readiness notification from being mistaken for device loss, while making common disconnected-device failures explicit at the Desktop boundary.
+
+A lost DRM event stream is **not** evidence that scanout was disabled. The failure path unregisters the source, drains token-router bookkeeping only under the existing event-stream-detached proof, and retains framebuffer/mode/GBM ownership. If the device no longer accepts framebuffer destruction, teardown remains blocked with the exact owner retained; no framebuffer is released merely because its descriptor became unavailable.
+
+This is not yet a udev hotplug monitor and does not promise detection when a physical removal produces no readable/error readiness on the DRM descriptor. Device reappearance remains a separate discovery/admission operation and must receive a newly Session-admitted descriptor and a new device generation. No tests or builds were run.
