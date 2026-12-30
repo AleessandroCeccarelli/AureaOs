@@ -12,7 +12,10 @@ use std::{
     io::{Read, Write},
     os::unix::fs::{OpenOptionsExt, PermissionsExt},
     path::{Path, PathBuf},
+    sync::atomic::{AtomicU64, Ordering},
 };
+
+static TEMP_SEQUENCE: AtomicU64 = AtomicU64::new(1);
 
 use aurea_font_services::{
     FontFaceId, FontFaceIdRegistry, FontFaceIdentityError, FontFaceSourceKey,
@@ -72,7 +75,9 @@ impl FontIdentityStore {
             }
             Err(source) => return Err(self.io_error(source)),
         };
-        if !metadata.file_type().is_file() {
+        if !metadata.file_type().is_file()
+            || metadata.permissions().mode() & 0o077 != 0
+        {
             return Err(FontIdentityStoreError::InvalidFormat);
         }
         if metadata.len() > MAX_REGISTRY_BYTES {
@@ -115,7 +120,8 @@ impl FontIdentityStore {
         fs::create_dir_all(parent).map_err(|source| self.io_error(source))?;
 
         let mut temp_name = self.path.file_name().unwrap_or_default().to_os_string();
-        temp_name.push(format!(".tmp-{}", std::process::id()));
+        let sequence = TEMP_SEQUENCE.fetch_add(1, Ordering::Relaxed);
+        temp_name.push(format!(".tmp-{}-{sequence}", std::process::id()));
         let temp_path = parent.join(temp_name);
 
         let write_result = (|| {
