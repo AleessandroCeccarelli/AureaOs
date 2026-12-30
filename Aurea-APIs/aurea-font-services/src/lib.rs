@@ -15,7 +15,7 @@ mod face_cache;
 mod fallback;
 mod manifest;
 
-pub use catalog::{FontCatalog, FontCatalogBuilder};
+pub use catalog::{FontCatalog, FontCatalogBuilder, FontFamilyInfo};
 pub use error::{FontServiceError, FontServiceResult};
 pub use face::{
     CatalogGeneration, FontFaceHandle, FontFaceId, FontFaceInfo, FontFaceStyle, FontWeight,
