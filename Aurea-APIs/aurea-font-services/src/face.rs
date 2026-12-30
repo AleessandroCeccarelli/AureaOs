@@ -25,6 +25,28 @@ pub enum FontFaceStyle {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct FontWeight(pub u16);
 
+/// OpenType variation axis metadata in signed 16.16 fixed-point units.
+///
+/// The four-byte tag is preserved exactly (for example, `wght`, `wdth`,
+/// `slnt` or `opsz`). Values are not inferred from family names: they must
+/// come from validated font tables or trusted manifest metadata.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct FontVariationAxis {
+    pub tag: [u8; 4],
+    pub minimum: i32,
+    pub default: i32,
+    pub maximum: i32,
+}
+
+impl FontVariationAxis {
+    /// Rejects invalid ranges and tags that are not printable ASCII.
+    pub fn is_valid(&self) -> bool {
+        self.tag.iter().all(u8::is_ascii_graphic)
+            && self.minimum <= self.default
+            && self.default <= self.maximum
+    }
+}
+
 /// Renderer-independent metadata for one face in the AureaOS catalog.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct FontFaceInfo {
@@ -40,6 +62,8 @@ pub struct FontFaceInfo {
     pub license_id: Option<String>,
     /// Repository-relative retained license notice, when applicable.
     pub license_path: Option<String>,
+    /// Validated variation axes; empty until the face parser discovers them.
+    pub variation_axes: Vec<FontVariationAxis>,
     pub face_index: u32,
 }
 
