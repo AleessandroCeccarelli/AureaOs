@@ -13,6 +13,10 @@ use std::{
     rc::Rc,
 };
 
+use aurea_compositor::service::{CompositorSourceControl, CompositorSourceId};
+use aurea_drm_linux::{DrmCardHotplugEvent, DrmCardMonitor};
+use calloop::{Interest, Mode, PostAction, generic::Generic};
+
 const MAX_PENDING_HOTPLUG_EVENTS: usize = 1024;
 
 #[derive(Default)]
@@ -25,10 +29,6 @@ pub(crate) struct DrmHotplugBatch {
     pub(crate) events: Vec<DrmCardHotplugEvent>,
     pub(crate) rescan_required: bool,
 }
-
-use aurea_compositor::service::{CompositorSourceControl, CompositorSourceId};
-use aurea_drm_linux::{DrmCardHotplugEvent, DrmCardMonitor};
-use calloop::{Interest, Mode, PostAction, generic::Generic};
 
 /// Owns the udev monitor and its exact Calloop registration on the compositor
 /// thread. The readiness callback only appends observations; device lifecycle
@@ -44,10 +44,13 @@ impl DrmHotplugOwner {
         seat: impl Into<String>,
         control: &CompositorSourceControl<State>,
     ) -> io::Result<Self> {
-        let monitor = Rc::new(RefCell::new(
-            DrmCardMonitor::new(seat)
-                .map_err(|error| io::Error::other(format!("unable to create DRM hotplug monitor: {error}")))?,
-        ));
+        let monitor = Rc::new(RefCell::new(DrmCardMonitor::new(seat).map_err(
+            |error| {
+                io::Error::other(format!(
+                    "unable to create DRM hotplug monitor: {error}"
+                ))
+            },
+        )?));
         let descriptor = monitor
             .try_borrow()
             .map_err(|_| io::Error::other("DRM hotplug monitor is already borrowed"))?
@@ -58,28 +61,34 @@ impl DrmHotplugOwner {
         let pending = Rc::new(RefCell::new(PendingHotplug::default()));
         let callback_pending = Rc::clone(&pending);
 
-        let source_id = control.register_source(source, move |_, _, _| {
-            let events = callback_monitor
-                .try_borrow()
-                .map_err(|_| io::Error::other("DRM hotplug monitor is already borrowed during readiness"))?
-                .drain_events();
-            let mut pending = callback_pending
-                .try_borrow_mut()
-                .map_err(|_| io::Error::other("DRM hotplug queue is already borrowed during readiness"))?;
-            for event in events {
-                if pending.events.len() == MAX_PENDING_HOTPLUG_EVENTS {
-                    // Event detail is no longer complete. Discard the partial
-                    // queue and force an authoritative inventory reconciliation.
-                    pending.events.clear();
-                    pending.rescan_required = true;
-                    break;
+        let source_id = control
+            .register_source(source, move |_, _, _| {
+                let events = callback_monitor
+                    .try_borrow()
+                    .map_err(|_| {
+                        io::Error::other(
+                            "DRM hotplug monitor is already borrowed during readiness",
+                        )
+                    })?
+                    .drain_events();
+                let mut pending = callback_pending.try_borrow_mut().map_err(|_| {
+                    io::Error::other("DRM hotplug queue is already borrowed during readiness")
+                })?;
+                for event in events {
+                    if pending.events.len() == MAX_PENDING_HOTPLUG_EVENTS {
+                        // Event detail is no longer complete. Discard the partial
+                        // queue and force an authoritative inventory reconciliation.
+                        pending.events.clear();
+                        pending.rescan_required = true;
+                        break;
+                    }
+                    pending.events.push_back(event);
                 }
-                pending.events.push_back(event);
-            }
-            Ok(PostAction::Continue)
-        }).map_err(|error| {
-            io::Error::other(format!("unable to register DRM hotplug source: {error}"))
-        })?;
+                Ok(PostAction::Continue)
+            })
+            .map_err(|error| {
+                io::Error::other(format!("unable to register DRM hotplug source: {error}"))
+            })?;
 
         Ok(Self {
             monitor,
