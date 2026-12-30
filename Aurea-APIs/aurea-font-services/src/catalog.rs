@@ -91,7 +91,11 @@ impl FontCatalog {
             }
             let bytes = Arc::<[u8]>::from(data);
             let mut info = entry.face_info();
-            info.variation_axes = read_variation_axes(&bytes, info.face_index)?;
+            info.variation_axes = match read_variation_axes(&bytes, info.face_index) {
+                Ok(axes) => axes,
+                Err(_) if !entry.primary => continue,
+                Err(error) => return Err(error),
+            };
             builder.add_face(info, bytes, entry.primary)?;
         }
         builder.build()
