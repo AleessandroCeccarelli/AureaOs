@@ -244,13 +244,27 @@ impl WaylandCoreState {
                     return;
                 }
             };
+            let prepared_resource = match self.prepare_resource_use(&transition) {
+                Ok(prepared) => prepared,
+                Err(_) => {
+                    self.queue_buffer_use_failure(owner);
+                    return;
+                }
+            };
             let Some((change, hook, generation, batches)) =
                 self.surface_commits.publish_cached(surface, prepared)
             else {
+                if let Some(token) = prepared_resource {
+                    let _ = self.resource_releases.cancel_prepared(token);
+                }
                 self.queue_buffer_use_failure(owner);
                 return;
             };
             if self.buffer_uses.publish_transition(transition).is_err() {
+                self.queue_buffer_use_failure(owner);
+                return;
+            }
+            if self.publish_resource_use(prepared_resource).is_err() {
                 self.queue_buffer_use_failure(owner);
                 return;
             }
