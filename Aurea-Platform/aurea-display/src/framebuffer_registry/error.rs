@@ -45,6 +45,10 @@ pub enum DisplayFramebufferRegistryError {
         output: DisplayOutputId,
         generation: u64,
     },
+    DeviceGenerationMismatch {
+        expected: u64,
+        actual: u64,
+    },
     CompletionSequenceMismatch {
         expected: u64,
         actual: u64,
@@ -106,6 +110,10 @@ impl fmt::Display for DisplayFramebufferRegistryError {
                 formatter,
                 "framebuffer {framebuffer:?} is not registered to output {} generation {generation}",
                 output.raw()
+            ),
+            Self::DeviceGenerationMismatch { expected, actual } => write!(
+                formatter,
+                "page-flip device generation mismatch: expected {expected}, got {actual}"
             ),
             Self::CompletionSequenceMismatch { expected, actual } => write!(
                 formatter,
