@@ -242,3 +242,44 @@ mod tests {
         );
     }
 }
+
+
+#[cfg(test)]
+mod additional_tests {
+    use super::*;
+
+    #[test]
+    fn rejects_truncated_variation_instance_records() {
+        let mut data = super::tests::test_font(b"wght", 100 << 16, 400 << 16, 900 << 16);
+        data[40..42].copy_from_slice(&1_u16.to_be_bytes());
+        data[42..44].copy_from_slice(&8_u16.to_be_bytes());
+        assert_eq!(
+            read_variation_axes(&data, 0).unwrap_err(),
+            FontServiceError::InvalidFaceMetadata
+        );
+    }
+
+    #[test]
+    fn rejects_duplicate_variation_axis_tags() {
+        let mut data = vec![0_u8; 12 + 16 + FVAR_HEADER_SIZE + 2 * FVAR_AXIS_RECORD_MIN_SIZE];
+        data[0..4].copy_from_slice(b"\0\x01\0\0");
+        data[4..6].copy_from_slice(&1_u16.to_be_bytes());
+        data[12..16].copy_from_slice(b"fvar");
+        data[20..24].copy_from_slice(&28_u32.to_be_bytes());
+        data[24..28].copy_from_slice(&56_u32.to_be_bytes());
+        data[28..30].copy_from_slice(&1_u16.to_be_bytes());
+        data[32..34].copy_from_slice(&(FVAR_HEADER_SIZE as u16).to_be_bytes());
+        data[36..38].copy_from_slice(&2_u16.to_be_bytes());
+        data[38..40].copy_from_slice(&(FVAR_AXIS_RECORD_MIN_SIZE as u16).to_be_bytes());
+        for record in [44_usize, 64_usize] {
+            data[record..record + 4].copy_from_slice(b"wght");
+            data[record + 4..record + 8].copy_from_slice(&(100_i32 << 16).to_be_bytes());
+            data[record + 8..record + 12].copy_from_slice(&(400_i32 << 16).to_be_bytes());
+            data[record + 12..record + 16].copy_from_slice(&(900_i32 << 16).to_be_bytes());
+        }
+        assert_eq!(
+            read_variation_axes(&data, 0).unwrap_err(),
+            FontServiceError::InvalidFaceMetadata
+        );
+    }
+}
