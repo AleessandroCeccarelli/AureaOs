@@ -15,7 +15,26 @@ use aurea_desktop_api::appearance::{
 
 use super::TerminalView;
 
-/// Shared system font preference and its update stream.\npub(super) struct TypographyFeed {\n    provider: Arc<dyn TypographyProvider>,\n    updates: Receiver<TypographySnapshot>,\n}\n\nimpl TypographyFeed {\n    pub(super) fn new(provider: Arc<dyn TypographyProvider>) -> Self {\n        let updates = provider.subscribe();\n        Self { provider, updates }\n    }\n\n    pub(super) fn current_family(&self) -> String {\n        self.provider.snapshot().family_name\n    }\n\n    pub(super) fn latest_family(&self) -> Option<String> {\n        self.updates.try_iter().last().map(|snapshot| snapshot.family_name)\n    }\n}
+/// Shared system font preference and its update stream.
+pub(super) struct TypographyFeed {
+    provider: Arc<dyn TypographyProvider>,
+    updates: Receiver<TypographySnapshot>,
+}
+
+impl TypographyFeed {
+    pub(super) fn new(provider: Arc<dyn TypographyProvider>) -> Self {
+        let updates = provider.subscribe();
+        Self { provider, updates }
+    }
+
+    pub(super) fn current_family(&self) -> String {
+        self.provider.snapshot().family_name
+    }
+
+    pub(super) fn latest_family(&self) -> Option<String> {
+        self.updates.try_iter().last().map(|snapshot| snapshot.family_name)
+    }
+}
 
 /// A provider and its change stream.
 pub(super) struct AppearanceFeed {
