@@ -340,11 +340,15 @@ impl KmsPresentationCoordinator {
                 .get(target_id)
                 .ok_or(KmsPresentationError::Frame(KmsFrameError::NoFramePending))?;
             authority_targets_with_crtcs.push((target_id, target_generation, target.crtc_id));
+            let mut framebuffers = Vec::with_capacity(2);
+            if let Some(current) = target.lifecycle.current_framebuffer() {
+                framebuffers.push(current);
+            }
             detached_targets.push(super::KmsDetachedPresentationTarget {
                 presentation_target: target_id,
                 generation: target_generation,
                 crtc_id: target.crtc_id,
-                framebuffers: Vec::new(),
+                framebuffers,
             });
         }
         Ok(super::KmsValidatedScanoutDisableBatchLifecycle {
