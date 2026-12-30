@@ -45,12 +45,6 @@ impl UiFont {
         scale: u32,
         family_name: Option<&str>,
     ) -> Result<Self, FontBackendError> {
-
-    /// `size_px` is logical; glyphs are rasterized at `size_px * scale`.
-    ///
-    /// The catalog is loaded from the curated AureaOS font root. No ambient
-    /// filesystem scan or renderer-local family ranking is performed here.
-    pub fn with_scale(size_px: f32, scale: u32) -> Result<Self, FontBackendError> {
         let root = std::env::var_os("AUREA_FONT_ROOT")
             .map(PathBuf::from)
             .unwrap_or_else(|| PathBuf::from("/usr/share/fonts/aureaos"));
@@ -73,6 +67,10 @@ impl UiFont {
     /// Uses the catalog primary family when no resolved family is supplied.
     pub fn with_scale(size_px: f32, scale: u32) -> Result<Self, FontBackendError> {
         Self::with_family(size_px, scale, None)
+    }
+
+    pub fn new(size_px: f32) -> Result<Self, FontBackendError> {
+        Self::with_scale(size_px, 1)
     }
 
     fn from_face(face: Face, size_px: f32, scale: u32) -> Result<Self, FontBackendError> {
