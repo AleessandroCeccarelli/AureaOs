@@ -387,3 +387,15 @@ Skrifa or Swash shaping/rasterization adapters. It reads only the metadata
 needed by the shared catalog and keeps those renderer dependencies out of
 `aurea-font-services`. The reader's unit tests are added but have not been
 executed; no build or runtime validation is claimed.
+
+
+### Additional `fvar` structural validation
+
+The metadata reader now also validates the variation-instance section:
+instance count and record size are checked with overflow-safe arithmetic,
+each record must contain coordinates for every declared axis, and the
+complete instance array must remain inside the `fvar` table. This closes a
+malformed-table gap beyond validating the axis records alone.
+
+Additional unit cases cover truncated instance records and duplicate axis
+tags. These tests are committed but have not been run.
