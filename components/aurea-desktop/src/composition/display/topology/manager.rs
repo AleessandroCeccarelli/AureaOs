@@ -5,20 +5,16 @@
 
 //! Global Display topology registry and immutable planning boundary.
 
-use std::{
-    collections::HashSet,
-    error::Error,
-    fmt,
-};
+use std::collections::HashSet;
 
 use aurea_display::{
     DisplayDeviceDiscoverySnapshot, DisplayDeviceKmsAllocation, DisplayOutputRegistry,
-    DisplayRouteTransitionError, DisplayRouteTransitionPlan, DisplayTopologyError,
-    DisplayTopologyInput, DisplayTopologyObservation,
+    DisplayRouteTransitionError, DisplayRouteTransitionPlan, DisplayTopologyInput,
+    DisplayTopologyObservation,
 };
 use aurea_drm::DrmDeviceIdentity;
-use aurea_kms::{
-    TransportTopologyGraphDelta, TransportTopologyTrackerError, TransportTopologyUpdate,
+use super::batch::{
+    DisplayTopologyBatchError, DisplayTopologyCollectionError, DisplayTopologyObservationBatch,
 };
 
 use super::super::DisplayDeviceOwner;
@@ -27,127 +23,8 @@ use super::capabilities::DisplayConnectorCapabilitySnapshot;
 use super::mode_selection::DisplayConnectorModePolicy;
 use super::observation::DisplayTopologyObservationError;
 use super::transport::{
-    DisplayDrmTypecConnectorJoin, DisplayDrmUsb4PortJoin,
     DisplayTransportTopologyManager, DisplayTransportTopologyManagerError,
 };
-
-/// Failure to assemble a complete worker-wide topology observation.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum DisplayTopologyBatchError {
-    DuplicateActiveDevice(DrmDeviceIdentity),
-    MissingActiveSnapshot(DrmDeviceIdentity),
-    SnapshotForInactiveDevice(DrmDeviceIdentity),
-    Input(DisplayTopologyError),
-}
-
-impl fmt::Display for DisplayTopologyBatchError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::DuplicateActiveDevice(device) => {
-                write!(
-                    f,
-                    "active Display device {device} was listed more than once"
-                )
-            }
-            Self::MissingActiveSnapshot(device) => {
-                write!(
-                    f,
-                    "complete topology batch is missing discovery for active device {device}"
-                )
-            }
-            Self::SnapshotForInactiveDevice(device) => {
-                write!(
-                    f,
-                    "topology batch contains discovery for inactive device {device}"
-                )
-            }
-            Self::Input(error) => write!(f, "invalid Display topology input: {error:?}"),
-        }
-    }
-}
-
-impl Error for DisplayTopologyBatchError {}
-
-/// Failure while collecting a complete observation from the active owners.
-#[derive(Debug)]
-pub(crate) enum DisplayTopologyCollectionError {
-    DuplicateActiveDevice(DrmDeviceIdentity),
-    DeviceDiscovery {
-        device: DrmDeviceIdentity,
-        source: DisplayTopologyObservationError,
-    },
-    Batch(DisplayTopologyBatchError),
-    TransportObservationRevisionExhausted,
-    TransportTracker(TransportTopologyTrackerError),
-}
-
-impl fmt::Display for DisplayTopologyCollectionError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::DuplicateActiveDevice(device) => {
-                write!(f, "Display owner {device} was supplied more than once")
-            }
-            Self::DeviceDiscovery { device, source } => {
-                write!(
-                    f,
-                    "unable to collect topology from Display owner {device}: {source}"
-                )
-            }
-            Self::Batch(error) => write!(f, "incomplete Display topology batch: {error}"),
-            Self::TransportObservationRevisionExhausted => {
-                f.write_str("Display transport observation revision space is exhausted")
-            }
-            Self::TransportTracker(error) => {
-                write!(f, "unable to advance Display transport topology tracker: {error}")
-            }
-        }
-    }
-}
-
-impl Error for DisplayTopologyCollectionError {}
-
-/// Complete worker-wide input together with per-connector hardware facts and
-/// one global Type-C/Thunderbolt transport observation.
-pub(crate) struct DisplayTopologyObservationBatch {
-    pub(crate) input: DisplayTopologyInput,
-    pub(crate) active_devices: Vec<DrmDeviceIdentity>,
-    pub(crate) capabilities: Vec<DisplayConnectorCapabilitySnapshot>,
-    pub(crate) mode_choices: Vec<DisplayConnectorModeChoice>,
-    pub(crate) drm_typec_connector_joins: Vec<DisplayDrmTypecConnectorJoin>,
-    pub(crate) drm_usb4_port_joins: Vec<DisplayDrmUsb4PortJoin>,
-    pub(crate) transports: DisplayTransportTopologyObservation,
-}
-
-impl DisplayTopologyObservationBatch {
-    /// Returns the transport delta only when this batch is a comparison
-    /// against a previously accepted observation. A baseline is not a
-    /// hotplug event and an unavailable transport scan is not an empty graph.
-    pub(crate) fn transport_delta(&self) -> Option<&TransportTopologyGraphDelta> {
-        match self.transports.lifecycle_update.as_ref() {
-            Some(TransportTopologyUpdate::Compared(delta)) => Some(delta),
-            Some(TransportTopologyUpdate::Baseline { .. }) | None => None,
-        }
-    }
-
-    /// Reports whether this batch contains a comparable Thunderbolt node
-    /// inventory. Relation comparability is intentionally a separate signal.
-    pub(crate) fn thunderbolt_nodes_comparable(&self) -> bool {
-        self.transport_delta().is_some_and(|delta| {
-            delta.thunderbolt.availability
-                == aurea_kms::TransportTopologyDeltaAvailability::Comparable
-        })
-    }
-
-    /// Reports whether Thunderbolt hierarchy relations can be reconciled
-    /// without ambiguity or scan diagnostics.
-    pub(crate) fn thunderbolt_relations_comparable(&self) -> bool {
-        self.transport_delta().is_some_and(|delta| {
-            delta.thunderbolt.availability
-                == aurea_kms::TransportTopologyDeltaAvailability::Comparable
-                && delta.thunderbolt.relations_comparable
-        })
-    }
-}
 
 /// Immutable global plan and its exact per-device partitions.
 ///
