@@ -64,6 +64,20 @@ impl DisplayOwnerReconciliationRecovery {
         );
     }
 
+    /// Starts admission only after every teardown target has actually
+    /// disappeared from the worker-lifetime registry. A completed report alone
+    /// is not sufficient evidence that owner shutdown succeeded.
+    pub(crate) fn admit<State: 'static>(
+        &mut self,
+        registry: &mut DisplayDeviceOwnerRegistry,
+        control: &CompositorSourceControl<State>,
+        session: &SessionOwner,
+    ) {
+        self.outcome = DisplayOwnerReconciliationExecutor::execute_admission(
+            &self.plan, registry, control, session,
+        );
+    }
+
     pub(crate) fn plan(&self) -> &DisplayOwnerReconciliationPlan {
         &self.plan
     }
