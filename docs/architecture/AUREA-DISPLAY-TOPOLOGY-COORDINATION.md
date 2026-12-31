@@ -2282,3 +2282,28 @@ publication. A future complete worker integration still needs a defined
 cross-device failure/recovery policy before it can call this method in a
 multi-device loop. It also does not modeset, allocate framebuffers, install
 scanout-group resources or activate scanout.
+
+
+### Canonical route-plan to output-publication handoff
+
+The publication entry point now consumes the same
+`DisplayRouteTransitionPlan` produced by the global topology owner, rather
+than requiring a separate `DisplayTopologyPlan` reconciliation. This removes
+a split planning path: additions are converted into registrations only after
+their connector identity, assigned CRTC, encoder, mode and clone-group data
+are checked against the exact `DisplayTopologyInput` used for route planning.
+
+`DisplayDeviceRuntime::register_transition_additions_batch` and
+`DisplayDeviceOwner::publish_topology_additions` deliberately publish only
+the additions partition. Reconfigurations and removals are not translated
+into fresh registrations: they still require their dedicated transition,
+confirmed scanout detach and resource-retirement protocols. A device-scoped
+plan is rejected when sent to a different device owner.
+
+This closes the earlier API mismatch between the global route planner and
+the per-device publication entry point. It does not yet solve cross-device
+commit recovery: publication remains a sequence of per-device transactions,
+and if a later device fails after an earlier device has committed, the caller
+must preserve the partial-commit evidence and perform a fresh complete
+reconciliation. It must not pretend that the already-published outputs can be
+rolled back by deleting registry entries.
