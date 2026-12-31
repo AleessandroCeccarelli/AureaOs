@@ -2054,3 +2054,29 @@ This is a preparation layer only. Concrete Storage backend injection, Settings
 provider wiring, runtime DisplayManager implementation and actual application
 remain separate integration work. No tests, builds, CI, ISO or hardware
 validation are implied.
+
+
+### Prepared-plan inventory freshness
+
+A prepared preference application plan now retains a canonical, order-independent
+copy of the exact source inventory used to derive it: runtime display IDs,
+connection state, advertised mode lists, verified capability values and
+physical identity evidence. Before a caller may hand its candidate configuration
+to the Display service, it must obtain a fresh complete inventory and call
+`validate_current_inventory`. Any difference returns the typed
+`StaleInventory` outcome and requires preparation to start again.
+
+This check deliberately compares the complete supplied inventory, including
+disconnected descriptors, rather than only the outputs selected for activation.
+That prevents a plan from surviving a hotplug, identity change, mode-list
+change or capability change unnoticed. Ordering differences alone do not make
+a plan stale.
+
+The check is a pre-application guard, not a lock held across the later service
+call. The eventual DisplayManager integration must still serialize inventory
+reconciliation and configuration application under one owner so a hotplug
+cannot race between freshness validation and commit. The current public
+`apply_configuration` contract accepts a configuration value rather than a
+prepared plan, so this serialization boundary remains to be implemented with
+the runtime coordinator. No application or KMS submission is performed by
+the planner.
