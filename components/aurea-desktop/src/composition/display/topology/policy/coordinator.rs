@@ -120,6 +120,7 @@ impl DisplayTopologyPolicyCoordinator {
         evidence: &[DisplayConnectorPolicyEvidence],
     ) -> Result<DisplayTopologyPolicyBatch, DisplayTopologyPolicyError> {
         let mut connectors = Vec::<DisplayConnectorCapabilitySnapshot>::new();
+        let mut connector_generations = Vec::new();
         let mut effective_capabilities = Vec::new();
         let mut contexts = Vec::new();
         let mut decisions = Vec::new();
@@ -164,6 +165,7 @@ impl DisplayTopologyPolicyCoordinator {
                 }
                 consumed[index] = true;
                 connectors.push(connector.clone());
+                connector_generations.push(stage.generation);
                 effective_capabilities.push(item.effective_capabilities.clone());
                 contexts.push(item.context);
             }
@@ -185,13 +187,14 @@ impl DisplayTopologyPolicyCoordinator {
         )
         .map_err(DisplayTopologyPolicyError::Provider)?;
 
-        for (connector, decision) in connectors.iter().zip(resolved) {
+        for ((connector, device_generation), decision) in connectors
+            .iter()
+            .zip(connector_generations)
+            .zip(resolved)
+        {
             decisions.push(DisplayTopologyPolicyDecision {
                 device: connector.device,
-                device_generation: discovery.stages.iter()
-                    .find(|(device, _)| *device == connector.device)
-                    .map(|(_, stage)| stage.generation)
-                    .expect("connector originates from a discovery stage"),
+                device_generation,
                 discovery_revision: connector.discovery_revision,
                 decision,
             });
