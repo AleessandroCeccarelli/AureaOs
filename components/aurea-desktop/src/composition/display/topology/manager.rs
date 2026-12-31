@@ -76,6 +76,24 @@ impl DisplayTopologyOwner {
         )
     }
 
+    /// Prepares a complete reconciliation between the current seat inventory,
+    /// explicit desired secondary devices and the worker-retained owner set.
+    /// No device is opened, shut down or removed from the registry here.
+    pub(crate) fn prepare_owner_reconciliation(
+        inventory: &DrmCardInventory,
+        requested_secondary: &[DrmDeviceIdentity],
+        registry: &super::super::ownership::DisplayDeviceOwnerRegistry,
+    ) -> Result<
+        super::super::owner_reconciliation::DisplayOwnerReconciliationPlan,
+        super::super::owner_reconciliation::DisplayOwnerReconciliationError,
+    > {
+        super::super::owner_reconciliation::DisplayOwnerReconciliationManager::prepare(
+            inventory,
+            requested_secondary,
+            registry,
+        )
+    }
+
     /// Executes one explicit multi-device admission plan. If a candidate
     /// fails, earlier owners are shut down in reverse order; owners whose
     /// teardown fails remain in the returned outcome and must be retained.
