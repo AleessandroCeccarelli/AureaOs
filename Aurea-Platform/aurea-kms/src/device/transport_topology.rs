@@ -156,7 +156,10 @@ pub enum ThunderboltAuthorizationState {
 pub struct ThunderboltAuthorizationObservation {
     pub node: TransportTopologyNodeRef,
     pub state: ThunderboltAuthorizationState,
+    /// Present only when the kernel attribute was successfully read.
     pub raw_value: Option<String>,
+    /// Preserves a read failure instead of conflating it with absence.
+    pub read_error: Option<String>,
 }
 
 /// Observed directional link speed. The raw kernel value is retained.
@@ -168,6 +171,11 @@ pub struct ThunderboltLinkSpeedObservation {
     pub transmit_speed_per_lane: Option<String>,
     pub receive_lanes: Option<String>,
     pub transmit_lanes: Option<String>,
+    /// Per-attribute errors are retained independently from absent values.
+    pub receive_speed_error: Option<String>,
+    pub transmit_speed_error: Option<String>,
+    pub receive_lanes_error: Option<String>,
+    pub transmit_lanes_error: Option<String>,
 }
 
 /// A graph containing only relations supported by the captured sysfs tree.
@@ -423,11 +431,29 @@ fn classify_typec_topology(
     }
 }
 
+fn attribute_observation<'a>(
+    attributes: &'a [SysfsAttributeObservation],
+    name: &str,
+) -> Option<&'a Result<Option<String>, String>> {
+    attributes.iter().find(|attribute| attribute.name == name).map(|attribute| &attribute.value)
+}
+
 fn attribute_value_owned(
     attributes: &[SysfsAttributeObservation],
     name: &str,
 ) -> Option<String> {
     attribute_value(attributes, name).map(str::to_owned)
+}
+
+fn attribute_read_error(
+    attributes: &[SysfsAttributeObservation],
+    name: &str,
+) -> Option<String> {
+    attribute_observation(attributes, name).and_then(|observation| observation.as_ref().err().cloned())
+}
+
+fn attribute_was_observed(attributes: &[SysfsAttributeObservation], name: &str) -> bool {
+    attribute_observation(attributes, name).is_some()
 }
 
 fn classify_thunderbolt_attributes(
@@ -479,25 +505,40 @@ fn collect_thunderbolt_observations(
             &entry.attributes,
             classifications,
         );
-        let raw_authorized = attribute_value_owned(&entry.attributes, "authorized");
-        let state = match raw_authorized.as_deref() {
-            Some("1") => ThunderboltAuthorizationState::Authorized,
-            Some("0") => ThunderboltAuthorizationState::Unauthorized,
-            Some(_) => ThunderboltAuthorizationState::InvalidValue,
-            None => ThunderboltAuthorizationState::Unknown,
-        };
-        authorization.push(ThunderboltAuthorizationObservation {
-            node: root_node.clone(),
-            state,
-            raw_value: raw_authorized,
-        });
-        link_speeds.push(ThunderboltLinkSpeedObservation {
-            node: root_node,
-            receive_speed_per_lane: attribute_value_owned(&entry.attributes, "rx_speed"),
-            transmit_speed_per_lane: attribute_value_owned(&entry.attributes, "tx_speed"),
-            receive_lanes: attribute_value_owned(&entry.attributes, "rx_lanes"),
-            transmit_lanes: attribute_value_owned(&entry.attributes, "tx_lanes"),
-        });
+
+        if attribute_was_observed(&entry.attributes, "authorized") {
+            let raw_authorized = attribute_value_owned(&entry.attributes, "authorized");
+            let read_error = attribute_read_error(&entry.attributes, "authorized");
+            let state = match (raw_authorized.as_deref(), read_error.is_some()) {
+                (Some("1"), false) => ThunderboltAuthorizationState::Authorized,
+                (Some("0"), false) => ThunderboltAuthorizationState::Unauthorized,
+                (Some(_), false) => ThunderboltAuthorizationState::InvalidValue,
+                _ => ThunderboltAuthorizationState::Unknown,
+            };
+            authorization.push(ThunderboltAuthorizationObservation {
+                node: root_node.clone(),
+                state,
+                raw_value: raw_authorized,
+                read_error,
+            });
+        }
+
+        let speed_observed = ["rx_speed", "tx_speed", "rx_lanes", "tx_lanes"]
+            .iter()
+            .any(|name| attribute_was_observed(&entry.attributes, name));
+        if speed_observed {
+            link_speeds.push(ThunderboltLinkSpeedObservation {
+                node: root_node.clone(),
+                receive_speed_per_lane: attribute_value_owned(&entry.attributes, "rx_speed"),
+                transmit_speed_per_lane: attribute_value_owned(&entry.attributes, "tx_speed"),
+                receive_lanes: attribute_value_owned(&entry.attributes, "rx_lanes"),
+                transmit_lanes: attribute_value_owned(&entry.attributes, "tx_lanes"),
+                receive_speed_error: attribute_read_error(&entry.attributes, "rx_speed"),
+                transmit_speed_error: attribute_read_error(&entry.attributes, "tx_speed"),
+                receive_lanes_error: attribute_read_error(&entry.attributes, "rx_lanes"),
+                transmit_lanes_error: attribute_read_error(&entry.attributes, "tx_lanes"),
+            });
+        }
 
         for nested in &entry.nested_entries {
             let node = TransportTopologyNodeRef {
@@ -511,29 +552,37 @@ fn collect_thunderbolt_observations(
                 &nested.attributes,
                 classifications,
             );
-            if has_attribute(&nested.attributes, "authorized") {
+            if attribute_was_observed(&nested.attributes, "authorized") {
                 let raw_value = attribute_value_owned(&nested.attributes, "authorized");
-                let state = match raw_value.as_deref() {
-                    Some("1") => ThunderboltAuthorizationState::Authorized,
-                    Some("0") => ThunderboltAuthorizationState::Unauthorized,
-                    Some(_) => ThunderboltAuthorizationState::InvalidValue,
-                    None => ThunderboltAuthorizationState::Unknown,
+                let read_error = attribute_read_error(&nested.attributes, "authorized");
+                let state = match (raw_value.as_deref(), read_error.is_some()) {
+                    (Some("1"), false) => ThunderboltAuthorizationState::Authorized,
+                    (Some("0"), false) => ThunderboltAuthorizationState::Unauthorized,
+                    (Some(_), false) => ThunderboltAuthorizationState::InvalidValue,
+                    _ => ThunderboltAuthorizationState::Unknown,
                 };
                 authorization.push(ThunderboltAuthorizationObservation {
                     node: node.clone(),
                     state,
                     raw_value,
+                    read_error,
                 });
             }
-            if has_attribute(&nested.attributes, "rx_speed")
-                || has_attribute(&nested.attributes, "tx_speed")
-            {
+
+            let speed_observed = ["rx_speed", "tx_speed", "rx_lanes", "tx_lanes"]
+                .iter()
+                .any(|name| attribute_was_observed(&nested.attributes, name));
+            if speed_observed {
                 link_speeds.push(ThunderboltLinkSpeedObservation {
                     node,
                     receive_speed_per_lane: attribute_value_owned(&nested.attributes, "rx_speed"),
                     transmit_speed_per_lane: attribute_value_owned(&nested.attributes, "tx_speed"),
                     receive_lanes: attribute_value_owned(&nested.attributes, "rx_lanes"),
                     transmit_lanes: attribute_value_owned(&nested.attributes, "tx_lanes"),
+                    receive_speed_error: attribute_read_error(&nested.attributes, "rx_speed"),
+                    transmit_speed_error: attribute_read_error(&nested.attributes, "tx_speed"),
+                    receive_lanes_error: attribute_read_error(&nested.attributes, "rx_lanes"),
+                    transmit_lanes_error: attribute_read_error(&nested.attributes, "tx_lanes"),
                 });
             }
         }
