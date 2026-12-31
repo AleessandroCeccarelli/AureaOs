@@ -12,7 +12,8 @@ use super::super::topology::{
 use super::DisplayDeviceOwner;
 use aurea_display::{
     DisplayBoundNativeMode, DisplayDeviceDiscoverySnapshot, DisplayDeviceState,
-    DisplayPreparedKmsFramebuffer, DisplayPreparedKmsRouteResources, DisplayTargetRoute,
+    DisplayPreparedKmsFramebuffer, DisplayPreparedKmsRouteResources,
+    DisplayPreparedKmsScanoutGroup, DisplayScanoutGroupMembership, DisplayTargetRoute,
     DisplayTransitionIdentity, DisplayTransitionState,
 };
 
@@ -62,6 +63,136 @@ impl DisplayDeviceOwner {
             request,
             reserved_planes,
         )
+    }
+
+    /// Prepares one physical scanout owner for a complete clone group.
+    ///
+    /// The caller supplies the exact logical membership and one native mode
+    /// choice per member. The framebuffer allocator is invoked once, using a
+    /// representative route only after every route has been proven to share
+    /// the same CRTC and native timing. KMS then validates all selections and
+    /// creates one shared mode blob.
+    pub(crate) fn prepare_transition_scanout_group(
+        &self,
+        identity: DisplayTransitionIdentity,
+        expected_generation: u64,
+        snapshot: &DisplayDeviceDiscoverySnapshot,
+        allocation: &aurea_display::DisplayDeviceKmsAllocation,
+        membership: DisplayScanoutGroupMembership,
+        members: &[(DisplayTargetRoute, DisplayBoundNativeMode)],
+        request: DisplayScanoutRequest,
+        reserved_planes: &[aurea_drm::DrmPlaneId],
+    ) -> Result<
+        DisplayPreparedKmsScanoutGroup,
+        (
+            DisplayScanoutGroupPreparationError,
+            Option<DisplayPreparedKmsFramebuffer>,
+            Option<aurea_kms::KmsValidatedModeBlobGroup>,
+        ),
+    > {
+        let group = membership.group();
+        if identity.device() != self.identity
+            || identity.device_generation() != expected_generation
+            || snapshot.device != self.identity
+            || group.device() != self.identity
+            || group.device_generation() != expected_generation
+            || membership.transition() != identity
+        {
+            return Err((DisplayScanoutGroupPreparationError::IdentityMismatch, None, None));
+        }
+        if members.len() != membership.member_count() || members.is_empty() {
+            return Err((DisplayScanoutGroupPreparationError::MemberCoverageMismatch, None, None));
+        }
+
+        let mut seen = std::collections::HashSet::with_capacity(members.len());
+        let mut selections = Vec::with_capacity(members.len());
+        let mut representative = None;
+        for (route, mode) in members {
+            let catalog = mode.catalog();
+            if route.device != self.identity
+                || route.crtc != group.crtc()
+                || route.mode != membership.mode()
+                || route.clone_group != membership.clone_group()
+                || catalog.device() != self.identity
+                || catalog.device_generation() != expected_generation
+                || catalog.discovery_revision() != snapshot.discovery_revision()
+                || catalog.connector() != route.connector
+                || mode.native_timing() != route.mode.native_timing().ok_or(
+                    DisplayScanoutGroupPreparationError::NativeTimingMismatch,
+                )?
+                || !membership.members().iter().any(|member| member.connector() == route.connector)
+                || !seen.insert(route.connector)
+            {
+                return Err((DisplayScanoutGroupPreparationError::MemberCoverageMismatch, None, None));
+            }
+            if representative.is_none() {
+                representative = Some((*route, *mode));
+            }
+            selections.push(mode.kms_selection());
+        }
+        if seen.len() != membership.member_count()
+            || membership.members().iter().any(|member| !seen.contains(&member.connector()))
+        {
+            return Err((DisplayScanoutGroupPreparationError::MemberCoverageMismatch, None, None));
+        }
+
+        {
+            let runtime = self.runtime.try_borrow().map_err(|_| {
+                (DisplayScanoutGroupPreparationError::RuntimeBorrowed, None, None)
+            })?;
+            match runtime.state() {
+                DisplayDeviceState::Active { generation } if generation == expected_generation => {}
+                _ => return Err((DisplayScanoutGroupPreparationError::StaleGeneration, None, None)),
+            }
+            let record = runtime.transition_slot().active().ok_or((
+                DisplayScanoutGroupPreparationError::NoActiveTransition,
+                None,
+                None,
+            ))?;
+            if record.identity() != identity {
+                return Err((DisplayScanoutGroupPreparationError::StaleTransition, None, None));
+            }
+            if record.state() != DisplayTransitionState::Planned {
+                return Err((DisplayScanoutGroupPreparationError::InvalidTransitionState, None, None));
+            }
+            let planned_routes = record.plan().additions.iter()
+                .chain(record.plan().reconfigurations.iter())
+                .map(|item| item.route)
+                .collect::<std::collections::HashSet<_>>();
+            if members.iter().any(|(route, _)| !planned_routes.contains(route)) {
+                return Err((DisplayScanoutGroupPreparationError::RouteNotInPlan, None, None));
+            }
+        }
+
+        let (route, mode) = representative.expect("non-empty member set was validated");
+        let framebuffer = self.prepare_scanout_framebuffer(
+            expected_generation, snapshot, allocation, route, mode, request, reserved_planes,
+        ).map_err(|error| (DisplayScanoutGroupPreparationError::Scanout(error), None, None))?;
+
+        let mode_blob_group = {
+            let runtime = self.runtime.try_borrow().map_err(|_| (
+                DisplayScanoutGroupPreparationError::RuntimeBorrowed,
+                Some(framebuffer),
+                None,
+            ))?;
+            let device = self.drm_device.as_ref().ok_or((
+                DisplayScanoutGroupPreparationError::MissingDrmDescriptor,
+                Some(framebuffer),
+                None,
+            ))?;
+            runtime.create_native_mode_blob_group(device, &selections, snapshot).map_err(|error| (
+                DisplayScanoutGroupPreparationError::Kms(error),
+                Some(framebuffer),
+                None,
+            ))?
+        };
+
+        DisplayPreparedKmsScanoutGroup::new(identity, membership, framebuffer, mode_blob_group, &selections)
+            .map_err(|(error, framebuffer, blob_group)| (
+                DisplayScanoutGroupPreparationError::PreparedGroup(error),
+                Some(framebuffer),
+                Some(blob_group),
+            ))
     }
 
     /// Prepares the complete native resource pair for one route in an
@@ -212,3 +343,29 @@ impl DisplayDeviceOwner {
         }
     }
 }
+
+/// Why one complete physical clone-group resource could not be prepared.
+#[derive(Debug)]
+pub(crate) enum DisplayScanoutGroupPreparationError {
+    IdentityMismatch,
+    MemberCoverageMismatch,
+    NativeTimingMismatch,
+    RuntimeBorrowed,
+    StaleGeneration,
+    NoActiveTransition,
+    StaleTransition,
+    InvalidTransitionState,
+    RouteNotInPlan,
+    MissingDrmDescriptor,
+    Scanout(DisplayScanoutPreparationError),
+    Kms(aurea_display::DisplayDeviceError),
+    PreparedGroup(aurea_display::DisplayPreparedKmsScanoutGroupError),
+}
+
+impl std::fmt::Display for DisplayScanoutGroupPreparationError {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(formatter, "physical clone-group scanout preparation failed: {self:?}")
+    }
+}
+
+impl std::error::Error for DisplayScanoutGroupPreparationError {}
