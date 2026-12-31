@@ -43,7 +43,7 @@ impl DisplayGpuPolicyManager {
 
         let primary = inventory.primary_identity();
         let requested = policy.secondary();
-        let admitted_count = usize::from(primary.is_some())
+        let admitted_count = (if primary.is_some() { 1_usize } else { 0_usize })
             .checked_add(requested.len())
             .ok_or(DisplayGpuPolicyError::CapacityExceeded {
                 requested: usize::MAX,
