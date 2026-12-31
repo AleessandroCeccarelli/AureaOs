@@ -250,7 +250,7 @@ fn install_complete_device_scanout_groups_inner(
             return Err(DisplayTopologyGroupResourceBatchError::Install {
                 device: transition.device,
                 source,
-                rollback_failures,
+                rollback_failures: Vec::new(),
             });
         }
     }
