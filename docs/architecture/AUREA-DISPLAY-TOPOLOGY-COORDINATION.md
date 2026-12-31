@@ -2519,3 +2519,27 @@ The stage currently carries sink facts and discovery provenance only. It does
 not manufacture effective pipeline capabilities or policy context; those
 inputs must still come from their authoritative providers. The global
 collection path has not yet been switched to this staged flow.
+
+
+### Complete worker-wide discovery collection boundary
+
+The discovery coordinator now exposes `collect_complete_batch(owners)`, also
+reachable through `DisplayTopologyOwner::collect_discovery_batch(owners)`.
+It captures exactly one `DisplayDeviceDiscoveryStage` per supplied active
+owner, rejects duplicate device identities, and returns a deterministic
+device-identity-ordered `DisplayTopologyDiscoveryBatch`.
+
+This collection stage intentionally stops before preference resolution, mode
+selection, and KMS allocation. Each entry retains its original snapshot,
+device generation, and capability projection. The batch does not invent
+effective pipeline capabilities, workload context, or missing monitor
+preferences. Those must be supplied by their authoritative composition
+providers before a stage is consumed by
+`prepare_topology_observation_from_stage`.
+
+The existing `collect_complete_input` path remains unchanged for compatibility
+and still uses the policy-first per-device observation path. The new global
+discovery boundary is therefore available, but not yet the active worker
+pipeline. The next integration step must provide one coherent preferences
+snapshot plus explicit effective-capability/context inputs, resolve decisions
+against the complete batch, and only then prepare per-device allocations.
