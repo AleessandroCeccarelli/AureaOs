@@ -41,7 +41,8 @@ impl DisplayPreparedKmsScanoutGroup {
         selections: &[DrmNativeModeSelection],
     ) -> Result<Self, (DisplayPreparedKmsScanoutGroupError, DisplayPreparedKmsFramebuffer, KmsModeBlob)> {
         let group = membership.group();
-        if group.device() != identity.device()
+        if membership.transition() != identity
+            || group.device() != identity.device()
             || group.device_generation() != identity.device_generation()
         {
             return Err((
