@@ -13,6 +13,7 @@ mod descriptor_projection;
 mod manager;
 mod mode_selection;
 mod observation;
+mod policy;
 mod publication;
 mod resource_batch;
 mod group_resource_batch;
@@ -45,6 +46,10 @@ pub(crate) use mode_selection::{
 pub(crate) use publication::{
     DisplayTopologyPublicationCommit, DisplayTopologyPublicationError,
     publish_complete_topology_additions,
+};
+pub(crate) use policy::{
+    DisplayConnectorPolicyDecision, DisplayConnectorPolicyState,
+    DisplayPolicyProvider, DisplayPolicyProviderError,
 };
 pub(crate) use observation::{
     DisplayNativeResourcePreparationError, DisplayTopologyAdmissionError,
