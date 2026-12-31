@@ -13,10 +13,14 @@ use crate::{
     DisplayScanoutGroupIdentity, DisplayScanoutGroupMembership, DisplayTransitionIdentity,
 };
 
-/// Owns the current logical membership snapshot for each physical CRTC.
+/// Display-owned authority for the current logical membership of each physical CRTC.
 ///
-/// This registry owns values only. Concrete framebuffer guards remain in
-/// DisplayFramebufferRegistry and CRTC mode blobs remain in DisplayActiveModeOwner.
+/// The registry is mutated only by the serialized Display transition and
+/// retirement paths. Other subsystems may inspect snapshots, but cannot publish
+/// membership independently of Display's coordinated resource ownership.
+/// Concrete framebuffer guards and CRTC mode blobs remain in their dedicated
+/// resource owners; this registry is the sole authority for which logical
+/// outputs consume each physical scanout group.
 #[derive(Debug)]
 pub struct DisplayScanoutGroupRegistry {
     device: DrmDeviceIdentity,
@@ -183,7 +187,7 @@ impl DisplayScanoutGroupRegistry {
     /// transition currently recorded for an existing group. The incoming
     /// transition sequence must advance monotonically. All validation and
     /// capacity reservation happen before the current snapshot is replaced.
-    pub fn replace_membership(
+    pub(crate) fn replace_membership(
         &mut self,
         expected_transition: Option<DisplayTransitionIdentity>,
         next: DisplayScanoutGroupMembership,
@@ -235,7 +239,7 @@ impl DisplayScanoutGroupRegistry {
     /// Validates a complete membership batch and reserves every allocation
     /// needed by its eventual commit. The returned token is crate-private and
     /// can only be consumed by the serialized Display publication path.
-    pub fn prepare_memberships_batch(
+    pub(crate) fn prepare_memberships_batch(
         &mut self,
         replacements: Vec<DisplayScanoutGroupMembershipReplacement>,
     ) -> Result<DisplayScanoutGroupRegistryPreparedBatch, DisplayScanoutGroupRegistryBatchError>
@@ -390,7 +394,7 @@ impl DisplayScanoutGroupRegistry {
 
     /// Compatibility entry point for callers that do not coordinate other
     /// resource owners. Publication uses the explicit prepare/commit pair.
-    pub fn replace_memberships_batch(
+    pub(crate) fn replace_memberships_batch(
         &mut self,
         replacements: Vec<DisplayScanoutGroupMembershipReplacement>,
     ) -> Result<Vec<DisplayScanoutGroupMembership>, DisplayScanoutGroupRegistryBatchError> {
