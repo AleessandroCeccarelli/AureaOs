@@ -133,13 +133,28 @@ impl DisplayTopologyOwner {
         Ok(input)
     }
 
+    /// Validates a complete borrowed set of active per-device owners and
+    /// captures each exact active generation. This does not transfer ownership,
+    /// open Session descriptors, or mutate any Display device.
+    pub(crate) fn collect_active_owner_set<'a>(
+        owners: &[&'a DisplayDeviceOwner],
+    ) -> Result<
+        super::super::ownership::DisplayActiveOwnerSet<'a>,
+        super::super::ownership::DisplayOwnerCollectionError,
+    > {
+        super::super::ownership::DisplayOwnerCollectionManager::collect(owners)
+    }
+
     /// Captures the complete active-device discovery inventory without
-    /// selecting modes or allocating KMS resources. Policy resolution can
-    /// consume this batch before the per-device stages are prepared.
+    /// selecting modes or allocating KMS resources. The owner set is validated
+    /// for unique identity and active generation before discovery begins.
     pub(crate) fn collect_discovery_batch(
         owners: &[&DisplayDeviceOwner],
     ) -> Result<DisplayTopologyDiscoveryBatch, DisplayDiscoveryBatchError> {
-        DisplayDiscoveryCoordinator::collect_complete_batch(owners)
+        let owner_set = Self::collect_active_owner_set(owners)
+            .map_err(|error| DisplayDiscoveryBatchError::OwnerCollection(format!("{error:?}")))?;
+        let validated_owners = owner_set.owners();
+        DisplayDiscoveryCoordinator::collect_complete_batch(&validated_owners)
     }
 
     /// Resolves one persisted preference snapshot across the exact complete
