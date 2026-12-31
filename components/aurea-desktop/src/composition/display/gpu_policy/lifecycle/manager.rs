@@ -38,22 +38,66 @@ pub(crate) enum DisplayGpuTransportLifecycleChange {
     },
 }
 
-/// Applies one complete inventory-bound evidence set to the lifecycle cache.
-/// Duplicate identities reject the whole observation without mutating state.
+/// Rejects an evidence batch that is duplicated, stale, or internally
+/// inconsistent with an already accepted transport revision.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum DisplayGpuTransportLifecycleError {
+    DuplicateIdentity(DrmDeviceIdentity),
+    StaleRevision {
+        identity: DrmDeviceIdentity,
+        previous: u64,
+        received: u64,
+    },
+    ConflictingSnapshot {
+        identity: DrmDeviceIdentity,
+        revision: u64,
+    },
+}
+
+/// Applies one complete inventory-bound evidence set atomically. Validation
+/// runs before state mutation, so a stale member cannot partially advance the
+/// worker cache or manufacture removal events for the other devices.
 pub(crate) struct DisplayGpuTransportLifecycleManager;
 
 impl DisplayGpuTransportLifecycleManager {
     pub(crate) fn observe(
         state: &mut DisplayGpuTransportLifecycleState,
         evidence: &[DisplayGpuThunderboltEvidence],
-    ) -> Result<Vec<DisplayGpuTransportLifecycleChange>, DrmDeviceIdentity> {
+    ) -> Result<Vec<DisplayGpuTransportLifecycleChange>, DisplayGpuTransportLifecycleError> {
         let mut identities = Vec::with_capacity(evidence.len());
         for item in evidence {
             let identity = item.identity();
             if identities.contains(&identity) {
-                return Err(identity);
+                return Err(DisplayGpuTransportLifecycleError::DuplicateIdentity(identity));
             }
             identities.push(identity);
+
+            let Some(previous) = state
+                .entries()
+                .iter()
+                .find(|entry| entry.identity() == identity)
+                .copied()
+            else {
+                continue;
+            };
+            let (Some(previous_revision), Some(current_revision)) =
+                (previous.transport_revision(), item.transport_revision())
+            else {
+                continue;
+            };
+            if current_revision < previous_revision {
+                return Err(DisplayGpuTransportLifecycleError::StaleRevision {
+                    identity,
+                    previous: previous_revision,
+                    received: current_revision,
+                });
+            }
+            if current_revision == previous_revision && previous.state() != item.state() {
+                return Err(DisplayGpuTransportLifecycleError::ConflictingSnapshot {
+                    identity,
+                    revision: current_revision,
+                });
+            }
         }
 
         let mut next = Vec::with_capacity(evidence.len());
