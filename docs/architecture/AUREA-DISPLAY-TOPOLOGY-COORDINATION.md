@@ -2961,3 +2961,24 @@ because per-device registration may establish dependencies in sequence, and
 rollback/teardown must unwind that sequence rather than derive an order from
 device paths or DRM identity values. Active-owner collection remains a
 separate validated, identity-sorted borrowed view.
+
+
+### Reverse-order owner shutdown coordinator
+
+The owner registry manager now exposes a shutdown coordinator that walks the
+recorded admission sequence in reverse. Its contract is deliberately
+post-scanout-retirement: it does not disable outputs, retire framebuffers or
+mutate the global output registry. The composition caller must first complete
+those device-owned operations and prove that no logical outputs remain
+published for the target devices.
+
+For each owner, a successful `DisplayDeviceOwner::shutdown` is followed by
+registry removal. A failure leaves that exact owner object in the registry,
+including its partially completed shutdown state, and records the latest
+diagnostic. A later recovery call can retry the retained owner without
+replaying already completed earlier teardown stages.
+
+The coordinator therefore centralizes ownership release but does not yet
+replace the current single-owner worker flow. Multi-device worker integration
+must call this only after per-device scanout detach and retirement have been
+coordinated for the complete target set.
