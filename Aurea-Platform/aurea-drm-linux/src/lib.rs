@@ -18,7 +18,7 @@ mod manager;
 mod monitor;
 mod seat_filter;
 
-pub use discovery::{DrmCardCandidate, DrmCardDiscovery};
+pub use discovery::{DrmCardCandidate, DrmCardDiscovery, DrmPciDeviceInfo};
 pub use error::DrmDiscoveryError;
 pub use inventory_reconciliation::{
     DrmCardInventoryDelta, DrmCardInventoryReconciliationError,
