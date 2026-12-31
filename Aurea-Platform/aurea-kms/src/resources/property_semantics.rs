@@ -18,6 +18,8 @@ pub enum DrmPropertyLookupError {
     WrongType { object_id: u32, name: String, expected: &'static str },
     InvalidBooleanValue { object_id: u32, name: String, value: u64 },
     ValueOutsideDeclaredRange { object_id: u32, name: String, value: u64 },
+    EnumValueNotDeclared { object_id: u32, name: String, value: u64 },
+    DuplicateEnumValue { object_id: u32, name: String, value: u64 },
 }
 
 impl std::fmt::Display for DrmPropertyLookupError {
@@ -33,6 +35,10 @@ impl std::fmt::Display for DrmPropertyLookupError {
                 write!(f, "DRM boolean property {name} on object {object_id} has invalid value {value}"),
             Self::ValueOutsideDeclaredRange { object_id, name, value } =>
                 write!(f, "DRM property {name} on object {object_id} has value {value} outside its declared range"),
+            Self::EnumValueNotDeclared { object_id, name, value } =>
+                write!(f, "DRM enum property {name} on object {object_id} has undeclared value {value}"),
+            Self::DuplicateEnumValue { object_id, name, value } =>
+                write!(f, "DRM enum property {name} on object {object_id} declares value {value} more than once"),
         }
     }
 }
@@ -78,6 +84,31 @@ impl DrmPropertyObservation {
         Some(entry.name.as_str())
     }
 
+    /// Resolves the current enum value and rejects missing or duplicate declarations.
+    pub fn current_enum_name_checked(&self) -> Result<&str, DrmPropertyLookupError> {
+        let DrmPropertyValueType::Enum { values } = &self.descriptor.value_type else {
+            return Err(DrmPropertyLookupError::WrongType {
+                object_id: self.object_id,
+                name: self.descriptor.name.clone(),
+                expected: "enum",
+            });
+        };
+        let mut matches = values.iter().filter(|entry| entry.value == self.descriptor.current_value);
+        let entry = matches.next().ok_or_else(|| DrmPropertyLookupError::EnumValueNotDeclared {
+            object_id: self.object_id,
+            name: self.descriptor.name.clone(),
+            value: self.descriptor.current_value,
+        })?;
+        if matches.next().is_some() {
+            return Err(DrmPropertyLookupError::DuplicateEnumValue {
+                object_id: self.object_id,
+                name: self.descriptor.name.clone(),
+                value: self.descriptor.current_value,
+            });
+        }
+        Ok(entry.name.as_str())
+    }
+
     /// Confirms whether the raw current value lies inside a declared unsigned range.
     pub fn unsigned_range_contains_current(&self) -> Result<bool, DrmPropertyLookupError> {
         let DrmPropertyValueType::UnsignedRange { minimum, maximum } = &self.descriptor.value_type else {
@@ -88,6 +119,35 @@ impl DrmPropertyObservation {
             });
         };
         if self.descriptor.current_value < *minimum || self.descriptor.current_value > *maximum {
+            return Err(DrmPropertyLookupError::ValueOutsideDeclaredRange {
+                object_id: self.object_id,
+                name: self.descriptor.name.clone(),
+                value: self.descriptor.current_value,
+            });
+        }
+        Ok(true)
+    }
+
+    /// Confirms whether the current value lies inside a declared signed range.
+    ///
+    /// The raw DRM value is unsigned; values that cannot be represented as
+    /// i64 are rejected instead of being reinterpreted or truncated.
+    pub fn signed_range_contains_current(&self) -> Result<bool, DrmPropertyLookupError> {
+        let DrmPropertyValueType::SignedRange { minimum, maximum } = &self.descriptor.value_type else {
+            return Err(DrmPropertyLookupError::WrongType {
+                object_id: self.object_id,
+                name: self.descriptor.name.clone(),
+                expected: "signed range",
+            });
+        };
+        let value = i64::try_from(self.descriptor.current_value).map_err(|_| {
+            DrmPropertyLookupError::ValueOutsideDeclaredRange {
+                object_id: self.object_id,
+                name: self.descriptor.name.clone(),
+                value: self.descriptor.current_value,
+            }
+        })?;
+        if value < *minimum || value > *maximum {
             return Err(DrmPropertyLookupError::ValueOutsideDeclaredRange {
                 object_id: self.object_id,
                 name: self.descriptor.name.clone(),
