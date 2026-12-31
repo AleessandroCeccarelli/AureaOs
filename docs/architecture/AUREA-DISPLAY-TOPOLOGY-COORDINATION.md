@@ -2724,10 +2724,12 @@ device. The batch is therefore intentionally **partially successful**, not
 globally atomic. Callers must inspect every outcome and retain/re-resolve
 failed intents against current discovery and registry state before retrying.
 A successful retirement advances the registry revision, so the original
-resolution must not be submitted again as a fresh batch. The executor checks
-the captured revision once at the batch boundary, then relies on exact output
-IDs/generations and each device runtime's physical membership validation for
-the remaining independent device transactions.
+resolution must not be submitted again as a fresh batch. The batch executor
+checks the captured revision once before its first physical operation, after
+which it may process the already-preflighted disjoint device groups using
+their exact output IDs/generations and each device runtime's physical
+membership validation. A later independent invocation must resolve a fresh
+batch against the current registry revision.
 
 The report is an execution result model and callable topology-owner API; it is
 not yet wired into the compositor worker's automatic preference/hotplug loop.
