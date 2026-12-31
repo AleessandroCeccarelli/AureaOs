@@ -8,7 +8,9 @@
 use aurea_drm::DrmDeviceIdentity;
 use aurea_kms::KmsGenerationAuthority;
 
-use crate::{DisplayPreparedResources, DisplayRouteTransitionPlan};
+use crate::{
+    DisplayPreparedKmsScanoutTransition, DisplayPreparedResources, DisplayRouteTransitionPlan,
+};
 
 use super::{
     DisplayTransitionIdentity, DisplayTransitionRecord, DisplayTransitionSlotError,
@@ -106,6 +108,35 @@ impl<R> DisplayTransitionSlot<R> {
             .as_mut()
             .ok_or(DisplayTransitionSlotError::NoActiveTransition)?;
         active.install_prepared_resources(resources);
+        Ok(())
+    }
+
+    /// Installs the complete group-aware KMS owner after matching it against
+    /// the immutable plan admitted by this slot.
+    pub fn mark_group_prepared(
+        &mut self,
+        identity: DisplayTransitionIdentity,
+        resources: DisplayPreparedKmsScanoutTransition,
+    ) -> Result<(), DisplayTransitionSlotError> {
+        let active = self
+            .active
+            .as_ref()
+            .ok_or(DisplayTransitionSlotError::NoActiveTransition)?;
+        Self::validate_identity(active, identity)?;
+        if active.state() != DisplayTransitionState::Planned {
+            return Err(DisplayTransitionSlotError::InvalidState {
+                current: active.state(),
+                requested: DisplayTransitionState::Prepared,
+            });
+        }
+        if !resources.matches_plan(identity, active.plan()) {
+            return Err(DisplayTransitionSlotError::GroupPreparedResourcesMismatch);
+        }
+        let active = self
+            .active
+            .as_mut()
+            .ok_or(DisplayTransitionSlotError::NoActiveTransition)?;
+        active.install_prepared_scanout_transition(resources);
         Ok(())
     }
 
