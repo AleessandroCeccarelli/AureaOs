@@ -3203,3 +3203,12 @@ still present, the worker retires and shuts down the old owner before
 admitting the newly selected primary. This preserves the current primary-only
 admission policy without assuming that device presence alone determines
 primary ownership.
+
+The hotplug worker now consumes the pure inventory-to-owner reconciliation
+plan with an explicit empty secondary request set. The plan determines which
+currently retained owners are no longer the desired primary owner and which
+primary candidate may be admitted after teardown. Pending worker recovery
+identities remain authoritative across fresh inventory scans: a new plan
+cannot erase a teardown already in progress. After successful teardown the
+worker takes a new seat inventory and prepares a new plan before admitting the
+replacement.
