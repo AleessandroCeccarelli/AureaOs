@@ -25,8 +25,7 @@ impl DisplayOwnerReconciliationManager {
     ) -> Result<DisplayOwnerReconciliationPlan, DisplayOwnerReconciliationError> {
         let admission = DisplayMultiDeviceAdmissionManager::prepare(inventory, requested_secondary)
             .map_err(DisplayOwnerReconciliationError::Admission)?;
-        let mut desired = admission.identities().collect::<Vec<_>>();
-        desired.sort_unstable();
+        let desired = admission.identities().collect::<Vec<_>>();
 
         let current = inventory
             .candidates()
@@ -43,14 +42,13 @@ impl DisplayOwnerReconciliationManager {
             .filter(|identity| !existing_set.contains(identity))
             .filter_map(|identity| current.get(identity).map(|candidate| (*candidate).clone()))
             .collect::<Vec<_>>();
-        candidates_to_admit.sort_by_key(|candidate| candidate.identity());
+        // Keep primary-first admission order from the validated admission plan.
 
-        let mut owners_to_teardown = existing
-            .iter()
-            .copied()
+        let owners_to_teardown = registry
+            .shutdown_order()
+            .into_iter()
             .filter(|identity| !desired_set.contains(identity) || inventory.candidate(*identity).is_none())
             .collect::<Vec<_>>();
-        owners_to_teardown.sort_unstable();
 
         let mut retained_owners = existing
             .iter()
