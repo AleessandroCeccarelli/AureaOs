@@ -332,10 +332,39 @@ pub enum DrmConnectorStatus {
     Unknown,
 }
 
+/// Native connector interface category reported by the DRM kernel inventory.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum DrmConnectorInterface {
+    Unknown,
+    Vga,
+    DviI,
+    DviD,
+    DviA,
+    Composite,
+    SVideo,
+    Lvds,
+    Component,
+    NinePinDin,
+    DisplayPort,
+    HdmiA,
+    HdmiB,
+    Tv,
+    EmbeddedDisplayPort,
+    Virtual,
+    Dsi,
+    Dpi,
+    Writeback,
+    Spi,
+    Usb,
+    Other,
+}
+
 /// Connector capabilities and timings observed during one resource scan.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DrmConnectorResources {
     connector: DrmConnectorId,
+    interface: DrmConnectorInterface,
+    interface_id: u32,
     status: DrmConnectorStatus,
     encoders: Vec<u32>,
     modes: Vec<DrmDisplayMode>,
@@ -345,6 +374,8 @@ pub struct DrmConnectorResources {
 impl DrmConnectorResources {
     pub fn new(
         connector: DrmConnectorId,
+        interface: DrmConnectorInterface,
+        interface_id: u32,
         status: DrmConnectorStatus,
         encoders: Vec<u32>,
         modes: Vec<DrmDisplayMode>,
@@ -352,6 +383,8 @@ impl DrmConnectorResources {
     ) -> Self {
         Self {
             connector,
+            interface,
+            interface_id,
             status,
             encoders,
             modes,
@@ -361,6 +394,13 @@ impl DrmConnectorResources {
 
     pub const fn connector(&self) -> DrmConnectorId {
         self.connector
+    }
+    pub const fn interface(&self) -> DrmConnectorInterface {
+        self.interface
+    }
+    /// Kernel interface instance number; snapshot-scoped, never persistent identity.
+    pub const fn interface_id(&self) -> u32 {
+        self.interface_id
     }
     pub const fn status(&self) -> DrmConnectorStatus {
         self.status
