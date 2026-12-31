@@ -7,6 +7,7 @@
 
 mod correlation;
 mod observation;
+mod manager;
 
 pub(crate) use correlation::{
     collect_drm_typec_connector_joins, extend_drm_typec_joins_to_usb4,
@@ -14,3 +15,7 @@ pub(crate) use correlation::{
     DisplayDrmUsb4PortJoin, DisplayTypecUsb4PortJoinState,
 };
 pub(crate) use observation::DisplayTransportTopologyObservation;
+pub(crate) use manager::{
+    DisplayTransportTopologyBatch, DisplayTransportTopologyManager,
+    DisplayTransportTopologyManagerError,
+};
