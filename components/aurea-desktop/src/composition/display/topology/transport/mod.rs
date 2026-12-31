@@ -16,6 +16,6 @@ pub(crate) use correlation::{
 };
 pub(crate) use observation::DisplayTransportTopologyObservation;
 pub(crate) use manager::{
-    DisplayTransportTopologyBatch, DisplayTransportTopologyManager,
+    DisplayTransportTopologyManager,
     DisplayTransportTopologyManagerError,
 };
