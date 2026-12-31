@@ -15,6 +15,7 @@ mod observation;
 mod resource_batch;
 mod group_resource_batch;
 mod scanout;
+mod scanout_groups;
 mod transport;
 
 pub(crate) use admission::{
@@ -51,6 +52,8 @@ pub(crate) use transport::{
     DisplayDrmUsb4PortJoin, DisplayTypecUsb4PortJoinState,
     DisplayTransportTopologyObservation,
 };
+
+pub(crate) use scanout_groups::DisplayScanoutGroupCoordinator;
 
 pub(crate) use scanout::{
     DisplayScanoutPreparationError, DisplayScanoutRequest, DisplayScanoutRoutePreparationError,
