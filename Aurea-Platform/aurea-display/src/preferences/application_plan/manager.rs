@@ -87,13 +87,13 @@ impl DisplayPreferenceApplicationPlanner {
             let refresh_policy = match preference.refresh_policy {
                 PersistedRefreshPolicy::Automatic => DisplayRefreshPolicy::Automatic,
                 PersistedRefreshPolicy::Fixed => {
-                    if mode.is_none() {
+                    if preference.enabled && mode.is_none() {
                         return Err(Error::FixedRefreshNeedsMode);
                     }
                     DisplayRefreshPolicy::Fixed
                 }
                 PersistedRefreshPolicy::PreferVariable => {
-                    if !descriptor.supports_variable_refresh() {
+                    if preference.enabled && !descriptor.supports_variable_refresh() {
                         return Err(Error::VariableRefreshUnavailable);
                     }
                     DisplayRefreshPolicy::PreferVariable
