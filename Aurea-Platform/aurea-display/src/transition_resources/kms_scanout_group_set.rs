@@ -71,7 +71,7 @@ impl DisplayPreparedKmsScanoutGroupSet {
         // Validate every logical membership replacement against its target,
         // including retained and membership-only groups that intentionally
         // have no newly allocated physical owner in this prepared set.
-        for replacement in memberships {
+        for replacement in &memberships {
             let membership = replacement.next();
             let Some(target) = transition.deltas().iter().find_map(|delta| match delta {
                 DisplayScanoutGroupDelta::Addition { target }
