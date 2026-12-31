@@ -1414,6 +1414,30 @@ No build, test, CI, ISO or hardware validation was run.
 
 
 
+## Captured-handle physical scanout observation
+
+The read-only discovery pass now also attempts to capture connector, CRTC and
+plane scanout properties using the exact `ResourceHandles` and plane handles
+already obtained for that pass. It does not enumerate a second resource set
+for this observation. The resulting `DrmScanoutStateSnapshot` carries the
+active Display device generation supplied by `DisplayDeviceOwner`.
+
+A scanout-property read failure is retained as an explicit result on the
+discovery snapshot; it does not erase otherwise valid connector, mode, plane
+or property-catalog inventory. Consumers must not treat a failed scanout
+observation as an inactive output or as permission to guess a route.
+
+This closes the handle-set mismatch between ordinary discovery and the
+physical scanout read. It does **not** make the sequence of DRM ioctls an
+atomic kernel snapshot: property values can change between reads, and the
+kernel can change state immediately afterward. The snapshot is observation,
+not reservation or commit proof. Any future effective pipeline aggregator
+must validate connector-to-CRTC-to-plane membership, active CRTC/mode state,
+device generation and the applicable transition boundary before using these
+facts. TEST_ONLY and commit-time kernel validation remain necessary for
+mutations. No renderer, link-training or color-pipeline capability is inferred
+from this observation.
+
 ## Connector evidence projection: discovery to topology policy boundary
 
 The snapshot-bound capability projection now carries the connector evidence
