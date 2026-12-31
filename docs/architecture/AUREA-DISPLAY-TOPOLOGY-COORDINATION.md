@@ -2834,3 +2834,22 @@ removed candidates are returned in deterministic identity order, and retained
 identities are sorted. Desktop owner admission and teardown remain separate
 transactions that must consume this delta under the compositor worker's
 serialized lifecycle boundary.
+### Active per-device Display owner inventory
+
+Desktop composition now has a dedicated ownership collection module under
+composition/display/ownership/. Its manager accepts borrowed Display owners,
+rejects duplicate DRM identities, requires every supplied owner to be Active,
+captures each owner's exact active generation, and returns a deterministic
+identity-ordered owner set.
+
+The resulting set is a borrowed inventory only. It does not own or move
+DisplayDeviceOwner values, open or close Session registrations, or create
+additional KMS/GBM resources. The captured generation is tied to the
+collection pass and must be revalidated by each device runtime before any
+later operation.
+
+The global discovery collection now validates this owner set before capturing
+per-device discovery stages. This closes the boundary where duplicate or
+non-active owners could otherwise enter a supposedly complete worker-wide
+discovery batch. The current worker still retains one DisplayDeviceOwner;
+multi-device admission and hotplug lifecycle orchestration are not yet wired.
