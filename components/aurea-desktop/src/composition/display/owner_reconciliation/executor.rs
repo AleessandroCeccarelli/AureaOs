@@ -118,7 +118,7 @@ impl DisplayOwnerReconciliationExecutor {
             Err(error) => {
                 return DisplayOwnerReconciliationOutcome {
                     blocked_by_teardown: plan.owners_to_teardown.clone(),
-                teardown_targets: plan.owners_to_teardown.clone(),
+                    teardown_targets: plan.owners_to_teardown.clone(),
                     registered_owners: Vec::new(),
                     admission_failure: None,
                     rollback_failures: Vec::new(),
@@ -219,7 +219,7 @@ impl DisplayOwnerReconciliationExecutor {
         };
         let report_matches_plan = previous_targets == plan.owners_to_teardown
             && previous_report
-            .outcomes
+                .outcomes
             .iter()
             .all(|(identity, _)| plan.owners_to_teardown.contains(identity))
             && shutdown_completed
@@ -250,7 +250,7 @@ impl DisplayOwnerReconciliationExecutor {
             Err(error) => {
                 return DisplayOwnerReconciliationOutcome {
                     blocked_by_teardown: plan.owners_to_teardown.clone(),
-                teardown_targets: plan.owners_to_teardown.clone(),
+                    teardown_targets: plan.owners_to_teardown.clone(),
                     registered_owners: Vec::new(),
                     admission_failure: None,
                     rollback_failures: Vec::new(),
