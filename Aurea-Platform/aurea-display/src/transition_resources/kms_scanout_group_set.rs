@@ -20,6 +20,7 @@ impl DisplayPreparedKmsScanoutGroupSet {
     pub fn new(
         transition: &DisplayScanoutGroupTransition,
         mut groups: Vec<DisplayPreparedKmsScanoutGroup>,
+        memberships: &[DisplayScanoutGroupMembershipReplacement],
     ) -> Result<Self, (DisplayPreparedKmsScanoutGroupSetError, Vec<DisplayPreparedKmsScanoutGroup>)> {
         let expected = transition.deltas().iter().filter_map(|delta| match delta {
             DisplayScanoutGroupDelta::Addition { target }
@@ -50,7 +51,14 @@ impl DisplayPreparedKmsScanoutGroupSet {
                 return Err((DisplayPreparedKmsScanoutGroupSetError::MissingGroup, groups));
             };
             let membership = prepared.membership();
-            if membership.transition() != transition.identity()
+            let Some(expected_membership) = memberships
+                .iter()
+                .find(|replacement| replacement.next().group() == membership.group())
+            else {
+                return Err((DisplayPreparedKmsScanoutGroupSetError::MembershipMismatch, groups));
+            };
+            if membership != expected_membership.next()
+                || membership.transition() != transition.identity()
                 || membership.group().device() != target.device
                 || membership.group().device_generation()
                     != transition.identity().device_generation()
@@ -59,27 +67,8 @@ impl DisplayPreparedKmsScanoutGroupSet {
                 || membership.clone_group() != target.clone_group
                 || membership.member_count() != target.members.len()
                 || target.members.iter().any(|target_member| {
-                    let expected_output = match target_member.change {
-                        crate::DisplayScanoutMemberChange::Unchanged { output, generation }
-                        | crate::DisplayScanoutMemberChange::Reconfiguration { output, generation } => {
-                            Some((output, generation))
-                        }
-                        crate::DisplayScanoutMemberChange::Addition => None,
-                    };
                     !membership.members().iter().any(|member| {
-                        if member.connector() != target_member.route.connector {
-                            return false;
-                        }
-                        match expected_output {
-                            Some((output, generation)) => {
-                                member.output() == output
-                                    && member.output_generation() == generation
-                            }
-                            // New outputs have no pre-transition identity in
-                            // the topology plan. Their binding is validated by
-                            // the runtime before this group set is admitted.
-                            None => true,
-                        }
+                        member.connector() == target_member.route.connector
                     })
                 })
             {
