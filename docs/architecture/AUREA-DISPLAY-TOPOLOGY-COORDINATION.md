@@ -3120,3 +3120,30 @@ retry preflight can return the unchanged report to the caller. A retry error
 therefore does not silently consume the only record of already completed
 physical detach operations. This remains process-local recovery state, not a
 persistent journal.
+
+### Worker-retainable reconciliation recovery coordinator
+
+A dedicated `DisplayOwnerReconciliationRecovery` now groups one immutable
+reconciliation plan with its latest execution outcome. The worker can retain
+this value across dispatch/recovery iterations rather than separately storing
+a plan and a report that could become mismatched.
+
+The coordinator exposes three explicit transitions:
+
+- `begin` performs the first teardown pass and captures its outcome.
+- `retry` resumes only the same teardown, preserving the previous report and
+  shutdown-completion identities.
+- `admit` invokes the admission executor only after the registry confirms
+  that every planned teardown target has actually been removed.
+
+The admission barrier is therefore based on live registry membership, not on
+whether the immutable plan contains teardown targets. A plan naturally keeps
+its historical teardown list after those owners have closed; that list must
+not permanently prevent the subsequent admission phase. If any target remains
+registered, admission returns a blocked outcome and opens no new Session
+device.
+
+This coordinator is process-local and is not yet instantiated by
+`worker_entry.rs`. It establishes the state-retention and phase-transition
+contract before the worker migration; it does not claim that multi-device
+hotplug is already active.
