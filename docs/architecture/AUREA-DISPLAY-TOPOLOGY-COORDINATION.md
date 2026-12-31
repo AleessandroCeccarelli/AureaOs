@@ -3045,3 +3045,32 @@ admission order, not sorted DRM identity. This executor does not perform
 scanout disable/retirement and does not shut down old owners. Those operations
 must be completed by the composition lifecycle before invoking the admission
 phase. The worker itself is not yet migrated to this coordinator.
+
+
+### Ordered owner reconciliation teardown execution
+
+The reconciliation executor now exposes a teardown phase separate from
+admission. It snapshots the exact published output IDs and generations for
+each obsolete owner in the plan, captures the current global output-registry
+revision, and delegates physical disable plus resource retirement to the
+existing multi-device topology executor.
+
+No owner shutdown begins unless every device group reports complete output
+retirement. A physical disable failure, pending detached-resource retirement,
+stale registry revision, or owner preflight failure blocks the entire shutdown
+phase. The report retains the classified per-device outcomes and any
+top-level teardown error; no synthetic device identity is fabricated for an
+error that has no attributable owner.
+
+After all output groups complete, owner shutdown proceeds in the plan's
+reverse admission order. Each owner is removed from the worker-lifetime
+registry only after its own shutdown succeeds. Failed owners remain registered
+for recovery. This phase does not admit replacements; callers must prepare a
+fresh reconciliation against a fresh inventory and current registry before
+calling the separate admission phase.
+
+The sequence is intentionally conservative and is not cross-device atomic.
+Some device groups may have completed physical retirement before another
+group fails. In that case all owners remain available for retry, and the next
+attempt must use a fresh output-registry snapshot rather than replaying stale
+IDs or generations. The worker entry point is not yet wired to this executor.
