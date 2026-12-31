@@ -6,7 +6,8 @@
 //! Serialized hand-off from a prepared preference plan to Display.
 
 use aurea_desktop_api::display::{
-    DisplayDescriptor, DisplayIdentityEvidence, DisplayManager, DisplayManagerError,
+    DisplayDescriptor, DisplayIdentityEvidence, DisplayInventoryExpectation,
+    DisplayManager, DisplayManagerError,
 };
 
 use super::outcome::{
@@ -35,7 +36,7 @@ impl DisplayPreferenceApplicationCoordinator {
         plan.validate_current_inventory(current)
             .map_err(DisplayPreferenceCommitError::Plan)?;
 
-        let expected = plan.expected_descriptors();
+        let expected: Vec<DisplayInventoryExpectation> = plan.expected_inventory();
         manager.apply_configuration_if_inventory_matches(
             &expected,
             plan.configuration().clone(),
