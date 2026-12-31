@@ -101,6 +101,9 @@ pub struct TypecSysfsEntry {
     pub name: String,
     /// Original class path, retained for diagnostics and later evidence joins.
     pub class_path: PathBuf,
+    /// Raw target of the class symlink, when the entry is a symlink.
+    /// This preserves the kernel-exposed relationship without interpreting it.
+    pub link_target: Result<Option<PathBuf>, String>,
     /// Canonical sysfs target when the entry can be resolved.
     pub canonical_path: Result<PathBuf, String>,
     /// Canonical parent of the resolved target, when available. This is
@@ -153,9 +156,19 @@ fn scan_typec_sysfs_topology_at(
             .iter()
             .map(|attribute| read_attribute(&class_path, attribute))
             .collect();
+        let link_target = std::fs::read_link(&class_path)
+            .map(Some)
+            .or_else(|error| {
+                if error.kind() == std::io::ErrorKind::InvalidInput {
+                    Ok(None)
+                } else {
+                    Err(error.to_string())
+                }
+            });
         entries.push(TypecSysfsEntry {
             name,
             class_path,
+            link_target,
             canonical_parent_path: canonical_path
                 .as_ref()
                 .map(|path| path.parent().map(Path::to_path_buf))
@@ -173,6 +186,9 @@ pub struct ThunderboltSysfsEntry {
     /// Kernel device-entry name; not a persistent user-facing identity.
     pub name: String,
     pub class_path: PathBuf,
+    /// Raw target of the class symlink, when the entry is a symlink.
+    /// This preserves the kernel-exposed relationship without interpreting it.
+    pub link_target: Result<Option<PathBuf>, String>,
     pub canonical_path: Result<PathBuf, String>,
     /// Canonical parent of the resolved target, when available. This is
     /// relationship evidence only and must not be treated as a router identity.
@@ -223,9 +239,19 @@ fn scan_thunderbolt_sysfs_topology_at(
             .iter()
             .map(|attribute| read_attribute(&class_path, attribute))
             .collect();
+        let link_target = std::fs::read_link(&class_path)
+            .map(Some)
+            .or_else(|error| {
+                if error.kind() == std::io::ErrorKind::InvalidInput {
+                    Ok(None)
+                } else {
+                    Err(error.to_string())
+                }
+            });
         entries.push(ThunderboltSysfsEntry {
             name,
             class_path,
+            link_target,
             canonical_parent_path: canonical_path
                 .as_ref()
                 .map(|path| path.parent().map(Path::to_path_buf))
