@@ -29,9 +29,30 @@ impl DrmCardInventory {
 
     pub fn primary(&self) -> Option<&DrmCardCandidate> {
         let identity = self.primary?;
+        self.candidate(identity)
+    }
+
+    /// Returns the discovered candidate with this exact kernel device identity.
+    pub fn candidate(&self, identity: DrmDeviceIdentity) -> Option<&DrmCardCandidate> {
         self.candidates
             .iter()
             .find(|candidate| candidate.identity() == identity)
+    }
+
+    /// Iterates every discovered card except the selected primary candidate.
+    ///
+    /// These candidates are discovery-only inventory. Returning them here
+    /// does not imply Session admission, an open DRM descriptor, Display
+    /// ownership, or an active output route.
+    pub fn secondary_candidates(&self) -> impl Iterator<Item = &DrmCardCandidate> {
+        let primary = self.primary;
+        self.candidates
+            .iter()
+            .filter(move |candidate| Some(candidate.identity()) != primary)
+    }
+
+    pub fn secondary_count(&self) -> usize {
+        self.secondary_candidates().count()
     }
 }
 
