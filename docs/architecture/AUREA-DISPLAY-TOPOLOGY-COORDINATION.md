@@ -1599,6 +1599,15 @@ DRM-to-Type-C joins are intentionally excluded from this KMS-level diff and
 remain owned by the Display topology coordinator. This is a relation delta,
 not yet a policy decision to reconfigure a display route.
 
+A KMS `TransportTopologyTracker` now owns the accepted previous Type-C and
+Thunderbolt captures and their graph. Its first observation establishes a
+baseline; later observations produce a node/relation delta and replace the
+baseline only after accepting a strictly newer revision. Repeated or
+out-of-order revisions are rejected without rolling back the accepted state.
+The tracker can be reset when its owning monitor is deliberately restarted.
+It remains a read-only lifecycle tracker: it does not schedule DRM work, alter
+routes, or own device resources.
+
 The Thunderbolt scanner captures each `usb4_portX/connector` symlink as a
 separate raw target and canonical target, preserving read and resolution
 failures independently; the graph joins only a uniquely resolved target to
