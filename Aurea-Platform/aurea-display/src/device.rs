@@ -2289,9 +2289,9 @@ impl
     }
 
     /// Commits the complete published framebuffer and mode-blob batch as one
-    /// ownership transaction. A staging or commit failure moves the accepted
-    /// transition to Unresolved and returns an error that still owns every
-    /// resource which could not be restored.
+    /// ownership transaction. A staging or commit failure transfers unresolved
+    /// guards and lease debt into runtime-owned recovery before returning a
+    /// resource-free error summary.
     pub fn commit_published_resources(
         &mut self,
         outputs: &DisplayOutputRegistry,
