@@ -557,6 +557,41 @@ impl DisplayDeviceOwner {
             .map_err(DisplayNativeResourcePreparationError::Runtime)
     }
 
+    /// Derives the group-aware transition from the exact active route plan
+    /// and the per-device membership registry. The registry borrow never
+    /// escapes the runtime RefCell; the returned transition is an owned value.
+    pub(crate) fn prepare_native_transition_scanout_groups(
+        &self,
+        identity: DisplayTransitionIdentity,
+    ) -> Result<
+        aurea_display::DisplayScanoutGroupTransition,
+        DisplayNativeResourcePreparationError,
+    > {
+        let runtime = self
+            .runtime
+            .try_borrow()
+            .map_err(|_| DisplayNativeResourcePreparationError::RuntimeBorrowed)?;
+        let record = runtime
+            .transition_slot()
+            .active()
+            .ok_or(DisplayNativeResourcePreparationError::NoActiveTransition)?;
+        if record.identity() != identity {
+            return Err(DisplayNativeResourcePreparationError::StaleTransition);
+        }
+        if record.state() != DisplayTransitionState::Planned {
+            return Err(DisplayNativeResourcePreparationError::InvalidTransitionState);
+        }
+        let registry = runtime
+            .scanout_group_registry()
+            .ok_or(DisplayNativeResourcePreparationError::ScanoutGroupRegistryUnavailable)?;
+        super::topology::DisplayScanoutGroupCoordinator::prepare(
+            identity,
+            record.plan(),
+            registry,
+        )
+        .map_err(DisplayNativeResourcePreparationError::ScanoutGroupTransition)
+    }
+
     /// Checks that a complete group-aware bundle matches the exact active
     /// Planned transition before any device slot in a worker batch is mutated.
     pub(crate) fn validate_native_transition_scanout_groups(
