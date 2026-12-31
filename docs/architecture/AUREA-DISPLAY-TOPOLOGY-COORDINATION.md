@@ -1868,3 +1868,22 @@ abort attempts on the same transition. This preserves the distinction between
 resource preparation/ownership recovery and KMS submission: these batch
 installers still do not submit a DRM atomic request and do not claim a
 cross-device atomic commit.
+
+### Physical scanout-group coordination boundary
+
+The Desktop composition layer now has a dedicated
+`topology/scanout_groups/` module tree. Its `manager.rs` coordinates
+value-only physical group transition planning and exact membership binding;
+`transition.rs` delegates the group delta derivation to the native Display
+transition model; and `membership.rs` binds target memberships through the
+native publication preflight. The coordinator does not invent output IDs or
+generations and does not allocate or transfer framebuffer/mode-blob ownership.
+
+This is an architectural seam, not a completed runtime migration. The worker
+has not yet been switched to prepare and install group-aware resources, and
+the coordinator is not evidence that clone presentation is operational.
+Physical resource preparation, publication, presentation completion and
+confirmed-detach retirement must still be connected through the existing
+per-device Display runtime in their serialized order. Until that integration
+is complete, the route-centric path remains the active composition path and
+clone support remains unavailable end to end.
