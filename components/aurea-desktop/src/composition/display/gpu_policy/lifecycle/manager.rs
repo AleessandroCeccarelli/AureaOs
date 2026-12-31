@@ -1,0 +1,115 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// AureaOS — Desktop composition
+// Copyright (C) 2026 Alessandro Ceccarelli
+
+use aurea_drm::DrmDeviceIdentity;
+
+use super::super::transport_evidence::{
+    DisplayGpuThunderboltEvidence, DisplayGpuThunderboltState,
+};
+use super::state::{
+    DisplayGpuTransportLifecycleEntry, DisplayGpuTransportLifecycleState,
+};
+
+/// Change in observed GPU transport evidence. These are observations only:
+/// callers must resolve policy separately before changing an active owner.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum DisplayGpuTransportLifecycleChange {
+    FirstObserved {
+        identity: DrmDeviceIdentity,
+        state: DisplayGpuThunderboltState,
+        revision: Option<u64>,
+    },
+    StateChanged {
+        identity: DrmDeviceIdentity,
+        previous: DisplayGpuThunderboltState,
+        current: DisplayGpuThunderboltState,
+        revision: Option<u64>,
+    },
+    RevisionChanged {
+        identity: DrmDeviceIdentity,
+        state: DisplayGpuThunderboltState,
+        previous: Option<u64>,
+        current: Option<u64>,
+    },
+    RemovedFromInventory {
+        identity: DrmDeviceIdentity,
+    },
+}
+
+/// Applies one complete inventory-bound evidence set to the lifecycle cache.
+/// Duplicate identities reject the whole observation without mutating state.
+pub(crate) struct DisplayGpuTransportLifecycleManager;
+
+impl DisplayGpuTransportLifecycleManager {
+    pub(crate) fn observe(
+        state: &mut DisplayGpuTransportLifecycleState,
+        evidence: &[DisplayGpuThunderboltEvidence],
+    ) -> Result<Vec<DisplayGpuTransportLifecycleChange>, DrmDeviceIdentity> {
+        let mut identities = Vec::with_capacity(evidence.len());
+        for item in evidence {
+            let identity = item.identity();
+            if identities.contains(&identity) {
+                return Err(identity);
+            }
+            identities.push(identity);
+        }
+
+        let mut next = Vec::with_capacity(evidence.len());
+        let mut changes = Vec::new();
+
+        for item in evidence {
+            let identity = item.identity();
+            let current_state = item.state();
+            let current_revision = item.transport_revision();
+            let previous = state
+                .entries()
+                .iter()
+                .find(|entry| entry.identity() == identity)
+                .copied();
+
+            match previous {
+                None => changes.push(DisplayGpuTransportLifecycleChange::FirstObserved {
+                    identity,
+                    state: current_state,
+                    revision: current_revision,
+                }),
+                Some(previous) if previous.state() != current_state => {
+                    changes.push(DisplayGpuTransportLifecycleChange::StateChanged {
+                        identity,
+                        previous: previous.state(),
+                        current: current_state,
+                        revision: current_revision,
+                    });
+                }
+                Some(previous) if previous.transport_revision() != current_revision => {
+                    changes.push(DisplayGpuTransportLifecycleChange::RevisionChanged {
+                        identity,
+                        state: current_state,
+                        previous: previous.transport_revision(),
+                        current: current_revision,
+                    });
+                }
+                Some(_) => {}
+            }
+
+            next.push(DisplayGpuTransportLifecycleEntry {
+                identity,
+                state: current_state,
+                transport_revision: current_revision,
+            });
+        }
+
+        for previous in state.entries() {
+            if !identities.contains(&previous.identity()) {
+                changes.push(DisplayGpuTransportLifecycleChange::RemovedFromInventory {
+                    identity: previous.identity(),
+                });
+            }
+        }
+
+        state.replace(next);
+        Ok(changes)
+    }
+}
