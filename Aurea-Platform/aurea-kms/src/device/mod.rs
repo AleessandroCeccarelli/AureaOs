@@ -31,6 +31,7 @@ pub use transport_topology::{
     ThunderboltAuthorizationObservation, ThunderboltAuthorizationState,
     ThunderboltLinkSpeedObservation, ThunderboltSysfsNodeClassification,
     ThunderboltSysfsNodeRole, ThunderboltSysfsRoleEvidence,
+    Usb4PortLinkMode, Usb4PortLinkObservation,
     TypecAlternateModeActivation, TypecAlternateModeStateObservation,
     TypecSysfsNodeClassification, TypecSysfsNodeRole, TypecSysfsRoleEvidence,
     build_transport_sysfs_topology_graph,
