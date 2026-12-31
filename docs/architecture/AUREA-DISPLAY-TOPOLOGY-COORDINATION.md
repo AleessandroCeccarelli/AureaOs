@@ -2683,3 +2683,23 @@ re-resolve the remaining intents against the new registry state between
 device transactions, or use a future all-device transaction coordinator that
 can preserve one atomic global decision boundary. No cross-device atomic
 commit is implied by the current per-device KMS ownership model.
+
+
+### Complete multi-device disable owner preflight
+
+Before a resolved disable batch is executed, the topology coordinator can now
+preflight the supplied per-device owners as a complete set. Every device group
+that contains published outputs must map to exactly one supplied
+`DisplayDeviceOwner`. Duplicate owner identities and missing owners are
+reported before any physical scanout operation begins.
+
+The preflight returns deterministic device-to-owner indices in the same order
+as the resolved device groups. It does not execute KMS transactions, mutate the
+registry, or claim cross-device atomicity. Owners for active devices that have
+no outputs in this disable batch may be present and are ignored by the mapping.
+
+This is deliberately a separate barrier from per-device execution: it prevents
+a caller from discovering a missing device owner only after an earlier GPU has
+already been physically detached. Per-device transactions still have their
+own failure and retirement semantics, and the registry revision must be
+re-resolved after any successful retirement before another group is executed.
