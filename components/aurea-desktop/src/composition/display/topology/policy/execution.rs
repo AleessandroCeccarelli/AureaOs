@@ -115,6 +115,9 @@ pub(crate) enum DisplayTopologyDisableOwnerPreflightError {
     OwnerUnavailable(DrmDeviceIdentity),
     StaleDeviceGeneration { device: DrmDeviceIdentity, expected: u64, actual: u64 },
     StaleDiscoveryRevision { device: DrmDeviceIdentity, expected: u64, actual: u64 },
+    DuplicateProvenance(DrmDeviceIdentity),
+    MissingProvenance(DrmDeviceIdentity),
+    DuplicateOutputGroup(DrmDeviceIdentity),
 }
 
 impl DisplayTopologyDisableOwnerPreflight {
@@ -124,6 +127,26 @@ impl DisplayTopologyDisableOwnerPreflight {
         resolution: &DisplayTopologyDisableResolutionBatch,
         owners: &[&super::super::super::DisplayDeviceOwner],
     ) -> Result<Self, DisplayTopologyDisableOwnerPreflightError> {
+        let mut provenance_devices = std::collections::HashSet::with_capacity(
+            resolution.source_discovery.len(),
+        );
+        for (device, _, _) in &resolution.source_discovery {
+            if !provenance_devices.insert(*device) {
+                return Err(DisplayTopologyDisableOwnerPreflightError::DuplicateProvenance(*device));
+            }
+        }
+        let mut output_devices = std::collections::HashSet::with_capacity(
+            resolution.outputs_by_device.len(),
+        );
+        for (device, _) in &resolution.outputs_by_device {
+            if !output_devices.insert(*device) {
+                return Err(DisplayTopologyDisableOwnerPreflightError::DuplicateOutputGroup(*device));
+            }
+            if !provenance_devices.contains(device) {
+                return Err(DisplayTopologyDisableOwnerPreflightError::MissingProvenance(*device));
+            }
+        }
+
         let mut owner_indices = std::collections::HashMap::with_capacity(owners.len());
         for (index, owner) in owners.iter().enumerate() {
             let identity = owner.identity();
@@ -215,9 +238,9 @@ impl DisplayTopologyDisableExecutionReport {
 }
 
 impl DisplayTopologyDisableResolutionBatch {
-    /// Resolves connector intents using only exact device/connector ownership
-    /// in the current registry. Discovery revisions are retained in the
-    /// intent for provenance but are never confused with output generations.
+    /// Resolves connector intents only after validating their exact owner
+    /// generation, discovery revision and connector membership. Published
+    /// output generations remain a separate registry-owned identity.
     pub(crate) fn resolve(
         registry: &aurea_display::DisplayOutputRegistry,
         intents: &[DisplayConnectorDisableIntent],
