@@ -69,8 +69,8 @@ pub enum DisplayPublishedScanoutGroupCommitFailure {
     ModeBlobMissing(aurea_drm::DrmCrtcId),
     ModeBlobDeviceMismatch(aurea_drm::DrmCrtcId),
     ModeBlobGenerationMismatch(aurea_drm::DrmCrtcId),
-    MembershipBatchPreparation,
-    MembershipBatchStale,
+    MembershipBatchPreparation(crate::DisplayScanoutGroupRegistryError),
+    MembershipBatchStale(crate::DisplayScanoutGroupRegistryError),
     FramebufferCapacityReservation,
     ActiveModeCapacityReservation,
     CommitBufferCapacityReservation,
@@ -88,8 +88,8 @@ impl std::fmt::Display for DisplayPublishedScanoutGroupCommitFailure {
             Self::ModeBlobMissing(crtc) => write!(formatter, "staged scanout group for CRTC {} has no mode blob", crtc.raw()),
             Self::ModeBlobDeviceMismatch(crtc) => write!(formatter, "staged mode blob for CRTC {} belongs to another device", crtc.raw()),
             Self::ModeBlobGenerationMismatch(crtc) => write!(formatter, "staged mode blob for CRTC {} belongs to another device generation", crtc.raw()),
-            Self::MembershipBatchPreparation => formatter.write_str("unable to prepare the complete scanout membership batch"),
-            Self::MembershipBatchStale => formatter.write_str("scanout membership batch changed before group publication"),
+            Self::MembershipBatchPreparation(error) => write!(formatter, "unable to prepare the complete scanout membership batch: {error}"),
+            Self::MembershipBatchStale(error) => write!(formatter, "scanout membership batch changed before group publication: {error}"),
             Self::FramebufferCapacityReservation => formatter.write_str("unable to reserve framebuffer registry capacity for scanout groups"),
             Self::ActiveModeCapacityReservation => formatter.write_str("unable to reserve active and retiring CRTC mode capacity for scanout groups"),
             Self::CommitBufferCapacityReservation => formatter.write_str("unable to reserve group publication transfer buffers"),
@@ -181,19 +181,18 @@ pub fn commit(
     replacements.extend(staging.memberships().iter().cloned());
     let prepared_memberships = match scanout_groups.prepare_memberships_batch(replacements) {
         Ok(prepared) => prepared,
-        Err(_) => {
+        Err(error) => {
             return Err(DisplayPublishedScanoutGroupCommitError::new(
-                DisplayPublishedScanoutGroupCommitFailure::MembershipBatchPreparation,
+                DisplayPublishedScanoutGroupCommitFailure::MembershipBatchPreparation(error.failure()),
                 staging,
             ));
         }
     };
-    if scanout_groups
-        .validate_prepared_memberships_batch(&prepared_memberships)
-        .is_err()
+    if let Err(error) =
+        scanout_groups.validate_prepared_memberships_batch(&prepared_memberships)
     {
         return Err(DisplayPublishedScanoutGroupCommitError::new(
-            DisplayPublishedScanoutGroupCommitFailure::MembershipBatchStale,
+            DisplayPublishedScanoutGroupCommitFailure::MembershipBatchStale(error),
             staging,
         ));
     }
