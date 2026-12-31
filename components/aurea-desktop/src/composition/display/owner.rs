@@ -579,9 +579,7 @@ impl DisplayDeviceOwner {
             return Err(DisplayNativeResourcePreparationError::InvalidTransitionState);
         }
         if !prepared.matches_plan(identity, record.plan()) {
-            return Err(DisplayNativeResourcePreparationError::PreparedSet(
-                DisplayPreparedResourcesError::RouteCoverageMismatch,
-            ));
+            return Err(DisplayNativeResourcePreparationError::GroupTransitionPlanMismatch);
         }
         Ok(())
     }
