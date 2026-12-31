@@ -92,7 +92,19 @@ impl DisplayGpuTransportLifecycleManager {
                     received: current_revision,
                 });
             }
-            if current_revision == previous_revision && previous.state() != item.state() {
+            // NoPciPath and TransportUnavailable are indeterminate joins,
+            // not authoritative states from the retained transport revision.
+            // A later usable observation at that same revision may therefore
+            // legitimately establish the state without contradicting it.
+            let previous_is_indeterminate = matches!(
+                previous.state(),
+                DisplayGpuThunderboltState::NoPciPath
+                    | DisplayGpuThunderboltState::TransportUnavailable
+            );
+            if current_revision == previous_revision
+                && previous.state() != item.state()
+                && !previous_is_indeterminate
+            {
                 return Err(DisplayGpuTransportLifecycleError::ConflictingSnapshot {
                     identity,
                     revision: current_revision,
