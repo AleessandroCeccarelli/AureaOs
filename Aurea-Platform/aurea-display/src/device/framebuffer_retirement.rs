@@ -103,8 +103,8 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
             return Err(DisplayFramebufferRetirementError::Validation(
                 DisplayFramebufferRegistryError::FramebufferSourceMismatch {
                     framebuffer,
-                    output: record.source_output(),
-                    generation: record.source_output_generation(),
+                    output: record.allocation_output(),
+                    generation: record.allocation_output_generation(),
                 },
             ));
         };
@@ -113,8 +113,8 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
             return Err(DisplayFramebufferRetirementError::Validation(
                 DisplayFramebufferRegistryError::FramebufferSourceMismatch {
                     framebuffer,
-                    output: record.source_output(),
-                    generation: record.source_output_generation(),
+                    output: record.allocation_output(),
+                    generation: record.allocation_output_generation(),
                 },
             ));
         };
@@ -138,8 +138,8 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
             return Err(DisplayFramebufferRetirementError::Validation(
                 DisplayFramebufferRegistryError::FramebufferSourceMismatch {
                     framebuffer,
-                    output: record.source_output(),
-                    generation: record.source_output_generation(),
+                    output: record.allocation_output(),
+                    generation: record.allocation_output_generation(),
                 },
             ));
         }
