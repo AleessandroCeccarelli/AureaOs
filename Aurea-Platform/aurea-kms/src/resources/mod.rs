@@ -12,6 +12,7 @@ mod properties;
 mod property_semantics;
 mod routing;
 mod scanout_state;
+mod scanout_topology;
 
 pub use discovery::{
     DrmResourceScan, DrmResourceScanError, scan_resources, scan_resources_with_connector_handles,
@@ -44,4 +45,9 @@ pub use scanout_state::{
     DrmConnectorScanoutState, DrmCrtcScanoutState, DrmPlaneScanoutState, DrmScanoutStateScanError,
     DrmScanoutStateSnapshot, scan_physical_scanout_state,
     scan_physical_scanout_state_for_handles,
+};
+
+pub use scanout_topology::{
+    DrmObservedScanoutRoute, DrmScanoutTopologyError, DrmScanoutTopologyManager,
+    DrmScanoutTopologySnapshot, DrmUnboundScanoutConnector,
 };
