@@ -7,7 +7,7 @@
 
 use std::{collections::HashSet, error::Error, fmt};
 
-use aurea_display::DisplayTransitionIdentity;
+use aurea_display::{DisplayTopologyInput, DisplayTransitionIdentity};
 use aurea_drm::DrmDeviceIdentity;
 
 use super::super::DisplayDeviceOwner;
@@ -48,6 +48,7 @@ pub(crate) struct AdmittedDisplayDeviceTransition {
 /// A failure to coordinate the complete set of device-scoped plans.
 #[derive(Debug)]
 pub(crate) enum DisplayTopologyAdmissionBatchError {
+    MismatchedTopologyInput,
     DuplicateOwner(DrmDeviceIdentity),
     DuplicatePlan(DrmDeviceIdentity),
     WrongPlanScope {
@@ -66,6 +67,9 @@ pub(crate) enum DisplayTopologyAdmissionBatchError {
 impl fmt::Display for DisplayTopologyAdmissionBatchError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
+            Self::MismatchedTopologyInput => f.write_str(
+                "transition plans do not belong to the supplied complete topology input",
+            ),
             Self::DuplicateOwner(device) => {
                 write!(f, "Display owner {device} was supplied more than once")
             }
@@ -118,8 +122,13 @@ impl Error for DisplayTopologyAdmissionBatchError {
 /// occupy a transition slot. This method never prepares resources or submits KMS.
 pub(crate) fn admit_complete_device_plans(
     plans: DisplayTopologyDevicePlans,
+    topology: &DisplayTopologyInput,
     owners: &[&DisplayDeviceOwner],
 ) -> Result<Vec<AdmittedDisplayDeviceTransition>, DisplayTopologyAdmissionBatchError> {
+    if plans.source_input != *topology {
+        return Err(DisplayTopologyAdmissionBatchError::MismatchedTopologyInput);
+    }
+
     let mut owner_ids = HashSet::with_capacity(owners.len());
     for owner in owners {
         let device = owner.identity();
