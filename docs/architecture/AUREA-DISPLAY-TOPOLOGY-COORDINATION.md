@@ -1414,6 +1414,33 @@ No build, test, CI, ISO or hardware validation was run.
 
 
 
+## Physical scanout topology correlation
+
+Aurea KMS now has a dedicated `resources/scanout_topology` manager that
+correlates one captured scanout-state snapshot with the matching DRM resource
+inventory. The resolver requires the expected device identity and active
+device generation supplied by the owner; it rejects mismatches, duplicate or
+unexpected objects, incomplete object-state coverage, dangling connector/plane
+CRTC references, inactive referenced CRTCs, partial plane bindings, invalid
+CRTC active values and active CRTCs without a mode blob.
+
+The result separates connectors with no current CRTC binding from observed
+connector-to-CRTC routes. Each route retains its mode-blob identity and the
+planes currently bound to that CRTC. Clone members referencing one CRTC each
+receive the same observed active-plane set; no plane ownership is consumed by
+the first connector in the group.
+
+This is strictly a physical-state correlation result. It does not choose a
+primary plane, prove that the renderer can import or render into a format,
+establish link training, certify HDR/VRR, or grant a reservation. It also does
+not turn sequential DRM property reads into an atomic kernel snapshot. Any
+consumer must retain the source generation and revalidate at the relevant
+transition boundary. The discovery snapshot now carries both the raw scanout
+observation and this derived correlation result independently, so a failed
+correlation cannot be mistaken for an empty topology.
+
+No tests, builds, CI, ISO or hardware validation were run.
+
 ## Captured-handle physical scanout observation
 
 The read-only discovery pass now also attempts to capture connector, CRTC and
