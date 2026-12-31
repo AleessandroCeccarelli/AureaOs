@@ -70,7 +70,7 @@ Conspectus follows what Preview does on macOS, adapted to AureaOS (own themes, f
 | Markup: shapes, text, sketch, signature | Later | Not started |
 | Form filling | Later | Not started |
 | Crop, adjust colour and size, instant alpha (images) | Later | Not started |
-| Reorder, rotate, delete, insert, merge pages | Roma 1.0 | Not started |
+| Reorder, rotate, delete, insert, merge pages | Roma 1.0 | Library done (`aurea-conspectus-pages`, 19 tests); no window, no thumbnails to drag |
 | Export to JPEG, PNG, TIFF, PDF; reduce file size | Roma 1.0 | Not started; Save as PDF from any document via the layout crate is the planned path |
 | Encrypt PDF on export | Later | Not started |
 | Slideshow | Later | Not started |
@@ -86,6 +86,7 @@ Printers and scanners are **not** managed in Conspectus. CUPS (printing) and SAN
 - `Aurea-Conspectus/aurea-conspectus-pdf` — the PDF back end. It implements the core's `PageSource` contract (page count, page size, render a page at a scale) and is the only crate that knows `hayro`. Pages are limited to 64 megapixels and 16384 pixels a side.
 - `Aurea-Conspectus/aurea-conspectus-office` — reads CSV, Excel and Word files into a plain model (sheets of formatted cells; paragraphs, tables, placeholders). It never runs macros, follows links or loads external data. Packages are limited to 256 MiB and each part to 128 MiB after decompression; a sheet may hold 4 million cells; XML entity declarations are ignored, so entity bombs cannot grow.
 - `Aurea-Conspectus/aurea-conspectus-layout` — lays Word documents, workbooks (CSV and Excel) and plain text out as PDF pages. The PDF is the one interchange form: the same pages are viewed (by the PDF back end), printed (the PDF goes to CUPS) and saved ("Save as PDF" is the file itself). Text is searchable and copyable. The caller supplies the fonts (the application gets them from the AureaOS font service; TrueType outlines only, no `.otf`/CFF yet) and every word the layout writes on a page ("image", "chart"), so nothing is hard-coded. Limits: justified text is set left-aligned, table columns are equally wide, a table row taller than a page is cut, only the first line of a spreadsheet cell is shown and longer text is cut at the cell edge, whole fonts are embedded (larger files than a subset), and a conversion stops at 5000 pages and says so.
+- `Aurea-Conspectus/aurea-conspectus-pages` — page operations on PDF files (`lopdf`, pure Rust): rotate, delete, reorder, extract, insert pages of another document and merge. One call, `arrange`, covers reorder/delete/extract. The page tree is rebuilt flat after every page gets the size and rotation it inherited, so pages look the same afterwards; a refused operation changes nothing. Password-protected files open with the password and are written back **without** protection (encrypting on export is a separate feature). Limits: annotations on moved pages are kept only as far as `lopdf` keeps them; bookmarks (outline) are not renumbered yet; no page-labels handling. 19 tests in `tests/pages/`, read back with the real PDF renderer.
 - Planned: a print back end crate and the native Wayland application crate. They depend on the core, never the reverse.
 - Images use the existing `aurea-media` decoder under its limits; decoding runs on a worker, never on the interface thread.
 

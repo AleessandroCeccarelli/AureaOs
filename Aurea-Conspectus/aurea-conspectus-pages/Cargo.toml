@@ -1,0 +1,23 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# AureaOS — Conspectus
+# Copyright (C) 2026 Alessandro Ceccarelli
+
+[package]
+name = "aurea-conspectus-pages"
+version = "0.1.0"
+edition = "2024"
+rust-version.workspace = true
+description = "Pure-Rust PDF page operations (rotate, delete, reorder, insert, merge) for Conspectus"
+license = "GPL-3.0-or-later"
+
+[dependencies]
+aurea-conspectus-core = { path = "../aurea-conspectus-core" }
+lopdf = { version = "0.48", default-features = false }
+
+[dev-dependencies]
+aurea-conspectus-pdf = { path = "../aurea-conspectus-pdf" }
+
+[[test]]
+name = "pages"
+path = "tests/pages/main.rs"
