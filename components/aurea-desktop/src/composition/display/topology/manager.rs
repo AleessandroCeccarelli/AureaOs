@@ -9,7 +9,6 @@ use std::{
     collections::HashSet,
     error::Error,
     fmt,
-    sync::atomic::{AtomicU64, Ordering},
 };
 
 use aurea_display::{
@@ -19,10 +18,7 @@ use aurea_display::{
 };
 use aurea_drm::DrmDeviceIdentity;
 use aurea_kms::{
-    SysfsTopologyScanError, TransportSysfsTopologyGraph, TransportTopologyGraphDelta,
-    TransportTopologyTracker, TransportTopologyTrackerError,
-    TypecSysfsTopology, build_transport_sysfs_topology_graph,
-    scan_thunderbolt_sysfs_topology, scan_typec_sysfs_topology,
+    TransportTopologyGraphDelta, TransportTopologyTrackerError, TransportTopologyUpdate,
 };
 
 use super::super::DisplayDeviceOwner;
@@ -31,11 +27,9 @@ use super::capabilities::DisplayConnectorCapabilitySnapshot;
 use super::mode_selection::DisplayConnectorModePolicy;
 use super::observation::DisplayTopologyObservationError;
 use super::transport::{
-    collect_drm_typec_connector_joins, extend_drm_typec_joins_to_usb4,
     DisplayDrmTypecConnectorJoin, DisplayDrmUsb4PortJoin,
+    DisplayTransportTopologyManager, DisplayTransportTopologyManagerError,
 };
-
-static NEXT_TRANSPORT_OBSERVATION_REVISION: AtomicU64 = AtomicU64::new(1);
 
 /// Failure to assemble a complete worker-wide topology observation.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -171,7 +165,7 @@ pub(crate) struct DisplayTopologyDevicePlans {
 /// in their respective per-device owners.
 pub(crate) struct DisplayTopologyOwner {
     registry: DisplayOutputRegistry,
-    transport_tracker: TransportTopologyTracker,
+    transport_manager: DisplayTransportTopologyManager,
 }
 
 impl DisplayTopologyOwner {
@@ -179,7 +173,7 @@ impl DisplayTopologyOwner {
     pub(crate) fn new() -> Self {
         Self {
             registry: DisplayOutputRegistry::new(),
-            transport_tracker: TransportTopologyTracker::new(),
+            transport_manager: DisplayTransportTopologyManager::new(),
         }
     }
 
@@ -286,49 +280,20 @@ impl DisplayTopologyOwner {
 
         let input = Self::assemble_complete_input(&snapshots, &allocations, &active_devices)
             .map_err(DisplayTopologyCollectionError::Batch)?;
-        // These are global kernel bus observations. Scan once per complete
-        // worker batch, never once per DRM device, and preserve failures for
-        // diagnostics without invalidating otherwise complete DRM discovery.
-        let transport_revision = NEXT_TRANSPORT_OBSERVATION_REVISION
-            .fetch_update(Ordering::Relaxed, Ordering::Relaxed, |current| {
-                current.checked_add(1)
-            })
-            .map_err(|_| {
-                DisplayTopologyCollectionError::TransportObservationRevisionExhausted
+        let transport_batch = self
+            .transport_manager
+            .observe(&snapshots)
+            .map_err(|error| match error {
+                DisplayTransportTopologyManagerError::RevisionExhausted => {
+                    DisplayTopologyCollectionError::TransportObservationRevisionExhausted
+                }
+                DisplayTransportTopologyManagerError::Tracker(error) => {
+                    DisplayTopologyCollectionError::TransportTracker(error)
+                }
             })?;
-        let typec = scan_typec_sysfs_topology();
-        let thunderbolt = scan_thunderbolt_sysfs_topology();
-        let hierarchy_graph = typec.as_ref().ok().zip(thunderbolt.as_ref().ok()).map(
-            |(typec, thunderbolt)| {
-                build_transport_sysfs_topology_graph(transport_revision, typec, thunderbolt)
-            },
-        );
-        let lifecycle_update = match (
-            hierarchy_graph.as_ref(),
-            typec.as_ref().ok(),
-            thunderbolt.as_ref().ok(),
-        ) {
-            (Some(graph), Some(typec), Some(thunderbolt)) => Some(
-                self.transport_tracker
-                    .observe(graph.clone(), typec.clone(), thunderbolt.clone())
-                    .map_err(DisplayTopologyCollectionError::TransportTracker)?,
-            ),
-            _ => None,
-        };
-        let drm_typec_connector_joins =
-            collect_drm_typec_connector_joins(&snapshots, &typec, transport_revision);
-        let drm_usb4_port_joins = extend_drm_typec_joins_to_usb4(
-            &drm_typec_connector_joins,
-            hierarchy_graph.as_ref(),
-            transport_revision,
-        );
-        let transports = DisplayTransportTopologyObservation {
-            revision: transport_revision,
-            typec,
-            thunderbolt,
-            hierarchy_graph,
-            lifecycle_update,
-        };
+        let drm_typec_connector_joins = transport_batch.drm_typec_connector_joins;
+        let drm_usb4_port_joins = transport_batch.drm_usb4_port_joins;
+        let transports = transport_batch.observation;
         active_devices.sort_unstable();
         // Attach logical identity only for outputs already published by the
         // global registry. Newly discovered connectors deliberately remain
