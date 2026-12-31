@@ -34,6 +34,39 @@ impl DisplayPreparedKmsScanoutGroupSet {
             | DisplayScanoutGroupDelta::RetirementCandidate { .. } => None,
         }).collect::<Vec<_>>();
 
+        let mut membership_groups = std::collections::HashSet::with_capacity(memberships.len());
+        let expected_memberships = transition
+            .deltas()
+            .iter()
+            .filter_map(|delta| match delta {
+                DisplayScanoutGroupDelta::Addition { target }
+                | DisplayScanoutGroupDelta::Retained { target, .. }
+                | DisplayScanoutGroupDelta::MembershipUpdate { target, .. }
+                | DisplayScanoutGroupDelta::Reconfiguration { target, .. } => {
+                    Some(target.crtc)
+                }
+                DisplayScanoutGroupDelta::RetirementCandidate { .. } => None,
+            })
+            .collect::<std::collections::HashSet<_>>();
+        for replacement in memberships {
+            let group = replacement.next().group();
+            if group.device() != transition.identity().device()
+                || group.device_generation() != transition.identity().device_generation()
+                || !membership_groups.insert(group.crtc())
+            {
+                return Err((
+                    DisplayPreparedKmsScanoutGroupSetError::MembershipSetMismatch,
+                    groups,
+                ));
+            }
+        }
+        if membership_groups != expected_memberships {
+            return Err((
+                DisplayPreparedKmsScanoutGroupSetError::MembershipSetMismatch,
+                groups,
+            ));
+        }
+
         groups.sort_by_key(|group| group.membership().crtc());
         if groups.len() != expected.len() {
             return Err((DisplayPreparedKmsScanoutGroupSetError::GroupCountMismatch, groups));
@@ -117,7 +150,7 @@ impl std::fmt::Display for DisplayPreparedKmsScanoutGroupSetError {
             Self::GroupCountMismatch => formatter.write_str("prepared physical scanout group count does not match the transition"),
             Self::DuplicateGroup => formatter.write_str("prepared physical scanout group set repeats a CRTC"),
             Self::MissingGroup => formatter.write_str("prepared physical scanout group is missing"),
-            Self::MembershipMismatch => formatter.write_str("prepared physical scanout group does not match the target membership"),
+            Self::MembershipMismatch => formatter.write_str("prepared physical scanout group does not match the target membership"),\n            Self::MembershipSetMismatch => formatter.write_str("scanout membership replacements do not exactly cover the transition target groups"),
         }
     }
 }
