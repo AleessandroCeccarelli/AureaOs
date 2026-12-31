@@ -13,7 +13,11 @@ use aurea_drm_linux::{DrmCardHotplugAction, DrmCardInventoryManager};
 use aurea_shell::app::CompositorWorkerContext;
 
 use super::{
-    display::{DisplayDeviceOwner, DisplayDeviceOwnerRegistry, DisplayTopologyOwner, DisplayWorkerLifecycleManager, DisplayWorkerLifecycleState, DrmHotplugOwner, admit_drm_candidate},
+    display::{
+        DisplayDeviceOwner, DisplayDeviceOwnerRegistry, DisplayTopologyOwner,
+        DisplayWorkerLifecycleManager, DisplayWorkerLifecycleState, DrmHotplugOwner,
+        admit_drm_candidate,
+    },
     session::SessionOwner,
 };
 
@@ -21,7 +25,8 @@ use super::{
 ///
 /// The worker admits only the deterministic primary DRM card selected by the
 /// seat-scoped inventory. Additional GPUs remain inventory data until a
-/// multi-device policy is introduced. GBM device initialization is part of
+/// multi-device policy is introduced. Every retained owner is nevertheless
+/// tracked and torn down independently. GBM device initialization is part of
 /// Display ownership; buffer allocation and output activation remain later
 /// stages with separate resource lifetimes.
 pub fn run_native_compositor(
