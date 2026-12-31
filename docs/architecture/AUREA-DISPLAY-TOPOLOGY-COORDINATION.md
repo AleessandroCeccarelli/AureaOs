@@ -2759,3 +2759,24 @@ process restarts and does not replace the Display runtime's retained resource
 guards. The automatic worker still needs to own and resume this report as part
 of its lifecycle before the preference-driven path can be considered fully
 integrated.
+
+
+### Resuming a consumed hotplug teardown intent
+
+The compositor worker now retains the identity of a device whose hot-unplug
+teardown has started. Consuming the original hotplug batch no longer consumes
+the teardown intent itself. If scanout retirement or owner shutdown fails and
+Shell requests recovery, the worker re-enters the teardown path for that same
+DRM identity even when udev has delivered no second event.
+
+The pending identity is cleared only after the matching Display owner has
+completed shutdown. The existing pending scanout-retirement record remains
+the phase discriminator: when present, recovery retries detached resource
+retirement rather than preparing or submitting another physical disable.
+After successful owner shutdown, both pending records are cleared before a
+replacement primary device may be admitted.
+
+This is conservative across remove/re-add races: an owner whose removal
+triggered teardown is not silently reused merely because a later inventory
+scan sees the same DRM identity. It must complete its original owner teardown
+and be admitted again through Session.
