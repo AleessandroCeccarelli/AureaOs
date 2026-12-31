@@ -11,6 +11,7 @@ mod kms_framebuffer_retirement;
 mod kms_route;
 mod kms_scanout_group;
 mod kms_scanout_group_set;
+mod kms_scanout_transition;
 mod resource;
 mod set;
 
@@ -21,6 +22,9 @@ pub use kms_scanout_group::{
 };
 pub use kms_scanout_group_set::{
     DisplayPreparedKmsScanoutGroupSet, DisplayPreparedKmsScanoutGroupSetError,
+};
+pub use kms_scanout_transition::{
+    DisplayPreparedKmsScanoutTransition, DisplayPreparedKmsScanoutTransitionError,
 };
 pub use kms_route::{
     DisplayNativeRoutePreparationError, DisplayPreparedKmsRouteError,
