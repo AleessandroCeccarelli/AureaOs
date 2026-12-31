@@ -43,4 +43,5 @@ pub use routing::{
 pub use scanout_state::{
     DrmConnectorScanoutState, DrmCrtcScanoutState, DrmPlaneScanoutState, DrmScanoutStateScanError,
     DrmScanoutStateSnapshot, scan_physical_scanout_state,
+    scan_physical_scanout_state_for_handles,
 };
