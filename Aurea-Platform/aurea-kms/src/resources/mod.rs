@@ -30,7 +30,7 @@ pub use property_catalog::{
 pub use properties::{
     DrmConnectorEdidError, DrmObjectKind, DrmPropertyDescriptor, DrmPropertyEnumValue,
     DrmPropertyScanError, DrmPropertyValueType,
-    scan_connector_edid_identity, scan_object_properties,
+    scan_connector_edid_capabilities, scan_connector_edid_identity, scan_object_properties,
 };
 pub use property_semantics::{
     DrmPropertyLookupError, DrmPropertyObservation, observe_property, observe_property_by_id,
