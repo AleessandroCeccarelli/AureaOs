@@ -9,7 +9,8 @@ mod manager;
 mod resources;
 
 pub use manager::{
-    DisplayPhysicalScanoutGroupBindingError, DisplayPhysicalScanoutGroupManager,
+    DisplayPhysicalScanoutGroupBatchBindingError, DisplayPhysicalScanoutGroupBindingError,
+    DisplayPhysicalScanoutGroupManager,
 };
 pub use resources::{
     DisplayPreparedPhysicalScanoutGroup,
