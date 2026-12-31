@@ -22,6 +22,10 @@ pub enum DisplayPublishedResourceTransactionError {
     Preflight(DisplayPublishedResourcePreflightError),
     ScanoutGroupTransition(DisplayScanoutGroupTransitionError),
     ScanoutGroupRegistryUnavailable,
+    /// The route-centric commit entry point cannot consume a group-owned bundle.
+    GroupPreparedResourcesRequireGroupCommit,
+    /// The active transition has no route-centric prepared resource bundle.
+    RoutePreparedResourcesMissing,
     RecoveryCapacityUnavailable,
     ScanoutGroupRegistryBatch(DisplayScanoutGroupRegistryBatchError),
     Staging {
@@ -52,6 +56,12 @@ impl fmt::Display for DisplayPublishedResourceTransactionError {
             Self::ScanoutGroupRegistryUnavailable => {
                 formatter.write_str("scanout-group registry is unavailable for the active device")
             }
+            Self::GroupPreparedResourcesRequireGroupCommit => formatter.write_str(
+                "group-prepared scanout resources require the group-aware publication transaction",
+            ),
+            Self::RoutePreparedResourcesMissing => formatter.write_str(
+                "active transition has no route-centric prepared resource bundle",
+            ),
             Self::RecoveryCapacityUnavailable => {
                 formatter.write_str("unable to reserve Display ownership for published-resource recovery")
             }
