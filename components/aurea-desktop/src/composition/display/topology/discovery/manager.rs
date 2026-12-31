@@ -8,7 +8,7 @@
 use aurea_display::DisplayDeviceDiscoverySnapshot;
 
 use super::stage::DisplayDeviceDiscoveryStage;
-use crate::composition::display::topology::{
+use super::super::capabilities::{
     DisplayCapabilityProjectionError, project_connector_capabilities,
 };
 
