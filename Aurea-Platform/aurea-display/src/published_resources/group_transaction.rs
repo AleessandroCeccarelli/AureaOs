@@ -15,6 +15,7 @@ use super::{
 #[derive(Debug)]
 pub enum DisplayPublishedScanoutGroupTransactionError {
     TransitionSlot(DisplayTransitionSlotError),
+    RuntimeBorrowed,
     ScanoutGroupRegistryUnavailable,
     GroupPreparedResourcesMissing,
     GenerationAuthorityMismatch,
@@ -31,6 +32,7 @@ impl std::fmt::Display for DisplayPublishedScanoutGroupTransactionError {
     fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             Self::TransitionSlot(error) => write!(formatter, "group publication transition slot error: {error}"),
+            Self::RuntimeBorrowed => formatter.write_str("Display runtime is already borrowed during group publication commit"),
             Self::ScanoutGroupRegistryUnavailable => formatter.write_str("group publication has no active scanout membership registry"),
             Self::GroupPreparedResourcesMissing => formatter.write_str("active transition has no group-aware prepared scanout bundle"),
             Self::GenerationAuthorityMismatch => formatter.write_str("group publication output or presentation-target generation is no longer active"),
