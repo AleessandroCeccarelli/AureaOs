@@ -59,6 +59,7 @@ pub(crate) use policy::{
     DisplayTopologyPolicyBatch, DisplayTopologyPolicyCoordinator,
     DisplayTopologyPolicyDecision, DisplayTopologyPolicyError,
     DisplayTopologyDisableOwnerPreflight, DisplayTopologyDisableOwnerPreflightError,
+    DisplayTopologyDisableDeviceOutcome, DisplayTopologyDisableExecutionReport,
     DisplayTopologyDisableResolutionBatch, DisplayTopologyDisableResolutionError,
     DisplayTopologyPolicyExecutionBatch,
 };
