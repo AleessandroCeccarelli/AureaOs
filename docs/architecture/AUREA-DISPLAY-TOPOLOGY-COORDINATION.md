@@ -3212,3 +3212,39 @@ identities remain authoritative across fresh inventory scans: a new plan
 cannot erase a teardown already in progress. After successful teardown the
 worker takes a new seat inventory and prepares a new plan before admitting the
 replacement.
+
+
+### Generation-bound connector policy and disable provenance
+
+Connector policy evidence now carries both the active Display device generation
+and the exact discovery revision that produced the connector observation.
+The policy coordinator matches evidence by device and connector first, then
+rejects generation or discovery-revision mismatches before invoking the policy
+provider. The resulting decision preserves both provenance values through the
+ready, disabled and deferred execution partitions.
+
+Mode-selection inputs retain the same provenance and validate it against the
+exact discovery stage supplied for native mode binding. A decision from an
+older owner generation or an earlier connector discovery cannot select a mode
+from a newer snapshot.
+
+Disable intents are subject to the same rule. Before consulting the published
+output registry, resolution captures one fresh discovery stage per affected
+device and verifies the intent's generation, discovery revision and connector
+membership. This prevents a stale intent from being mistaken for an already
+unpublished connector. The resolution batch retains the exact per-device
+discovery provenance alongside the output-registry revision.
+
+Immediately before physical disable execution, owner preflight captures a
+second fresh stage for every intent owner and compares both provenance values.
+Only after those checks and the existing registry-revision check can the
+device-group disable operations begin. Devices whose disable intent resolves
+to no published output are still provenance-checked, but are not added to the
+physical execution groups.
+
+The owner-reconciliation teardown path supplies the same provenance record for
+every teardown target, including owners with no currently published outputs.
+Its execution preflight therefore cannot skip generation validation merely
+because a device has no output group. These checks are synchronous and
+fail-closed; they do not claim cross-device atomicity or replace the runtime's
+own generation and transition-state validation during physical operations.
