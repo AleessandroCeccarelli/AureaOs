@@ -311,6 +311,7 @@ pub struct TransportSysfsTopologyGraph {
     pub typec_displayport_configurations: Vec<TypecDisplayPortConfigurationObservation>,
     pub typec_displayport_hpd: Vec<TypecDisplayPortHpdObservation>,
     pub typec_displayport_pin_assignments: Vec<TypecDisplayPortPinAssignmentObservation>,
+    pub typec_displayport_irq_hpd: Vec<TypecDisplayPortIrqHpdObservation>,
     pub thunderbolt_classifications: Vec<ThunderboltSysfsNodeClassification>,
     pub thunderbolt_authorization: Vec<ThunderboltAuthorizationObservation>,
     pub thunderbolt_link_speeds: Vec<ThunderboltLinkSpeedObservation>,
@@ -913,6 +914,7 @@ pub fn build_transport_sysfs_topology_graph(
     let mut typec_displayport_configurations = Vec::new();
     let mut typec_displayport_hpd = Vec::new();
     let mut typec_displayport_pin_assignments = Vec::new();
+    let mut typec_displayport_irq_hpd = Vec::new();
     let mut thunderbolt_classifications = Vec::new();
     let mut thunderbolt_authorization = Vec::new();
     let mut thunderbolt_link_speeds = Vec::new();
@@ -926,6 +928,7 @@ pub fn build_transport_sysfs_topology_graph(
         &mut typec_displayport_configurations,
         &mut typec_displayport_hpd,
         &mut typec_displayport_pin_assignments,
+        &mut typec_displayport_irq_hpd,
     );
     collect_thunderbolt_observations(
         thunderbolt,
@@ -1050,6 +1053,7 @@ pub fn build_transport_sysfs_topology_graph(
         typec_displayport_configurations,
         typec_displayport_hpd,
         typec_displayport_pin_assignments,
+        typec_displayport_irq_hpd,
         thunderbolt_classifications,
         thunderbolt_authorization,
         thunderbolt_link_speeds,
