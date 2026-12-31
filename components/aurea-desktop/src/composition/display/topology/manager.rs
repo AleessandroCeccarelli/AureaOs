@@ -20,7 +20,7 @@ use aurea_display::{
 };
 use aurea_drm::DrmDeviceIdentity;
 use aurea_kms::{
-    SysfsTopologyRootState, SysfsTopologyScanError, ThunderboltSysfsTopology,
+    SysfsTopologyScanError, ThunderboltSysfsTopology,
     TransportSysfsDomain, TransportSysfsTopologyGraph, TransportTopologyRelationKind,
     TypecSysfsTopology, build_transport_sysfs_topology_graph,
     scan_thunderbolt_sysfs_topology, scan_typec_sysfs_topology,
