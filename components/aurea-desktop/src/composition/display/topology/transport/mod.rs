@@ -3,13 +3,14 @@
 // AureaOS — Desktop composition
 // Copyright (C) 2026 Alessandro Ceccarelli
 
-//! Display transport correlation boundary.
+//! Display transport observation and connector correlation boundaries.
 
 mod correlation;
+mod observation;
 
 pub(crate) use correlation::{
     collect_drm_typec_connector_joins, extend_drm_typec_joins_to_usb4,
     DisplayDrmTypecConnectorJoin, DisplayDrmTypecConnectorJoinState,
     DisplayDrmUsb4PortJoin, DisplayTypecUsb4PortJoinState,
-    DisplayTransportTopologyObservation,
 };
+pub(crate) use observation::DisplayTransportTopologyObservation;
