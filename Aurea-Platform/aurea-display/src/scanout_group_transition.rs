@@ -176,6 +176,39 @@ impl DisplayScanoutGroupTransition {
         if preflight.identity() != self.identity {
             return Err(DisplayScanoutGroupTransitionError::PreflightIdentityMismatch);
         }
+        let bindings = preflight
+            .routes()
+            .iter()
+            .map(|binding| (binding.route(), binding.output(), binding.output_generation()))
+            .collect::<Vec<_>>();
+        self.prepare_membership_replacements_from_bindings(&bindings)
+    }
+
+    /// Builds complete membership candidates from an exact logical output
+    /// binding set, independently of physical framebuffer/mode-blob preflight.
+    ///
+    /// The caller must provide one binding for every Addition and
+    /// Reconfiguration target route. Unchanged members are resolved only from
+    /// the current membership snapshot; unrelated or duplicate bindings are
+    /// rejected so physical resource preparation cannot fabricate identities.
+    pub fn prepare_membership_replacements_from_bindings(
+        &self,
+        bindings: &[(crate::DisplayTargetRoute, crate::DisplayOutputId, u64)],
+    ) -> Result<
+        Vec<crate::DisplayScanoutGroupMembershipReplacement>,
+        DisplayScanoutGroupTransitionError,
+    > {
+        let mut seen_bindings = HashSet::with_capacity(bindings.len());
+        for (route, output, generation) in bindings {
+            if route.device != self.identity.device()
+                || *generation == 0
+                || !seen_bindings.insert((*route, *output, *generation))
+            {
+                return Err(DisplayScanoutGroupTransitionError::InvalidPublishedRouteBinding {
+                    connector: route.connector,
+                });
+            }
+        }
 
         let mut replacements = Vec::new();
         for delta in &self.deltas {
@@ -221,16 +254,22 @@ impl DisplayScanoutGroupTransition {
                     }
                     crate::DisplayScanoutMemberChange::Addition
                     | crate::DisplayScanoutMemberChange::Reconfiguration { .. } => {
-                        let binding = preflight
-                            .routes()
+                        let mut matching = bindings
                             .iter()
-                            .find(|binding| binding.route() == target_member.route)
-                            .ok_or(
-                                DisplayScanoutGroupTransitionError::MissingPublishedRouteBinding {
+                            .filter(|(route, _, _)| *route == target_member.route);
+                        let (_, output, generation) = matching.next().ok_or(
+                            DisplayScanoutGroupTransitionError::MissingPublishedRouteBinding {
+                                connector: target_member.route.connector,
+                            },
+                        )?;
+                        if matching.next().is_some() {
+                            return Err(
+                                DisplayScanoutGroupTransitionError::DuplicatePublishedRouteBinding {
                                     connector: target_member.route.connector,
                                 },
-                            )?;
-                        (binding.output(), binding.output_generation())
+                            );
+                        }
+                        (*output, *generation)
                     }
                 };
                 members.push(crate::DisplayScanoutGroupMember::new(
@@ -253,6 +292,42 @@ impl DisplayScanoutGroupTransition {
             replacements.push(crate::DisplayScanoutGroupMembershipReplacement::new(
                 expected, membership,
             ));
+        }
+
+        let expected_bindings = self
+            .deltas
+            .iter()
+            .flat_map(|delta| match delta {
+                DisplayScanoutGroupDelta::Addition { target }
+                | DisplayScanoutGroupDelta::Reconfiguration { target, .. } => {
+                    target.members.iter().filter_map(|member| {
+                        matches!(
+                            member.change,
+                            crate::DisplayScanoutMemberChange::Addition
+                                | crate::DisplayScanoutMemberChange::Reconfiguration { .. }
+                        )
+                        .then_some(member.route)
+                    }).collect::<Vec<_>>()
+                }
+                _ => Vec::new(),
+            })
+            .collect::<HashSet<_>>();
+        let supplied_bindings = bindings
+            .iter()
+            .map(|(route, _, _)| *route)
+            .collect::<HashSet<_>>();
+        if expected_bindings != supplied_bindings {
+            let connector = expected_bindings
+                .symmetric_difference(&supplied_bindings)
+                .next()
+                .map(|route| route.connector)
+                .unwrap_or_else(|| {
+                    bindings.first().map(|(route, _, _)| route.connector)
+                        .unwrap_or_else(|| self.identity.device().into())
+                });
+            return Err(DisplayScanoutGroupTransitionError::InvalidPublishedRouteBinding {
+                connector,
+            });
         }
 
         Ok(replacements)
@@ -330,6 +405,12 @@ pub enum DisplayScanoutGroupTransitionError {
     },
     PreflightIdentityMismatch,
     MissingPublishedRouteBinding {
+        connector: aurea_drm::DrmConnectorId,
+    },
+    DuplicatePublishedRouteBinding {
+        connector: aurea_drm::DrmConnectorId,
+    },
+    InvalidPublishedRouteBinding {
         connector: aurea_drm::DrmConnectorId,
     },
     MissingCurrentMember {
