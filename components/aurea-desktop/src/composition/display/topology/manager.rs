@@ -18,6 +18,7 @@ use super::discovery::{DisplayDiscoveryBatchError, DisplayDiscoveryCoordinator, 
 use super::policy::{
     DisplayConnectorPolicyEvidence, DisplayTopologyPolicyBatch,
     DisplayTopologyPolicyCoordinator, DisplayTopologyPolicyError,
+    DisplayTopologyPolicyExecutionBatch,
 };
 use super::batch::{
     DisplayTopologyBatchError, DisplayTopologyCollectionError, DisplayTopologyObservationBatch,
@@ -150,6 +151,15 @@ impl DisplayTopologyOwner {
         evidence: &[DisplayConnectorPolicyEvidence],
     ) -> Result<DisplayTopologyPolicyBatch, DisplayTopologyPolicyError> {
         DisplayTopologyPolicyCoordinator::resolve(discovery, saved, evidence)
+    }
+
+    /// Partitions a complete policy batch into mode-selection inputs,
+    /// explicit disable intents, and decisions that require further work.
+    /// No scanout is disabled and no KMS route is allocated by this method.
+    pub(crate) fn partition_policy_execution(
+        batch: DisplayTopologyPolicyBatch,
+    ) -> DisplayTopologyPolicyExecutionBatch {
+        DisplayTopologyPolicyExecutionBatch::from_policy_batch(batch)
     }
 
     /// Collects one complete per-device snapshot/allocation pair from
