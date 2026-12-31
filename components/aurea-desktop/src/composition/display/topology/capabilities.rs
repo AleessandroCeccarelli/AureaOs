@@ -9,7 +9,7 @@ use std::{error::Error, fmt};
 
 use aurea_desktop_api::display::{
     DisplayCapabilities, DisplayChromaticity, DisplayConnector, DisplayIdentityEvidence,
-    DisplayMode, DisplayPhysicalSize, DisplaySinkChromaticities,
+    DisplayId, DisplayMode, DisplayPhysicalSize, DisplaySinkChromaticities,
 };
 use aurea_display::DisplayDeviceDiscoverySnapshot;
 use aurea_drm::{
@@ -39,6 +39,8 @@ pub(crate) struct DisplayConnectorCapabilitySnapshot {
     pub(crate) edid_capabilities: Result<EdidCapabilities, String>,
     /// Safe projection of EDID declarations; effective VRR/HDR remain unknown.
     pub(crate) sink_capabilities: DisplayCapabilities,
+    /// Registry identity for an already-published output; None for new/unpublished connectors.
+    pub(crate) published_output: Option<(DisplayId, u64)>,
     pub(crate) supported_modes: Vec<DisplayMode>,
     pub(crate) current_mode: Option<DisplayMode>,
     pub(crate) identity_evidence: Option<DisplayIdentityEvidence>,
@@ -220,6 +222,7 @@ pub(crate) fn project_connector_capabilities(
             connector_name,
             edid_capabilities: discovery.edid_capabilities.clone(),
             sink_capabilities,
+            published_output: None,
             supported_modes,
             current_mode,
             identity_evidence: discovery.identity_evidence(),
