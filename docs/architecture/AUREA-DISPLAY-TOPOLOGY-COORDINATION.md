@@ -2495,3 +2495,27 @@ physical preferences and effective capabilities against one discovery revision,
 then feed the resulting mode policies back into the same snapshot. It does not
 yet connect `DisplayPolicyProvider` to the worker or provide the missing
 persistent-storage composition boundary.
+
+
+### Explicit per-device discovery stage
+
+Discovery is now represented by a dedicated `DisplayDeviceDiscoveryStage`
+under `topology/discovery/`. The stage owns the immutable DRM discovery
+snapshot, the active device generation captured with it, and the capability
+projection derived from that exact snapshot. Its stateless
+`DisplayDiscoveryCoordinator` performs only the projection; it does not open
+devices, read settings, select modes, or allocate KMS resources.
+
+The per-device owner exposes `discover_topology_stage()` and
+`prepare_topology_observation_from_stage(stage, policies)`. This separates
+the capture boundary from the policy/allocation boundary and allows a future
+composition coordinator to resolve preferences against the retained capability
+batch before consuming the stage. The second phase verifies device identity
+and active generation, then selects modes and allocates routes from the same
+snapshot. The older snapshot-based and policy-first entry points remain
+compatibility paths.
+
+The stage currently carries sink facts and discovery provenance only. It does
+not manufacture effective pipeline capabilities or policy context; those
+inputs must still come from their authoritative providers. The global
+collection path has not yet been switched to this staged flow.
