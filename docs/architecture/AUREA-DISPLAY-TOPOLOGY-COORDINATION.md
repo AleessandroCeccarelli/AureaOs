@@ -1424,7 +1424,10 @@ The KMS device layer now exposes read-only observations of
 kernel bus topologies, not per-DRM-card connector properties. The desktop
 `DisplayTopologyOwner` therefore collects each topology once per complete
 worker-wide observation batch and retains the two results separately from
-per-device DRM discovery.
+per-device DRM discovery. Each pair of bus scans receives a monotonic
+transport-observation revision. This revision is a capture token for joining
+and invalidating observations; it does not claim that the independent sysfs
+reads and per-device DRM scans were an atomic kernel snapshot.
 
 Each topology reports whether its sysfs root was available independently of
 the number of entries found. An unavailable root must not be interpreted as
