@@ -3,7 +3,10 @@
 // AureaOS
 // Copyright (C) 2026 Alessandro Ceccarelli
 
-use aurea_drm::{EdidIdentity, EdidIdentityError, parse_edid_identity};
+use aurea_drm::{
+    EdidCapabilities, EdidCapabilityError, EdidIdentity, EdidIdentityError,
+    parse_edid_capabilities, parse_edid_identity,
+};
 use drm::control::Device as ControlDevice;
 /// Failure while obtaining validated identity from one connector's EDID blob.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -13,6 +16,7 @@ pub enum DrmConnectorEdidError {
     InvalidBlobId,
     BlobRead(String),
     InvalidEdid(EdidIdentityError),
+    InvalidCapabilities(EdidCapabilityError),
 }
 
 impl std::fmt::Display for DrmConnectorEdidError {
@@ -25,6 +29,7 @@ impl std::fmt::Display for DrmConnectorEdidError {
             }
             Self::BlobRead(message) => write!(f, "DRM connector EDID blob read failed: {message}"),
             Self::InvalidEdid(error) => write!(f, "DRM connector EDID is invalid: {error:?}"),
+            Self::InvalidCapabilities(error) => write!(f, "DRM connector EDID capabilities are invalid: {error:?}"),
         }
     }
 }
@@ -52,6 +57,30 @@ pub fn scan_connector_edid_identity<D: ControlDevice>(
         .get_property_blob(property.current_value)
         .map_err(|error| DrmConnectorEdidError::BlobRead(error.to_string()))?;
     parse_edid_identity(&bytes).map_err(DrmConnectorEdidError::InvalidEdid)
+}
+
+/// Reads and parses monitor-declared capabilities from one connector EDID blob.
+///
+/// This remains a separate operation from identity extraction. The returned
+/// declarations do not establish active link, GPU or color-pipeline support.
+pub fn scan_connector_edid_capabilities<D: ControlDevice>(
+    device: &D,
+    connector: drm::control::connector::Handle,
+) -> Result<EdidCapabilities, DrmConnectorEdidError> {
+    let connector_id = u32::from(connector);
+    let properties = scan_object_properties(device, connector, connector_id)
+        .map_err(DrmConnectorEdidError::PropertyScan)?;
+    let property = properties
+        .iter()
+        .find(|property| property.name == "EDID")
+        .ok_or(DrmConnectorEdidError::MissingProperty)?;
+    if property.id == 0 || property.current_value == 0 {
+        return Err(DrmConnectorEdidError::InvalidBlobId);
+    }
+    let bytes = device
+        .get_property_blob(property.current_value)
+        .map_err(|error| DrmConnectorEdidError::BlobRead(error.to_string()))?;
+    parse_edid_capabilities(&bytes).map_err(DrmConnectorEdidError::InvalidCapabilities)
 }
 
 /// DRM object class whose properties are being inspected.
