@@ -119,6 +119,7 @@ pub struct TypecAlternateModeStateObservation {
     pub mode_group: Option<PathBuf>,
     pub activation: TypecAlternateModeActivation,
     pub raw_value: Option<String>,
+    pub read_error: Option<String>,
 }
 
 /// Active DisplayPort Alt Mode configuration reported by the Type-C ABI.
@@ -406,15 +407,16 @@ fn attribute_value<'a>(
 
 fn activation_from_attributes(
     attributes: &[SysfsAttributeObservation],
-) -> (TypecAlternateModeActivation, Option<String>) {
-    let raw_value = attribute_value(attributes, "active").map(str::to_owned);
-    let activation = match raw_value.as_deref() {
-        Some("yes") => TypecAlternateModeActivation::Active,
-        Some("no") => TypecAlternateModeActivation::Inactive,
-        Some(_) => TypecAlternateModeActivation::InvalidValue,
-        None => TypecAlternateModeActivation::Unknown,
+) -> (TypecAlternateModeActivation, Option<String>, Option<String>) {
+    let raw_value = attribute_value_owned(attributes, "active");
+    let read_error = attribute_read_error(attributes, "active");
+    let activation = match (raw_value.as_deref(), read_error.is_some()) {
+        (Some("yes"), false) => TypecAlternateModeActivation::Active,
+        (Some("no"), false) => TypecAlternateModeActivation::Inactive,
+        (Some(_), false) => TypecAlternateModeActivation::InvalidValue,
+        _ => TypecAlternateModeActivation::Unknown,
     };
-    (activation, raw_value)
+    (activation, raw_value, read_error)
 }
 
 fn collect_alternate_mode_states(
@@ -456,12 +458,13 @@ fn collect_alternate_mode_states(
                     mode_group: None,
                     activation: TypecAlternateModeActivation::Unknown,
                     raw_value: None,
+                    read_error: None,
                 });
                 continue;
             }
 
             for mode_group in mode_groups {
-                let (activation, raw_value) =
+                let (activation, raw_value, read_error) =
                     activation_from_attributes(&mode_group.attributes);
                 output.push(TypecAlternateModeStateObservation {
                     alternate_mode: TransportTopologyNodeRef {
@@ -472,6 +475,7 @@ fn collect_alternate_mode_states(
                     mode_group: Some(mode_group.relative_path.clone()),
                     activation,
                     raw_value,
+                    read_error,
                 });
             }
         }
