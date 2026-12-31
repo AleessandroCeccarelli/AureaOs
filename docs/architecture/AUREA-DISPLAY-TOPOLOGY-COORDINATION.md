@@ -2080,3 +2080,29 @@ cannot race between freshness validation and commit. The current public
 prepared plan, so this serialization boundary remains to be implemented with
 the runtime coordinator. No application or KMS submission is performed by
 the planner.
+
+
+### Serialized preference application boundary
+
+The preference application path now has a dedicated
+`DisplayPreferenceApplicationCoordinator`. It performs the final exact
+identity/capability inventory comparison against the prepared plan and then
+hands the candidate configuration to a new required
+`DisplayManager::apply_configuration_if_inventory_matches` operation.
+
+The new service contract requires the implementation to compare the complete
+expected descriptor inventory and apply the configuration while holding the
+same serialized topology/configuration boundary. A separate snapshot followed
+by the existing apply call is explicitly insufficient because it leaves a
+hotplug race. Inventory mismatch returns `DisplayManagerError::StaleInventory`
+and must leave the active configuration unchanged. The expected descriptor set
+includes connection state, supported modes and verified capabilities.
+
+The coordinator distinguishes stale-plan errors from service-side rejection
+through `DisplayPreferenceCommitError`. It does not own hardware, acquire
+device locks, submit KMS work or implement rollback itself; those operations
+belong to the authoritative Display service implementation. No concrete
+DisplayManager implementation currently exists in the repository, so the new
+contract and coordinator establish the required seam but do not make Settings
+restore operational. The runtime implementation must provide the atomic
+recheck-and-apply guarantee before this path can be used.
