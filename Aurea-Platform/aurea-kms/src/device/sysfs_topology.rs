@@ -123,7 +123,18 @@ fn scan_nested_entries(
         output: &mut Vec<SysfsNestedEntryObservation>,
         diagnostics: &mut Vec<SysfsNestedScanDiagnostic>,
     ) {
-        if depth >= MAX_NESTED_DEPTH || output.len() >= MAX_NESTED_ENTRIES {
+        if depth >= MAX_NESTED_DEPTH {
+            diagnostics.push(SysfsNestedScanDiagnostic {
+                relative_path: directory.strip_prefix(root).unwrap_or(directory).to_path_buf(),
+                message: format!("nested traversal depth limit ({MAX_NESTED_DEPTH}) reached"),
+            });
+            return;
+        }
+        if output.len() >= MAX_NESTED_ENTRIES {
+            diagnostics.push(SysfsNestedScanDiagnostic {
+                relative_path: directory.strip_prefix(root).unwrap_or(directory).to_path_buf(),
+                message: format!("nested entry limit ({MAX_NESTED_ENTRIES}) reached"),
+            });
             return;
         }
         let entries = match std::fs::read_dir(directory) {
@@ -150,6 +161,10 @@ fn scan_nested_entries(
 
         for path in paths {
             if output.len() >= MAX_NESTED_ENTRIES {
+                diagnostics.push(SysfsNestedScanDiagnostic {
+                    relative_path: directory.strip_prefix(root).unwrap_or(directory).to_path_buf(),
+                    message: format!("nested entry limit ({MAX_NESTED_ENTRIES}) reached"),
+                });
                 break;
             }
             let canonical_path = path.canonicalize().map_err(|error| error.to_string());
@@ -216,6 +231,10 @@ fn scan_nested_entries(
 
             for child in child_directories {
                 if output.len() >= MAX_NESTED_ENTRIES {
+                    diagnostics.push(SysfsNestedScanDiagnostic {
+                        relative_path: relative_path.clone(),
+                        message: format!("nested entry limit ({MAX_NESTED_ENTRIES}) reached"),
+                    });
                     break;
                 }
                 if let Ok(canonical_child) = child.canonicalize() {
