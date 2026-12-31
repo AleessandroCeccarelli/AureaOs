@@ -164,7 +164,7 @@ pub fn run_native_compositor(
                     for identity in display_registry.identities() {
                         lifecycle_state.request_teardown(identity);
                     }
-                    teardown_requested = !display_registry.is_empty();
+                    teardown_requested |= !display_registry.is_empty();
                 }
                 for identity in removed_devices {
                     if display_registry.contains(identity) {
