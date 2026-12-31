@@ -133,6 +133,7 @@ pub(crate) enum DisplayTopologyDisableDeviceOutcome {
 
 /// Aggregate report for a multi-device disable attempt. Every resolved device
 /// group receives exactly one outcome; cross-device atomicity is not implied.
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct DisplayTopologyDisableExecutionReport {
     pub(crate) outcomes: Vec<(DrmDeviceIdentity, DisplayTopologyDisableDeviceOutcome)>,
     pub(crate) already_unpublished: usize,
