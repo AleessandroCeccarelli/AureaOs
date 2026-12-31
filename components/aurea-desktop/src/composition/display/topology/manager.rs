@@ -22,6 +22,7 @@ use aurea_drm::DrmDeviceIdentity;
 use aurea_kms::{
     SysfsTopologyScanError, ThunderboltSysfsTopology,
     TransportSysfsDomain, TransportSysfsTopologyGraph, TransportTopologyRelationKind,
+    TransportTopologyTracker, TransportTopologyTrackerError, TransportTopologyUpdate,
     TypecSysfsTopology, build_transport_sysfs_topology_graph,
     scan_thunderbolt_sysfs_topology, scan_typec_sysfs_topology,
 };
@@ -81,6 +82,7 @@ pub(crate) enum DisplayTopologyCollectionError {
     },
     Batch(DisplayTopologyBatchError),
     TransportObservationRevisionExhausted,
+    TransportTracker(TransportTopologyTrackerError),
 }
 
 impl fmt::Display for DisplayTopologyCollectionError {
@@ -98,6 +100,9 @@ impl fmt::Display for DisplayTopologyCollectionError {
             Self::Batch(error) => write!(f, "incomplete Display topology batch: {error}"),
             Self::TransportObservationRevisionExhausted => {
                 f.write_str("Display transport observation revision space is exhausted")
+            }
+            Self::TransportTracker(error) => {
+                write!(f, "unable to advance Display transport topology tracker: {error}")
             }
         }
     }
@@ -120,6 +125,9 @@ pub(crate) struct DisplayTransportTopologyObservation {
     /// Conservative directory-hierarchy graph, available only when both
     /// global sysfs roots were successfully enumerated.
     pub(crate) hierarchy_graph: Option<TransportSysfsTopologyGraph>,
+    /// Consecutive-observation lifecycle result, absent until both global
+    /// transport roots have produced a graph that can establish a baseline.
+    pub(crate) lifecycle_update: Option<TransportTopologyUpdate>,
 }
 
 /// Outcome of correlating one DRM connector's optional kernel Type-C link.
@@ -319,6 +327,7 @@ pub(crate) struct DisplayTopologyDevicePlans {
 /// in their respective per-device owners.
 pub(crate) struct DisplayTopologyOwner {
     registry: DisplayOutputRegistry,
+    transport_tracker: TransportTopologyTracker,
 }
 
 impl DisplayTopologyOwner {
@@ -326,6 +335,7 @@ impl DisplayTopologyOwner {
     pub(crate) fn new() -> Self {
         Self {
             registry: DisplayOutputRegistry::new(),
+            transport_tracker: TransportTopologyTracker::new(),
         }
     }
 
@@ -400,7 +410,7 @@ impl DisplayTopologyOwner {
     /// every active owner. The supplied policy slice is explicit per device;
     /// no settings or capability defaults are fabricated here.
     pub(crate) fn collect_complete_input(
-        &self,
+        &mut self,
         owners: &[(&DisplayDeviceOwner, &[DisplayConnectorModePolicy])],
     ) -> Result<DisplayTopologyObservationBatch, DisplayTopologyCollectionError> {
         let mut active_devices = Vec::with_capacity(owners.len());
@@ -449,6 +459,18 @@ impl DisplayTopologyOwner {
                 build_transport_sysfs_topology_graph(transport_revision, typec, thunderbolt)
             },
         );
+        let lifecycle_update = match (
+            hierarchy_graph.as_ref(),
+            typec.as_ref().ok(),
+            thunderbolt.as_ref().ok(),
+        ) {
+            (Some(graph), Some(typec), Some(thunderbolt)) => Some(
+                self.transport_tracker
+                    .observe(graph.clone(), typec.clone(), thunderbolt.clone())
+                    .map_err(DisplayTopologyCollectionError::TransportTracker)?,
+            ),
+            _ => None,
+        };
         let drm_typec_connector_joins =
             collect_drm_typec_connector_joins(&snapshots, &typec, transport_revision);
         let drm_usb4_port_joins = extend_drm_typec_joins_to_usb4(
@@ -461,6 +483,7 @@ impl DisplayTopologyOwner {
             typec,
             thunderbolt,
             hierarchy_graph,
+            lifecycle_update,
         };
         active_devices.sort_unstable();
         // Attach logical identity only for outputs already published by the
