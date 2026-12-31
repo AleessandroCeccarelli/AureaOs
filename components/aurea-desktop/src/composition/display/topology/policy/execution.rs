@@ -39,6 +39,105 @@ pub(crate) struct DisplayTopologyPolicyExecutionBatch {
     pub(crate) deferred: Vec<DisplayConnectorDeferredPolicy>,
 }
 
+
+/// Result of resolving one disable intent against the currently published
+/// logical output registry.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum DisplayConnectorDisableResolution {
+    Published {
+        output: aurea_display::DisplayOutputId,
+        generation: u64,
+    },
+    AlreadyUnpublished,
+}
+
+/// Exact, device-partitioned output generations eligible for a later physical
+/// scanout-disable transaction. No physical operation is performed here.
+pub(crate) struct DisplayTopologyDisableResolutionBatch {
+    pub(crate) outputs_by_device:
+        Vec<(DrmDeviceIdentity, Vec<(aurea_display::DisplayOutputId, u64)>)>,
+    pub(crate) already_unpublished: Vec<DisplayConnectorDisableIntent>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum DisplayTopologyDisableResolutionError {
+    DuplicateIntent {
+        device: DrmDeviceIdentity,
+        connector: DrmConnectorId,
+    },
+    AmbiguousPublishedOutput {
+        device: DrmDeviceIdentity,
+        connector: DrmConnectorId,
+    },
+}
+
+impl DisplayTopologyDisableResolutionBatch {
+    /// Resolves connector intents using only exact device/connector ownership
+    /// in the current registry. Discovery revisions are retained in the
+    /// intent for provenance but are never confused with output generations.
+    pub(crate) fn resolve(
+        registry: &aurea_display::DisplayOutputRegistry,
+        intents: &[DisplayConnectorDisableIntent],
+    ) -> Result<Self, DisplayTopologyDisableResolutionError> {
+        let mut seen = std::collections::HashSet::with_capacity(intents.len());
+        let mut outputs_by_device: Vec<(
+            DrmDeviceIdentity,
+            Vec<(aurea_display::DisplayOutputId, u64)>,
+        )> = Vec::new();
+        let mut already_unpublished = Vec::new();
+
+        for intent in intents {
+            if !seen.insert((intent.device, intent.connector)) {
+                return Err(DisplayTopologyDisableResolutionError::DuplicateIntent {
+                    device: intent.device,
+                    connector: intent.connector,
+                });
+            }
+
+            let mut matches = registry
+                .iter()
+                .filter(|output| {
+                    output.device() == intent.device && output.connector() == intent.connector
+                });
+            let Some(output) = matches.next() else {
+                already_unpublished.push(*intent);
+                continue;
+            };
+            if matches.next().is_some() {
+                return Err(
+                    DisplayTopologyDisableResolutionError::AmbiguousPublishedOutput {
+                        device: intent.device,
+                        connector: intent.connector,
+                    },
+                );
+            }
+
+            let group = if let Some((_, outputs)) = outputs_by_device
+                .iter_mut()
+                .find(|(device, _)| *device == intent.device)
+            {
+                outputs
+            } else {
+                outputs_by_device.push((intent.device, Vec::new()));
+                &mut outputs_by_device
+                    .last_mut()
+                    .expect("device group was just inserted")
+                    .1
+            };
+            group.push((output.id(), output.generation()));
+        }
+
+        for (_, outputs) in &mut outputs_by_device {
+            outputs.sort_unstable_by_key(|(id, _)| *id);
+        }
+
+        Ok(Self {
+            outputs_by_device,
+            already_unpublished,
+        })
+    }
+}
+
 impl DisplayTopologyPolicyExecutionBatch {
     pub(crate) fn from_policy_batch(batch: DisplayTopologyPolicyBatch) -> Self {
         let mut ready = Vec::new();
