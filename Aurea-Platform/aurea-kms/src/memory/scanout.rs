@@ -17,7 +17,8 @@ use gbm::{BufferObject, BufferObjectFlags, Format, Modifier};
 use crate::{
     device::LinuxDrmDevice,
     memory::{
-        GbmDeviceManager, GbmDeviceManagerError, KmsOwnedPlanarFramebuffer, KmsPlanarFramebuffer,
+        GbmDeviceManager, GbmDeviceManagerError, KmsFramebufferAllocationMetadata,
+        KmsOwnedPlanarFramebuffer, KmsPlanarFramebuffer,
     },
 };
 
@@ -217,7 +218,16 @@ impl<'device, F: AsFd> KmsScanoutFramebufferAllocator<'device, F> {
             .drm
             .try_clone_owned()
             .map_err(|error| KmsScanoutFramebufferError::DescriptorClone(error.to_string()))?;
-        KmsOwnedPlanarFramebuffer::create(device, backing, false)
+        let allocation = KmsFramebufferAllocationMetadata::new(
+            width,
+            height,
+            format,
+            backing.modifier(),
+        )
+        .ok_or_else(|| KmsScanoutFramebufferError::FramebufferRegistration(
+            "GBM allocation metadata contains zero dimensions".into(),
+        ))?;
+        KmsOwnedPlanarFramebuffer::create(device, backing, false, allocation)
             .map_err(KmsScanoutFramebufferError::FramebufferRegistration)
     }
 
@@ -246,7 +256,16 @@ impl<'device, F: AsFd> KmsScanoutFramebufferAllocator<'device, F> {
             .drm
             .try_clone_owned()
             .map_err(|error| KmsScanoutFramebufferError::DescriptorClone(error.to_string()))?;
-        KmsOwnedPlanarFramebuffer::create(device, backing, use_modifiers)
+        let allocation = KmsFramebufferAllocationMetadata::new(
+            width,
+            height,
+            format,
+            backing.modifier(),
+        )
+        .ok_or_else(|| KmsScanoutFramebufferError::FramebufferRegistration(
+            "GBM allocation metadata contains zero dimensions".into(),
+        ))?;
+        KmsOwnedPlanarFramebuffer::create(device, backing, use_modifiers, allocation)
             .map_err(KmsScanoutFramebufferError::FramebufferRegistration)
     }
 }
