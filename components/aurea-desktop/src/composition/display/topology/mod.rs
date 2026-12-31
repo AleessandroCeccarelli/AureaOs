@@ -12,6 +12,7 @@ mod manager;
 mod mode_selection;
 mod observation;
 mod resource_batch;
+mod group_resource_batch;
 mod scanout;
 
 pub(crate) use admission::{
@@ -39,6 +40,9 @@ pub(crate) use observation::{
 
 pub(crate) use resource_batch::{
     DisplayTopologyResourceBatchError, install_complete_device_resources,
+};
+pub(crate) use group_resource_batch::{
+    DisplayTopologyGroupResourceBatchError, install_complete_device_scanout_groups,
 };
 pub(crate) use scanout::{
     DisplayScanoutPreparationError, DisplayScanoutRequest, DisplayScanoutRoutePreparationError,
