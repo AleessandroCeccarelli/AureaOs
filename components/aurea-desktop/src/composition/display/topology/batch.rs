@@ -17,7 +17,9 @@ use aurea_kms::{
 
 use super::allocation::DisplayConnectorModeChoice;
 use super::super::gpu_policy::{
+    DisplayGpuLifecycleCoordinator, DisplayGpuLifecycleObservation,
     DisplayGpuPolicyManager, DisplayGpuThunderboltEvidence,
+    DisplayGpuTransportLifecycleError, DisplayGpuTransportLifecycleState,
 };
 use super::capabilities::DisplayConnectorCapabilitySnapshot;
 use super::transport::{
@@ -130,6 +132,23 @@ impl DisplayTopologyObservationBatch {
         inventory: &DrmCardInventory,
     ) -> Vec<DisplayGpuThunderboltEvidence> {
         DisplayGpuPolicyManager::observe_transport(inventory, &self.transports)
+    }
+
+    /// Advances GPU transport lifecycle and policy from this batch's exact
+    /// global transport capture. Active owners must be supplied by the same
+    /// worker composition snapshot; this method never performs another scan.
+    pub(crate) fn observe_gpu_lifecycle(
+        &self,
+        lifecycle: &mut DisplayGpuTransportLifecycleState,
+        inventory: &DrmCardInventory,
+        active_owners: &[DrmDeviceIdentity],
+    ) -> Result<DisplayGpuLifecycleObservation, DisplayGpuTransportLifecycleError> {
+        DisplayGpuLifecycleCoordinator::observe(
+            lifecycle,
+            inventory,
+            &self.transports,
+            active_owners,
+        )
     }
 
     /// Reports whether this batch contains a comparable Thunderbolt node
