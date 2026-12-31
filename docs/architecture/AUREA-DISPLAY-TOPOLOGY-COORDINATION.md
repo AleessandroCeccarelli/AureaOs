@@ -2156,3 +2156,70 @@ because it was enqueued, and shutdown or a disconnected worker must resolve
 pending requests with an explicit failure. Until those pieces and the complete
 worker reconciliation path exist, the public DisplayManager contract remains
 unimplemented and Settings application remains unavailable.
+
+
+
+### Display command bridge: owner-thread integration decision
+
+A source audit of the current Shell worker protocol adds an important constraint.
+`CompositorWorkerContext` intentionally exposes lifecycle synchronization
+(readiness, start gate, shutdown and teardown reporting) only. It must not
+become a carrier for Display controllers, service managers or hardware
+capabilities. The existing Shell recovery channel is also unsuitable for
+ordinary Display configuration traffic: its commands are typed specifically
+for teardown recovery and are processed only after the normal worker dispatch
+has stopped.
+
+The Display bridge must therefore be owned by Desktop composition and
+registered as a normal domain source through the existing
+`WaylandCompositorService::register_source` boundary. The intended flow is:
+
+1. A thread-safe Display facade accepts a typed request and returns a request
+   identity plus a reply receiver/future. Enqueueing is not success.
+2. A bounded owner-thread source drains requests during the existing Calloop
+   dispatch. It never blocks the event loop waiting for a Shell/UI caller.
+3. The handler validates request identity, complete inventory revision and
+   configuration against the current owner-thread state.
+4. Only the owner thread invokes the existing topology and per-device
+   transition/resource coordinators. DRM descriptors, Session tokens, KMS
+   managers and resource guards never cross the channel.
+5. The reply is sent only after the transaction has reached a defined terminal
+   outcome. A failed apply reports the original failure and rollback outcome;
+   it must not report success when only a command was queued.
+6. On source removal or worker shutdown, every accepted but unfinished request
+   receives an explicit worker-unavailable/cancelled result. A dropped reply
+   receiver must not interrupt a transaction already in progress.
+7. Display events are published only after the corresponding committed state
+   change. Subscriber disconnection is isolated from transaction success.
+
+The command channel must be bounded and apply backpressure rather than permit
+unbounded memory growth. Request IDs must be monotonic within one bridge
+instance, reject exhaustion, and prevent replies from being confused across
+worker restarts. A bridge generation/instance identity must be included in
+request correlation. The event stream needs bounded subscriber queues and an
+explicit lag/resynchronization outcome; silently dropping a configuration
+event would leave Settings with a stale view.
+
+This bridge is not yet implementable as a complete `DisplayManager` because
+two prerequisites are still absent in the current production path:
+
+- The worker currently owns only the primary DRM card and has no authoritative
+  provider that projects every connector into a complete
+  `DisplayDescriptor` plus physical identity and settings policy. The existing
+  capability snapshot is not a substitute: unpublished connectors do not yet
+  have a runtime `DisplayId`, and the worker does not call the complete
+  topology observation/planning/admission/resource pipeline.
+- The current Display topology transition stages expose preparation, admission
+  and resource installation boundaries, but the worker does not yet execute
+  the complete ordered transaction through KMS submission, completion,
+  publication and rollback for a global configuration request.
+
+Accordingly, do not add a channel-only facade and call it a service, and do
+not add a blocking `recv` to the compositor loop. The next code unit must
+first establish the authoritative descriptor/identity/policy projection from
+the existing Display registry and discovery evidence, including the first
+publication path for newly discovered connectors. Only after that projection
+has a concrete owner and revision contract should the command source and
+`DisplayManager` facade be implemented together with the actual transaction
+executor. This preserves the API's atomic inventory guard and avoids a hollow
+service that can accept requests but cannot safely apply them.
