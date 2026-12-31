@@ -49,7 +49,10 @@ pub use modes::DisplayMode;
 pub use policy::{
     ActiveRefreshStrategy, DisplayManagementMode, DisplayPolicyContext, DisplayRefreshPolicy,
 };
-pub use selection::{DisplayModeSelection, DisplayModeSelectionError, select_display_mode};
+pub use selection::{
+    DisplayModeSelection, DisplayModeSelectionError, select_display_mode,
+    select_display_mode_from_capabilities,
+};
 
 use std::sync::{
     Arc,
