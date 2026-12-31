@@ -32,6 +32,8 @@ impl DisplayOwnerReconciliationOutcome {
             && self.admission_failure.is_none()
             && self.rollback_failures.is_empty()
             && self.unregistered_owners.is_empty()
+            && self.shutdown_failures.is_empty()
+            && self.teardown_error.is_none()
     }
 
     pub(crate) fn retained_owner_identities(&self) -> Vec<DrmDeviceIdentity> {
