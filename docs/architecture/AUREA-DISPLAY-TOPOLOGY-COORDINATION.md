@@ -1452,6 +1452,19 @@ no parent is represented as an absent parent, never as an empty-path sentinel;
 a failed canonicalization remains an explicit error. Parent-path equality
 alone is not accepted as a transport-to-DRM correlation.
 
+A conservative hierarchy graph is now derived from each complete pair of
+successful global scans and attached to the same transport observation
+revision. Its node locators are scoped to that revision and identify a root
+entry by its sorted snapshot index plus an optional nested relative path.
+Edges assert only direct directory containment within the captured Type-C or
+Thunderbolt tree. A parent edge is emitted only when that parent was itself
+observed, so a truncated or partially unreadable subtree cannot create a
+dangling verified edge. Nested scan diagnostics are copied into the graph
+with their domain, root-entry index and relative path. The graph does not
+classify a directory as a partner, cable, plug, Alternate Mode or router port;
+those semantic relations require interpretation of the kernel ABI and
+additional explicit evidence.
+
 This integration deliberately does not correlate a Type-C port or Thunderbolt
 router with a DRM connector. It does not infer DisplayPort Alt Mode from a
 generic DRM USB interface, infer an active alternate mode from SVID/mode
