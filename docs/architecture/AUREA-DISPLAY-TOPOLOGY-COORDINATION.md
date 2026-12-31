@@ -1151,6 +1151,28 @@ policy store or an authoritative provider for connector management mode,
 requested mode, refresh strategy, clone policy, VRR/HDR preference or
 restoration behavior.
 
+The shared API already defines `DisplayConfiguration`,
+`DisplayOutputConfiguration`, `DisplayManagerSnapshot` and the
+`DisplayManager` service trait. This is a contract, not a connected provider:
+the repository search found no concrete `DisplayManager` implementation.
+The current configuration can express a global management mode, per-display
+requested mode and refresh policy, plus layout. It does not yet carry the
+runtime policy context, clone-group assignment, or a revisioned mapping from
+the persistent physical-unit key to the current DRM connector observation.
+The existing Desktop `DisplayConnectorModePolicy` requires exactly those
+connector-scoped inputs, including a complete `DisplayDescriptor`.
+
+The current capability projection is intentionally insufficient to fabricate
+that descriptor. It preserves snapshot-bound modes and sink-declared EDID
+facts, but leaves stable `DisplayId`, human-facing connector identity and
+effective VRR/HDR capabilities to their authoritative providers. The output
+registry can associate a published connector with a `DisplayId`, but newly
+discovered connectors do not have that published identity yet. Therefore a
+direct adapter from `DisplayManagerSnapshot` to
+`DisplayConnectorModePolicy` would be incomplete for first publication and
+unsafe for restoration; it must not join by DRM numeric IDs, connector labels
+or vector position.
+
 The persistent physical-unit key already defined by
 `DisplayIdentityEvidence` is serial-qualified and excludes connector path,
 so it can anchor a future per-monitor settings record. Restoration must still
