@@ -7,10 +7,7 @@
 
 use std::{error::Error, fmt};
 
-use aurea_display::{
-    DisplayDeviceDiscoverySnapshot, DisplayDeviceKmsAllocation, DisplayTopologyError,
-    DisplayTopologyInput, DisplayTopologyObservation,
-};
+use aurea_display::{DisplayTopologyError, DisplayTopologyInput};
 use aurea_drm::DrmDeviceIdentity;
 use aurea_kms::{
     TransportTopologyDeltaAvailability, TransportTopologyGraphDelta,
