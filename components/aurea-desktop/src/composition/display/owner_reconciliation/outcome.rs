@@ -6,6 +6,7 @@
 use aurea_drm::DrmDeviceIdentity;
 
 use super::super::owner::DisplayDeviceOwner;
+use super::super::super::topology::policy::DisplayTopologyDisableExecutionReport;
 
 /// Execution report for one reconciliation admission phase.
 /// Any owner that could not be transferred into the registry remains owned by
@@ -16,6 +17,8 @@ pub(crate) struct DisplayOwnerReconciliationOutcome {
     pub(crate) admission_failure: Option<(DrmDeviceIdentity, String)>,
     pub(crate) rollback_failures: Vec<(DrmDeviceIdentity, String)>,
     pub(crate) unregistered_owners: Vec<DisplayDeviceOwner>,
+    pub(crate) teardown_report: Option<DisplayTopologyDisableExecutionReport>,
+    pub(crate) shutdown_failures: Vec<(DrmDeviceIdentity, String)>,
 }
 
 impl DisplayOwnerReconciliationOutcome {
