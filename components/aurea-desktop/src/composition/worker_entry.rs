@@ -115,7 +115,6 @@ pub fn run_native_compositor(
 
                 // A Remove event is only a request to begin the existing
                 // owner-thread teardown. It never proves scanout detachment.
-                let mut latest_actions = HashMap::new();
                 let mut removed_devices = Vec::new();
                 for event in &batch.events {
                     let Some(identity) = event.identity else {
@@ -126,10 +125,9 @@ pub fn run_native_compositor(
                     {
                         removed_devices.push(identity);
                     }
-                    latest_actions.insert(identity, event.action);
                 }
                 let seat = session.seat_name()?;
-                let inventory = DrmCardInventoryManager::new(seat)
+                let mut inventory = DrmCardInventoryManager::new(seat.clone())
                     .discover()
                     .map_err(|error| {
                         io::Error::other(format!(
@@ -203,15 +201,23 @@ pub fn run_native_compositor(
                     display_owner = None;
                     pending_device_teardown = None;
                     pending_scanout_retirement = None;
+
+                    // The inventory used to detect removal predates teardown.
+                    // Re-scan before selecting a replacement so a stale card
+                    // observation cannot drive post-teardown admission.
+                    inventory = DrmCardInventoryManager::new(seat)
+                        .discover()
+                        .map_err(|error| {
+                            io::Error::other(format!(
+                                "unable to refresh seat DRM inventory after Display owner teardown: {error}"
+                            ))
+                        })?;
                 }
 
                 // Keep an admitted device stable. Only after its confirmed
                 // owner teardown may a replacement be admitted through Session.
                 if display_owner.is_none() {
-                    if let Some(candidate) = inventory.primary().cloned()
-                        && latest_actions.get(&candidate.identity())
-                            != Some(&DrmCardHotplugAction::Removed)
-                    {
+                    if let Some(candidate) = inventory.primary().cloned() {
                         let admitted = admit_drm_candidate(&session, candidate)?;
                         display_owner = Some(DisplayDeviceOwner::register(
                             admitted,
