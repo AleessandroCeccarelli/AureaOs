@@ -1973,3 +1973,27 @@ current identity observation before using a `Matched` result. The storage
 loader also fails closed when the bounded prefix scan reaches its record cap,
 because the Storage scan contract has no continuation token and a full page
 cannot prove that the loaded preference inventory is complete.
+
+
+### Persistent global layout and clone membership
+
+The preference owner now stores global layout metadata in a separate versioned
+record, committed independently and atomically as one Storage transaction.
+The record contains the primary monitor's stable physical-unit key and clone
+groups whose members are canonical, sorted physical-unit keys. It does not
+persist runtime `DisplayId`, numeric clone-group IDs, CRTC identities,
+connector paths or device-generation values.
+
+Per-monitor position, enabled state, fractional scale, mode and refresh policy
+remain in their existing individual records; the global record deliberately
+does not duplicate those fields. Clone groups reject fewer than two members,
+duplicate members, non-canonical membership order and overlapping membership
+between groups. The codec also applies explicit bounds to group count,
+members per group, key length and total record size.
+
+This adds durable representation only. It does not restore a clone group or
+apply a primary/layout configuration. A future restore coordinator must first
+resolve every referenced physical key against a complete current identity
+snapshot and refuse automatic application when any member is missing or
+ambiguous. Settings provider wiring and runtime clone presentation remain
+separate unfinished integration work.
