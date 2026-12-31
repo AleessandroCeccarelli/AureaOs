@@ -13,7 +13,7 @@ use aurea_drm_linux::{DrmCardHotplugAction, DrmCardInventoryManager};
 use aurea_shell::app::CompositorWorkerContext;
 
 use super::{
-    display::{DisplayDeviceOwner, DisplayDeviceOwnerRegistry, DisplayOwnerRegistryManager, DisplayTopologyOwner, DrmHotplugOwner, admit_drm_candidate},
+    display::{DisplayDeviceOwner, DisplayDeviceOwnerRegistry, DisplayOwnerRegistryManager, DisplayTopologyOwner, DisplayWorkerLifecycleManager, DisplayWorkerLifecycleState, DrmHotplugOwner, admit_drm_candidate},
     session::SessionOwner,
 };
 
@@ -90,15 +90,9 @@ pub fn run_native_compositor(
     // keeps every owner alive and is retried only after an exact Shell command.
     let mut generation = 0_u64;
     let mut dispatch_error = None;
-    // Once atomic detach succeeds, retries must resume resource retirement and
-    // must never replay the physical disable transaction.
-    let mut pending_scanout_retirement: Option<(
-        aurea_drm::DrmDeviceIdentity,
-        Vec<(aurea_display::DisplayOutputId, u64)>,
-    )> = None;
-    // Preserve the teardown intent after a consumed hotplug batch. Recovery
-    // must resume the same device even when no second udev event arrives.
-    let mut pending_device_teardown: Option<aurea_drm::DrmDeviceIdentity> = None;
+    // Per-device recovery survives consumed udev batches and Shell retry
+    // turns. A pending retirement for one GPU cannot overwrite another.
+    let mut lifecycle_state = DisplayWorkerLifecycleState::new();
 
     loop {
         let mut owner_teardown_complete = false;
@@ -140,81 +134,60 @@ pub fn run_native_compositor(
                     })?;
 
                 // The event identity is the fast removal signal. A complete
-                // inventory diff is the fallback when udev could not provide a
-                // usable devnum. Queue overflow also invalidates descriptor
-                // continuity, so the active owner is conservatively reopened
-                // through Session even if the kernel device number is reused.
-                let active_identity = display_registry.identities().into_iter().next();
-                let active_device_missing = active_identity.is_some_and(|identity| {
-                    pending_device_teardown == Some(identity)
+                // inventory diff is the fallback when udev cannot provide a
+                // usable devnum. Every retained owner is evaluated independently.
+                let mut removed_devices = Vec::new();
+                for event in &batch.events {
+                    let Some(identity) = event.identity else {
+                        continue;
+                    };
+                    if event.action == DrmCardHotplugAction::Removed
+                        && !removed_devices.contains(&identity)
+                    {
+                        removed_devices.push(identity);
+                    }
+                }
+                let seat = session.seat_name()?;
+                let mut inventory = DrmCardInventoryManager::new(seat.clone())
+                    .discover()
+                    .map_err(|error| {
+                        io::Error::other(format!(
+                            "unable to refresh seat DRM inventory after hotplug: {error}"
+                        ))
+                    })?;
+
+                let mut teardown_requested = false;
+                for identity in display_registry.identities() {
+                    let missing = lifecycle_state.pending_teardown(identity)
                         || batch.rescan_required
                         || removed_devices.contains(&identity)
                         || !inventory
                             .candidates()
                             .iter()
-                            .any(|candidate| candidate.identity() == identity)
-                });
-                if active_device_missing {
-                    if let Some(identity) = active_identity {
-                        let owner = display_registry.get_mut(identity).ok_or_else(|| {
-                            io::Error::other("active Display owner disappeared from its registry")
-                        })?;
-                        pending_device_teardown = Some(owner.identity());
-                        let published_outputs = topology_owner.outputs_for_device(owner.identity());
-                        if !published_outputs.is_empty() {
-                            let output_generations = published_outputs
-                                .iter()
-                                .map(|output| (output.id(), output.generation()))
-                                .collect::<Vec<_>>();
-                            if let Some((device, pending)) = pending_scanout_retirement.as_ref()
-                                && *device == owner.identity()
-                            {
-                                owner.retry_detached_scanout_outputs_retirement(
-                                    topology_owner.registry_mut(),
-                                    pending,
-                                )?;
-                                pending_scanout_retirement = None;
-                            } else {
-                                let validated = owner.prepare_published_scanout_disable_batch(
-                                    topology_owner.registry(),
-                                    &output_generations,
-                                )?;
-                                let detached = owner.disable_outputs_scanout_batch(
-                                    topology_owner.registry(),
-                                    &output_generations,
-                                    validated,
-                                )?;
-                                pending_scanout_retirement = Some((
-                                    owner.identity(),
-                                    output_generations,
-                                ));
-                                owner.retire_detached_scanout_outputs(
-                                    topology_owner.registry_mut(),
-                                    detached,
-                                )?;
-                                pending_scanout_retirement = None;
-                            }
-                        }
-                        let remaining = topology_owner.outputs_for_device(owner.identity());
-                        if !remaining.is_empty() {
-                            return Err(io::Error::other(format!(
-                                "refusing DRM hot-unplug teardown for {} while {} logical output(s) remain published after scanout retirement",
-                                owner.identity(),
-                                remaining.len()
-                            )));
-                        }
-                        owner.shutdown(&source_control, &session)?;
+                            .any(|candidate| candidate.identity() == identity);
+                    if missing {
+                        lifecycle_state.request_teardown(identity);
+                        teardown_requested = true;
                     }
-                    let closed_identity = active_identity.ok_or_else(|| {
-                        io::Error::other("Display teardown completed without an active identity")
-                    })?;
-                    DisplayOwnerRegistryManager::release_closed(&mut display_registry, closed_identity);
-                    pending_device_teardown = None;
-                    pending_scanout_retirement = None;
+                }
 
+                for identity in display_registry.shutdown_order() {
+                    if !lifecycle_state.pending_teardown(identity) {
+                        continue;
+                    }
+                    DisplayWorkerLifecycleManager::teardown_owner(
+                        identity,
+                        &mut display_registry,
+                        &mut topology_owner,
+                        &mut lifecycle_state,
+                        &source_control,
+                        &session,
+                    )?;
+                }
+
+                if teardown_requested {
                     // The inventory used to detect removal predates teardown.
-                    // Re-scan before selecting a replacement so a stale card
-                    // observation cannot drive post-teardown admission.
+                    // Re-scan before selecting any replacement candidate.
                     inventory = DrmCardInventoryManager::new(seat)
                         .discover()
                         .map_err(|error| {
@@ -226,7 +199,7 @@ pub fn run_native_compositor(
 
                 // Keep an admitted device stable. Only after its confirmed
                 // owner teardown may a replacement be admitted through Session.
-                if display_registry.is_empty() {
+                if display_registry.is_empty() && !lifecycle_state.has_pending_recovery() {
                     if let Some(candidate) = inventory.primary().cloned() {
                         let admitted = admit_drm_candidate(&session, candidate)?;
                         let owner = DisplayDeviceOwner::register(
@@ -244,79 +217,17 @@ pub fn run_native_compositor(
                 if let Some(hotplug) = hotplug_owner.as_mut() {
                     hotplug.shutdown(control)?;
                 }
-                let shutdown_identity = display_registry.shutdown_order().first().copied();
-                let display_result = match shutdown_identity {
-                    Some(identity) => {
-                        let shutdown = {
-                            let owner = display_registry.get_mut(identity).ok_or_else(|| {
-                                io::Error::other("Display owner disappeared during worker shutdown")
-                            })?;
-                            let published_outputs = topology_owner.outputs_for_device(owner.identity());
-                            let retirement = if published_outputs.is_empty() {
-                                Ok(())
-                            } else {
-                                let output_generations = published_outputs
-                                    .iter()
-                                    .map(|output| (output.id(), output.generation()))
-                                    .collect::<Vec<_>>();
-                                if let Some((device, pending)) = pending_scanout_retirement.as_ref()
-                                    && *device == owner.identity()
-                                {
-                                    owner
-                                        .retry_detached_scanout_outputs_retirement(
-                                            topology_owner.registry_mut(),
-                                            pending,
-                                        )
-                                        .map(|_| ())
-                                        .map(|()| {
-                                            pending_scanout_retirement = None;
-                                        })
-                                } else {
-                                    owner
-                                        .prepare_published_scanout_disable_batch(
-                                            topology_owner.registry(),
-                                            &output_generations,
-                                        )
-                                        .and_then(|validated| {
-                                            owner.disable_outputs_scanout_batch(
-                                                topology_owner.registry(),
-                                                &output_generations,
-                                                validated,
-                                            )
-                                        })
-                                        .and_then(|detached| {
-                                            pending_scanout_retirement = Some((
-                                                owner.identity(),
-                                                output_generations,
-                                            ));
-                                            owner.retire_detached_scanout_outputs(
-                                                topology_owner.registry_mut(),
-                                                detached,
-                                            )
-                                        })
-                                        .map(|_| {
-                                            pending_scanout_retirement = None;
-                                        })
-                                }
-                            };
-                            retirement.and_then(|()| {
-                                let remaining = topology_owner.outputs_for_device(owner.identity());
-                                if !remaining.is_empty() {
-                                    return Err(io::Error::other(format!(
-                                        "refusing compositor teardown for {} while {} logical output(s) remain published after scanout retirement",
-                                        owner.identity(),
-                                        remaining.len()
-                                    )));
-                                }
-                                owner.shutdown(control, &session)
-                            })
-                        };
-                        if shutdown.is_ok() {
-                            DisplayOwnerRegistryManager::release_closed(&mut display_registry, identity);
-                        }
-                        shutdown
-                    }
-                    None => Ok(()),
+                let shutdown_failures = DisplayWorkerLifecycleManager::teardown_all(
+                    &mut display_registry,
+                    &mut topology_owner,
+                    &mut lifecycle_state,
+                    control,
+                    &session,
+                );
+                let display_result = if shutdown_failures.is_empty() {
+                    Ok(())
+                } else {
+                    Err(DisplayWorkerLifecycleManager::teardown_error(&shutdown_failures))
                 };
                 // Session readiness must remain registered while Display
                 // still owns an admitted DRM device. A blocked Display
