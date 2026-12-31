@@ -29,7 +29,7 @@ use super::topology::{
     DisplayConnectorModePolicy, DisplayDeviceDiscoveryStage, DisplayDiscoveryCoordinator,
     DisplayNativeResourcePreparationError,
     DisplayTopologyAdmissionError, DisplayTopologyObservationError, PreparedTopologyObservation,
-    allocate_device_routes, project_connector_capabilities, select_device_mode_choices,
+    allocate_device_routes, select_device_mode_choices,
 };
 
 type DesktopDisplayRuntime =
