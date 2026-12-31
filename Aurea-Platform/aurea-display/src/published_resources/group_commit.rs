@@ -66,6 +66,7 @@ pub enum DisplayPublishedScanoutGroupCommitFailure {
     DuplicateFramebuffer(aurea_drm::DrmFramebufferId),
     FramebufferAlreadyRegistered(aurea_drm::DrmFramebufferId),
     DuplicateCrtc(aurea_drm::DrmCrtcId),
+    DuplicatePlane(aurea_drm::DrmPlaneId),
     ModeBlobMissing(aurea_drm::DrmCrtcId),
     ModeBlobDeviceMismatch(aurea_drm::DrmCrtcId),
     ModeBlobGenerationMismatch(aurea_drm::DrmCrtcId),
@@ -85,6 +86,7 @@ impl std::fmt::Display for DisplayPublishedScanoutGroupCommitFailure {
             Self::DuplicateFramebuffer(id) => write!(formatter, "staged scanout groups repeat framebuffer {}", id.raw()),
             Self::FramebufferAlreadyRegistered(id) => write!(formatter, "framebuffer {} is already registered", id.raw()),
             Self::DuplicateCrtc(crtc) => write!(formatter, "staged scanout groups repeat CRTC {}", crtc.raw()),
+            Self::DuplicatePlane(plane) => write!(formatter, "staged scanout groups repeat primary plane {}", plane.raw()),
             Self::ModeBlobMissing(crtc) => write!(formatter, "staged scanout group for CRTC {} has no mode blob", crtc.raw()),
             Self::ModeBlobDeviceMismatch(crtc) => write!(formatter, "staged mode blob for CRTC {} belongs to another device", crtc.raw()),
             Self::ModeBlobGenerationMismatch(crtc) => write!(formatter, "staged mode blob for CRTC {} belongs to another device generation", crtc.raw()),
@@ -129,10 +131,17 @@ pub fn commit(
     }
 
     let mut seen_framebuffers = HashSet::with_capacity(staging.groups().len());
+    let mut seen_planes = HashSet::with_capacity(staging.groups().len());
     let mut seen_crtcs = HashSet::with_capacity(staging.groups().len());
     for group in staging.groups() {
         let crtc = group.membership().crtc();
         let framebuffer = group.framebuffer();
+        if !seen_planes.insert(group.plane()) {
+            return Err(DisplayPublishedScanoutGroupCommitError::new(
+                DisplayPublishedScanoutGroupCommitFailure::DuplicatePlane(group.plane()),
+                staging,
+            ));
+        }
         if !seen_framebuffers.insert(framebuffer) {
             return Err(DisplayPublishedScanoutGroupCommitError::new(
                 DisplayPublishedScanoutGroupCommitFailure::DuplicateFramebuffer(framebuffer),
