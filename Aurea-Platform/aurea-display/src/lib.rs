@@ -103,7 +103,7 @@ pub use transition_resources::{
     DisplayNativeRoutePreparationError, DisplayPreparedKmsFramebuffer,
     DisplayPreparedKmsRouteError, DisplayPreparedKmsRouteResources,
     DisplayPhysicalScanoutGroupBatchBindingError, DisplayPhysicalScanoutGroupBindingError,
-    DisplayPhysicalScanoutGroupManager,
+    DisplayPhysicalScanoutGroupManager, DisplayPhysicalScanoutGroupSetPreparationFailure,
     DisplayPreparedPhysicalScanoutGroup, DisplayPreparedPhysicalScanoutGroupError,
     DisplayPreparedKmsScanoutGroup, DisplayPreparedKmsScanoutGroupError,
     DisplayPreparedKmsScanoutGroupSet, DisplayPreparedKmsScanoutGroupSetError,
