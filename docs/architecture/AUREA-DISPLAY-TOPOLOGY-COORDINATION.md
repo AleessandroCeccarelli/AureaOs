@@ -2106,3 +2106,53 @@ DisplayManager implementation currently exists in the repository, so the new
 contract and coordinator establish the required seam but do not make Settings
 restore operational. The runtime implementation must provide the atomic
 recheck-and-apply guarantee before this path can be used.
+
+
+
+### Runtime Display service ownership and thread boundary
+
+The current source confirms that the authoritative runtime state is split by
+responsibility and must remain so:
+
+- `DisplayTopologyOwner` is the compositor-composition-wide owner of the
+  logical `DisplayOutputRegistry` and transport topology. It does not own DRM
+  descriptors, Session tokens, GBM/KMS managers, event sources or transition
+  slots.
+- Each `DisplayDeviceOwner` owns one Session-admitted DRM device and its
+  `DisplayDeviceRuntime`. The runtime is held through `Rc<RefCell<_>>` and
+  is accessed on the serialized compositor owner thread.
+- `DisplayDeviceRuntime` remains the per-device authority for KMS generation,
+  transition-slot and device-lifecycle state. A new settings service must not
+  introduce a parallel generation or scanout owner.
+- `DisplayTopologyOwner::collect_complete_input`,
+  `prepare_complete_device_plans`, `admit_complete_device_plans` and the
+  resource/group installation coordinators are preparation and transaction
+  stages, not a production worker reconciliation path. The current worker
+  still admits only the primary DRM card and does not call these complete
+  multi-device stages.
+
+The public `DisplayManager` trait is `Send + Sync`, while the compositor
+runtime owners are intentionally thread-affine and use `Rc<RefCell<_>>`.
+The trait must therefore not be implemented directly by a
+`DisplayDeviceOwner`, `DisplayTopologyOwner`, or an object that exposes
+their mutable runtime state across threads.
+
+The intended boundary is a thread-safe service facade that owns only command
+and reply channels plus subscription state. It submits a validated
+configuration request to the compositor owner thread. That thread remains the
+sole executor of inventory reconciliation, plan admission, KMS preparation,
+submission, commit/rollback and publication. The facade returns the result
+and forwards resulting Display events; it never receives DRM descriptors or
+KMS resource ownership. The inventory comparison required by
+`apply_configuration_if_inventory_matches` must occur on that same owner
+thread immediately before the serialized transaction, not in the facade before
+sending the command.
+
+This is an ownership decision, not an implementation claim. The worker command
+protocol, request/reply lifecycle, cancellation and shutdown behavior,
+configuration transaction stages, and event publication still need to be
+implemented. In particular, a request must not be reported as applied merely
+because it was enqueued, and shutdown or a disconnected worker must resolve
+pending requests with an explicit failure. Until those pieces and the complete
+worker reconciliation path exist, the public DisplayManager contract remains
+unimplemented and Settings application remains unavailable.
