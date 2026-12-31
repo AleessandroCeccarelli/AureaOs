@@ -8,7 +8,7 @@
 use std::sync::{Arc, Mutex};
 
 use wayland_server::{
-    Client, DataInit, Dispatch, DisplayHandle, Resource,
+    Client, DataInit, Dispatch, DisplayHandle, Resource, WEnum,
     backend::ObjectId,
     protocol::{
         wl_callback::{self, WlCallback},
@@ -17,7 +17,10 @@ use wayland_server::{
 };
 
 use super::RegionObjectData;
-use crate::{WaylandClientId, core::frame_callback::FrameCallbackRegistration};
+use crate::{
+    SurfaceBufferScale, SurfaceBufferTransform, WaylandClientId,
+    core::frame_callback::FrameCallbackRegistration,
+};
 
 /// Buffer state visible at the atomic wl_surface commit boundary.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -39,7 +42,10 @@ pub(in crate::core) use commit::{
     BufferAttachmentDelta, SurfaceCommitBufferChange, SurfaceCommitManager, SurfaceCommitRegistry,
     SurfaceCommitTransaction, SurfaceDamageAccounting,
 };
-pub use commit::{DamageRectangle, SurfaceBufferOffset, SurfaceCommitSnapshot, SurfaceDamage};
+pub use commit::{
+    DamageRectangle, SurfaceBufferOffset, SurfaceBufferScale, SurfaceBufferTransform,
+    SurfaceCommitSnapshot, SurfaceDamage,
+};
 pub use role::{SurfaceRoleAssignmentError, SurfaceRoleKind};
 
 /// Opaque identity for one exact Wayland surface resource.
@@ -308,6 +314,35 @@ impl Dispatch<WlSurface, SurfaceObjectData> for super::WaylandCoreState {
                     .unwrap_or_else(std::sync::PoisonError::into_inner)
                     .stage_offset(x, y);
             }
+            wl_surface::Request::SetBufferScale { scale } => {
+                let Some(scale) = SurfaceBufferScale::from_protocol(scale) else {
+                    resource.post_error(
+                        wl_surface::Error::InvalidScale as u32,
+                        "buffer scale must be greater than zero",
+                    );
+                    return;
+                };
+                data.commit_manager
+                    .lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner)
+                    .stage_buffer_scale(scale);
+            }
+            wl_surface::Request::SetBufferTransform { transform } => {
+                let transform = match transform {
+                    WEnum::Value(transform) => SurfaceBufferTransform::from_protocol(transform),
+                    WEnum::Unknown(_) => {
+                        resource.post_error(
+                            wl_surface::Error::InvalidTransform as u32,
+                            "buffer transform is not a valid wl_output transform",
+                        );
+                        return;
+                    }
+                };
+                data.commit_manager
+                    .lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner)
+                    .stage_buffer_transform(transform);
+            }
             wl_surface::Request::SetOpaqueRegion { region } => {
                 let snapshot = match region {
                     Some(region) => {
@@ -457,6 +492,13 @@ impl Dispatch<WlSurface, SurfaceObjectData> for super::WaylandCoreState {
                             );
                             return;
                         }
+                        Err(commit::SurfaceCommitError::InvalidBufferSize) => {
+                            resource.post_error(
+                                wl_surface::Error::InvalidSize as u32,
+                                "buffer dimensions must be divisible by the committed scale",
+                            );
+                            return;
+                        }
                     }
                 } else if let Some(accounting) = state.buffer_use_accounting.as_ref() {
                     let prepared = match state.surface_commits.prepare_commit(&surface_id, false) {
@@ -499,6 +541,13 @@ impl Dispatch<WlSurface, SurfaceObjectData> for super::WaylandCoreState {
                                 crate::display_error::no_memory(
                                     "AureaOS committed surface damage budget exceeded",
                                 ),
+                            );
+                            return;
+                        }
+                        Err(commit::SurfaceCommitError::InvalidBufferSize) => {
+                            resource.post_error(
+                                wl_surface::Error::InvalidSize as u32,
+                                "buffer dimensions must be divisible by the committed scale",
                             );
                             return;
                         }
@@ -552,6 +601,13 @@ impl Dispatch<WlSurface, SurfaceObjectData> for super::WaylandCoreState {
                                 crate::display_error::no_memory(
                                     "AureaOS committed surface damage budget exceeded",
                                 ),
+                            );
+                            return;
+                        }
+                        Err(commit::SurfaceCommitError::InvalidBufferSize) => {
+                            resource.post_error(
+                                wl_surface::Error::InvalidSize as u32,
+                                "buffer dimensions must be divisible by the committed scale",
                             );
                             return;
                         }

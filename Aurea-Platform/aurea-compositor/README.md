@@ -15,6 +15,13 @@ Current Rust modules provide:
 - `service/drag_overlay`: renderer-facing drag icon snapshots with an explicit
   renderer buffer lease. The renderer must complete each captured frame after
   it stops reading the icon buffer.
+- `scene`: bounded, immutable, renderer-neutral scene snapshots with product
+  layers, logical bounds, clipping, opacity, surface commit generations and
+  committed buffer offset/scale/transform metadata. `SceneManager` owns only
+  scene publication state.
+- `service/renderer_input`: exact-generation surface capture with an explicit
+  renderer-use lease. The caller must complete the frame on the compositor
+  owner thread after GPU reads finish; this module does not import or draw it.
 
 Domain adapters submit their concrete Calloop source and callback through
 `WaylandCompositorService::register_source`; they do not receive or retain a
@@ -32,11 +39,23 @@ The public identity is a separate runtime-local value. Callback return and
 error behavior remains defined by the supplied EventSource (in particular,
 Calloop's `Generic` forwards callback errors into dispatch).
 
-The current service installs only the initial `wl_compositor` global and
-dispatches the native Wayland transport. It is not yet a production desktop
-compositor: surface buffer lifecycle, input/seat delivery, window policy,
-renderer integration, Display/DRM/KMS and Aurea Session composition remain
-separate implementation blocks.
+The scene producer now publishes mapped toplevel roots and their active
+subsurface trees from Windowing and Wayland snapshots, preserving committed
+bottom-to-top order and per-surface generations. Popup traversal and Shell
+layers are not connected, and no renderer consumes the scene yet. The
+compositor still lacks full scene traversal, frame scheduling, EGL/GLES
+composition and the complete Display/KMS presentation path. Existing input,
+window, output, Clipboard and drag-overlay bridges remain adapters around their
+authoritative services; their presence does not claim a complete desktop
+session.
+
+Renderer and drag-overlay lease capture require the service to be created with
+explicit `BufferUseLimits`; the default binding deliberately invents no
+resource budgets, so capture reports the accounting-not-configured error until
+the composition root supplies policy.
+
+See [Compositor Foundation and Module Map](../../docs/architecture/AUREA-COMPOSITOR-FOUNDATION.md)
+for the ownership map, implementation order and desktop-continuity goals.
 
 Keep service policy in its owning AureaOS crates and protocol/platform
 translation at narrow adapters. Do not reintroduce an external compositor

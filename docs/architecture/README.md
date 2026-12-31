@@ -19,7 +19,9 @@ When sources disagree, inspect the current source and follow the newest approved
 
 ## Platform, desktop and repository architecture
 
-| [Repository Inventory — 25 December 2026](AUREAOS-REPOSITORY-INVENTORY-2026-12-25.md) | Source-backed inventory of the current main tree, service modules, manifest boundaries, stale composition references and reconstruction blockers. |
+| [Repository Inventory — 25 December 2026](AUREAOS-REPOSITORY-INVENTORY-2026-12-25.md) | Historical source-backed inventory of the 25 December tree. |
+| [Repository Inventory Addendum — 30 December 2026](AUREAOS-REPOSITORY-INVENTORY-2026-12-30-ADDENDUM.md) | Corrections to compositor-relevant source status after the Fedora fast-forward. |
+| [Compositor Foundation and Module Map](AUREA-COMPOSITOR-FOUNDATION.md) | Current scene foundation, modular ownership, implementation sequence and desktop-continuity goals. |
 
 | Document | Scope |
 |---|---|

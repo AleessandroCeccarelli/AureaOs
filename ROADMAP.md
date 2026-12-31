@@ -27,28 +27,28 @@ The repository still contains independent service crates and application compone
 
 | Area | Current state |
 |---|---|
-| Compositor | Previous implementation removed. Empty crate boundary only; no running compositor. |
-| Wayland | Separate AureaOS service crate exists and declares the standard Wayland server/protocol dependencies. Integration with a complete compositor is not established. |
-| DRM/KMS | Separate AureaOS crates exist. Their source and ownership contracts require inventory before integration claims. |
+| Compositor | Native owner-thread Wayland runtime, focused bridges and a renderer-neutral scene publisher are present. Mapped toplevels and active subsurface trees produce scene nodes with committed scale/transform metadata; popup/Shell production, renderer and complete presentation remain open. |
+| Wayland | AureaOS-owned server and modular surface, seat, output, SHM, xdg-shell, data-device and resource-lifecycle code are present. Full desktop integration and interoperability qualification remain open. |
+| DRM/KMS | AureaOS display and KMS services contain topology, presentation, recovery and resource-retirement implementations. End-to-end scene rendering and presentation are not connected. |
 | Input | Hardware-neutral Aurea Input and Linux input adapter crates exist. The Linux adapter uses the Rust `input` crate for libinput integration; this is not a compositor framework dependency. |
 | Session | Separate session service crate exists and declares libseat integration. |
-| Windowing | Separate policy-oriented windowing crate exists; its integration with the future compositor is not established. |
-| Shell and desktop | Shell and desktop composition crates remain in the workspace. The desktop composition manifest still references compositor features and APIs that must be reconciled with the intentionally empty compositor crate during the inventory/reconstruction phase. |
+| Windowing | Separate policy-oriented windowing crate exists and has a narrow toplevel lifecycle bridge in the compositor. Complete live scene and configure integration remain open. |
+| Shell and desktop | Shell and Desktop composition remain in the workspace. Desktop composition owns a compositor worker and substantial Session/Display integration; complete Shell-to-scene/rendering integration remains open. |
 | Shared services | Clipboard, notifications, power, storage, color, capture, text, fonts, media, security and Human Interfaces crates are present in the repository. Presence is not proof of end-to-end integration. |
-| Build metadata | The root lockfile is absent following the compositor removal. Dependency resolution and transitive dependency closure have not been verified. |
+| Build metadata | The root `Cargo.lock` is present. This roadmap does not claim that every workspace target has been built or verified. |
 
 ## Roadmap and sequence
 
 ### Phase 0 — Repository and architecture inventory
 
-**Initial source-backed inventory created:** [Repository Inventory — 25 December 2026](docs/architecture/AUREAOS-REPOSITORY-INVENTORY-2026-12-25.md). Phase 0 remains open until the ownership map and concrete blockers are reviewed and agreed. No compositor reconstruction before this phase is closed.
+**Initial source-backed inventory created:** [Repository Inventory — 25 December 2026](docs/architecture/AUREAOS-REPOSITORY-INVENTORY-2026-12-25.md). Its compositor status was superseded by the [30 December addendum](docs/architecture/AUREAOS-REPOSITORY-INVENTORY-2026-12-30-ADDENDUM.md). Phase 0 remains open for the full repository ownership map. A narrowly scoped renderer-neutral scene foundation is now underway; renderer, buffer import and production presentation integration remain gated by the contracts and ordering below.
 
 1. Inventory every workspace crate, source module, manifest, feature, public API and documentation contract.
 2. Record each service's responsibility, authoritative state, lifecycle, consumers and platform dependencies.
 3. Separate implemented source from connected production paths and from documentation-only proposals.
 4. Identify references to deleted compositor APIs in consumers, image scripts, packaging and documentation.
 5. Produce a dependency map and a list of concrete integration blockers.
-6. Reconcile the workspace manifests and documentation with the empty compositor boundary without running builds or tests.
+6. Reconcile workspace manifests and documentation with current source without running builds or tests.
 
 **Exit condition:** an agreed, source-backed inventory and dependency map. No guessed status labels.
 
@@ -86,7 +86,7 @@ The repository still contains independent service crates and application compone
 
 1. Inventory and consolidate output identity, connector discovery, mode selection and multi-monitor policy.
 2. Make Aurea KMS the owner of atomic submission, page-flip correlation, buffer retirement, rollback and recovery.
-3. Define a renderer-neutral scene representation owned by AureaOS.
+3. Evolve the renderer-neutral scene representation in `aurea-compositor::scene` without leaking renderer handles into it.
 4. Define buffer import and renderer resource ownership without leaking GPU or kernel handles into shared APIs.
 5. Implement the selected EGL/GLES path as a focused renderer service, with explicit context and resource lifetimes.
 6. Specify disable, hotplug, VT pause/resume, failed initialization and teardown ordering.

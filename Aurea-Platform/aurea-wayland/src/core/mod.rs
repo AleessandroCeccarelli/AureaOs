@@ -23,9 +23,10 @@ pub use frame_callback::{FrameCompletion, FrameCompletionError, FrameSubmission}
 pub use manager::{BufferUseLeaseError, WaylandCoreState};
 pub use region::{RegionObjectData, RegionOperation};
 pub use surface::{
-    DamageRectangle, SurfaceBufferCommit, SurfaceBufferOffset, SurfaceCommitHook,
-    SurfaceCommitSnapshot, SurfaceDamage, SurfaceObjectData, SurfaceProtocolState,
-    SurfaceRoleAssignmentError, SurfaceRoleKind, WaylandSurfaceId,
+    DamageRectangle, SurfaceBufferCommit, SurfaceBufferOffset, SurfaceBufferScale,
+    SurfaceBufferTransform, SurfaceCommitHook, SurfaceCommitSnapshot, SurfaceDamage,
+    SurfaceObjectData, SurfaceProtocolState, SurfaceRoleAssignmentError, SurfaceRoleKind,
+    WaylandSurfaceId,
 };
 pub use surface_tree::{SurfaceTreeChild, SurfaceTreeSnapshot};
 

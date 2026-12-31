@@ -34,6 +34,8 @@ pub struct WaylandCompositorService {
     clipboard: super::clipboard_bridge::ClipboardBridge,
     input: super::input_bridge::InputRouter,
     drag_overlay: super::drag_overlay::DragOverlayManager,
+    renderer_input: super::renderer_input::RendererInputManager,
+    scene: crate::scene::SceneManager,
 }
 
 impl WaylandCompositorService {
@@ -133,6 +135,8 @@ impl WaylandCompositorService {
             clipboard: super::clipboard_bridge::ClipboardBridge::new(),
             input: super::input_bridge::InputRouter::new(),
             drag_overlay: super::drag_overlay::DragOverlayManager,
+            renderer_input: super::renderer_input::RendererInputManager,
+            scene: crate::scene::SceneManager::new(),
         })
     }
 
@@ -242,6 +246,54 @@ impl WaylandCompositorService {
         frame: super::drag_overlay::DragOverlayFrame,
     ) -> Result<usize, aurea_wayland::BufferUseLeaseError> {
         self.drag_overlay.complete(&mut self.state, frame)
+    }
+
+    /// Captures one scene node with the exact committed content and renderer lease.
+    pub fn capture_renderer_surface(
+        &mut self,
+        node: &crate::scene::SceneNode,
+    ) -> Result<
+        super::renderer_input::RendererSurfaceFrame,
+        super::renderer_input::RendererInputError,
+    > {
+        self.renderer_input.capture(&mut self.state, node)
+    }
+
+    /// Completes a renderer surface frame after all GPU reads have finished.
+    pub fn complete_renderer_surface(
+        &mut self,
+        frame: super::renderer_input::RendererSurfaceFrame,
+    ) -> Result<usize, aurea_wayland::BufferUseLeaseError> {
+        self.renderer_input.complete(&mut self.state, frame)
+    }
+
+    /// Publishes an immutable renderer-neutral scene description.
+    ///
+    /// Wayland remains the owner of committed buffers and their leases;
+    /// Display/KMS remain the owners of output and presentation state.
+    pub fn publish_scene(
+        &mut self,
+        builder: crate::scene::SceneBuilder,
+    ) -> Result<crate::scene::SceneSnapshot, crate::scene::SceneError> {
+        self.scene.publish(builder)
+    }
+
+    /// Builds and publishes the mapped toplevel windows currently known to
+    /// Windowing, using their exact committed Wayland surface generations.
+    ///
+    /// Popups, subsurfaces and Shell-owned layers are added by their own scene
+    /// producers; this method does not invent their ordering or geometry.
+    pub fn refresh_window_scene(
+        &mut self,
+    ) -> Result<crate::scene::SceneSnapshot, crate::scene::SceneError> {
+        let builder =
+            super::scene_bridge::SceneProducer::mapped_windows(&self.windows, &self.state)?;
+        self.scene.publish(builder)
+    }
+
+    /// Returns the latest immutable scene description, if one has been published.
+    pub fn scene_snapshot(&self) -> Option<&crate::scene::SceneSnapshot> {
+        self.scene.snapshot()
     }
 
     /// Connects the Clipboard service. From then on every copy an application

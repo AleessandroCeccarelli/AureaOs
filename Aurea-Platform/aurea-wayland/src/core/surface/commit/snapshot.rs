@@ -11,7 +11,10 @@ use wayland_server::protocol::wl_buffer::WlBuffer;
 
 use crate::core::region::{RegionOperation, RegionSnapshot};
 
-use super::{SurfaceBufferOffset, SurfaceDamage, SurfaceDamageReservation};
+use super::{
+    SurfaceBufferOffset, SurfaceBufferScale, SurfaceBufferTransform, SurfaceDamage,
+    SurfaceDamageReservation,
+};
 
 /// One committed surface generation and its protocol buffer reference.
 ///
@@ -26,6 +29,8 @@ pub struct SurfaceCommitSnapshot {
     attachment_generation: u64,
     buffer: Option<WlBuffer>,
     buffer_offset: SurfaceBufferOffset,
+    buffer_scale: SurfaceBufferScale,
+    buffer_transform: SurfaceBufferTransform,
     damage: Arc<[SurfaceDamage]>,
     _damage_reservations: Vec<Arc<SurfaceDamageReservation>>,
     opaque_region: Option<Arc<RegionSnapshot>>,
@@ -39,6 +44,8 @@ impl SurfaceCommitSnapshot {
             attachment_generation: 0,
             buffer: None,
             buffer_offset: SurfaceBufferOffset::default(),
+            buffer_scale: SurfaceBufferScale::ONE,
+            buffer_transform: SurfaceBufferTransform::Normal,
             damage: Arc::from([]),
             _damage_reservations: Vec::new(),
             opaque_region: None,
@@ -60,6 +67,36 @@ impl SurfaceCommitSnapshot {
 
     pub fn buffer_offset(&self) -> SurfaceBufferOffset {
         self.buffer_offset
+    }
+
+    /// Scale applied when interpreting buffer pixels in surface-local units.
+    pub fn buffer_scale(&self) -> SurfaceBufferScale {
+        self.buffer_scale
+    }
+
+    /// Client-provided transform applied to the buffer contents.
+    pub fn buffer_transform(&self) -> SurfaceBufferTransform {
+        self.buffer_transform
+    }
+
+    /// Returns the logical surface size for a supported shared-memory buffer.
+    ///
+    /// The width and height are first transformed into surface orientation,
+    /// then divided by the positive buffer scale. `None` means there is no
+    /// buffer, the buffer is not a wl_shm buffer, or its dimensions violate
+    /// the scale divisibility rule.
+    pub fn logical_size(&self) -> Option<(u32, u32)> {
+        let info = crate::shm::shm_buffer(self.buffer.as_ref()?)?.info()?;
+        let (width, height) = if self.buffer_transform.swaps_axes() {
+            (info.height, info.width)
+        } else {
+            (info.width, info.height)
+        };
+        let scale = self.buffer_scale.get();
+        if width % scale != 0 || height % scale != 0 {
+            return None;
+        }
+        Some((width / scale, height / scale))
     }
 
     pub(in crate::core) fn damage_reservations(&self) -> &[Arc<SurfaceDamageReservation>] {
@@ -102,6 +139,8 @@ impl SurfaceCommitSnapshot {
         attachment_generation: u64,
         buffer: Option<WlBuffer>,
         buffer_offset: SurfaceBufferOffset,
+        buffer_scale: SurfaceBufferScale,
+        buffer_transform: SurfaceBufferTransform,
         damage: Vec<SurfaceDamage>,
         damage_reservations: Vec<Arc<SurfaceDamageReservation>>,
         opaque_region: Option<Arc<RegionSnapshot>>,
@@ -112,6 +151,8 @@ impl SurfaceCommitSnapshot {
             attachment_generation,
             buffer,
             buffer_offset,
+            buffer_scale,
+            buffer_transform,
             damage: Arc::from(damage),
             _damage_reservations: damage_reservations,
             opaque_region,

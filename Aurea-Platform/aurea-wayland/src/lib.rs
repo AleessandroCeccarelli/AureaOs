@@ -33,9 +33,9 @@ pub use core::{
     AUREA_WL_COMPOSITOR_VERSION, BufferUseAccountingError, BufferUseConsumer, BufferUseLease,
     BufferUseLeaseError, BufferUseLimits, CompositorObjectData, DamageRectangle, FrameCompletion,
     FrameCompletionError, FrameSubmission, RegionObjectData, RegionOperation, SurfaceBufferOffset,
-    SurfaceCommitSnapshot, SurfaceDamage, SurfaceObjectData, SurfaceProtocolState,
-    SurfaceRoleAssignmentError, SurfaceRoleKind, SurfaceTreeChild, SurfaceTreeSnapshot,
-    WaylandCoreState, WaylandSurfaceId,
+    SurfaceBufferScale, SurfaceBufferTransform, SurfaceCommitSnapshot, SurfaceDamage,
+    SurfaceObjectData, SurfaceProtocolState, SurfaceRoleAssignmentError, SurfaceRoleKind,
+    SurfaceTreeChild, SurfaceTreeSnapshot, WaylandCoreState, WaylandSurfaceId,
 };
 pub use data_device::{
     AUREA_WL_DATA_DEVICE_MANAGER_VERSION, DragIconSnapshot, MAX_DATA_SOURCES_PER_CLIENT,

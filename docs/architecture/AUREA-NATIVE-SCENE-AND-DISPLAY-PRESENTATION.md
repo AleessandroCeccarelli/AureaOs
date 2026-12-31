@@ -2,11 +2,11 @@
 
 # AureaOS Native Scene and Display Presentation
 
-**Status:** target design principles. This document is not evidence that a renderer, compositor or end-to-end presentation path currently exists.
+**Status:** scene contract plus target presentation principles. The renderer-neutral scene model is now present in source; it is not evidence of a live renderer or end-to-end presentation path.
 
 ## Current repository state
 
-The previous compositor implementation was removed on 25 December 2026. The current compositor crate is an empty architectural boundary. AureaOS retains separate service crates for Wayland, DRM, KMS, Input, Session and Windowing, but their complete production integration has not yet been inventoried or established.
+The previous compositor implementation was removed on 25 December 2026. The compositor now owns a native Wayland runtime, focused service bridges and a renderer-neutral scene publisher. Its producer publishes mapped toplevel roots and active subsurface trees from Windowing and Wayland snapshots; popup traversal and renderer consumption remain open. AureaOS retains separate service crates for Wayland, DRM, KMS, Input, Session and Windowing; their complete production integration is not established.
 
 ## Ownership model
 
@@ -28,6 +28,8 @@ The future scene description should express AureaOS meaning only: stable surface
 
 Committed Wayland buffer references and their lifetime must remain explicit. Surface traversal, subsurface ordering, popup relationships, damage and buffer-release behavior must follow the relevant Wayland protocol semantics. The detailed normative contracts are [Wayland Surface Lifecycle and Buffer Ownership](AUREA-WAYLAND-SURFACE-LIFECYCLE-AND-BUFFER-OWNERSHIP.md) and [Wayland Surface to KMS Handoff](AUREA-WAYLAND-SURFACE-TO-KMS-HANDOFF.md). No renderer or presentation implementation may bypass these contracts.
 
+The initial source model lives in `Aurea-Platform/aurea-compositor/src/scene/`. A scene node stores an opaque surface identity, committed generation, buffer offset/scale/transform, logical bounds, optional clip, product layer, stacking order and bounded opacity. Scene snapshots never own protocol buffers, renderer objects, output state or KMS resources. `service/scene_bridge` translates mapped toplevel and active subsurface snapshots. Popup and Shell production and all rendering remain future work. Wayland commits carry buffer scale and transform; subsurface logical extents use the transformed dimensions of supported `wl_shm` buffers after scale divisibility validation.
+
 ## Presentation lifecycle principles
 
 Aurea KMS must be the single owner of output submission and completion state. The implementation must define:
@@ -43,11 +45,11 @@ Aurea KMS must be the single owner of output submission and completion state. Th
 ## Implementation order
 
 1. Inventory current Wayland, Windowing, Session, DRM and KMS APIs.
-2. Agree on the scene and buffer-lifetime contracts.
+2. Keep the scene and buffer-lifetime contracts explicit as scene production is added.
 3. Implement native surface traversal and scene production.
 4. Implement the renderer as a consumer of the neutral scene.
 5. Connect renderer output to Aurea KMS.
 6. Integrate scheduling, callbacks, hotplug and recovery through explicit service contracts.
-7. Reconstruct the compositor coordinator and connect the Shell.
+7. Connect Shell surfaces and product overlays through focused compositor bridges.
 
 Do not begin with a generic renderer framework or a monolithic compositor. Do not run builds, tests, CI, ISO creation or hardware campaigns during architecture reconstruction. See the root roadmap.

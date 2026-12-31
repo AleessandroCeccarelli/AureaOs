@@ -11,7 +11,8 @@ use crate::WaylandClientId;
 
 use super::{
     BufferAttachmentDelta, PendingBufferOffset, PendingSurfaceDamage, SurfaceBufferOffset,
-    SurfaceCommitSnapshot, SurfaceCommitTransaction, SurfaceDamageAccounting, SurfaceRegionDelta,
+    SurfaceBufferScale, SurfaceBufferTransform, SurfaceCommitSnapshot, SurfaceCommitTransaction,
+    SurfaceDamageAccounting, SurfaceRegionDelta,
 };
 use crate::core::{
     frame_callback::{FrameCallbackBatch, FrameCallbackManager, FrameCallbackRegistration},
@@ -22,6 +23,7 @@ use crate::core::{
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(in crate::core) enum SurfaceCommitError {
     DamageLimitExceeded,
+    InvalidBufferSize,
 }
 
 /// Maximum number of rectangles retained by one committed surface snapshot.
@@ -80,6 +82,8 @@ pub(in crate::core) struct SurfaceCommitManager {
     damage_accounting: Arc<SurfaceDamageAccounting>,
     pending_buffer: BufferAttachmentDelta,
     pending_offset: PendingBufferOffset,
+    pending_buffer_scale: Option<SurfaceBufferScale>,
+    pending_buffer_transform: Option<SurfaceBufferTransform>,
     pending_damage: PendingSurfaceDamage,
     pending_damage_reservations: Vec<Arc<super::SurfaceDamageReservation>>,
     pending_opaque_region: SurfaceRegionDelta,
@@ -101,6 +105,8 @@ impl SurfaceCommitManager {
             damage_accounting,
             pending_buffer: BufferAttachmentDelta::Unchanged,
             pending_offset: PendingBufferOffset::default(),
+            pending_buffer_scale: None,
+            pending_buffer_transform: None,
             pending_damage: PendingSurfaceDamage::default(),
             pending_damage_reservations: Vec::new(),
             pending_opaque_region: SurfaceRegionDelta::default(),
@@ -126,6 +132,14 @@ impl SurfaceCommitManager {
 
     pub(in crate::core) fn stage_offset(&mut self, x: i32, y: i32) {
         self.pending_offset.set(x, y);
+    }
+
+    pub(in crate::core) fn stage_buffer_scale(&mut self, scale: SurfaceBufferScale) {
+        self.pending_buffer_scale = Some(scale);
+    }
+
+    pub(in crate::core) fn stage_buffer_transform(&mut self, transform: SurfaceBufferTransform) {
+        self.pending_buffer_transform = Some(transform);
     }
 
     pub(in crate::core) fn stage_surface_damage(
@@ -213,6 +227,8 @@ impl SurfaceCommitManager {
         let transaction = SurfaceCommitTransaction::new(
             self.pending_buffer.clone(),
             self.pending_offset,
+            self.pending_buffer_scale,
+            self.pending_buffer_transform,
             self.pending_damage.clone().take(),
             damage_reservations,
             self.pending_opaque_region.clone(),
@@ -221,6 +237,13 @@ impl SurfaceCommitManager {
         let Some(next) = transaction.build_next(base, accumulate_damage) else {
             return Ok(None);
         };
+        if next
+            .buffer()
+            .is_some_and(|buffer| crate::shm::shm_buffer(buffer).is_some())
+            && next.logical_size().is_none()
+        {
+            return Err(SurfaceCommitError::InvalidBufferSize);
+        }
         Ok(Some(PreparedSurfaceCommit {
             base_generation: base.generation(),
             synchronized,
@@ -245,6 +268,8 @@ impl SurfaceCommitManager {
             .take_batch(surface, prepared.next.generation());
         self.pending_buffer = BufferAttachmentDelta::Unchanged;
         self.pending_offset = PendingBufferOffset::default();
+        self.pending_buffer_scale = None;
+        self.pending_buffer_transform = None;
         self.pending_damage = PendingSurfaceDamage::default();
         self.pending_damage_reservations.clear();
         self.pending_opaque_region = SurfaceRegionDelta::default();

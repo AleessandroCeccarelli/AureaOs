@@ -12,8 +12,10 @@ mod manager;
 mod offset;
 mod region;
 mod registry;
+mod scale;
 mod snapshot;
 mod transaction;
+mod transform;
 
 pub(in crate::core) use attachment::BufferAttachmentDelta;
 pub(in crate::core) use damage::PendingSurfaceDamage;
@@ -27,5 +29,7 @@ pub(in crate::core) use offset::PendingBufferOffset;
 pub use offset::SurfaceBufferOffset;
 pub(in crate::core) use region::SurfaceRegionDelta;
 pub(in crate::core) use registry::SurfaceCommitRegistry;
+pub use scale::SurfaceBufferScale;
 pub use snapshot::SurfaceCommitSnapshot;
 pub(in crate::core) use transaction::SurfaceCommitTransaction;
+pub use transform::SurfaceBufferTransform;

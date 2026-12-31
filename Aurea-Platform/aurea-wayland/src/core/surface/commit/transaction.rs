@@ -8,8 +8,8 @@
 use std::sync::Arc;
 
 use super::{
-    BufferAttachmentDelta, PendingBufferOffset, SurfaceCommitSnapshot, SurfaceDamage,
-    SurfaceDamageReservation, SurfaceRegionDelta,
+    BufferAttachmentDelta, PendingBufferOffset, SurfaceBufferScale, SurfaceBufferTransform,
+    SurfaceCommitSnapshot, SurfaceDamage, SurfaceDamageReservation, SurfaceRegionDelta,
 };
 
 /// Pending state captured for one wl_surface.commit boundary.
@@ -17,6 +17,8 @@ use super::{
 pub(in crate::core) struct SurfaceCommitTransaction {
     buffer: BufferAttachmentDelta,
     offset: PendingBufferOffset,
+    buffer_scale: Option<SurfaceBufferScale>,
+    buffer_transform: Option<SurfaceBufferTransform>,
     damage: Vec<SurfaceDamage>,
     opaque_region: SurfaceRegionDelta,
     input_region: SurfaceRegionDelta,
@@ -27,6 +29,8 @@ impl SurfaceCommitTransaction {
     pub(in crate::core) fn new(
         buffer: BufferAttachmentDelta,
         offset: PendingBufferOffset,
+        buffer_scale: Option<SurfaceBufferScale>,
+        buffer_transform: Option<SurfaceBufferTransform>,
         damage: Vec<SurfaceDamage>,
         damage_reservations: Vec<Arc<SurfaceDamageReservation>>,
         opaque_region: SurfaceRegionDelta,
@@ -35,6 +39,8 @@ impl SurfaceCommitTransaction {
         Self {
             buffer,
             offset,
+            buffer_scale,
+            buffer_transform,
             damage,
             opaque_region,
             input_region,
@@ -62,6 +68,8 @@ impl SurfaceCommitTransaction {
         };
         let mut offset = self.offset;
         let next_offset = offset.take_or(current.buffer_offset());
+        let next_buffer_scale = self.buffer_scale.unwrap_or(current.buffer_scale());
+        let next_buffer_transform = self.buffer_transform.unwrap_or(current.buffer_transform());
         let mut damage = if accumulate_damage {
             current.damage().to_vec()
         } else {
@@ -82,6 +90,8 @@ impl SurfaceCommitTransaction {
             attachment_generation,
             next_buffer,
             next_offset,
+            next_buffer_scale,
+            next_buffer_transform,
             damage,
             damage_reservations,
             opaque_region,
