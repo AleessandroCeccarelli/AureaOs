@@ -23,6 +23,10 @@ use super::allocation::DisplayConnectorModeChoice;
 #[derive(Debug, Clone)]
 pub(crate) struct DisplayConnectorModePolicy {
     pub(crate) connector: DrmConnectorId,
+    /// Exact active owner generation that produced the policy evidence.
+    pub(crate) device_generation: u64,
+    /// Exact discovery revision that produced the connector and native modes.
+    pub(crate) discovery_revision: u64,
     /// Effective capabilities verified by the active provider; unknown values remain None.
     pub(crate) capabilities: DisplayCapabilities,
     pub(crate) management: DisplayManagementMode,
@@ -39,6 +43,16 @@ pub(crate) enum DisplayDeviceModeSelectionError {
     MissingPolicy(DrmConnectorId),
     PolicyForUnknownConnector(DrmConnectorId),
     PolicyForDisconnectedConnector(DrmConnectorId),
+    DeviceGenerationMismatch {
+        connector: DrmConnectorId,
+        expected: u64,
+        actual: u64,
+    },
+    DiscoveryRevisionMismatch {
+        connector: DrmConnectorId,
+        expected: u64,
+        actual: u64,
+    },
     InvalidCatalogIdentity(DrmConnectorId),
     Selection {
         connector: DrmConnectorId,
@@ -70,6 +84,16 @@ impl fmt::Display for DisplayDeviceModeSelectionError {
                 f,
                 "display policy references disconnected connector {}",
                 id.raw()
+            ),
+            Self::DeviceGenerationMismatch { connector, expected, actual } => write!(
+                f,
+                "connector {} policy belongs to device generation {actual}, expected {expected}",
+                connector.raw()
+            ),
+            Self::DiscoveryRevisionMismatch { connector, expected, actual } => write!(
+                f,
+                "connector {} policy belongs to discovery revision {actual}, expected {expected}",
+                connector.raw()
             ),
             Self::InvalidCatalogIdentity(id) => write!(
                 f,
@@ -128,6 +152,21 @@ pub(crate) fn select_device_mode_choices(
         let policy = by_connector.remove(&connector.connector).ok_or(
             DisplayDeviceModeSelectionError::MissingPolicy(connector.connector),
         )?;
+        if policy.device_generation != device_generation {
+            return Err(DisplayDeviceModeSelectionError::DeviceGenerationMismatch {
+                connector: connector.connector,
+                expected: device_generation,
+                actual: policy.device_generation,
+            });
+        }
+        if policy.discovery_revision != snapshot.discovery_revision() {
+            return Err(DisplayDeviceModeSelectionError::DiscoveryRevisionMismatch {
+                connector: connector.connector,
+                expected: snapshot.discovery_revision(),
+                actual: policy.discovery_revision,
+            });
+        }
+
         let resources = snapshot
             .resources
             .connectors()
