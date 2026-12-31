@@ -7,6 +7,7 @@
 
 mod discovery;
 mod plane;
+mod property_catalog;
 mod properties;
 mod routing;
 mod scanout_state;
@@ -19,6 +20,11 @@ pub use plane::{
     DrmPlaneFormatSupport, DrmPlaneModifierScanError, DrmPlaneModifierSupport,
     parse_in_formats_blob, scan_plane_capabilities, scan_plane_capabilities_for_handles,
     scan_plane_capabilities_for_handles_with_resources, scan_plane_formats, scan_plane_modifiers,
+};
+pub use property_catalog::{
+    DrmConnectorPropertyCatalog, DrmCrtcPropertyCatalog, DrmPlanePropertyCatalog,
+    DrmResourcePropertyCatalogError, DrmResourcePropertyCatalogs,
+    scan_resource_property_catalogs,
 };
 pub use properties::{
     DrmConnectorEdidError, DrmObjectKind, DrmPropertyDescriptor, DrmPropertyScanError,
