@@ -69,14 +69,14 @@ pub use resources::{
     DrmPlaneCapabilityScanError, DrmPlaneFormatModifier, DrmPlaneFormatScanError,
     DrmPlaneFormatSupport, DrmPlaneModifierScanError, DrmPlaneModifierSupport,
     DrmPlaneScanoutState, DrmPropertyDescriptor, DrmPropertyEnumValue, DrmPropertyScanError,
-    DrmPropertyValueType, DrmResourceScan,
+    DrmPropertyValueType, DrmPropertyLookupError, DrmPropertyObservation, DrmResourceScan,
     DrmResourceScanError, DrmScanoutStateScanError, DrmScanoutStateSnapshot, parse_in_formats_blob,
     scan_connector_edid_identity, scan_connector_routing, scan_connector_routing_with_crtcs,
     scan_connector_routing_with_resources, scan_object_properties, scan_physical_scanout_state,
     scan_resource_property_catalogs,
     scan_plane_capabilities, scan_plane_capabilities_for_handles,
     scan_plane_capabilities_for_handles_with_resources, scan_plane_formats, scan_plane_modifiers,
-    scan_resources, scan_resources_with_connector_handles,
+    scan_resources, scan_resources_with_connector_handles, observe_property, observe_property_by_id,
 };
 pub use routing::{
     DrmPlaneType, KmsConnectorRouteAssignment, KmsConnectorRouteCandidate, KmsRouteAllocationError,
