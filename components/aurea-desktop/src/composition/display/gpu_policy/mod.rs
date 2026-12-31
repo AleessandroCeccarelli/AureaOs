@@ -5,6 +5,7 @@
 
 mod error;
 mod evidence;
+mod lifecycle;
 mod manager;
 mod policy;
 mod transport_evidence;
@@ -12,6 +13,10 @@ mod transport_evidence;
 pub(crate) use error::DisplayGpuPolicyError;
 pub(crate) use evidence::{DisplayGpuHardwareEvidence, DisplayGpuHardwareEvidenceManager};
 pub(crate) use manager::{DisplayGpuAdmissionSelection, DisplayGpuPolicyManager};
+pub(crate) use lifecycle::{
+    DisplayGpuTransportLifecycleChange, DisplayGpuTransportLifecycleEntry,
+    DisplayGpuTransportLifecycleManager, DisplayGpuTransportLifecycleState,
+};
 pub(crate) use policy::{DisplayGpuRole, DisplayGpuRoleAssignment, DisplayGpuRolePolicy};
 pub(crate) use transport_evidence::{
     DisplayGpuThunderboltEvidence, DisplayGpuThunderboltEvidenceManager,
