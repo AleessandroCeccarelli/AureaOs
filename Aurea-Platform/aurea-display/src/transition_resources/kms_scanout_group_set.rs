@@ -150,7 +150,8 @@ impl std::fmt::Display for DisplayPreparedKmsScanoutGroupSetError {
             Self::GroupCountMismatch => formatter.write_str("prepared physical scanout group count does not match the transition"),
             Self::DuplicateGroup => formatter.write_str("prepared physical scanout group set repeats a CRTC"),
             Self::MissingGroup => formatter.write_str("prepared physical scanout group is missing"),
-            Self::MembershipMismatch => formatter.write_str("prepared physical scanout group does not match the target membership"),\n            Self::MembershipSetMismatch => formatter.write_str("scanout membership replacements do not exactly cover the transition target groups"),
+            Self::MembershipMismatch => formatter.write_str("prepared physical scanout group does not match the target membership"),
+            Self::MembershipSetMismatch => formatter.write_str("scanout membership replacements do not exactly cover the transition target groups"),
         }
     }
 }
