@@ -683,7 +683,7 @@ impl TransportTopologyTracker {
         Self::default()
     }
 
-    /// Accepts a newer complete capture and returns its topology delta.
+    /// Accepts a newer capture and returns its topology delta.
     ///
     /// The first capture establishes a baseline. Repeated or out-of-order
     /// revisions are rejected without replacing the previously accepted
