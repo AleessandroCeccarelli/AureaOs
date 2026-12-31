@@ -3196,3 +3196,10 @@ worker's registry; it does not yet activate secondary GPU admission, global
 multi-device topology publication, or a persisted recovery journal. Those
 remain separate policy and integration work and must not be inferred from the
 presence of a registry containing multiple owners.
+
+Primary-device changes are also treated as reconciliation events. If the
+inventory selects a different primary identity while the current owner is
+still present, the worker retires and shuts down the old owner before
+admitting the newly selected primary. This preserves the current primary-only
+admission policy without assuming that device presence alone determines
+primary ownership.
