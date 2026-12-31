@@ -3257,3 +3257,14 @@ snapshot revision, and the projected connector set must exactly match the
 native snapshot without duplicates. This prevents a malformed or partially
 assembled stage from reaching preference resolution even when its outer device
 identity and generation appear valid.
+
+
+The policy provider validates the public preference snapshot at its composition
+boundary instead of assuming every caller obtained it from the durable
+preferences manager. The persistent layout must satisfy its structural
+invariants, the duplicated primary reference must agree with the layout
+record, and every primary/clone member must have a saved monitor record.
+Persistent clone completeness additionally requires each member to resolve to
+exactly one currently connected connector with an enabled saved preference;
+a disconnected connector cannot make a clone group appear complete merely
+because its identity and stored preference still exist.
