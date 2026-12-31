@@ -9,6 +9,7 @@ use std::{error::Error, fmt};
 
 use aurea_display::{DisplayTopologyError, DisplayTopologyInput};
 use aurea_drm::DrmDeviceIdentity;
+use aurea_drm_linux::DrmCardInventory;
 use aurea_kms::{
     TransportTopologyDeltaAvailability, TransportTopologyGraphDelta,
     TransportTopologyTrackerError, TransportTopologyUpdate,
