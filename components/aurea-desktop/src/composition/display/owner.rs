@@ -643,6 +643,25 @@ impl DisplayDeviceOwner {
                 })?;
         }
 
+        // Published-resource recovery owns guards and any framebuffer lease
+        // debt left by an unsuccessful publication rollback. It must drain before
+        // prepared-transition retirement, GBM teardown, or device close.
+        {
+            let mut runtime = self.runtime.try_borrow_mut().map_err(|_| {
+                io::Error::other(
+                    "Display device is borrowed while retrying published-resource recovery",
+                )
+            })?;
+            runtime
+                .retry_published_resource_recovery()
+                .map_err(|error| {
+                    io::Error::other(format!(
+                        "unable to recover published KMS resources for {}: {error}",
+                        self.candidate_path.display()
+                    ))
+                })?;
+        }
+
         // Aborted, never-submitted transitions still own concrete prepared
         // framebuffer and mode-blob guards. Retire them before GBM and device
         // teardown; failed destroys remain in Display for the next shutdown retry.
