@@ -1,0 +1,19 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# AureaOS — Conspectus
+# Copyright (C) 2026 Alessandro Ceccarelli
+
+[package]
+name = "aurea-conspectus-viewer"
+version = "0.1.0"
+edition = "2024"
+rust-version.workspace = true
+description = "Continuous-scroll page layout, scrolling, page cache and frame composition for Conspectus"
+license = "GPL-3.0-or-later"
+
+[dependencies]
+aurea-conspectus-core = { path = "../aurea-conspectus-core" }
+
+[[test]]
+name = "viewer"
+path = "tests/viewer/main.rs"
