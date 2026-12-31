@@ -1416,3 +1416,35 @@ physical units while preserving ambiguous and review-required outcomes.
 No second identity resolver or parallel mode-selection policy is introduced.
 
 No build, test, CI, ISO or hardware validation was run.
+
+## Global USB Type-C and Thunderbolt transport observation
+
+The KMS device layer now exposes read-only observations of
+`/sys/class/typec` and `/sys/bus/thunderbolt/devices`. These are global
+kernel bus topologies, not per-DRM-card connector properties. The desktop
+`DisplayTopologyOwner` therefore collects each topology once per complete
+worker-wide observation batch and retains the two results separately from
+per-device DRM discovery.
+
+Each topology reports whether its sysfs root was available independently of
+the number of entries found. An unavailable root must not be interpreted as
+an available bus with zero devices. Attribute absence remains an explicit
+`Ok(None)`; attribute access failures remain diagnostics. Canonical sysfs
+paths and kernel entry names are observation evidence only, not persistent
+physical-port identities.
+
+This integration deliberately does not correlate a Type-C port or Thunderbolt
+router with a DRM connector. It does not infer DisplayPort Alt Mode from a
+generic DRM USB interface, infer an active alternate mode from SVID/mode
+presence alone, or infer that a Thunderbolt router carries a display. The
+next correlation layer must be based on explicit kernel topology relationships
+and preserve unresolved/ambiguous joins. Dock topologies must allow one
+physical transport path to fan out to multiple DRM connectors; a one-to-one
+port/connector mapping is not valid as a general model.
+
+The observation is currently diagnostic input carried by the global batch.
+It does not change `DisplayConnector` classification, publish USB-C outputs,
+enable a display transport, or claim end-to-end USB-C/Thunderbolt video
+support. Snapshot freshness and invalidation on hotplug/dock reconfiguration
+must be enforced before any future correlation is consumed by mode selection
+or scanout planning.
