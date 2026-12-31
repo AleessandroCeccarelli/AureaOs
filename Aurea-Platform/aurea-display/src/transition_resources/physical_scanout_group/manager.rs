@@ -72,6 +72,68 @@ impl DisplayPhysicalScanoutGroupManager {
             })
     }
 
+    /// Binds every newly prepared physical owner to its unique published
+    /// membership while preserving all not-yet-transferred owners on failure.
+    ///
+    /// The replacement slice is borrowed, so the complete membership batch
+    /// remains available to the caller for recovery or retry.
+    pub fn bind_published_membership_batch(
+        transition: DisplayTransitionIdentity,
+        physical_groups: Vec<DisplayPreparedPhysicalScanoutGroup>,
+        replacements: &[crate::DisplayScanoutGroupMembershipReplacement],
+    ) -> Result<
+        Vec<crate::DisplayPreparedKmsScanoutGroup>,
+        (
+            DisplayPhysicalScanoutGroupBatchBindingError,
+            Vec<crate::DisplayPreparedKmsScanoutGroup>,
+            DisplayPreparedPhysicalScanoutGroup,
+            Vec<DisplayPreparedPhysicalScanoutGroup>,
+        ),
+    > {
+        use std::collections::HashSet;
+
+        let mut seen = HashSet::with_capacity(physical_groups.len());
+        for physical in &physical_groups {
+            if physical.transition() != transition {
+                let mut pending = physical_groups.into_iter();
+                let current = pending.next().expect("non-empty physical group batch");
+                return Err((
+                    DisplayPhysicalScanoutGroupBatchBindingError::TransitionMismatch,
+                    Vec::new(),
+                    current,
+                    pending.collect(),
+                ));
+            }
+            if !seen.insert(physical.group()) {
+                let mut pending = physical_groups.into_iter();
+                let current = pending.next().expect("non-empty physical group batch");
+                return Err((
+                    DisplayPhysicalScanoutGroupBatchBindingError::DuplicatePhysicalGroup,
+                    Vec::new(),
+                    current,
+                    pending.collect(),
+                ));
+            }
+        }
+
+        let mut pending = physical_groups.into_iter();
+        let mut bound = Vec::new();
+        while let Some(physical) = pending.next() {
+            match Self::bind_matching_published_membership(physical, replacements) {
+                Ok(group) => bound.push(group),
+                Err((error, physical)) => {
+                    return Err((
+                        DisplayPhysicalScanoutGroupBatchBindingError::Group(error),
+                        bound,
+                        physical,
+                        pending.collect(),
+                    ));
+                }
+            }
+        }
+        Ok(bound)
+    }
+
     pub fn own_prepared_resources(
         transition: DisplayTransitionIdentity,
         group: DisplayScanoutGroupIdentity,
