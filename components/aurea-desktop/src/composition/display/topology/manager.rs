@@ -5,7 +5,14 @@
 
 //! Global Display topology registry and immutable planning boundary.
 
-use std::{collections::HashSet, error::Error, fmt};
+use std::{
+    collections::HashSet,
+    error::Error,
+    fmt,
+    sync::atomic::{AtomicU64, Ordering},
+};
+
+static NEXT_TRANSPORT_OBSERVATION_REVISION: AtomicU64 = AtomicU64::new(1);
 
 use aurea_display::{
     DisplayDeviceDiscoverySnapshot, DisplayDeviceKmsAllocation, DisplayOutputRegistry,
@@ -70,6 +77,7 @@ pub(crate) enum DisplayTopologyCollectionError {
         source: DisplayTopologyObservationError,
     },
     Batch(DisplayTopologyBatchError),
+    TransportObservationRevisionExhausted,
 }
 
 impl fmt::Display for DisplayTopologyCollectionError {
@@ -85,6 +93,9 @@ impl fmt::Display for DisplayTopologyCollectionError {
                 )
             }
             Self::Batch(error) => write!(f, "incomplete Display topology batch: {error}"),
+            Self::TransportObservationRevisionExhausted => {
+                f.write_str("Display transport observation revision space is exhausted")
+            }
         }
     }
 }
@@ -98,6 +109,9 @@ impl Error for DisplayTopologyCollectionError {}
 /// Display batch and retain errors instead of turning unavailable sysfs roots
 /// into empty device inventories.
 pub(crate) struct DisplayTransportTopologyObservation {
+    /// Monotonic identity for this pair of global bus scans. It is a capture
+    /// token, not a claim that sysfs reads were atomic with DRM discovery.
+    pub(crate) revision: u64,
     pub(crate) typec: Result<TypecSysfsTopology, SysfsTopologyScanError>,
     pub(crate) thunderbolt: Result<ThunderboltSysfsTopology, SysfsTopologyScanError>,
 }
@@ -244,7 +258,15 @@ impl DisplayTopologyOwner {
         // These are global kernel bus observations. Scan once per complete
         // worker batch, never once per DRM device, and preserve failures for
         // diagnostics without invalidating otherwise complete DRM discovery.
+        let transport_revision = NEXT_TRANSPORT_OBSERVATION_REVISION
+            .fetch_update(Ordering::Relaxed, Ordering::Relaxed, |current| {
+                current.checked_add(1)
+            })
+            .map_err(|_| {
+                DisplayTopologyCollectionError::TransportObservationRevisionExhausted
+            })?;
         let transports = DisplayTransportTopologyObservation {
+            revision: transport_revision,
             typec: scan_typec_sysfs_topology(),
             thunderbolt: scan_thunderbolt_sysfs_topology(),
         };
