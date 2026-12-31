@@ -94,6 +94,21 @@ impl DisplayTopologyOwner {
         )
     }
 
+    /// Executes the teardown phase of a reconciliation. Published outputs
+    /// are physically disabled and retired before their device owners are
+    /// shut down. Admission remains a separate subsequent phase.
+    pub(crate) fn execute_owner_reconciliation_teardown<State: 'static>(
+        plan: &super::super::owner_reconciliation::DisplayOwnerReconciliationPlan,
+        owners: &mut super::super::ownership::DisplayDeviceOwnerRegistry,
+        topology: &mut Self,
+        control: &aurea_compositor::service::CompositorSourceControl<State>,
+        session: &super::super::super::session::SessionOwner,
+    ) -> super::super::owner_reconciliation::DisplayOwnerReconciliationOutcome {
+        super::super::owner_reconciliation::DisplayOwnerReconciliationExecutor::execute_teardown(
+            plan, owners, topology, control, session,
+        )
+    }
+
     /// Executes the admission phase of a reconciliation. Any outstanding
     /// teardown identity blocks admission before a Session device is opened.
     pub(crate) fn execute_owner_reconciliation_admission<State: 'static>(
