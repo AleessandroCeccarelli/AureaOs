@@ -1292,3 +1292,21 @@ claimed. Device generation remains an independent KMS authority and must
 still be checked when a consumer acts on a discovery snapshot.
 
 No build, test, CI, ISO or hardware validation was performed.
+
+## Typed DRM property metadata: implementation status
+
+The snapshot-scoped property catalog now preserves the property value type exposed by the pinned `drm` API, in addition to the raw current value, property ID/name, mutability and atomic capability.
+
+The data-only `DrmPropertyValueType` representation retains:
+- boolean properties;
+- unsigned and signed range bounds;
+- enum numeric values and their kernel-provided names;
+- bitmask, blob and object-reference categories;
+- specific CRTC, connector, encoder, framebuffer, plane and property references;
+- unknown types without assigning guessed semantics.
+
+Enum names and property names remain raw kernel observations. They are not treated as stable identifiers or as proof that a feature is operational. In particular, a property being present, mutable or atomic does not establish effective VRR/HDR support or safe enablement.
+
+The current `drm` 0.14.1 public `ValueType::Bitmask` representation does not expose named bit entries, so AureaOS preserves the bitmask category and current raw value without fabricating a bit-name catalog. If named bit entries become necessary, they require a separately verified lower-level metadata source.
+
+This change does not interpret policy, write properties, retain DRM handles, or alter the single-discovery-pass provenance. Effective capability evaluation remains a later layer that must combine connector, CRTC, plane, driver and link evidence with the applicable policy.
