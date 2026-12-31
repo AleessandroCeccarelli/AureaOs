@@ -26,4 +26,32 @@ impl DisplayMultiDeviceAdmissionOutcome {
     pub(crate) fn retained_owner_identities(&self) -> Vec<DrmDeviceIdentity> {
         self.owners.iter().map(|owner| owner.identity()).collect()
     }
+
+    /// Retries teardown only for owners retained by the previous rollback.
+    /// Successful owners are dropped from the retained set; failures remain
+    /// owned by this outcome with their latest diagnostic.
+    pub(crate) fn retry_rollback<State: 'static>(
+        &mut self,
+        control: &aurea_compositor::service::CompositorSourceControl<State>,
+        session: &super::super::super::session::SessionOwner,
+    ) {
+        let mut retained = Vec::new();
+        let mut failures = Vec::new();
+
+        while let Some(mut owner) = self.owners.pop() {
+            let identity = owner.identity();
+            if let Err(error) = owner.shutdown(control, session) {
+                failures.push((identity, error.to_string()));
+                retained.push(owner);
+            }
+        }
+
+        retained.reverse();
+        self.owners = retained;
+        self.rollback_failures = failures;
+    }
+
+    pub(crate) fn rollback_complete(&self) -> bool {
+        self.owners.is_empty() && self.rollback_failures.is_empty()
+    }
 }
