@@ -10,8 +10,9 @@ use std::path::PathBuf;
 use aurea_display::DisplayDeviceDiscoverySnapshot;
 use aurea_drm::DrmDeviceIdentity;
 use aurea_kms::{
-    SysfsTopologyScanError, TransportSysfsDomain, TransportSysfsTopologyGraph,
-    TransportTopologyRelationKind, TypecSysfsTopology,
+    SysfsTopologyScanError, ThunderboltSysfsTopology, TransportSysfsDomain,
+    TransportSysfsTopologyGraph, TransportTopologyRelationKind, TransportTopologyUpdate,
+    TransportTopologyGraphDelta, TypecSysfsTopology,
 };
 
 /// One worker-wide observation of the kernel's global display transports.
