@@ -56,18 +56,21 @@ external. A Thunderbolt-attached GPU can appear in the PCI hierarchy, and
 classifying it requires validated topology evidence across the relevant
 Type-C/Thunderbolt and PCI bridge relationships, including hotplug lifetime
 and authorization state. Aurea KMS already captures global Type-C/Thunderbolt topology, including
-kernel hierarchy, authorization and domain security observations. A future
-composition join must require unambiguous canonical-path evidence and retain
-unknown, unavailable and conflicting states. Until that join is implemented,
-`External` remains an explicit policy role, not an automatically inferred
-fact.
+kernel hierarchy, authorization and domain security observations. The composition GPU policy manager now exposes a read-only correlation
+step that requires one unambiguous canonical-path ancestor classified by the
+kernel topology as a connected Thunderbolt device. It preserves the exact
+kernel authorization state and reports missing, unavailable, invalid and
+ambiguous observations separately. This correlation is not yet invoked by
+the worker and does not prove active PCIe tunnelling or graphics readiness.
+`External` therefore remains an explicit policy role, not an automatically
+inferred fact.
 
 ## Next integration boundary
 
 The evidence collector currently returns a snapshot for a complete seat
-inventory. The next stages must join per-GPU PCI paths with the existing global
-Type-C/Thunderbolt observation without collapsing unknown or unauthorized
-states. Renderer/GBM/EGL capability reporting belongs to the Aurea Graphics
+inventory. The next stages must connect the read-only correlation result to the
+worker's inventory/hotplug lifecycle without collapsing unknown or
+unauthorized states. Renderer/GBM/EGL capability reporting belongs to the Aurea Graphics
 service boundary, as defined by the GPU platform integration contract; Display
 must consume that report rather than infer rendering capability from PCI
 metadata. Persisted user policy can then select validated exact secondary
