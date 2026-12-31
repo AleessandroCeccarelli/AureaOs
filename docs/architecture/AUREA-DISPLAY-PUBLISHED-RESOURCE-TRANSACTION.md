@@ -54,7 +54,8 @@ The group-aware path has its own staging and commit boundary:
 - output identity, connector, CRTC and generation;
 - consistency of cached route mode/clone metadata when present;
 - one shared `KmsPresentationTargetId` and target generation for all members of a physical group;
-- unique physical presentation targets across the complete membership set.
+- unique physical presentation targets across the complete membership set;
+- unique primary-plane assignments across newly prepared physical groups.
 
 For each newly allocated physical group (addition or reconfiguration), it also checks the framebuffer key and mode-blob device incarnation. Only after all validation and capacity reservation succeeds does it extract the framebuffer and validated mode-blob group.
 
