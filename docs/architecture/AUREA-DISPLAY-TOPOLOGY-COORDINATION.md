@@ -1082,3 +1082,86 @@ of manufacturing a descriptor for unresolved hardware.
 
 No source implementation was changed by this audit. No build, test, CI, ISO
 or hardware validation was run.
+
+
+
+## DRM connector metadata and Settings ownership: current-source audit
+
+The provider gap can now be split into three concrete source-level boundaries.
+
+### Connector metadata is observed but discarded at the inventory boundary
+
+`aurea-kms::resources::discovery::scan_resources_with_connector_handles`
+already calls `get_connector(handle, false)` for every connector and receives
+the native connector information. It currently projects only connector object
+ID, connection status, encoders, advertised modes and current mode into
+`DrmConnectorResources`. The hardware-independent `aurea-drm` resource
+contract has no connector interface/type or interface-instance fields, and
+`DisplayConnectorDiscovery` consequently carries no typed connector metadata.
+
+This is a narrower gap than missing kernel discovery: the kernel connector
+query is already performed, but its connector interface metadata is not
+retained across the DRM inventory boundary. The next implementation should
+preserve the native connector interface type and its instance number as
+snapshot-scoped metadata, with an explicit unknown/unsupported representation.
+It must not turn a connector instance number into a persistent monitor ID or
+assume that a sysfs class-entry basename is a stable identity. Human-facing
+naming policy belongs in the Display descriptor projection, not in KMS.
+
+### Property inspection exists, but effective capability enrichment is not wired
+
+`aurea-kms::scan_object_properties` reads each DRM object's property catalog
+and returns data-only descriptors containing property name, current value,
+mutability and atomic support. The current Display discovery snapshot does
+not include connector, CRTC and plane property catalogs as one revision-bound
+capability observation, and no source-backed projection currently converts
+those properties into an effective VRR/HDR profile.
+
+A connector property such as a VRR or HDR-related declaration is not by itself
+proof that the complete active pipeline can use that feature. Effective
+capability must be derived from the relevant connector, CRTC, plane, driver
+and link constraints, tied to the same device generation and discovery
+revision. Sink EDID declarations remain separate from effective pipeline
+support. Until that full validation exists, the public descriptor must keep
+these fields unknown rather than infer support from one property.
+
+### Settings navigation exists; display policy persistence does not
+
+The Shell has a `DisplayVideo` Settings category and registers the
+`display-video` module as `InProgress`. The inspected
+`SystemSettings` and `SettingsModuleRegistry` own navigation and readiness
+metadata; their source explicitly says the registry does not apply hardware
+settings or own service operations. These are not a persistent per-monitor
+policy store or an authoritative provider for connector management mode,
+requested mode, refresh strategy, clone policy, VRR/HDR preference or
+restoration behavior.
+
+The persistent physical-unit key already defined by
+`DisplayIdentityEvidence` is serial-qualified and excludes connector path,
+so it can anchor a future per-monitor settings record. Restoration must still
+reject duplicate unit keys and preserve the resolver's `Ambiguous` and
+`NeedsReview` outcomes. Runtime `DisplayId`, DRM connector/CRTC IDs,
+discovery revisions and native mode indices must not be persisted as
+cross-session monitor identity.
+
+### Resulting implementation order
+
+1. Preserve connector interface type and instance metadata in the
+   snapshot-scoped `aurea-drm` inventory contract, then carry it through
+   `DisplayConnectorDiscovery`.
+2. Add a revision- and generation-bound property observation/enrichment
+   boundary; keep sink-advertised and effective pipeline capabilities
+   distinct, and leave unsupported/unknown values explicit.
+3. Define the Display-owned persistent settings record and owner around the
+   serial-qualified physical-unit key, including ambiguity/manual-review
+   handling and atomic preference updates.
+4. Only then construct authoritative `DisplayDescriptor` and
+   `DisplayConnectorModePolicy` inputs for the existing native mode
+   selection pipeline.
+
+The current worker must remain unconnected until these inputs have concrete
+owners and lifecycle semantics. This audit does not claim that Display
+settings, effective VRR/HDR negotiation or physical modesetting are active.
+
+No source implementation was changed by this audit. No build, test, CI, ISO
+or hardware validation was run.
