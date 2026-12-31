@@ -9,6 +9,7 @@ mod admission;
 mod hotplug;
 mod owner;
 mod ownership;
+mod owner_reconciliation;
 mod multi_device_admission;
 mod topology;
 
@@ -18,6 +19,10 @@ pub(crate) use owner::DisplayDeviceOwner;
 pub(crate) use multi_device_admission::{
     DisplayDeviceAdmissionPlan, DisplayMultiDeviceAdmissionError,
     DisplayMultiDeviceAdmissionManager, DisplayMultiDeviceAdmissionOutcome,
+};
+pub(crate) use owner_reconciliation::{
+    DisplayOwnerReconciliationError, DisplayOwnerReconciliationManager,
+    DisplayOwnerReconciliationPlan,
 };
 pub(crate) use ownership::{
     DisplayActiveOwnerSet, DisplayDeviceOwnerRegistry, DisplayOwnerCollectionError,
