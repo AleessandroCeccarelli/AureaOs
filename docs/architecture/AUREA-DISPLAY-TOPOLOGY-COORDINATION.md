@@ -1820,3 +1820,17 @@ missing, read errors remain in the graph observations, and multiple USB4
 matches remain ambiguous. HPD assertion, an active Alt Mode configuration,
 or a pin assignment still cannot independently prove a trained tunnel or
 identify the DRM scanout route.
+
+### Composition topology module ownership
+
+The composition topology implementation is split by responsibility under
+`components/aurea-desktop/src/composition/display/topology/`. The
+`manager.rs` module owns the global output registry and immutable global /
+per-device planning boundary. The `batch.rs` module owns the complete
+worker-wide observation batch and the typed errors for validating and
+collecting it. Transport scan lifecycle is owned by
+`transport/manager.rs`, the transport observation value by
+`transport/observation.rs`, and DRM-to-Type-C-to-USB4 correlation by
+`transport/correlation.rs`. These boundaries keep observation data and
+collection failures out of the global registry/planning manager; they do not
+change runtime orchestration or imply that the worker consumes the batch.
