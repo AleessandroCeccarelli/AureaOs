@@ -5,7 +5,6 @@
 
 //! Conservative resolution of saved monitor preferences against live outputs.
 
-mod connector;
 mod layout;
 mod manager;
 mod outcome;
