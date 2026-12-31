@@ -98,6 +98,23 @@ pub struct TypecSysfsNodeClassification {
     pub evidence: TypecSysfsRoleEvidence,
 }
 
+/// Observed Alternate Mode activation state from its modeN/active attribute.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum TypecAlternateModeActivation {
+    Active,
+    Inactive,
+    Unknown,
+    InvalidValue,
+}
+
+/// Activation observation for one identified Alternate Mode device.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TypecAlternateModeStateObservation {
+    pub node: TransportTopologyNodeRef,
+    pub activation: TypecAlternateModeActivation,
+    pub raw_value: Option<String>,
+}
+
 /// A graph containing only relations supported by the captured sysfs tree.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct TransportSysfsTopologyGraph {
@@ -106,6 +123,7 @@ pub struct TransportSysfsTopologyGraph {
     pub relations: Vec<TransportTopologyRelation>,
     pub diagnostics: Vec<TransportTopologyDiagnostic>,
     pub typec_classifications: Vec<TypecSysfsNodeClassification>,
+    pub typec_alternate_mode_states: Vec<TypecAlternateModeStateObservation>,
 }
 
 fn append_hierarchy_relations(
@@ -176,14 +194,6 @@ fn classify_typec_attributes(
     if has_attribute(attributes, "port_type") {
         add(TypecSysfsNodeRole::Port, TypecSysfsRoleEvidence::PortTypeAttribute);
     }
-    if has_attribute(attributes, "supports_usb_power_delivery")
-        || has_attribute(attributes, "accessory_mode")
-    {
-        add(
-            TypecSysfsNodeRole::Partner,
-            TypecSysfsRoleEvidence::PartnerIdentityAttributes,
-        );
-    }
     if has_attribute(attributes, "plug_type") {
         add(
             TypecSysfsNodeRole::Cable,
@@ -196,6 +206,43 @@ fn classify_typec_attributes(
             TypecSysfsRoleEvidence::AlternateModeSvidAttribute,
         );
     }
+}
+
+fn attribute_value<'a>(
+    attributes: &'a [SysfsAttributeObservation],
+    name: &str,
+) -> Option<&'a str> {
+    attributes.iter().find_map(|attribute| {
+        if attribute.name != name {
+            return None;
+        }
+        match &attribute.value {
+            Ok(Some(value)) => Some(value.as_str()),
+            Ok(None) | Err(_) => None,
+        }
+    })
+}
+
+fn append_alternate_mode_state(
+    node: TransportTopologyNodeRef,
+    attributes: &[SysfsAttributeObservation],
+    output: &mut Vec<TypecAlternateModeStateObservation>,
+) {
+    if !has_attribute(attributes, "svid") {
+        return;
+    }
+    let raw_value = attribute_value(attributes, "active").map(str::to_owned);
+    let activation = match raw_value.as_deref() {
+        Some("yes") => TypecAlternateModeActivation::Active,
+        Some("no") => TypecAlternateModeActivation::Inactive,
+        Some(_) => TypecAlternateModeActivation::InvalidValue,
+        None => TypecAlternateModeActivation::Unknown,
+    };
+    output.push(TypecAlternateModeStateObservation {
+        node,
+        activation,
+        raw_value,
+    });
 }
 
 fn classify_typec_topology(
@@ -277,7 +324,30 @@ pub fn build_transport_sysfs_topology_graph(
     let mut relations = Vec::new();
     let mut diagnostics = Vec::new();
     let mut typec_classifications = Vec::new();
+    let mut typec_alternate_mode_states = Vec::new();
     classify_typec_topology(typec, &mut typec_classifications);
+    for (entry_index, entry) in typec.entries.iter().enumerate() {
+        append_alternate_mode_state(
+            TransportTopologyNodeRef {
+                domain: TransportSysfsDomain::Typec,
+                entry_index,
+                relative_path: None,
+            },
+            &entry.attributes,
+            &mut typec_alternate_mode_states,
+        );
+        for nested in &entry.nested_entries {
+            append_alternate_mode_state(
+                TransportTopologyNodeRef {
+                    domain: TransportSysfsDomain::Typec,
+                    entry_index,
+                    relative_path: Some(nested.relative_path.clone()),
+                },
+                &nested.attributes,
+                &mut typec_alternate_mode_states,
+            );
+        }
+    }
 
     for (entry_index, entry) in typec.entries.iter().enumerate() {
         if let Ok(Some(parent_path)) = &entry.canonical_parent_path {
@@ -338,5 +408,6 @@ pub fn build_transport_sysfs_topology_graph(
         relations,
         diagnostics,
         typec_classifications,
+        typec_alternate_mode_states,
     }
 }
