@@ -77,7 +77,7 @@ pub(crate) fn publish_complete_topology_additions(
             .map_err(|error| {
                 validation_error(
                     *device,
-                    Box::leak(format!("topology registration preflight failed: {error}").into_boxed_str()),
+                    format!("topology registration preflight failed: {error}"),
                 )
             })?;
     }
@@ -113,11 +113,11 @@ pub(crate) fn publish_complete_topology_additions(
 
 fn validation_error(
     device: DrmDeviceIdentity,
-    message: &'static str,
+    message: impl Into<String>,
 ) -> DisplayTopologyPublicationError {
     DisplayTopologyPublicationError {
         failed_device: device,
-        source: io::Error::new(io::ErrorKind::InvalidInput, message),
+        source: io::Error::new(io::ErrorKind::InvalidInput, message.into()),
         committed: Vec::new(),
     }
 }
