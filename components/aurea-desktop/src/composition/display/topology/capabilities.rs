@@ -8,8 +8,8 @@
 use std::{error::Error, fmt};
 
 use aurea_desktop_api::display::{
-    DisplayCapabilities, DisplayChromaticity, DisplayIdentityEvidence, DisplayMode,
-    DisplayPhysicalSize, DisplaySinkChromaticities,
+    DisplayCapabilities, DisplayChromaticity, DisplayConnector, DisplayIdentityEvidence,
+    DisplayMode, DisplayPhysicalSize, DisplaySinkChromaticities,
 };
 use aurea_display::DisplayDeviceDiscoverySnapshot;
 use aurea_drm::{
@@ -30,6 +30,8 @@ pub(crate) struct DisplayConnectorCapabilitySnapshot {
     pub(crate) status: DrmConnectorStatus,
     /// Kernel connector category retained as snapshot metadata, not a persistent identity.
     pub(crate) interface: DrmConnectorInterface,
+    /// Public connector category, conservatively mapped from the DRM interface.
+    pub(crate) connector_type: DisplayConnector,
     /// Canonical kernel connector label, when sysfs supplied a valid path.
     /// This is a technical connector label, not a physical monitor identity.
     pub(crate) connector_name: Option<String>,
@@ -113,6 +115,35 @@ fn logical_mode(
     )
 }
 
+/// Maps only connector categories with an unambiguous public equivalent.
+/// Generic USB and vendor/legacy interfaces remain Unknown rather than being
+/// mislabeled as USB-C or another physical connector.
+fn public_connector_type(interface: DrmConnectorInterface) -> DisplayConnector {
+    match interface {
+        DrmConnectorInterface::Vga => DisplayConnector::Vga,
+        DrmConnectorInterface::DviI
+        | DrmConnectorInterface::DviD
+        | DrmConnectorInterface::DviA => DisplayConnector::Dvi,
+        DrmConnectorInterface::DisplayPort => DisplayConnector::DisplayPort,
+        DrmConnectorInterface::EmbeddedDisplayPort => DisplayConnector::EmbeddedDisplayPort,
+        DrmConnectorInterface::HdmiA | DrmConnectorInterface::HdmiB => DisplayConnector::Hdmi,
+        DrmConnectorInterface::Virtual => DisplayConnector::Virtual,
+        DrmConnectorInterface::Unknown
+        | DrmConnectorInterface::Composite
+        | DrmConnectorInterface::SVideo
+        | DrmConnectorInterface::Lvds
+        | DrmConnectorInterface::Component
+        | DrmConnectorInterface::NinePinDin
+        | DrmConnectorInterface::Tv
+        | DrmConnectorInterface::Dsi
+        | DrmConnectorInterface::Dpi
+        | DrmConnectorInterface::Writeback
+        | DrmConnectorInterface::Spi
+        | DrmConnectorInterface::Usb
+        | DrmConnectorInterface::Other => DisplayConnector::Unknown,
+    }
+}
+
 /// Projects only facts present in the exact discovery snapshot.
 ///
 /// Native timing is required for every advertised mode so downstream policy
@@ -185,6 +216,7 @@ pub(crate) fn project_connector_capabilities(
             discovery_revision: snapshot.discovery_revision(),
             status: discovery.status,
             interface: discovery.interface,
+            connector_type: public_connector_type(discovery.interface),
             connector_name,
             edid_capabilities: discovery.edid_capabilities.clone(),
             sink_capabilities,
