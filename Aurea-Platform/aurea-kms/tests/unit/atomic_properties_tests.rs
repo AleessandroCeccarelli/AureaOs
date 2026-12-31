@@ -10,6 +10,7 @@ fn property(id: u32, name: &str, mutable: bool, atomic: bool) -> DrmPropertyDesc
         id,
         name: name.into(),
         current_value: 0,
+        value_type: DrmPropertyValueType::Unknown,
         mutable,
         atomic,
     }
