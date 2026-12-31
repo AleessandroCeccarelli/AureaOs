@@ -10,7 +10,6 @@ use aurea_drm::DrmDeviceIdentity;
 
 use super::state::DisplayWorkerLifecycleState;
 use super::super::ownership::{DisplayDeviceOwnerRegistry, DisplayOwnerRegistryManager};
-use super::super::owner::DisplayDeviceOwner;
 use super::super::topology::DisplayTopologyOwner;
 use super::super::super::session::SessionOwner;
 
@@ -32,7 +31,7 @@ impl DisplayWorkerLifecycleManager {
                 io::Error::other(format!("Display owner {identity} is not registered"))
             })?;
 
-            if let Some(outputs) = state.pending_retirement(identity).map(<[_]>::to_vec) {
+            if let Some(outputs) = state.pending_retirement(identity).map(|outputs| outputs.to_vec()) {
                 owner.retry_detached_scanout_outputs_retirement(
                     topology.registry_mut(),
                     &outputs,
@@ -118,7 +117,4 @@ impl DisplayWorkerLifecycleManager {
         )
     }
 
-    pub(crate) fn owner_identity(owner: &DisplayDeviceOwner) -> DrmDeviceIdentity {
-        owner.identity()
-    }
 }
