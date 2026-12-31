@@ -101,6 +101,29 @@ impl fmt::Display for DisplayTopologyCollectionError {
 
 impl Error for DisplayTopologyCollectionError {}
 
+
+/// Failure to bind GPU lifecycle evaluation to the exact active-owner set
+/// captured by this complete topology batch.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum DisplayTopologyGpuLifecycleError {
+    ActiveDeviceMissingFromInventory(DrmDeviceIdentity),
+    Lifecycle(DisplayGpuTransportLifecycleError),
+}
+
+impl fmt::Display for DisplayTopologyGpuLifecycleError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::ActiveDeviceMissingFromInventory(identity) => write!(
+                f,
+                "active Display device {identity} is absent from the supplied seat inventory"
+            ),
+            Self::Lifecycle(error) => write!(f, "GPU transport lifecycle rejected the batch: {error:?}"),
+        }
+    }
+}
+
+impl Error for DisplayTopologyGpuLifecycleError {}
+
 /// Complete worker-wide input together with per-connector hardware facts and
 /// one global Type-C/Thunderbolt transport observation.
 pub(crate) struct DisplayTopologyObservationBatch {
@@ -135,20 +158,29 @@ impl DisplayTopologyObservationBatch {
     }
 
     /// Advances GPU transport lifecycle and policy from this batch's exact
-    /// global transport capture. Active owners must be supplied by the same
-    /// worker composition snapshot; this method never performs another scan.
+    /// global transport capture and exact active-owner set. Every active owner
+    /// must still exist in the supplied seat inventory; no owner set can be
+    /// substituted by the caller and no additional sysfs scan is performed.
     pub(crate) fn observe_gpu_lifecycle(
         &self,
         lifecycle: &mut DisplayGpuTransportLifecycleState,
         inventory: &DrmCardInventory,
-        active_owners: &[DrmDeviceIdentity],
-    ) -> Result<DisplayGpuLifecycleObservation, DisplayGpuTransportLifecycleError> {
+    ) -> Result<DisplayGpuLifecycleObservation, DisplayTopologyGpuLifecycleError> {
+        for identity in &self.active_devices {
+            if inventory.candidate(*identity).is_none() {
+                return Err(
+                    DisplayTopologyGpuLifecycleError::ActiveDeviceMissingFromInventory(*identity)
+                );
+            }
+        }
+
         DisplayGpuLifecycleCoordinator::observe(
             lifecycle,
             inventory,
             &self.transports,
-            active_owners,
+            &self.active_devices,
         )
+        .map_err(DisplayTopologyGpuLifecycleError::Lifecycle)
     }
 
     /// Reports whether this batch contains a comparable Thunderbolt node
