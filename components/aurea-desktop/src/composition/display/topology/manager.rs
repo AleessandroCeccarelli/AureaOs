@@ -35,6 +35,7 @@ use super::observation::DisplayTopologyObservationError;
 use super::transport::{
     collect_drm_typec_connector_joins, extend_drm_typec_joins_to_usb4,
     DisplayDrmTypecConnectorJoin, DisplayDrmUsb4PortJoin,
+    DisplayTransportTopologyObservation,
 };
 
 static NEXT_TRANSPORT_OBSERVATION_REVISION: AtomicU64 = AtomicU64::new(1);
