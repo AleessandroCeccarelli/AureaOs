@@ -2568,3 +2568,33 @@ logical persisted clone-group indices into KMS clone-group identifiers. The
 next stage must define how Ready decisions become per-device executable mode
 policies, and how disabled/unconfigured connectors enter a dedicated
 reconfiguration path without being misrepresented as disconnected.
+
+
+### Policy execution partition: Ready, Disabled and deferred
+
+A dedicated policy execution partition now separates global policy decisions
+into three non-interchangeable collections:
+
+- `ready`: executable `DisplayConnectorModePolicy` values, bound to device
+  identity and discovery revision;
+- `disabled`: explicit `DisplayConnectorDisableIntent` records;
+- `deferred`: all other decisions, including unconfigured/ambiguous
+  identities, unavailable effective capabilities or context, invalid persisted
+  values, incomplete clone groups, and Ready decisions that still reference a
+  logical persisted clone-group index.
+
+The conversion never maps a persisted clone-group index to a KMS clone-group
+identifier. Such decisions remain deferred until a dedicated clone planner
+produces a verified device-local KMS group identity.
+
+A disable intent is deliberately only an intent record. It does not remove a
+Display output, mark a connector disconnected, retire framebuffer resources,
+or execute scanout disable. The existing per-device validated scanout-disable
+transaction remains the only physical detach boundary. A later coordinator
+must resolve the intent against the current output registry, validate the
+complete affected output set, and invoke that transaction explicitly.
+
+This partition does not yet replace the legacy policy-first collection path or
+feed mode selection/allocation. It establishes a safe conversion boundary
+without allowing Disabled or deferred connectors to accidentally enter the
+all-connected mode-selection path.
