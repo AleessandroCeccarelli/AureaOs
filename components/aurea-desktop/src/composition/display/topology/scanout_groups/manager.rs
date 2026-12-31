@@ -41,8 +41,6 @@ impl DisplayScanoutGroupCoordinator {
         Vec<DisplayScanoutGroupMembershipReplacement>,
         DisplayScanoutGroupTransitionError,
     > {
-        transition
-            .prepare_membership_replacements(preflight)
-            .or_else(|_| prepare_membership_replacements(transition, &[]))
+        prepare_membership_replacements(transition, preflight)
     }
 }
