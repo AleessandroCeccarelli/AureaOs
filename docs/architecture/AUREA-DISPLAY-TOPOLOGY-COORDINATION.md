@@ -1451,6 +1451,22 @@ active FB_ID to a live, device- and generation-scoped owner record; absent,
 duplicate, stale or foreign ownership must remain unknown/fail-closed. No
 active framebuffer metadata is inferred from FB_ID alone.
 
+The existing Display framebuffer guard registry now records the active DRM
+device generation alongside each exact (device identity, framebuffer ID) key.
+Direct and batch registration capture the runtime's active generation;
+published route and physical clone-group commits bind the generation from
+their immutable transition identity. Retirement preserves that provenance
+when a failed destruction restores the original guard.
+
+A generation-aware lookup returns an owned record only when its recorded
+device generation matches the caller's active generation. A missing key
+remains unknown, and a record retained from an older generation is rejected
+rather than reinterpreted. This lookup is read-only and does not change guard
+ownership or retirement state. Allocation metadata remains reachable only
+through the retained concrete GBM guard; external framebuffer IDs never gain
+fabricated metadata.
+
+
 ## Physical scanout topology correlation
 
 Aurea KMS now has a dedicated `resources/scanout_topology` manager that
