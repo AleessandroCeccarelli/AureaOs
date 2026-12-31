@@ -79,6 +79,13 @@ impl DisplayPreferencesManager {
             None => DisplayPersistentLayout::default(),
         };
 
+        if layout.primary.as_ref().is_some_and(|identity| !monitors.contains_key(identity))
+            || layout.clone_groups.iter().flat_map(|group| group.members())
+                .any(|identity| !monitors.contains_key(identity))
+        {
+            return Err(DisplayPreferencesError::InvalidRecord);
+        }
+
         Ok(Self { archive, monitors, layout })
     }
 
@@ -104,6 +111,12 @@ impl DisplayPreferencesManager {
         &mut self,
         layout: DisplayPersistentLayout,
     ) -> Result<(), DisplayPreferencesError> {
+        if layout.primary.as_ref().is_some_and(|identity| !self.monitors.contains_key(identity))
+            || layout.clone_groups.iter().flat_map(|group| group.members())
+                .any(|identity| !self.monitors.contains_key(identity))
+        {
+            return Err(DisplayPreferencesError::InvalidIdentity);
+        }
         let bytes = layout_codec::encode(&layout)
             .ok_or(DisplayPreferencesError::InvalidRecord)?;
         let key = RecordKey::new(layout_codec::KEY.to_vec())?;
