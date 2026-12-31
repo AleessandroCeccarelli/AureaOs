@@ -1029,3 +1029,56 @@ compositor/renderer block; it must not be used as evidence that the current
 worker can allocate or present rendered frames.
 
 No build, test, CI, ISO or hardware validation was run.
+
+
+## Physical identity and public descriptor: verified ownership details
+
+The current identity path is more complete than a generic "provider missing"
+description suggests, and its limits are now explicit.
+
+- `discover_display_device` collects EDID identity and canonical sysfs
+  connector path independently for each connector. Its
+  `identity_evidence()` returns a value only when both observations succeed.
+- `DisplayIdentityEvidence::persistent_unit_key()` is available only when
+  EDID supplies a usable unit serial. It deliberately excludes connector path
+  so a monitor can move ports. Manufacturer/product-only evidence is not
+  sufficient for unattended persistent settings.
+- `DisplayIdentityResolver::resolve` matches manufacturer, product and serial
+  against all currently registered outputs. Exactly one match is accepted;
+  duplicate unit evidence is ambiguous, and missing serial requires review.
+  The resolver does not silently fall back to connector path or model name.
+- `DisplayOutputRegistry` owns the logical `DisplayOutputId` allocator.
+  IDs are nonzero monotonic 128-bit values, independent of DRM connector and
+  CRTC numbers. `prepare_batch` stages IDs without mutating public state;
+  `commit_prepared_batch` registers KMS output and presentation-target
+  generations, then `publish_prepared_batch` installs the output records.
+  This is a runtime identity/publication boundary, not a persistent settings
+  database.
+
+The topology planner already uses that resolver. It retains a uniquely matched
+physical output, classifies an unmatched serial-qualified monitor as a new
+output, and leaves ambiguous/model-only/missing identity unresolved. Missing
+outputs are only proposed when the complete active-device observation has no
+unresolved connector for that device. The later route transition planner
+consumes the retained/new classification; it does not allocate IDs itself.
+
+The remaining public descriptor gap is narrower and concrete. The shared
+`DisplayDescriptor` requires a runtime `DisplayId`, human-readable name,
+connector type, connection state, modes and effective capabilities. Current
+discovery supplies connection state, native mode facts and EDID identity
+evidence, but does not yet provide an authoritative user-facing connector
+name/type or effective driver-verified VRR/HDR profile. No production
+`DisplayDescriptor` constructor/provider or persistent per-monitor settings
+owner was found in the current composition path. The EDID sink declarations
+must remain distinct from effective link/driver capability claims.
+
+Do not use the sysfs basename, a DRM object number, a CRTC, or an EDID model
+string as a substitute for a stable public display identity or a verified
+connector type. The next implementation boundary is therefore a Display-owned
+identity/settings adapter that consumes the existing registry and discovery
+evidence, plus a separate capability enrichment input for effective VRR/HDR.
+It must preserve the resolver's ambiguity and manual-review outcomes instead
+of manufacturing a descriptor for unresolved hardware.
+
+No source implementation was changed by this audit. No build, test, CI, ISO
+or hardware validation was run.
