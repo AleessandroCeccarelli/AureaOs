@@ -6,6 +6,7 @@
 //! Global Display topology ownership, separate from per-device resources.
 
 mod admission;
+mod batch;
 mod allocation;
 mod capabilities;
 mod manager;
@@ -27,10 +28,10 @@ pub(crate) use capabilities::{
     DisplayCapabilityProjectionError, DisplayConnectorCapabilitySnapshot,
     project_connector_capabilities,
 };
-pub(crate) use manager::{
-    DisplayTopologyBatchError, DisplayTopologyCollectionError, DisplayTopologyDevicePlans,
-    DisplayTopologyObservationBatch, DisplayTopologyOwner,
+pub(crate) use batch::{
+    DisplayTopologyBatchError, DisplayTopologyCollectionError, DisplayTopologyObservationBatch,
 };
+pub(crate) use manager::{DisplayTopologyDevicePlans, DisplayTopologyOwner};
 pub(crate) use mode_selection::{
     DisplayConnectorModePolicy, DisplayDeviceModeSelectionError, select_device_mode_choices,
 };
