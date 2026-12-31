@@ -167,6 +167,17 @@ pub struct TypecDisplayPortHpdObservation {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TypecDisplayPortPinAssignmentObservation {
     pub node: TransportTopologyNodeRef,
+    pub active_assignment: Option<String>,
+    pub supported_assignments: Vec<String>,
+    pub raw_value: Option<String>,
+    pub read_error: Option<String>,
+}
+
+/// Count of IRQ_HPD events reported over the lifetime of the Type-C driver.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TypecDisplayPortIrqHpdObservation {
+    pub node: TransportTopologyNodeRef,
+    pub event_count: Option<u64>,
     pub raw_value: Option<String>,
     pub read_error: Option<String>,
 }
@@ -487,6 +498,7 @@ fn collect_displayport_observations(
     configurations: &mut Vec<TypecDisplayPortConfigurationObservation>,
     hpd_states: &mut Vec<TypecDisplayPortHpdObservation>,
     pin_assignments: &mut Vec<TypecDisplayPortPinAssignmentObservation>,
+    irq_hpd: &mut Vec<TypecDisplayPortIrqHpdObservation>,
 ) {
     for (entry_index, entry) in topology.entries.iter().enumerate() {
         for item in &entry.nested_entries {
@@ -551,10 +563,45 @@ fn collect_displayport_observations(
             }
 
             if attribute_was_observed(&item.attributes, "pin_assignment") {
+                let raw_value = attribute_value_owned(&item.attributes, "pin_assignment");
+                let read_error = attribute_read_error(&item.attributes, "pin_assignment");
+                let mut supported_assignments = Vec::new();
+                let mut active_assignment = None;
+                if let Some(raw) = raw_value.as_deref() {
+                    for token in raw.split_ascii_whitespace() {
+                        let normalized = token.trim_matches(['[', ']']);
+                        if normalized.len() == 1
+                            && normalized.as_bytes()[0].is_ascii_uppercase()
+                        {
+                            supported_assignments.push(normalized.to_owned());
+                        }
+                        if token.starts_with('[') && token.ends_with(']') {
+                            active_assignment = Some(normalized.to_owned());
+                        }
+                    }
+                }
                 pin_assignments.push(TypecDisplayPortPinAssignmentObservation {
+                    node: node.clone(),
+                    active_assignment,
+                    supported_assignments,
+                    raw_value,
+                    read_error,
+                });
+            }
+
+            if attribute_was_observed(&item.attributes, "irq_hpd") {
+                let raw_value = attribute_value_owned(&item.attributes, "irq_hpd");
+                let read_error = attribute_read_error(&item.attributes, "irq_hpd");
+                let event_count = if read_error.is_none() {
+                    raw_value.as_deref().and_then(|value| value.parse::<u64>().ok())
+                } else {
+                    None
+                };
+                irq_hpd.push(TypecDisplayPortIrqHpdObservation {
                     node,
-                    raw_value: attribute_value_owned(&item.attributes, "pin_assignment"),
-                    read_error: attribute_read_error(&item.attributes, "pin_assignment"),
+                    event_count,
+                    raw_value,
+                    read_error,
                 });
             }
         }
