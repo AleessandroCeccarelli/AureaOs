@@ -15,6 +15,7 @@ use crate::DisplayOutputId;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum DisplayFramebufferRegistryError {
     DeviceNotActive,
+    InvalidDeviceGeneration,
     CapacityReservationFailed,
     LifecycleLeaseAdmission(aurea_kms::DrmDeviceLifecycleError),
     LifecycleLeaseRollbackFailed,
@@ -69,6 +70,7 @@ impl fmt::Display for DisplayFramebufferRegistryError {
             Self::LifecycleLeaseRollbackFailed => formatter.write_str("framebuffer registration failed and its lifecycle lease rollback could not be completed"),
             Self::DeviceNotActive => formatter
                 .write_str("cannot register or retire framebuffers for an inactive Display device"),
+            Self::InvalidDeviceGeneration => formatter.write_str("framebuffer ownership requires a non-zero device generation"),
             Self::OutputNotDetached(output) => write!(
                 formatter,
                 "output {} has no confirmed scanout-detach record",
