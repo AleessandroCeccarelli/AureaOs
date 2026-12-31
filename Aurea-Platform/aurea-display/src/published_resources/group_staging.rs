@@ -158,9 +158,9 @@ impl DisplayPublishedScanoutGroupStaging {
                     DisplayPublishedScanoutGroupStagingFailure::EmptyMembership,
                 )
             })?;
-            if !seen_targets.insert(target) {
+            if !seen_targets.insert(target.0) {
                 return Err(DisplayPublishedScanoutGroupStagingError::new(
-                    DisplayPublishedScanoutGroupStagingFailure::DuplicatePresentationTarget(target),
+                    DisplayPublishedScanoutGroupStagingFailure::DuplicatePresentationTarget(target.0),
                 ));
             }
         }
