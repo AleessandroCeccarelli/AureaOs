@@ -319,7 +319,7 @@ impl DisplayDeviceOwner {
             .drm_device
             .as_ref()
             .ok_or(DisplayTopologyObservationError::MissingDrmDescriptor)?;
-        let snapshot = discover_display_device(device).map_err(|source| {
+        let snapshot = discover_display_device(device, generation).map_err(|source| {
             DisplayTopologyObservationError::Discovery {
                 device: self.identity,
                 source: io::Error::other(source.to_string()),
