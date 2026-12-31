@@ -6,6 +6,8 @@
 use aurea_drm::DrmDeviceIdentity;
 
 use super::registry::DisplayDeviceOwnerRegistry;
+use super::manager::{DisplayOwnerCollectionError, DisplayOwnerCollectionManager};
+use super::batch::DisplayActiveOwnerSet;
 use super::registry_error::DisplayOwnerRegistryDuplicate;
 use super::super::owner::DisplayDeviceOwner;
 
@@ -26,6 +28,21 @@ impl DisplayOwnerRegistryManager {
         identity: DrmDeviceIdentity,
     ) -> Option<DisplayDeviceOwner> {
         registry.remove_closed(identity)
+    }
+
+    /// Captures a validated active-owner view without transferring ownership.
+    pub(crate) fn collect_active<'a>(
+        registry: &'a DisplayDeviceOwnerRegistry,
+    ) -> Result<DisplayActiveOwnerSet<'a>, DisplayOwnerCollectionError> {
+        let owners = registry.owners().iter().collect::<Vec<_>>();
+        DisplayOwnerCollectionManager::collect(&owners)
+    }
+
+    /// Returns reverse admission order, not identity sort order.
+    pub(crate) fn shutdown_order(
+        registry: &DisplayDeviceOwnerRegistry,
+    ) -> Vec<DrmDeviceIdentity> {
+        registry.shutdown_order()
     }
 
     pub(crate) fn active_identities(
