@@ -18,7 +18,12 @@ pub use errors::DisplayPreferencesError;
 pub use identity::{DisplayPhysicalUnitKey, DisplayPreferenceIdentity};
 pub use manager::DisplayPreferencesManager;
 pub use layout::{DisplayPersistentCloneGroup, DisplayPersistentLayout};
-pub use resolution::{DisplayPreferenceResolution, DisplayPreferenceResolutionState, DisplayPreferenceResolver};
+pub use resolution::{
+    DisplayPersistentCloneGroupResolution, DisplayPersistentCloneGroupState,
+    DisplayPersistentLayoutResolution, DisplayPersistentLayoutResolver,
+    DisplayPersistentUnitResolution, DisplayPersistentUnitState,
+    DisplayPreferenceResolution, DisplayPreferenceResolutionState, DisplayPreferenceResolver,
+};
 pub use record::{
     DisplayMonitorPreference, DisplayPreferencesSnapshot, PersistedDisplayMode,
     PersistedRefreshPolicy,
