@@ -14,12 +14,7 @@ use crate::{
     DisplayPreparedKmsFramebuffer, DisplayScanoutGroupMembership, DisplayTransitionIdentity,
 };
 
-/// Owns the physical resources for one CRTC and the complete logical
-/// membership snapshot that is allowed to consume them.
-///
-/// This is deliberately distinct from DisplayPreparedKmsRouteResources:
-/// connectors remain logical members, while the framebuffer and mode blob
-/// have exactly one owner for the physical CRTC.
+/// Owns the physical resources for one CRTC and its complete logical membership.
 pub struct DisplayPreparedKmsScanoutGroup {
     membership: DisplayScanoutGroupMembership,
     framebuffer: Option<DisplayPreparedKmsFramebuffer>,
@@ -27,12 +22,8 @@ pub struct DisplayPreparedKmsScanoutGroup {
 }
 
 impl DisplayPreparedKmsScanoutGroup {
-    /// Creates a physical scanout owner only after every member's native mode
-    /// selection has been validated against its own connector-bound catalog.
-    ///
-    /// The selections must cover the membership exactly once and carry
-    /// identical complete native timing. The mode blob must have been created
-    /// from one of those exact selections by KMS's validated native-mode path.
+    /// Creates a physical owner from one framebuffer and a KMS proof covering
+    /// every connector's native selection in the membership.
     pub fn new(
         identity: DisplayTransitionIdentity,
         membership: DisplayScanoutGroupMembership,
@@ -44,7 +35,7 @@ impl DisplayPreparedKmsScanoutGroup {
         (
             DisplayPreparedKmsScanoutGroupError,
             DisplayPreparedKmsFramebuffer,
-            KmsModeBlob,
+            KmsValidatedModeBlobGroup,
         ),
     > {
         let group = membership.group();
@@ -52,82 +43,58 @@ impl DisplayPreparedKmsScanoutGroup {
             || group.device() != identity.device()
             || group.device_generation() != identity.device_generation()
         {
-            return Err((
-                DisplayPreparedKmsScanoutGroupError::GroupIdentityMismatch,
-                framebuffer,
-                mode_blob_group,
-            ));
-        }
-        if mode_blob_group.blob().map(KmsModeBlob::device_identity).unwrap_or(identity.device()) != identity.device() {
-            return Err((
-                DisplayPreparedKmsScanoutGroupError::ModeBlobDeviceMismatch,
-                framebuffer,
-                mode_blob,
-            ));
-        }
-        if mode_blob_group.blob().map(KmsModeBlob::device_generation).unwrap_or(identity.device_generation()) != identity.device_generation() {
-            return Err((
-                DisplayPreparedKmsScanoutGroupError::ModeBlobGenerationMismatch,
-                framebuffer,
-                mode_blob,
-            ));
-        }
-        if selections.len() != membership.member_count() {
-            return Err((
-                DisplayPreparedKmsScanoutGroupError::SelectionCoverageMismatch,
-                framebuffer,
-                mode_blob,
-            ));
+            return Err((DisplayPreparedKmsScanoutGroupError::GroupIdentityMismatch, framebuffer, mode_blob_group));
         }
 
-        let mut seen_connectors = HashSet::with_capacity(selections.len());
-        let mut common_timing = None;
-        let mut common_discovery_revision = None;
-        let group_selections = mode_blob_group.selections();
-        if group_selections.len() != selections.len()
-            || selections.iter().any(|selection| !group_selections.contains(selection))
+        let Some(blob) = mode_blob_group.blob() else {
+            return Err((DisplayPreparedKmsScanoutGroupError::MissingModeBlob, framebuffer, mode_blob_group));
+        };
+        if blob.device_identity() != identity.device() {
+            return Err((DisplayPreparedKmsScanoutGroupError::ModeBlobDeviceMismatch, framebuffer, mode_blob_group));
+        }
+        if blob.device_generation() != identity.device_generation() {
+            return Err((DisplayPreparedKmsScanoutGroupError::ModeBlobGenerationMismatch, framebuffer, mode_blob_group));
+        }
+
+        if selections.len() != membership.member_count()
+            || mode_blob_group.selections().len() != selections.len()
+            || selections.iter().any(|selection| !mode_blob_group.selections().contains(selection))
         {
             return Err((DisplayPreparedKmsScanoutGroupError::SelectionCoverageMismatch, framebuffer, mode_blob_group));
         }
+
+        let mut seen_connectors = HashSet::with_capacity(selections.len());
+        let mut common_discovery_revision = None;
+        let mut common_timing = None;
 
         for selection in selections {
             let catalog = selection.catalog();
             let connector = catalog.connector();
             if catalog.device() != identity.device()
                 || catalog.device_generation() != identity.device_generation()
-                || common_discovery_revision
-                    .is_some_and(|revision| revision != catalog.discovery_revision())
-                || !membership
-                    .members()
-                    .iter()
-                    .any(|member| member.connector() == connector)
+                || common_discovery_revision.is_some_and(|revision| revision != catalog.discovery_revision())
+                || !membership.members().iter().any(|member| member.connector() == connector)
                 || !seen_connectors.insert(connector)
                 || selection.width() != membership.mode().width()
                 || selection.height() != membership.mode().height()
                 || selection.refresh_millihz() != membership.mode().refresh_millihz()
                 || membership.mode().native_timing() != Some(selection.timing())
             {
-                return Err((
-                    DisplayPreparedKmsScanoutGroupError::SelectionCoverageMismatch,
-                    framebuffer,
-                    mode_blob,
-                ));
+                return Err((DisplayPreparedKmsScanoutGroupError::SelectionCoverageMismatch, framebuffer, mode_blob_group));
             }
 
             common_discovery_revision = Some(catalog.discovery_revision());
-
             match common_timing {
                 Some(timing) if timing != selection.timing() => {
-                    return Err((
-                        DisplayPreparedKmsScanoutGroupError::NativeTimingMismatch,
-                        framebuffer,
-                        mode_blob,
-                    ));
+                    return Err((DisplayPreparedKmsScanoutGroupError::NativeTimingMismatch, framebuffer, mode_blob_group));
                 }
                 None => common_timing = Some(selection.timing()),
                 _ => {}
             }
+        }
 
+        if seen_connectors.len() != membership.member_count() {
+            return Err((DisplayPreparedKmsScanoutGroupError::SelectionCoverageMismatch, framebuffer, mode_blob_group));
         }
 
         Ok(Self {
@@ -183,34 +150,22 @@ impl DisplayPreparedKmsScanoutGroup {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DisplayPreparedKmsScanoutGroupError {
     GroupIdentityMismatch,
+    MissingModeBlob,
     ModeBlobDeviceMismatch,
     ModeBlobGenerationMismatch,
     SelectionCoverageMismatch,
     NativeTimingMismatch,
-    ModeBlobSelectionMismatch,
 }
 
 impl std::fmt::Display for DisplayPreparedKmsScanoutGroupError {
     fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            Self::GroupIdentityMismatch => formatter.write_str(
-                "prepared physical scanout group belongs to another device incarnation",
-            ),
-            Self::ModeBlobDeviceMismatch => {
-                formatter.write_str("scanout group mode blob belongs to another DRM device")
-            }
-            Self::ModeBlobGenerationMismatch => formatter.write_str(
-                "scanout group mode blob belongs to another DRM device generation",
-            ),
-            Self::SelectionCoverageMismatch => formatter.write_str(
-                "native selections do not cover the scanout group's logical members exactly",
-            ),
-            Self::NativeTimingMismatch => formatter.write_str(
-                "clone-group members do not share identical native mode timing",
-            ),
-            Self::ModeBlobSelectionMismatch => formatter.write_str(
-                "scanout group mode blob was not created from one of its validated member selections",
-            ),
+            Self::GroupIdentityMismatch => formatter.write_str("prepared physical scanout group belongs to another device incarnation"),
+            Self::MissingModeBlob => formatter.write_str("prepared physical scanout group has no live mode blob"),
+            Self::ModeBlobDeviceMismatch => formatter.write_str("scanout group mode blob belongs to another DRM device"),
+            Self::ModeBlobGenerationMismatch => formatter.write_str("scanout group mode blob belongs to another DRM device generation"),
+            Self::SelectionCoverageMismatch => formatter.write_str("native selections do not cover the scanout group's logical members exactly"),
+            Self::NativeTimingMismatch => formatter.write_str("clone-group members do not share identical native mode timing"),
         }
     }
 }
