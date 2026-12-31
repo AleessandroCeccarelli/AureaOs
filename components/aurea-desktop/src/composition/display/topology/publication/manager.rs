@@ -26,6 +26,22 @@ pub(crate) fn publish_complete_topology_additions(
     plans: &DisplayTopologyDevicePlans,
     owners: &[&DisplayDeviceOwner],
 ) -> Result<Vec<DisplayTopologyPublicationCommit>, DisplayTopologyPublicationError> {
+    if plans.source_input != *topology {
+        if let Some(device) = plans
+            .devices
+            .first()
+            .map(|(device, _)| *device)
+            .or_else(|| owners.first().map(|owner| owner.identity()))
+        {
+            return Err(validation_error(
+                device,
+                "publication input differs from the exact input used to prepare the route plans",
+            ));
+        }
+        // An empty owner/plan set cannot publish anything.
+        return Ok(Vec::new());
+    }
+
     let mut owner_ids = HashSet::with_capacity(owners.len());
     for owner in owners {
         let device = owner.identity();
