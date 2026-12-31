@@ -97,6 +97,7 @@ pub use transition_resources::{
     DisplayNativeRoutePreparationError, DisplayPreparedKmsFramebuffer,
     DisplayPreparedKmsRouteError, DisplayPreparedKmsRouteResources,
     DisplayPreparedKmsScanoutGroup, DisplayPreparedKmsScanoutGroupError,
+    DisplayPreparedKmsScanoutGroupSet, DisplayPreparedKmsScanoutGroupSetError,
     DisplayPreparedOutputResource,
     DisplayPreparedResources, DisplayPreparedResourcesError,
 };
