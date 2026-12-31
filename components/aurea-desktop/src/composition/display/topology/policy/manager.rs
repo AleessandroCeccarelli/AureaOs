@@ -1,0 +1,222 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// AureaOS — Desktop composition
+// Copyright (C) 2026 Alessandro Ceccarelli
+
+//! Resolves persisted monitor preferences against one exact discovery batch.
+
+use aurea_desktop_api::display::{
+    DisplayCapabilities, DisplayManagementMode, DisplayMode, DisplayPolicyContext,
+    DisplayRefreshPolicy, DisplayScale,
+};
+use aurea_display::{
+    DisplayConnectorPreferenceResolutionState, DisplayConnectorCapabilitySnapshot,
+    DisplayPreferenceResolver, DisplayPreferencesSnapshot, PersistedRefreshPolicy,
+};
+use aurea_drm::DrmConnectorStatus;
+
+use super::outcome::{
+    DisplayConnectorPolicyDecision, DisplayConnectorPolicyState,
+};
+
+/// Pure policy projection. Storage ownership and capability/context collection
+/// remain outside this manager and are supplied explicitly by composition.
+pub(crate) struct DisplayPolicyProvider;
+
+impl DisplayPolicyProvider {
+    /// Resolves one decision per capability entry, preserving exact input order.
+    ///
+    /// The capability and context slices must be aligned with connectors.
+    /// Sink-declared EDID capabilities are intentionally not substituted for
+    /// effective active-pipeline capabilities. Missing inputs remain explicit.
+    pub(crate) fn resolve(
+        saved: &DisplayPreferencesSnapshot,
+        connectors: &[DisplayConnectorCapabilitySnapshot],
+        effective_capabilities: &[Option<DisplayCapabilities>],
+        contexts: &[Option<DisplayPolicyContext>],
+    ) -> Result<Vec<DisplayConnectorPolicyDecision>, DisplayPolicyProviderError> {
+        if effective_capabilities.len() != connectors.len()
+            || contexts.len() != connectors.len()
+        {
+            return Err(DisplayPolicyProviderError::InputLengthMismatch);
+        }
+
+        let identities = connectors
+            .iter()
+            .map(|connector| connector.identity_evidence.clone())
+            .collect::<Vec<_>>();
+        let resolutions = DisplayPreferenceResolver::resolve_connectors(saved, &identities);
+
+        let mut decisions = Vec::with_capacity(connectors.len());
+        for (index, connector) in connectors.iter().enumerate() {
+            let resolution = &resolutions[index];
+            let mut decision = DisplayConnectorPolicyDecision {
+                connector: connector.connector,
+                state: DisplayConnectorPolicyState::NeedsConfiguration,
+                enabled: false,
+                position_x: 0,
+                position_y: 0,
+                scale_numerator: 120,
+                management: None,
+                requested_mode: None,
+                refresh: None,
+                capabilities: None,
+                context: None,
+                clone_group_index: None,
+            };
+
+            if connector.status != DrmConnectorStatus::Connected {
+                decision.state = DisplayConnectorPolicyState::Disconnected;
+                decisions.push(decision);
+                continue;
+            }
+
+            let preference = match resolution.state {
+                DisplayConnectorPreferenceResolutionState::IdentityUnavailable => {
+                    decision.state = DisplayConnectorPolicyState::IdentityUnavailable;
+                    decisions.push(decision);
+                    continue;
+                }
+                DisplayConnectorPreferenceResolutionState::Ambiguous => {
+                    decision.state = DisplayConnectorPolicyState::AmbiguousIdentity;
+                    decisions.push(decision);
+                    continue;
+                }
+                DisplayConnectorPreferenceResolutionState::Missing => {
+                    decision.state = DisplayConnectorPolicyState::NeedsConfiguration;
+                    decisions.push(decision);
+                    continue;
+                }
+                DisplayConnectorPreferenceResolutionState::Matched => {
+                    let Some(preference) = resolution.preference else {
+                        decision.state = DisplayConnectorPolicyState::AmbiguousIdentity;
+                        decisions.push(decision);
+                        continue;
+                    };
+                    preference
+                }
+            };
+
+            decision.enabled = preference.enabled;
+            decision.position_x = preference.position_x;
+            decision.position_y = preference.position_y;
+            decision.scale_numerator = preference.scale_numerator;
+
+            if DisplayScale::new(preference.scale_numerator).is_none() {
+                decision.state = DisplayConnectorPolicyState::InvalidScale;
+                decisions.push(decision);
+                continue;
+            }
+
+            if !preference.enabled {
+                decision.state = DisplayConnectorPolicyState::Disabled;
+                decisions.push(decision);
+                continue;
+            }
+
+            let requested_mode = match preference.mode {
+                Some(mode) => {
+                    let Some(mode) = DisplayMode::new(
+                        mode.width,
+                        mode.height,
+                        mode.refresh_millihz,
+                    ) else {
+                        decision.state = DisplayConnectorPolicyState::InvalidPersistedMode;
+                        decisions.push(decision);
+                        continue;
+                    };
+                    if !connector.supported_modes.contains(&mode) {
+                        decision.state = DisplayConnectorPolicyState::RequestedModeUnavailable;
+                        decisions.push(decision);
+                        continue;
+                    }
+                    Some(mode)
+                }
+                None => None,
+            };
+
+            let refresh = match preference.refresh_policy {
+                PersistedRefreshPolicy::Automatic => DisplayRefreshPolicy::Automatic,
+                PersistedRefreshPolicy::Fixed => {
+                    if requested_mode.is_none() {
+                        decision.state = DisplayConnectorPolicyState::FixedRefreshNeedsMode;
+                        decisions.push(decision);
+                        continue;
+                    }
+                    DisplayRefreshPolicy::Fixed
+                }
+                PersistedRefreshPolicy::PreferVariable => DisplayRefreshPolicy::PreferVariable,
+            };
+
+            let capabilities = match effective_capabilities[index] {
+                Some(capabilities) => capabilities,
+                None => {
+                    decision.state =
+                        DisplayConnectorPolicyState::EffectiveCapabilitiesUnavailable;
+                    decisions.push(decision);
+                    continue;
+                }
+            };
+
+            if refresh == DisplayRefreshPolicy::PreferVariable
+                && capabilities.variable_refresh.is_none()
+            {
+                decision.state = DisplayConnectorPolicyState::VariableRefreshUnavailable;
+                decisions.push(decision);
+                continue;
+            }
+
+            let Some(context) = contexts[index] else {
+                decision.state = DisplayConnectorPolicyState::PolicyContextUnavailable;
+                decisions.push(decision);
+                continue;
+            };
+
+            if let Some(identity) = resolution.identity.as_ref() {
+                if let Some((group_index, group)) = saved
+                    .layout
+                    .clone_groups
+                    .iter()
+                    .enumerate()
+                    .find(|(_, group)| group.members().contains(identity))
+                {
+                    let complete = group.members().iter().all(|member| {
+                        let mut matches = resolutions.iter().filter(|item| {
+                            item.identity.as_ref() == Some(member)
+                        });
+                        matches.next().is_some_and(|item| {
+                            item.state == DisplayConnectorPreferenceResolutionState::Matched
+                                && item.preference.is_some_and(|value| value.enabled)
+                        }) && matches.next().is_none()
+                    });
+                    if !complete {
+                        decision.state = DisplayConnectorPolicyState::CloneGroupIncomplete;
+                        decisions.push(decision);
+                        continue;
+                    }
+                    decision.clone_group_index = Some(group_index);
+                }
+            }
+
+            decision.management = Some(if requested_mode.is_some() {
+                DisplayManagementMode::Manual
+            } else {
+                DisplayManagementMode::Automatic
+            });
+            decision.requested_mode = requested_mode;
+            decision.refresh = Some(refresh);
+            decision.capabilities = Some(*capabilities);
+            decision.context = Some(context);
+            decision.state = DisplayConnectorPolicyState::Ready;
+            decisions.push(decision);
+        }
+
+        Ok(decisions)
+    }
+}
+
+/// Structural input error; per-connector policy failures are returned as states.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum DisplayPolicyProviderError {
+    InputLengthMismatch,
+}
