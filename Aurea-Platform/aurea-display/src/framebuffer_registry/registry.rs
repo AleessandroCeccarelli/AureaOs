@@ -174,7 +174,7 @@ impl<G> DisplayFramebufferRegistry<G> {
         entries: Vec<(DisplayOutputId, u64, DrmFramebufferId, G)>,
     ) -> Result<(), (DisplayFramebufferRegistryError, Vec<G>)> {
         if device_generation == 0 {
-            return Err((DisplayFramebufferRegistryError::DeviceGenerationMismatch { expected: 1, actual: 0 }, entries.into_iter().map(|(_, _, _, guard)| guard).collect()));
+            return Err((DisplayFramebufferRegistryError::InvalidDeviceGeneration, entries.into_iter().map(|(_, _, _, guard)| guard).collect()));
         }
         let mut keys = HashSet::with_capacity(entries.len());
         let mut owners = Vec::with_capacity(entries.len());
