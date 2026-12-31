@@ -1562,7 +1562,14 @@ The per-connector DRM sysfs resolver also preserves the optional kernel
 and canonical target are retained independently from the DRM connector's own
 canonical path. The kernel creates this relationship only when platform
 firmware can describe the physical connector mapping; its absence is therefore
-unresolved evidence, not proof that the output is not Type-C. This capture is
+unresolved evidence, not proof that the output is not Type-C. The global topology batch now compares this canonical target against its
+single Type-C inventory revision and records a per-DRM-connector join outcome:
+matched, unmatched, ambiguous, symlink unavailable/read-failed, target
+resolution failed, DRM sysfs unavailable or Type-C inventory unavailable.
+Matching Type-C entry indices remain scoped to that transport revision; no
+persistent identity is derived from them. Multiple matches are retained as
+ambiguity rather than selecting one entry.
+This capture is
 not yet a published cross-subsystem join: the topology owner must correlate
 the canonical target against the same transport observation revision, retain
 missing/ambiguous/stale outcomes, and allow multiple DRM outputs to reference
