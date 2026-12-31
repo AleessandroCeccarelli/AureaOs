@@ -12,8 +12,6 @@ use std::{
     sync::atomic::{AtomicU64, Ordering},
 };
 
-static NEXT_TRANSPORT_OBSERVATION_REVISION: AtomicU64 = AtomicU64::new(1);
-
 use aurea_display::{
     DisplayDeviceDiscoverySnapshot, DisplayDeviceKmsAllocation, DisplayOutputRegistry,
     DisplayRouteTransitionError, DisplayRouteTransitionPlan, DisplayTopologyError,
@@ -30,6 +28,8 @@ use super::allocation::DisplayConnectorModeChoice;
 use super::capabilities::DisplayConnectorCapabilitySnapshot;
 use super::mode_selection::DisplayConnectorModePolicy;
 use super::observation::DisplayTopologyObservationError;
+
+static NEXT_TRANSPORT_OBSERVATION_REVISION: AtomicU64 = AtomicU64::new(1);
 
 /// Failure to assemble a complete worker-wide topology observation.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
