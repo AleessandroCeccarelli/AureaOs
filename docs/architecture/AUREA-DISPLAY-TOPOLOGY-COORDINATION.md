@@ -3268,3 +3268,75 @@ Persistent clone completeness additionally requires each member to resolve to
 exactly one currently connected connector with an enabled saved preference;
 a disconnected connector cannot make a clone group appear complete merely
 because its identity and stored preference still exist.
+
+
+### Effective Display policy evidence collection boundary
+
+The policy coordinator validates and consumes one explicit
+`DisplayConnectorPolicyEvidence` record for every connector in a complete
+discovery batch. Each record is bound to the exact DRM device identity,
+active Display owner generation, connector ID and discovery revision. Missing,
+duplicate, unexpected or stale records are rejected before the pure policy
+provider runs.
+
+This is a validation boundary, not an evidence collector. The current
+composition API receives the evidence slice from its caller; it does not
+construct effective pipeline capabilities or workload context. The repository
+must not describe this path as automatic VRR/HDR or workload-context
+discovery until concrete producers are connected.
+
+The available hardware observations have narrower meanings:
+
+- Connector EDID data describes sink declarations. It does not establish
+  effective link, GPU or active-pipeline support.
+- DRM connector, CRTC and plane property catalogs are data-only snapshots of
+  kernel properties. Property presence or a current property value alone does
+  not prove that a complete feature path is usable.
+- Plane format/modifier observations and the KMS/GBM compatibility intersection
+  establish scanout allocation compatibility for an exact plane, CRTC index,
+  format, modifier and usage. They do not establish HDR color-pipeline support
+  or variable refresh.
+- The current Display owner retains a Session-derived DRM device and GBM
+  manager. It does not yet expose a complete, generation-bound renderer,
+  link-training and color-pipeline evidence contract to the topology policy
+  coordinator.
+
+Accordingly, effective `DisplayCapabilities` must remain unknown unless a
+future producer can verify the complete active path. VRR evidence must bind
+the sink's usable range to the active connector, link, CRTC and driver
+constraints. HDR evidence must bind sink declarations to the active link,
+format/depth, color encoding and the GPU's usable color pipeline. Partial
+observations may be retained as diagnostics, but cannot be promoted to an
+effective supported state.
+
+The policy context is a separate input from hardware capability evidence.
+Its fields (frame cadence, fullscreen state, animation activity and battery
+state) require explicit, privacy-preserving producers owned by the relevant
+runtime services. Display must not infer them from EDID, connector properties,
+application pixels or untrusted client claims. Until those producers and their
+freshness/lifecycle contracts exist, the context remains unavailable rather
+than being populated with synthetic defaults presented as measured facts.
+
+The next implementation stage is therefore gated on two explicit producer
+contracts, each with its own manager and single-responsibility modules:
+
+1. A hardware pipeline evidence producer, operating against the exact active
+   Display owner and discovery stage, with source-specific observations for
+   link, CRTC, driver/color pipeline and sink. Its result must retain device
+   generation and discovery revision and must distinguish verified, unsupported
+   and unknown states.
+2. A system policy-context producer that joins only authorized, current
+   service observations and records their freshness. It must not depend on
+   renderer internals or inspect application content.
+
+Only after these producers exist should a composition evidence manager join
+their results into the coordinator's complete per-connector evidence batch.
+The join must reject mixed generations/revisions, duplicate source records,
+missing required source coverage and evidence for connectors outside the exact
+discovery batch. Unknown hardware support remains unknown; unavailable context
+remains unavailable. No KMS allocation, modeset, route mutation or public
+capability publication is part of evidence collection.
+
+This boundary deliberately avoids introducing a placeholder provider that
+returns optimistic capabilities or a default policy context. It also avoids
+duplicating the coordinator's existing completeness and provenance checks.
