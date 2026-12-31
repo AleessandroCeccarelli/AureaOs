@@ -205,12 +205,16 @@ impl DisplayTopologyDisableResolutionBatch {
             }
         }
         let mut validated = std::collections::HashSet::with_capacity(intents.len());
+        let mut current_stages = std::collections::HashMap::new();
         for intent in intents {
             if !validated.insert((intent.device, intent.connector)) {
                 return Err(DisplayTopologyDisableResolutionError::DuplicateIntent {
                     device: intent.device,
                     connector: intent.connector,
                 });
+            }
+            if current_stages.contains_key(&intent.device) {
+                continue;
             }
             let Some(index) = owner_indices.get(&intent.device).copied() else {
                 return Err(DisplayTopologyDisableResolutionError::MissingOwner {
@@ -224,23 +228,36 @@ impl DisplayTopologyDisableResolutionBatch {
                     connector: intent.connector,
                 }
             })?;
-            if stage.generation != intent.device_generation {
+            let connectors = stage.capabilities.iter()
+                .map(|item| item.connector)
+                .collect::<std::collections::HashSet<_>>();
+            current_stages.insert(
+                intent.device,
+                (stage.generation, stage.snapshot.discovery_revision(), connectors),
+            );
+        }
+
+        for intent in intents {
+            let (generation, revision, connectors) = current_stages
+                .get(&intent.device)
+                .expect("every intent owner stage was captured");
+            if *generation != intent.device_generation {
                 return Err(DisplayTopologyDisableResolutionError::StaleDeviceGeneration {
                     device: intent.device,
                     connector: intent.connector,
-                    expected: stage.generation,
+                    expected: *generation,
                     actual: intent.device_generation,
                 });
             }
-            if stage.snapshot.discovery_revision() != intent.discovery_revision {
+            if *revision != intent.discovery_revision {
                 return Err(DisplayTopologyDisableResolutionError::StaleDiscoveryRevision {
                     device: intent.device,
                     connector: intent.connector,
-                    expected: stage.snapshot.discovery_revision(),
+                    expected: *revision,
                     actual: intent.discovery_revision,
                 });
             }
-            if !stage.capabilities.iter().any(|item| item.connector == intent.connector) {
+            if !connectors.contains(&intent.connector) {
                 return Err(DisplayTopologyDisableResolutionError::OwnerUnavailable {
                     device: intent.device,
                     connector: intent.connector,
