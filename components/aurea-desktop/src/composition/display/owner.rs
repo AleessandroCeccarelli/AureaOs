@@ -356,8 +356,11 @@ impl DisplayDeviceOwner {
                 .map_err(|_| DisplayTopologyObservationError::RuntimeBorrowed)?;
             match runtime.state() {
                 DisplayDeviceState::Active { generation: current } if current == generation => {}
-                DisplayDeviceState::Active { .. } => {
-                    return Err(DisplayTopologyObservationError::DeviceNotActive);
+                DisplayDeviceState::Active { generation: actual } => {
+                    return Err(DisplayTopologyObservationError::StaleDeviceGeneration {
+                        expected: generation,
+                        actual,
+                    });
                 }
                 _ => return Err(DisplayTopologyObservationError::DeviceNotActive),
             }
