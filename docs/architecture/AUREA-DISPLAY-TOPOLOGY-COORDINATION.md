@@ -1557,6 +1557,17 @@ router or tunnel roles;
 those semantic relations require interpretation of the kernel ABI and
 additional explicit evidence.
 
+The per-connector DRM sysfs resolver also preserves the optional kernel
+`typec_connector` symlink exposed by DRM connector devices. Its raw target
+and canonical target are retained independently from the DRM connector's own
+canonical path. The kernel creates this relationship only when platform
+firmware can describe the physical connector mapping; its absence is therefore
+unresolved evidence, not proof that the output is not Type-C. This capture is
+not yet a published cross-subsystem join: the topology owner must correlate
+the canonical target against the same transport observation revision, retain
+missing/ambiguous/stale outcomes, and allow multiple DRM outputs to reference
+one physical transport where kernel evidence supports it.
+
 This integration deliberately does not correlate a Type-C port or Thunderbolt
 router with a DRM connector. It does not infer DisplayPort Alt Mode from a
 generic DRM USB interface, infer an active alternate mode from SVID/mode
