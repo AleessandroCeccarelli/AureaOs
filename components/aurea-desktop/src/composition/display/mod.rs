@@ -20,7 +20,9 @@ pub(crate) use topology::{
     DisplayNativeResourcePreparationError, DisplayTopologyAdmissionBatchError,
     DisplayTopologyAdmissionError, DisplayTopologyBatchError, DisplayTopologyCollectionError,
     DisplayTopologyDevicePlans, DisplayTopologyObservationBatch, DisplayTopologyObservationError,
-    DisplayTopologyOwner, DisplayTopologyResourceBatchError, admit_complete_device_plans,
-    allocate_device_routes, install_complete_device_resources, project_connector_capabilities,
+    DisplayTopologyGroupResourceBatchError, DisplayTopologyOwner,
+    DisplayTopologyResourceBatchError, admit_complete_device_plans,
+    allocate_device_routes, install_complete_device_resources,
+    install_complete_device_scanout_groups, project_connector_capabilities,
     select_device_mode_choices,
 };
