@@ -22,7 +22,13 @@ pub enum DisplayScanoutGroupDelta {
         current: DisplayScanoutGroupMembership,
         target: DisplayTargetScanoutGroup,
     },
-    /// The physical group remains, but its mode or logical consumers change.
+    /// Logical membership changes while the physical CRTC and mode remain stable.
+    /// Existing framebuffer and mode-blob ownership can be retained.
+    MembershipUpdate {
+        current: DisplayScanoutGroupMembership,
+        target: DisplayTargetScanoutGroup,
+    },
+    /// The physical group's native mode changes and its scanout resources must be replaced.
     Reconfiguration {
         current: DisplayScanoutGroupMembership,
         target: DisplayTargetScanoutGroup,
@@ -119,6 +125,11 @@ impl DisplayScanoutGroupTransition {
                             current: previous,
                             target,
                         }
+                    } else if previous.mode() == target.mode {
+                        DisplayScanoutGroupDelta::MembershipUpdate {
+                            current: previous,
+                            target,
+                        }
                     } else {
                         DisplayScanoutGroupDelta::Reconfiguration {
                             current: previous,
@@ -171,6 +182,7 @@ impl DisplayScanoutGroupTransition {
             let (current, target) = match delta {
                 DisplayScanoutGroupDelta::Addition { target } => (None, target),
                 DisplayScanoutGroupDelta::Retained { current, target }
+                | DisplayScanoutGroupDelta::MembershipUpdate { current, target }
                 | DisplayScanoutGroupDelta::Reconfiguration { current, target } => {
                     (Some(current), target)
                 }
