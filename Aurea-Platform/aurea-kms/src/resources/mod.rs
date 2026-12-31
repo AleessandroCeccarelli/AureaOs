@@ -9,6 +9,7 @@ mod discovery;
 mod plane;
 mod property_catalog;
 mod properties;
+mod property_semantics;
 mod routing;
 mod scanout_state;
 
@@ -30,6 +31,9 @@ pub use properties::{
     DrmConnectorEdidError, DrmObjectKind, DrmPropertyDescriptor, DrmPropertyEnumValue,
     DrmPropertyScanError, DrmPropertyValueType,
     scan_connector_edid_identity, scan_object_properties,
+};
+pub use property_semantics::{
+    DrmPropertyLookupError, DrmPropertyObservation, observe_property, observe_property_by_id,
 };
 pub use routing::{
     DrmConnectorRoutingObservation, DrmConnectorRoutingScanError, DrmEncoderRoutingObservation,
