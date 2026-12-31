@@ -31,7 +31,10 @@ impl DisplayWorkerLifecycleManager {
                 io::Error::other(format!("Display owner {identity} is not registered"))
             })?;
 
-            if let Some(outputs) = state.pending_retirement(identity).map(|outputs| outputs.to_vec()) {
+            if let Some(outputs) = state
+                .pending_retirement(identity)
+                .map(|outputs| outputs.to_vec())
+            {
                 owner.retry_detached_scanout_outputs_retirement(
                     topology.registry_mut(),
                     &outputs,
@@ -108,13 +111,11 @@ impl DisplayWorkerLifecycleManager {
     pub(crate) fn teardown_error(
         failures: &[(DrmDeviceIdentity, String)],
     ) -> io::Error {
-        io::Error::other(
-            failures
-                .iter()
-                .map(|(identity, error)| format!("{identity}: {error}"))
-                .collect::<Vec<_>>()
-                .join("; "),
-        )
+        let message = failures
+            .iter()
+            .map(|(identity, error)| format!("{identity}: {error}"))
+            .collect::<Vec<_>>()
+            .join("; ");
+        io::Error::other(message)
     }
-
 }
