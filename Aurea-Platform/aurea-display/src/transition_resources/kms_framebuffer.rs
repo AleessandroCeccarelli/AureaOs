@@ -104,3 +104,13 @@ impl DisplayPreparedKmsFramebuffer {
         (self.plane, self.framebuffer, self.guard)
     }
 }
+
+impl std::fmt::Debug for DisplayPreparedKmsFramebuffer {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter
+            .debug_struct("DisplayPreparedKmsFramebuffer")
+            .field("plane", &self.plane)
+            .field("framebuffer", &self.framebuffer)
+            .finish_non_exhaustive()
+    }
+}
