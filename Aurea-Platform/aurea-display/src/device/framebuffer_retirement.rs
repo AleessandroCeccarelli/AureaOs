@@ -165,6 +165,16 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
                 ));
             }
         } else {
+            // Reserve queue ownership before recording the retirement
+            // obligation. The framebuffer remains in the registry until the
+            // exact completion has been revalidated and destruction succeeds.
+            self.pending_completed_framebuffers
+                .try_reserve(1)
+                .map_err(|_| {
+                    DisplayFramebufferRetirementError::Validation(
+                        DisplayFramebufferRegistryError::CapacityReservationFailed,
+                    )
+                })?;
             self.pending_completed_framebuffers.push(pending);
         }
 
@@ -227,7 +237,10 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
                 .lifecycle
                 .release(aurea_kms::DrmDeviceResource::Framebuffer)
             {
-                self.pending_framebuffer_lease_releases += 1;
+                self.pending_framebuffer_lease_releases = self
+                    .pending_framebuffer_lease_releases
+                    .checked_add(1)
+                    .unwrap_or(usize::MAX);
                 return Err(DisplayFramebufferRetirementError::Lifecycle(error));
             }
             retired_count += 1;
