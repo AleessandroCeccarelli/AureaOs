@@ -942,13 +942,14 @@ pub fn build_transport_sysfs_topology_graph(
 
     for (entry_index, entry) in typec.entries.iter().enumerate() {
         if let Ok(Some(parent_path)) = &entry.canonical_parent_path {
-            if let Some((parent_index, _)) = typec.entries.iter().enumerate().find(|(_, parent)| {
+            let matching_parents = typec.entries.iter().enumerate().filter(|(_, parent)| {
                 parent.canonical_path.as_ref().is_ok_and(|path| path == parent_path)
-            }) {
+            }).map(|(index, _)| index).collect::<Vec<_>>();
+            if let [parent_index] = matching_parents.as_slice() {
                 relations.push(TransportTopologyRelation {
                     from: TransportTopologyNodeRef {
                         domain: TransportSysfsDomain::Typec,
-                        entry_index: parent_index,
+                        entry_index: *parent_index,
                         relative_path: None,
                     },
                     to: TransportTopologyNodeRef {
@@ -958,6 +959,16 @@ pub fn build_transport_sysfs_topology_graph(
                     },
                     kind: TransportTopologyRelationKind::TypecSysfsDeviceParent,
                     provenance: TransportTopologyRelationProvenance::CanonicalSysfsDeviceParent,
+                });
+            } else if matching_parents.len() > 1 {
+                diagnostics.push(TransportTopologyDiagnostic {
+                    domain: TransportSysfsDomain::Typec,
+                    entry_index,
+                    relative_path: PathBuf::from("."),
+                    message: format!(
+                        "canonical parent path matched {} Type-C entries; parent relation left unresolved",
+                        matching_parents.len()
+                    ),
                 });
             }
         }
@@ -977,32 +988,56 @@ pub fn build_transport_sysfs_topology_graph(
         );
     }
 
-    for (typec_index, typec_entry) in typec.entries.iter().enumerate() {
-        let Ok(typec_path) = &typec_entry.canonical_path else {
+    for (thunderbolt_index, thunderbolt_entry) in thunderbolt.entries.iter().enumerate() {
+        if !thunderbolt_entry.name.starts_with("usb4_port") {
             continue;
-        };
-        for (thunderbolt_index, thunderbolt_entry) in thunderbolt.entries.iter().enumerate() {
-            if !thunderbolt_entry.name.starts_with("usb4_port") {
-                continue;
-            }
-            if thunderbolt_entry.connector_canonical_path.as_ref()
-                .is_ok_and(|target| target.as_ref() == Some(typec_path))
-            {
-                relations.push(TransportTopologyRelation {
-                    from: TransportTopologyNodeRef {
+        }
+
+        match &thunderbolt_entry.connector_canonical_path {
+            Ok(Some(target)) => {
+                let matching_typec = typec.entries.iter().enumerate().filter(|(_, entry)| {
+                    entry.canonical_path.as_ref().is_ok_and(|path| path == target)
+                }).map(|(index, _)| index).collect::<Vec<_>>();
+
+                match matching_typec.as_slice() {
+                    [typec_index] => relations.push(TransportTopologyRelation {
+                        from: TransportTopologyNodeRef {
+                            domain: TransportSysfsDomain::Thunderbolt,
+                            entry_index: thunderbolt_index,
+                            relative_path: None,
+                        },
+                        to: TransportTopologyNodeRef {
+                            domain: TransportSysfsDomain::Typec,
+                            entry_index: *typec_index,
+                            relative_path: None,
+                        },
+                        kind: TransportTopologyRelationKind::ThunderboltUsb4PortTypecConnector,
+                        provenance: TransportTopologyRelationProvenance::KernelSysfsConnectorSymlink,
+                    }),
+                    [] => diagnostics.push(TransportTopologyDiagnostic {
                         domain: TransportSysfsDomain::Thunderbolt,
                         entry_index: thunderbolt_index,
-                        relative_path: None,
-                    },
-                    to: TransportTopologyNodeRef {
-                        domain: TransportSysfsDomain::Typec,
-                        entry_index: typec_index,
-                        relative_path: None,
-                    },
-                    kind: TransportTopologyRelationKind::ThunderboltUsb4PortTypecConnector,
-                    provenance: TransportTopologyRelationProvenance::KernelSysfsConnectorSymlink,
-                });
+                        relative_path: PathBuf::from("connector"),
+                        message: "connector symlink target did not match an observed Type-C entry; relation left unresolved".to_owned(),
+                    }),
+                    _ => diagnostics.push(TransportTopologyDiagnostic {
+                        domain: TransportSysfsDomain::Thunderbolt,
+                        entry_index: thunderbolt_index,
+                        relative_path: PathBuf::from("connector"),
+                        message: format!(
+                            "connector symlink target matched {} Type-C entries; relation left unresolved",
+                            matching_typec.len()
+                        ),
+                    }),
+                }
             }
+            Err(error) => diagnostics.push(TransportTopologyDiagnostic {
+                domain: TransportSysfsDomain::Thunderbolt,
+                entry_index: thunderbolt_index,
+                relative_path: PathBuf::from("connector"),
+                message: format!("connector symlink canonicalization failed: {error}"),
+            }),
+            Ok(None) => {}
         }
     }
 
