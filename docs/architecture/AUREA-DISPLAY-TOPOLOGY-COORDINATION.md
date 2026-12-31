@@ -1322,3 +1322,20 @@ AureaOS now provides a small KMS interpretation boundary over the raw snapshot c
 The helpers retain the original descriptor and do not write properties or retain kernel handles. They intentionally do not map arbitrary property names to product features. A property named `VRR_ENABLED`, for example, is only an observation on one DRM object; it is not proof of end-to-end VRR availability. HDR similarly requires separate sink, connector, CRTC, plane, color-pipeline, link and policy evidence.
 
 Signed-range decoding, bitmask bit-name decoding and feature-level capability aggregation remain separate follow-up work. No effective VRR/HDR result is produced by this layer.
+
+## Capability aggregation source audit: remaining prerequisites
+
+The current source has two distinct data paths that must not be conflated:
+
+1. `aurea-drm::parse_edid_identity` validates the EDID base-block header and checksum, then extracts manufacturer, product code and a usable serial. It does not parse EDID/DisplayID timing extensions, adaptive-sync ranges, HDR static metadata, chromaticities or bits-per-color declarations. The resulting `EdidIdentity` is identity evidence only.
+2. The KMS property catalog preserves connector, CRTC and plane property descriptors from the captured resource handles. It does not currently bind property observations to a validated active connector-to-CRTC-to-plane scanout path, nor does it provide the GPU/link training and color-pipeline state required to claim effective capabilities.
+
+The public desktop API already distinguishes sink HDR declarations from effective HDR support and represents unknown values explicitly. Its HDR resolver requires independently verified link capabilities before producing an automatic or manual effective result. That conservative boundary must remain authoritative; a raw DRM property must not be passed as a substitute for verified link evidence.
+
+The next implementation prerequisites are therefore:
+- a separate EDID/DisplayID capability parser with extension checksums, bounded block traversal and explicit partial/invalid diagnostics; it must not expand the identity parser's responsibility;
+- a generation-bound active pipeline observation that joins connector, CRTC and selected plane identities from one discovery/topology generation;
+- explicit driver/link/color-pipeline evidence providers for the active output path;
+- a capability aggregator that produces unknown/unverified states whenever any required evidence is absent, stale, conflicting or ambiguous.
+
+Until those providers exist, no production `DisplayCapabilities` value should be synthesized from the current identity or property catalog alone. In particular, VRR and HDR remain unverified. This audit deliberately does not introduce guessed property-name tables or claim that a connector property proves active-link support.
