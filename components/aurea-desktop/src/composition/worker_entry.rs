@@ -81,16 +81,10 @@ pub fn run_native_compositor(
         Ok(owner) => (owner, None),
         Err(error) => (None, Some(error)),
     };
-    let mut display_registry = DisplayDeviceOwnerRegistry::new();
-    if let Some(owner) = initial_owner {
-        if let Err((_, owner)) = DisplayOwnerRegistryManager::retain(&mut display_registry, owner) {
-            // Preserve the concrete owner rather than dropping a rejected
-            // duplicate. This is unreachable during initial single-device
-            // admission, but ownership remains explicit if the invariant fails.
-            drop(owner);
-            return Err(io::Error::other("initial Display owner registry rejected its owner"));
-        }
-    }
+    let mut display_registry = match initial_owner {
+        Some(owner) => DisplayDeviceOwnerRegistry::from_initial_owner(owner),
+        None => DisplayDeviceOwnerRegistry::new(),
+    };
 
     // Teardown stays on this owner thread. A failed Runtime/Display step
     // keeps every owner alive and is retried only after an exact Shell command.
