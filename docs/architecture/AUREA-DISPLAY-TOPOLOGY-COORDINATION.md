@@ -3074,3 +3074,14 @@ Some device groups may have completed physical retirement before another
 group fails. In that case all owners remain available for retry, and the next
 attempt must use a fresh output-registry snapshot rather than replaying stale
 IDs or generations. The worker entry point is not yet wired to this executor.
+
+
+### Pending detached-retirement recovery
+
+A teardown outcome may contain a DisplayTopologyDisableExecutionReport. When one or more device groups report RetirementPending, the composition recovery path must retain that report together with the same owner registry. The new retry entry point consumes the previous report and delegates only to the topology retirement-retry operation.
+
+The retry path never submits another physical disable for a group whose detach already succeeded. Groups already marked Completed remain completed; only RetirementPending groups retry resource retirement. A group previously marked Failed remains failed in that report and continues to block shutdown. It is not silently retried because its physical disable may not have committed; a new attempt requires a fresh inventory and reconciliation plan.
+
+Owner shutdown starts only after every report entry is Completed. If any retirement remains pending or any physical group remains failed, all relevant owners stay registered and the returned outcome retains the latest report. The caller must preserve that report across recovery turns; dropping it loses the precise distinction between a completed detach and a pending retirement.
+
+This recovery API is available to the composition layer but is not yet wired into worker_entry.rs. No process-persistent recovery journal is introduced.
