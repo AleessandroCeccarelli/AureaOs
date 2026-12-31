@@ -1436,6 +1436,21 @@ separate observation; no framebuffer format is inferred from its numeric ID.
 The evidence is therefore suitable for subsequent pipeline correlation, but
 not for approving an allocation or modeset by itself.
 
+Newly allocated owned GBM scanout framebuffers now retain allocation metadata
+at the KMS registration boundary: requested dimensions and pixel format plus
+the modifier reported by the allocated GBM buffer (with the explicit Invalid
+sentinel retained for the implicit-layout path). The metadata lives inside
+the same owned framebuffer guard as the GBM backing allocation and DRM
+framebuffer registration, and Display exposes it only through that guard.
+
+This is allocation provenance for framebuffers created by AureaOS through the
+owned allocator. It is not a global lookup for arbitrary framebuffer IDs
+observed from the kernel, and it does not identify buffers created by another
+process or a previous owner. A later correlation manager must match the exact
+active FB_ID to a live, device- and generation-scoped owner record; absent,
+duplicate, stale or foreign ownership must remain unknown/fail-closed. No
+active framebuffer metadata is inferred from FB_ID alone.
+
 ## Physical scanout topology correlation
 
 Aurea KMS now has a dedicated `resources/scanout_topology` manager that
