@@ -44,6 +44,9 @@ impl DisplayOwnerReconciliationRecovery {
         control: &CompositorSourceControl<State>,
         session: &SessionOwner,
     ) {
+        if self.outcome.teardown_report.is_none() {
+            return;
+        }
         let previous = std::mem::replace(
             &mut self.outcome,
             DisplayOwnerReconciliationOutcome {
