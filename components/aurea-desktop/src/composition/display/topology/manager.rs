@@ -76,6 +76,21 @@ impl DisplayTopologyOwner {
         )
     }
 
+    /// Executes one explicit multi-device admission plan. If a candidate
+    /// fails, earlier owners are shut down in reverse order; owners whose
+    /// teardown fails remain in the returned outcome and must be retained.
+    /// This does not publish logical outputs or make hardware transactions
+    /// across devices atomic.
+    pub(crate) fn execute_device_admission_plan<State: 'static>(
+        plan: &super::super::multi_device_admission::DisplayDeviceAdmissionPlan,
+        control: &aurea_compositor::service::CompositorSourceControl<State>,
+        session: &super::super::super::session::SessionOwner,
+    ) -> super::super::multi_device_admission::DisplayMultiDeviceAdmissionOutcome {
+        super::super::multi_device_admission::DisplayMultiDeviceAdmissionManager::execute(
+            plan, control, session,
+        )
+    }
+
     /// Creates the one registry for the compositor worker lifetime.
     pub(crate) fn new() -> Self {
         Self {
