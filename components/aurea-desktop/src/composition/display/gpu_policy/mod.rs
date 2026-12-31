@@ -16,6 +16,8 @@ pub(crate) use manager::{DisplayGpuAdmissionSelection, DisplayGpuPolicyManager};
 pub(crate) use lifecycle::{
     DisplayGpuTransportLifecycleChange, DisplayGpuTransportLifecycleEntry,
     DisplayGpuTransportLifecycleManager, DisplayGpuTransportLifecycleState,
+    DisplayGpuTransportDisposition, DisplayGpuTransportPolicyDecision,
+    DisplayGpuTransportPolicyManager,
 };
 pub(crate) use policy::{DisplayGpuRole, DisplayGpuRoleAssignment, DisplayGpuRolePolicy};
 pub(crate) use transport_evidence::{
