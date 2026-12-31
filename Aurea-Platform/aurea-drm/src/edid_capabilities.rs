@@ -11,14 +11,12 @@
 
 const BLOCK_SIZE: usize = 128;
 const HEADER: [u8; 8] = [0x00, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0x00];
-const MAX_EXTENSION_BLOCKS: usize = 255;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum EdidCapabilityError {
     TruncatedBaseBlock,
     InvalidHeader,
     InvalidBaseChecksum,
-    ExtensionCountExceedsLimit,
     TruncatedExtensions { declared: u8, available: usize },
 }
 
@@ -29,7 +27,7 @@ pub enum EdidExtensionDiagnostic {
     UnsupportedCtaRevision { block_index: u8, revision: u8 },
     MalformedCtaDataBlock { block_index: u8 },
     MalformedCtaDataBlockCollection { block_index: u8 },
-    UnsupportedDisplayIdRevision { block_index: u8, revision: u8 },
+    DisplayIdPayloadNotDecoded { block_index: u8, revision: u8 },
 }
 
 /// Chromaticity coordinates are encoded as EDID 1.4 ten-bit fractions.
@@ -200,9 +198,6 @@ pub fn parse_edid_capabilities(bytes: &[u8]) -> Result<EdidCapabilities, EdidCap
     }
 
     let declared = bytes[126];
-    if usize::from(declared) > MAX_EXTENSION_BLOCKS {
-        return Err(EdidCapabilityError::ExtensionCountExceedsLimit);
-    }
     let required = (usize::from(declared) + 1) * BLOCK_SIZE;
     if bytes.len() < required {
         return Err(EdidCapabilityError::TruncatedExtensions {
@@ -214,9 +209,14 @@ pub fn parse_edid_capabilities(bytes: &[u8]) -> Result<EdidCapabilities, EdidCap
     let width_cm = bytes[21];
     let height_cm = bytes[22];
     let depth_code = (bytes[20] >> 4) & 0x07;
-    let maximum_bits_per_color = match depth_code {
-        1..=6 => Some(5 + depth_code),
-        _ => None,
+    let is_digital_edid_14 = bytes[18] == 1 && bytes[19] >= 4 && bytes[20] & 0x80 != 0;
+    let maximum_bits_per_color = if is_digital_edid_14 {
+        match depth_code {
+            1..=6 => Some(5 + depth_code),
+            _ => None,
+        }
+    } else {
+        None
     };
 
     let mut capabilities = EdidCapabilities {
@@ -245,7 +245,7 @@ pub fn parse_edid_capabilities(bytes: &[u8]) -> Result<EdidCapabilities, EdidCap
                 // valid block visible without guessing revision-specific fields.
                 capabilities.valid_extension_blocks.push(index);
                 capabilities.diagnostics.push(
-                    EdidExtensionDiagnostic::UnsupportedDisplayIdRevision {
+                    EdidExtensionDiagnostic::DisplayIdPayloadNotDecoded {
                         block_index: index,
                         revision: block[1],
                     }
