@@ -1,0 +1,107 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// AureaOS
+// Copyright (C) 2026 Alessandro Ceccarelli
+
+//! Complete set of newly prepared physical scanout owners for one transition.
+
+use crate::{DisplayPreparedKmsScanoutGroup, DisplayScanoutGroupDelta, DisplayScanoutGroupTransition, DisplayTransitionIdentity};
+
+/// Owns exactly the physical groups that require new GBM/KMS resources.
+///
+/// Retained groups and membership-only updates deliberately have no entry:
+/// their current physical owner remains authoritative across the transition.
+pub struct DisplayPreparedKmsScanoutGroupSet {
+    identity: DisplayTransitionIdentity,
+    groups: Vec<DisplayPreparedKmsScanoutGroup>,
+}
+
+impl DisplayPreparedKmsScanoutGroupSet {
+    pub fn new(
+        transition: &DisplayScanoutGroupTransition,
+        mut groups: Vec<DisplayPreparedKmsScanoutGroup>,
+    ) -> Result<Self, (DisplayPreparedKmsScanoutGroupSetError, Vec<DisplayPreparedKmsScanoutGroup>)> {
+        let expected = transition.deltas().iter().filter_map(|delta| match delta {
+            DisplayScanoutGroupDelta::Addition { target }
+            | DisplayScanoutGroupDelta::Reconfiguration { target, .. } => Some(target),
+            DisplayScanoutGroupDelta::Retained { .. }
+            | DisplayScanoutGroupDelta::MembershipUpdate { .. }
+            | DisplayScanoutGroupDelta::RetirementCandidate { .. } => None,
+        }).collect::<Vec<_>>();
+
+        groups.sort_by_key(|group| (group.membership().group().device(), group.membership().crtc()));
+        if groups.len() != expected.len() {
+            return Err((DisplayPreparedKmsScanoutGroupSetError::GroupCountMismatch, groups));
+        }
+
+        for pair in groups.windows(2) {
+            if pair[0].membership().group() == pair[1].membership().group() {
+                return Err((DisplayPreparedKmsScanoutGroupSetError::DuplicateGroup, groups));
+            }
+        }
+
+        for target in expected {
+            let Some(prepared) = groups.iter().find(|group| {
+                group.membership().group().device() == target.device
+                    && group.membership().crtc() == target.crtc
+            }) else {
+                return Err((DisplayPreparedKmsScanoutGroupSetError::MissingGroup, groups));
+            };
+            let membership = prepared.membership();
+            if membership.transition() != transition.identity()
+                || membership.mode() != target.mode
+                || membership.clone_group() != target.clone_group
+                || membership.member_count() != target.members.len()
+                || target.members.iter().any(|target_member| {
+                    !membership.members().iter().any(|member| {
+                        member.connector() == target_member.route.connector
+                    })
+                })
+            {
+                return Err((DisplayPreparedKmsScanoutGroupSetError::MembershipMismatch, groups));
+            }
+        }
+
+        Ok(Self {
+            identity: transition.identity(),
+            groups,
+        })
+    }
+
+    pub const fn identity(&self) -> DisplayTransitionIdentity {
+        self.identity
+    }
+
+    pub fn groups(&self) -> &[DisplayPreparedKmsScanoutGroup] {
+        &self.groups
+    }
+
+    pub fn groups_mut(&mut self) -> &mut [DisplayPreparedKmsScanoutGroup] {
+        &mut self.groups
+    }
+
+    pub fn into_groups(self) -> Vec<DisplayPreparedKmsScanoutGroup> {
+        self.groups
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DisplayPreparedKmsScanoutGroupSetError {
+    GroupCountMismatch,
+    DuplicateGroup,
+    MissingGroup,
+    MembershipMismatch,
+}
+
+impl std::fmt::Display for DisplayPreparedKmsScanoutGroupSetError {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::GroupCountMismatch => formatter.write_str("prepared physical scanout group count does not match the transition"),
+            Self::DuplicateGroup => formatter.write_str("prepared physical scanout group set repeats a CRTC"),
+            Self::MissingGroup => formatter.write_str("prepared physical scanout group is missing"),
+            Self::MembershipMismatch => formatter.write_str("prepared physical scanout group does not match the target membership"),
+        }
+    }
+}
+
+impl std::error::Error for DisplayPreparedKmsScanoutGroupSetError {}
