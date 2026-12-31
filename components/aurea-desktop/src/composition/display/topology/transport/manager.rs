@@ -9,7 +9,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 
 use aurea_display::DisplayDeviceDiscoverySnapshot;
 use aurea_kms::{
-    SysfsTopologyScanError, TransportTopologyTracker, TransportTopologyTrackerError,
+    TransportTopologyTracker, TransportTopologyTrackerError,
     build_transport_sysfs_topology_graph, scan_thunderbolt_sysfs_topology,
     scan_typec_sysfs_topology,
 };
