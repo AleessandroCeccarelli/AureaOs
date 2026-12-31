@@ -38,7 +38,7 @@ impl DrmCardInventoryDelta {
         self.current_primary
     }
 
-    pub const fn primary_changed(&self) -> bool {
+    pub fn primary_changed(&self) -> bool {
         self.previous_primary != self.current_primary
     }
 
