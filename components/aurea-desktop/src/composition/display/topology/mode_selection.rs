@@ -8,8 +8,8 @@
 use std::{collections::HashMap, error::Error, fmt};
 
 use aurea_desktop_api::display::{
-    DisplayDescriptor, DisplayManagementMode, DisplayMode, DisplayModeSelectionError,
-    DisplayPolicyContext, DisplayRefreshPolicy, select_display_mode,
+    DisplayCapabilities, DisplayManagementMode, DisplayMode, DisplayModeSelectionError,
+    DisplayPolicyContext, DisplayRefreshPolicy, select_display_mode_from_capabilities,
 };
 use aurea_display::{
     DisplayBoundNativeMode, DisplayDeviceDiscoverySnapshot, DisplayModeCatalogError,
@@ -23,7 +23,8 @@ use super::allocation::DisplayConnectorModeChoice;
 #[derive(Debug, Clone)]
 pub(crate) struct DisplayConnectorModePolicy {
     pub(crate) connector: DrmConnectorId,
-    pub(crate) descriptor: DisplayDescriptor,
+    /// Effective capabilities verified by the active provider; unknown values remain None.
+    pub(crate) capabilities: DisplayCapabilities,
     pub(crate) management: DisplayManagementMode,
     pub(crate) requested_mode: Option<DisplayMode>,
     pub(crate) refresh: DisplayRefreshPolicy,
@@ -138,12 +139,6 @@ pub(crate) fn select_device_mode_choices(
         let policy = by_connector.remove(&connector.connector).ok_or(
             DisplayDeviceModeSelectionError::MissingPolicy(connector.connector),
         )?;
-        if !policy.descriptor.connected {
-            return Err(DisplayDeviceModeSelectionError::DescriptorDisconnected(
-                connector.connector,
-            ));
-        }
-
         let resources = snapshot
             .resources
             .connectors()
@@ -171,14 +166,9 @@ pub(crate) fn select_device_mode_choices(
                 }
             })?;
 
-        if policy.descriptor.supported_modes != catalog.supported_modes() {
-            return Err(DisplayDeviceModeSelectionError::DescriptorModesMismatch(
-                connector.connector,
-            ));
-        }
-
-        let selected = select_display_mode(
-            &policy.descriptor,
+        let selected = select_display_mode_from_capabilities(
+            catalog.supported_modes(),
+            &policy.capabilities,
             policy.management,
             policy.requested_mode,
             policy.refresh,
