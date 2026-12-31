@@ -163,6 +163,20 @@ impl DisplayTopologyOwner {
         DisplayTopologyPolicyExecutionBatch::from_policy_batch(batch)
     }
 
+    /// Preflights the complete set of device owners required by a resolved
+    /// multi-device disable batch. This must succeed before callers begin any
+    /// physical transaction; duplicate or missing owners are rejected without
+    /// touching scanout or the output registry.
+    pub(crate) fn preflight_disable_resolution_owners(
+        resolution: &DisplayTopologyDisableResolutionBatch,
+        owners: &[&DisplayDeviceOwner],
+    ) -> Result<
+        super::policy::DisplayTopologyDisableOwnerPreflight,
+        super::policy::DisplayTopologyDisableOwnerPreflightError,
+    > {
+        super::policy::DisplayTopologyDisableOwnerPreflight::resolve(resolution, owners)
+    }
+
     /// Executes the resolved disable set belonging to one exact device
     /// owner. The owner's physical transaction and ordered retirement path
     /// remain the only execution boundary; other device groups are untouched.
