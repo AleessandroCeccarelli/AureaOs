@@ -185,6 +185,10 @@ pub struct TypecDisplayPortIrqHpdObservation {
 /// Semantic Thunderbolt node roles supported by kernel sysfs attributes.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum ThunderboltSysfsNodeRole {
+    /// A router that is the uniquely observed sysfs parent of one or more
+    /// USB4 port entries. Host and device routers remain intentionally
+    /// undifferentiated until the kernel exposes authoritative role evidence.
+    Router,
     Port,
     ConnectedDevice,
 }
@@ -192,6 +196,8 @@ pub enum ThunderboltSysfsNodeRole {
 /// Evidence used to classify a Thunderbolt node.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum ThunderboltSysfsRoleEvidence {
+    /// The router is the unique canonical sysfs parent of an observed USB4 port.
+    Usb4PortChildHierarchy,
     PortLinkAttributes,
     ConnectedDeviceIdentityAttributes,
 }
@@ -1060,6 +1066,39 @@ pub fn build_transport_sysfs_topology_graph(
                     },
                     kind: TransportTopologyRelationKind::ThunderboltSysfsDeviceParent,
                     provenance: TransportTopologyRelationProvenance::CanonicalSysfsDeviceParent,
+                });
+
+                // A router is classified only when the kernel's canonical
+                // device hierarchy identifies it as the unique parent of an
+                // observed usb4_portX entry. Directory names alone are not
+                // used to guess host-router/device-router roles.
+                if entry.name.starts_with("usb4_port")
+                    && !thunderbolt_classifications.iter().any(|classification| {
+                        classification.node.domain == TransportSysfsDomain::Thunderbolt
+                            && classification.node.entry_index == *parent_index
+                            && classification.node.relative_path.is_none()
+                            && classification.role == ThunderboltSysfsNodeRole::Router
+                    })
+                {
+                    thunderbolt_classifications.push(ThunderboltSysfsNodeClassification {
+                        node: TransportTopologyNodeRef {
+                            domain: TransportSysfsDomain::Thunderbolt,
+                            entry_index: *parent_index,
+                            relative_path: None,
+                        },
+                        role: ThunderboltSysfsNodeRole::Router,
+                        evidence: ThunderboltSysfsRoleEvidence::Usb4PortChildHierarchy,
+                    });
+                }
+            } else if entry.name.starts_with("usb4_port") && matching_parents.len() > 1 {
+                diagnostics.push(TransportTopologyDiagnostic {
+                    domain: TransportSysfsDomain::Thunderbolt,
+                    entry_index,
+                    relative_path: PathBuf::from("."),
+                    message: format!(
+                        "USB4 port parent path matched {} Thunderbolt entries; router classification left unresolved",
+                        matching_parents.len()
+                    ),
                 });
             }
         }
