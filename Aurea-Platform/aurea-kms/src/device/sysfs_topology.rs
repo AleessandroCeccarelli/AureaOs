@@ -221,6 +221,7 @@ fn scan_typec_sysfs_topology_at(
                     Err(error.to_string())
                 }
             });
+        let nested_entries = canonical_path.as_ref().map(|path| scan_nested_entries(path)).unwrap_or_default();
         entries.push(TypecSysfsEntry {
             name,
             class_path,
@@ -231,7 +232,7 @@ fn scan_typec_sysfs_topology_at(
                 .map_err(Clone::clone),
             canonical_path,
             attributes,
-            nested_entries: canonical_path.as_ref().map(|path| scan_nested_entries(path)).unwrap_or_default(),
+            nested_entries,
         });
     }
     Ok(TypecSysfsTopology { root_state, entries })
@@ -306,6 +307,7 @@ fn scan_thunderbolt_sysfs_topology_at(
                     Err(error.to_string())
                 }
             });
+        let nested_entries = canonical_path.as_ref().map(|path| scan_nested_entries(path)).unwrap_or_default();
         entries.push(ThunderboltSysfsEntry {
             name,
             class_path,
