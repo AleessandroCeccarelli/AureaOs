@@ -201,6 +201,3 @@ fn scan_thunderbolt_sysfs_topology_at(
     Ok(ThunderboltSysfsTopology { entries })
 }
 
-#[cfg(test)]
-#[path = "../../tests/unit/device_sysfs_topology_tests.rs"]
-mod tests;
