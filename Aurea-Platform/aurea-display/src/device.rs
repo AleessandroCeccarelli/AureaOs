@@ -948,9 +948,10 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
         framebuffer: aurea_drm::DrmFramebufferId,
         guard: G,
     ) -> Result<(), (DisplayFramebufferRegistryError, G)> {
-        if !matches!(self.state, DisplayDeviceState::Active { .. }) {
-            return Err((DisplayFramebufferRegistryError::DeviceNotActive, guard));
-        }
+        let device_generation = match self.state {
+            DisplayDeviceState::Active { generation } => generation,
+            _ => return Err((DisplayFramebufferRegistryError::DeviceNotActive, guard)),
+        };
         if let Err(error) = self
             .lifecycle
             .acquire(aurea_kms::DrmDeviceResource::Framebuffer)
@@ -962,6 +963,7 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
         }
         match self.framebuffers.insert(
             self.identity,
+            device_generation,
             outputs,
             output,
             generation,
@@ -993,12 +995,13 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
         outputs: &DisplayOutputRegistry,
         entries: Vec<(DisplayOutputId, u64, aurea_drm::DrmFramebufferId, G)>,
     ) -> Result<(), (DisplayFramebufferRegistryError, Vec<G>)> {
-        if !matches!(self.state, DisplayDeviceState::Active { .. }) {
-            return Err((
+        let device_generation = match self.state {
+            DisplayDeviceState::Active { generation } => generation,
+            _ => return Err((
                 DisplayFramebufferRegistryError::DeviceNotActive,
                 entries.into_iter().map(|(_, _, _, guard)| guard).collect(),
-            ));
-        }
+            )),
+        };
         let lease_count = entries.len();
         let mut admitted = 0usize;
         while admitted < lease_count {
@@ -1025,7 +1028,7 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
         }
         match self
             .framebuffers
-            .insert_batch(self.identity, outputs, entries)
+            .insert_batch(self.identity, device_generation, outputs, entries)
         {
             Ok(()) => Ok(()),
             Err((error, guards)) => {
