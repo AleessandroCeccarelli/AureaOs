@@ -164,6 +164,9 @@ pub(crate) struct DisplayDrmUsb4PortJoin {
     pub(crate) state: DisplayTypecUsb4PortJoinState,
     pub(crate) typec_entry_indices: Vec<usize>,
     pub(crate) usb4_port_entry_indices: Vec<usize>,
+    /// Nested DisplayPort Alt Mode observation nodes under the uniquely
+    /// matched Type-C entry. Locators are scoped to transport_revision.
+    pub(crate) displayport_node_refs: Vec<aurea_kms::TransportTopologyNodeRef>,
 }
 
 fn extend_drm_typec_joins_to_usb4(
@@ -175,6 +178,7 @@ fn extend_drm_typec_joins_to_usb4(
         let typec_is_unique = join.state == DisplayDrmTypecConnectorJoinState::Matched
             && join.matched_typec_entry_indices.len() == 1;
         let mut usb4_port_entry_indices = Vec::new();
+        let mut displayport_node_refs = Vec::new();
         let state = if !typec_is_unique {
             DisplayTypecUsb4PortJoinState::TypecJoinNotUnique
         } else if let Some(graph) = graph.filter(|graph| graph.observation_revision == transport_revision) {
@@ -191,6 +195,19 @@ fn extend_drm_typec_joins_to_usb4(
             }
             usb4_port_entry_indices.sort_unstable();
             usb4_port_entry_indices.dedup();
+            if let Some(typec_index) = join.matched_typec_entry_indices.first().copied() {
+                let mut nodes = graph.typec_displayport_configurations.iter()
+                    .map(|item| &item.node)
+                    .chain(graph.typec_displayport_hpd.iter().map(|item| &item.node))
+                    .chain(graph.typec_displayport_pin_assignments.iter().map(|item| &item.node))
+                    .chain(graph.typec_displayport_irq_hpd.iter().map(|item| &item.node))
+                    .filter(|node| node.entry_index == typec_index)
+                    .cloned()
+                    .collect::<Vec<_>>();
+                nodes.sort_by(|left, right| left.relative_path.cmp(&right.relative_path));
+                nodes.dedup();
+                displayport_node_refs = nodes;
+            }
             match usb4_port_entry_indices.len() {
                 0 => DisplayTypecUsb4PortJoinState::NoObservedUsb4PortRelation,
                 1 => DisplayTypecUsb4PortJoinState::Matched,
@@ -206,6 +223,7 @@ fn extend_drm_typec_joins_to_usb4(
             state,
             typec_entry_indices: join.matched_typec_entry_indices.clone(),
             usb4_port_entry_indices,
+            displayport_node_refs,
         }
     }).collect()
 }
