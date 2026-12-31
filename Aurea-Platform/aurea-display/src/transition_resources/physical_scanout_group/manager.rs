@@ -101,3 +101,27 @@ impl DisplayPhysicalScanoutGroupManager {
         )
     }
 }
+
+/// Failure while resolving the unique published membership for a physical CRTC.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DisplayPhysicalScanoutGroupBindingError {
+    MissingMembership,
+    AmbiguousMembership,
+    Physical(DisplayPreparedPhysicalScanoutGroupError),
+}
+
+impl std::fmt::Display for DisplayPhysicalScanoutGroupBindingError {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::MissingMembership => formatter.write_str(
+                "no published membership replacement matches the prepared physical CRTC",
+            ),
+            Self::AmbiguousMembership => formatter.write_str(
+                "multiple published membership replacements match the prepared physical CRTC",
+            ),
+            Self::Physical(error) => write!(formatter, "physical membership binding failed: {error}"),
+        }
+    }
+}
+
+impl std::error::Error for DisplayPhysicalScanoutGroupBindingError {}
