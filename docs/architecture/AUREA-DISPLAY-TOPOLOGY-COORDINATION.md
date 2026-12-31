@@ -1582,9 +1582,13 @@ retains every matching USB4 port entry index rather than assuming a one-to-one
 mapping. Its states distinguish a matched USB4 relation, no observed USB4
 relation, an unavailable transport graph, and a non-unique DRM-to-Type-C join.
 The USB4 indices are scoped to the same transport observation revision.
-No observed USB4 relation does not prove that the physical connector lacks
-USB4 or Thunderbolt; it means only that this kernel observation did not expose
-the required connector symlink relation. This remains topology evidence and
+The Thunderbolt scanner captures each `usb4_portX/connector` symlink as a
+separate raw target and canonical target, preserving read and resolution
+failures independently; the graph joins only a uniquely resolved target to
+one entry in the same Type-C inventory. A missing connector symlink is not
+converted into a guessed relation. No observed USB4 relation does not prove
+that the physical connector lacks USB4 or Thunderbolt; it means only that this
+kernel observation did not expose the required connector symlink relation. This remains topology evidence and
 does not establish an active DisplayPort tunnel or a trained video link.
 
 The global topology batch now compares this canonical target against its
