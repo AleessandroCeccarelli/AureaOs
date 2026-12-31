@@ -18,13 +18,14 @@ use crate::{
 pub struct DisplayPreparedKmsScanoutGroupSet {
     identity: DisplayTransitionIdentity,
     groups: Vec<DisplayPreparedKmsScanoutGroup>,
+    memberships: Vec<DisplayScanoutGroupMembershipReplacement>,
 }
 
 impl DisplayPreparedKmsScanoutGroupSet {
     pub fn new(
         transition: &DisplayScanoutGroupTransition,
         mut groups: Vec<DisplayPreparedKmsScanoutGroup>,
-        memberships: &[DisplayScanoutGroupMembershipReplacement],
+        memberships: Vec<DisplayScanoutGroupMembershipReplacement>,
     ) -> Result<Self, (DisplayPreparedKmsScanoutGroupSetError, Vec<DisplayPreparedKmsScanoutGroup>)> {
         let expected = transition.deltas().iter().filter_map(|delta| match delta {
             DisplayScanoutGroupDelta::Addition { target }
@@ -48,7 +49,7 @@ impl DisplayPreparedKmsScanoutGroupSet {
                 DisplayScanoutGroupDelta::RetirementCandidate { .. } => None,
             })
             .collect::<std::collections::HashSet<_>>();
-        for replacement in memberships {
+        for replacement in &memberships {
             let group = replacement.next().group();
             if group.device() != transition.identity().device()
                 || group.device_generation() != transition.identity().device_generation()
@@ -156,6 +157,7 @@ impl DisplayPreparedKmsScanoutGroupSet {
         Ok(Self {
             identity: transition.identity(),
             groups,
+            memberships,
         })
     }
 
@@ -169,6 +171,23 @@ impl DisplayPreparedKmsScanoutGroupSet {
 
     pub fn groups_mut(&mut self) -> &mut [DisplayPreparedKmsScanoutGroup] {
         &mut self.groups
+    }
+
+    /// Returns the complete logical membership replacement set, including
+    /// retained and membership-only groups that have no new physical owner.
+    pub fn memberships(&self) -> &[DisplayScanoutGroupMembershipReplacement] {
+        &self.memberships
+    }
+
+    /// Transfers physical owners and their exact logical membership batch
+    /// together so later slot/publication stages cannot separate their scope.
+    pub fn into_parts(
+        self,
+    ) -> (
+        Vec<DisplayPreparedKmsScanoutGroup>,
+        Vec<DisplayScanoutGroupMembershipReplacement>,
+    ) {
+        (self.groups, self.memberships)
     }
 
     pub fn into_groups(self) -> Vec<DisplayPreparedKmsScanoutGroup> {
