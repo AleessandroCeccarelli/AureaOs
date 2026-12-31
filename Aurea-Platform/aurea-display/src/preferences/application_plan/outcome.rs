@@ -33,11 +33,18 @@ pub enum DisplayPreferenceApplicationError {
 /// capability evidence from which it was prepared. It is not applied here.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DisplayPreferenceApplicationPlan {
-    pub configuration: DisplayConfiguration,
+    configuration: DisplayConfiguration,
     source_inventory: Vec<(DisplayDescriptor, DisplayIdentityEvidence)>,
 }
 
 impl DisplayPreferenceApplicationPlan {
+    /// Returns the immutable configuration candidate produced by the planner.
+    /// The plan does not expose mutable access, so callers cannot replace the
+    /// validated candidate between preparation and the final freshness check.
+    pub fn configuration(&self) -> &DisplayConfiguration {
+        &self.configuration
+    }
+
     /// Rejects application when identity, connection state, modes or verified
     /// capabilities differ from the inventory used during preparation.
     ///
