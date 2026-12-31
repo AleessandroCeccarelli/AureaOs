@@ -270,3 +270,5 @@ pub fn commit(
         scanout_groups.commit_prepared_memberships_batch(prepared_memberships);
     Ok(())
 }
+
+impl std::error::Error for DisplayPublishedScanoutGroupCommitError {}
