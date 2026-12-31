@@ -8,7 +8,8 @@ mod policy;
 mod state;
 
 pub(crate) use manager::{
-    DisplayGpuTransportLifecycleChange, DisplayGpuTransportLifecycleManager,
+    DisplayGpuTransportLifecycleChange, DisplayGpuTransportLifecycleError,
+    DisplayGpuTransportLifecycleManager,
 };
 pub(crate) use policy::{
     DisplayGpuTransportDisposition, DisplayGpuTransportPolicyDecision,
