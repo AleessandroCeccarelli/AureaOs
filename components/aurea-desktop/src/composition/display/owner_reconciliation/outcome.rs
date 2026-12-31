@@ -6,7 +6,7 @@
 use aurea_drm::DrmDeviceIdentity;
 
 use super::super::owner::DisplayDeviceOwner;
-use super::super::super::topology::policy::DisplayTopologyDisableExecutionReport;
+use super::super::topology::DisplayTopologyDisableExecutionReport;
 
 /// Execution report for one reconciliation admission phase.
 /// Any owner that could not be transferred into the registry remains owned by
