@@ -39,6 +39,13 @@ impl KmsPresentationCoordinator {
                 actual: output_generation,
             });
         }
+        if self.multi_crtc_tokens.is_crtc_pending(output.crtc_id) {
+            return Err(KmsPresentationError::MultiCrtcRoute(
+                KmsMultiCrtcRouteError::CrtcAlreadyPending {
+                    crtc_id: output.crtc_id,
+                },
+            ));
+        }
         if self
             .targets
             .get(output.presentation_target)
@@ -148,6 +155,13 @@ impl KmsPresentationCoordinator {
             if !seen_crtcs.insert(output.crtc_id) {
                 return Err(KmsPresentationError::MultiCrtcRoute(
                     KmsMultiCrtcRouteError::DuplicateCrtc {
+                        crtc_id: output.crtc_id,
+                    },
+                ));
+            }
+            if self.multi_crtc_tokens.is_crtc_pending(output.crtc_id) {
+                return Err(KmsPresentationError::MultiCrtcRoute(
+                    KmsMultiCrtcRouteError::CrtcAlreadyPending {
                         crtc_id: output.crtc_id,
                     },
                 ));
