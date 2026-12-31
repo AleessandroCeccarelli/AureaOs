@@ -9,11 +9,15 @@ mod error;
 mod kms_framebuffer;
 mod kms_framebuffer_retirement;
 mod kms_route;
+mod kms_scanout_group;
 mod resource;
 mod set;
 
 pub use error::DisplayPreparedResourcesError;
 pub use kms_framebuffer::DisplayPreparedKmsFramebuffer;
+pub use kms_scanout_group::{
+    DisplayPreparedKmsScanoutGroup, DisplayPreparedKmsScanoutGroupError,
+};
 pub use kms_route::{
     DisplayNativeRoutePreparationError, DisplayPreparedKmsRouteError,
     DisplayPreparedKmsRouteResources,
