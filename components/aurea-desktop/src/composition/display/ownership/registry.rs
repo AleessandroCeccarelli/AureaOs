@@ -47,9 +47,9 @@ impl DisplayDeviceOwnerRegistry {
     pub(crate) fn insert(
         &mut self,
         owner: DisplayDeviceOwner,
-    ) -> Result<(), DisplayDeviceOwner> {
+    ) -> Result<(), (super::registry_error::DisplayOwnerRegistryDuplicate, DisplayDeviceOwner)> {
         if self.get(owner.identity()).is_some() {
-            return Err(owner);
+            return Err((super::registry_error::DisplayOwnerRegistryDuplicate { identity: owner.identity() }, owner));
         }
         self.owners.push(owner);
         self.owners.sort_by_key(DisplayDeviceOwner::identity);
