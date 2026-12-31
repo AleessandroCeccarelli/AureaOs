@@ -61,6 +61,9 @@ pub use preferences::{
     DisplayPreferenceResolution, DisplayPreferenceResolutionState, DisplayPreferenceResolver,
     PersistedDisplayMode, PersistedRefreshPolicy,
     DisplayPersistentCloneGroup, DisplayPersistentLayout,
+    DisplayPersistentCloneGroupResolution, DisplayPersistentCloneGroupState,
+    DisplayPersistentLayoutResolution, DisplayPersistentLayoutResolver,
+    DisplayPersistentUnitResolution, DisplayPersistentUnitState,
 };
 pub use output::{
     DisplayOutput, DisplayOutputError, DisplayOutputId, DisplayOutputIdAllocator,
