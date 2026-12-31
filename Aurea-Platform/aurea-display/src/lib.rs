@@ -56,6 +56,8 @@ pub use mode_catalog::{
     DisplayNativeModeCatalog,
 };
 pub use preferences::{
+    DisplayPreferenceApplicationError, DisplayPreferenceApplicationPlan,
+    DisplayPreferenceApplicationPlanner,
     DisplayMonitorPreference, DisplayPhysicalUnitKey, DisplayPreferenceIdentity,
     DisplayPreferencesError, DisplayPreferencesManager, DisplayPreferencesSnapshot,
     DisplayPreferenceResolution, DisplayPreferenceResolutionState, DisplayPreferenceResolver,
