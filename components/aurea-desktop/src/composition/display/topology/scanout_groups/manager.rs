@@ -6,7 +6,7 @@
 //! Coordinates value-only group transition planning and exact membership binding.
 
 use aurea_display::{
-    DisplayPublishedResourcePreflight, DisplayRouteTransitionPlan,
+    DisplayRouteTransitionPlan,
     DisplayScanoutGroupMembershipReplacement,
     DisplayScanoutGroupRegistry, DisplayScanoutGroupTransition,
     DisplayScanoutGroupTransitionError, DisplayTransitionIdentity,
@@ -36,11 +36,11 @@ impl DisplayScanoutGroupCoordinator {
     /// bindings supplied by the publication preflight.
     pub(crate) fn prepare_memberships(
         transition: &DisplayScanoutGroupTransition,
-        preflight: &DisplayPublishedResourcePreflight,
+        bindings: &[(aurea_display::DisplayTargetRoute, aurea_display::DisplayOutputId, u64)],
     ) -> Result<
         Vec<DisplayScanoutGroupMembershipReplacement>,
         DisplayScanoutGroupTransitionError,
     > {
-        prepare_membership_replacements(transition, preflight)
+        prepare_membership_replacements(transition, bindings)
     }
 }
