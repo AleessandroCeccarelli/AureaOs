@@ -143,6 +143,25 @@ pub struct ThunderboltSysfsNodeClassification {
     pub evidence: ThunderboltSysfsRoleEvidence,
 }
 
+/// Current link mode reported by a USB4 port's kernel `link` attribute.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Usb4PortLinkMode {
+    Usb4,
+    Thunderbolt,
+    None,
+    Unknown,
+    InvalidValue,
+}
+
+/// Link-mode observation scoped to one USB4 port node.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Usb4PortLinkObservation {
+    pub node: TransportTopologyNodeRef,
+    pub mode: Usb4PortLinkMode,
+    pub raw_value: Option<String>,
+    pub read_error: Option<String>,
+}
+
 /// Observed authorization state for a Thunderbolt device.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum ThunderboltAuthorizationState {
@@ -191,6 +210,7 @@ pub struct TransportSysfsTopologyGraph {
     pub thunderbolt_classifications: Vec<ThunderboltSysfsNodeClassification>,
     pub thunderbolt_authorization: Vec<ThunderboltAuthorizationObservation>,
     pub thunderbolt_link_speeds: Vec<ThunderboltLinkSpeedObservation>,
+    pub usb4_port_links: Vec<Usb4PortLinkObservation>,
 }
 
 fn append_hierarchy_relations(
@@ -493,6 +513,7 @@ fn collect_thunderbolt_observations(
     classifications: &mut Vec<ThunderboltSysfsNodeClassification>,
     authorization: &mut Vec<ThunderboltAuthorizationObservation>,
     link_speeds: &mut Vec<ThunderboltLinkSpeedObservation>,
+    usb4_port_links: &mut Vec<Usb4PortLinkObservation>,
 ) {
     for (entry_index, entry) in topology.entries.iter().enumerate() {
         let root_node = TransportTopologyNodeRef {
@@ -520,6 +541,24 @@ fn collect_thunderbolt_observations(
                 node: root_node.clone(),
                 state,
                 raw_value: raw_authorized,
+                read_error,
+            });
+        }
+
+        if entry.name.starts_with("usb4_port") && attribute_was_observed(&entry.attributes, "link") {
+            let raw_value = attribute_value_owned(&entry.attributes, "link");
+            let read_error = attribute_read_error(&entry.attributes, "link");
+            let mode = match (raw_value.as_deref(), read_error.is_some()) {
+                (Some("usb4"), false) => Usb4PortLinkMode::Usb4,
+                (Some("tbt"), false) => Usb4PortLinkMode::Thunderbolt,
+                (Some("none"), false) => Usb4PortLinkMode::None,
+                (Some(_), false) => Usb4PortLinkMode::InvalidValue,
+                _ => Usb4PortLinkMode::Unknown,
+            };
+            usb4_port_links.push(Usb4PortLinkObservation {
+                node: root_node.clone(),
+                mode,
+                raw_value,
                 read_error,
             });
         }
@@ -606,6 +645,7 @@ pub fn build_transport_sysfs_topology_graph(
     let mut thunderbolt_classifications = Vec::new();
     let mut thunderbolt_authorization = Vec::new();
     let mut thunderbolt_link_speeds = Vec::new();
+    let mut usb4_port_links = Vec::new();
     classify_typec_topology(typec, &mut typec_classifications);
     collect_alternate_mode_states(typec, &mut typec_alternate_mode_states);
     collect_thunderbolt_observations(
@@ -613,6 +653,7 @@ pub fn build_transport_sysfs_topology_graph(
         &mut thunderbolt_classifications,
         &mut thunderbolt_authorization,
         &mut thunderbolt_link_speeds,
+        &mut usb4_port_links,
     );
 
     for (entry_index, entry) in typec.entries.iter().enumerate() {
@@ -728,5 +769,6 @@ pub fn build_transport_sysfs_topology_graph(
         thunderbolt_classifications,
         thunderbolt_authorization,
         thunderbolt_link_speeds,
+        usb4_port_links,
     }
 }
