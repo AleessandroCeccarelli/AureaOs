@@ -26,7 +26,14 @@ impl DisplayPreparedKmsScanoutGroupSet {
         transition: &DisplayScanoutGroupTransition,
         mut groups: Vec<DisplayPreparedKmsScanoutGroup>,
         memberships: Vec<DisplayScanoutGroupMembershipReplacement>,
-    ) -> Result<Self, (DisplayPreparedKmsScanoutGroupSetError, Vec<DisplayPreparedKmsScanoutGroup>)> {
+    ) -> Result<
+        Self,
+        (
+            DisplayPreparedKmsScanoutGroupSetError,
+            Vec<DisplayPreparedKmsScanoutGroup>,
+            Vec<DisplayScanoutGroupMembershipReplacement>,
+        ),
+    > {
         let expected = transition.deltas().iter().filter_map(|delta| match delta {
             DisplayScanoutGroupDelta::Addition { target }
             | DisplayScanoutGroupDelta::Reconfiguration { target, .. } => Some(target),
@@ -58,6 +65,7 @@ impl DisplayPreparedKmsScanoutGroupSet {
                 return Err((
                     DisplayPreparedKmsScanoutGroupSetError::MembershipSetMismatch,
                     groups,
+                    memberships,
                 ));
             }
         }
@@ -110,12 +118,12 @@ impl DisplayPreparedKmsScanoutGroupSet {
 
         groups.sort_by_key(|group| group.membership().crtc());
         if groups.len() != expected.len() {
-            return Err((DisplayPreparedKmsScanoutGroupSetError::GroupCountMismatch, groups));
+            return Err((DisplayPreparedKmsScanoutGroupSetError::GroupCountMismatch, groups, memberships));
         }
 
         for pair in groups.windows(2) {
             if pair[0].membership().group() == pair[1].membership().group() {
-                return Err((DisplayPreparedKmsScanoutGroupSetError::DuplicateGroup, groups));
+                return Err((DisplayPreparedKmsScanoutGroupSetError::DuplicateGroup, groups, memberships));
             }
         }
 
@@ -126,14 +134,14 @@ impl DisplayPreparedKmsScanoutGroupSet {
                         == transition.identity().device_generation()
                     && group.membership().crtc() == target.crtc
             }) else {
-                return Err((DisplayPreparedKmsScanoutGroupSetError::MissingGroup, groups));
+                return Err((DisplayPreparedKmsScanoutGroupSetError::MissingGroup, groups, memberships));
             };
             let membership = prepared.membership();
             let Some(expected_membership) = memberships
                 .iter()
                 .find(|replacement| replacement.next().group() == membership.group())
             else {
-                return Err((DisplayPreparedKmsScanoutGroupSetError::MembershipMismatch, groups));
+                return Err((DisplayPreparedKmsScanoutGroupSetError::MembershipMismatch, groups, memberships));
             };
             if membership != expected_membership.next()
                 || membership.transition() != transition.identity()
