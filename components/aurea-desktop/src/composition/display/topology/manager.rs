@@ -250,6 +250,74 @@ impl DisplayTopologyOwner {
         })
     }
 
+    /// Retries only resource retirement for devices whose previous report
+    /// proves physical detach already succeeded. It never submits another KMS
+    /// disable transaction for those outputs.
+    pub(crate) fn retry_disable_resolution_retirements(
+        &mut self,
+        owners: &[&DisplayDeviceOwner],
+        previous: super::policy::DisplayTopologyDisableExecutionReport,
+    ) -> std::io::Result<super::policy::DisplayTopologyDisableExecutionReport> {
+        let mut owner_indices = std::collections::HashMap::with_capacity(owners.len());
+        for (index, owner) in owners.iter().enumerate() {
+            if owner_indices.insert(owner.identity(), index).is_some() {
+                return Err(std::io::Error::other(format!(
+                    "duplicate Display owner supplied during retirement retry: {}",
+                    owner.identity()
+                )));
+            }
+        }
+
+        let mut outcomes = Vec::with_capacity(previous.outcomes.len());
+        for (device, outcome) in previous.outcomes {
+            let next = match outcome {
+                super::policy::DisplayTopologyDisableDeviceOutcome::RetirementPending {
+                    outputs,
+                    ..
+                } => {
+                    let Some(index) = owner_indices.get(&device).copied() else {
+                        outcomes.push((
+                            device,
+                            super::policy::DisplayTopologyDisableDeviceOutcome::RetirementPending {
+                                outputs,
+                                error: "matching Display owner is unavailable for retirement retry".to_owned(),
+                            },
+                        ));
+                        continue;
+                    };
+                    let Some(owner) = owners.get(index) else {
+                        return Err(std::io::Error::other(format!(
+                            "Display retirement retry owner index is invalid for {device}"
+                        )));
+                    };
+                    match owner.retry_detached_scanout_outputs_retirement(
+                        &mut self.registry,
+                        &outputs,
+                    ) {
+                        Ok(retired) => {
+                            super::policy::DisplayTopologyDisableDeviceOutcome::Completed {
+                                retired_outputs: retired.len(),
+                            }
+                        }
+                        Err(error) => {
+                            super::policy::DisplayTopologyDisableDeviceOutcome::RetirementPending {
+                                outputs,
+                                error: error.to_string(),
+                            }
+                        }
+                    }
+                }
+                other => other,
+            };
+            outcomes.push((device, next));
+        }
+
+        Ok(super::policy::DisplayTopologyDisableExecutionReport {
+            outcomes,
+            already_unpublished: previous.already_unpublished,
+        })
+    }
+
     /// Executes the resolved disable set belonging to one exact device
     /// owner. The owner's physical transaction and ordered retirement path
     /// remain the only execution boundary; other device groups are untouched.
