@@ -557,6 +557,27 @@ impl DisplayDeviceOwner {
             .map_err(DisplayNativeResourcePreparationError::Runtime)
     }
 
+    /// Installs the complete group-aware physical scanout bundle after its
+    /// target membership and prepared resource set have been validated by
+    /// aurea-display. The route-centric prepared slot is never touched.
+    pub(crate) fn install_native_transition_scanout_groups(
+        &self,
+        identity: DisplayTransitionIdentity,
+        prepared: aurea_display::DisplayPreparedKmsScanoutTransition,
+    ) -> Result<(), DisplayNativeResourcePreparationError> {
+        let mut runtime = self
+            .runtime
+            .try_borrow_mut()
+            .map_err(|_| DisplayNativeResourcePreparationError::RuntimeBorrowed)?;
+        runtime
+            .mark_transition_group_scanout_prepared(identity, prepared)
+            .map_err(|error| {
+                DisplayNativeResourcePreparationError::Runtime(
+                    error.into(),
+                )
+            })
+    }
+
     /// Rolls back a Planned/Prepared transition that has not been submitted.
     /// The Display runtime retains the record until every prepared KMS resource
     /// has been explicitly destroyed or remains available for a later retry.
