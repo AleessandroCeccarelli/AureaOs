@@ -43,18 +43,43 @@ impl DisplayPreparedKmsScanoutGroupSet {
         for target in expected {
             let Some(prepared) = groups.iter().find(|group| {
                 group.membership().group().device() == target.device
+                    && group.membership().group().device_generation()
+                        == transition.identity().device_generation()
                     && group.membership().crtc() == target.crtc
             }) else {
                 return Err((DisplayPreparedKmsScanoutGroupSetError::MissingGroup, groups));
             };
             let membership = prepared.membership();
             if membership.transition() != transition.identity()
+                || membership.group().device() != target.device
+                || membership.group().device_generation()
+                    != transition.identity().device_generation()
+                || membership.crtc() != target.crtc
                 || membership.mode() != target.mode
                 || membership.clone_group() != target.clone_group
                 || membership.member_count() != target.members.len()
                 || target.members.iter().any(|target_member| {
+                    let expected_output = match target_member.change {
+                        crate::DisplayScanoutMemberChange::Unchanged { output, generation }
+                        | crate::DisplayScanoutMemberChange::Reconfiguration { output, generation } => {
+                            Some((output, generation))
+                        }
+                        crate::DisplayScanoutMemberChange::Addition => None,
+                    };
                     !membership.members().iter().any(|member| {
-                        member.connector() == target_member.route.connector
+                        if member.connector() != target_member.route.connector {
+                            return false;
+                        }
+                        match expected_output {
+                            Some((output, generation)) => {
+                                member.output() == output
+                                    && member.output_generation() == generation
+                            }
+                            // New outputs have no pre-transition identity in
+                            // the topology plan. Their binding is validated by
+                            // the runtime before this group set is admitted.
+                            None => true,
+                        }
                     })
                 })
             {
