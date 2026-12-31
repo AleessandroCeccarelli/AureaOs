@@ -20,7 +20,8 @@ use aurea_display::{
 };
 use aurea_drm::DrmDeviceIdentity;
 use aurea_kms::{
-    SysfsTopologyScanError, ThunderboltSysfsTopology, TransportSysfsTopologyGraph,
+    SysfsTopologyRootState, SysfsTopologyScanError, ThunderboltSysfsTopology,
+    TransportSysfsDomain, TransportSysfsTopologyGraph, TransportTopologyRelationKind,
     TypecSysfsTopology, build_transport_sysfs_topology_graph,
     scan_thunderbolt_sysfs_topology, scan_typec_sysfs_topology,
 };
@@ -134,6 +135,71 @@ pub(crate) enum DisplayDrmTypecConnectorJoinState {
     TypecInventoryUnavailable,
 }
 
+/// Outcome of extending a DRM-to-Type-C join through observed USB4 connector
+/// symlinks. No relation is not proof that the physical path lacks USB4.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum DisplayTypecUsb4PortJoinState {
+    Matched,
+    NoObservedUsb4PortRelation,
+    TransportGraphUnavailable,
+    TypecJoinNotUnique,
+}
+
+/// Evidence-preserving join from one DRM connector through Type-C to USB4.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct DisplayDrmUsb4PortJoin {
+    pub(crate) device: DrmDeviceIdentity,
+    pub(crate) connector: aurea_drm::DrmConnectorId,
+    pub(crate) transport_revision: u64,
+    pub(crate) state: DisplayTypecUsb4PortJoinState,
+    pub(crate) typec_entry_indices: Vec<usize>,
+    pub(crate) usb4_port_entry_indices: Vec<usize>,
+}
+
+fn extend_drm_typec_joins_to_usb4(
+    joins: &[DisplayDrmTypecConnectorJoin],
+    graph: Option<&TransportSysfsTopologyGraph>,
+    transport_revision: u64,
+) -> Vec<DisplayDrmUsb4PortJoin> {
+    joins.iter().map(|join| {
+        let typec_is_unique = join.state == DisplayDrmTypecConnectorJoinState::Matched
+            && join.matched_typec_entry_indices.len() == 1;
+        let mut usb4_port_entry_indices = Vec::new();
+        let state = if !typec_is_unique {
+            DisplayTypecUsb4PortJoinState::TypecJoinNotUnique
+        } else if let Some(graph) = graph.filter(|graph| graph.observation_revision == transport_revision) {
+            let typec_index = join.matched_typec_entry_indices[0];
+            for relation in &graph.relations {
+                if relation.kind == TransportTopologyRelationKind::ThunderboltUsb4PortTypecConnector
+                    && relation.to.domain == TransportSysfsDomain::Typec
+                    && relation.to.entry_index == typec_index
+                    && relation.from.domain == TransportSysfsDomain::Thunderbolt
+                    && relation.from.relative_path.is_none()
+                {
+                    usb4_port_entry_indices.push(relation.from.entry_index);
+                }
+            }
+            usb4_port_entry_indices.sort_unstable();
+            usb4_port_entry_indices.dedup();
+            if usb4_port_entry_indices.is_empty() {
+                DisplayTypecUsb4PortJoinState::NoObservedUsb4PortRelation
+            } else {
+                DisplayTypecUsb4PortJoinState::Matched
+            }
+        } else {
+            DisplayTypecUsb4PortJoinState::TransportGraphUnavailable
+        };
+        DisplayDrmUsb4PortJoin {
+            device: join.device,
+            connector: join.connector,
+            transport_revision,
+            state,
+            typec_entry_indices: join.matched_typec_entry_indices.clone(),
+            usb4_port_entry_indices,
+        }
+    }).collect()
+}
+
 /// Evidence-preserving join from one DRM connector to the global Type-C scan.
 ///
 /// Entry indices are scoped to the transport revision; they are not persistent
@@ -233,6 +299,7 @@ pub(crate) struct DisplayTopologyObservationBatch {
     pub(crate) capabilities: Vec<DisplayConnectorCapabilitySnapshot>,
     pub(crate) mode_choices: Vec<DisplayConnectorModeChoice>,
     pub(crate) drm_typec_connector_joins: Vec<DisplayDrmTypecConnectorJoin>,
+    pub(crate) drm_usb4_port_joins: Vec<DisplayDrmUsb4PortJoin>,
     pub(crate) transports: DisplayTransportTopologyObservation,
 }
 
@@ -384,6 +451,11 @@ impl DisplayTopologyOwner {
         );
         let drm_typec_connector_joins =
             collect_drm_typec_connector_joins(&snapshots, &typec, transport_revision);
+        let drm_usb4_port_joins = extend_drm_typec_joins_to_usb4(
+            &drm_typec_connector_joins,
+            hierarchy_graph.as_ref(),
+            transport_revision,
+        );
         let transports = DisplayTransportTopologyObservation {
             revision: transport_revision,
             typec,
@@ -405,6 +477,7 @@ impl DisplayTopologyOwner {
             capabilities,
             mode_choices,
             drm_typec_connector_joins,
+            drm_usb4_port_joins,
             transports,
         })
     }
