@@ -258,9 +258,9 @@ impl DisplayTopologyOwner {
         owners: &[&DisplayDeviceOwner],
         previous: super::policy::DisplayTopologyDisableExecutionReport,
     ) -> std::io::Result<super::policy::DisplayTopologyDisableExecutionReport> {
-        let mut owner_indices = std::collections::HashMap::with_capacity(owners.len());
-        for (index, owner) in owners.iter().enumerate() {
-            if owner_indices.insert(owner.identity(), index).is_some() {
+        let mut owners_by_device = std::collections::HashMap::with_capacity(owners.len());
+        for owner in owners {
+            if owners_by_device.insert(owner.identity(), *owner).is_some() {
                 return Err(std::io::Error::other(format!(
                     "duplicate Display owner supplied during retirement retry: {}",
                     owner.identity()
@@ -275,7 +275,7 @@ impl DisplayTopologyOwner {
                     outputs,
                     ..
                 } => {
-                    let Some(index) = owner_indices.get(&device).copied() else {
+                    let Some(owner) = owners_by_device.get(&device).copied() else {
                         outcomes.push((
                             device,
                             super::policy::DisplayTopologyDisableDeviceOutcome::RetirementPending {
@@ -284,11 +284,6 @@ impl DisplayTopologyOwner {
                             },
                         ));
                         continue;
-                    };
-                    let Some(owner) = owners.get(index) else {
-                        return Err(std::io::Error::other(format!(
-                            "Display retirement retry owner index is invalid for {device}"
-                        )));
                     };
                     match owner.retry_detached_scanout_outputs_retirement(
                         &mut self.registry,
