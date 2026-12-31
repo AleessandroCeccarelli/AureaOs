@@ -38,7 +38,7 @@ impl DisplayPreferenceApplicationCoordinator {
         let expected = plan.expected_descriptors();
         manager.apply_configuration_if_inventory_matches(
             &expected,
-            plan.configuration.clone(),
+            plan.configuration().clone(),
         ).map_err(DisplayPreferenceCommitError::Service)
     }
 }
