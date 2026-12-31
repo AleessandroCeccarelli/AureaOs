@@ -208,6 +208,23 @@ impl<R> DisplayTransitionSlot<R> {
         Ok(())
     }
 
+    /// Transfers an Unresolved record to the Display recovery queue only
+    /// after its external staged resources have been captured by that owner.
+    pub fn take_unresolved(
+        &mut self,
+        identity: DisplayTransitionIdentity,
+    ) -> Result<DisplayTransitionRecord<R>, DisplayTransitionSlotError> {
+        let active = self.active.as_ref().ok_or(DisplayTransitionSlotError::NoActiveTransition)?;
+        Self::validate_identity(active, identity)?;
+        if active.state() != DisplayTransitionState::Unresolved {
+            return Err(DisplayTransitionSlotError::InvalidState {
+                current: active.state(),
+                requested: DisplayTransitionState::Unresolved,
+            });
+        }
+        self.active.take().ok_or(DisplayTransitionSlotError::NoActiveTransition)
+    }
+
     /// Releases the slot only after every retirement boundary has completed.
     /// Unresolved and merely submitted transitions remain retained.
     pub fn release_completed(
