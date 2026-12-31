@@ -371,6 +371,33 @@ impl<G> DisplayFramebufferRegistry<G> {
         })
     }
 
+    /// Looks up an observed framebuffer only when its retained owner record
+    /// belongs to the exact active device generation supplied by the caller.
+    /// A missing record remains unknown; no metadata is inferred from FB_ID.
+    pub fn get_for_generation(
+        &self,
+        device: DrmDeviceIdentity,
+        device_generation: u64,
+        framebuffer: DrmFramebufferId,
+    ) -> Result<Option<&DisplayFramebufferRecord<G>>, DisplayFramebufferRegistryError> {
+        if device_generation == 0 {
+            return Err(DisplayFramebufferRegistryError::DeviceGenerationMismatch {
+                expected: 1,
+                actual: 0,
+            });
+        }
+        let Some(record) = self.get(device, framebuffer) else {
+            return Ok(None);
+        };
+        if record.device_generation() != device_generation {
+            return Err(DisplayFramebufferRegistryError::DeviceGenerationMismatch {
+                expected: device_generation,
+                actual: record.device_generation(),
+            });
+        }
+        Ok(Some(record))
+    }
+
     pub fn len(&self) -> usize {
         self.records.len()
     }
