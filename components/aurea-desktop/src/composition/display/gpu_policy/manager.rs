@@ -9,6 +9,7 @@ use aurea_drm::DrmDeviceIdentity;
 use aurea_drm_linux::DrmCardInventory;
 
 use super::error::DisplayGpuPolicyError;
+use super::evidence::{DisplayGpuHardwareEvidence, DisplayGpuHardwareEvidenceManager};
 use super::policy::{DisplayGpuRoleAssignment, DisplayGpuRolePolicy};
 
 /// Validated exact-identity selection for one complete seat inventory.
@@ -36,6 +37,14 @@ impl DisplayGpuAdmissionSelection {
 pub(crate) struct DisplayGpuPolicyManager;
 
 impl DisplayGpuPolicyManager {
+    /// Captures hardware facts from one complete seat inventory.
+    /// Observation does not classify devices or alter admission policy.
+    pub(crate) fn observe_hardware(
+        inventory: &DrmCardInventory,
+    ) -> Vec<DisplayGpuHardwareEvidence> {
+        DisplayGpuHardwareEvidenceManager::collect(inventory)
+    }
+
     pub(crate) fn resolve(
         inventory: &DrmCardInventory,
         policy: &DisplayGpuRolePolicy,
