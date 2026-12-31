@@ -21,7 +21,9 @@ pub(crate) use gpu_policy::{
     DisplayGpuAdmissionSelection, DisplayGpuHardwareEvidence, DisplayGpuHardwareEvidenceManager,
     DisplayGpuPolicyError, DisplayGpuPolicyManager,
     DisplayGpuThunderboltEvidence, DisplayGpuThunderboltEvidenceManager,
-    DisplayGpuThunderboltState,
+    DisplayGpuThunderboltState, DisplayGpuTransportLifecycleChange,
+    DisplayGpuTransportLifecycleEntry, DisplayGpuTransportLifecycleManager,
+    DisplayGpuTransportLifecycleState,
     DisplayGpuRole, DisplayGpuRoleAssignment, DisplayGpuRolePolicy,
 };
 pub(crate) use owner::DisplayDeviceOwner;
