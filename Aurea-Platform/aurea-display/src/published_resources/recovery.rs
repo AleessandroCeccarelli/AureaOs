@@ -80,6 +80,13 @@ impl DisplayPublishedResourceRecovery {
             && self.pending_framebuffer_leases == 0
     }
 
+    /// Returns only leases that were successfully admitted but could not be
+    /// rolled back. Staged guards from failures before lease admission do not
+    /// contribute to the device lifecycle count.
+    pub fn pending_framebuffer_lease_count(&self) -> usize {
+        self.pending_framebuffer_leases
+    }
+
     pub fn retry(&mut self, lifecycle: &mut DrmDeviceLifecycle) -> Result<(), DisplayPublishedResourceRecoveryError> {
         // Process only the entries present at the start of each pass. A failed
         // destroy is pushed back into the same allocation, so recovery itself
