@@ -42,6 +42,7 @@ pub enum TransportTopologyRelationKind {
     TypecSysfsDeviceParent,
     ThunderboltSysfsDirectoryContains,
     ThunderboltSysfsDeviceParent,
+    ThunderboltRouterUsb4Port,
     ThunderboltUsb4PortTypecConnector,
 }
 
@@ -1072,23 +1073,33 @@ pub fn build_transport_sysfs_topology_graph(
                 // device hierarchy identifies it as the unique parent of an
                 // observed usb4_portX entry. Directory names alone are not
                 // used to guess host-router/device-router roles.
-                if entry.name.starts_with("usb4_port")
-                    && !thunderbolt_classifications.iter().any(|classification| {
-                        classification.node.domain == TransportSysfsDomain::Thunderbolt
-                            && classification.node.entry_index == *parent_index
-                            && classification.node.relative_path.is_none()
-                            && classification.role == ThunderboltSysfsNodeRole::Router
-                    })
-                {
-                    thunderbolt_classifications.push(ThunderboltSysfsNodeClassification {
-                        node: TransportTopologyNodeRef {
-                            domain: TransportSysfsDomain::Thunderbolt,
-                            entry_index: *parent_index,
-                            relative_path: None,
-                        },
-                        role: ThunderboltSysfsNodeRole::Router,
-                        evidence: ThunderboltSysfsRoleEvidence::Usb4PortChildHierarchy,
+                if entry.name.starts_with("usb4_port") {
+                    let router_node = TransportTopologyNodeRef {
+                        domain: TransportSysfsDomain::Thunderbolt,
+                        entry_index: *parent_index,
+                        relative_path: None,
+                    };
+                    let port_node = TransportTopologyNodeRef {
+                        domain: TransportSysfsDomain::Thunderbolt,
+                        entry_index,
+                        relative_path: None,
+                    };
+                    relations.push(TransportTopologyRelation {
+                        from: router_node.clone(),
+                        to: port_node,
+                        kind: TransportTopologyRelationKind::ThunderboltRouterUsb4Port,
+                        provenance: TransportTopologyRelationProvenance::CanonicalSysfsDeviceParent,
                     });
+                    if !thunderbolt_classifications.iter().any(|classification| {
+                        classification.node == router_node
+                            && classification.role == ThunderboltSysfsNodeRole::Router
+                    }) {
+                        thunderbolt_classifications.push(ThunderboltSysfsNodeClassification {
+                            node: router_node,
+                            role: ThunderboltSysfsNodeRole::Router,
+                            evidence: ThunderboltSysfsRoleEvidence::Usb4PortChildHierarchy,
+                        });
+                    }
                 }
             } else if entry.name.starts_with("usb4_port") && matching_parents.len() > 1 {
                 diagnostics.push(TransportTopologyDiagnostic {
