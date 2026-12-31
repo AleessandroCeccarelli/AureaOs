@@ -1475,8 +1475,22 @@ registered Alternate Mode device but does not prove that the mode is entered
 or that a video path is usable. The scanner still does not connect these
 observations to DRM.
 
-The graph does not classify Thunderbolt directories as specific router,
-port or tunnel roles;
+Thunderbolt observations now retain per-node authorization state and
+directional link data. The `authorized` attribute is interpreted only as
+Thunderbolt device authorization (the kernel documents it in relation to
+PCIe device availability/tunneling); it is not treated as proof that
+DisplayPort tunneling is present, absent or blocked. Directional RX/TX speed
+and lane counts are retained independently, because the kernel reports
+speed per lane; AureaOS must not present either value as aggregate bandwidth
+without a separate checked calculation and link context. Connected-device
+identity is classified only when both `device_name` and `vendor_name` are
+observed. USB4 port candidates require the `usb4_portX` sysfs entry together
+with one or more of its documented `connector`, `link` or `offline`
+attributes. These observations do not yet establish a router-to-port graph,
+a DP tunnel, or a route to a DRM connector.
+
+The graph does not classify arbitrary Thunderbolt directories as specific
+router or tunnel roles;
 those semantic relations require interpretation of the kernel ABI and
 additional explicit evidence.
 
