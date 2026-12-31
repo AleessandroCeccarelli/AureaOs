@@ -2214,6 +2214,12 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
         if kms_outputs != 0 {
             return Err(DisplayDeviceError::KmsOutputsStillActive(kms_outputs));
         }
+        let active_presentation_targets = self.generations.active_presentation_target_count();
+        if active_presentation_targets != 0 {
+            return Err(DisplayDeviceError::Generation(
+                KmsGenerationError::PresentationTargetsStillActive,
+            ));
+        }
         let pending_submissions = self.kms.pending_count();
         if pending_submissions != 0 {
             return Err(DisplayDeviceError::KmsSubmissionsPending(
@@ -2234,12 +2240,36 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
             DisplayDeviceState::Closing { generation } => generation,
             _ => return Err(DisplayDeviceError::NotActive),
         };
-        self.generations
-            .deactivate_device(generation)
-            .map_err(DisplayDeviceError::Generation)?;
-        self.lifecycle
-            .closed()
-            .map_err(DisplayDeviceError::Lifecycle)?;
+        // Completion can be retried after a partial close. Deactivating the
+        // generation authority is irreversible, so recognize its completed
+        // state instead of attempting the same transition twice.
+        match self.generations.active_device_generation() {
+            Some(active) if active == generation => self
+                .generations
+                .deactivate_device(generation)
+                .map_err(DisplayDeviceError::Generation)?,
+            None => {}
+            Some(active) => {
+                return Err(DisplayDeviceError::Generation(
+                    KmsGenerationError::DeviceGenerationMismatch {
+                        expected: active,
+                        actual: generation,
+                    },
+                ));
+            }
+        }
+        match self.lifecycle.phase() {
+            aurea_kms::DrmDevicePhase::Removing => self
+                .lifecycle
+                .closed()
+                .map_err(DisplayDeviceError::Lifecycle)?,
+            aurea_kms::DrmDevicePhase::Closed => {}
+            _ => {
+                return Err(DisplayDeviceError::Lifecycle(
+                    DrmDeviceLifecycleError::NotOpen,
+                ));
+            }
+        }
         self.scanout_groups = None;
         self.state = DisplayDeviceState::Closed;
         Ok(())
