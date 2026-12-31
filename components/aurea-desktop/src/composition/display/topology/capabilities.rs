@@ -7,7 +7,10 @@
 
 use std::{error::Error, fmt};
 
-use aurea_desktop_api::display::{DisplayIdentityEvidence, DisplayMode};
+use aurea_desktop_api::display::{
+    DisplayCapabilities, DisplayChromaticity, DisplayIdentityEvidence, DisplayMode,
+    DisplayPhysicalSize, DisplaySinkChromaticities,
+};
 use aurea_display::DisplayDeviceDiscoverySnapshot;
 use aurea_drm::{
     DrmConnectorId, DrmConnectorInterface, DrmConnectorStatus, DrmDeviceIdentity,
@@ -27,8 +30,13 @@ pub(crate) struct DisplayConnectorCapabilitySnapshot {
     pub(crate) status: DrmConnectorStatus,
     /// Kernel connector category retained as snapshot metadata, not a persistent identity.
     pub(crate) interface: DrmConnectorInterface,
+    /// Canonical kernel connector label, when sysfs supplied a valid path.
+    /// This is a technical connector label, not a physical monitor identity.
+    pub(crate) connector_name: Option<String>,
     /// Sink-declared EDID data; never treated as effective link/pipeline capability.
     pub(crate) edid_capabilities: Result<EdidCapabilities, String>,
+    /// Safe projection of EDID declarations; effective VRR/HDR remain unknown.
+    pub(crate) sink_capabilities: DisplayCapabilities,
     pub(crate) supported_modes: Vec<DisplayMode>,
     pub(crate) current_mode: Option<DisplayMode>,
     pub(crate) identity_evidence: Option<DisplayIdentityEvidence>,
@@ -143,13 +151,43 @@ pub(crate) fn project_connector_capabilities(
             current_mode = Some(logical_mode(discovery.connector, index, mode)?);
         }
 
+        let connector_name = discovery
+            .sysfs_path
+            .as_ref()
+            .ok()
+            .and_then(|path| path.canonical_path.file_name())
+            .and_then(|name| name.to_str())
+            .map(str::to_owned);
+
+        let mut sink_capabilities = DisplayCapabilities::default();
+        if let Ok(edid) = &discovery.edid_capabilities {
+            sink_capabilities.physical_size = edid.physical_size_mm.map(|(width_mm, height_mm)| {
+                DisplayPhysicalSize {
+                    width_mm: u32::from(width_mm),
+                    height_mm: u32::from(height_mm),
+                }
+            });
+            sink_capabilities.maximum_bits_per_color = edid.maximum_bits_per_color;
+            sink_capabilities.sink_chromaticities = edid.chromaticity.map(|value| {
+                let coordinate = |(x_1024, y_1024)| DisplayChromaticity { x_1024, y_1024 };
+                DisplaySinkChromaticities {
+                    red: coordinate(value.red),
+                    green: coordinate(value.green),
+                    blue: coordinate(value.blue),
+                    white: coordinate(value.white),
+                }
+            });
+        }
+
         projected.push(DisplayConnectorCapabilitySnapshot {
             device: snapshot.device,
             connector: discovery.connector,
             discovery_revision: snapshot.discovery_revision(),
             status: discovery.status,
             interface: discovery.interface,
+            connector_name,
             edid_capabilities: discovery.edid_capabilities.clone(),
+            sink_capabilities,
             supported_modes,
             current_mode,
             identity_evidence: discovery.identity_evidence(),
