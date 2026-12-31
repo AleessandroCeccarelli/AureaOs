@@ -142,6 +142,7 @@ impl Error for DisplayNativeResourcePreparationError {
 pub(crate) enum DisplayTopologyObservationError {
     RuntimeBorrowed,
     DeviceNotActive,
+    StaleDeviceGeneration { expected: u64, actual: u64 },
     MissingDrmDescriptor,
     Discovery {
         device: DrmDeviceIdentity,
@@ -161,6 +162,10 @@ impl fmt::Display for DisplayTopologyObservationError {
         match self {
             Self::RuntimeBorrowed => f.write_str("Display runtime is already borrowed"),
             Self::DeviceNotActive => f.write_str("Display device is not active"),
+            Self::StaleDeviceGeneration { expected, actual } => write!(
+                f,
+                "Display discovery snapshot generation {expected} is stale; active generation is {actual}"
+            ),
             Self::MissingDrmDescriptor => {
                 f.write_str("Session-derived DRM descriptor is unavailable")
             }
