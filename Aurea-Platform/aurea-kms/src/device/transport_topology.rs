@@ -42,6 +42,7 @@ pub enum TransportTopologyRelationKind {
     TypecSysfsDeviceParent,
     ThunderboltSysfsDirectoryContains,
     ThunderboltSysfsDeviceParent,
+    ThunderboltRouterChildRouter,
     ThunderboltRouterUsb4Port,
     ThunderboltUsb4PortTypecConnector,
 }
@@ -1127,6 +1128,33 @@ pub fn build_transport_sysfs_topology_graph(
             entry.nested_entries.iter().map(|nested| nested.relative_path.clone()),
             &mut relations,
         );
+    }
+
+    // Promote a generic canonical parent edge to a router-chain edge only
+    // when both endpoints were independently classified as routers from
+    // observed USB4-port child relationships. This preserves multi-hop
+    // topology without guessing router roles from kernel entry names.
+    let router_nodes = thunderbolt_classifications
+        .iter()
+        .filter(|classification| classification.role == ThunderboltSysfsNodeRole::Router)
+        .map(|classification| classification.node.clone())
+        .collect::<HashSet<_>>();
+    let router_parent_edges = relations
+        .iter()
+        .filter(|relation| {
+            relation.kind == TransportTopologyRelationKind::ThunderboltSysfsDeviceParent
+                && router_nodes.contains(&relation.from)
+                && router_nodes.contains(&relation.to)
+        })
+        .map(|relation| (relation.from.clone(), relation.to.clone()))
+        .collect::<Vec<_>>();
+    for (parent, child) in router_parent_edges {
+        relations.push(TransportTopologyRelation {
+            from: parent,
+            to: child,
+            kind: TransportTopologyRelationKind::ThunderboltRouterChildRouter,
+            provenance: TransportTopologyRelationProvenance::CanonicalSysfsDeviceParent,
+        });
     }
 
     TransportSysfsTopologyGraph {
