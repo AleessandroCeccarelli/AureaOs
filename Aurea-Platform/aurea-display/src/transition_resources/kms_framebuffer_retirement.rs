@@ -80,41 +80,65 @@ impl<R> DisplayDeviceRuntime<R, KmsOwnedGbmScanoutFramebuffer> {
 
 impl DisplayDeviceRuntime<DisplayPreparedKmsRouteResources, KmsOwnedGbmScanoutFramebuffer> {
     /// Retries destruction of resources owned by transitions aborted before
-    /// KMS submission. Each resource is retired independently; failed guards
-    /// are restored to their exact prepared route for a later retry.
+    /// KMS submission. Route and group guards are restored to their exact
+    /// prepared owner whenever destruction fails.
     pub fn retry_aborted_prepared_kms_resources(
         &mut self,
     ) -> Result<usize, crate::DisplayDeviceError> {
         let pending = self.pending_aborted_prepared_mut();
         let pending_count = pending.len();
         for record in pending.iter_mut() {
-            let Some(prepared) = record.prepared_resources_mut() else {
-                continue;
-            };
-            for entry in prepared.resources_mut() {
-                let resource = entry.resource_mut();
-                if let Some((plane, framebuffer, guard)) = resource.take_framebuffer_guard() {
-                    if let Err(error) = guard.try_destroy() {
-                        let guard = error.into_guard();
-                        // The slot was just taken from this exact route, so
-                        // restoration cannot conflict with another owner.
-                        if resource
-                            .restore_framebuffer_guard(plane, framebuffer, guard)
-                            .is_err()
-                        {
-                            return Err(crate::DisplayDeviceError::PreparedRecoveryPending(
-                                pending_count,
-                            ));
+            if let Some(prepared) = record.prepared_resources_mut() {
+                for entry in prepared.resources_mut() {
+                    let resource = entry.resource_mut();
+                    if let Some((plane, framebuffer, guard)) = resource.take_framebuffer_guard() {
+                        if let Err(error) = guard.try_destroy() {
+                            let guard = error.into_guard();
+                            resource
+                                .restore_framebuffer_guard(plane, framebuffer, guard)
+                                .expect("taken route framebuffer slot must remain empty");
+                        }
+                    }
+                    if let Some(blob) = resource.take_mode_blob() {
+                        if let Err(error) = blob.try_destroy() {
+                            let blob = error.into_guard();
+                            resource
+                                .restore_mode_blob(blob)
+                                .expect("taken route mode-blob slot must remain empty");
                         }
                     }
                 }
-                if let Some(blob) = resource.take_mode_blob() {
-                    if let Err(error) = blob.try_destroy() {
-                        let blob = error.into_guard();
-                        if resource.restore_mode_blob(blob).is_err() {
-                            return Err(crate::DisplayDeviceError::PreparedRecoveryPending(
-                                pending_count,
-                            ));
+            }
+
+            if let Some(prepared) = record.prepared_scanout_transition_mut() {
+                for group in prepared.resources_mut().groups_mut() {
+                    if let Some(framebuffer) = group.take_framebuffer() {
+                        let (plane, framebuffer_id, guard) = framebuffer.into_parts();
+                        if let Err(error) = guard.try_destroy() {
+                            let guard = error.into_guard();
+                            let framebuffer = crate::DisplayPreparedKmsFramebuffer::from_parts(
+                                plane,
+                                framebuffer_id,
+                                guard,
+                            );
+                            group
+                                .restore_framebuffer(framebuffer)
+                                .expect("taken group framebuffer slot must remain empty");
+                        }
+                    }
+
+                    if let Some(mut mode_blob_group) = group.take_mode_blob_group() {
+                        if let Some(blob) = mode_blob_group.take_blob() {
+                            if let Err(error) = blob.try_destroy() {
+                                mode_blob_group
+                                    .restore_blob(error.into_guard())
+                                    .expect("taken group mode-blob slot must remain empty");
+                            }
+                        }
+                        if mode_blob_group.blob().is_some() {
+                            group
+                                .restore_mode_blob_group(mode_blob_group)
+                                .expect("taken group mode-blob group slot must remain empty");
                         }
                     }
                 }
@@ -122,12 +146,20 @@ impl DisplayDeviceRuntime<DisplayPreparedKmsRouteResources, KmsOwnedGbmScanoutFr
         }
 
         pending.retain(|record| {
-            record.prepared_resources().is_some_and(|prepared| {
+            let route_resources_remain = record.prepared_resources().is_some_and(|prepared| {
                 prepared.resources().iter().any(|entry| {
                     entry.resource().framebuffer().is_some()
                         || entry.resource().mode_blob().is_some()
                 })
-            })
+            });
+            let group_resources_remain = record
+                .prepared_scanout_transition()
+                .is_some_and(|prepared| {
+                    prepared.resources().groups().iter().any(|group| {
+                        group.framebuffer().is_some() || group.mode_blob().is_some()
+                    })
+                });
+            route_resources_remain || group_resources_remain
         });
         if pending.is_empty() {
             Ok(0)
@@ -137,5 +169,4 @@ impl DisplayDeviceRuntime<DisplayPreparedKmsRouteResources, KmsOwnedGbmScanoutFr
             ))
         }
     }
-
 }
