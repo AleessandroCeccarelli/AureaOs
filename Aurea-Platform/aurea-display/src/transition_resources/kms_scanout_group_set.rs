@@ -5,7 +5,11 @@
 
 //! Complete set of newly prepared physical scanout owners for one transition.
 
-use crate::{DisplayPreparedKmsScanoutGroup, DisplayScanoutGroupDelta, DisplayScanoutGroupTransition, DisplayTransitionIdentity};
+use crate::{
+    DisplayPreparedKmsScanoutGroup, DisplayScanoutGroupDelta,
+    DisplayScanoutGroupMembershipReplacement, DisplayScanoutGroupTransition,
+    DisplayTransitionIdentity,
+};
 
 /// Owns exactly the physical groups that require new GBM/KMS resources.
 ///
