@@ -51,8 +51,6 @@ pub(crate) use transport::{
     DisplayTransportTopologyObservation,
 };
 
-pub(crate) use transport::DisplayTransportTopologyObservation;
-
 pub(crate) use scanout::{
     DisplayScanoutPreparationError, DisplayScanoutRequest, DisplayScanoutRoutePreparationError,
     prepare_scanout_framebuffer,
