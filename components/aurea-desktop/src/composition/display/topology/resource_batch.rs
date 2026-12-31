@@ -15,7 +15,7 @@ use aurea_display::{DisplayPreparedKmsRouteResources, DisplayTargetRoute};
 use aurea_drm::DrmDeviceIdentity;
 
 use super::super::DisplayDeviceOwner;
-use super::admission::AdmittedDisplayDeviceTransition;
+use super::admission::{AdmittedDisplayDeviceTransition, rollback_admitted_transitions};
 use super::observation::{DisplayNativeResourcePreparationError, DisplayTopologyAdmissionError};
 
 /// Failure while installing the complete prepared-resource set across devices.
@@ -346,29 +346,4 @@ pub(crate) fn install_complete_device_resources(
     }
 
     Ok(())
-}
-
-/// Aborts all admitted transitions in reverse order and preserves every failure.
-fn rollback_admitted_transitions(
-    owners: &[&DisplayDeviceOwner],
-    admitted: &[AdmittedDisplayDeviceTransition],
-) -> Vec<(DrmDeviceIdentity, DisplayTopologyAdmissionError)> {
-    let mut failures = Vec::new();
-    for transition in admitted.iter().rev() {
-        let Some(owner) = owners
-            .iter()
-            .copied()
-            .find(|owner| owner.identity() == transition.device)
-        else {
-            failures.push((
-                transition.device,
-                DisplayTopologyAdmissionError::RuntimeBorrowed,
-            ));
-            continue;
-        };
-        if let Err(error) = owner.abort_unsubmitted_topology_transition(transition.identity) {
-            failures.push((transition.device, error));
-        }
-    }
-    failures
 }
