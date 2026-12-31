@@ -28,6 +28,7 @@ pub use transport_topology::{
     TransportSysfsDomain, TransportSysfsTopologyGraph, TransportTopologyDiagnostic,
     TransportTopologyNodeRef, TransportTopologyRelation,
     TransportTopologyRelationKind, TransportTopologyRelationProvenance,
+    TypecAlternateModeActivation, TypecAlternateModeStateObservation,
     TypecSysfsNodeClassification, TypecSysfsNodeRole, TypecSysfsRoleEvidence,
     build_transport_sysfs_topology_graph,
 };
