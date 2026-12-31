@@ -38,7 +38,6 @@ impl DisplayOwnerReconciliationExecutor {
                 unregistered_owners: Vec::new(),
                 teardown_report: None,
                 shutdown_failures: Vec::new(),
-            teardown_error: None,
                 teardown_error: None,
             };
         }
@@ -123,7 +122,8 @@ impl DisplayOwnerReconciliationExecutor {
                     shutdown_failures: Vec::new(),
                     teardown_error: Some(error.to_string()),
                 };
-            }        };
+            }
+        };
 
         let teardown_blocked = teardown_report.outcomes.iter().any(|(_, outcome)| {
             !matches!(outcome, DisplayTopologyDisableDeviceOutcome::Completed { .. })
@@ -151,7 +151,9 @@ impl DisplayOwnerReconciliationExecutor {
                 }
             };
             match shutdown_result {
-                Ok(()) => { let _ = registry.remove_closed(*identity); }
+                Ok(()) => {
+                    let _ = registry.remove_closed(*identity);
+                }
                 Err(error) => shutdown_failures.push((*identity, error.to_string())),
             }
         }
