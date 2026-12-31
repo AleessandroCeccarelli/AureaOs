@@ -42,8 +42,8 @@ pub use identity::{DisplayIdentityEvidence, DisplayIdentityMatch, DisplayIdentit
 pub use layout::{DisplayLayout, DisplayPlacement, DisplayPosition, DisplayScale};
 pub use limits::MAX_ACTIVE_DISPLAYS;
 pub use manager::{
-    DisplayConfiguration, DisplayManager, DisplayManagerError, DisplayManagerSnapshot,
-    DisplayOutputConfiguration,
+    DisplayConfiguration, DisplayInventoryExpectation, DisplayManager, DisplayManagerError,
+    DisplayManagerSnapshot, DisplayOutputConfiguration,
 };
 pub use modes::DisplayMode;
 pub use policy::{
