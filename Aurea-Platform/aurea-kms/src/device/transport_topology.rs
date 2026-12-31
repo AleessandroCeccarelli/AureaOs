@@ -39,6 +39,7 @@ pub struct TransportTopologyNodeRef {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum TransportTopologyRelationKind {
     TypecSysfsDirectoryContains,
+    TypecSysfsDeviceParent,
     ThunderboltSysfsDirectoryContains,
 }
 
@@ -47,6 +48,7 @@ pub enum TransportTopologyRelationKind {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum TransportTopologyRelationProvenance {
     KernelSysfsDirectoryHierarchy,
+    CanonicalSysfsDeviceParent,
 }
 
 /// A verified containment edge between two observation-scoped nodes.
@@ -200,13 +202,57 @@ fn classify_typec_topology(
     topology: &TypecSysfsTopology,
     output: &mut Vec<TypecSysfsNodeClassification>,
 ) {
+    let canonical_roles = topology
+        .entries
+        .iter()
+        .enumerate()
+        .filter_map(|(index, entry)| {
+            let path = entry.canonical_path.as_ref().ok()?;
+            let role = if has_attribute(&entry.attributes, "port_type") {
+                Some(TypecSysfsNodeRole::Port)
+            } else if has_attribute(&entry.attributes, "plug_type") {
+                Some(TypecSysfsNodeRole::Cable)
+            } else {
+                None
+            }?;
+            Some((path.clone(), (index, role)))
+        })
+        .collect::<Vec<_>>();
+
     for (entry_index, entry) in topology.entries.iter().enumerate() {
         let root_node = TransportTopologyNodeRef {
             domain: TransportSysfsDomain::Typec,
             entry_index,
             relative_path: None,
         };
-        classify_typec_attributes(root_node, &entry.attributes, output);
+        classify_typec_attributes(root_node.clone(), &entry.attributes, output);
+
+        if let Ok(Some(parent_path)) = &entry.canonical_parent_path {
+            if let Some((_, parent_role)) = canonical_roles
+                .iter()
+                .find(|(path, _)| path == parent_path)
+                .map(|(_, role)| role)
+            {
+                if *parent_role == TypecSysfsNodeRole::Port
+                    && (has_attribute(&entry.attributes, "supports_usb_power_delivery")
+                        || has_attribute(&entry.attributes, "accessory_mode"))
+                {
+                    output.push(TypecSysfsNodeClassification {
+                        node: root_node.clone(),
+                        role: TypecSysfsNodeRole::Partner,
+                        evidence: TypecSysfsRoleEvidence::PartnerIdentityAttributes,
+                    });
+                } else if *parent_role == TypecSysfsNodeRole::Cable
+                    && has_attribute(&entry.attributes, "number_of_alternate_modes")
+                {
+                    output.push(TypecSysfsNodeClassification {
+                        node: root_node.clone(),
+                        role: TypecSysfsNodeRole::CablePlug,
+                        evidence: TypecSysfsRoleEvidence::PlugIdentityAttributes,
+                    });
+                }
+            }
+        }
 
         for item in &entry.nested_entries {
             let node = TransportTopologyNodeRef {
@@ -234,6 +280,26 @@ pub fn build_transport_sysfs_topology_graph(
     classify_typec_topology(typec, &mut typec_classifications);
 
     for (entry_index, entry) in typec.entries.iter().enumerate() {
+        if let Ok(Some(parent_path)) = &entry.canonical_parent_path {
+            if let Some((parent_index, _)) = typec.entries.iter().enumerate().find(|(_, parent)| {
+                parent.canonical_path.as_ref().is_ok_and(|path| path == parent_path)
+            }) {
+                relations.push(TransportTopologyRelation {
+                    from: TransportTopologyNodeRef {
+                        domain: TransportSysfsDomain::Typec,
+                        entry_index: parent_index,
+                        relative_path: None,
+                    },
+                    to: TransportTopologyNodeRef {
+                        domain: TransportSysfsDomain::Typec,
+                        entry_index,
+                        relative_path: None,
+                    },
+                    kind: TransportTopologyRelationKind::TypecSysfsDeviceParent,
+                    provenance: TransportTopologyRelationProvenance::CanonicalSysfsDeviceParent,
+                });
+            }
+        }
         diagnostics.extend(entry.nested_scan_diagnostics.iter().map(|diagnostic| {
             TransportTopologyDiagnostic {
                 domain: TransportSysfsDomain::Typec,
