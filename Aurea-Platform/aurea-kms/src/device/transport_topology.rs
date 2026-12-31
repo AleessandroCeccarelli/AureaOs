@@ -17,7 +17,7 @@ use super::sysfs_topology::{
 };
 
 /// The sysfs subsystem that owns an observed transport node.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub enum TransportSysfsDomain {
     Typec,
     Thunderbolt,
@@ -36,7 +36,7 @@ pub struct TransportTopologyNodeRef {
 
 /// The only relationship asserted by this first graph layer: a directory
 /// entry was enumerated directly beneath another observed directory.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub enum TransportTopologyRelationKind {
     TypecSysfsDirectoryContains,
     TypecSysfsDeviceParent,
@@ -49,7 +49,7 @@ pub enum TransportTopologyRelationKind {
 
 /// Provenance for a relation. This variant means the relation comes from
 /// the observed directory hierarchy, not from a guessed name or capability.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub enum TransportTopologyRelationProvenance {
     KernelSysfsDirectoryHierarchy,
     CanonicalSysfsDeviceParent,
@@ -326,6 +326,201 @@ pub struct TransportSysfsTopologyGraph {
     pub usb4_port_links: Vec<Usb4PortLinkObservation>,
     pub usb4_port_offline: Vec<Usb4PortOfflineObservation>,
     pub thunderbolt_domain_security: Vec<ThunderboltDomainSecurityObservation>,
+}
+
+/// Stable relation identity used when comparing two transport observations.
+/// Paths are canonical sysfs targets, never observation-scoped entry indices.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub struct TransportTopologyRelationKey {
+    pub from_path: PathBuf,
+    pub to_path: PathBuf,
+    pub kind: TransportTopologyRelationKind,
+    pub provenance: TransportTopologyRelationProvenance,
+}
+
+/// Whether a domain can be compared across two observations.
+/// An unavailable root is not interpreted as an empty topology.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TransportTopologyDeltaAvailability {
+    Comparable,
+    PreviousUnavailable,
+    CurrentUnavailable,
+    BothUnavailable,
+}
+
+/// Added and removed stable relations for one independently scanned domain.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct TransportTopologyDomainDelta {
+    pub availability: Option<TransportTopologyDeltaAvailability>,
+    pub added: Vec<TransportTopologyRelationKey>,
+    pub removed: Vec<TransportTopologyRelationKey>,
+}
+
+/// Difference between two complete transport graph observations.
+///
+/// Entry indices are deliberately resolved to canonical paths before
+/// comparison, so sysfs enumeration reorderings do not appear as hotplug.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TransportTopologyGraphDelta {
+    pub previous_revision: u64,
+    pub current_revision: u64,
+    pub typec: TransportTopologyDomainDelta,
+    pub thunderbolt: TransportTopologyDomainDelta,
+}
+
+fn node_canonical_path(
+    node: &TransportTopologyNodeRef,
+    typec: &TypecSysfsTopology,
+    thunderbolt: &ThunderboltSysfsTopology,
+) -> Option<PathBuf> {
+    match node.domain {
+        TransportSysfsDomain::Typec => {
+            let entry = typec.entries.get(node.entry_index)?;
+            match &node.relative_path {
+                Some(relative_path) => entry
+                    .nested_entries
+                    .iter()
+                    .find(|nested| &nested.relative_path == relative_path)?
+                    .canonical_path
+                    .as_ref()
+                    .ok()
+                    .cloned(),
+                None => entry.canonical_path.as_ref().ok().cloned(),
+            }
+        }
+        TransportSysfsDomain::Thunderbolt => {
+            let entry = thunderbolt.entries.get(node.entry_index)?;
+            match &node.relative_path {
+                Some(relative_path) => entry
+                    .nested_entries
+                    .iter()
+                    .find(|nested| &nested.relative_path == relative_path)?
+                    .canonical_path
+                    .as_ref()
+                    .ok()
+                    .cloned(),
+                None => entry.canonical_path.as_ref().ok().cloned(),
+            }
+        }
+    }
+}
+
+fn stable_domain_relations(
+    graph: &TransportSysfsTopologyGraph,
+    domain: TransportSysfsDomain,
+    typec: &TypecSysfsTopology,
+    thunderbolt: &ThunderboltSysfsTopology,
+) -> HashSet<TransportTopologyRelationKey> {
+    graph
+        .relations
+        .iter()
+        .filter(|relation| relation.from.domain == domain && relation.to.domain == domain)
+        .filter_map(|relation| {
+            Some(TransportTopologyRelationKey {
+                from_path: node_canonical_path(&relation.from, typec, thunderbolt)?,
+                to_path: node_canonical_path(&relation.to, typec, thunderbolt)?,
+                kind: relation.kind,
+                provenance: relation.provenance,
+            })
+        })
+        .collect()
+}
+
+fn compare_transport_domain(
+    domain: TransportSysfsDomain,
+    previous_graph: &TransportSysfsTopologyGraph,
+    previous_typec: &TypecSysfsTopology,
+    previous_thunderbolt: &ThunderboltSysfsTopology,
+    current_graph: &TransportSysfsTopologyGraph,
+    current_typec: &TypecSysfsTopology,
+    current_thunderbolt: &ThunderboltSysfsTopology,
+) -> TransportTopologyDomainDelta {
+    let (previous_state, current_state) = match domain {
+        TransportSysfsDomain::Typec => (previous_typec.root_state, current_typec.root_state),
+        TransportSysfsDomain::Thunderbolt => {
+            (previous_thunderbolt.root_state, current_thunderbolt.root_state)
+        }
+    };
+    let availability = match (previous_state, current_state) {
+        (SysfsTopologyRootState::Unavailable, SysfsTopologyRootState::Unavailable) => {
+            TransportTopologyDeltaAvailability::BothUnavailable
+        }
+        (SysfsTopologyRootState::Unavailable, SysfsTopologyRootState::Available) => {
+            TransportTopologyDeltaAvailability::PreviousUnavailable
+        }
+        (SysfsTopologyRootState::Available, SysfsTopologyRootState::Unavailable) => {
+            TransportTopologyDeltaAvailability::CurrentUnavailable
+        }
+        (SysfsTopologyRootState::Available, SysfsTopologyRootState::Available) => {
+            TransportTopologyDeltaAvailability::Comparable
+        }
+    };
+    if availability != TransportTopologyDeltaAvailability::Comparable {
+        return TransportTopologyDomainDelta {
+            availability: Some(availability),
+            added: Vec::new(),
+            removed: Vec::new(),
+        };
+    }
+
+    let previous = stable_domain_relations(
+        previous_graph,
+        domain,
+        previous_typec,
+        previous_thunderbolt,
+    );
+    let current = stable_domain_relations(
+        current_graph,
+        domain,
+        current_typec,
+        current_thunderbolt,
+    );
+    let mut added = current.difference(&previous).cloned().collect::<Vec<_>>();
+    let mut removed = previous.difference(&current).cloned().collect::<Vec<_>>();
+    added.sort();
+    removed.sort();
+    TransportTopologyDomainDelta {
+        availability: Some(availability),
+        added,
+        removed,
+    }
+}
+
+/// Compares two observations without treating unavailable roots as empty.
+///
+/// Only same-domain hierarchy edges are diffed here. Cross-domain DRM/Type-C
+/// joins remain owned by the Display topology coordinator and are not
+/// reclassified as physical hotplug events by this KMS-level helper.
+pub fn diff_transport_sysfs_topology_graphs(
+    previous_graph: &TransportSysfsTopologyGraph,
+    previous_typec: &TypecSysfsTopology,
+    previous_thunderbolt: &ThunderboltSysfsTopology,
+    current_graph: &TransportSysfsTopologyGraph,
+    current_typec: &TypecSysfsTopology,
+    current_thunderbolt: &ThunderboltSysfsTopology,
+) -> TransportTopologyGraphDelta {
+    TransportTopologyGraphDelta {
+        previous_revision: previous_graph.observation_revision,
+        current_revision: current_graph.observation_revision,
+        typec: compare_transport_domain(
+            TransportSysfsDomain::Typec,
+            previous_graph,
+            previous_typec,
+            previous_thunderbolt,
+            current_graph,
+            current_typec,
+            current_thunderbolt,
+        ),
+        thunderbolt: compare_transport_domain(
+            TransportSysfsDomain::Thunderbolt,
+            previous_graph,
+            previous_typec,
+            previous_thunderbolt,
+            current_graph,
+            current_typec,
+            current_thunderbolt,
+        ),
+    }
 }
 
 fn append_hierarchy_relations(
