@@ -7,6 +7,7 @@
 
 mod admission;
 mod hotplug;
+mod gpu_policy;
 mod owner;
 mod ownership;
 mod owner_reconciliation;
@@ -16,6 +17,10 @@ mod worker_lifecycle;
 
 pub(crate) use admission::{AdmittedDrmDevice, admit_drm_candidate};
 pub(crate) use hotplug::DrmHotplugOwner;
+pub(crate) use gpu_policy::{
+    DisplayGpuAdmissionSelection, DisplayGpuPolicyError, DisplayGpuPolicyManager,
+    DisplayGpuRole, DisplayGpuRoleAssignment, DisplayGpuRolePolicy,
+};
 pub(crate) use owner::DisplayDeviceOwner;
 pub(crate) use worker_lifecycle::{DisplayWorkerLifecycleManager, DisplayWorkerLifecycleState};
 pub(crate) use multi_device_admission::{
