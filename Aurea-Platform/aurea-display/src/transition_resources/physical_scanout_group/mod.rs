@@ -8,7 +8,9 @@
 mod manager;
 mod resources;
 
-pub use manager::DisplayPhysicalScanoutGroupManager;
+pub use manager::{
+    DisplayPhysicalScanoutGroupBindingError, DisplayPhysicalScanoutGroupManager,
+};
 pub use resources::{
     DisplayPreparedPhysicalScanoutGroup,
     DisplayPreparedPhysicalScanoutGroupError,
