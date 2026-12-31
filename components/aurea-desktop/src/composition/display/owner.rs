@@ -12,7 +12,7 @@ use aurea_display::{
     DisplayBoundNativeMode, DisplayDeviceDiscoverySnapshot, DisplayDeviceRuntime,
     DisplayDeviceState, DisplayPreparedKmsFramebuffer, DisplayPreparedKmsRouteResources,
     DisplayPreparedOutputResource, DisplayPreparedResources, DisplayPreparedResourcesError,
-    DisplayRouteTransitionPlan, DisplayTargetRoute, DisplayTransitionIdentity,
+    DisplayOutputRegistry, DisplayRouteTransitionPlan, DisplayTargetRoute, DisplayTransitionIdentity,
     DisplayTransitionState, discover_display_device,
 };
 use aurea_drm::DrmDeviceIdentity;
@@ -599,6 +599,20 @@ impl DisplayDeviceOwner {
         runtime
             .mark_transition_group_scanout_prepared(identity, prepared)
             .map_err(DisplayNativeResourcePreparationError::Runtime)
+    }
+
+    /// Commits the complete group-aware resource bundle after topology
+    /// publication. The runtime remains the sole owner of KMS registry,
+    /// framebuffer, mode-blob and recovery mutations.
+    pub(crate) fn commit_published_scanout_groups(
+        &self,
+        outputs: &DisplayOutputRegistry,
+        identity: DisplayTransitionIdentity,
+    ) -> Result<(), aurea_display::DisplayPublishedScanoutGroupTransactionError> {
+        let mut runtime = self.runtime.try_borrow_mut().map_err(|_| {
+            aurea_display::DisplayPublishedScanoutGroupTransactionError::RuntimeBorrowed
+        })?;
+        runtime.commit_published_scanout_groups(outputs, identity)
     }
 
     /// Rolls back a Planned/Prepared transition that has not been submitted.
