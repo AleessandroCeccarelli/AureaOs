@@ -865,3 +865,60 @@ integration work.
 
 No build, test, CI, ISO or hardware validation was performed as part of this
 code change.
+
+
+## Authoritative inputs required before worker activation
+
+The group-aware resource helpers are now present, but the worker still has
+no production reconciliation caller. Source inspection of
+`composition/worker_entry.rs` confirms that it currently creates the
+topology owner and admits the primary DRM device, then handles hotplug and
+teardown. It does not collect a complete topology observation, admit a
+transition, prepare scanout resources, publish logical outputs, or commit a
+Published transition.
+
+The missing inputs are not interchangeable defaults and must be supplied by
+their owning domains:
+
+- **Connector mode policy** must come from an authoritative Display settings
+  or policy owner. `collect_complete_input` deliberately accepts explicit
+  `DisplayConnectorModePolicy` values; the worker must not invent preferred
+  modes, scaling policy, or connector choices.
+- **Scanout allocation request** (format, modifier and usage) must come from
+  the renderer/allocator contract that will consume the resulting buffer.
+  The current `DisplayScanoutRequest` adapter requires these values explicitly
+  and intentionally does not guess them.
+- **Output identity and generation bindings** must come from the committed
+  `DisplayOutputRegistry` publication batch and KMS generation authority.
+  New `DisplayOutputId` values are allocated through a staged
+  `DisplayPreparedOutputBatch`; they must not be synthesized by topology
+  coordination. Existing outputs must retain their exact published identity
+  and generation.
+- **KMS assignments and discovery provenance** must be produced from the
+  same `DisplayDeviceDiscoverySnapshot` by the allocation boundary. The
+  allocation's device identity and discovery revision must match the snapshot
+  used by mode selection and scanout preparation.
+- **Physical group membership** must be derived from the active
+  `DisplayScanoutGroupRegistry` and the prepared group transition. Every
+  retained, membership-only, addition and reconfiguration member must be
+  represented in the replacement set; retirement candidates remain excluded
+  until confirmed detach.
+
+`CompositorCreateInfo` is not a suitable implicit provider: it is documented
+as a transitional lifetime bundle and its fields are not evidence of native
+Display consumers. The worker must not be wired by repurposing that bundle or
+by introducing placeholder policy/request values.
+
+The next implementation boundary is therefore an explicit, typed input
+contract between the authoritative Display settings/policy source, the
+renderer allocation provider, the serialized Desktop worker, and the existing
+Display publication APIs. Only after those providers exist should the worker
+call, in order: collect complete observations; prepare and admit device plans;
+derive group transitions and exact output bindings; prepare one physical
+resource owner per Addition/Reconfiguration; install complete group bundles;
+publish outputs and their KMS generations; then commit the Published group
+resources. The sequence must retain reverse-order abort/recovery semantics.
+This section records an integration prerequisite, not a claim that the
+production worker path is active.
+
+No build, test, CI, ISO or hardware validation was run.
