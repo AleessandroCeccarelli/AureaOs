@@ -35,8 +35,13 @@ impl DisplayOwnerReconciliationExecutor {
             };
         }
 
+        let primary = plan.primary.filter(|identity| {
+            plan.candidates_to_admit
+                .first()
+                .is_some_and(|candidate| candidate.identity() == *identity)
+        });
         let admission_plan = DisplayDeviceAdmissionPlan::new(
-            plan.primary,
+            primary,
             plan.candidates_to_admit.clone(),
         );
         let mut admission = DisplayMultiDeviceAdmissionManager::execute(
@@ -45,20 +50,18 @@ impl DisplayOwnerReconciliationExecutor {
             session,
         );
 
-        let mut admitted = Vec::new();
+        let mut registered_owners = Vec::new();
         let mut unregistered_owners = Vec::new();
         for owner in admission.owners {
             let identity: DrmDeviceIdentity = owner.identity();
             match DisplayOwnerRegistryManager::retain(registry, owner) {
-                Ok(()) => admitted.push(identity),
+                Ok(()) => registered_owners.push(identity),
                 Err((_, owner)) => unregistered_owners.push(owner),
             }
         }
-        admitted.sort_unstable();
-
         DisplayOwnerReconciliationOutcome {
             blocked_by_teardown: Vec::new(),
-            admitted,
+            registered_owners,
             admission_failure: admission.admission_failure,
             rollback_failures: admission.rollback_failures,
             unregistered_owners,
