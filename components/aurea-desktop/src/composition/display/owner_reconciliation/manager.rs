@@ -60,6 +60,7 @@ impl DisplayOwnerReconciliationManager {
         retained_owners.sort_unstable();
 
         Ok(DisplayOwnerReconciliationPlan::new(
+            inventory.primary_identity(),
             candidates_to_admit,
             owners_to_teardown,
             retained_owners,
