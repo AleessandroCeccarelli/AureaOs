@@ -10,9 +10,10 @@ use std::{cell::RefCell, io, os::fd::OwnedFd, rc::Rc};
 use aurea_compositor::service::{CompositorSourceControl, CompositorSourceId};
 use aurea_display::{
     DisplayBoundNativeMode, DisplayDeviceDiscoverySnapshot, DisplayDeviceRuntime,
-    DisplayDeviceState, DisplayPreparedKmsFramebuffer, DisplayPreparedKmsRouteResources,
+    DisplayDeviceState, DisplayOutput, DisplayOutputRegistry, DisplayPreparedKmsFramebuffer,
+    DisplayPreparedKmsRouteResources, DisplayTopologyInput, DisplayTopologyPlan,
     DisplayPreparedOutputResource, DisplayPreparedResources, DisplayPreparedResourcesError,
-    DisplayOutputRegistry, DisplayRouteTransitionPlan, DisplayTargetRoute, DisplayTransitionIdentity,
+    DisplayRouteTransitionPlan, DisplayTargetRoute, DisplayTransitionIdentity,
     DisplayTransitionState, discover_display_device,
 };
 use aurea_drm::DrmDeviceIdentity;
@@ -351,6 +352,31 @@ impl DisplayDeviceOwner {
             mode_choices: choices,
             capabilities,
         })
+    }
+
+    /// Publishes only the new-output portion of a complete global topology
+    /// plan through this device's existing Display/KMS registration transaction.
+    ///
+    /// The caller must hold the composition-wide topology mutation window and
+    /// pass the same input/plan pair that was prepared from the complete active
+    /// device inventory. This method does not perform modesets or activate
+    /// scanout; it only commits logical output identities and KMS registrations.
+    pub(crate) fn publish_topology_outputs(
+        &self,
+        registry: &mut DisplayOutputRegistry,
+        topology: &DisplayTopologyInput,
+        plan: &DisplayTopologyPlan,
+    ) -> io::Result<Vec<DisplayOutput>> {
+        let mut runtime = self
+            .runtime
+            .try_borrow_mut()
+            .map_err(|_| io::Error::other("Display runtime is already borrowed during output publication"))?;
+        runtime
+            .register_topology_outputs_batch(registry, topology, plan)
+            .map_err(|error| io::Error::other(format!(
+                "Display output publication failed for device {}: {error}",
+                self.identity
+            )))
     }
 
     /// Admits only a plan explicitly scoped to this exact DRM device.
