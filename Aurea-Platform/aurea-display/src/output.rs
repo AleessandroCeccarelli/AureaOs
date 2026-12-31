@@ -199,6 +199,7 @@ pub struct DisplayPreparedOutputBatch {
         KmsPresentationTargetId,
         DisplayOutputRegistration,
     )>,
+    existing_target_generations: HashMap<KmsPresentationTargetId, (u64, u32)>,
 }
 impl DisplayPreparedOutputBatch {
     pub(crate) fn generation_inputs(&self) -> Vec<(u128, u32)> {
@@ -210,7 +211,9 @@ impl DisplayPreparedOutputBatch {
     pub(crate) fn presentation_target_inputs(&self) -> Vec<(KmsPresentationTargetId, u32)> {
         let mut by_target = HashMap::with_capacity(self.entries.len());
         for (_, target, registration) in &self.entries {
-            by_target.entry(*target).or_insert(registration.crtc.raw());
+            if !self.existing_target_generations.contains_key(target) {
+                by_target.entry(*target).or_insert(registration.crtc.raw());
+            }
         }
         let mut targets = by_target.into_iter().collect::<Vec<_>>();
         targets.sort_by_key(|(target, _)| target.raw());
@@ -228,10 +231,15 @@ impl DisplayPreparedOutputBatch {
         if active_outputs.len() != self.entries.len() {
             return None;
         }
-        let target_generations = active_targets
-            .iter()
-            .map(|target| (target.target_id, (target.generation, target.crtc_id)))
-            .collect::<HashMap<_, _>>();
+        let mut target_generations = self.existing_target_generations.clone();
+        for target in active_targets {
+            if target_generations
+                .insert(target.target_id, (target.generation, target.crtc_id))
+                .is_some()
+            {
+                return None;
+            }
+        }
         let mut bindings = Vec::with_capacity(self.entries.len());
         for ((id, target, registration), output_generation) in
             self.entries.iter().zip(active_outputs)
@@ -363,6 +371,20 @@ impl DisplayOutputRegistry {
         let mut staged_ids = self.ids;
         let mut staged_presentation_target = self.next_presentation_target;
         let mut target_by_crtc = HashMap::<DrmCrtcId, KmsPresentationTargetId>::new();
+        let mut existing_target_generations =
+            HashMap::<KmsPresentationTargetId, (u64, u32)>::new();
+        for output in self.outputs.values().filter(|output| output.device() == expected_device) {
+            match target_by_crtc.insert(output.crtc(), output.presentation_target()) {
+                Some(target) if target != output.presentation_target() => {
+                    return Err(DisplayOutputError::PreparedBatchStale);
+                }
+                _ => {}
+            }
+            existing_target_generations.insert(
+                output.presentation_target(),
+                (output.presentation_target_generation(), output.crtc().raw()),
+            );
+        }
         let mut entries = Vec::with_capacity(registrations.len());
         for registration in registrations {
             let id = staged_ids.allocate()?;
@@ -384,6 +406,7 @@ impl DisplayOutputRegistry {
             staged_ids,
             staged_presentation_target,
             entries,
+            existing_target_generations,
         })
     }
 
@@ -455,17 +478,28 @@ impl DisplayOutputRegistry {
                 return Err(DisplayOutputError::PreparedBatchStale);
             }
         }
-        let target_generations = active_targets
-            .into_iter()
-            .map(|target| (target.target_id, (target.generation, target.crtc_id)))
-            .collect::<HashMap<_, _>>();
+        let mut target_generations = prepared.existing_target_generations.clone();
+        for target in active_targets {
+            if target_generations
+                .insert(target.target_id, (target.generation, target.crtc_id))
+                .is_some()
+            {
+                return Err(DisplayOutputError::PreparedBatchStale);
+            }
+        }
         let expected_targets = prepared.presentation_target_inputs();
-        if target_generations.len() != expected_targets.len()
+        if target_generations.len()
+            != expected_targets.len() + prepared.existing_target_generations.len()
             || expected_targets.iter().any(|(target, crtc)| {
                 target_generations
                     .get(target)
                     .is_none_or(|(_, actual_crtc)| actual_crtc != crtc)
             })
+            || prepared.existing_target_generations.iter().any(
+                |(target, (generation, crtc))| {
+                    target_generations.get(target) != Some(&(*generation, *crtc))
+                },
+            )
         {
             return Err(DisplayOutputError::PreparedBatchStale);
         }
