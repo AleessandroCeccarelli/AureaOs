@@ -618,12 +618,17 @@ paths. The planner does not mutate the registry or transfer any kernel resource.
 No build, test, CI, ISO or hardware validation was run for this change.
 ## 19. Membership candidate preparation
 
-`DisplayScanoutGroupTransition::prepare_membership_replacements` converts the
-value-only group delta into complete `DisplayScanoutGroupMembershipReplacement`
-candidates using the exact route/output/generation bindings in a successful
-`DisplayPublishedResourcePreflight`. It refuses a mismatched transition identity
-or any target member without an exact published route binding. Output IDs are
-therefore never guessed for additions.
+`DisplayScanoutGroupTransition::prepare_membership_replacements_from_bindings`
+converts the value-only group delta into complete
+`DisplayScanoutGroupMembershipReplacement` candidates using exact
+route/output/generation bindings supplied by the output-registration
+transaction. The group-aware path does not reuse the route-centric
+`DisplayPublishedResourcePreflight`: that preflight expects one independent
+framebuffer and mode blob per route, while a physical clone group owns one
+shared framebuffer and a validated mode-blob group. The binding source must
+therefore be the authoritative output-registration result, and every changed
+target route must have exactly one binding. Output IDs and generations are
+never synthesized by the group coordinator.
 
 Additions use an expected-current value of `None`; retained and reconfigured
 groups carry the exact transition identity from their previous membership.
