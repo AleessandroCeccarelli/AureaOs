@@ -252,8 +252,10 @@ impl DisplayScanoutGroupTransition {
                         }
                         (existing.output(), existing.output_generation())
                     }
-                    crate::DisplayScanoutMemberChange::Addition
-                    | crate::DisplayScanoutMemberChange::Reconfiguration { .. } => {
+                    crate::DisplayScanoutMemberChange::Reconfiguration { output, generation } => {
+                        (output, generation)
+                    }
+                    crate::DisplayScanoutMemberChange::Addition => {
                         let mut matching = bindings
                             .iter()
                             .filter(|(route, _, _)| *route == target_member.route);
@@ -302,11 +304,7 @@ impl DisplayScanoutGroupTransition {
                 | DisplayScanoutGroupDelta::MembershipUpdate { target, .. }
                 | DisplayScanoutGroupDelta::Reconfiguration { target, .. } => {
                     target.members.iter().filter_map(|member| {
-                        matches!(
-                            member.change,
-                            crate::DisplayScanoutMemberChange::Addition
-                                | crate::DisplayScanoutMemberChange::Reconfiguration { .. }
-                        )
+                        matches!(member.change, crate::DisplayScanoutMemberChange::Addition)
                         .then_some(member.route)
                     }).collect::<Vec<_>>()
                 }
