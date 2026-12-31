@@ -1460,22 +1460,23 @@ Edges assert only direct directory containment within the captured Type-C or
 Thunderbolt tree. A parent edge is emitted only when that parent was itself
 observed, so a truncated or partially unreadable subtree cannot create a
 dangling verified edge. Nested scan diagnostics are copied into the graph
-with their domain, root-entry index and relative path. The graph now also emits conservative Type-C semantic role candidates from
-the kernel sysfs ABI attributes: port type, partner identity attributes,
-cable plug type, cable-parent plus plug alternate-mode count, Alternate Mode
-SVID, and the active/VDO pair on an Alternate Mode configuration directory.
-These are evidence classifications, not claims that a mode is currently
-entered or that a video path is usable. In particular, the active attribute
-is retained as an observed value and must be interpreted separately; an
-SVID identifies an Alternate Mode device but does not prove that the partner
-entered it. Cable-plug classification requires the observed parent to have
-been classified as a cable, avoiding a name-only inference. The current
-scanner still does not expose a complete typed Type-C protocol model or
-connect these observations to DRM.
+with their domain, root-entry index and relative path. The graph now emits conservative Type-C semantic role candidates from
+the kernel sysfs ABI. A port is identified by its `port_type` attribute;
+a cable by `plug_type`; and a partner by partner identity attributes only
+when its canonical sysfs parent is an observed port. A plug is identified
+by its alternate-mode count only when its canonical parent is an observed
+cable. These root-to-root relationships use the kernel device hierarchy,
+not directory-name parsing. Alternate Mode devices are identified by SVID
+on their own device directory, and each `modeN` child group is retained as
+a separate activation observation using its `active` attribute. Missing or
+unreadable activation remains unknown; malformed values are retained as
+invalid rather than converted to active or inactive. An SVID identifies a
+registered Alternate Mode device but does not prove that the mode is entered
+or that a video path is usable. The scanner still does not connect these
+observations to DRM.
 
 The graph does not classify Thunderbolt directories as specific router,
-port or tunnel roles, and Type-C roles remain limited to the explicit
-attribute signatures listed above;
+port or tunnel roles;
 those semantic relations require interpretation of the kernel ABI and
 additional explicit evidence.
 
