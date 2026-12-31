@@ -133,6 +133,8 @@ pub enum DisplayDeviceError {
     NativeModeBlobCreate(KmsNativeModeBlobCreateError),
     PreparedRecoveryCapacityUnavailable,
     PreparedRecoveryPending(usize),
+    PublishedRecoveryCapacityUnavailable,
+    PublishedRecoveryPending(usize),
 }
 
 impl fmt::Display for DisplayDeviceError {
@@ -252,6 +254,13 @@ impl fmt::Display for DisplayDeviceError {
                 f,
                 "Display still owns {count} aborted prepared transition(s) awaiting resource retirement",
             ),
+            Self::PublishedRecoveryCapacityUnavailable => f.write_str(
+                "Display could not reserve ownership for published-resource recovery",
+            ),
+            Self::PublishedRecoveryPending(count) => write!(
+                f,
+                "Display still owns {count} published-resource recovery record(s)",
+            ),
         }
     }
 }
@@ -277,6 +286,8 @@ pub struct DisplayDeviceRuntime<R = (), G = ()> {
     /// Prepared resources from transitions aborted before KMS submission.
     /// Their guards remain owned here until explicit retirement succeeds.
     pending_aborted_prepared: Vec<DisplayTransitionRecord<R>>,
+    /// Published guards and any unreconciled framebuffer lease debt.
+    pending_published_recovery: Vec<crate::DisplayPublishedResourceRecovery>,
     state: DisplayDeviceState,
 }
 
@@ -296,6 +307,7 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
             pending_framebuffer_lease_releases: 0,
             pending_completed_framebuffers: Vec::new(),
             pending_aborted_prepared: Vec::new(),
+            pending_published_recovery: Vec::new(),
             state: DisplayDeviceState::Closed,
         }
     }
@@ -2156,6 +2168,11 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
                 self.pending_aborted_prepared.len(),
             ));
         }
+        if !self.pending_published_recovery.is_empty() {
+            return Err(DisplayDeviceError::PublishedRecoveryPending(
+                self.pending_published_recovery.len(),
+            ));
+        }
         if !self.pending_completed_framebuffers.is_empty() {
             return Err(DisplayDeviceError::FramebuffersStillOwned(
                 self.pending_completed_framebuffers.len(),
@@ -2245,6 +2262,32 @@ impl
         aurea_kms::KmsOwnedGbmScanoutFramebuffer,
     >
 {
+    /// Retries explicit destruction and lease reconciliation for rejected published resources.
+    /// Failed records remain owned by this runtime for a later retry.
+    pub fn retry_published_resource_recovery(&mut self) -> Result<(), DisplayDeviceError> {
+        let mut index = 0;
+        while index < self.pending_published_recovery.len() {
+            let result = self.pending_published_recovery[index].retry(&mut self.lifecycle);
+            if self.pending_published_recovery[index].is_empty() {
+                self.pending_published_recovery.remove(index);
+            } else {
+                index += 1;
+                if let Err(error) = result {
+                    return Err(DisplayDeviceError::PublishedRecoveryPending(
+                        self.pending_published_recovery.len(),
+                    ));
+                }
+            }
+        }
+        if self.pending_published_recovery.is_empty() {
+            Ok(())
+        } else {
+            Err(DisplayDeviceError::PublishedRecoveryPending(
+                self.pending_published_recovery.len(),
+            ))
+        }
+    }
+
     /// Commits the complete published framebuffer and mode-blob batch as one
     /// ownership transaction. A staging or commit failure moves the accepted
     /// transition to Unresolved and returns an error that still owns every
