@@ -11,6 +11,7 @@ use aurea_drm_linux::DrmCardInventory;
 use super::error::DisplayOwnerReconciliationError;
 use super::plan::DisplayOwnerReconciliationPlan;
 use super::super::ownership::DisplayDeviceOwnerRegistry;
+use super::super::multi_device_admission::DisplayMultiDeviceAdmissionManager;
 
 /// Reconciles the explicit desired device set with current inventory and
 /// worker-retained Display owners. Secondary devices are never inferred.
@@ -22,25 +23,11 @@ impl DisplayOwnerReconciliationManager {
         requested_secondary: &[DrmDeviceIdentity],
         registry: &DisplayDeviceOwnerRegistry,
     ) -> Result<DisplayOwnerReconciliationPlan, DisplayOwnerReconciliationError> {
-        let mut desired = Vec::with_capacity(requested_secondary.len() + 1);
-        if let Some(primary) = inventory.primary_identity() {
-            desired.push(primary);
-        }
-
-        let mut requested = HashSet::with_capacity(requested_secondary.len());
-        for identity in requested_secondary {
-            if !requested.insert(*identity) {
-                return Err(DisplayOwnerReconciliationError::DuplicateRequestedDevice(*identity));
-            }
-            if inventory.candidate(*identity).is_none() {
-                return Err(DisplayOwnerReconciliationError::RequestedDeviceNotInInventory(*identity));
-            }
-            if !desired.contains(identity) {
-                desired.push(*identity);
-            }
-        }
-
+        let admission = DisplayMultiDeviceAdmissionManager::prepare(inventory, requested_secondary)
+            .map_err(|error| DisplayOwnerReconciliationError::Admission(error))?;
+        let mut desired = admission.identities().collect::<Vec<_>>();
         desired.sort_unstable();
+
         let current = inventory
             .candidates()
             .iter()
