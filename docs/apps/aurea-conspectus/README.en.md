@@ -19,7 +19,7 @@ Conspectus opens a file, shows it, lets the user move around it and print it. It
 | PDF | Page rendering, thumbnails sidebar, text selection and copy, search | Page rendering works in the back end; the rest is not implemented |
 | Print | Printer, copies, paper, orientation, scale, page range, two-sided | Settings and their validation exist; sending to a printer does not |
 | Export | Save as PDF, export an image in another format | Not implemented |
-| Office | Read-only preview of Word, spreadsheet and presentation files | Word, Excel and CSV readers work; page layout and presentations not started |
+| Office | Read-only preview of Word, spreadsheet and presentation files | Word, Excel and CSV are read and laid out as PDF pages; no window yet; presentations not started |
 | Edit (later) | Annotate, highlight, fill forms, sign, crop, adjust colour, reorder or merge pages | Not started |
 
 Out of scope: video and audio (Visio and a future audio application own those). Office documents are in scope as a read-only preview, later.
@@ -40,7 +40,7 @@ The type is decided from the file content, not the extension. "Works now" means 
 | Text | Plain text of any extension (logs, source code, Markdown, JSON, CSV, configuration files) | Works: shown as text, UTF-8 or Latin-1, up to 16 MiB; Markdown is not rendered |
 | Text | RTF | Candidate; not decided |
 
-Office files, as a read-only preview. The readers exist in `aurea-conspectus-office` (43 tests); turning what they read into pages the viewer can draw (layout) is the next step, so nothing is visible to the user yet:
+Office files, as a read-only preview. The readers exist in `aurea-conspectus-office` (43 tests) and `aurea-conspectus-layout` (28 tests) turns what they read into PDF pages that the PDF back end draws. The application window that connects the two does not exist yet, so nothing is visible to the user:
 
 | Format | Plan |
 |---|---|
@@ -58,6 +58,7 @@ Not opened, by decision: video and audio (Visio and a future audio application),
 - `Aurea-Conspectus/aurea-conspectus-core` — no window, renderer or printer. File type detection, image and text documents, view state (page, zoom, rotation), print settings and page ranges.
 - `Aurea-Conspectus/aurea-conspectus-pdf` — the PDF back end. It implements the core's `PageSource` contract (page count, page size, render a page at a scale) and is the only crate that knows `hayro`. Pages are limited to 64 megapixels and 16384 pixels a side.
 - `Aurea-Conspectus/aurea-conspectus-office` — reads CSV, Excel and Word files into a plain model (sheets of formatted cells; paragraphs, tables, placeholders). It never runs macros, follows links or loads external data. Packages are limited to 256 MiB and each part to 128 MiB after decompression; a sheet may hold 4 million cells; XML entity declarations are ignored, so entity bombs cannot grow.
+- `Aurea-Conspectus/aurea-conspectus-layout` — lays Word documents, workbooks (CSV and Excel) and plain text out as PDF pages. The PDF is the one interchange form: the same pages are viewed (by the PDF back end), printed (the PDF goes to CUPS) and saved ("Save as PDF" is the file itself). Text is searchable and copyable. The caller supplies the fonts (the application gets them from the AureaOS font service; TrueType outlines only, no `.otf`/CFF yet) and every word the layout writes on a page ("image", "chart"), so nothing is hard-coded. Limits: justified text is set left-aligned, table columns are equally wide, a table row taller than a page is cut, only the first line of a spreadsheet cell is shown and longer text is cut at the cell edge, whole fonts are embedded (larger files than a subset), and a conversion stops at 5000 pages and says so.
 - Planned: a print back end crate and the native Wayland application crate. They depend on the core, never the reverse.
 - Images use the existing `aurea-media` decoder under its limits; decoding runs on a worker, never on the interface thread.
 
@@ -72,4 +73,4 @@ Not opened, by decision: video and audio (Visio and a future audio application),
 
 ## Tests
 
-`aurea-conspectus-core/tests/core/` (35): detection, image, text, view, print, raster pages. `aurea-conspectus-pdf/tests/pdf/` (11): opening and drawing PDFs built inside the tests, and password-protected PDFs (AES-128, AES-256, owner password only).
+`aurea-conspectus-core/tests/core/` (35): detection, image, text, view, print, raster pages. `aurea-conspectus-pdf/tests/pdf/` (11): opening and drawing PDFs built inside the tests, and password-protected PDFs (AES-128, AES-256, owner password only). `aurea-conspectus-layout/tests/layout/` (28): the layout is drawn with the real PDF back end and the pixels are checked (margins, page size, headings, lists, tables, alignment, wrapping, page limit). They need a TrueType font on the machine (Liberation, DejaVu or Noto) and are skipped with a message when there is none.

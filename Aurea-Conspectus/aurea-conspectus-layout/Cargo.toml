@@ -1,0 +1,26 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# AureaOS — Conspectus
+# Copyright (C) 2026 Alessandro Ceccarelli
+
+[package]
+name = "aurea-conspectus-layout"
+version = "0.1.0"
+edition = "2024"
+rust-version.workspace = true
+description = "Lays out Word, spreadsheet and text documents into PDF pages for Conspectus"
+license = "GPL-3.0-or-later"
+
+[dependencies]
+aurea-conspectus-core = { path = "../aurea-conspectus-core" }
+aurea-conspectus-office = { path = "../aurea-conspectus-office" }
+pdf-writer = "=0.16.0"
+skrifa = "=0.50.0"
+flate2 = { version = "1", default-features = false, features = ["rust_backend"] }
+
+[dev-dependencies]
+aurea-conspectus-pdf = { path = "../aurea-conspectus-pdf" }
+
+[[test]]
+name = "layout"
+path = "tests/layout/main.rs"

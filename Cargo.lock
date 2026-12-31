@@ -253,6 +253,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "aurea-conspectus-layout"
+version = "0.1.0"
+dependencies = [
+ "aurea-conspectus-core",
+ "aurea-conspectus-office",
+ "aurea-conspectus-pdf",
+ "flate2",
+ "pdf-writer",
+ "skrifa 0.50.0",
+]
+
+[[package]]
 name = "aurea-conspectus-office"
 version = "0.1.0"
 dependencies = [
@@ -2291,6 +2303,18 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f38d5652c16fde515bb1ecef450ab0f6a219d619a7274976324d5e377f7dceba"
 
 [[package]]
+name = "pdf-writer"
+version = "0.16.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "4ebae694e2aa3805ba367e04697e9b41ebe8954ef86ae32b69534f4829899f3d"
+dependencies = [
+ "bitflags 2.13.3",
+ "itoa",
+ "memchr",
+ "ryu",
+]
+
+[[package]]
 name = "peniko"
 version = "0.6.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2694,6 +2718,12 @@ dependencies = [
  "unicode-properties",
  "unicode-script",
 ]
+
+[[package]]
+name = "ryu"
+version = "1.0.23"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "9774ba4a74de5f7b1c1451ed6cd5285a32eddb5cccb8cc655a4e50009e06477f"
 
 [[package]]
 name = "same-file"

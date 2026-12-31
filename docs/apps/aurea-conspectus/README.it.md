@@ -19,7 +19,7 @@ Conspectus apre un file, lo mostra, permette di muoversi al suo interno e di sta
 | PDF | Resa delle pagine, barra laterale con miniature, selezione e copia del testo, ricerca | La resa delle pagine funziona nel backend; il resto non è implementato |
 | Stampa | Stampante, copie, carta, orientamento, scala, intervallo di pagine, fronte/retro | Impostazioni e validazione presenti; l'invio alla stampante no |
 | Esporta | Salva come PDF, esporta un'immagine in un altro formato | Non implementato |
-| Office | Anteprima in sola lettura di file Word, fogli di calcolo e presentazioni | Lettori Word, Excel e CSV funzionanti; impaginazione e presentazioni non iniziate |
+| Office | Anteprima in sola lettura di file Word, fogli di calcolo e presentazioni | Word, Excel e CSV vengono letti e impaginati come pagine PDF; manca la finestra; presentazioni non iniziate |
 | Modifica (dopo) | Annotare, evidenziare, compilare moduli, firmare, ritagliare, regolare i colori, riordinare o unire pagine | Non iniziato |
 
 Fuori ambito: video e audio (spettano a Visio e a una futura app audio). I documenti office rientrano nell'ambito come anteprima in sola lettura, più avanti.
@@ -40,7 +40,7 @@ Il tipo si decide dal contenuto del file, non dall'estensione. "Funziona" signif
 | Testo | Testo semplice con qualsiasi estensione (log, codice sorgente, Markdown, JSON, CSV, file di configurazione) | Funziona: mostrato come testo, UTF-8 o Latin-1, fino a 16 MiB; il Markdown non viene reso |
 | Testo | RTF | Candidato; da decidere |
 
-File office, come anteprima in sola lettura. I lettori esistono in `aurea-conspectus-office` (43 test); trasformare ciò che leggono in pagine disegnabili (impaginazione) è il passo successivo, quindi per ora l'utente non vede nulla:
+File office, come anteprima in sola lettura. I lettori esistono in `aurea-conspectus-office` (43 test) e `aurea-conspectus-layout` (28 test) trasforma ciò che leggono in pagine PDF che il backend PDF disegna. La finestra dell'applicazione che collega le due cose non esiste ancora, quindi per ora l'utente non vede nulla:
 
 | Formato | Piano |
 |---|---|
@@ -58,6 +58,7 @@ Non si aprono, per scelta: video e audio (Visio e una futura app audio), archivi
 - `Aurea-Conspectus/aurea-conspectus-core` — nessuna finestra, renderer o stampante. Riconoscimento del tipo di file, documenti immagine e testo, stato della vista (pagina, zoom, rotazione), impostazioni di stampa e intervalli di pagine.
 - `Aurea-Conspectus/aurea-conspectus-pdf` — il backend PDF. Implementa il contratto `PageSource` del nucleo (numero di pagine, dimensione, resa di una pagina a una scala) ed è l'unico crate che conosce `hayro`. Le pagine sono limitate a 64 megapixel e 16384 pixel per lato.
 - `Aurea-Conspectus/aurea-conspectus-office` — legge file CSV, Excel e Word in un modello semplice (fogli di celle formattate; paragrafi, tabelle, segnaposto). Non esegue mai macro, non segue collegamenti, non carica dati esterni. I pacchetti sono limitati a 256 MiB e ogni parte a 128 MiB dopo la decompressione; un foglio può avere 4 milioni di celle; le dichiarazioni di entità XML sono ignorate, quindi le "bombe di entità" non crescono.
+- `Aurea-Conspectus/aurea-conspectus-layout` — impagina documenti Word, cartelle di lavoro (CSV ed Excel) e testo semplice come pagine PDF. Il PDF è l'unica forma di scambio: le stesse pagine si vedono (backend PDF), si stampano (il PDF va a CUPS) e si salvano ("Salva come PDF" è il file stesso). Il testo è ricercabile e copiabile. Chi chiama fornisce i font (l'applicazione li prende dal servizio font di AureaOS; solo contorni TrueType, ancora niente `.otf`/CFF) e ogni parola che l'impaginazione scrive sulla pagina ("immagine", "grafico"), quindi nulla è scritto nel codice. Limiti: il testo giustificato è allineato a sinistra, le colonne delle tabelle sono tutte uguali, una riga di tabella più alta di una pagina viene tagliata, di una cella di foglio si mostra solo la prima riga e il testo più lungo è tagliato al bordo della cella, si incorporano font interi (file più grandi di un sottoinsieme) e una conversione si ferma a 5000 pagine e lo segnala.
 - Previsti: un crate backend di stampa e il crate dell'applicazione Wayland nativa. Dipendono dal nucleo, mai il contrario.
 - Le immagini usano il decoder `aurea-media` esistente con i suoi limiti; la decodifica gira su un worker, mai sul thread dell'interfaccia.
 
@@ -72,4 +73,4 @@ Non si aprono, per scelta: video e audio (Visio e una futura app audio), archivi
 
 ## Test
 
-`aurea-conspectus-core/tests/core/` (35): riconoscimento, immagine, testo, vista, stampa, pagine raster. `aurea-conspectus-pdf/tests/pdf/` (11): apertura e resa di PDF costruiti dentro i test, e PDF protetti da password (AES-128, AES-256, solo password del proprietario).
+`aurea-conspectus-core/tests/core/` (35): riconoscimento, immagine, testo, vista, stampa, pagine raster. `aurea-conspectus-pdf/tests/pdf/` (11): apertura e resa di PDF costruiti dentro i test, e PDF protetti da password (AES-128, AES-256, solo password del proprietario). `aurea-conspectus-layout/tests/layout/` (28): l'impaginazione viene disegnata con il vero backend PDF e si controllano i pixel (margini, formato pagina, titoli, elenchi, tabelle, allineamento, a capo, limite di pagine). Servono un font TrueType sulla macchina (Liberation, DejaVu o Noto); se manca, i test vengono saltati con un messaggio.
