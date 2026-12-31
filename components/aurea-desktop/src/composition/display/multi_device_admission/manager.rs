@@ -15,6 +15,19 @@ use super::plan::DisplayDeviceAdmissionPlan;
 pub(crate) struct DisplayMultiDeviceAdmissionManager;
 
 impl DisplayMultiDeviceAdmissionManager {
+    /// Executes a prepared plan through the authoritative Session and the
+    /// existing compositor source registry. Partial rollback failures remain
+    /// owned by the returned outcome.
+    pub(crate) fn execute<State: 'static>(
+        plan: &DisplayDeviceAdmissionPlan,
+        control: &aurea_compositor::service::CompositorSourceControl<State>,
+        session: &super::super::super::session::SessionOwner,
+    ) -> super::outcome::DisplayMultiDeviceAdmissionOutcome {
+        super::executor::DisplayMultiDeviceAdmissionExecutor::execute(
+            plan, control, session,
+        )
+    }
+
     /// Includes the inventory primary and only the explicitly selected
     /// secondary identities. Every candidate must belong to the inventory seat.
     pub(crate) fn prepare(
