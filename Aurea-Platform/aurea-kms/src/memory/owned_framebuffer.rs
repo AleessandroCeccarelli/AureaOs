@@ -5,10 +5,34 @@
 
 //! DRM framebuffer guard that owns its session-derived control descriptor.
 
-use drm::buffer::PlanarBuffer;
+use drm::buffer::{DrmModifier, PlanarBuffer};
+use gbm::Format;
 use drm::control::{Device as ControlDevice, FbCmd2Flags, framebuffer};
 
 use super::KmsFramebufferDestroyError;
+
+/// Allocation metadata captured at the GBM-to-DRM registration boundary.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct KmsFramebufferAllocationMetadata {
+    width: u32,
+    height: u32,
+    format: Format,
+    modifier: DrmModifier,
+}
+
+impl KmsFramebufferAllocationMetadata {
+    pub const fn new(width: u32, height: u32, format: Format, modifier: DrmModifier) -> Option<Self> {
+        if width == 0 || height == 0 {
+            return None;
+        }
+        Some(Self { width, height, format, modifier })
+    }
+
+    pub const fn width(self) -> u32 { self.width }
+    pub const fn height(self) -> u32 { self.height }
+    pub const fn format(self) -> Format { self.format }
+    pub const fn modifier(self) -> DrmModifier { self.modifier }
+}
 
 /// A planar framebuffer whose DRM control device is owned by the guard.
 ///
@@ -22,6 +46,7 @@ where
     device: Option<D>,
     handle: Option<framebuffer::Handle>,
     backing: Option<B>,
+    allocation: KmsFramebufferAllocationMetadata,
 }
 
 impl<D, B> KmsOwnedPlanarFramebuffer<D, B>
@@ -30,7 +55,12 @@ where
     B: PlanarBuffer,
 {
     /// Registers the allocation and takes ownership of its DRM descriptor.
-    pub fn create(device: D, backing: B, use_modifiers: bool) -> Result<Self, String> {
+    pub fn create(
+        device: D,
+        backing: B,
+        use_modifiers: bool,
+        allocation: KmsFramebufferAllocationMetadata,
+    ) -> Result<Self, String> {
         let has_modifier = backing
             .modifier()
             .is_some_and(|modifier| !matches!(modifier, drm::buffer::DrmModifier::Invalid));
@@ -49,12 +79,17 @@ where
             device: Some(device),
             handle: Some(handle),
             backing: Some(backing),
+            allocation,
         })
     }
 
     pub fn handle(&self) -> framebuffer::Handle {
         self.handle
             .expect("live owned framebuffer must own its handle")
+    }
+
+    pub const fn allocation(&self) -> KmsFramebufferAllocationMetadata {
+        self.allocation
     }
 
     pub fn backing(&self) -> &B {
