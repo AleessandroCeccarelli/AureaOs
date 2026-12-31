@@ -337,6 +337,7 @@ version = "0.1.0"
 dependencies = [
  "aurea-desktop-api",
  "aurea-drm",
+ "aurea-storage",
  "aurea-kms",
 ]
 
