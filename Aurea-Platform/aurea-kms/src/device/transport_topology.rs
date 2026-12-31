@@ -121,6 +121,55 @@ pub struct TypecAlternateModeStateObservation {
     pub raw_value: Option<String>,
 }
 
+/// Active DisplayPort Alt Mode configuration reported by the Type-C ABI.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum TypecDisplayPortConfiguration {
+    Usb,
+    Source,
+    Sink,
+    Unknown,
+    InvalidValue,
+}
+
+/// DisplayPort Alt Mode configuration and supported choices from sysfs.
+///
+/// The kernel ABI marks the active choice with square brackets. The complete
+/// raw value is retained because supported choices may vary by controller.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TypecDisplayPortConfigurationObservation {
+    pub node: TransportTopologyNodeRef,
+    pub active: TypecDisplayPortConfiguration,
+    pub supported_configurations: Vec<String>,
+    pub raw_value: Option<String>,
+    pub read_error: Option<String>,
+}
+
+/// Hot-plug-detect state reported by the DisplayPort Alt Mode driver.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum TypecDisplayPortHpdState {
+    Asserted,
+    Deasserted,
+    Unknown,
+    InvalidValue,
+}
+
+/// Optional HPD observation; it is not itself proof of a DRM connector join.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TypecDisplayPortHpdObservation {
+    pub node: TransportTopologyNodeRef,
+    pub state: TypecDisplayPortHpdState,
+    pub raw_value: Option<String>,
+    pub read_error: Option<String>,
+}
+
+/// Raw pin-assignment report from the DisplayPort Alt Mode ABI.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TypecDisplayPortPinAssignmentObservation {
+    pub node: TransportTopologyNodeRef,
+    pub raw_value: Option<String>,
+    pub read_error: Option<String>,
+}
+
 /// Semantic Thunderbolt node roles supported by kernel sysfs attributes.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum ThunderboltSysfsNodeRole {
@@ -247,6 +296,9 @@ pub struct TransportSysfsTopologyGraph {
     pub diagnostics: Vec<TransportTopologyDiagnostic>,
     pub typec_classifications: Vec<TypecSysfsNodeClassification>,
     pub typec_alternate_mode_states: Vec<TypecAlternateModeStateObservation>,
+    pub typec_displayport_configurations: Vec<TypecDisplayPortConfigurationObservation>,
+    pub typec_displayport_hpd: Vec<TypecDisplayPortHpdObservation>,
+    pub typec_displayport_pin_assignments: Vec<TypecDisplayPortPinAssignmentObservation>,
     pub thunderbolt_classifications: Vec<ThunderboltSysfsNodeClassification>,
     pub thunderbolt_authorization: Vec<ThunderboltAuthorizationObservation>,
     pub thunderbolt_link_speeds: Vec<ThunderboltLinkSpeedObservation>,
@@ -420,6 +472,85 @@ fn collect_alternate_mode_states(
                     mode_group: Some(mode_group.relative_path.clone()),
                     activation,
                     raw_value,
+                });
+            }
+        }
+    }
+}
+
+fn collect_displayport_observations(
+    topology: &TypecSysfsTopology,
+    configurations: &mut Vec<TypecDisplayPortConfigurationObservation>,
+    hpd_states: &mut Vec<TypecDisplayPortHpdObservation>,
+    pin_assignments: &mut Vec<TypecDisplayPortPinAssignmentObservation>,
+) {
+    for (entry_index, entry) in topology.entries.iter().enumerate() {
+        for item in &entry.nested_entries {
+            if item.relative_path.file_name().and_then(|name| name.to_str()) != Some("displayport") {
+                continue;
+            }
+            let node = TransportTopologyNodeRef {
+                domain: TransportSysfsDomain::Typec,
+                entry_index,
+                relative_path: Some(item.relative_path.clone()),
+            };
+
+            if attribute_was_observed(&item.attributes, "configuration") {
+                let raw_value = attribute_value_owned(&item.attributes, "configuration");
+                let read_error = attribute_read_error(&item.attributes, "configuration");
+                let mut supported_configurations = Vec::new();
+                let mut active_token = None;
+                if let Some(raw) = raw_value.as_deref() {
+                    for token in raw.split_ascii_whitespace() {
+                        let normalized = token.trim_matches(['[', ']']);
+                        if matches!(normalized, "USB" | "source" | "sink") {
+                            supported_configurations.push(normalized.to_owned());
+                        }
+                        if token.starts_with('[') && token.ends_with(']') {
+                            active_token = Some(normalized);
+                        }
+                    }
+                }
+                let active = match (active_token, read_error.is_some()) {
+                    (Some("USB"), false) => TypecDisplayPortConfiguration::Usb,
+                    (Some("source"), false) => TypecDisplayPortConfiguration::Source,
+                    (Some("sink"), false) => TypecDisplayPortConfiguration::Sink,
+                    (Some(_), false) => TypecDisplayPortConfiguration::InvalidValue,
+                    (None, false) if raw_value.as_deref().is_some_and(|raw| !raw.is_empty()) =>
+                        TypecDisplayPortConfiguration::InvalidValue,
+                    _ => TypecDisplayPortConfiguration::Unknown,
+                };
+                configurations.push(TypecDisplayPortConfigurationObservation {
+                    node: node.clone(),
+                    active,
+                    supported_configurations,
+                    raw_value,
+                    read_error,
+                });
+            }
+
+            if attribute_was_observed(&item.attributes, "hpd") {
+                let raw_value = attribute_value_owned(&item.attributes, "hpd");
+                let read_error = attribute_read_error(&item.attributes, "hpd");
+                let state = match (raw_value.as_deref(), read_error.is_some()) {
+                    (Some("1"), false) => TypecDisplayPortHpdState::Asserted,
+                    (Some("0"), false) => TypecDisplayPortHpdState::Deasserted,
+                    (Some(_), false) => TypecDisplayPortHpdState::InvalidValue,
+                    _ => TypecDisplayPortHpdState::Unknown,
+                };
+                hpd_states.push(TypecDisplayPortHpdObservation {
+                    node: node.clone(),
+                    state,
+                    raw_value,
+                    read_error,
+                });
+            }
+
+            if attribute_was_observed(&item.attributes, "pin_assignment") {
+                pin_assignments.push(TypecDisplayPortPinAssignmentObservation {
+                    node,
+                    raw_value: attribute_value_owned(&item.attributes, "pin_assignment"),
+                    read_error: attribute_read_error(&item.attributes, "pin_assignment"),
                 });
             }
         }
@@ -728,6 +859,9 @@ pub fn build_transport_sysfs_topology_graph(
     let mut diagnostics = Vec::new();
     let mut typec_classifications = Vec::new();
     let mut typec_alternate_mode_states = Vec::new();
+    let mut typec_displayport_configurations = Vec::new();
+    let mut typec_displayport_hpd = Vec::new();
+    let mut typec_displayport_pin_assignments = Vec::new();
     let mut thunderbolt_classifications = Vec::new();
     let mut thunderbolt_authorization = Vec::new();
     let mut thunderbolt_link_speeds = Vec::new();
@@ -736,6 +870,12 @@ pub fn build_transport_sysfs_topology_graph(
     let mut thunderbolt_domain_security = Vec::new();
     classify_typec_topology(typec, &mut typec_classifications);
     collect_alternate_mode_states(typec, &mut typec_alternate_mode_states);
+    collect_displayport_observations(
+        typec,
+        &mut typec_displayport_configurations,
+        &mut typec_displayport_hpd,
+        &mut typec_displayport_pin_assignments,
+    );
     collect_thunderbolt_observations(
         thunderbolt,
         &mut thunderbolt_classifications,
@@ -856,6 +996,9 @@ pub fn build_transport_sysfs_topology_graph(
         diagnostics,
         typec_classifications,
         typec_alternate_mode_states,
+        typec_displayport_configurations,
+        typec_displayport_hpd,
+        typec_displayport_pin_assignments,
         thunderbolt_classifications,
         thunderbolt_authorization,
         thunderbolt_link_speeds,
