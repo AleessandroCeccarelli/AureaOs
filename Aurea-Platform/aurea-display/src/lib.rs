@@ -77,6 +77,8 @@ pub use scanout_membership::{
 };
 
 pub use published_resources::{
+    DisplayPublishedScanoutGroupStaging, DisplayPublishedScanoutGroupStagingError,
+    DisplayPublishedScanoutGroupStagingFailure, DisplayStagedPublishedScanoutGroup,
     DisplayPublishedResourceCommitError, DisplayPublishedResourceCommitFailure,
     DisplayPublishedResourcePreflight, DisplayPublishedResourcePreflightError,
     DisplayPublishedResourceRoute, DisplayPublishedResourceStaging,
