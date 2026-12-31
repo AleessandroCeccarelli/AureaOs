@@ -18,6 +18,7 @@ use super::discovery::{DisplayDiscoveryBatchError, DisplayDiscoveryCoordinator, 
 use super::policy::{
     DisplayConnectorPolicyEvidence, DisplayTopologyPolicyBatch,
     DisplayTopologyPolicyCoordinator, DisplayTopologyPolicyError,
+    DisplayTopologyDisableResolutionBatch, DisplayTopologyDisableResolutionError,
     DisplayTopologyPolicyExecutionBatch,
 };
 use super::batch::{
@@ -160,6 +161,16 @@ impl DisplayTopologyOwner {
         batch: DisplayTopologyPolicyBatch,
     ) -> DisplayTopologyPolicyExecutionBatch {
         DisplayTopologyPolicyExecutionBatch::from_policy_batch(batch)
+    }
+
+    /// Resolves explicit disable intents to the exact currently published
+    /// output generations. Unpublished connectors are reported separately;
+    /// this method performs no physical detach or registry mutation.
+    pub(crate) fn resolve_disable_intents(
+        &self,
+        intents: &[super::policy::DisplayConnectorDisableIntent],
+    ) -> Result<DisplayTopologyDisableResolutionBatch, DisplayTopologyDisableResolutionError> {
+        DisplayTopologyDisableResolutionBatch::resolve(&self.registry, intents)
     }
 
     /// Collects one complete per-device snapshot/allocation pair from
