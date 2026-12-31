@@ -138,10 +138,16 @@ impl DisplayGpuTransportLifecycleManager {
                 Some(_) => {}
             }
 
+            // An unavailable transport scan has no comparable revision.
+            // Preserve the last accepted revision so a later stale snapshot
+            // cannot be mistaken for a fresh baseline.
+            let last_accepted_revision = current_revision.or_else(|| {
+                previous.and_then(|entry| entry.transport_revision())
+            });
             next.push(DisplayGpuTransportLifecycleEntry {
                 identity,
                 state: current_state,
-                transport_revision: current_revision,
+                transport_revision: last_accepted_revision,
             });
         }
 
