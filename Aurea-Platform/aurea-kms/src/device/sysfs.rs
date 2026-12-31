@@ -22,6 +22,10 @@ pub struct DrmConnectorSysfsPath {
     /// Raw class symlink target, retained as evidence without interpretation.
     pub link_target: Result<Option<PathBuf>, String>,
     pub canonical_path: PathBuf,
+    /// Optional kernel DRM-to-Type-C connector symlink target.
+    pub typec_connector_link_target: Result<Option<PathBuf>, String>,
+    /// Canonical Type-C connector target when the kernel exposes the link.
+    pub typec_connector_canonical_path: Result<Option<PathBuf>, String>,
 }
 
 /// Errors while resolving a DRM connector through the kernel sysfs tree.
@@ -175,7 +179,33 @@ fn scan_connector_sysfs_path_at(
                         Err(error.to_string())
                     }
                 });
-            matches.push((candidate, link_target, canonical_candidate));
+            let typec_connector_path = canonical_candidate.join("typec_connector");
+            let typec_connector_link_target = std::fs::read_link(&typec_connector_path)
+                .map(Some)
+                .or_else(|error| {
+                    if error.kind() == std::io::ErrorKind::NotFound
+                        || error.kind() == std::io::ErrorKind::InvalidInput
+                    {
+                        Ok(None)
+                    } else {
+                        Err(error.to_string())
+                    }
+                });
+            let typec_connector_canonical_path = match &typec_connector_link_target {
+                Ok(Some(_)) => typec_connector_path
+                    .canonicalize()
+                    .map(Some)
+                    .map_err(|error| error.to_string()),
+                Ok(None) => Ok(None),
+                Err(error) => Err(error.clone()),
+            };
+            matches.push((
+                candidate,
+                link_target,
+                canonical_candidate,
+                typec_connector_link_target,
+                typec_connector_canonical_path,
+            ));
         }
     }
 
@@ -184,11 +214,19 @@ fn scan_connector_sysfs_path_at(
             connector_id: connector.raw(),
         }),
         1 => match matches.pop() {
-            Some((class_path, link_target, canonical_path)) => Ok(DrmConnectorSysfsPath {
+            Some((
+                class_path,
+                link_target,
+                canonical_path,
+                typec_connector_link_target,
+                typec_connector_canonical_path,
+            )) => Ok(DrmConnectorSysfsPath {
                 connector_id: connector,
                 class_path,
                 link_target,
                 canonical_path,
+                typec_connector_link_target,
+                typec_connector_canonical_path,
             }),
             None => Err(DrmConnectorSysfsError::ConnectorNotFound {
                 connector_id: connector.raw(),
@@ -198,7 +236,7 @@ fn scan_connector_sysfs_path_at(
             connector_id: connector.raw(),
             paths: matches
                 .into_iter()
-                .map(|(_, _, canonical_path)| canonical_path)
+                .map(|(_, _, canonical_path, _, _)| canonical_path)
                 .collect(),
         }),
     }
