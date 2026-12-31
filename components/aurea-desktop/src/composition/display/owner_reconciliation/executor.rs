@@ -47,7 +47,7 @@ impl DisplayOwnerReconciliationExecutor {
 
         let mut admitted = Vec::new();
         let mut unregistered_owners = Vec::new();
-        while let Some(owner) = admission.owners.pop() {
+        for owner in admission.owners {
             let identity: DrmDeviceIdentity = owner.identity();
             match DisplayOwnerRegistryManager::retain(registry, owner) {
                 Ok(()) => admitted.push(identity),
