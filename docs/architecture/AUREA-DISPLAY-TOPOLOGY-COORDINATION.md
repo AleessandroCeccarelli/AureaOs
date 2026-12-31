@@ -630,6 +630,16 @@ therefore be the authoritative output-registration result, and every changed
 target route must have exactly one binding. Output IDs and generations are
 never synthesized by the group coordinator.
 
+Desktop now also has a published-output binder at
+`topology/scanout_groups/membership.rs`. It resolves each Addition and
+Reconfiguration member against the authoritative `DisplayOutput` snapshot,
+matching device, connector, CRTC, encoder, mode and clone-group metadata before
+passing the exact output ID and generation to the native group transition.
+Unchanged members continue to resolve from the current group membership
+snapshot. Missing or duplicate published matches are rejected. This prepares
+membership candidates only; it does not allocate physical resources or publish
+the group registry.
+
 Additions use an expected-current value of `None`; retained and reconfigured
 groups carry the exact transition identity from their previous membership.
 Retirement candidates are intentionally omitted from the replacement batch and
