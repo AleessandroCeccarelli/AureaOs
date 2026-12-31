@@ -253,6 +253,28 @@ impl DisplayScanoutGroupTransition {
                         (existing.output(), existing.output_generation())
                     }
                     crate::DisplayScanoutMemberChange::Reconfiguration { output, generation } => {
+                        let mut matching = bindings
+                            .iter()
+                            .filter(|(route, _, _)| *route == target_member.route);
+                        let (_, bound_output, bound_generation) = matching.next().ok_or(
+                            DisplayScanoutGroupTransitionError::MissingPublishedRouteBinding {
+                                connector: target_member.route.connector,
+                            },
+                        )?;
+                        if matching.next().is_some() {
+                            return Err(
+                                DisplayScanoutGroupTransitionError::DuplicatePublishedRouteBinding {
+                                    connector: target_member.route.connector,
+                                },
+                            );
+                        }
+                        if *bound_output != output || *bound_generation != generation {
+                            return Err(
+                                DisplayScanoutGroupTransitionError::CurrentMemberMismatch {
+                                    connector: target_member.route.connector,
+                                },
+                            );
+                        }
                         (output, generation)
                     }
                     crate::DisplayScanoutMemberChange::Addition => {
@@ -304,7 +326,11 @@ impl DisplayScanoutGroupTransition {
                 | DisplayScanoutGroupDelta::MembershipUpdate { target, .. }
                 | DisplayScanoutGroupDelta::Reconfiguration { target, .. } => {
                     target.members.iter().filter_map(|member| {
-                        matches!(member.change, crate::DisplayScanoutMemberChange::Addition)
+                        matches!(
+                            member.change,
+                            crate::DisplayScanoutMemberChange::Addition
+                                | crate::DisplayScanoutMemberChange::Reconfiguration { .. }
+                        )
                         .then_some(member.route)
                     }).collect::<Vec<_>>()
                 }
