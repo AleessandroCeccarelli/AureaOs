@@ -1374,3 +1374,45 @@ DisplayID payload decoding, Adaptive-Sync/VRR declaration parsing, and
 generation-bound driver/link/color-pipeline aggregation remain outstanding.
 
 No build, test, CI, ISO or hardware validation was run.
+
+
+
+## Connector evidence projection: discovery to topology policy boundary
+
+The snapshot-bound capability projection now carries the connector evidence
+that was previously present in discovery but dropped before the topology
+observation batch:
+
+- the typed DRM connector interface category is preserved as snapshot-local
+  metadata; it is not converted into a persistent output identity or a
+  fabricated human-facing connector label;
+- parsed EDID capability declarations are carried as an explicit
+  `Result<EdidCapabilities, String>`, independently of EDID identity
+  evidence. An invalid or unavailable capability parse therefore remains
+  diagnosable without discarding otherwise valid identity or mode evidence;
+- the existing native mode projection, current-mode validation and
+  snapshot-bound logical-to-native catalog remain unchanged.
+
+This closes the evidence-loss boundary between
+`DisplayDeviceDiscoverySnapshot` and
+`DisplayConnectorCapabilitySnapshot`. The global
+`DisplayTopologyObservationBatch` already aggregates these capability
+snapshots alongside mode choices, so downstream composition can consume
+connector category, sink declarations, identity evidence and native mode
+choices from the same discovery revision.
+
+This does not create an effective `DisplayDescriptor` by guessing missing
+fields. EDID declarations are not effective HDR/VRR/link capabilities; the
+interface category is not a user-facing connector name; and connector
+instance numbers, DRM IDs and discovery revisions are not persistent monitor
+keys. A concrete provider must still own the user-facing descriptor and
+per-monitor settings policy, while the active pipeline/link provider must
+supply independently verified effective capabilities.
+
+The existing physical identity path remains authoritative:
+`DisplayIdentityEvidence` is produced from EDID identity plus canonical
+sysfs connector path, and the global output registry resolves serial-qualified
+physical units while preserving ambiguous and review-required outcomes.
+No second identity resolver or parallel mode-selection policy is introduced.
+
+No build, test, CI, ISO or hardware validation was run.
