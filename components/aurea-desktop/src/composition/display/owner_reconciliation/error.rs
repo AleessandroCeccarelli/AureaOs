@@ -8,7 +8,5 @@ use aurea_drm::DrmDeviceIdentity;
 /// Validation failures while reconciling desired devices with retained owners.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum DisplayOwnerReconciliationError {
-    DuplicateRequestedDevice(DrmDeviceIdentity),
-    RequestedDeviceNotInInventory(DrmDeviceIdentity),
-    InventorySeatMismatch,
+    Admission(super::super::multi_device_admission::DisplayMultiDeviceAdmissionError),
 }
