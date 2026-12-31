@@ -184,11 +184,12 @@ impl DisplayPolicyProvider {
                     .find(|(_, group)| group.members().contains(identity))
                 {
                     let complete = group.members().iter().all(|member| {
-                        let mut matches = resolutions.iter().filter(|item| {
+                        let mut matches = resolutions.iter().enumerate().filter(|(_, item)| {
                             item.identity.as_ref() == Some(member)
                         });
-                        matches.next().is_some_and(|item| {
-                            item.state == DisplayConnectorPreferenceResolutionState::Matched
+                        matches.next().is_some_and(|(member_index, item)| {
+                            connectors[member_index].status == DrmConnectorStatus::Connected
+                                && item.state == DisplayConnectorPreferenceResolutionState::Matched
                                 && item.preference.is_some_and(|value| value.enabled)
                         }) && matches.next().is_none()
                     });
