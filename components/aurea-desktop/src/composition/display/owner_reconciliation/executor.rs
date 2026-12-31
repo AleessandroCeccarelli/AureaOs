@@ -110,12 +110,53 @@ impl DisplayOwnerReconciliationExecutor {
             }
         }
 
+        let owner_refs = DisplayOwnerRegistryManager::owner_refs(registry);
+        let mut source_discovery = Vec::with_capacity(plan.owners_to_teardown.len());
+        for identity in &plan.owners_to_teardown {
+            let Some(owner) = owner_refs.iter().find(|owner| owner.identity() == *identity) else {
+                return DisplayOwnerReconciliationOutcome {
+                    blocked_by_teardown: plan.owners_to_teardown.clone(),
+                    teardown_targets: plan.owners_to_teardown.clone(),
+                    registered_owners: Vec::new(),
+                    admission_failure: None,
+                    rollback_failures: Vec::new(),
+                    unregistered_owners: Vec::new(),
+                    teardown_report: None,
+                    shutdown_failures: Vec::new(),
+                    shutdown_completed: Vec::new(),
+                    teardown_error: Some(format!("Display owner {identity} is missing during teardown provenance capture")),
+                };
+            };
+            let stage = match owner.discover_topology_stage() {
+                Ok(stage) => stage,
+                Err(error) => {
+                    return DisplayOwnerReconciliationOutcome {
+                        blocked_by_teardown: plan.owners_to_teardown.clone(),
+                        teardown_targets: plan.owners_to_teardown.clone(),
+                        registered_owners: Vec::new(),
+                        admission_failure: None,
+                        rollback_failures: Vec::new(),
+                        unregistered_owners: Vec::new(),
+                        teardown_report: None,
+                        shutdown_failures: Vec::new(),
+                        shutdown_completed: Vec::new(),
+                        teardown_error: Some(format!("unable to capture teardown discovery provenance for {identity}: {error}")),
+                    };
+                }
+            };
+            source_discovery.push((
+                *identity,
+                stage.generation,
+                stage.snapshot.discovery_revision(),
+            ));
+        }
+
         let resolution = DisplayTopologyDisableResolutionBatch {
             source_registry_revision: topology.registry().revision(),
             outputs_by_device,
+            source_discovery,
             already_unpublished: Vec::new(),
         };
-        let owner_refs = DisplayOwnerRegistryManager::owner_refs(registry);
         let teardown_report = match topology.execute_disable_resolution_batch(
             &owner_refs,
             &resolution,
