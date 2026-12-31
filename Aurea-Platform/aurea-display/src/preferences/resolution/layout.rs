@@ -5,7 +5,7 @@
 
 //! Resolution of persistent primary and clone membership references.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use aurea_desktop_api::display::{DisplayId, DisplayIdentityEvidence};
 
@@ -43,6 +43,14 @@ pub struct DisplayPersistentLayoutResolution {
     pub clone_groups: Vec<DisplayPersistentCloneGroupResolution>,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DisplayPersistentLayoutResolutionError {
+    InvalidLayout,
+    PrimaryLayoutMismatch,
+    DuplicateSavedIdentity,
+    MissingLayoutPreference,
+}
+
 /// Resolves all global layout references against one complete live inventory.
 /// No configuration is applied and no missing identity is guessed.
 pub struct DisplayPersistentLayoutResolver;
@@ -51,7 +59,25 @@ impl DisplayPersistentLayoutResolver {
     pub fn resolve(
         saved: &DisplayPreferencesSnapshot,
         current: &[(DisplayId, DisplayIdentityEvidence)],
-    ) -> DisplayPersistentLayoutResolution {
+    ) -> Result<DisplayPersistentLayoutResolution, DisplayPersistentLayoutResolutionError> {
+        if !saved.layout.validate() {
+            return Err(DisplayPersistentLayoutResolutionError::InvalidLayout);
+        }
+        if saved.primary != saved.layout.primary {
+            return Err(DisplayPersistentLayoutResolutionError::PrimaryLayoutMismatch);
+        }
+        let mut saved_keys = BTreeSet::new();
+        for (identity, _) in &saved.monitors {
+            if !saved_keys.insert(identity) {
+                return Err(DisplayPersistentLayoutResolutionError::DuplicateSavedIdentity);
+            }
+        }
+        if saved.layout.primary.iter().chain(
+            saved.layout.clone_groups.iter().flat_map(|group| group.members()),
+        ).any(|identity| !saved_keys.contains(identity)) {
+            return Err(DisplayPersistentLayoutResolutionError::MissingLayoutPreference);
+        }
+
         let mut by_key = BTreeMap::<DisplayPhysicalUnitKey, Vec<DisplayId>>::new();
         for (display, evidence) in current {
             if let Some(key) = DisplayPhysicalUnitKey::from_evidence(evidence) {
@@ -91,6 +117,6 @@ impl DisplayPersistentLayoutResolver {
             DisplayPersistentCloneGroupResolution { members, state }
         }).collect();
 
-        DisplayPersistentLayoutResolution { primary, clone_groups }
+        Ok(DisplayPersistentLayoutResolution { primary, clone_groups })
     }
 }
