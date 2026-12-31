@@ -1958,3 +1958,18 @@ still be rejected by the existing identity resolver before applying a record.
 Global primary-display/layout ordering, clone-group persistence, HDR policy,
 and the adapter from the public `DisplayConfiguration` contract remain
 unimplemented; transient IDs are deliberately not used as substitutes.
+
+
+The preferences folder now also contains a dedicated `resolution/` manager.
+It resolves saved serial-qualified physical-unit keys against one supplied
+current-output identity snapshot and returns explicit `Matched`, `Missing`
+or `Ambiguous` outcomes. Duplicate keys are counted across the complete
+supplied list, including outputs on different DRM devices. Outputs without
+serial-qualified EDID identity are not candidates for unattended restoration.
+
+The resolver is pure planning: it does not apply modes, enable outputs, change
+layout, or mutate the live output registry. Its caller must provide a complete
+current identity observation before using a `Matched` result. The storage
+loader also fails closed when the bounded prefix scan reaches its record cap,
+because the Storage scan contract has no continuation token and a full page
+cannot prove that the loaded preference inventory is complete.
