@@ -103,7 +103,68 @@ impl DisplayPublishedScanoutGroupStaging {
         let resources = prepared.resources_mut();
 
         let mut seen_framebuffers = HashSet::with_capacity(resources.groups().len());
-        let mut seen_targets = HashSet::with_capacity(resources.groups().len());
+        let mut seen_targets = HashSet::with_capacity(resources.memberships().len());
+        let mut seen_memberships = HashSet::with_capacity(resources.memberships().len());
+
+        // Validate the complete logical target set, including retained and
+        // membership-only groups that intentionally have no new physical owner.
+        for replacement in resources.memberships() {
+            let membership = replacement.next();
+            if membership.transition() != identity
+                || membership.group().device() != identity.device()
+                || membership.group().device_generation() != identity.device_generation()
+                || !seen_memberships.insert(membership.crtc())
+            {
+                return Err(DisplayPublishedScanoutGroupStagingError::new(
+                    DisplayPublishedScanoutGroupStagingFailure::GroupIdentityMismatch,
+                ));
+            }
+
+            let mut common_target = None;
+            for member in membership.members() {
+                let output = outputs.get(member.output()).ok_or_else(|| {
+                    DisplayPublishedScanoutGroupStagingError::new(
+                        DisplayPublishedScanoutGroupStagingFailure::UnknownOutput(member.output()),
+                    )
+                })?;
+                if output.device() != identity.device()
+                    || output.connector() != member.connector()
+                    || output.crtc() != membership.crtc()
+                    || output.generation() != member.output_generation()
+                    || output.route().is_some_and(|route| {
+                        route.mode != membership.mode()
+                            || route.clone_group != membership.clone_group()
+                    })
+                {
+                    return Err(DisplayPublishedScanoutGroupStagingError::new(
+                        DisplayPublishedScanoutGroupStagingFailure::OutputMembershipMismatch(
+                            member.output(),
+                        ),
+                    ));
+                }
+                let target = (
+                    output.presentation_target(),
+                    output.presentation_target_generation(),
+                );
+                if common_target.is_some_and(|expected| expected != target) {
+                    return Err(DisplayPublishedScanoutGroupStagingError::new(
+                        DisplayPublishedScanoutGroupStagingFailure::PresentationTargetMismatch,
+                    ));
+                }
+                common_target = Some(target);
+            }
+            let (target, _) = common_target.ok_or_else(|| {
+                DisplayPublishedScanoutGroupStagingError::new(
+                    DisplayPublishedScanoutGroupStagingFailure::EmptyMembership,
+                )
+            })?;
+            if !seen_targets.insert(target) {
+                return Err(DisplayPublishedScanoutGroupStagingError::new(
+                    DisplayPublishedScanoutGroupStagingFailure::DuplicatePresentationTarget(target),
+                ));
+            }
+        }
+
         let mut bindings = Vec::new();
         bindings
             .try_reserve_exact(resources.groups().len())
@@ -159,12 +220,6 @@ impl DisplayPublishedScanoutGroupStaging {
                     DisplayPublishedScanoutGroupStagingFailure::EmptyMembership,
                 )
             })?;
-            if !seen_targets.insert(target) {
-                return Err(DisplayPublishedScanoutGroupStagingError::new(
-                    DisplayPublishedScanoutGroupStagingFailure::DuplicatePresentationTarget(target),
-                ));
-            }
-
             let framebuffer = group.framebuffer().ok_or_else(|| {
                 DisplayPublishedScanoutGroupStagingError::new(
                     DisplayPublishedScanoutGroupStagingFailure::FramebufferAlreadyTransferred,
