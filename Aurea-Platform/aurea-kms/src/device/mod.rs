@@ -16,7 +16,8 @@ pub use lifecycle::{
 };
 pub use sysfs::{DrmConnectorSysfsError, DrmConnectorSysfsPath, scan_connector_sysfs_path};
 pub use sysfs_topology::{
-    SysfsAttributeObservation, SysfsNestedEntryObservation, SysfsTopologyRootState,
+    SysfsAttributeObservation, SysfsNestedEntryObservation, SysfsNestedScanDiagnostic,
+    SysfsTopologyRootState,
     SysfsTopologyScanError, ThunderboltSysfsEntry,
     ThunderboltSysfsTopology, TypecSysfsEntry, TypecSysfsTopology,
     scan_thunderbolt_sysfs_topology, scan_typec_sysfs_topology,
