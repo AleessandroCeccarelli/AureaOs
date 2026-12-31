@@ -1854,3 +1854,17 @@ or as an expanding block inside a monolithic manager. The manager owns
 coordination and public/internal module wiring; focused files own their
 individual implementation responsibilities. This is a mandatory project-wide
 architecture rule, not an optional refactoring preference.
+
+### Complete batch failure rollback boundary
+
+Both route-resource and group-scanout installation now use one outer failure
+boundary around the complete operation. Every error returned by structural
+validation, exact-plan prevalidation, or per-device installation is wrapped
+with the result of one reverse-order rollback attempt over the full admitted
+transition list. Rollback failures remain attached to the original typed
+batch error rather than being discarded or replacing its cause. The inner
+installation routines do not perform a second rollback, preventing duplicate
+abort attempts on the same transition. This preserves the distinction between
+resource preparation/ownership recovery and KMS submission: these batch
+installers still do not submit a DRM atomic request and do not claim a
+cross-device atomic commit.
