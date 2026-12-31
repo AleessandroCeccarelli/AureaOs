@@ -18,7 +18,8 @@ mod worker_lifecycle;
 pub(crate) use admission::{AdmittedDrmDevice, admit_drm_candidate};
 pub(crate) use hotplug::DrmHotplugOwner;
 pub(crate) use gpu_policy::{
-    DisplayGpuAdmissionSelection, DisplayGpuPolicyError, DisplayGpuPolicyManager,
+    DisplayGpuAdmissionSelection, DisplayGpuHardwareEvidence, DisplayGpuHardwareEvidenceManager,
+    DisplayGpuPolicyError, DisplayGpuPolicyManager,
     DisplayGpuRole, DisplayGpuRoleAssignment, DisplayGpuRolePolicy,
 };
 pub(crate) use owner::DisplayDeviceOwner;
