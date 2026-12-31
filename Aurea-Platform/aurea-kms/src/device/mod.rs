@@ -37,7 +37,7 @@ pub use transport_topology::{
     TypecAlternateModeActivation, TypecAlternateModeStateObservation,
     TypecDisplayPortConfiguration, TypecDisplayPortConfigurationObservation,
     TypecDisplayPortHpdState, TypecDisplayPortHpdObservation,
-    TypecDisplayPortPinAssignmentObservation,
+    TypecDisplayPortPinAssignmentObservation, TypecDisplayPortIrqHpdObservation,
     TypecSysfsNodeClassification, TypecSysfsNodeRole, TypecSysfsRoleEvidence,
     build_transport_sysfs_topology_graph,
 };
