@@ -53,10 +53,12 @@ pub(crate) use publication::{
     publish_complete_topology_additions,
 };
 pub(crate) use policy::{
+    DisplayConnectorDeferredPolicy, DisplayConnectorDisableIntent,
     DisplayConnectorPolicyDecision, DisplayConnectorPolicyEvidence,
     DisplayConnectorPolicyState, DisplayPolicyProvider, DisplayPolicyProviderError,
     DisplayTopologyPolicyBatch, DisplayTopologyPolicyCoordinator,
     DisplayTopologyPolicyDecision, DisplayTopologyPolicyError,
+    DisplayTopologyPolicyExecutionBatch,
 };
 pub(crate) use observation::{
     DisplayNativeResourcePreparationError, DisplayTopologyAdmissionError,
