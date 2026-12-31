@@ -75,6 +75,7 @@ impl DisplayOwnerReconciliationExecutor {
             unregistered_owners,
             teardown_report: None,
             shutdown_failures: Vec::new(),
+            shutdown_completed: Vec::new(),
             teardown_error: None,
         }
     }
@@ -139,7 +140,7 @@ impl DisplayOwnerReconciliationExecutor {
                 unregistered_owners: Vec::new(),
                 teardown_report: Some(teardown_report),
                 shutdown_failures: Vec::new(),
-                shutdown_completed: Vec::new(),
+                shutdown_completed,
                 teardown_error: None,
             };
         }
@@ -221,7 +222,7 @@ impl DisplayOwnerReconciliationExecutor {
                     unregistered_owners: Vec::new(),
                     teardown_report: None,
                     shutdown_failures: Vec::new(),
-                    shutdown_completed: Vec::new(),
+                    shutdown_completed,
                     teardown_error: Some(error.to_string()),
                 };
             }
