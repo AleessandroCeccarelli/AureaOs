@@ -2543,3 +2543,28 @@ discovery boundary is therefore available, but not yet the active worker
 pipeline. The next integration step must provide one coherent preferences
 snapshot plus explicit effective-capability/context inputs, resolve decisions
 against the complete batch, and only then prepare per-device allocations.
+
+
+### Complete-batch policy resolution
+
+A dedicated `DisplayTopologyPolicyCoordinator` now resolves one
+`DisplayPreferencesSnapshot` against the complete
+`DisplayTopologyDiscoveryBatch`. Its input evidence is explicitly keyed by
+`(device identity, connector ID, discovery revision)`; positional alignment
+alone is not trusted across devices or revisions.
+
+Every discovered connector must have exactly one evidence entry. An entry may
+explicitly carry unavailable effective capabilities or policy context as
+`None`; omission, duplication, and evidence for undiscovered connectors are
+structural errors. The coordinator flattens connector snapshots in the
+deterministic discovery-batch order, calls the existing pure
+`DisplayPolicyProvider` once for the complete set, then restores device and
+revision provenance on every decision.
+
+This is still a pure composition boundary: it does not open preference
+storage, infer effective capabilities from EDID, invent workload context,
+select modes, or allocate KMS resources. It also deliberately does not convert
+logical persisted clone-group indices into KMS clone-group identifiers. The
+next stage must define how Ready decisions become per-device executable mode
+policies, and how disabled/unconfigured connectors enter a dedicated
+reconfiguration path without being misrepresented as disconnected.
