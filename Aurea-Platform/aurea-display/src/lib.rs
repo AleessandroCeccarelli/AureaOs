@@ -77,6 +77,7 @@ pub use scanout_membership::{
 };
 
 pub use published_resources::{
+    DisplayPublishedScanoutGroupRecovery, DisplayPublishedScanoutGroupRecoveryError,
     DisplayPublishedScanoutGroupCommitError, DisplayPublishedScanoutGroupCommitFailure,
     commit_published_scanout_groups,
     DisplayPublishedScanoutGroupStaging, DisplayPublishedScanoutGroupStagingError,
