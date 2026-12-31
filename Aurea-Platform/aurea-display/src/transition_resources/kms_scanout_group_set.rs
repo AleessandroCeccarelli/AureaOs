@@ -142,6 +142,7 @@ pub enum DisplayPreparedKmsScanoutGroupSetError {
     DuplicateGroup,
     MissingGroup,
     MembershipMismatch,
+    MembershipSetMismatch,
 }
 
 impl std::fmt::Display for DisplayPreparedKmsScanoutGroupSetError {
