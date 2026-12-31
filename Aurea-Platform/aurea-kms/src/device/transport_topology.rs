@@ -346,6 +346,9 @@ pub enum TransportTopologyDeltaAvailability {
     PreviousUnavailable,
     CurrentUnavailable,
     BothUnavailable,
+    PreviousIncomplete,
+    CurrentIncomplete,
+    BothIncomplete,
 }
 
 /// Stable identity of one observed sysfs node in a transport domain.
@@ -470,6 +473,32 @@ fn stable_domain_relations(
         .collect()
 }
 
+fn transport_domain_is_complete(
+    domain: TransportSysfsDomain,
+    typec: &TypecSysfsTopology,
+    thunderbolt: &ThunderboltSysfsTopology,
+) -> bool {
+    let entries = match domain {
+        TransportSysfsDomain::Typec => typec.entries.iter().map(|entry| {
+            (
+                entry.canonical_path.is_ok(),
+                entry.nested_scan_diagnostics.is_empty(),
+                entry.nested_entries.iter().all(|nested| nested.canonical_path.is_ok()),
+            )
+        }).collect::<Vec<_>>(),
+        TransportSysfsDomain::Thunderbolt => thunderbolt.entries.iter().map(|entry| {
+            (
+                entry.canonical_path.is_ok(),
+                entry.nested_scan_diagnostics.is_empty(),
+                entry.nested_entries.iter().all(|nested| nested.canonical_path.is_ok()),
+            )
+        }).collect::<Vec<_>>(),
+    };
+    entries.iter().all(|(root_resolved, nested_scan_clean, nested_resolved)| {
+        *root_resolved && *nested_scan_clean && *nested_resolved
+    })
+}
+
 fn compare_transport_domain(
     domain: TransportSysfsDomain,
     previous_graph: &TransportSysfsTopologyGraph,
@@ -496,7 +525,15 @@ fn compare_transport_domain(
             TransportTopologyDeltaAvailability::CurrentUnavailable
         }
         (SysfsTopologyRootState::Available, SysfsTopologyRootState::Available) => {
-            TransportTopologyDeltaAvailability::Comparable
+            match (
+                transport_domain_is_complete(domain, previous_typec, previous_thunderbolt),
+                transport_domain_is_complete(domain, current_typec, current_thunderbolt),
+            ) {
+                (true, true) => TransportTopologyDeltaAvailability::Comparable,
+                (false, true) => TransportTopologyDeltaAvailability::PreviousIncomplete,
+                (true, false) => TransportTopologyDeltaAvailability::CurrentIncomplete,
+                (false, false) => TransportTopologyDeltaAvailability::BothIncomplete,
+            }
         }
     };
     if availability != TransportTopologyDeltaAvailability::Comparable {
