@@ -77,6 +77,27 @@ pub(crate) enum DisplayTopologyDisableResolutionError {
         device: DrmDeviceIdentity,
         connector: DrmConnectorId,
     },
+    MissingOwner {
+        device: DrmDeviceIdentity,
+        connector: DrmConnectorId,
+    },
+    DuplicateOwner(DrmDeviceIdentity),
+    OwnerUnavailable {
+        device: DrmDeviceIdentity,
+        connector: DrmConnectorId,
+    },
+    StaleDeviceGeneration {
+        device: DrmDeviceIdentity,
+        connector: DrmConnectorId,
+        expected: u64,
+        actual: u64,
+    },
+    StaleDiscoveryRevision {
+        device: DrmDeviceIdentity,
+        connector: DrmConnectorId,
+        expected: u64,
+        actual: u64,
+    },
 }
 
 /// Complete owner mapping for a resolved multi-device disable batch.
@@ -171,7 +192,62 @@ impl DisplayTopologyDisableResolutionBatch {
     pub(crate) fn resolve(
         registry: &aurea_display::DisplayOutputRegistry,
         intents: &[DisplayConnectorDisableIntent],
+        owners: &[&super::super::super::DisplayDeviceOwner],
     ) -> Result<Self, DisplayTopologyDisableResolutionError> {
+        // Validate provenance against a fresh stage from the exact retained
+        // owner before consulting the output registry. A stale intent must
+        // never be reinterpreted as an already-unpublished connector.
+        let mut owner_indices = std::collections::HashMap::with_capacity(owners.len());
+        for (index, owner) in owners.iter().enumerate() {
+            let identity = owner.identity();
+            if owner_indices.insert(identity, index).is_some() {
+                return Err(DisplayTopologyDisableResolutionError::DuplicateOwner(identity));
+            }
+        }
+        let mut validated = std::collections::HashSet::with_capacity(intents.len());
+        for intent in intents {
+            if !validated.insert((intent.device, intent.connector)) {
+                return Err(DisplayTopologyDisableResolutionError::DuplicateIntent {
+                    device: intent.device,
+                    connector: intent.connector,
+                });
+            }
+            let Some(index) = owner_indices.get(&intent.device).copied() else {
+                return Err(DisplayTopologyDisableResolutionError::MissingOwner {
+                    device: intent.device,
+                    connector: intent.connector,
+                });
+            };
+            let stage = owners[index].discover_topology_stage().map_err(|_| {
+                DisplayTopologyDisableResolutionError::OwnerUnavailable {
+                    device: intent.device,
+                    connector: intent.connector,
+                }
+            })?;
+            if stage.generation != intent.device_generation {
+                return Err(DisplayTopologyDisableResolutionError::StaleDeviceGeneration {
+                    device: intent.device,
+                    connector: intent.connector,
+                    expected: stage.generation,
+                    actual: intent.device_generation,
+                });
+            }
+            if stage.snapshot.discovery_revision() != intent.discovery_revision {
+                return Err(DisplayTopologyDisableResolutionError::StaleDiscoveryRevision {
+                    device: intent.device,
+                    connector: intent.connector,
+                    expected: stage.snapshot.discovery_revision(),
+                    actual: intent.discovery_revision,
+                });
+            }
+            if !stage.capabilities.iter().any(|item| item.connector == intent.connector) {
+                return Err(DisplayTopologyDisableResolutionError::OwnerUnavailable {
+                    device: intent.device,
+                    connector: intent.connector,
+                });
+            }
+        }
+
         let mut seen = std::collections::HashSet::with_capacity(intents.len());
         let mut outputs_by_device: Vec<(
             DrmDeviceIdentity,
