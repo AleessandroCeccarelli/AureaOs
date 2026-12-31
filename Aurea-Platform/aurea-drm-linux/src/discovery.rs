@@ -21,6 +21,33 @@ pub struct DrmCardCandidate {
     path: PathBuf,
     seat: String,
     boot_vga: bool,
+    pci: Option<DrmPciDeviceInfo>,
+}
+
+/// Read-only PCI facts observed for a DRM card's parent device.
+///
+/// These values describe hardware identity/capability evidence only. They do
+/// not assign an integrated/discrete/external role and are not persistent
+/// device identity; `address` is a current PCI topology locator.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DrmPciDeviceInfo {
+    address: Option<String>,
+    vendor_id: Option<u16>,
+    device_id: Option<u16>,
+    class_code: Option<u32>,
+    revision: Option<u8>,
+    subsystem_vendor_id: Option<u16>,
+    subsystem_device_id: Option<u16>,
+}
+
+impl DrmPciDeviceInfo {
+    pub fn address(&self) -> Option<&str> { self.address.as_deref() }
+    pub const fn vendor_id(&self) -> Option<u16> { self.vendor_id }
+    pub const fn device_id(&self) -> Option<u16> { self.device_id }
+    pub const fn class_code(&self) -> Option<u32> { self.class_code }
+    pub const fn revision(&self) -> Option<u8> { self.revision }
+    pub const fn subsystem_vendor_id(&self) -> Option<u16> { self.subsystem_vendor_id }
+    pub const fn subsystem_device_id(&self) -> Option<u16> { self.subsystem_device_id }
 }
 
 impl DrmCardCandidate {
@@ -38,6 +65,10 @@ impl DrmCardCandidate {
 
     pub const fn is_boot_vga(&self) -> bool {
         self.boot_vga
+    }
+
+    pub fn pci_device(&self) -> Option<&DrmPciDeviceInfo> {
+        self.pci.as_ref()
     }
 }
 
@@ -80,6 +111,7 @@ impl DrmCardDiscovery {
                 path,
                 seat: self.seat.clone(),
                 boot_vga: is_boot_vga(&device),
+                pci: pci_device_info(&device),
             });
         }
 
@@ -108,4 +140,29 @@ fn is_boot_vga(device: &Device) -> bool {
         .and_then(|parent| parent.attribute_value("boot_vga").map(OsString::from));
 
     attribute.is_some_and(|value| value.to_string_lossy() == "1")
+}
+
+
+fn pci_device_info(device: &Device) -> Option<DrmPciDeviceInfo> {
+    let parent = device.parent_with_subsystem("pci").ok().flatten()?;
+    Some(DrmPciDeviceInfo {
+        address: parent.sysname().to_str().map(str::to_owned),
+        vendor_id: pci_hex_attribute::<u16>(&parent, "vendor"),
+        device_id: pci_hex_attribute::<u16>(&parent, "device"),
+        class_code: pci_hex_attribute::<u32>(&parent, "class"),
+        revision: pci_hex_attribute::<u8>(&parent, "revision"),
+        subsystem_vendor_id: pci_hex_attribute::<u16>(&parent, "subsystem_vendor"),
+        subsystem_device_id: pci_hex_attribute::<u16>(&parent, "subsystem_device"),
+    })
+}
+
+fn pci_hex_attribute<T>(device: &Device, name: &str) -> Option<T>
+where
+    T: TryFrom<u64>,
+{
+    let value = device.attribute_value(name)?;
+    let value = value.to_str()?;
+    let digits = value.strip_prefix("0x").unwrap_or(value);
+    let parsed = u64::from_str_radix(digits, 16).ok()?;
+    T::try_from(parsed).ok()
 }
