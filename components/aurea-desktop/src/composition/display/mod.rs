@@ -19,6 +19,7 @@ pub(crate) use admission::{AdmittedDrmDevice, admit_drm_candidate};
 pub(crate) use hotplug::DrmHotplugOwner;
 pub(crate) use gpu_policy::{
     DisplayGpuAdmissionSelection, DisplayGpuHardwareEvidence, DisplayGpuHardwareEvidenceManager,
+    DisplayGpuLifecycleCoordinator, DisplayGpuLifecycleObservation,
     DisplayGpuPolicyError, DisplayGpuPolicyManager,
     DisplayGpuThunderboltEvidence, DisplayGpuThunderboltEvidenceManager,
     DisplayGpuThunderboltState, DisplayGpuTransportLifecycleChange,
