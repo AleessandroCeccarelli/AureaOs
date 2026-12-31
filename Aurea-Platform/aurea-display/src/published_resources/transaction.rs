@@ -8,8 +8,8 @@
 use std::{error::Error, fmt};
 
 use crate::{
-    DisplayPublishedResourceCommitError, DisplayPublishedResourcePreflightError,
-    DisplayPublishedResourceStagingError, DisplayScanoutGroupRegistryBatchError,
+    DisplayPublishedResourceCommitFailure, DisplayPublishedResourcePreflightError,
+    DisplayPublishedResourceStagingFailure, DisplayScanoutGroupRegistryBatchError,
     DisplayScanoutGroupTransitionError, DisplayTransitionSlotError,
 };
 
@@ -24,13 +24,17 @@ pub enum DisplayPublishedResourceTransactionError {
     Preflight(DisplayPublishedResourcePreflightError),
     ScanoutGroupTransition(DisplayScanoutGroupTransitionError),
     ScanoutGroupRegistryUnavailable,
+    RecoveryCapacityUnavailable,
     ScanoutGroupRegistryBatch(DisplayScanoutGroupRegistryBatchError),
     Staging {
-        error: DisplayPublishedResourceStagingError,
+        failure: crate::DisplayPublishedResourceStagingFailure,
+        unresolved_framebuffers: usize,
+        unresolved_mode_blobs: usize,
         slot_error: Option<DisplayTransitionSlotError>,
     },
     Commit {
-        error: DisplayPublishedResourceCommitError,
+        failure: crate::DisplayPublishedResourceCommitFailure,
+        pending_framebuffer_leases: usize,
         slot_error: Option<DisplayTransitionSlotError>,
     },
 }
@@ -50,12 +54,15 @@ impl fmt::Display for DisplayPublishedResourceTransactionError {
             Self::ScanoutGroupRegistryUnavailable => {
                 formatter.write_str("scanout-group registry is unavailable for the active device")
             }
+            Self::RecoveryCapacityUnavailable => {
+                formatter.write_str("unable to reserve Display ownership for published-resource recovery")
+            }
             Self::ScanoutGroupRegistryBatch(error) => write!(
                 formatter,
                 "scanout-group membership batch rejected: {error}"
             ),
-            Self::Staging { error, slot_error } => {
-                write!(formatter, "published-resource staging failed: {error}")?;
+            Self::Staging { failure, unresolved_framebuffers, unresolved_mode_blobs, slot_error } => {
+                write!(formatter, "published-resource staging failed ({failure:?}); {unresolved_framebuffers} framebuffer guard(s) and {unresolved_mode_blobs} mode blob(s) transferred to recovery")?;
                 if let Some(slot_error) = slot_error {
                     write!(
                         formatter,
@@ -64,11 +71,10 @@ impl fmt::Display for DisplayPublishedResourceTransactionError {
                 }
                 Ok(())
             }
-            Self::Commit { error, slot_error } => {
+            Self::Commit { failure, pending_framebuffer_leases, slot_error } => {
                 write!(
                     formatter,
-                    "published-resource commit failed: {:?}",
-                    error.failure()
+                    "published-resource commit failed: {failure:?}; {pending_framebuffer_leases} framebuffer lease(s) require reconciliation",
                 )?;
                 if let Some(slot_error) = slot_error {
                     write!(
