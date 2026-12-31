@@ -5,6 +5,7 @@
 
 //! Durable, physical-monitor-scoped Display preferences.
 
+mod codec;
 mod errors;
 mod identity;
 mod manager;
@@ -13,4 +14,7 @@ mod record;
 pub use errors::DisplayPreferencesError;
 pub use identity::{DisplayPhysicalUnitKey, DisplayPreferenceIdentity};
 pub use manager::DisplayPreferencesManager;
-pub use record::{DisplayMonitorPreference, DisplayPreferencesSnapshot};
+pub use record::{
+    DisplayMonitorPreference, DisplayPreferencesSnapshot, PersistedDisplayMode,
+    PersistedRefreshPolicy,
+};
