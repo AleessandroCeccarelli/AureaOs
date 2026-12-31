@@ -40,7 +40,7 @@ pub(super) fn encode(value: DisplayMonitorPreference) -> Option<Vec<u8>> {
 }
 
 pub(super) fn decode(bytes: &[u8]) -> Option<DisplayMonitorPreference> {
-    if bytes.len() != 19 && bytes.len() != 31 || bytes.first().copied()? != FORMAT_VERSION {
+    if bytes.len() != 16 && bytes.len() != 28 || bytes.first().copied()? != FORMAT_VERSION {
         return None;
     }
     let enabled = match bytes[1] { 0 => false, 1 => true, _ => return None };
@@ -49,8 +49,8 @@ pub(super) fn decode(bytes: &[u8]) -> Option<DisplayMonitorPreference> {
     let scale_numerator = u32::from_le_bytes(bytes[10..14].try_into().ok()?);
     if !(120..=480).contains(&scale_numerator) { return None; }
     let (mode, policy_offset) = match bytes[14] {
-        0 if bytes.len() == 19 => (None, 15),
-        1 if bytes.len() == 31 => {
+        0 if bytes.len() == 16 => (None, 15),
+        1 if bytes.len() == 28 => {
             let width = u32::from_le_bytes(bytes[15..19].try_into().ok()?);
             let height = u32::from_le_bytes(bytes[19..23].try_into().ok()?);
             let refresh_millihz = u32::from_le_bytes(bytes[23..27].try_into().ok()?);
