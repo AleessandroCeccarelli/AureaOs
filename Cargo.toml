@@ -15,6 +15,7 @@ members = [
     "Aurea-Platform/aurea-storage-local",
     "Aurea-Platform/aurea-system-status",
     "Aurea-APIs/aurea-clipboard",
+    "Aurea-APIs/aurea-quicklook",
     "Aurea-APIs/aurea-notification-client",
     "Aurea-APIs/aurea-notifications",
     "Aurea-APIs/aurea-push",

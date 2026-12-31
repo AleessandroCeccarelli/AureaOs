@@ -53,6 +53,33 @@ Va detto chiaramente all'utente: è un'*anteprima* il più fedele possibile, non
 
 Non si aprono, per scelta: video e audio (Visio e una futura app audio), archivi e altri file binari. Questi file ricevono un semplice messaggio "tipo di file non supportato" e non vengono mai mostrati come testo illeggibile.
 
+## Parità con Anteprima di macOS
+
+Conspectus segue ciò che fa Anteprima su macOS, adattato ad AureaOS (temi, font e catalogo di localizzazione propri; solo Wayland). Lo stato è onesto: nessuna riga funziona ancora per una persona perché l'app non ha una finestra.
+
+| Funzione di Anteprima | Obiettivo | Stato |
+|---|---|---|
+| Barra delle miniature | Roma 1.0 | Non iniziato |
+| Provini | Dopo | Non iniziato |
+| Indice | Roma 1.0 | Non iniziato |
+| Zoom, adatta a larghezza/pagina, rotazione, navigazione pagine | Roma 1.0 | Stato di base fatto (`ViewState`); nessuna finestra |
+| Apertura di PDF protetti da password | Roma 1.0 | Fatto nel backend PDF (la finestra password richiede la finestra dell'app) |
+| Cerca nel documento | Roma 1.0 | Non iniziato |
+| Selezione e copia del testo | Roma 1.0 | Non iniziato |
+| Evidenzia, sottolinea, note | Roma 1.0 | Non iniziato |
+| Annotazioni: forme, testo, schizzo, firma | Dopo | Non iniziato |
+| Compilazione moduli | Dopo | Non iniziato |
+| Ritaglio, regolazione colore e dimensione, alpha istantaneo (immagini) | Dopo | Non iniziato |
+| Riordina, ruota, elimina, inserisci, unisci pagine | Roma 1.0 | Non iniziato |
+| Esporta in JPEG, PNG, TIFF, PDF; riduzione dimensione | Roma 1.0 | Non iniziato; "Salva come PDF" da qualunque documento tramite la crate layout è il percorso previsto |
+| Cifratura PDF in esportazione | Dopo | Non iniziato |
+| Presentazione | Dopo | Non iniziato |
+| Condividi | Roma 1.0 | Non iniziato; passa dal servizio di condivisione della piattaforma |
+| Stampa con anteprima e intervalli di pagine | Roma 1.0 | Validazione impostazioni fatta (`PrintSettings`, `PageRange`); backend CUPS e finestra non iniziati |
+| Importa da scanner | Dopo | Non iniziato; usa gli scanner configurati nelle Impostazioni di Sistema (SANE) |
+
+Stampanti e scanner **non** si gestiscono in Conspectus. CUPS (stampa) e SANE (scansione) si configurano nella sezione *Stampanti e scanner* delle Impostazioni di Sistema; Conspectus elenca i dispositivi lì configurati. L'anteprima con la barra spaziatrice nel file manager è una funzione a parte: [Quick Look](../../architecture/AUREA-QUICK-LOOK.md).
+
 ## Architettura
 
 - `Aurea-Conspectus/aurea-conspectus-core` — nessuna finestra, renderer o stampante. Riconoscimento del tipo di file, documenti immagine e testo, stato della vista (pagina, zoom, rotazione), impostazioni di stampa e intervalli di pagine.

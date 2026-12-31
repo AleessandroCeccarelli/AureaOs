@@ -13,6 +13,12 @@ The goal is to make common system administration tasks understandable and access
 
 The tools described here are planned features, not implemented software. Their final capabilities depend on available Linux infrastructure, hardware support, driver capabilities, security requirements, and implementation testing.
 
+## Decisions of 30 December 2026
+
+- **CUPS** is the printing service and **SANE** the scanning backend. This replaces "to evaluate" in earlier notes.
+- Installing and managing printers and scanners (add and remove, default printer, queue, options, scanner discovery and settings) lives in a dedicated **Printers & Scanners section of System Settings**, not in each application.
+- Applications only *use* what is set up there. Conspectus, for example, lists the configured printers in its print dialog and imports from a configured scanner; it never configures a device itself. Third-party applications get the same printer and scanner lists through the platform API.
+
 ## 2. Printer Management
 
 ### 2.1 Purpose

@@ -455,6 +455,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "aurea-quicklook"
+version = "0.1.0"
+dependencies = [
+ "aurea-conspectus-core",
+ "aurea-conspectus-office",
+]
+
+[[package]]
 name = "aurea-runtime"
 version = "0.1.0"
 

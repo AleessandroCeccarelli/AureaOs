@@ -90,6 +90,7 @@ Fides should preserve familiar file-management shortcuts where the corresponding
 | Alt + Up | Go to the parent folder |
 | Delete | Move the selected item to Trash |
 | Shift + Delete | Permanently delete, with an appropriate confirmation |
+| Space | Quick Look: preview the selected item; Space or Esc closes it; arrows step through the selection ([Quick Look](../architecture/AUREA-QUICK-LOOK.md)). Not triggered while a text field has the keyboard |
 
 These bindings belong to Fides and must not be intercepted as global desktop shortcuts.
 

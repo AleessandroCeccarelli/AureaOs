@@ -1,0 +1,20 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# AureaOS — Quick Look
+# Copyright (C) 2026 Alessandro Ceccarelli
+
+[package]
+name = "aurea-quicklook"
+version = "0.1.0"
+edition = "2024"
+rust-version.workspace = true
+description = "Quick Look: what a file is and how its Space-bar preview behaves, shared by Fides and other applications"
+license = "GPL-3.0-or-later"
+
+[dependencies]
+aurea-conspectus-core = { path = "../../Aurea-Conspectus/aurea-conspectus-core" }
+aurea-conspectus-office = { path = "../../Aurea-Conspectus/aurea-conspectus-office" }
+
+[[test]]
+name = "quicklook"
+path = "tests/quicklook/main.rs"

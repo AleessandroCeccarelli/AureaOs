@@ -53,6 +53,33 @@ Be clear with users: this is a faithful-as-possible *preview*, not Word or Excel
 
 Not opened, by decision: video and audio (Visio and a future audio application), archives and other binary files. Such a file gets a plain "this file type is not supported" message and is never shown as garbled text.
 
+## Parity with macOS Preview
+
+Conspectus follows what Preview does on macOS, adapted to AureaOS (own themes, fonts and localization catalog; Wayland only). Status is honest: no row works for a person yet because the application has no window.
+
+| Preview feature | Target | Status |
+|---|---|---|
+| Thumbnails sidebar / Miniature | Roma 1.0 | Not started |
+| Contact sheet / Provini | Later | Not started |
+| Table of contents / Indice | Roma 1.0 | Not started |
+| Zoom, fit width/page, rotate, page navigation | Roma 1.0 | Core state done (`ViewState`); no window |
+| Open password-protected PDF | Roma 1.0 | Done in the PDF back end (password dialog still needs the window) |
+| Find in document / Cerca | Roma 1.0 | Not started |
+| Text selection and copy | Roma 1.0 | Not started |
+| Highlight, underline, notes | Roma 1.0 | Not started |
+| Markup: shapes, text, sketch, signature | Later | Not started |
+| Form filling | Later | Not started |
+| Crop, adjust colour and size, instant alpha (images) | Later | Not started |
+| Reorder, rotate, delete, insert, merge pages | Roma 1.0 | Not started |
+| Export to JPEG, PNG, TIFF, PDF; reduce file size | Roma 1.0 | Not started; Save as PDF from any document via the layout crate is the planned path |
+| Encrypt PDF on export | Later | Not started |
+| Slideshow | Later | Not started |
+| Share | Roma 1.0 | Not started; goes through the platform share service |
+| Print with preview and page ranges | Roma 1.0 | Settings validation done (`PrintSettings`, `PageRange`); CUPS back end and dialog not started |
+| Import from scanner | Later | Not started; uses the scanners set up in System Settings (SANE) |
+
+Printers and scanners are **not** managed in Conspectus. CUPS (printing) and SANE (scanning) are set up in the *Printers & Scanners* section of System Settings; Conspectus lists the devices configured there. Space-bar previews of files in the file manager are a separate feature: [Quick Look](../../architecture/AUREA-QUICK-LOOK.md).
+
 ## Architecture
 
 - `Aurea-Conspectus/aurea-conspectus-core` — no window, renderer or printer. File type detection, image and text documents, view state (page, zoom, rotation), print settings and page ranges.
