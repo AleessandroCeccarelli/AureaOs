@@ -33,6 +33,8 @@ use super::transport::{
 pub(crate) struct DisplayTopologyDevicePlans {
     pub(crate) global: DisplayRouteTransitionPlan,
     pub(crate) devices: Vec<(DrmDeviceIdentity, DisplayRouteTransitionPlan)>,
+    /// Exact immutable input from which the global and scoped plans were derived.
+    pub(crate) source_input: DisplayTopologyInput,
 }
 
 /// Composition-owned coordinator shared by every admitted Display device.
@@ -223,7 +225,11 @@ impl DisplayTopologyOwner {
             let scoped = self.plan_for_device(&global, *device)?;
             devices.push((*device, scoped));
         }
-        Ok(DisplayTopologyDevicePlans { global, devices })
+        Ok(DisplayTopologyDevicePlans {
+            global,
+            devices,
+            source_input: batch.input.clone(),
+        })
     }
 
     /// Derives the only plan a per-device transition owner may receive.
