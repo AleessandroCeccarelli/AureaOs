@@ -41,6 +41,7 @@ impl DisplayPolicyProvider {
         {
             return Err(DisplayPolicyProviderError::InputLengthMismatch);
         }
+        validate_saved_preferences(saved)?;
         validate_discovery_batch(connectors)?;
 
         let identities = connectors
@@ -221,8 +222,36 @@ impl DisplayPolicyProvider {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum DisplayPolicyProviderError {
     InputLengthMismatch,
+    InvalidPersistentLayout,
+    PrimaryLayoutMismatch,
+    MissingLayoutPreference,
     DuplicateConnector { device: DrmDeviceIdentity, connector: DrmConnectorId },
     MixedDiscoveryRevision { device: DrmDeviceIdentity },
+}
+
+
+/// Rejects snapshots that could not have been produced by the durable
+/// preferences manager. Public snapshot fields make this boundary validation
+/// necessary: callers may assemble snapshots without using the storage owner.
+fn validate_saved_preferences(
+    saved: &DisplayPreferencesSnapshot,
+) -> Result<(), DisplayPolicyProviderError> {
+    if !saved.layout.validate() {
+        return Err(DisplayPolicyProviderError::InvalidPersistentLayout);
+    }
+    if saved.primary != saved.layout.primary {
+        return Err(DisplayPolicyProviderError::PrimaryLayoutMismatch);
+    }
+
+    for identity in saved.layout.primary.iter().chain(
+        saved.layout.clone_groups.iter().flat_map(|group| group.members()),
+    ) {
+        if !saved.monitors.iter().any(|(saved_identity, _)| saved_identity == identity) {
+            return Err(DisplayPolicyProviderError::MissingLayoutPreference);
+        }
+    }
+
+    Ok(())
 }
 
 /// Rejects duplicate connector identities and mixed revisions before policy
