@@ -65,6 +65,23 @@ pub(crate) fn publish_complete_topology_additions(
         ));
     }
 
+    // Preflight every device's topology-to-registration conversion before
+    // the first registry/KMS mutation. A malformed later partition must not
+    // be discovered only after an earlier GPU has already committed.
+    for (device, plan) in &plans.devices {
+        if plan.additions.is_empty() {
+            continue;
+        }
+        topology
+            .registrations_for_transition_device(plan, *device)
+            .map_err(|error| {
+                validation_error(
+                    *device,
+                    Box::leak(format!("topology registration preflight failed: {error}").into_boxed_str()),
+                )
+            })?;
+    }
+
     let mut committed = Vec::new();
     for (device, plan) in &plans.devices {
         if plan.additions.is_empty() {
