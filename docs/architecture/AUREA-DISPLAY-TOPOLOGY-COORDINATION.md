@@ -2733,3 +2733,29 @@ batch against the current registry revision.
 
 The report is an execution result model and callable topology-owner API; it is
 not yet wired into the compositor worker's automatic preference/hotplug loop.
+
+
+### Detached scanout retirement retry classification
+
+The per-device disable path now distinguishes three outcomes:
+
+- `Completed`: physical detach and logical/resource retirement completed.
+- `Failed`: preparation or physical submission failed; the error is retained
+  as a device outcome and is not silently treated as a completed detach.
+- `RetirementPending`: physical detach succeeded, but one or more resource
+  retirement steps remain outstanding. The exact output IDs and generations
+  are carried in the report.
+
+A dedicated retry operation consumes only `RetirementPending` entries and
+calls the device owner's existing detached-retirement recovery path. It never
+replays the physical scanout-disable transaction. Missing owners leave their
+retirement entries pending; duplicate supplied owner identities reject the
+retry before processing entries. Completed and failed outcomes are preserved
+unchanged when a report is resumed.
+
+This report is therefore also a recovery handoff: the caller must retain it
+until every pending retirement has completed. It is not persisted across
+process restarts and does not replace the Display runtime's retained resource
+guards. The automatic worker still needs to own and resume this report as part
+of its lifecycle before the preference-driven path can be considered fully
+integrated.
