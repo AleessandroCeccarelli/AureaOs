@@ -361,18 +361,18 @@ impl DisplayDeviceOwner {
     /// pass the same input/plan pair that was prepared from the complete active
     /// device inventory. This method does not perform modesets or activate
     /// scanout; it only commits logical output identities and KMS registrations.
-    pub(crate) fn publish_topology_outputs(
+    pub(crate) fn publish_topology_additions(
         &self,
         registry: &mut DisplayOutputRegistry,
         topology: &DisplayTopologyInput,
-        plan: &DisplayTopologyPlan,
+        plan: &aurea_display::DisplayRouteTransitionPlan,
     ) -> io::Result<Vec<DisplayOutput>> {
         let mut runtime = self
             .runtime
             .try_borrow_mut()
             .map_err(|_| io::Error::other("Display runtime is already borrowed during output publication"))?;
         runtime
-            .register_topology_outputs_batch(registry, topology, plan)
+            .register_transition_additions_batch(registry, topology, plan)
             .map_err(|error| io::Error::other(format!(
                 "Display output publication failed for device {}: {error}",
                 self.identity
