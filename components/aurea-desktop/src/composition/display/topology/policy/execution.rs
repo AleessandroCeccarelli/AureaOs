@@ -132,19 +132,13 @@ impl DisplayTopologyDisableOwnerPreflight {
             }
         }
 
-        let mut owners_by_device = Vec::with_capacity(resolution.outputs_by_device.len());
-        for (device, _, _) in &resolution.source_discovery {
+        for (device, expected_generation, expected_revision) in &resolution.source_discovery {
             let Some(index) = owner_indices.get(device).copied() else {
                 return Err(DisplayTopologyDisableOwnerPreflightError::MissingOwner(*device));
             };
             let stage = owners[index].discover_topology_stage().map_err(|_| {
                 DisplayTopologyDisableOwnerPreflightError::OwnerUnavailable(*device)
             })?;
-            let (_, expected_generation, expected_revision) = resolution
-                .source_discovery
-                .iter()
-                .find(|(identity, _, _)| identity == device)
-                .expect("source discovery entry was selected");
             if stage.generation != *expected_generation {
                 return Err(DisplayTopologyDisableOwnerPreflightError::StaleDeviceGeneration {
                     device: *device,
@@ -160,6 +154,13 @@ impl DisplayTopologyDisableOwnerPreflight {
                     actual: actual_revision,
                 });
             }
+        }
+
+        let mut owners_by_device = Vec::with_capacity(resolution.outputs_by_device.len());
+        for (device, _) in &resolution.outputs_by_device {
+            let Some(index) = owner_indices.get(device).copied() else {
+                return Err(DisplayTopologyDisableOwnerPreflightError::MissingOwner(*device));
+            };
             owners_by_device.push((*device, index));
         }
 
