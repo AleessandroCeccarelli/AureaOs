@@ -17,6 +17,8 @@ pub(crate) use topology::{
     AdmittedDisplayDeviceTransition, DisplayCapabilityProjectionError,
     DisplayDescriptorProjection, DisplayDescriptorProjectionError, UnpublishedDisplayConnector,
     DisplayConnectorCapabilitySnapshot, DisplayConnectorModeChoice, DisplayConnectorModePolicy,
+    DisplayConnectorPolicyDecision, DisplayConnectorPolicyState, DisplayPolicyProvider,
+    DisplayPolicyProviderError,
     DisplayDeviceAllocationError, DisplayDeviceModeSelectionError,
     DisplayNativeResourcePreparationError, DisplayTopologyAdmissionBatchError,
     DisplayTopologyAdmissionError, DisplayTopologyBatchError, DisplayTopologyCollectionError,
