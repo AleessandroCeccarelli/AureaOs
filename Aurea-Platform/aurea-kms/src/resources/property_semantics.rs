@@ -48,7 +48,7 @@ pub struct DrmPropertyObservation {
 impl DrmPropertyObservation {
     /// Decodes a DRM boolean property, rejecting malformed values and types.
     pub fn boolean(&self) -> Result<bool, DrmPropertyLookupError> {
-        if !matches!(self.descriptor.value_type, DrmPropertyValueType::Boolean) {
+        if !matches!(&self.descriptor.value_type, DrmPropertyValueType::Boolean) {
             return Err(DrmPropertyLookupError::WrongType {
                 object_id: self.object_id,
                 name: self.descriptor.name.clone(),
