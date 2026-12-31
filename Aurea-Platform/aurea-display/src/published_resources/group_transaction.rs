@@ -16,6 +16,7 @@ use super::{
 pub enum DisplayPublishedScanoutGroupTransactionError {
     TransitionSlot(DisplayTransitionSlotError),
     ScanoutGroupRegistryUnavailable,
+    GroupPreparedResourcesMissing,
     GenerationAuthorityMismatch,
     RecoveryCapacityUnavailable,
     Staging(DisplayPublishedScanoutGroupStagingFailure),
@@ -31,6 +32,7 @@ impl std::fmt::Display for DisplayPublishedScanoutGroupTransactionError {
         match self {
             Self::TransitionSlot(error) => write!(formatter, "group publication transition slot error: {error}"),
             Self::ScanoutGroupRegistryUnavailable => formatter.write_str("group publication has no active scanout membership registry"),
+            Self::GroupPreparedResourcesMissing => formatter.write_str("active transition has no group-aware prepared scanout bundle"),
             Self::GenerationAuthorityMismatch => formatter.write_str("group publication output or presentation-target generation is no longer active"),
             Self::RecoveryCapacityUnavailable => formatter.write_str("unable to reserve runtime ownership for group publication recovery"),
             Self::Staging(error) => write!(formatter, "group publication staging failed: {error:?}"),
