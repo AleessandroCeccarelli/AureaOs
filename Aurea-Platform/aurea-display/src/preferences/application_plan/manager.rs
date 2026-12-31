@@ -37,6 +37,8 @@ impl DisplayPreferenceApplicationPlanner {
         let mut current_by_key =
             BTreeMap::<DisplayPhysicalUnitKey, Vec<&DisplayDescriptor>>::new();
         let mut current_ids = BTreeSet::new();
+        let mut source_inventory = current.to_vec();
+        source_inventory.sort_by_key(|(descriptor, _)| descriptor.id);
 
         for (descriptor, evidence) in current {
             if !current_ids.insert(descriptor.id) {
@@ -143,6 +145,6 @@ impl DisplayPreferenceApplicationPlanner {
         };
         configuration.validate().map_err(|_| Error::InvalidConfiguration)?;
 
-        Ok(DisplayPreferenceApplicationPlan { configuration })
+        Ok(DisplayPreferenceApplicationPlan::new(configuration, source_inventory))
     }
 }
