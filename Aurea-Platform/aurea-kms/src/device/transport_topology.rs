@@ -41,6 +41,7 @@ pub enum TransportTopologyRelationKind {
     TypecSysfsDirectoryContains,
     TypecSysfsDeviceParent,
     ThunderboltSysfsDirectoryContains,
+    ThunderboltSysfsDeviceParent,
     ThunderboltUsb4PortTypecConnector,
 }
 
@@ -681,6 +682,27 @@ pub fn build_transport_sysfs_topology_graph(
     }
 
     for (entry_index, entry) in thunderbolt.entries.iter().enumerate() {
+        if let Ok(Some(parent_path)) = &entry.canonical_parent_path {
+            let matching_parents = thunderbolt.entries.iter().enumerate().filter(|(_, parent)| {
+                parent.canonical_path.as_ref().is_ok_and(|path| path == parent_path)
+            }).map(|(index, _)| index).collect::<Vec<_>>();
+            if let [parent_index] = matching_parents.as_slice() {
+                relations.push(TransportTopologyRelation {
+                    from: TransportTopologyNodeRef {
+                        domain: TransportSysfsDomain::Thunderbolt,
+                        entry_index: *parent_index,
+                        relative_path: None,
+                    },
+                    to: TransportTopologyNodeRef {
+                        domain: TransportSysfsDomain::Thunderbolt,
+                        entry_index,
+                        relative_path: None,
+                    },
+                    kind: TransportTopologyRelationKind::ThunderboltSysfsDeviceParent,
+                    provenance: TransportTopologyRelationProvenance::CanonicalSysfsDeviceParent,
+                });
+            }
+        }
         diagnostics.extend(entry.nested_scan_diagnostics.iter().map(|diagnostic| {
             TransportTopologyDiagnostic {
                 domain: TransportSysfsDomain::Thunderbolt,
