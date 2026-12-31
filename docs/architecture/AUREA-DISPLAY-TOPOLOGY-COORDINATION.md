@@ -2982,3 +2982,34 @@ The coordinator therefore centralizes ownership release but does not yet
 replace the current single-owner worker flow. Multi-device worker integration
 must call this only after per-device scanout detach and retirement have been
 coordinated for the complete target set.
+
+
+### Explicit inventory-to-owner reconciliation
+
+The `owner_reconciliation/` module now prepares a pure reconciliation plan
+from three inputs: one complete seat-scoped DRM inventory, the exact secondary
+device identities requested by policy, and the worker-lifetime owner registry.
+It reuses the multi-device admission planner for validation, so duplicate
+secondary identities, attempts to request the primary as a secondary, missing
+candidates and seat inconsistencies retain the existing typed admission
+errors.
+
+The result separates:
+- `candidates_to_admit`: desired inventory candidates that have no retained
+  Display owner yet;
+- `owners_to_teardown`: retained owners no longer desired or no longer
+  present in the current inventory;
+- `retained_owners`: exact identities that are both desired and still
+  represented in inventory.
+
+The plan is side-effect-free. It does not open Session devices, register event
+sources, disable scanout, call shutdown or mutate the owner registry. The
+`retained_owners` category means ownership identity is preserved; it does not
+claim that the owner's internal Display state is Active. Active state must
+still be validated through the existing owner collection boundary before
+discovery or topology work.
+
+This coordinator is exposed through `DisplayTopologyOwner`, but the worker
+has not yet been migrated to consume it. In particular, no secondary GPU is
+admitted automatically: the requested secondary identity list remains an
+explicit policy input.
