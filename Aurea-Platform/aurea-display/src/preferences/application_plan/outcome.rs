@@ -5,7 +5,9 @@
 
 //! Typed outcomes for preparing a persisted display configuration.
 
-use aurea_desktop_api::display::DisplayConfiguration;
+use aurea_desktop_api::display::{
+    DisplayConfiguration, DisplayDescriptor, DisplayIdentityEvidence,
+};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DisplayPreferenceApplicationError {
@@ -20,10 +22,40 @@ pub enum DisplayPreferenceApplicationError {
     VariableRefreshUnavailable,
     CloneRestoreNotRepresentable,
     InvalidConfiguration,
+    StaleInventory,
 }
 
-/// A complete configuration candidate. It is not applied by this planner.
+/// A complete configuration candidate tied to the exact inventory and
+/// capability evidence from which it was prepared. It is not applied here.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DisplayPreferenceApplicationPlan {
     pub configuration: DisplayConfiguration,
+    source_inventory: Vec<(DisplayDescriptor, DisplayIdentityEvidence)>,
+}
+
+impl DisplayPreferenceApplicationPlan {
+    /// Rejects application when identity, connection state, modes or verified
+    /// capabilities differ from the inventory used during preparation.
+    ///
+    /// The caller must obtain a fresh complete inventory immediately before
+    /// application and pass it here. Equality is order-independent.
+    pub fn validate_current_inventory(
+        &self,
+        current: &[(DisplayDescriptor, DisplayIdentityEvidence)],
+    ) -> Result<(), DisplayPreferenceApplicationError> {
+        let mut canonical = current.to_vec();
+        canonical.sort_by_key(|(descriptor, _)| descriptor.id);
+        if canonical == self.source_inventory {
+            Ok(())
+        } else {
+            Err(DisplayPreferenceApplicationError::StaleInventory)
+        }
+    }
+
+    pub(super) fn new(
+        configuration: DisplayConfiguration,
+        source_inventory: Vec<(DisplayDescriptor, DisplayIdentityEvidence)>,
+    ) -> Self {
+        Self { configuration, source_inventory }
+    }
 }
