@@ -171,6 +171,14 @@ impl DisplayTopologyOwner {
         owner: &DisplayDeviceOwner,
         resolution: &DisplayTopologyDisableResolutionBatch,
     ) -> std::io::Result<Vec<aurea_display::DisplayRetiredOutput>> {
+        let actual_revision = self.registry.revision();
+        if actual_revision != resolution.source_registry_revision {
+            return Err(std::io::Error::other(format!(
+                "Display disable resolution is stale: registry revision changed from {} to {}",
+                resolution.source_registry_revision,
+                actual_revision
+            )));
+        }
         let device = owner.identity();
         let Some((_, outputs)) = resolution
             .outputs_by_device
@@ -179,6 +187,9 @@ impl DisplayTopologyOwner {
         else {
             return Ok(Vec::new());
         };
+        if outputs.is_empty() {
+            return Ok(Vec::new());
+        }
         owner.disable_and_retire_published_outputs(&mut self.registry, outputs)
     }
 
