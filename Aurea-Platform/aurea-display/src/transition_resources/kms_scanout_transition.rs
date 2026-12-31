@@ -7,7 +7,7 @@
 
 use crate::{
     DisplayPreparedKmsScanoutGroupSet, DisplayScanoutGroupTransition,
-    DisplayTransitionIdentity,
+    DisplayTransitionIdentity, DisplayTargetScanoutGroup,
 };
 
 /// Keeps the immutable group transition and its complete prepared resource set
@@ -49,6 +49,35 @@ impl DisplayPreparedKmsScanoutTransition {
 
     pub const fn resources(&self) -> &DisplayPreparedKmsScanoutGroupSet {
         &self.resources
+    }
+
+    /// Confirms that the transition's complete target topology is exactly the
+    /// topology admitted by the immutable route plan in the device slot.
+    pub fn matches_plan(
+        &self,
+        identity: DisplayTransitionIdentity,
+        plan: &crate::DisplayRouteTransitionPlan,
+    ) -> bool {
+        if self.identity() != identity || plan.device_scope() != Some(identity.device()) {
+            return false;
+        }
+        let Ok(expected) = plan.target_scanout_groups() else {
+            return false;
+        };
+        let mut actual = self
+            .transition
+            .deltas()
+            .iter()
+            .filter_map(|delta| match delta {
+                crate::DisplayScanoutGroupDelta::Addition { target }
+                | crate::DisplayScanoutGroupDelta::Retained { target, .. }
+                | crate::DisplayScanoutGroupDelta::MembershipUpdate { target, .. }
+                | crate::DisplayScanoutGroupDelta::Reconfiguration { target, .. } => Some(target.clone()),
+                crate::DisplayScanoutGroupDelta::RetirementCandidate { .. } => None,
+            })
+            .collect::<Vec<DisplayTargetScanoutGroup>>();
+        actual.sort_by_key(|group| (group.device, group.crtc));
+        actual == expected
     }
 
     pub fn into_parts(
