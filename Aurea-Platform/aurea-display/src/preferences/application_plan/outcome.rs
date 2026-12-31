@@ -12,6 +12,10 @@ use aurea_desktop_api::display::{
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DisplayPreferenceApplicationError {
     DuplicateCurrentDisplay,
+    DuplicateSavedIdentity,
+    InvalidPersistentLayout,
+    PrimaryLayoutMismatch,
+    MissingLayoutPreference,
     MissingPreference,
     AmbiguousIdentity,
     MissingPrimary,
