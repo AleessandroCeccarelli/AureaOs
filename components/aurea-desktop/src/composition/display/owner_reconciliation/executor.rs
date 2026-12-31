@@ -202,15 +202,11 @@ impl DisplayOwnerReconciliationExecutor {
                 rollback_failures: Vec::new(),
                 unregistered_owners: Vec::new(),
                 teardown_report: None,
-                shutdown_failures: vec![(plan.owners_to_teardown.first().copied().unwrap_or_else(|| {
-                    // A missing report is a caller protocol error; no physical
-                    // owner identity can be attributed when the plan is empty.
-                    plan.primary.unwrap_or_else(|| registry.identities().into_iter().next().unwrap_or_else(|| {
-                        panic!("reconciliation retry requires a report and a non-empty teardown identity")
-                    }))
-                }), "previous teardown outcome did not contain a recovery report".to_owned())],
+                shutdown_failures: Vec::new(),
                 shutdown_completed,
-                teardown_error: Some("previous teardown outcome did not contain a recovery report".to_owned()),
+                teardown_error: Some(
+                    "previous teardown outcome did not contain a recovery report".to_owned(),
+                ),
             };
         };
         let owner_refs = DisplayOwnerRegistryManager::owner_refs(registry);
