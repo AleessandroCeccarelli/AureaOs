@@ -17,7 +17,7 @@ pub(crate) enum DisplayDiscoveryBatchError {
     DuplicateActiveDevice(DrmDeviceIdentity),
     Device {
         identity: DrmDeviceIdentity,
-        source: super::super::super::observation::DisplayTopologyObservationError,
+        source: super::super::observation::DisplayTopologyObservationError,
     },
 }
 
