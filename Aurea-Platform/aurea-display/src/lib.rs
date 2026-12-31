@@ -60,6 +60,7 @@ pub use preferences::{
     DisplayPreferencesError, DisplayPreferencesManager, DisplayPreferencesSnapshot,
     DisplayPreferenceResolution, DisplayPreferenceResolutionState, DisplayPreferenceResolver,
     PersistedDisplayMode, PersistedRefreshPolicy,
+    DisplayPersistentCloneGroup, DisplayPersistentLayout,
 };
 pub use output::{
     DisplayOutput, DisplayOutputError, DisplayOutputId, DisplayOutputIdAllocator,
