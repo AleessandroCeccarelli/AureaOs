@@ -81,6 +81,7 @@ pub use published_resources::{
     DisplayPublishedResourcePreflight, DisplayPublishedResourcePreflightError,
     DisplayPublishedResourceRoute, DisplayPublishedResourceStaging,
     DisplayPublishedResourceStagingError, DisplayPublishedResourceStagingFailure,
+    DisplayPublishedResourceRecovery, DisplayPublishedResourceRecoveryError,
     DisplayPublishedResourceTransactionError, DisplayStagedPublishedRoute,
     commit_published_resources,
 };
