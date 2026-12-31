@@ -1515,7 +1515,7 @@ the symlink as a regular text file. When that target exactly matches the
 canonical path of an entry in the same Type-C observation, the transport
 graph emits a `ThunderboltUsb4PortTypecConnector` relation with
 `KernelSysfsConnectorSymlink` provenance. This is an explicit kernel
-relationship, not a name-based join. The relation is absent when the
+relationship, not a name-based join. Ambiguous canonical targets do not produce an edge: the graph records an ambiguity diagnostic instead. A successfully resolved connector symlink whose target is not present in the captured Type-C inventory is retained as an unresolved-join diagnostic, and canonicalization failures are recorded separately. Type-C root-to-root parent joins use the same unique-match rule; they never select the first of multiple matching entries. The relation is absent when the
 symlink is unavailable, unreadable, unresolved or unmatched; that absence
 does not mean the physical connector is absent. Root `usb4_portX` entries
 are classified using their own `link`/`offline` evidence, while nested
