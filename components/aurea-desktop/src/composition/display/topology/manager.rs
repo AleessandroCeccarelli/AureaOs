@@ -13,6 +13,10 @@ use aurea_display::{
     DisplayTopologyInput, DisplayTopologyObservation,
 };
 use aurea_drm::DrmDeviceIdentity;
+use aurea_kms::{
+    SysfsTopologyScanError, ThunderboltSysfsTopology, TypecSysfsTopology,
+    scan_thunderbolt_sysfs_topology, scan_typec_sysfs_topology,
+};
 
 use super::super::DisplayDeviceOwner;
 use super::allocation::DisplayConnectorModeChoice;
@@ -87,13 +91,25 @@ impl fmt::Display for DisplayTopologyCollectionError {
 
 impl Error for DisplayTopologyCollectionError {}
 
-/// Complete worker-wide input together with the per-connector hardware facts
-/// used by the policy/settings boundary.
+/// One worker-wide observation of the kernel's global display transports.
+///
+/// Type-C and Thunderbolt are bus-level topologies, not properties of an
+/// individual DRM card. Their scan results therefore live beside the global
+/// Display batch and retain errors instead of turning unavailable sysfs roots
+/// into empty device inventories.
+pub(crate) struct DisplayTransportTopologyObservation {
+    pub(crate) typec: Result<TypecSysfsTopology, SysfsTopologyScanError>,
+    pub(crate) thunderbolt: Result<ThunderboltSysfsTopology, SysfsTopologyScanError>,
+}
+
+/// Complete worker-wide input together with per-connector hardware facts and
+/// one global Type-C/Thunderbolt transport observation.
 pub(crate) struct DisplayTopologyObservationBatch {
     pub(crate) input: DisplayTopologyInput,
     pub(crate) active_devices: Vec<DrmDeviceIdentity>,
     pub(crate) capabilities: Vec<DisplayConnectorCapabilitySnapshot>,
     pub(crate) mode_choices: Vec<DisplayConnectorModeChoice>,
+    pub(crate) transports: DisplayTransportTopologyObservation,
 }
 
 /// Immutable global plan and its exact per-device partitions.
@@ -225,6 +241,13 @@ impl DisplayTopologyOwner {
 
         let input = Self::assemble_complete_input(&snapshots, &allocations, &active_devices)
             .map_err(DisplayTopologyCollectionError::Batch)?;
+        // These are global kernel bus observations. Scan once per complete
+        // worker batch, never once per DRM device, and preserve failures for
+        // diagnostics without invalidating otherwise complete DRM discovery.
+        let transports = DisplayTransportTopologyObservation {
+            typec: scan_typec_sysfs_topology(),
+            thunderbolt: scan_thunderbolt_sysfs_topology(),
+        };
         active_devices.sort_unstable();
         // Attach logical identity only for outputs already published by the
         // global registry. Newly discovered connectors deliberately remain
@@ -239,6 +262,7 @@ impl DisplayTopologyOwner {
             active_devices,
             capabilities,
             mode_choices,
+            transports,
         })
     }
 
