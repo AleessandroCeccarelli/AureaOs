@@ -193,6 +193,7 @@ impl DisplayTopologyOwner {
     /// every active owner. The supplied policy slice is explicit per device;
     /// no settings or capability defaults are fabricated here.
     pub(crate) fn collect_complete_input(
+        &self,
         owners: &[(&DisplayDeviceOwner, &[DisplayConnectorModePolicy])],
     ) -> Result<DisplayTopologyObservationBatch, DisplayTopologyCollectionError> {
         let mut active_devices = Vec::with_capacity(owners.len());
@@ -225,6 +226,14 @@ impl DisplayTopologyOwner {
         let input = Self::assemble_complete_input(&snapshots, &allocations, &active_devices)
             .map_err(DisplayTopologyCollectionError::Batch)?;
         active_devices.sort_unstable();
+        // Attach logical identity only for outputs already published by the
+        // global registry. Newly discovered connectors deliberately remain
+        // unresolved until their output-registration transaction commits.
+        for capability in &mut capabilities {
+            capability.published_output = self
+                .registry
+                .active_identity_for_connector(capability.device, capability.connector);
+        }
         Ok(DisplayTopologyObservationBatch {
             input,
             active_devices,
