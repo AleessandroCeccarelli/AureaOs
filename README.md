@@ -57,6 +57,16 @@ The current engineering priorities are to stabilize the boot/session chain, fini
 
 Visual tokens, themes, icons, illustrations and wallpapers are present as design assets. The desktop itself has been demonstrated on Lenovo hardware; these assets alone do not prove that the shared application toolkit or every application surface is complete.
 
+## AureaOS — Our Technological Ambition
+
+**We must not chase twenty years of other systems' history. We must build the next twenty years of AureaOS.**
+
+AureaOS is free to define its own architecture, engineering standards and technological direction. We will not preserve an external dependency, framework or inherited design constraint merely because it is established or widely used. When a component obstructs the goals, security, performance or maintainability of AureaOS, we will evaluate it rigorously and, when justified, replace it with technology designed and owned by the project.
+
+We choose modern tools and technologies, build native services where they give us meaningful control, and pursue capabilities that other desktops may not yet offer. Compatibility protocols and external standards are tools for interoperability—not authorities over AureaOS's internal architecture. We define our own standards for our own system.
+
+Ambition must be matched by engineering discipline: modular ownership, explicit contracts, security, reliability, performance and long-term maintainability. Hardware realities and protocol requirements must be addressed deliberately, not ignored. The goal is not to imitate an existing desktop or inherit its limits. The goal is to build a coherent, modern operating system whose architecture serves the AureaOS vision.
+
 ## Product Direction
 
 AureaOS is planned as a coherent, GUI-first desktop with graphical workflows for everyday use.
