@@ -127,7 +127,7 @@ impl DisplayPublishedScanoutGroupStaging {
                     || output.connector() != member.connector()
                     || output.crtc() != membership.crtc()
                     || output.generation() != member.output_generation()
-                    || output.route().is_none_or(|route| {
+                    || output.route().is_some_and(|route| {
                         route.mode != membership.mode()
                             || route.clone_group != membership.clone_group()
                     })
