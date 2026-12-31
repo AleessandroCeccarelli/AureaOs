@@ -348,12 +348,21 @@ pub enum TransportTopologyDeltaAvailability {
     BothUnavailable,
 }
 
-/// Added and removed stable relations for one independently scanned domain.
+/// Stable identity of one observed sysfs node in a transport domain.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub struct TransportTopologyNodeKey {
+    pub domain: TransportSysfsDomain,
+    pub canonical_path: PathBuf,
+}
+
+/// Added and removed nodes and relations for one independently scanned domain.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TransportTopologyDomainDelta {
     pub availability: TransportTopologyDeltaAvailability,
-    pub added: Vec<TransportTopologyRelationKey>,
-    pub removed: Vec<TransportTopologyRelationKey>,
+    pub nodes_added: Vec<TransportTopologyNodeKey>,
+    pub nodes_removed: Vec<TransportTopologyNodeKey>,
+    pub relations_added: Vec<TransportTopologyRelationKey>,
+    pub relations_removed: Vec<TransportTopologyRelationKey>,
 }
 
 /// Difference between two complete transport graph observations.
@@ -403,6 +412,41 @@ fn node_canonical_path(
             }
         }
     }
+}
+
+fn stable_domain_nodes(
+    domain: TransportSysfsDomain,
+    typec: &TypecSysfsTopology,
+    thunderbolt: &ThunderboltSysfsTopology,
+) -> HashSet<TransportTopologyNodeKey> {
+    let entries = match domain {
+        TransportSysfsDomain::Typec => typec.entries.iter().map(|entry| {
+            (
+                entry.canonical_path.as_ref().ok().cloned(),
+                entry.nested_entries.iter().filter_map(|nested| {
+                    nested.canonical_path.as_ref().ok().cloned()
+                }).collect::<Vec<_>>(),
+            )
+        }).collect::<Vec<_>>(),
+        TransportSysfsDomain::Thunderbolt => thunderbolt.entries.iter().map(|entry| {
+            (
+                entry.canonical_path.as_ref().ok().cloned(),
+                entry.nested_entries.iter().filter_map(|nested| {
+                    nested.canonical_path.as_ref().ok().cloned()
+                }).collect::<Vec<_>>(),
+            )
+        }).collect::<Vec<_>>(),
+    };
+    let mut nodes = HashSet::new();
+    for (root, nested) in entries {
+        if let Some(canonical_path) = root {
+            nodes.insert(TransportTopologyNodeKey { domain, canonical_path });
+        }
+        nodes.extend(nested.into_iter().map(|canonical_path| {
+            TransportTopologyNodeKey { domain, canonical_path }
+        }));
+    }
+    nodes
 }
 
 fn stable_domain_relations(
@@ -458,31 +502,48 @@ fn compare_transport_domain(
     if availability != TransportTopologyDeltaAvailability::Comparable {
         return TransportTopologyDomainDelta {
             availability,
-            added: Vec::new(),
-            removed: Vec::new(),
+            nodes_added: Vec::new(),
+            nodes_removed: Vec::new(),
+            relations_added: Vec::new(),
+            relations_removed: Vec::new(),
         };
     }
 
-    let previous = stable_domain_relations(
+    let previous_nodes = stable_domain_nodes(domain, previous_typec, previous_thunderbolt);
+    let current_nodes = stable_domain_nodes(domain, current_typec, current_thunderbolt);
+    let mut nodes_added = current_nodes.difference(&previous_nodes).cloned().collect::<Vec<_>>();
+    let mut nodes_removed = previous_nodes.difference(&current_nodes).cloned().collect::<Vec<_>>();
+    nodes_added.sort();
+    nodes_removed.sort();
+
+    let previous_relations = stable_domain_relations(
         previous_graph,
         domain,
         previous_typec,
         previous_thunderbolt,
     );
-    let current = stable_domain_relations(
+    let current_relations = stable_domain_relations(
         current_graph,
         domain,
         current_typec,
         current_thunderbolt,
     );
-    let mut added = current.difference(&previous).cloned().collect::<Vec<_>>();
-    let mut removed = previous.difference(&current).cloned().collect::<Vec<_>>();
-    added.sort();
-    removed.sort();
+    let mut relations_added = current_relations
+        .difference(&previous_relations)
+        .cloned()
+        .collect::<Vec<_>>();
+    let mut relations_removed = previous_relations
+        .difference(&current_relations)
+        .cloned()
+        .collect::<Vec<_>>();
+    relations_added.sort();
+    relations_removed.sort();
     TransportTopologyDomainDelta {
         availability,
-        added,
-        removed,
+        nodes_added,
+        nodes_removed,
+        relations_added,
+        relations_removed,
     }
 }
 
