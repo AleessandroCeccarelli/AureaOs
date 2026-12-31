@@ -33,7 +33,7 @@ impl DisplayScanoutGroupCoordinator {
     }
 
     /// Resolves target membership only from exact route/output/generation
-    /// bindings supplied by the publication preflight.
+    /// bindings returned by the exact output-registration transaction.
     pub(crate) fn prepare_memberships(
         transition: &DisplayScanoutGroupTransition,
         bindings: &[(aurea_display::DisplayTargetRoute, aurea_display::DisplayOutputId, u64)],
