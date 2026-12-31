@@ -32,6 +32,7 @@ pub struct DrmCardCandidate {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DrmPciDeviceInfo {
     address: Option<String>,
+    canonical_sysfs_path: Option<PathBuf>,
     vendor_id: Option<u16>,
     device_id: Option<u16>,
     class_code: Option<u32>,
@@ -42,6 +43,8 @@ pub struct DrmPciDeviceInfo {
 
 impl DrmPciDeviceInfo {
     pub fn address(&self) -> Option<&str> { self.address.as_deref() }
+    /// Canonical sysfs location for evidence-based topology correlation only.
+    pub fn canonical_sysfs_path(&self) -> Option<&Path> { self.canonical_sysfs_path.as_deref() }
     pub const fn vendor_id(&self) -> Option<u16> { self.vendor_id }
     pub const fn device_id(&self) -> Option<u16> { self.device_id }
     pub const fn class_code(&self) -> Option<u32> { self.class_code }
@@ -147,6 +150,7 @@ fn pci_device_info(device: &Device) -> Option<DrmPciDeviceInfo> {
     let parent = device.parent_with_subsystem("pci").ok().flatten()?;
     Some(DrmPciDeviceInfo {
         address: parent.sysname().to_str().map(str::to_owned),
+        canonical_sysfs_path: parent.syspath().canonicalize().ok(),
         vendor_id: pci_hex_attribute::<u16>(&parent, "vendor"),
         device_id: pci_hex_attribute::<u16>(&parent, "device"),
         class_code: pci_hex_attribute::<u32>(&parent, "class"),
