@@ -39,7 +39,14 @@ impl DisplayPreparedKmsScanoutGroup {
         framebuffer: DisplayPreparedKmsFramebuffer,
         mode_blob: KmsModeBlob,
         selections: &[DrmNativeModeSelection],
-    ) -> Result<Self, (DisplayPreparedKmsScanoutGroupError, DisplayPreparedKmsFramebuffer, KmsModeBlob)> {
+    ) -> Result<
+        Self,
+        (
+            DisplayPreparedKmsScanoutGroupError,
+            DisplayPreparedKmsFramebuffer,
+            KmsModeBlob,
+        ),
+    > {
         let group = membership.group();
         if membership.transition() != identity
             || group.device() != identity.device()
@@ -75,6 +82,7 @@ impl DisplayPreparedKmsScanoutGroup {
 
         let mut seen_connectors = HashSet::with_capacity(selections.len());
         let mut common_timing = None;
+        let mut common_discovery_revision = None;
         let mut blob_selection_found = false;
 
         for selection in selections {
@@ -82,7 +90,12 @@ impl DisplayPreparedKmsScanoutGroup {
             let connector = catalog.connector();
             if catalog.device() != identity.device()
                 || catalog.device_generation() != identity.device_generation()
-                || !membership.members().iter().any(|member| member.connector() == connector)
+                || common_discovery_revision
+                    .is_some_and(|revision| revision != catalog.discovery_revision())
+                || !membership
+                    .members()
+                    .iter()
+                    .any(|member| member.connector() == connector)
                 || !seen_connectors.insert(connector)
                 || selection.width() != membership.mode().width()
                 || selection.height() != membership.mode().height()
@@ -94,6 +107,8 @@ impl DisplayPreparedKmsScanoutGroup {
                     mode_blob,
                 ));
             }
+
+            common_discovery_revision = Some(catalog.discovery_revision());
 
             match common_timing {
                 Some(timing) if timing != selection.timing() => {
