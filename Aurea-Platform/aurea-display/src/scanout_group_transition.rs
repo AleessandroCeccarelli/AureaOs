@@ -199,12 +199,12 @@ impl DisplayScanoutGroupTransition {
         DisplayScanoutGroupTransitionError,
     > {
         let mut seen_bindings = HashSet::with_capacity(bindings.len());
-        for (route, output, generation) in bindings {
-            if route.device != self.identity.device()
-                || *generation == 0
-                || !seen_bindings.insert((*route, *output, *generation))
-            {
-                return Err(DisplayScanoutGroupTransitionError::InvalidPublishedRouteBinding {
+        for (route, _output, generation) in bindings {
+            if route.device != self.identity.device() || *generation == 0 {
+                return Err(DisplayScanoutGroupTransitionError::InvalidPublishedRouteBinding);
+            }
+            if !seen_bindings.insert(*route) {
+                return Err(DisplayScanoutGroupTransitionError::DuplicatePublishedRouteBinding {
                     connector: route.connector,
                 });
             }
@@ -317,17 +317,7 @@ impl DisplayScanoutGroupTransition {
             .map(|(route, _, _)| *route)
             .collect::<HashSet<_>>();
         if expected_bindings != supplied_bindings {
-            let connector = expected_bindings
-                .symmetric_difference(&supplied_bindings)
-                .next()
-                .map(|route| route.connector)
-                .unwrap_or_else(|| {
-                    bindings.first().map(|(route, _, _)| route.connector)
-                        .unwrap_or_else(|| self.identity.device().into())
-                });
-            return Err(DisplayScanoutGroupTransitionError::InvalidPublishedRouteBinding {
-                connector,
-            });
+            return Err(DisplayScanoutGroupTransitionError::InvalidPublishedRouteBinding);
         }
 
         Ok(replacements)
@@ -410,9 +400,7 @@ pub enum DisplayScanoutGroupTransitionError {
     DuplicatePublishedRouteBinding {
         connector: aurea_drm::DrmConnectorId,
     },
-    InvalidPublishedRouteBinding {
-        connector: aurea_drm::DrmConnectorId,
-    },
+    InvalidPublishedRouteBinding,
     MissingCurrentMember {
         connector: aurea_drm::DrmConnectorId,
     },
