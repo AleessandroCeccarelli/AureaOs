@@ -1460,7 +1460,20 @@ Edges assert only direct directory containment within the captured Type-C or
 Thunderbolt tree. A parent edge is emitted only when that parent was itself
 observed, so a truncated or partially unreadable subtree cannot create a
 dangling verified edge. Nested scan diagnostics are copied into the graph
-with their domain, root-entry index and relative path. The graph does not
+with their domain, root-entry index and relative path. The graph now also emits conservative Type-C semantic role candidates from
+the kernel sysfs ABI attributes: port type, partner identity attributes,
+cable plug type, cable-parent plus plug alternate-mode count, Alternate Mode
+SVID, and the active/VDO pair on an Alternate Mode configuration directory.
+These are evidence classifications, not claims that a mode is currently
+entered or that a video path is usable. In particular, the active attribute
+is retained as an observed value and must be interpreted separately; an
+SVID identifies an Alternate Mode device but does not prove that the partner
+entered it. Cable-plug classification requires the observed parent to have
+been classified as a cable, avoiding a name-only inference. The current
+scanner still does not expose a complete typed Type-C protocol model or
+connect these observations to DRM.
+
+The graph does not
 classify a directory as a partner, cable, plug, Alternate Mode or router port;
 those semantic relations require interpretation of the kernel ABI and
 additional explicit evidence.
