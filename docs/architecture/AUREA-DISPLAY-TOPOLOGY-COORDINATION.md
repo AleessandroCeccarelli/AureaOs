@@ -1787,3 +1787,24 @@ compatible hardware, firmware and a functioning low-level access path.
 No kernel version or connector marketing label alone proves end-to-end
 support. No test, build, CI, ISO or hardware validation is implied by this
 document.
+
+
+### DRM-to-Type-C-to-USB4 correlation cardinality
+
+The composition join preserves the cardinality of each correlation stage.
+A DRM connector is considered joined to Type-C only when its canonical
+kernel symlink target matches exactly one entry in the same Type-C scan.
+The extension from that unique Type-C entry to USB4 likewise counts the
+matching `ThunderboltUsb4PortTypecConnector` relations: zero matches is
+`NoObservedUsb4PortRelation`, one is `Matched`, and more than one is
+`AmbiguousUsb4PortRelation`. The latter retains all matching snapshot-local
+entry indices for diagnosis; it must never be reduced to the first match.
+
+All entry indices remain scoped to the transport observation revision.
+Neither a unique DRM-to-Type-C join nor a unique Type-C-to-USB4 join proves
+that a DisplayPort tunnel is active, that a Thunderbolt/USB4 path is carrying
+the display stream, or that a DRM connector should be disabled or reconfigured.
+The current worker still does not call `collect_complete_input`; this
+correlation remains an observation boundary until authoritative Display
+settings/policy inputs and worker orchestration are connected. No DRM action
+may be inferred from these joins alone.
