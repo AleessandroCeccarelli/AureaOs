@@ -2853,3 +2853,19 @@ per-device discovery stages. This closes the boundary where duplicate or
 non-active owners could otherwise enter a supposedly complete worker-wide
 discovery batch. The current worker still retains one DisplayDeviceOwner;
 multi-device admission and hotplug lifecycle orchestration are not yet wired.
+### Discovery batch generation binding
+
+Active-owner collection captures each Display runtime's exact Active generation
+before global discovery begins. After all per-device discovery stages have
+been captured, the topology coordinator compares every stage generation with
+the generation recorded by the owner collection.
+
+A mismatch rejects the complete discovery batch. No partial stage set is
+returned for policy resolution or KMS allocation. This prevents a device
+that began closing or was reactivated during collection from being treated
+as the same active owner generation merely because its DRM identity stayed
+unchanged.
+
+The check is a collection-boundary consistency guard, not a replacement for
+the runtime's generation validation at later operations. Each physical
+operation must still validate its own exact generation and transition state.
