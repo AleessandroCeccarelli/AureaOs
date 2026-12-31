@@ -20,6 +20,8 @@ pub(crate) use hotplug::DrmHotplugOwner;
 pub(crate) use gpu_policy::{
     DisplayGpuAdmissionSelection, DisplayGpuHardwareEvidence, DisplayGpuHardwareEvidenceManager,
     DisplayGpuPolicyError, DisplayGpuPolicyManager,
+    DisplayGpuThunderboltEvidence, DisplayGpuThunderboltEvidenceManager,
+    DisplayGpuThunderboltState,
     DisplayGpuRole, DisplayGpuRoleAssignment, DisplayGpuRolePolicy,
 };
 pub(crate) use owner::DisplayDeviceOwner;
