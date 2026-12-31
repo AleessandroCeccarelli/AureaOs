@@ -5,8 +5,14 @@
 
 //! Conservative resolution of saved monitor preferences against live outputs.
 
+mod layout;
 mod manager;
 mod outcome;
 
+pub use layout::{
+    DisplayPersistentCloneGroupResolution, DisplayPersistentCloneGroupState,
+    DisplayPersistentLayoutResolution, DisplayPersistentLayoutResolver,
+    DisplayPersistentUnitResolution, DisplayPersistentUnitState,
+};
 pub use manager::DisplayPreferenceResolver;
 pub use outcome::{DisplayPreferenceResolution, DisplayPreferenceResolutionState};
