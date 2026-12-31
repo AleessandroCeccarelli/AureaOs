@@ -2351,6 +2351,22 @@ impl
         }
     }
 
+    /// Installs a fully validated physical scanout-group transition in the
+    /// per-device slot. The bundle remains one owner through publication and
+    /// recovery; route-centric prepared resources are not modified here.
+    pub fn mark_transition_group_scanout_prepared(
+        &mut self,
+        identity: DisplayTransitionIdentity,
+        resources: crate::DisplayPreparedKmsScanoutTransition,
+    ) -> Result<(), DisplayDeviceError> {
+        if !matches!(self.state, DisplayDeviceState::Active { .. }) {
+            return Err(DisplayDeviceError::NotActive);
+        }
+        self.transition_slot
+            .mark_group_prepared(identity, resources)
+            .map_err(DisplayDeviceError::TransitionSlot)
+    }
+
     /// Commits the complete published framebuffer and mode-blob batch as one
     /// ownership transaction. A staging or commit failure transfers unresolved
     /// guards and lease debt into runtime-owned recovery before returning a
