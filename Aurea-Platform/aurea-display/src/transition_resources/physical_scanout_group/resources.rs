@@ -174,6 +174,68 @@ impl DisplayPreparedPhysicalScanoutGroup {
         &self.connectors
     }
 
+    /// Binds the physical owner to the final published logical membership.
+    ///
+    /// On every failure the original physical owner is returned unchanged,
+    /// including both resource guards.
+    pub fn bind_membership(
+        mut self,
+        membership: crate::DisplayScanoutGroupMembership,
+    ) -> Result<
+        crate::DisplayPreparedKmsScanoutGroup,
+        (DisplayPreparedPhysicalScanoutGroupError, Self),
+    > {
+        let mut membership_connectors = membership
+            .members()
+            .iter()
+            .map(|member| member.connector())
+            .collect::<Vec<_>>();
+        membership_connectors.sort_unstable();
+        if membership.transition() != self.transition
+            || membership.group() != self.group
+            || membership.mode() != self.mode
+            || membership.clone_group() != self.clone_group
+            || membership_connectors != self.connectors
+        {
+            return Err((
+                DisplayPreparedPhysicalScanoutGroupError::MembershipMismatch,
+                self,
+            ));
+        }
+
+        let Some(framebuffer) = self.framebuffer.take() else {
+            return Err((
+                DisplayPreparedPhysicalScanoutGroupError::MissingFramebuffer,
+                self,
+            ));
+        };
+        let Some(mode_blob_group) = self.mode_blob_group.take() else {
+            self.framebuffer = Some(framebuffer);
+            return Err((
+                DisplayPreparedPhysicalScanoutGroupError::MissingModeBlob,
+                self,
+            ));
+        };
+
+        match crate::DisplayPreparedKmsScanoutGroup::new(
+            self.transition,
+            membership,
+            framebuffer,
+            mode_blob_group,
+            &[],
+        ) {
+            Ok(group) => Ok(group),
+            Err((error, framebuffer, mode_blob_group)) => {
+                self.framebuffer = Some(framebuffer);
+                self.mode_blob_group = Some(mode_blob_group);
+                Err((
+                    DisplayPreparedPhysicalScanoutGroupError::BoundGroupRejected(error),
+                    self,
+                ))
+            }
+        }
+    }
+
     pub fn framebuffer(&self) -> Option<&DisplayPreparedKmsFramebuffer> {
         self.framebuffer.as_ref()
     }
@@ -221,6 +283,9 @@ pub enum DisplayPreparedPhysicalScanoutGroupError {
     ModeBlobGenerationMismatch,
     SelectionCoverageMismatch,
     NativeTimingMismatch,
+    MembershipMismatch,
+    MissingFramebuffer,
+    BoundGroupRejected(crate::DisplayPreparedKmsScanoutGroupError),
 }
 
 impl std::fmt::Display for DisplayPreparedPhysicalScanoutGroupError {
@@ -232,6 +297,9 @@ impl std::fmt::Display for DisplayPreparedPhysicalScanoutGroupError {
             Self::ModeBlobGenerationMismatch => formatter.write_str("physical scanout mode blob belongs to another device generation"),
             Self::SelectionCoverageMismatch => formatter.write_str("native selections do not cover the physical connector set exactly"),
             Self::NativeTimingMismatch => formatter.write_str("physical scanout connectors do not share identical native timing"),
+            Self::MembershipMismatch => formatter.write_str("published logical membership does not match the prepared physical target"),
+            Self::MissingFramebuffer => formatter.write_str("physical scanout framebuffer guard is unavailable"),
+            Self::BoundGroupRejected(error) => write!(formatter, "logical membership binding rejected: {error}"),
         }
     }
 }
