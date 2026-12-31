@@ -14,6 +14,7 @@ use crate::DisplayOutputId;
 pub struct DisplayFramebufferRecord<G> {
     device: DrmDeviceIdentity,
     framebuffer: DrmFramebufferId,
+    device_generation: u64,
     presentation_target: KmsPresentationTargetId,
     presentation_target_generation: u64,
     allocation_output: DisplayOutputId,
@@ -25,6 +26,7 @@ impl<G> DisplayFramebufferRecord<G> {
     pub(crate) const fn new(
         device: DrmDeviceIdentity,
         framebuffer: DrmFramebufferId,
+        device_generation: u64,
         presentation_target: KmsPresentationTargetId,
         presentation_target_generation: u64,
         allocation_output: DisplayOutputId,
@@ -34,6 +36,7 @@ impl<G> DisplayFramebufferRecord<G> {
         Self {
             device,
             framebuffer,
+            device_generation,
             presentation_target,
             presentation_target_generation,
             allocation_output,
@@ -47,6 +50,9 @@ impl<G> DisplayFramebufferRecord<G> {
     }
     pub const fn framebuffer(&self) -> DrmFramebufferId {
         self.framebuffer
+    }
+    pub const fn device_generation(&self) -> u64 {
+        self.device_generation
     }
     pub const fn presentation_target(&self) -> KmsPresentationTargetId {
         self.presentation_target
@@ -73,6 +79,7 @@ impl<G> DisplayFramebufferRecord<G> {
     ) -> (
         DrmDeviceIdentity,
         DrmFramebufferId,
+        u64,
         KmsPresentationTargetId,
         u64,
         DisplayOutputId,
@@ -82,6 +89,7 @@ impl<G> DisplayFramebufferRecord<G> {
         (
             self.device,
             self.framebuffer,
+            self.device_generation,
             self.presentation_target,
             self.presentation_target_generation,
             self.allocation_output,
