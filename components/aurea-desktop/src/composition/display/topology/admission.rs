@@ -14,6 +14,31 @@ use super::super::DisplayDeviceOwner;
 use super::manager::DisplayTopologyDevicePlans;
 use super::observation::DisplayTopologyAdmissionError;
 
+/// Aborts all admitted transitions in reverse order and preserves every failure.
+pub(crate) fn rollback_admitted_transitions(
+    owners: &[&DisplayDeviceOwner],
+    admitted: &[AdmittedDisplayDeviceTransition],
+) -> Vec<(DrmDeviceIdentity, DisplayTopologyAdmissionError)> {
+    let mut failures = Vec::new();
+    for transition in admitted.iter().rev() {
+        let Some(owner) = owners
+            .iter()
+            .copied()
+            .find(|owner| owner.identity() == transition.device)
+        else {
+            failures.push((
+                transition.device,
+                DisplayTopologyAdmissionError::RuntimeBorrowed,
+            ));
+            continue;
+        };
+        if let Err(error) = owner.abort_unsubmitted_topology_transition(transition.identity) {
+            failures.push((transition.device, error));
+        }
+    }
+    failures
+}
+
 /// One transition admitted to a device slot.
 pub(crate) struct AdmittedDisplayDeviceTransition {
     pub(crate) device: DrmDeviceIdentity,
