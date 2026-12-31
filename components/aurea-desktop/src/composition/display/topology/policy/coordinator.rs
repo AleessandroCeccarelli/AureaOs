@@ -23,6 +23,7 @@ use crate::composition::display::topology::capabilities::DisplayConnectorCapabil
 pub(crate) struct DisplayConnectorPolicyEvidence {
     pub(crate) device: DrmDeviceIdentity,
     pub(crate) connector: DrmConnectorId,
+    pub(crate) device_generation: u64,
     pub(crate) discovery_revision: u64,
     pub(crate) effective_capabilities: Option<DisplayCapabilities>,
     pub(crate) context: Option<DisplayPolicyContext>,
@@ -32,6 +33,7 @@ pub(crate) struct DisplayConnectorPolicyEvidence {
 #[derive(Debug, Clone)]
 pub(crate) struct DisplayTopologyPolicyDecision {
     pub(crate) device: DrmDeviceIdentity,
+    pub(crate) device_generation: u64,
     pub(crate) discovery_revision: u64,
     pub(crate) decision: DisplayConnectorPolicyDecision,
 }
@@ -53,6 +55,18 @@ pub(crate) enum DisplayTopologyPolicyError {
         device: DrmDeviceIdentity,
         connector: DrmConnectorId,
     },
+    DeviceGenerationMismatch {
+        device: DrmDeviceIdentity,
+        connector: DrmConnectorId,
+        expected: u64,
+        actual: u64,
+    },
+    DiscoveryRevisionMismatch {
+        device: DrmDeviceIdentity,
+        connector: DrmConnectorId,
+        expected: u64,
+        actual: u64,
+    },
     UnexpectedEvidence {
         device: DrmDeviceIdentity,
         connector: DrmConnectorId,
@@ -71,6 +85,16 @@ impl fmt::Display for DisplayTopologyPolicyError {
             Self::MissingEvidence { device, connector } => write!(
                 f,
                 "policy evidence is missing for device {device}, connector {}",
+                connector.raw()
+            ),
+            Self::DeviceGenerationMismatch { device, connector, expected, actual } => write!(
+                f,
+                "policy evidence for device {device}, connector {} belongs to device generation {actual}, expected {expected}",
+                connector.raw()
+            ),
+            Self::DiscoveryRevisionMismatch { device, connector, expected, actual } => write!(
+                f,
+                "policy evidence for device {device}, connector {} belongs to discovery revision {actual}, expected {expected}",
                 connector.raw()
             ),
             Self::UnexpectedEvidence { device, connector } => write!(
@@ -107,9 +131,7 @@ impl DisplayTopologyPolicyCoordinator {
                     .iter()
                     .enumerate()
                     .filter(|(_, item)| {
-                        item.device == *device
-                            && item.connector == connector.connector
-                            && item.discovery_revision == connector.discovery_revision
+                        item.device == *device && item.connector == connector.connector
                     })
                     .collect::<Vec<_>>();
                 if matches.len() > 1 {
@@ -124,6 +146,22 @@ impl DisplayTopologyPolicyCoordinator {
                         connector: connector.connector,
                     });
                 };
+                if item.device_generation != stage.generation {
+                    return Err(DisplayTopologyPolicyError::DeviceGenerationMismatch {
+                        device: *device,
+                        connector: connector.connector,
+                        expected: stage.generation,
+                        actual: item.device_generation,
+                    });
+                }
+                if item.discovery_revision != connector.discovery_revision {
+                    return Err(DisplayTopologyPolicyError::DiscoveryRevisionMismatch {
+                        device: *device,
+                        connector: connector.connector,
+                        expected: connector.discovery_revision,
+                        actual: item.discovery_revision,
+                    });
+                }
                 consumed[index] = true;
                 connectors.push(connector.clone());
                 effective_capabilities.push(item.effective_capabilities.clone());
@@ -150,6 +188,10 @@ impl DisplayTopologyPolicyCoordinator {
         for (connector, decision) in connectors.iter().zip(resolved) {
             decisions.push(DisplayTopologyPolicyDecision {
                 device: connector.device,
+                device_generation: discovery.stages.iter()
+                    .find(|(device, _)| *device == connector.device)
+                    .map(|(_, stage)| stage.generation)
+                    .expect("connector originates from a discovery stage"),
                 discovery_revision: connector.discovery_revision,
                 decision,
             });
