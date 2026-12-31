@@ -349,9 +349,9 @@ pub enum TransportTopologyDeltaAvailability {
 }
 
 /// Added and removed stable relations for one independently scanned domain.
-#[derive(Debug, Clone, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TransportTopologyDomainDelta {
-    pub availability: Option<TransportTopologyDeltaAvailability>,
+    pub availability: TransportTopologyDeltaAvailability,
     pub added: Vec<TransportTopologyRelationKey>,
     pub removed: Vec<TransportTopologyRelationKey>,
 }
@@ -457,7 +457,7 @@ fn compare_transport_domain(
     };
     if availability != TransportTopologyDeltaAvailability::Comparable {
         return TransportTopologyDomainDelta {
-            availability: Some(availability),
+            availability,
             added: Vec::new(),
             removed: Vec::new(),
         };
@@ -480,7 +480,7 @@ fn compare_transport_domain(
     added.sort();
     removed.sort();
     TransportTopologyDomainDelta {
-        availability: Some(availability),
+        availability,
         added,
         removed,
     }
