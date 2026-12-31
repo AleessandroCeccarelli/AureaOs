@@ -17,6 +17,7 @@ pub(crate) use coordinator::{
 pub(crate) use execution::{
     DisplayConnectorDeferredPolicy, DisplayConnectorDisableIntent,
     DisplayTopologyDisableOwnerPreflight, DisplayTopologyDisableOwnerPreflightError,
+    DisplayTopologyDisableDeviceOutcome, DisplayTopologyDisableExecutionReport,
     DisplayTopologyDisableResolutionBatch, DisplayTopologyDisableResolutionError,
     DisplayTopologyPolicyExecutionBatch,
 };
