@@ -106,43 +106,109 @@ const MAX_NESTED_DEPTH: usize = 8;
 const MAX_NESTED_ENTRIES: usize = 512;
 
 fn scan_nested_entries(root: &Path) -> Vec<SysfsNestedEntryObservation> {
-    fn walk(root: &Path, directory: &Path, depth: usize, visited: &mut HashSet<PathBuf>, output: &mut Vec<SysfsNestedEntryObservation>) {
-        if depth >= MAX_NESTED_DEPTH || output.len() >= MAX_NESTED_ENTRIES { return; }
-        let Ok(entries) = std::fs::read_dir(directory) else { return; };
-        let mut paths = entries.filter_map(Result::ok).map(|entry| entry.path()).collect::<Vec<_>>();
+    fn walk(
+        root: &Path,
+        directory: &Path,
+        depth: usize,
+        visited: &mut HashSet<PathBuf>,
+        output: &mut Vec<SysfsNestedEntryObservation>,
+    ) {
+        if depth >= MAX_NESTED_DEPTH || output.len() >= MAX_NESTED_ENTRIES {
+            return;
+        }
+        let entries = match std::fs::read_dir(directory) {
+            Ok(entries) => entries,
+            Err(_) => return,
+        };
+        let mut paths = entries
+            .filter_map(Result::ok)
+            .map(|entry| entry.path())
+            .collect::<Vec<_>>();
         paths.sort();
+
         for path in paths {
-            if output.len() >= MAX_NESTED_ENTRIES { break; }
+            if output.len() >= MAX_NESTED_ENTRIES {
+                break;
+            }
             let canonical_path = path.canonicalize().map_err(|error| error.to_string());
-            let link_target = std::fs::read_link(&path).map(Some).or_else(|error| {
-                if error.kind() == std::io::ErrorKind::InvalidInput { Ok(None) } else { Err(error.to_string()) }
-            });
-            let relative_path = path.strip_prefix(root).unwrap_or(&path).to_path_buf();
+            let link_target = std::fs::read_link(&path)
+                .map(Some)
+                .or_else(|error| {
+                    if error.kind() == std::io::ErrorKind::InvalidInput {
+                        Ok(None)
+                    } else {
+                        Err(error.to_string())
+                    }
+                });
+            let relative_path = path
+                .strip_prefix(root)
+                .unwrap_or(&path)
+                .to_path_buf();
             let mut attributes = Vec::new();
+            let mut child_directories = Vec::new();
+
             if let Ok(canonical) = &canonical_path {
-                if canonical.is_dir() && visited.insert(canonical.clone()) {
-                    walk(root, canonical, depth + 1, visited, output);
-                    if let Ok(children) = std::fs::read_dir(canonical) {
-                        let mut files = children.filter_map(Result::ok).map(|entry| entry.path()).collect::<Vec<_>>();
-                        files.sort();
-                        for file in files {
-                            if file.is_file() {
-                                if let Some(name) = file.file_name().and_then(|value| value.to_str()) {
-                                    attributes.push(read_attribute(canonical, name));
+                if canonical.is_dir()
+                    && canonical.starts_with(root)
+                    && visited.insert(canonical.clone())
+                {
+                    match std::fs::read_dir(canonical) {
+                        Ok(children) => {
+                            let mut child_paths = children
+                                .filter_map(Result::ok)
+                                .map(|entry| entry.path())
+                                .collect::<Vec<_>>();
+                            child_paths.sort();
+                            for child in child_paths {
+                                if child.is_dir() {
+                                    child_directories.push(child);
+                                } else if child.is_file() {
+                                    if let Some(name) =
+                                        child.file_name().and_then(|value| value.to_str())
+                                    {
+                                        attributes.push(read_attribute(canonical, name));
+                                    }
                                 }
                             }
                         }
+                        Err(_) => {}
                     }
                 }
             }
-            output.push(SysfsNestedEntryObservation { relative_path, link_target, canonical_path, attributes });
+
+            output.push(SysfsNestedEntryObservation {
+                relative_path,
+                link_target,
+                canonical_path,
+                attributes,
+            });
+
+            for child in child_directories {
+                if output.len() >= MAX_NESTED_ENTRIES {
+                    break;
+                }
+                if let Ok(canonical_child) = child.canonicalize() {
+                    if canonical_child.starts_with(root)
+                        && visited.insert(canonical_child.clone())
+                    {
+                        walk(root, &canonical_child, depth + 1, visited, output);
+                    }
+                }
+            }
         }
     }
+
     let mut output = Vec::new();
     let mut visited = HashSet::new();
     if let Ok(canonical_root) = root.canonicalize() {
         visited.insert(canonical_root.clone());
-        walk(&canonical_root, &canonical_root, 0, &mut visited, &mut output);
+        walk(
+            &canonical_root,
+            &canonical_root,
+            0,
+            &mut visited,
+            &mut output,
+        );
     }
     output.sort_by(|left, right| left.relative_path.cmp(&right.relative_path));
     output
