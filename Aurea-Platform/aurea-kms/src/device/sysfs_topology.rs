@@ -105,7 +105,7 @@ pub struct TypecSysfsEntry {
     pub canonical_path: Result<PathBuf, String>,
     /// Canonical parent of the resolved target, when available. This is
     /// relationship evidence only and must not be treated as a port identity.
-    pub canonical_parent_path: Result<PathBuf, String>,
+    pub canonical_parent_path: Result<Option<PathBuf>, String>,
     /// Attributes are observations, not interpreted capability assertions.
     pub attributes: Vec<SysfsAttributeObservation>,
 }
@@ -158,7 +158,7 @@ fn scan_typec_sysfs_topology_at(
             class_path,
             canonical_parent_path: canonical_path
                 .as_ref()
-                .map(|path| path.parent().map(Path::to_path_buf).unwrap_or_default())
+                .map(|path| path.parent().map(Path::to_path_buf))
                 .map_err(Clone::clone),
             canonical_path,
             attributes,
