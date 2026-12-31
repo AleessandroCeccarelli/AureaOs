@@ -835,3 +835,33 @@ Close remains blocked while any detached output or target record exists, while a
 The caller must finish physical detach, framebuffer destruction, mode-blob retirement, logical output retirement and membership removal before closing the session-derived descriptor. No build, test, CI, ISO or hardware validation was run.
 
 The close gate also distinguishes registered KMS outputs from pending KMS submissions, returning separate typed errors and counts. This keeps the diagnostic tied to the ownership class that actually prevents closure.
+
+## Group-aware Desktop resource installation boundary
+
+The Desktop composition layer now has a separate worker-level installation path,
+`install_complete_device_scanout_groups`. It accepts one
+`DisplayPreparedKmsScanoutTransition` per admitted DRM device and keeps this
+path separate from the route-centric `install_complete_device_resources`
+function.
+
+Before mutating any transition slot, the group batch coordinator validates
+owner and transition uniqueness, exact device coverage, bundle identity, and
+the bundle's complete target topology against the immutable plan held by the
+active Planned transition. Only after every device passes prevalidation does
+the coordinator install each bundle through
+`DisplayDeviceOwner::install_native_transition_scanout_groups`. If
+prevalidation or installation fails, admitted transitions are aborted in
+reverse order and rollback failures remain explicit in the returned error.
+
+This is an installation boundary, not a complete production clone-mode path.
+The caller that constructs each bundle must still build the group delta from
+the active per-device membership registry, resolve complete output bindings,
+prepare one physical framebuffer/mode-blob owner for each Addition or
+Reconfiguration, and include all retained and membership-only replacements.
+The Published transition must subsequently be committed through
+`DisplayDeviceRuntime::commit_published_scanout_groups`. Group-level
+presentation-completion and confirmed-detach retirement also remain separate
+integration work.
+
+No build, test, CI, ISO or hardware validation was performed as part of this
+code change.
