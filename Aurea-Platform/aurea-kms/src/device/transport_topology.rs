@@ -709,7 +709,6 @@ impl TransportTopologyTracker {
                 &typec,
                 &thunderbolt,
             );
-            let revision = graph.observation_revision;
             self.previous = Some(TransportTopologySnapshot {
                 graph,
                 typec,
