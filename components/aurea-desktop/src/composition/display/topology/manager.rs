@@ -150,6 +150,7 @@ pub(crate) enum DisplayDrmTypecConnectorJoinState {
 pub(crate) enum DisplayTypecUsb4PortJoinState {
     Matched,
     NoObservedUsb4PortRelation,
+    AmbiguousUsb4PortRelation,
     TransportGraphUnavailable,
     TypecJoinNotUnique,
 }
@@ -190,10 +191,10 @@ fn extend_drm_typec_joins_to_usb4(
             }
             usb4_port_entry_indices.sort_unstable();
             usb4_port_entry_indices.dedup();
-            if usb4_port_entry_indices.is_empty() {
-                DisplayTypecUsb4PortJoinState::NoObservedUsb4PortRelation
-            } else {
-                DisplayTypecUsb4PortJoinState::Matched
+            match usb4_port_entry_indices.len() {
+                0 => DisplayTypecUsb4PortJoinState::NoObservedUsb4PortRelation,
+                1 => DisplayTypecUsb4PortJoinState::Matched,
+                _ => DisplayTypecUsb4PortJoinState::AmbiguousUsb4PortRelation,
             }
         } else {
             DisplayTypecUsb4PortJoinState::TransportGraphUnavailable
