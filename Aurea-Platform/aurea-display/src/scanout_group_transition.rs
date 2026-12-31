@@ -62,7 +62,8 @@ impl DisplayScanoutGroupTransition {
         plan: &DisplayRouteTransitionPlan,
         registry: &DisplayScanoutGroupRegistry,
     ) -> Result<Self, DisplayScanoutGroupTransitionError> {
-        if registry.device() != identity.device()
+        if plan.device_scope() != Some(identity.device())
+            || registry.device() != identity.device()
             || registry.device_generation() != identity.device_generation()
         {
             return Err(DisplayScanoutGroupTransitionError::DeviceScopeMismatch);
