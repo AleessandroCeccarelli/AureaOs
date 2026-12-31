@@ -1333,7 +1333,7 @@ The current source has two distinct data paths that must not be conflated:
 The public desktop API already distinguishes sink HDR declarations from effective HDR support and represents unknown values explicitly. Its HDR resolver requires independently verified link capabilities before producing an automatic or manual effective result. That conservative boundary must remain authoritative; a raw DRM property must not be passed as a substitute for verified link evidence.
 
 The next implementation prerequisites are therefore:
-- a separate EDID/DisplayID capability parser with extension checksums, bounded block traversal and explicit partial/invalid diagnostics; it must not expand the identity parser's responsibility;
+- a separate EDID/DisplayID capability parser with extension checksums, bounded block traversal and explicit partial/invalid diagnostics; it must not expand the identity parser's responsibility; (the EDID base/CTA portion is now implemented; DisplayID payload decoding remains outstanding);
 - a generation-bound active pipeline observation that joins connector, CRTC and selected plane identities from one discovery/topology generation;
 - explicit driver/link/color-pipeline evidence providers for the active output path;
 - a capability aggregator that produces unknown/unverified states whenever any required evidence is absent, stale, conflicting or ambiguous.
