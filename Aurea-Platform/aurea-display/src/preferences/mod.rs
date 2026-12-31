@@ -29,6 +29,7 @@ pub use resolution::{
     DisplayPersistentLayoutResolution, DisplayPersistentLayoutResolver,
     DisplayPersistentUnitResolution, DisplayPersistentUnitState,
     DisplayPreferenceResolution, DisplayPreferenceResolutionState, DisplayPreferenceResolver,
+    DisplayConnectorPreferenceResolution, DisplayConnectorPreferenceResolutionState,
 };
 pub use record::{
     DisplayMonitorPreference, DisplayPreferencesSnapshot, PersistedDisplayMode,
