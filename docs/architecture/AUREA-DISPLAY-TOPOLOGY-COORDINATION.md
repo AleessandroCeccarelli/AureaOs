@@ -2703,3 +2703,31 @@ a caller from discovering a missing device owner only after an earlier GPU has
 already been physically detached. Per-device transactions still have their
 own failure and retirement semantics, and the registry revision must be
 re-resolved after any successful retirement before another group is executed.
+
+
+### Multi-device disable execution report
+
+The topology owner now exposes one batch execution boundary for a resolved
+multi-device disable set. It performs the following sequence:
+
+1. Validate the original registry revision before any physical operation.
+2. Preflight the complete device-owner mapping, rejecting missing or duplicate
+   owners before touching scanout.
+3. Execute each device's own validated disable-and-retirement transaction.
+4. Record one explicit outcome per device: completed with the number of
+   retired outputs, or failed with its error text.
+5. Preserve the count of connectors that were already unpublished at
+   resolution time.
+
+A failure on one device is recorded and does not erase the result of another
+device. The batch is therefore intentionally **partially successful**, not
+globally atomic. Callers must inspect every outcome and retain/re-resolve
+failed intents against current discovery and registry state before retrying.
+A successful retirement advances the registry revision, so the original
+resolution must not be submitted again as a fresh batch. The executor checks
+the captured revision once at the batch boundary, then relies on exact output
+IDs/generations and each device runtime's physical membership validation for
+the remaining independent device transactions.
+
+The report is an execution result model and callable topology-owner API; it is
+not yet wired into the compositor worker's automatic preference/hotplug loop.
