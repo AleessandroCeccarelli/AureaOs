@@ -29,6 +29,11 @@ impl DisplayGpuHardwareEvidence {
     pub(crate) fn pci(&self) -> Option<&DrmPciDeviceInfo> {
         self.pci.as_ref()
     }
+
+    /// Canonical sysfs path is evidence for topology joins, never durable identity.
+    pub(crate) fn pci_sysfs_path(&self) -> Option<&std::path::Path> {
+        self.pci.as_ref()?.canonical_sysfs_path()
+    }
 }
 
 pub(crate) struct DisplayGpuHardwareEvidenceManager;
