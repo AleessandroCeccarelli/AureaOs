@@ -23,6 +23,9 @@ use super::DisplayPublishedResourceStaging;
 pub struct DisplayPublishedResourceCommitError {
     failure: DisplayPublishedResourceCommitFailure,
     staging: DisplayPublishedResourceStaging,
+    /// Number of framebuffer leases still admitted when atomic rollback failed.
+    /// Zero for every other commit failure.
+    pending_framebuffer_leases: usize,
 }
 
 impl DisplayPublishedResourceCommitError {
@@ -30,11 +33,38 @@ impl DisplayPublishedResourceCommitError {
         failure: DisplayPublishedResourceCommitFailure,
         staging: DisplayPublishedResourceStaging,
     ) -> Self {
-        Self { failure, staging }
+        Self {
+            failure,
+            staging,
+            pending_framebuffer_leases: 0,
+        }
+    }
+
+    fn with_pending_framebuffer_leases(
+        failure: DisplayPublishedResourceCommitFailure,
+        staging: DisplayPublishedResourceStaging,
+        pending_framebuffer_leases: usize,
+    ) -> Self {
+        Self {
+            failure,
+            staging,
+            pending_framebuffer_leases,
+        }
     }
 
     pub const fn failure(&self) -> DisplayPublishedResourceCommitFailure {
         self.failure
+    }
+
+    pub fn pending_framebuffer_leases(&self) -> usize {
+        self.pending_framebuffer_leases
+    }
+
+    /// Transfers the staged resources and any lifecycle lease debt to the
+    /// Display recovery owner. The lease count is non-zero only when the
+    /// atomic pre-commit rollback itself failed.
+    pub fn into_recovery_parts(self) -> (DisplayPublishedResourceStaging, usize) {
+        (self.staging, self.pending_framebuffer_leases)
     }
 
     pub fn into_staging(self) -> DisplayPublishedResourceStaging {
@@ -214,9 +244,10 @@ pub fn commit(
                 .release_many(DrmDeviceResource::Framebuffer, admitted_leases)
                 .is_err()
             {
-                return Err(DisplayPublishedResourceCommitError::new(
+                return Err(DisplayPublishedResourceCommitError::with_pending_framebuffer_leases(
                     DisplayPublishedResourceCommitFailure::FramebufferLeaseRollback,
                     staging,
+                    admitted_leases,
                 ));
             }
             return Err(DisplayPublishedResourceCommitError::new(
