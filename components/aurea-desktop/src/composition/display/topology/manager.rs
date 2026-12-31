@@ -221,16 +221,25 @@ impl DisplayTopologyOwner {
                 )));
             };
 
-            let outcome = match owner.disable_and_retire_published_outputs(
+            let outcome = match owner.disable_and_retire_published_outputs_classified(
                 &mut self.registry,
                 outputs,
             ) {
-                Ok(retired) => super::policy::DisplayTopologyDisableDeviceOutcome::Completed {
-                    retired_outputs: retired.len(),
+                super::super::owner::DisplayDeviceScanoutDisableOutcome::Completed {
+                    retired_outputs,
+                } => super::policy::DisplayTopologyDisableDeviceOutcome::Completed {
+                    retired_outputs,
                 },
-                Err(error) => super::policy::DisplayTopologyDisableDeviceOutcome::Failed {
-                    error: error.to_string(),
+                super::super::owner::DisplayDeviceScanoutDisableOutcome::RetirementPending {
+                    outputs,
+                    error,
+                } => super::policy::DisplayTopologyDisableDeviceOutcome::RetirementPending {
+                    outputs,
+                    error,
                 },
+                super::super::owner::DisplayDeviceScanoutDisableOutcome::Failed { error } => {
+                    super::policy::DisplayTopologyDisableDeviceOutcome::Failed { error }
+                }
             };
             outcomes.push((device, outcome));
         }
