@@ -1935,3 +1935,26 @@ confirmed-detach retirement must still be connected through the existing
 per-device Display runtime in their serialized order. Until that integration
 is complete, the route-centric path remains the active composition path and
 clone support remains unavailable end to end.
+
+
+### Durable physical-monitor preference owner
+
+The Display domain now has a dedicated `preferences/` folder and
+`DisplayPreferencesManager`, backed by the shared `aurea-storage` contract.
+The manager owns a versioned per-monitor record keyed only by
+`DisplayIdentityEvidence::persistent_unit_key()`: manufacturer, product code
+and serial-qualified unit identity. Connector paths, `DisplayId`, DRM object
+IDs, discovery revisions and native mode indices are not serialized.
+
+The first record schema covers enabled state, logical position, fractional
+scale, an optional explicit mode expressed as width/height/refresh millihertz,
+and refresh policy. Record decoding is bounded and rejects unknown versions,
+invalid values and malformed identities. Writes and removals commit through
+Aurea Storage before the in-memory snapshot is changed.
+
+This is the durable per-monitor storage foundation, not a complete Settings
+provider or automatic restore pipeline. Duplicate live physical keys must
+still be rejected by the existing identity resolver before applying a record.
+Global primary-display/layout ordering, clone-group persistence, HDR policy,
+and the adapter from the public `DisplayConfiguration` contract remain
+unimplemented; transient IDs are deliberately not used as substitutes.
