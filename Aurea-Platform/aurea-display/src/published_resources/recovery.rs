@@ -81,29 +81,32 @@ impl DisplayPublishedResourceRecovery {
     }
 
     pub fn retry(&mut self, lifecycle: &mut DrmDeviceLifecycle) -> Result<(), DisplayPublishedResourceRecoveryError> {
+        // Process only the entries present at the start of each pass. A failed
+        // destroy is pushed back into the same allocation, so recovery itself
+        // cannot lose guards if the allocator is exhausted during teardown.
         let mut framebuffer_error = false;
-        let mut remaining_framebuffers = Vec::new();
-        remaining_framebuffers.try_reserve_exact(self.framebuffers.len())
-            .map_err(DisplayPublishedResourceRecoveryError::CapacityUnavailable)?;
-        for (route, plane, id, guard) in self.framebuffers.drain(..) {
-            if let Err(error) = guard.try_destroy() {
-                remaining_framebuffers.push((route, plane, id, error.into_guard()));
-                framebuffer_error = true;
+        let framebuffer_attempts = self.framebuffers.len();
+        for _ in 0..framebuffer_attempts {
+            if let Some((route, plane, id, guard)) = self.framebuffers.pop() {
+                if let Err(error) = guard.try_destroy() {
+                    self.framebuffers.push((route, plane, id, error.into_guard()));
+                    framebuffer_error = true;
+                }
             }
         }
-        self.framebuffers = remaining_framebuffers;
+        self.framebuffers.reverse();
 
         let mut mode_error = false;
-        let mut remaining_modes = Vec::new();
-        remaining_modes.try_reserve_exact(self.mode_blobs.len())
-            .map_err(DisplayPublishedResourceRecoveryError::CapacityUnavailable)?;
-        for (route, blob) in self.mode_blobs.drain(..) {
-            if let Err(error) = blob.try_destroy() {
-                remaining_modes.push((route, error.into_guard()));
-                mode_error = true;
+        let mode_attempts = self.mode_blobs.len();
+        for _ in 0..mode_attempts {
+            if let Some((route, blob)) = self.mode_blobs.pop() {
+                if let Err(error) = blob.try_destroy() {
+                    self.mode_blobs.push((route, error.into_guard()));
+                    mode_error = true;
+                }
             }
         }
-        self.mode_blobs = remaining_modes;
+        self.mode_blobs.reverse();
 
         if !framebuffer_error && self.framebuffers.is_empty() && self.pending_framebuffer_leases > 0 {
             lifecycle.release_many(DrmDeviceResource::Framebuffer, self.pending_framebuffer_leases)
