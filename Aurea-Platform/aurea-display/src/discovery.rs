@@ -228,6 +228,7 @@ pub fn discover_display_device<F: AsFd>(
             DrmScanoutTopologyManager.resolve(
                 &scan.snapshot,
                 state,
+                &plane_capabilities,
                 device.identity(),
                 device_generation,
             )
