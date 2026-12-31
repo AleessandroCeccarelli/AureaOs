@@ -154,7 +154,27 @@ impl DisplayTopologyOwner {
         let owner_set = Self::collect_active_owner_set(owners)
             .map_err(|error| DisplayDiscoveryBatchError::OwnerCollection(format!("{error:?}")))?;
         let validated_owners = owner_set.owners();
-        DisplayDiscoveryCoordinator::collect_complete_batch(&validated_owners)
+        let batch = DisplayDiscoveryCoordinator::collect_complete_batch(&validated_owners)?;
+
+        // Owner state is sampled before discovery. Bind every resulting stage
+        // back to that exact generation so a close/reopen race cannot enter a
+        // global batch under stale ownership evidence.
+        for (entry, (identity, stage)) in owner_set.entries.iter().zip(&batch.stages) {
+            if entry.identity != *identity {
+                return Err(DisplayDiscoveryBatchError::OwnerCollection(
+                    "validated owner order differs from discovery batch order".to_owned(),
+                ));
+            }
+            if entry.generation != stage.generation {
+                return Err(DisplayDiscoveryBatchError::GenerationChanged {
+                    identity: entry.identity,
+                    expected: entry.generation,
+                    actual: stage.generation,
+                });
+            }
+        }
+
+        Ok(batch)
     }
 
     /// Resolves one persisted preference snapshot across the exact complete
