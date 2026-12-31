@@ -3248,3 +3248,12 @@ Its execution preflight therefore cannot skip generation validation merely
 because a device has no output group. These checks are synchronous and
 fail-closed; they do not claim cross-device atomicity or replace the runtime's
 own generation and transition-state validation during physical operations.
+
+
+Discovery-batch construction also validates the stage envelope itself before
+publishing a worker-wide batch: the snapshot device must equal its owner
+identity, every projected connector must belong to that same device and
+snapshot revision, and the projected connector set must exactly match the
+native snapshot without duplicates. This prevents a malformed or partially
+assembled stage from reaching preference resolution even when its outer device
+identity and generation appear valid.
