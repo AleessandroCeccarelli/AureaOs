@@ -24,7 +24,7 @@ jobs:
       - name: Check out AureaOS
         uses: actions/checkout@v6
       - name: Install the repository-pinned Rust toolchain
-        uses: dtolnay/rust-toolchain@1.100.0
+        uses: dtolnay/rust-toolchain@1.120.0
       - name: Resolve locked workspace package list
         id: packages
         run: |
@@ -81,7 +81,7 @@ jobs:
       - name: Check out AureaOS
         uses: actions/checkout@v6
       - name: Install the repository-pinned Rust toolchain
-        uses: dtolnay/rust-toolchain@1.100.0
+        uses: dtolnay/rust-toolchain@1.120.0
 
       - name: Run isolated component suite
         run: tools/tests/test-manager.sh --package "${{ matrix.package }}"

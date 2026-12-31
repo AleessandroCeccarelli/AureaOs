@@ -22,7 +22,7 @@ jobs:
           ref: main
 
       - name: Install repository-pinned Rust toolchain
-        uses: dtolnay/rust-toolchain@1.100.0
+        uses: dtolnay/rust-toolchain@1.120.0
 
       - name: Synchronize lockfile without upgrading existing dependencies
         run: |
