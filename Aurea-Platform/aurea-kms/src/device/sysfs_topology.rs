@@ -325,6 +325,21 @@ fn scan_typec_sysfs_topology_at(
             .iter()
             .map(|attribute| read_attribute(&class_path, attribute))
             .collect();
+        let connector_path = class_path.join("connector");
+        let connector_link_target = std::fs::read_link(&connector_path)
+            .map(Some)
+            .or_else(|error| {
+                if error.kind() == std::io::ErrorKind::NotFound {
+                    Ok(None)
+                } else {
+                    Err(error.to_string())
+                }
+            });
+        let connector_canonical_path = match &connector_link_target {
+            Ok(Some(_)) => connector_path.canonicalize().map(Some).map_err(|error| error.to_string()),
+            Ok(None) => Ok(None),
+            Err(error) => Err(error.clone()),
+        };
         let link_target = std::fs::read_link(&class_path)
             .map(Some)
             .or_else(|error| {
@@ -376,6 +391,10 @@ pub struct ThunderboltSysfsEntry {
     /// Canonical parent of the resolved target, when available. This is
     /// relationship evidence only and must not be treated as a router identity.
     pub canonical_parent_path: Result<Option<PathBuf>, String>,
+    /// Raw target of the kernel's optional usb4_portX/connector symlink.
+    pub connector_link_target: Result<Option<PathBuf>, String>,
+    /// Resolved Type-C connector target, when the connector symlink exists.
+    pub connector_canonical_path: Result<Option<PathBuf>, String>,
     pub attributes: Vec<SysfsAttributeObservation>,
     pub nested_entries: Vec<SysfsNestedEntryObservation>,
     pub nested_scan_diagnostics: Vec<SysfsNestedScanDiagnostic>,
@@ -411,7 +430,6 @@ fn scan_thunderbolt_sysfs_topology_at(
         "nvm_version",
         "unique_id",
         "security",
-        "connector",
         "link",
         "offline",
     ];
@@ -450,6 +468,8 @@ fn scan_thunderbolt_sysfs_topology_at(
                 .as_ref()
                 .map(|path| path.parent().map(Path::to_path_buf))
                 .map_err(Clone::clone),
+            connector_link_target,
+            connector_canonical_path,
             canonical_path,
             attributes,
             nested_entries,
