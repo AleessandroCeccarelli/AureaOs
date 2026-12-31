@@ -56,10 +56,12 @@ impl DisplayOwnerRegistryManager {
         registry.owners().iter().collect()
     }
 
-    /// Attempts shutdown in reverse admission order. Owners are removed only
-    /// after their individual shutdown succeeds; failures remain in the
-    /// registry for a later recovery attempt.
-    pub(crate) fn shutdown_all<State: 'static>(
+    /// Attempts shutdown in reverse admission order after the caller has
+    /// retired every published scanout owned by these devices. This method
+    /// does not disable outputs or mutate the global output registry. Owners
+    /// are removed only after individual shutdown succeeds; failures remain
+    /// in the registry for a later recovery attempt.
+    pub(crate) fn shutdown_all_after_scanout_retirement<State: 'static>(
         registry: &mut DisplayDeviceOwnerRegistry,
         control: &CompositorSourceControl<State>,
         session: &SessionOwner,
