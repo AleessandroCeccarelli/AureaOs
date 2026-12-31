@@ -114,10 +114,11 @@ impl DisplayRouteTransitionPlan {
     /// an existing active scanout from a group requiring replacement.
     ///
     /// This is topology metadata only. It allocates no framebuffer, selects no
-    /// plane, transfers no guard and does not imply that clone scanout is
-    /// currently supported by the prepared-resource ownership model. Routes
-    /// retained only because their observations are unresolved are not
-    /// included; callers must keep those outputs reserved separately.
+    /// plane and transfers no guard. The group-aware prepared-resource types can
+    /// represent one physical framebuffer and mode blob for all members, but this
+    /// projection alone does not prepare or publish those resources. Routes
+    /// retained only because their observations are unresolved are not included;
+    /// callers must keep those outputs reserved separately.
     pub fn target_scanout_groups(
         &self,
     ) -> Result<Vec<DisplayTargetScanoutGroup>, DisplayTargetScanoutGroupError> {
