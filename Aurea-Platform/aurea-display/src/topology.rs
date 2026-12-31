@@ -66,6 +66,84 @@ pub struct DisplayTopologyInput {
 }
 
 impl DisplayTopologyInput {
+    /// Converts only additions from the canonical route-transition plan
+    /// into unpublished registrations for one device. The route and identity
+    /// must still match the exact observation used to prepare the plan.
+    pub fn registrations_for_transition_device(
+        &self,
+        plan: &crate::DisplayRouteTransitionPlan,
+        device: DrmDeviceIdentity,
+    ) -> Result<Vec<crate::DisplayOutputRegistration>, DisplayTopologyError> {
+        let mut registrations = Vec::new();
+        let mut seen = HashSet::new();
+
+        for addition in plan.additions.iter().filter(|item| item.route.device == device) {
+            let route = addition.route;
+            if !seen.insert(route.connector) {
+                return Err(DisplayTopologyError::DuplicateKmsConnectorAssignment {
+                    device,
+                    connector: route.connector,
+                });
+            }
+            let observation = self
+                .observation
+                .connectors
+                .iter()
+                .find(|item| item.device == device && item.connector == route.connector)
+                .ok_or(DisplayTopologyError::RegistrationObservationMismatch {
+                    device,
+                    connector: route.connector,
+                })?;
+
+            if observation.identity.as_ref() != Some(&addition.identity)
+                || observation.assigned_crtc != Some(route.crtc)
+                || observation.status != DrmConnectorStatus::Connected
+            {
+                return Err(DisplayTopologyError::RegistrationObservationMismatch {
+                    device,
+                    connector: route.connector,
+                });
+            }
+
+            let matching_routes = self
+                .routes
+                .iter()
+                .filter(|item| item.device == device && item.connector == route.connector)
+                .collect::<Vec<_>>();
+            if matching_routes.len() != 1 {
+                return Err(DisplayTopologyError::DuplicateKmsConnectorAssignment {
+                    device,
+                    connector: route.connector,
+                });
+            }
+            let validated = matching_routes[0];
+            if validated.crtc != route.crtc
+                || validated.encoder_id != route.encoder_id
+                || validated.mode != route.mode
+                || validated.clone_group != route.clone_group
+            {
+                return Err(DisplayTopologyError::RegistrationRouteMismatch {
+                    device,
+                    connector: route.connector,
+                });
+            }
+
+            registrations.push(crate::DisplayOutputRegistration {
+                device,
+                connector: route.connector,
+                crtc: route.crtc,
+                identity: addition.identity.clone(),
+                route: Some(crate::DisplayOutputRoute {
+                    encoder_id: route.encoder_id,
+                    mode: route.mode,
+                    clone_group: route.clone_group,
+                }),
+            });
+        }
+
+        Ok(registrations)
+    }
+
     /// Converts only the new outputs from a reconciled topology plan into
     /// unpublished registrations for one DRM device. Every registration
     /// must be backed by the exact observation and validated KMS route that
