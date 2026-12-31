@@ -1339,3 +1339,38 @@ The next implementation prerequisites are therefore:
 - a capability aggregator that produces unknown/unverified states whenever any required evidence is absent, stale, conflicting or ambiguous.
 
 Until those providers exist, no production `DisplayCapabilities` value should be synthesized from the current identity or property catalog alone. In particular, VRR and HDR remain unverified. This audit deliberately does not introduce guessed property-name tables or claim that a connector property proves active-link support.
+
+
+## EDID capability declarations: parser and discovery integration
+
+A separate pure parser now handles monitor-declared EDID capability metadata without
+changing the identity parser.
+
+- `aurea-drm::parse_edid_capabilities` validates the EDID 1.x base-block header
+  and checksum, requires the complete declared extension set to be present, and
+  bounds traversal to the byte-sized EDID extension count.
+- The base block contributes physical dimensions, the EDID 1.4 bits-per-color
+  declaration when present, and the four encoded chromaticity coordinate pairs.
+  Missing/undefined bit depth and zero physical dimensions remain unknown.
+- Valid CTA extensions are traversed using their declared data-block collection
+  boundary. The parser recognizes the HDR Static Metadata extended data block
+  (extended tag 0x06), preserving EOTF flags, static metadata descriptor flags
+  and optional non-zero luminance preference codes.
+- Extension checksums are validated independently. Invalid checksums, malformed
+  CTA data blocks, unsupported CTA revisions and unknown extension tags are
+  explicit diagnostics; they do not erase valid declarations from other blocks.
+- DisplayID extension blocks are checksum-validated and retained in the valid
+  extension index list, but their revision-specific payloads are not yet decoded.
+  Their current diagnostic makes this limitation explicit; no DisplayID feature
+  declaration is inferred.
+- `aurea-kms::scan_connector_edid_capabilities` reads the connector EDID blob
+  and delegates to the new parser. `DisplayConnectorDiscovery` now carries
+  `edid_capabilities` separately from `edid` identity evidence.
+
+These are sink declarations only. They are not passed into the public effective
+`DisplayCapabilities` as proof of HDR, VRR, color depth or link support. The
+existing link-verification and active-pipeline requirements remain in force.
+DisplayID payload decoding, Adaptive-Sync/VRR declaration parsing, and
+generation-bound driver/link/color-pipeline aggregation remain outstanding.
+
+No build, test, CI, ISO or hardware validation was run.
