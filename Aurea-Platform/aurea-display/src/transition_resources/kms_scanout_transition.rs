@@ -51,6 +51,13 @@ impl DisplayPreparedKmsScanoutTransition {
         &self.resources
     }
 
+    /// Grants the serialized publication path exclusive access to the prepared
+    /// physical groups while keeping transition identity and membership scope
+    /// inside this bundle.
+    pub(crate) fn resources_mut(&mut self) -> &mut DisplayPreparedKmsScanoutGroupSet {
+        &mut self.resources
+    }
+
     /// Confirms that the transition's complete target topology is exactly the
     /// topology admitted by the immutable route plan in the device slot.
     pub fn matches_plan(
