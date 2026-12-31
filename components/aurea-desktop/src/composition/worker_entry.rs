@@ -13,7 +13,7 @@ use aurea_drm_linux::{DrmCardHotplugAction, DrmCardInventoryManager};
 use aurea_shell::app::CompositorWorkerContext;
 
 use super::{
-    display::{DisplayDeviceOwner, DisplayTopologyOwner, DrmHotplugOwner, admit_drm_candidate},
+    display::{DisplayDeviceOwner, DisplayDeviceOwnerRegistry, DisplayOwnerRegistryManager, DisplayTopologyOwner, DrmHotplugOwner, admit_drm_candidate},
     session::SessionOwner,
 };
 
@@ -77,10 +77,20 @@ pub fn run_native_compositor(
         }
     })();
 
-    let (mut display_owner, setup_error) = match setup_result {
+    let (initial_owner, setup_error) = match setup_result {
         Ok(owner) => (owner, None),
         Err(error) => (None, Some(error)),
     };
+    let mut display_registry = DisplayDeviceOwnerRegistry::new();
+    if let Some(owner) = initial_owner {
+        if let Err((_, owner)) = DisplayOwnerRegistryManager::retain(&mut display_registry, owner) {
+            // Preserve the concrete owner rather than dropping a rejected
+            // duplicate. This is unreachable during initial single-device
+            // admission, but ownership remains explicit if the invariant fails.
+            drop(owner);
+            return Err(io::Error::other("initial Display owner registry rejected its owner"));
+        }
+    }
 
     // Teardown stays on this owner thread. A failed Runtime/Display step
     // keeps every owner alive and is retried only after an exact Shell command.
@@ -140,8 +150,8 @@ pub fn run_native_compositor(
                 // usable devnum. Queue overflow also invalidates descriptor
                 // continuity, so the active owner is conservatively reopened
                 // through Session even if the kernel device number is reused.
-                let active_device_missing = display_owner.as_ref().is_some_and(|owner| {
-                    let identity = owner.identity();
+                let active_identity = display_registry.identities().into_iter().next();
+                let active_device_missing = active_identity.is_some_and(|identity| {
                     pending_device_teardown == Some(identity)
                         || batch.rescan_required
                         || removed_devices.contains(&identity)
@@ -151,7 +161,10 @@ pub fn run_native_compositor(
                             .any(|candidate| candidate.identity() == identity)
                 });
                 if active_device_missing {
-                    if let Some(owner) = display_owner.as_mut() {
+                    if let Some(identity) = active_identity {
+                        let owner = display_registry.get_mut(identity).ok_or_else(|| {
+                            io::Error::other("active Display owner disappeared from its registry")
+                        })?;
                         pending_device_teardown = Some(owner.identity());
                         let published_outputs = topology_owner.outputs_for_device(owner.identity());
                         if !published_outputs.is_empty() {
@@ -198,7 +211,10 @@ pub fn run_native_compositor(
                         }
                         owner.shutdown(&source_control, &session)?;
                     }
-                    display_owner = None;
+                    let closed_identity = active_identity.ok_or_else(|| {
+                        io::Error::other("Display teardown completed without an active identity")
+                    })?;
+                    DisplayOwnerRegistryManager::release_closed(&mut display_registry, closed_identity);
                     pending_device_teardown = None;
                     pending_scanout_retirement = None;
 
@@ -216,14 +232,16 @@ pub fn run_native_compositor(
 
                 // Keep an admitted device stable. Only after its confirmed
                 // owner teardown may a replacement be admitted through Session.
-                if display_owner.is_none() {
+                if display_registry.is_empty() {
                     if let Some(candidate) = inventory.primary().cloned() {
                         let admitted = admit_drm_candidate(&session, candidate)?;
-                        display_owner = Some(DisplayDeviceOwner::register(
+                        let owner = DisplayDeviceOwner::register(
                             admitted,
                             &source_control,
                             &session,
-                        )?);
+                        )?;
+                        DisplayOwnerRegistryManager::retain(&mut display_registry, owner)
+                            .map_err(|(_, _)| io::Error::other("Display owner registry rejected a newly admitted owner"))?;
                     }
                 }
                 Ok(())
@@ -232,8 +250,12 @@ pub fn run_native_compositor(
                 if let Some(hotplug) = hotplug_owner.as_mut() {
                     hotplug.shutdown(control)?;
                 }
-                let display_result = match display_owner.as_mut() {
-                    Some(owner) => {
+                let shutdown_identity = display_registry.shutdown_order().first().copied();
+                let display_result = match shutdown_identity {
+                    Some(identity) => {
+                        let owner = display_registry.get_mut(identity).ok_or_else(|| {
+                            io::Error::other("Display owner disappeared during worker shutdown")
+                        })?;
                         let published_outputs = topology_owner.outputs_for_device(owner.identity());
                         let retirement = if published_outputs.is_empty() {
                             Ok(())
@@ -292,6 +314,8 @@ pub fn run_native_compositor(
                                 )));
                             }
                             owner.shutdown(control, &session)
+                        }).map(|()| {
+                            DisplayOwnerRegistryManager::release_closed(&mut display_registry, identity);
                         })
                     }
                     None => Ok(()),
