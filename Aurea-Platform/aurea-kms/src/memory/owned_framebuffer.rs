@@ -67,6 +67,12 @@ where
         if use_modifiers != has_modifier {
             return Err("DRM framebuffer modifier flag does not match the backing buffer".into());
         }
+        let actual_modifier = backing
+            .modifier()
+            .unwrap_or(drm::buffer::DrmModifier::Invalid);
+        if allocation.modifier() != actual_modifier {
+            return Err("DRM framebuffer allocation metadata does not match the GBM modifier".into());
+        }
         let flags = if use_modifiers {
             FbCmd2Flags::MODIFIERS
         } else {
