@@ -8,6 +8,7 @@
 mod commit;
 mod error;
 mod group_commit;
+mod group_recovery;
 mod group_staging;
 mod preflight;
 mod recovery;
@@ -23,6 +24,9 @@ pub use preflight::{DisplayPublishedResourcePreflight, DisplayPublishedResourceR
 pub use group_commit::{
     DisplayPublishedScanoutGroupCommitError, DisplayPublishedScanoutGroupCommitFailure,
     commit as commit_published_scanout_groups,
+};
+pub use group_recovery::{
+    DisplayPublishedScanoutGroupRecovery, DisplayPublishedScanoutGroupRecoveryError,
 };
 pub use group_staging::{
     DisplayPublishedScanoutGroupStaging, DisplayPublishedScanoutGroupStagingError,
