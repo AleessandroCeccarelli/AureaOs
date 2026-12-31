@@ -18,6 +18,12 @@ impl DisplayDeviceOwnerRegistry {
         Self { owners: Vec::new() }
     }
 
+    /// Constructs the initial worker registry around its first already-admitted
+    /// owner. No duplicate check is needed because the registry is new and empty.
+    pub(crate) fn from_initial_owner(owner: DisplayDeviceOwner) -> Self {
+        Self { owners: vec![owner] }
+    }
+
     pub(crate) fn len(&self) -> usize {
         self.owners.len()
     }
