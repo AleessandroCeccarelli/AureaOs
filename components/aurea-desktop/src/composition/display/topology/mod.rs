@@ -48,6 +48,7 @@ pub(crate) use group_resource_batch::{
 pub(crate) use transport::{
     DisplayDrmTypecConnectorJoin, DisplayDrmTypecConnectorJoinState,
     DisplayDrmUsb4PortJoin, DisplayTypecUsb4PortJoinState,
+    DisplayTransportTopologyObservation,
 };
 
 pub(crate) use scanout::{
