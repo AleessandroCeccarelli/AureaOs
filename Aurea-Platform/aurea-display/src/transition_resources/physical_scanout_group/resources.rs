@@ -7,7 +7,7 @@
 
 use std::collections::HashSet;
 
-use aurea_drm::{DrmConnectorId, DrmNativeModeSelection};
+use aurea_drm::{DrmConnectorId, DrmDisplayMode, DrmNativeModeSelection};
 use aurea_kms::{KmsModeBlob, KmsValidatedModeBlobGroup};
 
 use crate::{
@@ -19,6 +19,8 @@ use crate::{
 pub struct DisplayPreparedPhysicalScanoutGroup {
     transition: DisplayTransitionIdentity,
     group: DisplayScanoutGroupIdentity,
+    mode: DrmDisplayMode,
+    clone_group: Option<u64>,
     connectors: Vec<DrmConnectorId>,
     framebuffer: Option<DisplayPreparedKmsFramebuffer>,
     mode_blob_group: Option<KmsValidatedModeBlobGroup>,
@@ -28,6 +30,8 @@ impl DisplayPreparedPhysicalScanoutGroup {
     pub fn new(
         transition: DisplayTransitionIdentity,
         group: DisplayScanoutGroupIdentity,
+        mode: DrmDisplayMode,
+        clone_group: Option<u64>,
         connectors: &[DrmConnectorId],
         framebuffer: DisplayPreparedKmsFramebuffer,
         mode_blob_group: KmsValidatedModeBlobGroup,
@@ -76,7 +80,17 @@ impl DisplayPreparedPhysicalScanoutGroup {
 
         let mut expected = connectors.to_vec();
         expected.sort_unstable();
-        expected.dedup();
+        if expected.is_empty()
+            || expected.windows(2).any(|pair| pair[0] == pair[1])
+            || clone_group == Some(0)
+            || (expected.len() > 1 && clone_group.is_none())
+        {
+            return fail(
+                DisplayPreparedPhysicalScanoutGroupError::SelectionCoverageMismatch,
+                framebuffer,
+                mode_blob_group,
+            );
+        }
         let mut selected = Vec::with_capacity(selections.len());
         let mut discovery_revision = None;
         let mut timing = None;
@@ -85,8 +99,10 @@ impl DisplayPreparedPhysicalScanoutGroup {
             if catalog.device() != group.device()
                 || catalog.device_generation() != group.device_generation()
                 || discovery_revision.is_some_and(|revision| revision != catalog.discovery_revision())
-                || selection.width() == 0
-                || selection.height() == 0
+                || selection.width() != mode.width()
+                || selection.height() != mode.height()
+                || selection.refresh_millihz() != mode.refresh_millihz()
+                || mode.native_timing() != Some(selection.timing())
                 || !mode_blob_group.selections().contains(selection)
             {
                 return fail(
@@ -130,6 +146,8 @@ impl DisplayPreparedPhysicalScanoutGroup {
         Ok(Self {
             transition,
             group,
+            mode,
+            clone_group,
             connectors: expected,
             framebuffer: Some(framebuffer),
             mode_blob_group: Some(mode_blob_group),
@@ -142,6 +160,14 @@ impl DisplayPreparedPhysicalScanoutGroup {
 
     pub const fn group(&self) -> DisplayScanoutGroupIdentity {
         self.group
+    }
+
+    pub const fn mode(&self) -> DrmDisplayMode {
+        self.mode
+    }
+
+    pub const fn clone_group(&self) -> Option<u64> {
+        self.clone_group
     }
 
     pub fn connectors(&self) -> &[DrmConnectorId] {
