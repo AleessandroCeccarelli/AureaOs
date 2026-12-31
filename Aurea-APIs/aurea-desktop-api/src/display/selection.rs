@@ -10,7 +10,7 @@
 //! connector names or EDID marketing strings.
 
 use super::{
-    capabilities::DisplayDescriptor,
+    capabilities::{DisplayCapabilities, DisplayDescriptor},
     modes::DisplayMode,
     policy::{
         ActiveRefreshStrategy, DisplayManagementMode, DisplayPolicyContext, DisplayRefreshPolicy,
@@ -55,23 +55,46 @@ pub fn select_display_mode(
     refresh_policy: DisplayRefreshPolicy,
     context: DisplayPolicyContext,
 ) -> Result<DisplayModeSelection, DisplayModeSelectionError> {
-    if display.supported_modes.is_empty() {
+    select_display_mode_from_capabilities(
+        &display.supported_modes,
+        &display.capabilities,
+        management_mode,
+        requested_mode,
+        refresh_policy,
+        context,
+    )
+}
+
+/// Selects a mode from snapshot-bound capabilities before a runtime DisplayId
+/// has been allocated.
+///
+/// This is the discovery-time counterpart of `select_display_mode`. It lets
+/// the owner thread choose a native mode for a newly discovered connector
+/// without manufacturing a provisional public descriptor or DisplayId.
+pub fn select_display_mode_from_capabilities(
+    supported_modes: &[DisplayMode],
+    capabilities: &DisplayCapabilities,
+    management_mode: DisplayManagementMode,
+    requested_mode: Option<DisplayMode>,
+    refresh_policy: DisplayRefreshPolicy,
+    context: DisplayPolicyContext,
+) -> Result<DisplayModeSelection, DisplayModeSelectionError> {
+    if supported_modes.is_empty() {
         return Err(DisplayModeSelectionError::NoSupportedModes);
     }
 
     let mode = if management_mode == DisplayManagementMode::Manual {
         let requested = requested_mode.ok_or(DisplayModeSelectionError::ManualModeRequired)?;
-        if !display.supported_modes.contains(&requested) {
+        if !supported_modes.contains(&requested) {
             return Err(DisplayModeSelectionError::RequestedModeUnavailable);
         }
         requested
     } else {
-        select_automatic_mode(display, refresh_policy, context)
+        select_automatic_mode(supported_modes, capabilities, refresh_policy, context)
             .ok_or(DisplayModeSelectionError::NoSupportedModes)?
     };
 
-    let variable_refresh_usable = display
-        .capabilities
+    let variable_refresh_usable = capabilities
         .variable_refresh
         .is_some_and(|range| mode.refresh_millihz() >= range.maximum_millihz());
     let refresh_strategy = match refresh_policy {
@@ -97,18 +120,17 @@ pub fn select_display_mode(
 /// refresh rate for an active/high-motion workload and the lowest for an idle
 /// or battery-powered workload.
 fn select_automatic_mode(
-    display: &DisplayDescriptor,
+    supported_modes: &[DisplayMode],
+    capabilities: &DisplayCapabilities,
     refresh_policy: DisplayRefreshPolicy,
     context: DisplayPolicyContext,
 ) -> Option<DisplayMode> {
-    let maximum_area = display
-        .supported_modes
+    let maximum_area = supported_modes
         .iter()
         .map(|mode| u64::from(mode.width()) * u64::from(mode.height()))
         .max()?;
 
-    let mut modes = display
-        .supported_modes
+    let mut modes = supported_modes
         .iter()
         .copied()
         .filter(|mode| u64::from(mode.width()) * u64::from(mode.height()) == maximum_area)
@@ -119,7 +141,7 @@ fn select_automatic_mode(
     // refresh reaches the reported upper bound. If no such mode is present,
     // retain the safe fixed-refresh selection.
     if refresh_policy != DisplayRefreshPolicy::Fixed
-        && let Some(range) = display.capabilities.variable_refresh
+        && let Some(range) = capabilities.variable_refresh
         && let Some(mode) = modes
             .iter()
             .copied()
