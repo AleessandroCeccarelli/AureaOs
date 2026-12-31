@@ -7,6 +7,7 @@
 
 mod commit;
 mod error;
+mod group_staging;
 mod preflight;
 mod recovery;
 mod staging;
@@ -18,6 +19,10 @@ pub use commit::{
 };
 pub use error::DisplayPublishedResourcePreflightError;
 pub use preflight::{DisplayPublishedResourcePreflight, DisplayPublishedResourceRoute};
+pub use group_staging::{
+    DisplayPublishedScanoutGroupStaging, DisplayPublishedScanoutGroupStagingError,
+    DisplayPublishedScanoutGroupStagingFailure, DisplayStagedPublishedScanoutGroup,
+};
 pub use recovery::{DisplayPublishedResourceRecovery, DisplayPublishedResourceRecoveryError};
 pub use staging::{
     DisplayPublishedResourceStaging, DisplayPublishedResourceStagingError,
