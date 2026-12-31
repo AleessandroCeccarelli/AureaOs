@@ -13,14 +13,14 @@ use aurea_desktop_api::display::DisplayIdentityEvidence;
 use aurea_drm::{
     DrmConnectorId, DrmConnectorInterface, DrmConnectorStatus, DrmDeviceIdentity,
     DrmDisplayMode, DrmResourceSnapshot,
-    EdidIdentity,
+    EdidCapabilities, EdidIdentity,
 };
 use aurea_kms::{
     DrmConnectorEdidError, DrmConnectorRoutingObservation, DrmConnectorRoutingScanError,
     DrmConnectorSysfsError, DrmConnectorSysfsPath, DrmPlaneCapabilityScanError,
     DrmResourceScanError, DrmResourcePropertyCatalogError, DrmResourcePropertyCatalogs,
     KmsConnectorRouteCandidate, LinuxDrmDevice, PlaneScanoutCapabilities,
-    scan_connector_edid_identity, scan_connector_routing_with_crtcs,
+    scan_connector_edid_capabilities, scan_connector_edid_identity, scan_connector_routing_with_crtcs,
     scan_connector_routing_with_resources, scan_connector_sysfs_path,
     scan_plane_capabilities_for_handles_with_resources, scan_resource_property_catalogs,
     scan_resources_with_connector_handles,
@@ -45,6 +45,8 @@ pub struct DisplayConnectorDiscovery {
     pub interface_id: u32,
     pub status: DrmConnectorStatus,
     pub edid: Result<EdidIdentity, String>,
+    /// Sink-declared EDID capabilities; not effective link or pipeline support.
+    pub edid_capabilities: Result<EdidCapabilities, String>,
     pub sysfs_path: Result<DrmConnectorSysfsPath, String>,
     pub routing: Result<DrmConnectorRoutingObservation, String>,
 }
@@ -221,6 +223,8 @@ pub fn discover_display_device<F: AsFd>(
 
         let edid = scan_connector_edid_identity(device, *handle)
             .map_err(|error: DrmConnectorEdidError| error.to_string());
+        let edid_capabilities = scan_connector_edid_capabilities(device, *handle)
+            .map_err(|error: DrmConnectorEdidError| error.to_string());
         let sysfs_path = scan_connector_sysfs_path(device.identity(), connector_id)
             .map_err(|error: DrmConnectorSysfsError| error.to_string());
         let routing =
@@ -233,6 +237,7 @@ pub fn discover_display_device<F: AsFd>(
             interface_id,
             status,
             edid,
+            edid_capabilities,
             sysfs_path,
             routing,
         });
