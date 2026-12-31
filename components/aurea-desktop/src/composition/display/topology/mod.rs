@@ -10,6 +10,7 @@ mod batch;
 mod allocation;
 mod capabilities;
 mod descriptor_projection;
+mod discovery;
 mod manager;
 mod mode_selection;
 mod observation;
@@ -28,6 +29,7 @@ pub(crate) use admission::{
 pub(crate) use allocation::{
     DisplayConnectorModeChoice, DisplayDeviceAllocationError, allocate_device_routes,
 };
+pub(crate) use discovery::{DisplayDeviceDiscoveryStage, DisplayDiscoveryCoordinator};
 pub(crate) use descriptor_projection::{
     DisplayDescriptorProjection, DisplayDescriptorProjectionError,
     UnpublishedDisplayConnector, project_display_descriptors,
