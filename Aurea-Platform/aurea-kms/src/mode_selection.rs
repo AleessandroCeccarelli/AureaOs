@@ -139,3 +139,112 @@ pub fn validate_native_mode_selection(
     }
     Ok(())
 }
+
+
+/// One kernel mode blob backed by the complete validated native selection set
+/// for a physical clone group. The blob is created once from the first
+/// selection only after every connector selection has passed KMS validation.
+pub struct KmsValidatedModeBlobGroup {
+    blob: Option<KmsModeBlob>,
+    selections: Vec<DrmNativeModeSelection>,
+}
+
+impl std::fmt::Debug for KmsValidatedModeBlobGroup {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter
+            .debug_struct("KmsValidatedModeBlobGroup")
+            .field("device", &self.blob.as_ref().map(KmsModeBlob::device_identity))
+            .field("device_generation", &self.blob.as_ref().map(KmsModeBlob::device_generation))
+            .field("member_count", &self.selections.len())
+            .finish()
+    }
+}
+
+impl KmsValidatedModeBlobGroup {
+    pub fn create<D: AsFd>(
+        device: &LinuxDrmDevice<D>,
+        selections: &[DrmNativeModeSelection],
+        generations: &KmsGenerationAuthority,
+        current_discovery_revision: u64,
+        snapshot: &DrmResourceSnapshot,
+    ) -> Result<Self, KmsNativeModeBlobGroupCreateError> {
+        if selections.is_empty() {
+            return Err(KmsNativeModeBlobGroupCreateError::EmptySelectionSet);
+        }
+
+        let first = selections[0];
+        let mut connectors = std::collections::HashSet::with_capacity(selections.len());
+        for selection in selections {
+            validate_native_mode_selection(
+                *selection,
+                device.identity(),
+                generations,
+                current_discovery_revision,
+                snapshot,
+            )
+            .map_err(KmsNativeModeBlobGroupCreateError::Validation)?;
+
+            if !connectors.insert(selection.catalog().connector()) {
+                return Err(KmsNativeModeBlobGroupCreateError::DuplicateConnector);
+            }
+            if selection.timing() != first.timing()
+                || selection.width() != first.width()
+                || selection.height() != first.height()
+                || selection.refresh_millihz() != first.refresh_millihz()
+            {
+                return Err(KmsNativeModeBlobGroupCreateError::NativeTimingMismatch);
+            }
+        }
+
+        let mode = reconstruct_native_mode(first);
+        let blob = KmsModeBlob::create_for_native_selection(device, first, &mode)
+            .map_err(KmsNativeModeBlobGroupCreateError::Blob)?;
+        Ok(Self {
+            blob: Some(blob),
+            selections: selections.to_vec(),
+        })
+    }
+
+    pub fn blob(&self) -> Option<&KmsModeBlob> {
+        self.blob.as_ref()
+    }
+
+    pub fn selections(&self) -> &[DrmNativeModeSelection] {
+        &self.selections
+    }
+
+    pub fn take_blob(&mut self) -> Option<KmsModeBlob> {
+        self.blob.take()
+    }
+
+    pub fn restore_blob(&mut self, blob: KmsModeBlob) -> Result<(), KmsModeBlob> {
+        if self.blob.is_some() {
+            return Err(blob);
+        }
+        self.blob = Some(blob);
+        Ok(())
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum KmsNativeModeBlobGroupCreateError {
+    EmptySelectionSet,
+    DuplicateConnector,
+    NativeTimingMismatch,
+    Validation(KmsNativeModeSelectionError),
+    Blob(String),
+}
+
+impl std::fmt::Display for KmsNativeModeBlobGroupCreateError {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::EmptySelectionSet => formatter.write_str("clone group has no native mode selections"),
+            Self::DuplicateConnector => formatter.write_str("clone group repeats a connector selection"),
+            Self::NativeTimingMismatch => formatter.write_str("clone group native selections do not share identical timing"),
+            Self::Validation(error) => write!(formatter, "clone group native selection rejected: {error:?}"),
+            Self::Blob(error) => write!(formatter, "clone group mode blob creation failed: {error}"),
+        }
+    }
+}
+
+impl std::error::Error for KmsNativeModeBlobGroupCreateError {}
