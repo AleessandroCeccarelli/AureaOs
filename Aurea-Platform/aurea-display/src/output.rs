@@ -274,6 +274,14 @@ impl DisplayOutputRegistry {
         Self::default()
     }
 
+    /// Monotonic revision of the published logical output inventory.
+    ///
+    /// Transition plans capture this value and must revalidate it before
+    /// reserving a per-device transition slot.
+    pub const fn revision(&self) -> u64 {
+        self.revision
+    }
+
     pub(crate) fn register(
         &mut self,
         device: DrmDeviceIdentity,
