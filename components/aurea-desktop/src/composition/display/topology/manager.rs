@@ -19,7 +19,8 @@ use aurea_display::{
 };
 use aurea_drm::DrmDeviceIdentity;
 use aurea_kms::{
-    SysfsTopologyScanError, ThunderboltSysfsTopology, TypecSysfsTopology,
+    SysfsTopologyScanError, ThunderboltSysfsTopology, TransportSysfsTopologyGraph,
+    TypecSysfsTopology, build_transport_sysfs_topology_graph,
     scan_thunderbolt_sysfs_topology, scan_typec_sysfs_topology,
 };
 
@@ -114,6 +115,9 @@ pub(crate) struct DisplayTransportTopologyObservation {
     pub(crate) revision: u64,
     pub(crate) typec: Result<TypecSysfsTopology, SysfsTopologyScanError>,
     pub(crate) thunderbolt: Result<ThunderboltSysfsTopology, SysfsTopologyScanError>,
+    /// Conservative directory-hierarchy graph, available only when both
+    /// global sysfs roots were successfully enumerated.
+    pub(crate) hierarchy_graph: Option<TransportSysfsTopologyGraph>,
 }
 
 /// Complete worker-wide input together with per-connector hardware facts and
@@ -265,10 +269,18 @@ impl DisplayTopologyOwner {
             .map_err(|_| {
                 DisplayTopologyCollectionError::TransportObservationRevisionExhausted
             })?;
+        let typec = scan_typec_sysfs_topology();
+        let thunderbolt = scan_thunderbolt_sysfs_topology();
+        let hierarchy_graph = typec.as_ref().ok().zip(thunderbolt.as_ref().ok()).map(
+            |(typec, thunderbolt)| {
+                build_transport_sysfs_topology_graph(transport_revision, typec, thunderbolt)
+            },
+        );
         let transports = DisplayTransportTopologyObservation {
             revision: transport_revision,
-            typec: scan_typec_sysfs_topology(),
-            thunderbolt: scan_thunderbolt_sysfs_topology(),
+            typec,
+            thunderbolt,
+            hierarchy_graph,
         };
         active_devices.sort_unstable();
         // Attach logical identity only for outputs already published by the
