@@ -5,7 +5,7 @@
 
 //! Constructs and dispatches the native Wayland runtime on its owner thread.
 
-use std::{collections::HashMap, io};
+use std::io;
 
 use aurea_compositor::service::WaylandCompositorService;
 use aurea_desktop_api::CompositorCreateInfo;
