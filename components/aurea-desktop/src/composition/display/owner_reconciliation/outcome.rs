@@ -19,6 +19,7 @@ pub(crate) struct DisplayOwnerReconciliationOutcome {
     pub(crate) unregistered_owners: Vec<DisplayDeviceOwner>,
     pub(crate) teardown_report: Option<DisplayTopologyDisableExecutionReport>,
     pub(crate) shutdown_failures: Vec<(DrmDeviceIdentity, String)>,
+    pub(crate) teardown_error: Option<String>,
 }
 
 impl DisplayOwnerReconciliationOutcome {
