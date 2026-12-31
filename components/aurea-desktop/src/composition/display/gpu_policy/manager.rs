@@ -9,13 +9,13 @@ use aurea_drm::DrmDeviceIdentity;
 use aurea_drm_linux::DrmCardInventory;
 
 use super::error::DisplayGpuPolicyError;
-use super::policy::DisplayGpuRolePolicy;
+use super::policy::{DisplayGpuRoleAssignment, DisplayGpuRolePolicy};
 
 /// Validated exact-identity selection for one complete seat inventory.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct DisplayGpuAdmissionSelection {
     primary: Option<DrmDeviceIdentity>,
-    secondary: Vec<DrmDeviceIdentity>,
+    secondary: Vec<DisplayGpuRoleAssignment>,
 }
 
 impl DisplayGpuAdmissionSelection {
@@ -23,8 +23,12 @@ impl DisplayGpuAdmissionSelection {
         self.primary
     }
 
-    pub(crate) fn secondary(&self) -> &[DrmDeviceIdentity] {
+    pub(crate) fn secondary(&self) -> &[DisplayGpuRoleAssignment] {
         &self.secondary
+    }
+
+    pub(crate) fn secondary_identities(&self) -> Vec<DrmDeviceIdentity> {
+        self.secondary.iter().map(|assignment| assignment.identity()).collect()
     }
 }
 
@@ -60,7 +64,7 @@ impl DisplayGpuPolicyManager {
         let mut secondary = Vec::with_capacity(requested.len());
         for assignment in requested {
             let identity = assignment.identity();
-            let _configured_role = assignment.role();
+            let role = assignment.role();
             if !seen.insert(identity) {
                 return Err(DisplayGpuPolicyError::DuplicateDevice(identity));
             }
@@ -73,7 +77,7 @@ impl DisplayGpuPolicyManager {
             if candidate.seat() != inventory.seat() {
                 return Err(DisplayGpuPolicyError::CandidateSeatMismatch(identity));
             }
-            secondary.push(identity);
+            secondary.push(DisplayGpuRoleAssignment::new(identity, role));
         }
 
         Ok(DisplayGpuAdmissionSelection { primary, secondary })
