@@ -1454,3 +1454,125 @@ enable a display transport, or claim end-to-end USB-C/Thunderbolt video
 support. Snapshot freshness and invalidation on hotplug/dock reconfiguration
 must be enforced before any future correlation is consumed by mode selection
 or scanout planning.
+
+
+## Forward-compatible display technology coverage
+
+AureaOS targets a technology-independent Display architecture. Linux DRM/KMS,
+sysfs and the available kernel drivers are hardware access mechanisms; they
+must not define the limits of the public capability model or freeze the
+supported technology generation. New standards must be addable without
+replacing the output identity, topology, mode-selection or scanout ownership
+model.
+
+### Transport and connector families
+
+The discovery and capability model must keep physical connector, transport,
+video protocol, negotiated link and sink as separate facts. At minimum, the
+implementation roadmap covers:
+
+- Native DisplayPort, including DisplayPort 1.x and 2.x, UHBR10,
+  UHBR13.5 and UHBR20, DP40/DP54/DP80/DP80LL cable classes, MST and
+  multi-display topology.
+- DisplayPort over USB Type-C Alt Mode, including lane assignment,
+  orientation, pin assignment, partner and cable evidence, and coexistence
+  with USB data and Power Delivery.
+- USB4 and USB4 Version 2.0, including tunneled DisplayPort and PCIe,
+  dynamic bandwidth allocation, asymmetric high-bandwidth operation where
+  negotiated, routers, retimers, docks and multi-hop topology.
+- Thunderbolt 3, 4 and 5, including backward compatibility, tunneled
+  DisplayPort, PCIe, router chains, certified cable/link properties,
+  Bandwidth Boost and multi-display docks. Thunderbolt 5's published
+  80 Gbps symmetric mode and up-to-120 Gbps video-oriented Bandwidth Boost
+  must be represented as distinct negotiated link states, not as a fixed
+  property of every Type-C receptacle.
+- HDMI 1.x, 2.0, 2.1 and 2.2, including TMDS/FRL link modes, negotiated
+  bandwidth, cable capability, audio return/eARC where relevant to the
+  display device model, and HDMI-specific gaming and latency features.
+- Embedded DisplayPort generations and panel-side capabilities, including
+  Panel Replay and panel power-saving behavior.
+- Legacy DVI, VGA and other interfaces as compatibility transports, without
+  allowing them to constrain the newer protocol model.
+
+A Type-C receptacle is not itself a video protocol. USB-C video may use
+DisplayPort Alt Mode, USB4 tunneling, Thunderbolt tunneling or a conversion
+device. Discovery must identify the actual route and preserve uncertainty;
+connector shape or generic DRM interface values are not sufficient evidence.
+
+### Link, image and presentation capabilities
+
+The capability model must be extensible and distinguish advertised,
+implemented, negotiated, active and policy-permitted states. The target
+coverage includes:
+
+- Link training, lane count, per-lane rate, coding efficiency, link
+  generations, retimers, signal integrity and cable certification.
+- Display Stream Compression (DSC), Forward Error Correction, chroma
+  subsampling, RGB/YCbCr, 4:4:4/4:2:2/4:2:0, bits per component and
+  colorimetry, with bandwidth calculations based on the complete timing.
+- Adaptive-Sync / VESA AdaptiveSync, AMD FreeSync, NVIDIA G-SYNC-compatible
+  paths where independently verified, HDMI VRR, low-framerate compensation
+  and panel self-refresh/replay. Branding must not substitute for the
+  underlying negotiated capability.
+- HDR10, HDR10+, HLG, scRGB, HDR metadata transport, BT.2020, PQ and
+  luminance metadata; future HDR encodings must not require redesigning
+  the transport model.
+- Color pipeline and output formats, including 8/10/12/16-bit paths where
+  supported, wide-gamut color, color-space conversion, transfer functions,
+  degamma/gamma, CTM and per-plane color processing.
+- High refresh rates, ultra-high resolutions, multi-stream/multi-monitor
+  operation, clone groups, tiled displays and exact rational refresh timing.
+- HDCP and other content-protection states as separately negotiated
+  security capabilities, never inferred from connector type.
+- Audio carried by display links, with its capabilities and lifecycle kept
+  distinct from video scanout.
+
+### Evidence and capability states
+
+Every capability must retain its source and scope: GPU/engine, connector,
+transport, cable, retimer, dock/router, link, sink, CRTC, plane, color
+pipeline or active composition. The resolver must distinguish at least:
+unknown, advertised, supported-by-component, negotiated, active, blocked,
+unsupported, stale, conflicting and failed-to-observe. A capability is
+effective only when every required element of the active end-to-end path
+supports it and the relevant policy allows it.
+
+Bandwidth and mode selection must account for the actual negotiated link,
+lane allocation, encoding overhead, DSC state, chroma format, bit depth,
+HDR metadata and concurrent tunneled traffic. A headline standard maximum
+must never be copied into a device capability record. USB4/Thunderbolt
+bandwidth is shared and dynamic; a dock's display outputs may fan out from
+one transport and compete for the same upstream resources.
+
+### Implementation sequence and compatibility boundary
+
+1. Preserve raw transport topology and DRM connector evidence, with a
+   worker-wide observation identity and hotplug invalidation boundary.
+2. Build typed Type-C, USB4 and Thunderbolt relationship discovery, including
+   ports, partners, cables, alternate modes, routers, ports and retimers.
+   Keep unresolved and ambiguous joins explicit.
+3. Add a protocol-neutral negotiated-link record and transport-specific
+   detail records. Do not overload DisplayConnector with protocol versions.
+4. Expand EDID/CTA and DisplayID parsing with bounded extension traversal,
+   checksums and explicit partial/unsupported diagnostics.
+5. Add GPU/display-engine, encoder, connector, CRTC, plane and color-pipeline
+   capability providers with generation-bound provenance.
+6. Implement link training and bandwidth negotiation through the appropriate
+   hardware/firmware interfaces, retaining safe rollback and recovery paths.
+7. Feed only verified active-path capabilities into the existing native mode
+   catalog and automatic/manual policy. Select the best mutually supported
+   mode without fabricating support or silently degrading image quality.
+8. Add group-aware multi-output planning, dock hotplug/reconfiguration and
+   resource retirement before enabling advanced clone/MST topologies.
+9. Add compatibility adapters for older hardware and drivers. Missing newer
+   support must degrade explicitly and safely; it must not prevent the
+   compositor from using valid older modes.
+
+This roadmap is a target architecture, not a claim that every protocol is
+already implemented or available on every GPU, monitor, cable or dock.
+AureaOS can own the policy, discovery contracts, orchestration, validation,
+fallback and user experience, but physical link features still require
+compatible hardware, firmware and a functioning low-level access path.
+No kernel version or connector marketing label alone proves end-to-end
+support. No test, build, CI, ISO or hardware validation is implied by this
+document.
