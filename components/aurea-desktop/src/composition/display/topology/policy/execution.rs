@@ -122,6 +122,10 @@ pub(crate) enum DisplayTopologyDisableDeviceOutcome {
     Completed {
         retired_outputs: usize,
     },
+    RetirementPending {
+        outputs: Vec<(aurea_display::DisplayOutputId, u64)>,
+        error: String,
+    },
     Failed {
         error: String,
     },
