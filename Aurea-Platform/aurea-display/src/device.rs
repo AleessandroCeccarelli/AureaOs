@@ -1140,17 +1140,10 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
             }
         }
 
-        // Even a coherent clone group is not admitted yet: KMS still owns one
-        // lifecycle per logical output. Do not duplicate scanout ownership.
-        if let Some(group) = clone_members
-            .into_iter()
-            .filter(|(_, members)| *members > 1)
-            .map(|(group, _)| group)
-            .min()
-        {
-            return Err(DisplayDeviceError::CloneGroupPresentationUnsupported { group });
-        }
-
+        // Clone members are admitted only after the complete current + incoming
+        // route snapshot above proves that every shared CRTC has one explicit
+        // clone group and one identical mode. DisplayOutputRegistry then binds
+        // those logical connectors to one physical presentation target.
         let prepared = registry
             .prepare_batch(self.identity, registrations)
             .map_err(DisplayDeviceError::Output)?;
