@@ -86,34 +86,29 @@ impl DisplayPhysicalScanoutGroupManager {
         (
             DisplayPhysicalScanoutGroupBatchBindingError,
             Vec<crate::DisplayPreparedKmsScanoutGroup>,
-            DisplayPreparedPhysicalScanoutGroup,
             Vec<DisplayPreparedPhysicalScanoutGroup>,
         ),
     > {
         use std::collections::HashSet;
 
         let mut seen = HashSet::with_capacity(physical_groups.len());
+        let mut validation_error = None;
         for physical in &physical_groups {
             if physical.transition() != transition {
-                let mut pending = physical_groups.into_iter();
-                let current = pending.next().expect("non-empty physical group batch");
-                return Err((
+                validation_error = Some(
                     DisplayPhysicalScanoutGroupBatchBindingError::TransitionMismatch,
-                    Vec::new(),
-                    current,
-                    pending.collect(),
-                ));
+                );
+                break;
             }
             if !seen.insert(physical.group()) {
-                let mut pending = physical_groups.into_iter();
-                let current = pending.next().expect("non-empty physical group batch");
-                return Err((
+                validation_error = Some(
                     DisplayPhysicalScanoutGroupBatchBindingError::DuplicatePhysicalGroup,
-                    Vec::new(),
-                    current,
-                    pending.collect(),
-                ));
+                );
+                break;
             }
+        }
+        if let Some(error) = validation_error {
+            return Err((error, Vec::new(), physical_groups));
         }
 
         let mut pending = physical_groups.into_iter();
@@ -122,11 +117,13 @@ impl DisplayPhysicalScanoutGroupManager {
             match Self::bind_matching_published_membership(physical, replacements) {
                 Ok(group) => bound.push(group),
                 Err((error, physical)) => {
+                    let mut unbound = Vec::with_capacity(1 + pending.size_hint().0);
+                    unbound.push(physical);
+                    unbound.extend(pending);
                     return Err((
                         DisplayPhysicalScanoutGroupBatchBindingError::Group(error),
                         bound,
-                        physical,
-                        pending.collect(),
+                        unbound,
                     ));
                 }
             }
