@@ -11,4 +11,4 @@ mod route;
 
 pub use error::DrmScanoutTopologyError;
 pub use manager::{DrmScanoutTopologyManager, DrmScanoutTopologySnapshot};
-pub use route::{DrmObservedScanoutRoute, DrmUnboundScanoutConnector};
+pub use route::{DrmObservedScanoutPlane, DrmObservedScanoutRoute, DrmUnboundScanoutConnector};
