@@ -11,7 +11,7 @@
 //! traverses that path. Correlation belongs to a later topology owner and
 //! must be backed by explicit kernel evidence.
 
-use std::path::{Path, PathBuf};
+use std::{collections::HashSet, path::{Path, PathBuf}};
 
 /// One sysfs attribute read without converting missing or malformed data into
 /// an assumed capability.
@@ -93,6 +93,61 @@ impl std::fmt::Display for SysfsTopologyScanError {
 
 impl std::error::Error for SysfsTopologyScanError {}
 
+/// One nested sysfs directory observed below a Type-C or Thunderbolt entry.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SysfsNestedEntryObservation {
+    pub relative_path: PathBuf,
+    pub link_target: Result<Option<PathBuf>, String>,
+    pub canonical_path: Result<PathBuf, String>,
+    pub attributes: Vec<SysfsAttributeObservation>,
+}
+
+const MAX_NESTED_DEPTH: usize = 8;
+const MAX_NESTED_ENTRIES: usize = 512;
+
+fn scan_nested_entries(root: &Path) -> Vec<SysfsNestedEntryObservation> {
+    fn walk(root: &Path, directory: &Path, depth: usize, visited: &mut HashSet<PathBuf>, output: &mut Vec<SysfsNestedEntryObservation>) {
+        if depth >= MAX_NESTED_DEPTH || output.len() >= MAX_NESTED_ENTRIES { return; }
+        let Ok(entries) = std::fs::read_dir(directory) else { return; };
+        let mut paths = entries.filter_map(Result::ok).map(|entry| entry.path()).collect::<Vec<_>>();
+        paths.sort();
+        for path in paths {
+            if output.len() >= MAX_NESTED_ENTRIES { break; }
+            let canonical_path = path.canonicalize().map_err(|error| error.to_string());
+            let link_target = std::fs::read_link(&path).map(Some).or_else(|error| {
+                if error.kind() == std::io::ErrorKind::InvalidInput { Ok(None) } else { Err(error.to_string()) }
+            });
+            let relative_path = path.strip_prefix(root).unwrap_or(&path).to_path_buf();
+            let mut attributes = Vec::new();
+            if let Ok(canonical) = &canonical_path {
+                if canonical.is_dir() && visited.insert(canonical.clone()) {
+                    walk(root, canonical, depth + 1, visited, output);
+                    if let Ok(children) = std::fs::read_dir(canonical) {
+                        let mut files = children.filter_map(Result::ok).map(|entry| entry.path()).collect::<Vec<_>>();
+                        files.sort();
+                        for file in files {
+                            if file.is_file() {
+                                if let Some(name) = file.file_name().and_then(|value| value.to_str()) {
+                                    attributes.push(read_attribute(canonical, name));
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            output.push(SysfsNestedEntryObservation { relative_path, link_target, canonical_path, attributes });
+        }
+    }
+    let mut output = Vec::new();
+    let mut visited = HashSet::new();
+    if let Ok(canonical_root) = root.canonicalize() {
+        visited.insert(canonical_root.clone());
+        walk(&canonical_root, &canonical_root, 0, &mut visited, &mut output);
+    }
+    output.sort_by(|left, right| left.relative_path.cmp(&right.relative_path));
+    output
+}
+
 /// One observed Type-C class entry, including ports and alternate-mode
 /// entries exposed by the kernel's Type-C class.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -111,6 +166,7 @@ pub struct TypecSysfsEntry {
     pub canonical_parent_path: Result<Option<PathBuf>, String>,
     /// Attributes are observations, not interpreted capability assertions.
     pub attributes: Vec<SysfsAttributeObservation>,
+    pub nested_entries: Vec<SysfsNestedEntryObservation>,
 }
 
 /// Complete read-only observation of /sys/class/typec.
@@ -175,6 +231,7 @@ fn scan_typec_sysfs_topology_at(
                 .map_err(Clone::clone),
             canonical_path,
             attributes,
+            nested_entries: canonical_path.as_ref().map(|path| scan_nested_entries(path)).unwrap_or_default(),
         });
     }
     Ok(TypecSysfsTopology { root_state, entries })
@@ -194,6 +251,7 @@ pub struct ThunderboltSysfsEntry {
     /// relationship evidence only and must not be treated as a router identity.
     pub canonical_parent_path: Result<Option<PathBuf>, String>,
     pub attributes: Vec<SysfsAttributeObservation>,
+    pub nested_entries: Vec<SysfsNestedEntryObservation>,
 }
 
 /// Complete read-only observation of /sys/bus/thunderbolt/devices.
