@@ -22,3 +22,15 @@ pub struct DrmObservedScanoutRoute {
 pub struct DrmUnboundScanoutConnector {
     pub connector: DrmConnectorId,
 }
+
+/// Capabilities of a plane observed as currently bound to a route's CRTC.
+///
+/// These are kernel-advertised format and modifier capabilities, not proof
+/// that a particular renderer allocation or color pipeline is compatible.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DrmObservedScanoutPlane {
+    pub plane: DrmPlaneId,
+    pub plane_type: crate::DrmPlaneType,
+    pub formats: Vec<u32>,
+    pub format_modifiers: Vec<(u32, u64)>,
+}
