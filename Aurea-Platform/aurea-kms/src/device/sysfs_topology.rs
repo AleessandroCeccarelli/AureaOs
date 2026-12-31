@@ -102,28 +102,50 @@ pub struct SysfsNestedEntryObservation {
     pub attributes: Vec<SysfsAttributeObservation>,
 }
 
+/// A failure encountered while enumerating a nested sysfs directory.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SysfsNestedScanDiagnostic {
+    pub relative_path: PathBuf,
+    pub message: String,
+}
+
 const MAX_NESTED_DEPTH: usize = 8;
 const MAX_NESTED_ENTRIES: usize = 512;
 
-fn scan_nested_entries(root: &Path) -> Vec<SysfsNestedEntryObservation> {
+fn scan_nested_entries(
+    root: &Path,
+) -> (Vec<SysfsNestedEntryObservation>, Vec<SysfsNestedScanDiagnostic>) {
     fn walk(
         root: &Path,
         directory: &Path,
         depth: usize,
         visited: &mut HashSet<PathBuf>,
         output: &mut Vec<SysfsNestedEntryObservation>,
+        diagnostics: &mut Vec<SysfsNestedScanDiagnostic>,
     ) {
         if depth >= MAX_NESTED_DEPTH || output.len() >= MAX_NESTED_ENTRIES {
             return;
         }
         let entries = match std::fs::read_dir(directory) {
             Ok(entries) => entries,
-            Err(_) => return,
+            Err(error) => {
+                diagnostics.push(SysfsNestedScanDiagnostic {
+                    relative_path: directory.strip_prefix(root).unwrap_or(directory).to_path_buf(),
+                    message: error.to_string(),
+                });
+                return;
+            }
         };
-        let mut paths = entries
-            .filter_map(Result::ok)
-            .map(|entry| entry.path())
-            .collect::<Vec<_>>();
+        let mut paths = Vec::new();
+        for entry in entries {
+            match entry {
+                Ok(entry) => paths.push(entry.path()),
+                Err(error) => diagnostics.push(SysfsNestedScanDiagnostic {
+                    relative_path: directory.strip_prefix(root).unwrap_or(directory).to_path_buf(),
+                    message: error.to_string(),
+                }),
+            }
+        }
         paths.sort();
 
         for path in paths {
@@ -154,10 +176,16 @@ fn scan_nested_entries(root: &Path) -> Vec<SysfsNestedEntryObservation> {
                 {
                     match std::fs::read_dir(canonical) {
                         Ok(children) => {
-                            let mut child_paths = children
-                                .filter_map(Result::ok)
-                                .map(|entry| entry.path())
-                                .collect::<Vec<_>>();
+                            let mut child_paths = Vec::new();
+                            for child in children {
+                                match child {
+                                    Ok(child) => child_paths.push(child.path()),
+                                    Err(error) => diagnostics.push(SysfsNestedScanDiagnostic {
+                                        relative_path: relative_path.clone(),
+                                        message: error.to_string(),
+                                    }),
+                                }
+                            }
                             child_paths.sort();
                             for child in child_paths {
                                 if child.is_dir() {
@@ -171,7 +199,10 @@ fn scan_nested_entries(root: &Path) -> Vec<SysfsNestedEntryObservation> {
                                 }
                             }
                         }
-                        Err(_) => {}
+                        Err(error) => diagnostics.push(SysfsNestedScanDiagnostic {
+                            relative_path: relative_path.clone(),
+                            message: error.to_string(),
+                        }),
                     }
                 }
             }
@@ -191,7 +222,7 @@ fn scan_nested_entries(root: &Path) -> Vec<SysfsNestedEntryObservation> {
                     if canonical_child.starts_with(root)
                         && visited.insert(canonical_child.clone())
                     {
-                        walk(root, &canonical_child, depth + 1, visited, output);
+                        walk(root, &canonical_child, depth + 1, visited, output, diagnostics);
                     }
                 }
             }
@@ -199,19 +230,28 @@ fn scan_nested_entries(root: &Path) -> Vec<SysfsNestedEntryObservation> {
     }
 
     let mut output = Vec::new();
+    let mut diagnostics = Vec::new();
     let mut visited = HashSet::new();
-    if let Ok(canonical_root) = root.canonicalize() {
-        visited.insert(canonical_root.clone());
-        walk(
-            &canonical_root,
-            &canonical_root,
-            0,
-            &mut visited,
-            &mut output,
-        );
+    match root.canonicalize() {
+        Ok(canonical_root) => {
+            visited.insert(canonical_root.clone());
+            walk(
+                &canonical_root,
+                &canonical_root,
+                0,
+                &mut visited,
+                &mut output,
+                &mut diagnostics,
+            );
+        }
+        Err(error) => diagnostics.push(SysfsNestedScanDiagnostic {
+            relative_path: PathBuf::new(),
+            message: error.to_string(),
+        }),
     }
     output.sort_by(|left, right| left.relative_path.cmp(&right.relative_path));
-    output
+    diagnostics.sort_by(|left, right| left.relative_path.cmp(&right.relative_path));
+    (output, diagnostics)
 }
 
 /// One observed Type-C class entry, including ports and alternate-mode
@@ -233,6 +273,7 @@ pub struct TypecSysfsEntry {
     /// Attributes are observations, not interpreted capability assertions.
     pub attributes: Vec<SysfsAttributeObservation>,
     pub nested_entries: Vec<SysfsNestedEntryObservation>,
+    pub nested_scan_diagnostics: Vec<SysfsNestedScanDiagnostic>,
 }
 
 /// Complete read-only observation of /sys/class/typec.
@@ -292,7 +333,10 @@ fn scan_typec_sysfs_topology_at(
                     Err(error.to_string())
                 }
             });
-        let nested_entries = canonical_path.as_ref().map(|path| scan_nested_entries(path)).unwrap_or_default();
+        let (nested_entries, nested_scan_diagnostics) = canonical_path
+            .as_ref()
+            .map(|path| scan_nested_entries(path))
+            .unwrap_or_else(|_| (Vec::new(), Vec::new()));
         entries.push(TypecSysfsEntry {
             name,
             class_path,
@@ -304,6 +348,7 @@ fn scan_typec_sysfs_topology_at(
             canonical_path,
             attributes,
             nested_entries,
+            nested_scan_diagnostics,
         });
     }
     Ok(TypecSysfsTopology { root_state, entries })
@@ -324,6 +369,7 @@ pub struct ThunderboltSysfsEntry {
     pub canonical_parent_path: Result<Option<PathBuf>, String>,
     pub attributes: Vec<SysfsAttributeObservation>,
     pub nested_entries: Vec<SysfsNestedEntryObservation>,
+    pub nested_scan_diagnostics: Vec<SysfsNestedScanDiagnostic>,
 }
 
 /// Complete read-only observation of /sys/bus/thunderbolt/devices.
@@ -378,7 +424,10 @@ fn scan_thunderbolt_sysfs_topology_at(
                     Err(error.to_string())
                 }
             });
-        let nested_entries = canonical_path.as_ref().map(|path| scan_nested_entries(path)).unwrap_or_default();
+        let (nested_entries, nested_scan_diagnostics) = canonical_path
+            .as_ref()
+            .map(|path| scan_nested_entries(path))
+            .unwrap_or_else(|_| (Vec::new(), Vec::new()));
         entries.push(ThunderboltSysfsEntry {
             name,
             class_path,
@@ -389,6 +438,8 @@ fn scan_thunderbolt_sysfs_topology_at(
                 .map_err(Clone::clone),
             canonical_path,
             attributes,
+            nested_entries,
+            nested_scan_diagnostics,
         });
     }
     Ok(ThunderboltSysfsTopology { root_state, entries })
