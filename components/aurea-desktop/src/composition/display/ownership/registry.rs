@@ -75,7 +75,8 @@ impl DisplayDeviceOwnerRegistry {
         &self.owners
     }
 
-    pub(crate) fn owners_mut(&mut self) -> &mut [DisplayDeviceOwner] {
-        &mut self.owners
+    /// Checks exact identity membership without exposing mutable storage.
+    pub(crate) fn contains(&self, identity: DrmDeviceIdentity) -> bool {
+        self.owners.iter().any(|owner| owner.identity() == identity)
     }
 }
