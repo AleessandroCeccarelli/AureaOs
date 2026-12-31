@@ -35,6 +35,8 @@ pub(crate) struct DisplayTopologyDevicePlans {
     pub(crate) devices: Vec<(DrmDeviceIdentity, DisplayRouteTransitionPlan)>,
     /// Exact immutable input from which the global and scoped plans were derived.
     pub(crate) source_input: DisplayTopologyInput,
+    /// Registry revision against which the immutable route diff was prepared.
+    pub(crate) source_registry_revision: u64,
 }
 
 /// Composition-owned coordinator shared by every admitted Display device.
@@ -229,6 +231,7 @@ impl DisplayTopologyOwner {
             global,
             devices,
             source_input: batch.input.clone(),
+            source_registry_revision: self.registry.revision(),
         })
     }
 
