@@ -1430,8 +1430,9 @@ Each topology reports whether its sysfs root was available independently of
 the number of entries found. An unavailable root must not be interpreted as
 an available bus with zero devices. Attribute absence remains an explicit
 `Ok(None)`; attribute access failures remain diagnostics. Canonical sysfs
-paths and kernel entry names are observation evidence only, not persistent
-physical-port identities.
+paths, their resolved parent paths and kernel entry names are observation
+evidence only, not persistent physical-port identities. Parent-path equality
+alone is not accepted as a transport-to-DRM correlation.
 
 This integration deliberately does not correlate a Type-C port or Thunderbolt
 router with a DRM connector. It does not infer DisplayPort Alt Mode from a
