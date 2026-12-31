@@ -1414,6 +1414,28 @@ No build, test, CI, ISO or hardware validation was run.
 
 
 
+## Active plane capability correlation
+
+The physical scanout topology resolver now joins each active plane binding
+with the plane capability record collected from the same discovery handle set.
+The join is keyed by the exact DRM plane object ID and requires complete,
+unique capability coverage for every plane in the resource inventory. Missing,
+duplicate and unexpected capability records fail closed.
+
+Each observed route retains, for every plane currently bound to its CRTC, the
+kernel plane role plus the advertised legacy pixel formats and exact
+format/modifier pairs. The role remains explicit, including unknown future
+values; it is not guessed from the plane's current framebuffer. The
+format/modifier lists are normalized deterministically.
+
+These records distinguish the plane's current use from the capabilities it
+advertises. They do not prove that the current framebuffer was allocated with
+one of those formats, that the renderer can import it, or that a proposed
+render target is compatible. The current framebuffer identity remains a
+separate observation; no framebuffer format is inferred from its numeric ID.
+The evidence is therefore suitable for subsequent pipeline correlation, but
+not for approving an allocation or modeset by itself.
+
 ## Physical scanout topology correlation
 
 Aurea KMS now has a dedicated `resources/scanout_topology` manager that
