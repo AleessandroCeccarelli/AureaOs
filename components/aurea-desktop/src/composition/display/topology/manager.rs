@@ -19,10 +19,8 @@ use aurea_display::{
 };
 use aurea_drm::DrmDeviceIdentity;
 use aurea_kms::{
-    SysfsTopologyScanError, ThunderboltSysfsTopology,
-    TransportSysfsTopologyGraph,
-    TransportTopologyGraphDelta, TransportTopologyTracker, TransportTopologyTrackerError,
-    TransportTopologyUpdate,
+    SysfsTopologyScanError, TransportSysfsTopologyGraph, TransportTopologyGraphDelta,
+    TransportTopologyTracker, TransportTopologyTrackerError,
     TypecSysfsTopology, build_transport_sysfs_topology_graph,
     scan_thunderbolt_sysfs_topology, scan_typec_sysfs_topology,
 };
@@ -35,7 +33,6 @@ use super::observation::DisplayTopologyObservationError;
 use super::transport::{
     collect_drm_typec_connector_joins, extend_drm_typec_joins_to_usb4,
     DisplayDrmTypecConnectorJoin, DisplayDrmUsb4PortJoin,
-    DisplayTransportTopologyObservation,
 };
 
 static NEXT_TRANSPORT_OBSERVATION_REVISION: AtomicU64 = AtomicU64::new(1);
