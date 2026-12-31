@@ -181,61 +181,6 @@ impl DisplayScanoutGroupRegistry {
         prepared.retired
     }
 
-    /// Replaces one complete membership snapshot using compare-and-replace.
-    ///
-    /// expected_transition must be None for a new group, or the exact
-    /// transition currently recorded for an existing group. The incoming
-    /// transition sequence must advance monotonically. All validation and
-    /// capacity reservation happen before the current snapshot is replaced.
-    pub(crate) fn replace_membership(
-        &mut self,
-        expected_transition: Option<DisplayTransitionIdentity>,
-        next: DisplayScanoutGroupMembership,
-    ) -> Result<Option<DisplayScanoutGroupMembership>, DisplayScanoutGroupRegistryError> {
-        let group = next.group();
-        if group.device() != self.device || group.device_generation() != self.device_generation {
-            return Err(DisplayScanoutGroupRegistryError::DeviceScopeMismatch);
-        }
-        let transition = next.transition();
-        if transition.device() != self.device
-            || transition.device_generation() != self.device_generation
-        {
-            return Err(DisplayScanoutGroupRegistryError::DeviceScopeMismatch);
-        }
-
-        let current = self.memberships.get(&group);
-        match (current, expected_transition) {
-            (None, None) => {}
-            (Some(current), Some(expected)) if current.transition() == expected => {
-                if transition.sequence() <= expected.sequence() {
-                    return Err(DisplayScanoutGroupRegistryError::NonAdvancingTransition {
-                        current: expected.sequence(),
-                        next: transition.sequence(),
-                    });
-                }
-            }
-            (None, Some(_)) => {
-                return Err(DisplayScanoutGroupRegistryError::ExpectedMembershipMissing);
-            }
-            (Some(_), None) => {
-                return Err(DisplayScanoutGroupRegistryError::UnexpectedExistingMembership);
-            }
-            (Some(current), Some(expected)) => {
-                return Err(DisplayScanoutGroupRegistryError::StaleExpectedTransition {
-                    expected: expected.sequence(),
-                    actual: current.transition().sequence(),
-                });
-            }
-        }
-
-        if current.is_none() {
-            self.memberships
-                .try_reserve(1)
-                .map_err(|_| DisplayScanoutGroupRegistryError::CapacityReservationFailed)?;
-        }
-
-        Ok(self.memberships.insert(group, next))
-    }
     /// Validates a complete membership batch and reserves every allocation
     /// needed by its eventual commit. The returned token is crate-private and
     /// can only be consumed by the serialized Display publication path.
@@ -392,15 +337,7 @@ impl DisplayScanoutGroupRegistry {
         prepared.previous
     }
 
-    /// Compatibility entry point for callers that do not coordinate other
-    /// resource owners. Publication uses the explicit prepare/commit pair.
-    pub(crate) fn replace_memberships_batch(
-        &mut self,
-        replacements: Vec<DisplayScanoutGroupMembershipReplacement>,
-    ) -> Result<Vec<DisplayScanoutGroupMembership>, DisplayScanoutGroupRegistryBatchError> {
-        let prepared = self.prepare_memberships_batch(replacements)?;
-        Ok(self.commit_prepared_memberships_batch(prepared))
-    }
+
 }
 
 /// Fully validated membership update with all map and return-buffer capacity
