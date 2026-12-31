@@ -8,7 +8,7 @@
 use std::collections::HashSet;
 
 use aurea_drm::DrmNativeModeSelection;
-use aurea_kms::KmsModeBlob;
+use aurea_kms::{KmsModeBlob, KmsValidatedModeBlobGroup};
 
 use crate::{
     DisplayPreparedKmsFramebuffer, DisplayScanoutGroupMembership, DisplayTransitionIdentity,
@@ -23,7 +23,7 @@ use crate::{
 pub struct DisplayPreparedKmsScanoutGroup {
     membership: DisplayScanoutGroupMembership,
     framebuffer: Option<DisplayPreparedKmsFramebuffer>,
-    mode_blob: Option<KmsModeBlob>,
+    mode_blob_group: Option<KmsValidatedModeBlobGroup>,
 }
 
 impl DisplayPreparedKmsScanoutGroup {
@@ -37,7 +37,7 @@ impl DisplayPreparedKmsScanoutGroup {
         identity: DisplayTransitionIdentity,
         membership: DisplayScanoutGroupMembership,
         framebuffer: DisplayPreparedKmsFramebuffer,
-        mode_blob: KmsModeBlob,
+        mode_blob_group: KmsValidatedModeBlobGroup,
         selections: &[DrmNativeModeSelection],
     ) -> Result<
         Self,
@@ -55,17 +55,17 @@ impl DisplayPreparedKmsScanoutGroup {
             return Err((
                 DisplayPreparedKmsScanoutGroupError::GroupIdentityMismatch,
                 framebuffer,
-                mode_blob,
+                mode_blob_group,
             ));
         }
-        if mode_blob.device_identity() != identity.device() {
+        if mode_blob_group.blob().map(KmsModeBlob::device_identity).unwrap_or(identity.device()) != identity.device() {
             return Err((
                 DisplayPreparedKmsScanoutGroupError::ModeBlobDeviceMismatch,
                 framebuffer,
                 mode_blob,
             ));
         }
-        if mode_blob.device_generation() != identity.device_generation() {
+        if mode_blob_group.blob().map(KmsModeBlob::device_generation).unwrap_or(identity.device_generation()) != identity.device_generation() {
             return Err((
                 DisplayPreparedKmsScanoutGroupError::ModeBlobGenerationMismatch,
                 framebuffer,
@@ -83,7 +83,12 @@ impl DisplayPreparedKmsScanoutGroup {
         let mut seen_connectors = HashSet::with_capacity(selections.len());
         let mut common_timing = None;
         let mut common_discovery_revision = None;
-        let mut blob_selection_found = false;
+        let group_selections = mode_blob_group.selections();
+        if group_selections.len() != selections.len()
+            || selections.iter().any(|selection| !group_selections.contains(selection))
+        {
+            return Err((DisplayPreparedKmsScanoutGroupError::SelectionCoverageMismatch, framebuffer, mode_blob_group));
+        }
 
         for selection in selections {
             let catalog = selection.catalog();
@@ -122,21 +127,13 @@ impl DisplayPreparedKmsScanoutGroup {
                 None => common_timing = Some(selection.timing()),
                 _ => {}
             }
-            blob_selection_found |= mode_blob.native_selection() == Some(*selection);
-        }
 
-        if !blob_selection_found {
-            return Err((
-                DisplayPreparedKmsScanoutGroupError::ModeBlobSelectionMismatch,
-                framebuffer,
-                mode_blob,
-            ));
         }
 
         Ok(Self {
             membership,
             framebuffer: Some(framebuffer),
-            mode_blob: Some(mode_blob),
+            mode_blob_group: Some(mode_blob_group),
         })
     }
 
@@ -149,7 +146,7 @@ impl DisplayPreparedKmsScanoutGroup {
     }
 
     pub fn mode_blob(&self) -> Option<&KmsModeBlob> {
-        self.mode_blob.as_ref()
+        self.mode_blob_group.as_ref().and_then(KmsValidatedModeBlobGroup::blob)
     }
 
     pub fn take_framebuffer(&mut self) -> Option<DisplayPreparedKmsFramebuffer> {
@@ -167,15 +164,18 @@ impl DisplayPreparedKmsScanoutGroup {
         Ok(())
     }
 
-    pub fn take_mode_blob(&mut self) -> Option<KmsModeBlob> {
-        self.mode_blob.take()
+    pub fn take_mode_blob_group(&mut self) -> Option<KmsValidatedModeBlobGroup> {
+        self.mode_blob_group.take()
     }
 
-    pub fn restore_mode_blob(&mut self, mode_blob: KmsModeBlob) -> Result<(), KmsModeBlob> {
-        if self.mode_blob.is_some() {
-            return Err(mode_blob);
+    pub fn restore_mode_blob_group(
+        &mut self,
+        mode_blob_group: KmsValidatedModeBlobGroup,
+    ) -> Result<(), KmsValidatedModeBlobGroup> {
+        if self.mode_blob_group.is_some() {
+            return Err(mode_blob_group);
         }
-        self.mode_blob = Some(mode_blob);
+        self.mode_blob_group = Some(mode_blob_group);
         Ok(())
     }
 }
