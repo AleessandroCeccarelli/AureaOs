@@ -60,6 +60,8 @@ pub(crate) struct DisplayTopologyDisableResolutionBatch {
     pub(crate) source_registry_revision: u64,
     pub(crate) outputs_by_device:
         Vec<(DrmDeviceIdentity, Vec<(aurea_display::DisplayOutputId, u64)>)>,
+    /// Device generation and discovery revision captured for every intent owner.
+    pub(crate) source_discovery: Vec<(DrmDeviceIdentity, u64, u64)>,
     pub(crate) already_unpublished: Vec<DisplayConnectorDisableIntent>,
 }
 
@@ -110,6 +112,9 @@ pub(crate) struct DisplayTopologyDisableOwnerPreflight {
 pub(crate) enum DisplayTopologyDisableOwnerPreflightError {
     DuplicateOwner(DrmDeviceIdentity),
     MissingOwner(DrmDeviceIdentity),
+    OwnerUnavailable(DrmDeviceIdentity),
+    StaleDeviceGeneration { device: DrmDeviceIdentity, expected: u64, actual: u64 },
+    StaleDiscoveryRevision { device: DrmDeviceIdentity, expected: u64, actual: u64 },
 }
 
 impl DisplayTopologyDisableOwnerPreflight {
@@ -128,10 +133,33 @@ impl DisplayTopologyDisableOwnerPreflight {
         }
 
         let mut owners_by_device = Vec::with_capacity(resolution.outputs_by_device.len());
-        for (device, _) in &resolution.outputs_by_device {
+        for (device, _, _) in &resolution.source_discovery {
             let Some(index) = owner_indices.get(device).copied() else {
                 return Err(DisplayTopologyDisableOwnerPreflightError::MissingOwner(*device));
             };
+            let stage = owners[index].discover_topology_stage().map_err(|_| {
+                DisplayTopologyDisableOwnerPreflightError::OwnerUnavailable(*device)
+            })?;
+            let (_, expected_generation, expected_revision) = resolution
+                .source_discovery
+                .iter()
+                .find(|(identity, _, _)| identity == device)
+                .expect("source discovery entry was selected");
+            if stage.generation != *expected_generation {
+                return Err(DisplayTopologyDisableOwnerPreflightError::StaleDeviceGeneration {
+                    device: *device,
+                    expected: *expected_generation,
+                    actual: stage.generation,
+                });
+            }
+            let actual_revision = stage.snapshot.discovery_revision();
+            if actual_revision != *expected_revision {
+                return Err(DisplayTopologyDisableOwnerPreflightError::StaleDiscoveryRevision {
+                    device: *device,
+                    expected: *expected_revision,
+                    actual: actual_revision,
+                });
+            }
             owners_by_device.push((*device, index));
         }
 
@@ -316,9 +344,15 @@ impl DisplayTopologyDisableResolutionBatch {
             outputs.sort_unstable_by_key(|(id, _)| *id);
         }
 
+        let source_discovery = current_stages
+            .iter()
+            .map(|(device, (generation, revision, _))| (*device, *generation, *revision))
+            .collect();
+
         Ok(Self {
             source_registry_revision: registry.revision(),
             outputs_by_device,
+            source_discovery,
             already_unpublished,
         })
     }
