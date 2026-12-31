@@ -94,6 +94,19 @@ impl DisplayTopologyOwner {
         )
     }
 
+    /// Executes the admission phase of a reconciliation. Any outstanding
+    /// teardown identity blocks admission before a Session device is opened.
+    pub(crate) fn execute_owner_reconciliation_admission<State: 'static>(
+        plan: &super::super::owner_reconciliation::DisplayOwnerReconciliationPlan,
+        owners: &mut super::super::ownership::DisplayDeviceOwnerRegistry,
+        control: &aurea_compositor::service::CompositorSourceControl<State>,
+        session: &super::super::super::session::SessionOwner,
+    ) -> super::super::owner_reconciliation::DisplayOwnerReconciliationOutcome {
+        super::super::owner_reconciliation::DisplayOwnerReconciliationExecutor::execute_admission(
+            plan, owners, control, session,
+        )
+    }
+
     /// Executes one explicit multi-device admission plan. If a candidate
     /// fails, earlier owners are shut down in reverse order; owners whose
     /// teardown fails remain in the returned outcome and must be retained.
