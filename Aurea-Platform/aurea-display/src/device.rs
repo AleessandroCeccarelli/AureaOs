@@ -2386,6 +2386,15 @@ impl
             .prepare_memberships_batch(membership_replacements)
             .map_err(crate::DisplayPublishedResourceTransactionError::ScanoutGroupRegistryBatch)?;
 
+        // Reserve both recovery owners before extracting the first guard. If
+        // either reservation fails, the Published transition remains untouched.
+        self.pending_published_recovery
+            .try_reserve(1)
+            .map_err(|_| crate::DisplayPublishedResourceTransactionError::RecoveryCapacityUnavailable)?;
+        self.pending_aborted_prepared
+            .try_reserve(1)
+            .map_err(|_| crate::DisplayPublishedResourceTransactionError::RecoveryCapacityUnavailable)?;
+
         let staging_result = {
             let prepared = self
                 .transition_slot
@@ -2402,8 +2411,25 @@ impl
             Ok(staging) => staging,
             Err(error) => {
                 let slot_error = self.transition_slot.mark_unresolved(identity).err();
+                let (failure, framebuffers, mode_blobs) = error.into_unresolved();
+                let unresolved_framebuffers = framebuffers.len();
+                let unresolved_mode_blobs = mode_blobs.len();
+                let recovery = crate::DisplayPublishedResourceRecovery::from_unresolved(
+                    framebuffers,
+                    mode_blobs,
+                );
+                if !recovery.is_empty() {
+                    self.pending_published_recovery.push(recovery);
+                }
+                if slot_error.is_none() {
+                    if let Ok(record) = self.transition_slot.take_unresolved(identity) {
+                        self.pending_aborted_prepared.push(record);
+                    }
+                }
                 return Err(crate::DisplayPublishedResourceTransactionError::Staging {
-                    error,
+                    failure,
+                    unresolved_framebuffers,
+                    unresolved_mode_blobs,
                     slot_error,
                 });
             }
@@ -2421,8 +2447,24 @@ impl
             prepared_memberships,
         ) {
             let slot_error = self.transition_slot.mark_unresolved(identity).err();
+            let failure = error.failure();
+            let pending_framebuffer_leases = error.pending_framebuffer_leases();
+            let (staging, lease_debt) = error.into_recovery_parts();
+            let recovery = crate::DisplayPublishedResourceRecovery::from_staging(
+                staging,
+                lease_debt,
+            );
+            if !recovery.is_empty() {
+                self.pending_published_recovery.push(recovery);
+            }
+            if slot_error.is_none() {
+                if let Ok(record) = self.transition_slot.take_unresolved(identity) {
+                    self.pending_aborted_prepared.push(record);
+                }
+            }
             return Err(crate::DisplayPublishedResourceTransactionError::Commit {
-                error,
+                failure,
+                pending_framebuffer_leases,
                 slot_error,
             });
         }
