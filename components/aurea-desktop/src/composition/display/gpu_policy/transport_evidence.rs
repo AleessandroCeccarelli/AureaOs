@@ -9,7 +9,7 @@ use aurea_kms::{
 };
 
 use super::evidence::DisplayGpuHardwareEvidence;
-use crate::composition::display::topology::DisplayTransportTopologyObservation;
+use super::super::topology::DisplayTransportTopologyObservation;
 
 /// Result of correlating a PCI GPU path with the observed Thunderbolt tree.
 /// This is transport evidence, not an external-GPU role or graphics-readiness claim.
