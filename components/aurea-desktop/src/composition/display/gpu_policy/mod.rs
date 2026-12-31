@@ -14,6 +14,7 @@ pub(crate) use error::DisplayGpuPolicyError;
 pub(crate) use evidence::{DisplayGpuHardwareEvidence, DisplayGpuHardwareEvidenceManager};
 pub(crate) use manager::{DisplayGpuAdmissionSelection, DisplayGpuPolicyManager};
 pub(crate) use lifecycle::{
+    DisplayGpuLifecycleCoordinator, DisplayGpuLifecycleObservation,
     DisplayGpuTransportLifecycleChange, DisplayGpuTransportLifecycleError,
     DisplayGpuTransportLifecycleEntry,
     DisplayGpuTransportLifecycleManager, DisplayGpuTransportLifecycleState,
