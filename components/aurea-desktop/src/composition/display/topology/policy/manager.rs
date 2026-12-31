@@ -55,9 +55,9 @@ impl DisplayPolicyProvider {
                 connector: connector.connector,
                 state: DisplayConnectorPolicyState::NeedsConfiguration,
                 enabled: false,
-                position_x: 0,
-                position_y: 0,
-                scale_numerator: 120,
+                position_x: None,
+                position_y: None,
+                scale_numerator: None,
                 management: None,
                 requested_mode: None,
                 refresh: None,
@@ -99,9 +99,9 @@ impl DisplayPolicyProvider {
             };
 
             decision.enabled = preference.enabled;
-            decision.position_x = preference.position_x;
-            decision.position_y = preference.position_y;
-            decision.scale_numerator = preference.scale_numerator;
+            decision.position_x = Some(preference.position_x);
+            decision.position_y = Some(preference.position_y);
+            decision.scale_numerator = Some(preference.scale_numerator);
 
             if DisplayScale::new(preference.scale_numerator).is_none() {
                 decision.state = DisplayConnectorPolicyState::InvalidScale;
