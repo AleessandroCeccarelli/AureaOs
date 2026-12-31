@@ -11,7 +11,7 @@ use aurea_display::DisplayPreparedKmsScanoutTransition;
 use aurea_drm::DrmDeviceIdentity;
 
 use super::super::DisplayDeviceOwner;
-use super::admission::AdmittedDisplayDeviceTransition;
+use super::admission::{AdmittedDisplayDeviceTransition, rollback_admitted_transitions};
 use super::observation::{DisplayNativeResourcePreparationError, DisplayTopologyAdmissionError};
 
 /// Failure while validating or installing group-aware scanout transitions.
@@ -149,21 +149,4 @@ pub(crate) fn install_complete_device_scanout_groups(
     }
 
     Ok(())
-}
-
-fn rollback_admitted_transitions(
-    owners: &[&DisplayDeviceOwner],
-    admitted: &[AdmittedDisplayDeviceTransition],
-) -> Vec<(DrmDeviceIdentity, DisplayTopologyAdmissionError)> {
-    let mut failures = Vec::new();
-    for transition in admitted.iter().rev() {
-        let Some(owner) = owners.iter().copied().find(|owner| owner.identity() == transition.device) else {
-            failures.push((transition.device, DisplayTopologyAdmissionError::RuntimeBorrowed));
-            continue;
-        };
-        if let Err(error) = owner.abort_unsubmitted_topology_transition(transition.identity) {
-            failures.push((transition.device, error));
-        }
-    }
-    failures
 }
