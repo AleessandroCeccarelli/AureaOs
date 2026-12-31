@@ -26,7 +26,8 @@ use aurea_session::SessionDevice;
 use super::super::session::SessionOwner;
 use super::AdmittedDrmDevice;
 use super::topology::{
-    DisplayConnectorModePolicy, DisplayNativeResourcePreparationError,
+    DisplayConnectorModePolicy, DisplayDeviceDiscoveryStage, DisplayDiscoveryCoordinator,
+    DisplayNativeResourcePreparationError,
     DisplayTopologyAdmissionError, DisplayTopologyObservationError, PreparedTopologyObservation,
     allocate_device_routes, project_connector_capabilities, select_device_mode_choices,
 };
@@ -333,20 +334,28 @@ impl DisplayDeviceOwner {
         Ok((snapshot, generation))
     }
 
-    /// Runs one previously captured discovery snapshot through capability
-    /// projection, mode selection and KMS allocation. The caller must pass the
-    /// generation returned with that snapshot; stale generations are rejected.
-    /// No second kernel discovery is performed on this path.
-    pub(crate) fn prepare_topology_observation_from_snapshot(
+    /// Captures one immutable discovery stage: DRM snapshot, active generation
+    /// and capability projection all retain the same discovery provenance.
+    pub(crate) fn discover_topology_stage(
         &self,
-        snapshot: DisplayDeviceDiscoverySnapshot,
-        generation: u64,
+    ) -> Result<DisplayDeviceDiscoveryStage, DisplayTopologyObservationError> {
+        let (snapshot, generation) = self.discover_topology_snapshot()?;
+        DisplayDiscoveryCoordinator::project(snapshot, generation)
+            .map_err(DisplayTopologyObservationError::CapabilityProjection)
+    }
+
+    /// Consumes a previously captured stage. The exact snapshot is reused for
+    /// mode selection and KMS allocation; no second discovery or projection is
+    /// performed. A stale device generation is rejected before planning.
+    pub(crate) fn prepare_topology_observation_from_stage(
+        &self,
+        stage: DisplayDeviceDiscoveryStage,
         policies: &[DisplayConnectorModePolicy],
     ) -> Result<PreparedTopologyObservation, DisplayTopologyObservationError> {
-        if snapshot.device != self.identity {
+        if stage.snapshot.device != self.identity {
             return Err(DisplayTopologyObservationError::SnapshotDeviceMismatch {
                 expected: self.identity,
-                actual: snapshot.device,
+                actual: stage.snapshot.device,
             });
         }
         {
@@ -355,10 +364,11 @@ impl DisplayDeviceOwner {
                 .try_borrow()
                 .map_err(|_| DisplayTopologyObservationError::RuntimeBorrowed)?;
             match runtime.state() {
-                DisplayDeviceState::Active { generation: current } if current == generation => {}
+                DisplayDeviceState::Active { generation: current }
+                    if current == stage.generation => {}
                 DisplayDeviceState::Active { generation: actual } => {
                     return Err(DisplayTopologyObservationError::StaleDeviceGeneration {
-                        expected: generation,
+                        expected: stage.generation,
                         actual,
                     });
                 }
@@ -366,18 +376,29 @@ impl DisplayDeviceOwner {
             }
         }
 
-        let capabilities = project_connector_capabilities(&snapshot)
-            .map_err(DisplayTopologyObservationError::CapabilityProjection)?;
-        let choices = select_device_mode_choices(&snapshot, generation, policies)
+        let choices = select_device_mode_choices(&stage.snapshot, stage.generation, policies)
             .map_err(DisplayTopologyObservationError::ModeSelection)?;
-        let allocation = allocate_device_routes(&snapshot, &choices)
+        let allocation = allocate_device_routes(&stage.snapshot, &choices)
             .map_err(DisplayTopologyObservationError::Allocation)?;
         Ok(PreparedTopologyObservation {
-            snapshot,
+            snapshot: stage.snapshot,
             allocation,
             mode_choices: choices,
-            capabilities,
+            capabilities: stage.capabilities,
         })
+    }
+
+    /// Compatibility entry point for callers that already supply policies.
+    /// New policy orchestration should retain and pass the discovery stage.
+    pub(crate) fn prepare_topology_observation_from_snapshot(
+        &self,
+        snapshot: DisplayDeviceDiscoverySnapshot,
+        generation: u64,
+        policies: &[DisplayConnectorModePolicy],
+    ) -> Result<PreparedTopologyObservation, DisplayTopologyObservationError> {
+        let stage = DisplayDiscoveryCoordinator::project(snapshot, generation)
+            .map_err(DisplayTopologyObservationError::CapabilityProjection)?;
+        self.prepare_topology_observation_from_stage(stage, policies)
     }
 
     /// Captures one discovery snapshot and delegates all downstream work to
