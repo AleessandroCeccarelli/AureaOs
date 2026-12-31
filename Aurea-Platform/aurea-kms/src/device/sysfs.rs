@@ -196,7 +196,10 @@ fn scan_connector_sysfs_path_at(
         },
         _ => Err(DrmConnectorSysfsError::AmbiguousConnector {
             connector_id: connector.raw(),
-            paths: matches,
+            paths: matches
+                .into_iter()
+                .map(|(_, _, canonical_path)| canonical_path)
+                .collect(),
         }),
     }
 }
