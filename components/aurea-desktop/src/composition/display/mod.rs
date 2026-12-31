@@ -17,7 +17,7 @@ pub(crate) use hotplug::DrmHotplugOwner;
 pub(crate) use owner::DisplayDeviceOwner;
 pub(crate) use multi_device_admission::{
     DisplayDeviceAdmissionPlan, DisplayMultiDeviceAdmissionError,
-    DisplayMultiDeviceAdmissionManager,
+    DisplayMultiDeviceAdmissionManager, DisplayMultiDeviceAdmissionOutcome,
 };
 pub(crate) use ownership::{DisplayActiveOwnerSet, DisplayOwnerCollectionError, DisplayOwnerCollectionManager};
 pub(crate) use topology::{
