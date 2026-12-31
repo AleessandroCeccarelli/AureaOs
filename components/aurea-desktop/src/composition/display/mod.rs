@@ -8,6 +8,7 @@
 mod admission;
 mod hotplug;
 mod owner;
+mod ownership;
 mod topology;
 
 pub(crate) use admission::{AdmittedDrmDevice, admit_drm_candidate};
