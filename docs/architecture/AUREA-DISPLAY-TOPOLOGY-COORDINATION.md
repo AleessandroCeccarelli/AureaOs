@@ -1259,3 +1259,36 @@ observations and must not be assigned guessed semantics.
 
 This is an audit and implementation contract only. No source code was
 changed in this step. No build, test, CI, ISO or hardware validation was run.
+
+
+
+## DRM property catalogs: implementation status
+
+The reusable property-catalog collector is now implemented and connected to
+the Display discovery pass.
+
+- `aurea-kms::scan_resource_property_catalogs` accepts the exact
+  `ResourceHandles` and plane-handle slice retained by
+  `scan_resources_with_connector_handles`. It does not enumerate
+  resources again.
+- It collects complete data-only property descriptors for every captured
+  connector, CRTC and plane. Duplicate object IDs within each object class
+  are rejected; any object/property query failure aborts the complete
+  catalog result instead of becoming an empty catalog.
+- The result owns no drm-rs object or property handles. It preserves the
+  existing descriptor values, including property ID, name, current value,
+  mutability and atomic support.
+- `DisplayDeviceDiscoverySnapshot` now owns the resulting
+  `DrmResourcePropertyCatalogs` alongside its inventory and plane
+  capability records. Since the collector consumes the same captured handles
+  inside that discovery pass, the catalog is contained by the exact
+  non-zero discovery revision assigned to the completed snapshot.
+- `scan_physical_scanout_state` remains unchanged and keeps its
+  separate all-or-nothing physical-state/detach-plan contract.
+
+This is property preservation only. No driver-aware interpretation of
+property enums/ranges has been added, and no VRR/HDR effective capability is
+claimed. Device generation remains an independent KMS authority and must
+still be checked when a consumer acts on a discovery snapshot.
+
+No build, test, CI, ISO or hardware validation was performed.
