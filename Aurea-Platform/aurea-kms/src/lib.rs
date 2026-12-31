@@ -78,7 +78,7 @@ pub use resources::{
     scan_plane_capabilities, scan_plane_capabilities_for_handles,
     scan_plane_capabilities_for_handles_with_resources, scan_plane_formats, scan_plane_modifiers,
     scan_resources, scan_resources_with_connector_handles, observe_property, observe_property_by_id,
-    DrmObservedScanoutRoute, DrmScanoutTopologyError, DrmScanoutTopologyManager,
+    DrmObservedScanoutPlane, DrmObservedScanoutRoute, DrmScanoutTopologyError, DrmScanoutTopologyManager,
     DrmScanoutTopologySnapshot, DrmUnboundScanoutConnector,
 };
 pub use routing::{
