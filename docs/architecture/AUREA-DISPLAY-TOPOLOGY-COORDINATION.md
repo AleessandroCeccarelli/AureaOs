@@ -1590,7 +1590,11 @@ separately for Type-C and Thunderbolt. Node identities use canonical sysfs
 paths and are scoped by transport domain; they are not user-facing persistent
 hardware identities. If either scan root is unavailable, or if root/nested
 canonicalization or nested enumeration is incomplete, that domain is marked
-non-comparable and no mass removal/addition is fabricated. Cross-domain
+non-comparable and no mass removal/addition is fabricated. Node inventory
+comparison is also kept separate from relation comparison: if graph-level
+ambiguity or diagnostics exist for a domain, node additions/removals can still
+be reported from complete scans, but relation additions/removals are withheld
+and `relations_comparable` is false. Cross-domain
 DRM-to-Type-C joins are intentionally excluded from this KMS-level diff and
 remain owned by the Display topology coordinator. This is a relation delta,
 not yet a policy decision to reconfigure a display route.
