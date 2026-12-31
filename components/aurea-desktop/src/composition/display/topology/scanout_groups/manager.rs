@@ -6,13 +6,16 @@
 //! Coordinates value-only group transition planning and exact membership binding.
 
 use aurea_display::{
-    DisplayRouteTransitionPlan,
+    DisplayOutput, DisplayRouteTransitionPlan,
     DisplayScanoutGroupMembershipReplacement,
     DisplayScanoutGroupRegistry, DisplayScanoutGroupTransition,
     DisplayScanoutGroupTransitionError, DisplayTransitionIdentity,
 };
 
-use super::{prepare_group_transition, prepare_membership_replacements};
+use super::{
+    prepare_group_transition, prepare_membership_replacements,
+    prepare_membership_replacements_from_outputs,
+};
 
 /// Coordinates the planning boundary for one device's physical scanout groups.
 ///
@@ -30,6 +33,18 @@ impl DisplayScanoutGroupCoordinator {
         registry: &DisplayScanoutGroupRegistry,
     ) -> Result<DisplayScanoutGroupTransition, DisplayScanoutGroupTransitionError> {
         prepare_group_transition(identity, plan, registry)
+    }
+
+    /// Resolves changed members against the authoritative published output
+    /// snapshot, while unchanged members remain tied to current membership.
+    pub(crate) fn prepare_published_memberships(
+        transition: &DisplayScanoutGroupTransition,
+        outputs: &[DisplayOutput],
+    ) -> Result<
+        Vec<DisplayScanoutGroupMembershipReplacement>,
+        DisplayScanoutGroupTransitionError,
+    > {
+        prepare_membership_replacements_from_outputs(transition, outputs)
     }
 
     /// Resolves target membership only from exact route/output/generation
