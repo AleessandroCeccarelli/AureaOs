@@ -1611,6 +1611,15 @@ The tracker can be reset when its owning monitor is deliberately restarted.
 It remains a read-only lifecycle tracker: it does not schedule DRM work, alter
 routes, or own device resources.
 
+The composition-owned `DisplayTopologyOwner` now retains one tracker for its
+worker lifetime and feeds it the same global Type-C/Thunderbolt graph captured
+for each complete Display observation batch. The resulting optional lifecycle
+update is carried inside `DisplayTransportTopologyObservation`, alongside the
+exact scan revision and raw scan results. A failed scan does not advance the
+tracker or fabricate a delta; the next successful graph is compared with the
+last successfully accepted graph. Tracker revision rejection is preserved as
+a typed collection failure rather than silently discarding stale state.
+
 The Thunderbolt scanner captures each `usb4_portX/connector` symlink as a
 separate raw target and canonical target, preserving read and resolution
 failures independently; the graph joins only a uniquely resolved target to
