@@ -2027,3 +2027,30 @@ Disabled, not Matched; a clone group containing such a member remains
 Incomplete. This keeps identity resolution separate from the decision to
 reactivate an output and prevents a saved clone relation from implicitly
 turning a disabled monitor back on.
+
+
+### Capability-checked preference application planning
+
+A dedicated `preferences/application_plan/` coordinator now translates durable
+monitor preferences into a candidate `DisplayConfiguration` without applying
+it. The planner requires a unique serial-qualified identity for every
+connected descriptor, rejects duplicate runtime IDs and refuses to proceed
+when a connected output has no saved preference. Explicit modes must exactly
+match the descriptor's currently advertised supported-mode list. Scale values
+are validated through the public DisplayScale constructor; fixed refresh
+requires an explicit mode, and PreferVariable requires verified runtime VRR
+capability rather than sink marketing declarations.
+
+The candidate is validated against the public DisplayConfiguration invariants
+before it is returned. The planner does not mutate Display state, submit KMS
+requests, persist changes or call a DisplayManager implementation. It also
+returns CloneRestoreNotRepresentable when persistent clone groups are present:
+the current public DisplayConfiguration / DisplayLayout contract has no
+physical clone-group field, so silently dropping or partially restoring those
+relations would be unsafe. This is a deliberate boundary until clone-group
+application is exposed as a transactional Display API.
+
+This is a preparation layer only. Concrete Storage backend injection, Settings
+provider wiring, runtime DisplayManager implementation and actual application
+remain separate integration work. No tests, builds, CI, ISO or hardware
+validation are implied.
