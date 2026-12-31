@@ -8,16 +8,14 @@
 use std::{error::Error, fmt};
 
 use crate::{
-    DisplayPublishedResourceCommitFailure, DisplayPublishedResourcePreflightError,
-    DisplayPublishedResourceStagingFailure, DisplayScanoutGroupRegistryBatchError,
+    DisplayPublishedResourcePreflightError, DisplayScanoutGroupRegistryBatchError,
     DisplayScanoutGroupTransitionError, DisplayTransitionSlotError,
 };
 
 /// Failure from the runtime-owned framebuffer and mode-blob handoff.
 ///
-/// Staging and commit variants retain their outstanding guards. Callers must
-/// keep the returned error alive and route it to explicit recovery; dropping
-/// it is not a successful rollback.
+/// Staging and commit variants report resources already transferred into the
+/// runtime-owned recovery queues. Their errors are summaries, not resource owners.
 #[derive(Debug)]
 pub enum DisplayPublishedResourceTransactionError {
     TransitionSlot(DisplayTransitionSlotError),
