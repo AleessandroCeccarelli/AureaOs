@@ -1457,9 +1457,14 @@ successful global scans and attached to the same transport observation
 revision. Its node locators are scoped to that revision and identify a root
 entry by its sorted snapshot index plus an optional nested relative path.
 Edges assert only direct directory containment within the captured Type-C or
-Thunderbolt tree. A parent edge is emitted only when that parent was itself
-observed, so a truncated or partially unreadable subtree cannot create a
-dangling verified edge. Nested scan diagnostics are copied into the graph
+Thunderbolt tree. Root-to-root parent edges are emitted for both Type-C and
+Thunderbolt entries only when the canonical parent path exactly matches one
+unique canonical path in the same captured bus inventory. Ambiguous parent
+matches are left unresolved. These edges describe the observed sysfs device
+hierarchy; they do not assign router/device semantics, establish a tunnel,
+or prove a display route. A parent edge is emitted only when that parent was
+itself observed, so a truncated or partially unreadable subtree cannot
+create a dangling verified edge. Nested scan diagnostics are copied into the graph
 with their domain, root-entry index and relative path. The graph now emits conservative Type-C semantic role candidates from
 the kernel sysfs ABI. A port is identified by its `port_type` attribute;
 a cable by `plug_type`; and a partner by partner identity attributes only
