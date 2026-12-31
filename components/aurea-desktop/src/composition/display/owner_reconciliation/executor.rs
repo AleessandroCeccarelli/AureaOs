@@ -29,9 +29,15 @@ impl DisplayOwnerReconciliationExecutor {
         control: &CompositorSourceControl<State>,
         session: &SessionOwner,
     ) -> DisplayOwnerReconciliationOutcome {
-        if !plan.owners_to_teardown.is_empty() {
+        let still_registered = plan
+            .owners_to_teardown
+            .iter()
+            .copied()
+            .filter(|identity| registry.contains(*identity))
+            .collect::<Vec<_>>();
+        if !still_registered.is_empty() {
             return DisplayOwnerReconciliationOutcome {
-                blocked_by_teardown: plan.owners_to_teardown.clone(),
+                blocked_by_teardown: still_registered,
                 teardown_targets: plan.owners_to_teardown.clone(),
                 registered_owners: Vec::new(),
                 admission_failure: None,
