@@ -478,8 +478,9 @@ impl DisplayTopologyOwner {
     pub(crate) fn resolve_disable_intents(
         &self,
         intents: &[super::policy::DisplayConnectorDisableIntent],
+        owners: &[&DisplayDeviceOwner],
     ) -> Result<DisplayTopologyDisableResolutionBatch, DisplayTopologyDisableResolutionError> {
-        DisplayTopologyDisableResolutionBatch::resolve(&self.registry, intents)
+        DisplayTopologyDisableResolutionBatch::resolve(&self.registry, intents, owners)
     }
 
     /// Collects one complete per-device snapshot/allocation pair from
