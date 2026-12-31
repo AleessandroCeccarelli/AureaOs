@@ -5,7 +5,7 @@
 
 //! Preference data independent from transient runtime output identifiers.
 
-use super::DisplayPhysicalUnitKey;
+use super::{DisplayPersistentLayout, DisplayPhysicalUnitKey};
 
 /// Persistable fixed-mode request. Native mode indices are never stored.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -38,4 +38,5 @@ pub enum PersistedRefreshPolicy {
 pub struct DisplayPreferencesSnapshot {
     pub monitors: Vec<(DisplayPhysicalUnitKey, DisplayMonitorPreference)>,
     pub primary: Option<DisplayPhysicalUnitKey>,
+    pub layout: DisplayPersistentLayout,
 }
