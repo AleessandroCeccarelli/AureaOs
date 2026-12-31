@@ -34,10 +34,12 @@ fn read_attribute(directory: &Path, name: &str) -> SysfsAttributeObservation {
     }
 }
 
-fn read_entries(root: &Path) -> Result<Vec<PathBuf>, SysfsTopologyScanError> {
+fn read_entries(root: &Path) -> Result<(Vec<PathBuf>, SysfsTopologyRootState), SysfsTopologyScanError> {
     let entries = match std::fs::read_dir(root) {
         Ok(entries) => entries,
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(Vec::new()),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+            return Ok((Vec::new(), SysfsTopologyRootState::Unavailable));
+        },
         Err(source) => {
             return Err(SysfsTopologyScanError::Directory {
                 path: root.to_path_buf(),
@@ -54,7 +56,15 @@ fn read_entries(root: &Path) -> Result<Vec<PathBuf>, SysfsTopologyScanError> {
         paths.push(entry.path());
     }
     paths.sort();
-    Ok(paths)
+    Ok((paths, SysfsTopologyRootState::Available))
+}
+
+/// Whether the kernel sysfs class root was present during this observation.
+/// `Unavailable` is distinct from an available class with zero entries.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SysfsTopologyRootState {
+    Available,
+    Unavailable,
 }
 
 /// Errors that prevent enumerating one sysfs topology root.
@@ -94,11 +104,13 @@ pub struct TypecSysfsEntry {
 /// Complete read-only observation of /sys/class/typec.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct TypecSysfsTopology {
+    pub root_state: SysfsTopologyRootState,
     pub entries: Vec<TypecSysfsEntry>,
 }
 
-/// Scans the kernel Type-C class. Missing class support is an empty inventory;
-/// individual entry and attribute failures remain explicit in the result.
+/// Scans the kernel Type-C class. A missing class root is reported separately
+/// from an available class containing no entries; individual attribute
+/// failures remain explicit in the result.
 pub fn scan_typec_sysfs_topology() -> Result<TypecSysfsTopology, SysfsTopologyScanError> {
     scan_typec_sysfs_topology_at(Path::new("/sys/class/typec"))
 }
@@ -119,8 +131,9 @@ fn scan_typec_sysfs_topology_at(
         "orientation",
     ];
 
+    let (paths, root_state) = read_entries(root)?;
     let mut entries = Vec::new();
-    for class_path in read_entries(root)? {
+    for class_path in paths {
         let name = class_path
             .file_name()
             .and_then(|value| value.to_str())
@@ -138,7 +151,7 @@ fn scan_typec_sysfs_topology_at(
             attributes,
         });
     }
-    Ok(TypecSysfsTopology { entries })
+    Ok(TypecSysfsTopology { root_state, entries })
 }
 
 /// One observed Thunderbolt/USB4 device or router sysfs entry.
@@ -154,11 +167,13 @@ pub struct ThunderboltSysfsEntry {
 /// Complete read-only observation of /sys/bus/thunderbolt/devices.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct ThunderboltSysfsTopology {
+    pub root_state: SysfsTopologyRootState,
     pub entries: Vec<ThunderboltSysfsEntry>,
 }
 
-/// Scans the Thunderbolt bus topology. Missing bus support is an empty
-/// inventory; no claim is made that an observed router carries a display.
+/// Scans the Thunderbolt bus topology. A missing bus root is distinct from
+/// an available bus with no entries; no claim is made that an observed router
+/// carries a display.
 pub fn scan_thunderbolt_sysfs_topology(
 ) -> Result<ThunderboltSysfsTopology, SysfsTopologyScanError> {
     scan_thunderbolt_sysfs_topology_at(Path::new("/sys/bus/thunderbolt/devices"))
@@ -179,8 +194,9 @@ fn scan_thunderbolt_sysfs_topology_at(
         "security",
     ];
 
+    let (paths, root_state) = read_entries(root)?;
     let mut entries = Vec::new();
-    for class_path in read_entries(root)? {
+    for class_path in paths {
         let name = class_path
             .file_name()
             .and_then(|value| value.to_str())
@@ -198,6 +214,6 @@ fn scan_thunderbolt_sysfs_topology_at(
             attributes,
         });
     }
-    Ok(ThunderboltSysfsTopology { entries })
+    Ok(ThunderboltSysfsTopology { root_state, entries })
 }
 
