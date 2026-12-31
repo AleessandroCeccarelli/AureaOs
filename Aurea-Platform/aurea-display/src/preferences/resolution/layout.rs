@@ -9,13 +9,14 @@ use std::collections::BTreeMap;
 
 use aurea_desktop_api::display::{DisplayId, DisplayIdentityEvidence};
 
-use super::super::{DisplayPersistentLayout, DisplayPhysicalUnitKey};
+use super::super::{DisplayPhysicalUnitKey, DisplayPreferencesSnapshot};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DisplayPersistentUnitState {
     Matched(DisplayId),
     Missing,
     Ambiguous,
+    Disabled,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -48,7 +49,7 @@ pub struct DisplayPersistentLayoutResolver;
 
 impl DisplayPersistentLayoutResolver {
     pub fn resolve(
-        layout: &DisplayPersistentLayout,
+        saved: &DisplayPreferencesSnapshot,
         current: &[(DisplayId, DisplayIdentityEvidence)],
     ) -> DisplayPersistentLayoutResolution {
         let mut by_key = BTreeMap::<DisplayPhysicalUnitKey, Vec<DisplayId>>::new();
@@ -61,15 +62,25 @@ impl DisplayPersistentLayoutResolver {
         let resolve_key = |identity: &DisplayPhysicalUnitKey| {
             let state = match by_key.get(identity).map(Vec::as_slice) {
                 None | Some([]) => DisplayPersistentUnitState::Missing,
-                Some([display]) => DisplayPersistentUnitState::Matched(*display),
+                Some([display]) => {
+                    let enabled = saved.monitors.iter()
+                        .find(|(saved_identity, _)| saved_identity == identity)
+                        .is_some_and(|(_, preference)| preference.enabled);
+                    if enabled {
+                        DisplayPersistentUnitState::Matched(*display)
+                    } else {
+                        DisplayPersistentUnitState::Disabled
+                    }
+                }
                 Some(_) => DisplayPersistentUnitState::Ambiguous,
             };
             DisplayPersistentUnitResolution { identity: identity.clone(), state }
         };
 
+        let layout = &saved.layout;
         let primary = layout.primary.as_ref().map(resolve_key);
         let clone_groups = layout.clone_groups.iter().map(|group| {
-            let members = group.members().iter().map(&resolve_key).collect::<Vec<_>>();
+            let members = group.members().iter().map(|identity| resolve_key(identity)).collect::<Vec<_>>();
             let state = if members.iter().all(|member| {
                 matches!(member.state, DisplayPersistentUnitState::Matched(_))
             }) {
