@@ -19,7 +19,10 @@ pub(crate) use multi_device_admission::{
     DisplayDeviceAdmissionPlan, DisplayMultiDeviceAdmissionError,
     DisplayMultiDeviceAdmissionManager, DisplayMultiDeviceAdmissionOutcome,
 };
-pub(crate) use ownership::{DisplayActiveOwnerSet, DisplayOwnerCollectionError, DisplayOwnerCollectionManager};
+pub(crate) use ownership::{
+    DisplayActiveOwnerSet, DisplayDeviceOwnerRegistry, DisplayOwnerCollectionError,
+    DisplayOwnerCollectionManager, DisplayOwnerRegistryDuplicate, DisplayOwnerRegistryManager,
+};
 pub(crate) use topology::{
     AdmittedDisplayDeviceTransition, DisplayCapabilityProjectionError,
     DisplayDescriptorProjection, DisplayDescriptorProjectionError, UnpublishedDisplayConnector,
