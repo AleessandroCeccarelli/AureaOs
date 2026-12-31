@@ -141,6 +141,21 @@ pub fn scan_physical_scanout_state<F: AsFd>(
     let plane_handles = device
         .plane_handles()
         .map_err(|error| DrmScanoutStateScanError::Resources(error.to_string()))?;
+    scan_physical_scanout_state_for_handles(device, device_generation, &resources, &plane_handles)
+}
+
+/// Reads physical scanout properties using the exact resource and plane
+/// handles captured by the caller. This allows discovery to keep inventory,
+/// property catalogs and live scanout observations tied to one handle set.
+pub fn scan_physical_scanout_state_for_handles<F: AsFd>(
+    device: &LinuxDrmDevice<F>,
+    device_generation: u64,
+    resources: &drm::control::ResourceHandles,
+    plane_handles: &[drm::control::plane::Handle],
+) -> Result<DrmScanoutStateSnapshot, DrmScanoutStateScanError> {
+    if device_generation == 0 {
+        return Err(DrmScanoutStateScanError::InvalidDeviceGeneration);
+    }
 
     let mut connectors = Vec::with_capacity(resources.connectors().len());
     for handle in resources.connectors() {
@@ -171,7 +186,7 @@ pub fn scan_physical_scanout_state<F: AsFd>(
     }
 
     let mut planes = Vec::with_capacity(plane_handles.len());
-    for handle in plane_handles {
+    for handle in plane_handles.iter().copied() {
         let object_id = u32::from(handle);
         let properties = scan_object_properties(device, handle, object_id)
             .map_err(DrmScanoutStateScanError::PlaneProperties)?;
