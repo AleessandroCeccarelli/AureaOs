@@ -1476,13 +1476,20 @@ or that a video path is usable. The scanner still does not connect these
 observations to DRM.
 
 Thunderbolt observations now retain per-node authorization state and
-directional link data. The `authorized` attribute is interpreted only as
-Thunderbolt device authorization (the kernel documents it in relation to
-PCIe device availability/tunneling); it is not treated as proof that
-DisplayPort tunneling is present, absent or blocked. Directional RX/TX speed
-and lane counts are retained independently, because the kernel reports
-speed per lane; AureaOS must not present either value as aggregate bandwidth
-without a separate checked calculation and link context. Connected-device
+directional link data. For each attribute, the observation distinguishes
+successful values, an absent attribute and a read failure: failed reads are
+preserved as per-field diagnostics rather than silently converted to
+absence. Authorization is emitted only when the attribute was part of the
+captured observation. A read failure produces an unknown authorization
+state with its error retained; it cannot be interpreted as unauthorized.
+The `authorized` attribute is interpreted only as Thunderbolt device
+authorization (the kernel documents it in relation to PCIe device
+availability/tunneling); it is not treated as proof that DisplayPort
+tunneling is present, absent or blocked. Directional RX/TX speed and lane
+counts are retained independently, including independent read errors,
+because the kernel reports speed per lane; AureaOS must not present either
+value as aggregate bandwidth without a separate checked calculation and
+link context. Connected-device
 identity is classified only when both `device_name` and `vendor_name` are
 observed. USB4 port candidates require the `usb4_portX` sysfs entry together
 with one or more of its documented `connector`, `link` or `offline`
