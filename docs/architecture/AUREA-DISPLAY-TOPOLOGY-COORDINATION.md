@@ -1195,3 +1195,67 @@ The resource constructor call sites in the DRM and Display topology snapshot
 fixtures were updated to supply explicit connector metadata. No tests or
 builds were run, as requested; the fixtures are source updates only and remain
 unverified by execution.
+
+
+
+## DRM property observation: reuse and provenance boundary
+
+The next property-observation step has been audited against the current
+`main` sources. The repository already has two related mechanisms,
+but neither is yet the correct Display capability input:
+
+- `scan_object_properties` reads one connector, CRTC or plane property
+  catalog and returns data-only descriptors: property ID/name, current value,
+  mutability and atomic support. It does not retain property handles.
+- `scan_physical_scanout_state` collects connector, CRTC and plane
+  property catalogs and derives the current `CRTC_ID`, `MODE_ID`,
+  `ACTIVE` and `FB_ID` values. It is intentionally an
+  all-or-nothing physical scanout observation used by the scanout-disable
+  path. It performs its own resource and plane enumeration and accepts a
+  device generation, but it does not carry the Display discovery revision.
+
+`discover_display_device` already retains the exact connector,
+CRTC and plane handles from its resource enumeration and uses the captured
+resource ordering for plane compatibility. The property path must preserve
+that same provenance rather than independently enumerating objects and then
+joining by numeric DRM IDs. Numeric IDs are only meaningful within the
+current device incarnation.
+
+### Required implementation boundary
+
+The next code unit should introduce a reusable, data-only property-catalog
+snapshot collector in `aurea-kms` that accepts the already captured
+resource and plane handles. It should return typed connector, CRTC and plane
+records, each carrying its object ID and complete property descriptors. It
+must not own or retain drm-rs property handles, mutate properties, or silently
+treat a failed object query as an empty catalog.
+
+`aurea-display` should then attach this observation to the exact
+`DisplayDeviceDiscoverySnapshot` and its non-zero discovery revision.
+The join must validate exact object coverage and reject duplicate or missing
+objects. Device identity and the active device generation must remain explicit
+at the boundary where the snapshot is consumed; a discovery revision alone
+does not replace the KMS generation authority.
+
+The existing physical scanout-state path should remain semantically distinct:
+its required state properties and all-or-nothing detach-plan guarantees must
+not be weakened merely to make it serve as a generic capability catalog.
+Where practical, both paths may reuse the same per-object property reader,
+but they must keep their different completeness and lifecycle contracts.
+
+### Capability interpretation remains a later layer
+
+Preserving properties is observation, not capability approval. Property
+names, enum values, ranges and immutable/mutable flags must be interpreted
+through typed, driver-aware rules. Connector declarations, sink EDID data,
+CRTC/plane support and link constraints must remain distinguishable. In
+particular, the presence of a VRR or HDR-related connector property must not
+be promoted to effective pipeline support without validating the complete
+active path and the relevant value semantics.
+
+No property is to be interpreted as enabled merely because it exists.
+Unknown property names and enum values must remain preserved as raw
+observations and must not be assigned guessed semantics.
+
+This is an audit and implementation contract only. No source code was
+changed in this step. No build, test, CI, ISO or hardware validation was run.
