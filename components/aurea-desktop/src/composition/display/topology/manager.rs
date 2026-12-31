@@ -13,6 +13,7 @@ use aurea_display::{
     DisplayTopologyObservation,
 };
 use aurea_drm::DrmDeviceIdentity;
+use super::discovery::{DisplayDiscoveryBatchError, DisplayDiscoveryCoordinator, DisplayTopologyDiscoveryBatch};
 use super::batch::{
     DisplayTopologyBatchError, DisplayTopologyCollectionError, DisplayTopologyObservationBatch,
 };
@@ -123,6 +124,15 @@ impl DisplayTopologyOwner {
         }
 
         Ok(input)
+    }
+
+    /// Captures the complete active-device discovery inventory without
+    /// selecting modes or allocating KMS resources. Policy resolution can
+    /// consume this batch before the per-device stages are prepared.
+    pub(crate) fn collect_discovery_batch(
+        owners: &[&DisplayDeviceOwner],
+    ) -> Result<DisplayTopologyDiscoveryBatch, DisplayDiscoveryBatchError> {
+        DisplayDiscoveryCoordinator::collect_complete_batch(owners)
     }
 
     /// Collects one complete per-device snapshot/allocation pair from
