@@ -224,14 +224,33 @@ impl DisplayDeviceOwner {
             Err(error) => {
                 let lease_rollback = runtime
                     .try_borrow_mut()
-                    .map_err(|_| io::Error::other("Display runtime is borrowed during source-registration rollback"))
+                    .map_err(|_| {
+                        io::Error::other(
+                            "Display runtime is borrowed during source-registration rollback",
+                        )
+                    })
                     .and_then(|mut display| {
-                        display
+                        // These leases represent independent acquisitions. A
+                        // failure to reconcile one must never suppress the
+                        // release attempt for the other.
+                        let event_result = display
                             .release_device_resource(DrmDeviceResource::EventNotifier)
-                            .map_err(|error| io::Error::other(format!("event-source lease rollback failed: {error}")))?;
-                        display
+                            .map_err(|error| {
+                                format!("event-source lease rollback failed: {error}")
+                            });
+                        let gbm_result = display
                             .release_device_resource(DrmDeviceResource::GbmAllocator)
-                            .map_err(|error| io::Error::other(format!("GBM lease rollback failed: {error}")))
+                            .map_err(|error| format!("GBM lease rollback failed: {error}"));
+
+                        let failures = [event_result, gbm_result]
+                            .into_iter()
+                            .filter_map(Result::err)
+                            .collect::<Vec<_>>();
+                        if failures.is_empty() {
+                            Ok(())
+                        } else {
+                            Err(io::Error::other(failures.join("; ")))
+                        }
                     });
                 let cause = match lease_rollback {
                     Ok(()) => io::Error::other(format!("unable to register DRM event source: {error}")),
