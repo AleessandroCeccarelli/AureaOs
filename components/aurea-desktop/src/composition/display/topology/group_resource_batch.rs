@@ -41,6 +41,10 @@ pub(crate) enum DisplayTopologyGroupResourceBatchError {
         source: DisplayNativeResourcePreparationError,
         rollback_failures: Vec<(DrmDeviceIdentity, DisplayTopologyAdmissionError)>,
     },
+    Rollback {
+        source: Box<DisplayTopologyGroupResourceBatchError>,
+        rollback_failures: Vec<(DrmDeviceIdentity, DisplayTopologyAdmissionError)>,
+    },
 }
 
 impl fmt::Display for DisplayTopologyGroupResourceBatchError {
@@ -98,6 +102,13 @@ impl fmt::Display for DisplayTopologyGroupResourceBatchError {
                 }
                 Ok(())
             }
+            Self::Rollback { source, rollback_failures } => {
+                write!(f, "{source}")?;
+                if !rollback_failures.is_empty() {
+                    write!(f, "; {} transition rollback(s) failed", rollback_failures.len())?;
+                }
+                Ok(())
+            }
         }
     }
 }
@@ -106,6 +117,7 @@ impl Error for DisplayTopologyGroupResourceBatchError {
     fn source(&self) -> Option<&(dyn Error + 'static)> {
         match self {
             Self::Prevalidation { source, .. } | Self::Install { source, .. } => Some(source),
+            Self::Rollback { source, .. } => Some(source.as_ref()),
             _ => None,
         }
     }
@@ -114,6 +126,20 @@ impl Error for DisplayTopologyGroupResourceBatchError {
 /// Validates the complete worker batch before changing any transition slot.
 /// Group resources remain physically owned by one bundle per device.
 pub(crate) fn install_complete_device_scanout_groups(
+    owners: &[&DisplayDeviceOwner],
+    admitted: &[AdmittedDisplayDeviceTransition],
+    resource_sets: Vec<(DrmDeviceIdentity, DisplayPreparedKmsScanoutTransition)>,
+) -> Result<(), DisplayTopologyGroupResourceBatchError> {
+    match install_complete_device_scanout_groups_inner(owners, admitted, resource_sets) {
+        Ok(()) => Ok(()),
+        Err(source) => Err(DisplayTopologyGroupResourceBatchError::Rollback {
+            source: Box::new(source),
+            rollback_failures: rollback_admitted_transitions(owners, admitted),
+        }),
+    }
+}
+
+fn install_complete_device_scanout_groups_inner(
     owners: &[&DisplayDeviceOwner],
     admitted: &[AdmittedDisplayDeviceTransition],
     resource_sets: Vec<(DrmDeviceIdentity, DisplayPreparedKmsScanoutTransition)>,
@@ -195,11 +221,10 @@ pub(crate) fn install_complete_device_scanout_groups(
         if let Err(source) =
             owner.validate_native_transition_scanout_groups(transition.identity, prepared)
         {
-            let rollback_failures = rollback_admitted_transitions(owners, admitted);
             return Err(DisplayTopologyGroupResourceBatchError::Prevalidation {
                 device: *device,
                 source,
-                rollback_failures,
+                rollback_failures: Vec::new(),
             });
         }
     }
@@ -222,7 +247,6 @@ pub(crate) fn install_complete_device_scanout_groups(
         if let Err(source) =
             owner.install_native_transition_scanout_groups(transition.identity, prepared)
         {
-            let rollback_failures = rollback_admitted_transitions(owners, admitted);
             return Err(DisplayTopologyGroupResourceBatchError::Install {
                 device: transition.device,
                 source,
