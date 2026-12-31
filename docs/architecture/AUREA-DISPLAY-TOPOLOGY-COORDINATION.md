@@ -2888,3 +2888,35 @@ register event sources, activate GBM, publish outputs or claim rollback
 semantics. The worker remains on its existing single-primary-owner lifecycle
 until a separate execution coordinator can retain partial successes and
 rollback failures without losing ownership obligations.
+
+
+### Sequential multi-device admission and rollback
+
+The admission area now separates plan preparation from execution. The
+executor consumes only a prevalidated `DisplayDeviceAdmissionPlan` and uses
+the existing authoritative `SessionOwner` plus compositor source control for
+each candidate. It never opens a DRM node outside Session.
+
+Candidates are processed in plan order. For each candidate, Session admission
+verifies the opened descriptor identity before `DisplayDeviceOwner` is
+constructed and its event source is registered. On the first failure, owners
+already constructed by this pass are shut down in reverse admission order.
+
+The returned `DisplayMultiDeviceAdmissionOutcome` preserves:
+- the admission failure identity and reason, when admission stopped early;
+- every owner whose rollback shutdown failed;
+- each retained owner's identity and its rollback failure reason.
+
+A retained owner is not silently discarded. The composition root must keep
+the outcome alive and retry shutdown through the same compositor source
+control and Session owner. A successful rollback owner is removed from the
+outcome. Failures inside the individual owner registration path remain
+reported by that path; Session continues to track unresolved registrations
+that could not be returned.
+
+This is sequential best-effort rollback, not cross-device atomicity. It does
+not yet wire multiple owners into the worker's hotplug, dispatch, topology
+publication or shutdown loops. It also does not activate output routes or
+publish connectors. The current worker remains on its existing single-primary
+owner path until those lifecycle consumers are updated to retain and process
+the complete owner set.
