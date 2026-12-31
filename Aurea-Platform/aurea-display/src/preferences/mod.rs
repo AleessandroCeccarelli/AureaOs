@@ -8,6 +8,8 @@
 mod codec;
 mod errors;
 mod identity;
+mod layout;
+mod layout_codec;
 mod manager;
 mod record;
 mod resolution;
@@ -15,6 +17,7 @@ mod resolution;
 pub use errors::DisplayPreferencesError;
 pub use identity::{DisplayPhysicalUnitKey, DisplayPreferenceIdentity};
 pub use manager::DisplayPreferencesManager;
+pub use layout::{DisplayPersistentCloneGroup, DisplayPersistentLayout};
 pub use resolution::{DisplayPreferenceResolution, DisplayPreferenceResolutionState, DisplayPreferenceResolver};
 pub use record::{
     DisplayMonitorPreference, DisplayPreferencesSnapshot, PersistedDisplayMode,
