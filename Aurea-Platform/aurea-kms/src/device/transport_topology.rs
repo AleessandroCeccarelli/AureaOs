@@ -9,7 +9,7 @@
 //! sysfs capture. It deliberately does not infer protocol roles or correlate
 //! transport nodes with DRM connectors.
 
-use std::path::{Path, PathBuf};
+use std::{collections::HashSet, path::{Path, PathBuf}};
 
 use super::sysfs_topology::{ThunderboltSysfsTopology, TypecSysfsTopology};
 
@@ -55,12 +55,22 @@ pub struct TransportTopologyRelation {
     pub provenance: TransportTopologyRelationProvenance,
 }
 
+/// A scan failure attached to its observation-scoped root entry.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TransportTopologyDiagnostic {
+    pub domain: TransportSysfsDomain,
+    pub entry_index: usize,
+    pub relative_path: PathBuf,
+    pub message: String,
+}
+
 /// A graph containing only relations supported by the captured sysfs tree.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct TransportSysfsTopologyGraph {
     /// Revision of the global transport observation that owns these locators.
     pub observation_revision: u64,
     pub relations: Vec<TransportTopologyRelation>,
+    pub diagnostics: Vec<TransportTopologyDiagnostic>,
 }
 
 fn append_hierarchy_relations(
@@ -80,12 +90,20 @@ fn append_hierarchy_relations(
 
     let mut paths = nested_paths.collect::<Vec<_>>();
     paths.sort();
+    let observed_paths = paths.iter().cloned().collect::<HashSet<_>>();
     for path in paths {
         let parent = path.parent().filter(|parent| !parent.as_os_str().is_empty());
+        let parent_path = parent.map(Path::to_path_buf);
+        if parent_path
+            .as_ref()
+            .is_some_and(|parent| !observed_paths.contains(parent))
+        {
+            continue;
+        }
         let from = TransportTopologyNodeRef {
             domain,
             entry_index,
-            relative_path: parent.map(Path::to_path_buf),
+            relative_path: parent_path,
         };
         let to = TransportTopologyNodeRef {
             domain,
@@ -111,8 +129,17 @@ pub fn build_transport_sysfs_topology_graph(
     thunderbolt: &ThunderboltSysfsTopology,
 ) -> TransportSysfsTopologyGraph {
     let mut relations = Vec::new();
+    let mut diagnostics = Vec::new();
 
     for (entry_index, entry) in typec.entries.iter().enumerate() {
+        diagnostics.extend(entry.nested_scan_diagnostics.iter().map(|diagnostic| {
+            TransportTopologyDiagnostic {
+                domain: TransportSysfsDomain::Typec,
+                entry_index,
+                relative_path: diagnostic.relative_path.clone(),
+                message: diagnostic.message.clone(),
+            }
+        }));
         append_hierarchy_relations(
             TransportSysfsDomain::Typec,
             entry_index,
@@ -122,6 +149,14 @@ pub fn build_transport_sysfs_topology_graph(
     }
 
     for (entry_index, entry) in thunderbolt.entries.iter().enumerate() {
+        diagnostics.extend(entry.nested_scan_diagnostics.iter().map(|diagnostic| {
+            TransportTopologyDiagnostic {
+                domain: TransportSysfsDomain::Thunderbolt,
+                entry_index,
+                relative_path: diagnostic.relative_path.clone(),
+                message: diagnostic.message.clone(),
+            }
+        }));
         append_hierarchy_relations(
             TransportSysfsDomain::Thunderbolt,
             entry_index,
@@ -133,5 +168,6 @@ pub fn build_transport_sysfs_topology_graph(
     TransportSysfsTopologyGraph {
         observation_revision,
         relations,
+        diagnostics,
     }
 }
