@@ -29,7 +29,7 @@ pub(crate) use capabilities::{
 };
 pub(crate) use manager::{
     DisplayTopologyBatchError, DisplayTopologyCollectionError, DisplayTopologyDevicePlans,
-    DisplayTopologyObservationBatch, DisplayTopologyOwner, DisplayTransportTopologyObservation,
+    DisplayTopologyObservationBatch, DisplayTopologyOwner,
 };
 pub(crate) use mode_selection::{
     DisplayConnectorModePolicy, DisplayDeviceModeSelectionError, select_device_mode_choices,
@@ -50,6 +50,8 @@ pub(crate) use transport::{
     DisplayDrmUsb4PortJoin, DisplayTypecUsb4PortJoinState,
     DisplayTransportTopologyObservation,
 };
+
+pub(crate) use transport::DisplayTransportTopologyObservation;
 
 pub(crate) use scanout::{
     DisplayScanoutPreparationError, DisplayScanoutRequest, DisplayScanoutRoutePreparationError,
