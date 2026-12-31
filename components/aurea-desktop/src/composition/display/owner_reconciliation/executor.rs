@@ -38,6 +38,7 @@ impl DisplayOwnerReconciliationExecutor {
                 unregistered_owners: Vec::new(),
                 teardown_report: None,
                 shutdown_failures: Vec::new(),
+                shutdown_completed: Vec::new(),
                 teardown_error: None,
             };
         }
@@ -120,6 +121,7 @@ impl DisplayOwnerReconciliationExecutor {
                     unregistered_owners: Vec::new(),
                     teardown_report: None,
                     shutdown_failures: Vec::new(),
+                    shutdown_completed: Vec::new(),
                     teardown_error: Some(error.to_string()),
                 };
             }
@@ -137,11 +139,13 @@ impl DisplayOwnerReconciliationExecutor {
                 unregistered_owners: Vec::new(),
                 teardown_report: Some(teardown_report),
                 shutdown_failures: Vec::new(),
+                shutdown_completed: Vec::new(),
                 teardown_error: None,
             };
         }
 
         let mut shutdown_failures = Vec::new();
+        let mut shutdown_completed = Vec::new();
         for identity in &plan.owners_to_teardown {
             let shutdown_result = match registry.get_mut(*identity) {
                 Some(owner) => owner.shutdown(control, session),
@@ -153,6 +157,7 @@ impl DisplayOwnerReconciliationExecutor {
             match shutdown_result {
                 Ok(()) => {
                     let _ = registry.remove_closed(*identity);
+                    shutdown_completed.push(*identity);
                 }
                 Err(error) => shutdown_failures.push((*identity, error.to_string())),
             }
@@ -170,6 +175,7 @@ impl DisplayOwnerReconciliationExecutor {
             unregistered_owners: Vec::new(),
             teardown_report: Some(teardown_report),
             shutdown_failures,
+            shutdown_completed,
             teardown_error: None,
         }
     }
@@ -185,10 +191,30 @@ impl DisplayOwnerReconciliationExecutor {
         topology: &mut DisplayTopologyOwner,
         control: &CompositorSourceControl<State>,
         session: &SessionOwner,
-        previous: super::super::topology::DisplayTopologyDisableExecutionReport,
+        previous: DisplayOwnerReconciliationOutcome,
     ) -> DisplayOwnerReconciliationOutcome {
+        let mut shutdown_completed = previous.shutdown_completed;
+        let Some(previous_report) = previous.teardown_report else {
+            return DisplayOwnerReconciliationOutcome {
+                blocked_by_teardown: plan.owners_to_teardown.clone(),
+                registered_owners: Vec::new(),
+                admission_failure: None,
+                rollback_failures: Vec::new(),
+                unregistered_owners: Vec::new(),
+                teardown_report: None,
+                shutdown_failures: vec![(plan.owners_to_teardown.first().copied().unwrap_or_else(|| {
+                    // A missing report is a caller protocol error; no physical
+                    // owner identity can be attributed when the plan is empty.
+                    plan.primary.unwrap_or_else(|| registry.identities().into_iter().next().unwrap_or_else(|| {
+                        panic!("reconciliation retry requires a report and a non-empty teardown identity")
+                    }))
+                }), "previous teardown outcome did not contain a recovery report".to_owned())],
+                shutdown_completed,
+                teardown_error: Some("previous teardown outcome did not contain a recovery report".to_owned()),
+            };
+        };
         let owner_refs = DisplayOwnerRegistryManager::owner_refs(registry);
-        let report = match topology.retry_disable_resolution_retirements(&owner_refs, previous) {
+        let report = match topology.retry_disable_resolution_retirements(&owner_refs, previous_report) {
             Ok(report) => report,
             Err(error) => {
                 return DisplayOwnerReconciliationOutcome {
@@ -199,6 +225,7 @@ impl DisplayOwnerReconciliationExecutor {
                     unregistered_owners: Vec::new(),
                     teardown_report: None,
                     shutdown_failures: Vec::new(),
+                    shutdown_completed: Vec::new(),
                     teardown_error: Some(error.to_string()),
                 };
             }
@@ -216,12 +243,16 @@ impl DisplayOwnerReconciliationExecutor {
                 unregistered_owners: Vec::new(),
                 teardown_report: Some(report),
                 shutdown_failures: Vec::new(),
+                shutdown_completed: Vec::new(),
                 teardown_error: None,
             };
         }
 
         let mut shutdown_failures = Vec::new();
         for identity in &plan.owners_to_teardown {
+            if shutdown_completed.contains(identity) {
+                continue;
+            }
             let result = match registry.get_mut(*identity) {
                 Some(owner) => owner.shutdown(control, session),
                 None => {
@@ -230,7 +261,10 @@ impl DisplayOwnerReconciliationExecutor {
                 }
             };
             match result {
-                Ok(()) => { let _ = registry.remove_closed(*identity); }
+                Ok(()) => {
+                    let _ = registry.remove_closed(*identity);
+                    shutdown_completed.push(*identity);
+                }
                 Err(error) => shutdown_failures.push((*identity, error.to_string())),
             }
         }
@@ -246,6 +280,7 @@ impl DisplayOwnerReconciliationExecutor {
             unregistered_owners: Vec::new(),
             teardown_report: Some(report),
             shutdown_failures,
+            shutdown_completed,
             teardown_error: None,
         }
     }
