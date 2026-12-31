@@ -258,7 +258,10 @@ fn collect_alternate_mode_states(
                 .filter(|candidate| {
                     candidate.relative_path.file_name()
                         .and_then(|name| name.to_str())
-                        .is_some_and(|name| name.starts_with("mode"))
+                        .is_some_and(|name| {
+                            name.strip_prefix("mode")
+                                .is_some_and(|index| !index.is_empty() && index.bytes().all(|byte| byte.is_ascii_digit()))
+                        })
                 })
                 .collect::<Vec<_>>();
             mode_groups.sort_by(|left, right| {
