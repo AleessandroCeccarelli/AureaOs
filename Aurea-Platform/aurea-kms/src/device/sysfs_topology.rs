@@ -340,26 +340,6 @@ fn scan_typec_sysfs_topology_at(
             Ok(None) => Ok(None),
             Err(error) => Err(error.clone()),
         };
-        let connector_path = class_path.join("connector");
-        let connector_link_target = std::fs::read_link(&connector_path)
-            .map(Some)
-            .or_else(|error| {
-                if error.kind() == std::io::ErrorKind::NotFound {
-                    Ok(None)
-                } else if error.kind() == std::io::ErrorKind::InvalidInput {
-                    Ok(None)
-                } else {
-                    Err(error.to_string())
-                }
-            });
-        let connector_canonical_path = match &connector_link_target {
-            Ok(Some(_)) => connector_path
-                .canonicalize()
-                .map(Some)
-                .map_err(|error| error.to_string()),
-            Ok(None) => Ok(None),
-            Err(error) => Err(error.clone()),
-        };
         let link_target = std::fs::read_link(&class_path)
             .map(Some)
             .or_else(|error| {
@@ -467,6 +447,26 @@ fn scan_thunderbolt_sysfs_topology_at(
             .iter()
             .map(|attribute| read_attribute(&class_path, attribute))
             .collect();
+        let connector_path = class_path.join("connector");
+        let connector_link_target = std::fs::read_link(&connector_path)
+            .map(Some)
+            .or_else(|error| {
+                if error.kind() == std::io::ErrorKind::NotFound
+                    || error.kind() == std::io::ErrorKind::InvalidInput
+                {
+                    Ok(None)
+                } else {
+                    Err(error.to_string())
+                }
+            });
+        let connector_canonical_path = match &connector_link_target {
+            Ok(Some(_)) => connector_path
+                .canonicalize()
+                .map(Some)
+                .map_err(|error| error.to_string()),
+            Ok(None) => Ok(None),
+            Err(error) => Err(error.clone()),
+        };
         let link_target = std::fs::read_link(&class_path)
             .map(Some)
             .or_else(|error| {
