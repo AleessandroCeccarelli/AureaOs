@@ -8,8 +8,17 @@ use std::collections::HashSet;
 use aurea_drm::DrmDeviceIdentity;
 use aurea_drm_linux::DrmCardInventory;
 
+use super::super::gpu_policy::{DisplayGpuPolicyError, DisplayGpuPolicyManager, DisplayGpuRolePolicy};
+
 use super::error::DisplayMultiDeviceAdmissionError;
 use super::plan::DisplayDeviceAdmissionPlan;
+
+/// Distinguishes role-policy rejection from inventory admission validation.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) enum DisplayGpuAdmissionPlanError {
+    Policy(DisplayGpuPolicyError),
+    Admission(DisplayMultiDeviceAdmissionError),
+}
 
 /// Builds an explicit multi-device admission plan without opening devices.
 pub(crate) struct DisplayMultiDeviceAdmissionManager;
@@ -26,6 +35,19 @@ impl DisplayMultiDeviceAdmissionManager {
         super::executor::DisplayMultiDeviceAdmissionExecutor::execute(
             plan, control, session,
         )
+    }
+
+    /// Resolves an explicit GPU role policy, then builds the ordinary
+    /// validated admission plan. Role selection remains separate from device
+    /// opening and does not infer hardware classes from discovery ordering.
+    pub(crate) fn prepare_with_gpu_policy(
+        inventory: &DrmCardInventory,
+        policy: &DisplayGpuRolePolicy,
+    ) -> Result<DisplayDeviceAdmissionPlan, DisplayGpuAdmissionPlanError> {
+        let selection = DisplayGpuPolicyManager::resolve(inventory, policy)
+            .map_err(DisplayGpuAdmissionPlanError::Policy)?;
+        Self::prepare(inventory, selection.secondary())
+            .map_err(DisplayGpuAdmissionPlanError::Admission)
     }
 
     /// Includes the inventory primary and only the explicitly selected
