@@ -15,6 +15,9 @@ use aurea_kms::{
 };
 
 use super::allocation::DisplayConnectorModeChoice;
+use super::super::gpu_policy::{
+    DisplayGpuPolicyManager, DisplayGpuThunderboltEvidence,
+};
 use super::capabilities::DisplayConnectorCapabilitySnapshot;
 use super::transport::{
     DisplayDrmTypecConnectorJoin, DisplayDrmUsb4PortJoin, DisplayTransportTopologyObservation,
@@ -116,6 +119,16 @@ impl DisplayTopologyObservationBatch {
             Some(TransportTopologyUpdate::Compared(delta)) => Some(delta),
             Some(TransportTopologyUpdate::Baseline { .. }) | None => None,
         }
+    }
+
+    /// Correlates the supplied complete seat inventory with this batch's exact
+    /// worker-wide transport capture. It performs no sysfs rescan and does not
+    /// infer GPU roles or authorize device admission.
+    pub(crate) fn gpu_transport_evidence(
+        &self,
+        inventory: &DrmCardInventory,
+    ) -> Vec<DisplayGpuThunderboltEvidence> {
+        DisplayGpuPolicyManager::observe_transport(inventory, &self.transports)
     }
 
     /// Reports whether this batch contains a comparable Thunderbolt node
