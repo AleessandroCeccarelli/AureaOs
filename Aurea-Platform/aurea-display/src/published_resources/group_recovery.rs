@@ -22,22 +22,28 @@ pub struct DisplayPublishedScanoutGroupRecovery {
 }
 
 impl DisplayPublishedScanoutGroupRecovery {
-    /// Converts staging without losing ownership. Capacity is reserved before
-    /// consuming the staging owner; on failure the original staging is returned.
-    pub fn try_from_staging(
+    /// Reserves every recovery destination before a group commit can extract
+    /// any physical resource.
+    pub fn try_new(
+        capacity: usize,
+    ) -> Result<Self, std::collections::TryReserveError> {
+        let mut framebuffers = Vec::new();
+        framebuffers.try_reserve_exact(capacity)?;
+        let mut mode_blobs = Vec::new();
+        mode_blobs.try_reserve_exact(capacity)?;
+        Ok(Self {
+            framebuffers,
+            mode_blobs,
+            pending_framebuffer_leases: 0,
+        })
+    }
+
+    /// Retains a failed staged batch using storage reserved before extraction.
+    pub fn retain_staging(
+        &mut self,
         staging: DisplayPublishedScanoutGroupStaging,
         pending_framebuffer_leases: usize,
-    ) -> Result<Self, (std::collections::TryReserveError, DisplayPublishedScanoutGroupStaging)> {
-        let capacity = staging.groups().len();
-        let mut framebuffers = Vec::new();
-        if let Err(error) = framebuffers.try_reserve_exact(capacity) {
-            return Err((error, staging));
-        }
-        let mut mode_blobs = Vec::new();
-        if let Err(error) = mode_blobs.try_reserve_exact(capacity) {
-            return Err((error, staging));
-        }
-
+    ) {
         let (_, groups, _) = staging.into_parts();
         for group in groups {
             let (membership, _, _, _, _, framebuffer, mut mode_blob_group) = group.into_parts();
@@ -45,15 +51,24 @@ impl DisplayPublishedScanoutGroupRecovery {
             let blob = mode_blob_group
                 .take_blob()
                 .expect("validated staged scanout mode blob disappeared during recovery transfer");
-            framebuffers.push((framebuffer_id, guard));
-            mode_blobs.push((membership.crtc(), blob));
+            self.framebuffers.push((framebuffer_id, guard));
+            self.mode_blobs.push((membership.crtc(), blob));
         }
+        self.pending_framebuffer_leases = pending_framebuffer_leases;
+    }
 
-        Ok(Self {
-            framebuffers,
-            mode_blobs,
-            pending_framebuffer_leases,
-        })
+    /// Converts staging without losing ownership. Capacity is reserved before
+    /// consuming the staging owner; on failure the original staging is returned.
+    pub fn try_from_staging(
+        staging: DisplayPublishedScanoutGroupStaging,
+        pending_framebuffer_leases: usize,
+    ) -> Result<Self, (std::collections::TryReserveError, DisplayPublishedScanoutGroupStaging)> {
+        let mut recovery = match Self::try_new(staging.groups().len()) {
+            Ok(recovery) => recovery,
+            Err(error) => return Err((error, staging)),
+        };
+        recovery.retain_staging(staging, pending_framebuffer_leases);
+        Ok(recovery)
     }
 
     pub fn is_empty(&self) -> bool {
