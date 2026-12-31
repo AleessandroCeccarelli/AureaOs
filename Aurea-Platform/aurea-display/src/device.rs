@@ -1021,6 +1021,14 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
                 total.checked_add(target.framebuffer_leases_pending_release)
             })
             .and_then(|total| total.checked_add(self.pending_framebuffer_lease_releases))
+            .and_then(|total| {
+                self.pending_published_recovery.iter().try_fold(
+                    total,
+                    |total, recovery| {
+                        total.checked_add(recovery.pending_framebuffer_lease_count())
+                    },
+                )
+            })
             .unwrap_or(usize::MAX);
         let lifecycle_leases = self
             .lifecycle
