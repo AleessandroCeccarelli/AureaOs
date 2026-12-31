@@ -100,6 +100,7 @@ impl DisplayPreparedKmsScanoutGroup {
                 || selection.width() != membership.mode().width()
                 || selection.height() != membership.mode().height()
                 || selection.refresh_millihz() != membership.mode().refresh_millihz()
+                || membership.mode().native_timing() != Some(selection.timing())
             {
                 return Err((
                     DisplayPreparedKmsScanoutGroupError::SelectionCoverageMismatch,
