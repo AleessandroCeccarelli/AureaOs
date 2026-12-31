@@ -62,6 +62,63 @@ pub enum DrmObjectKind {
     Plane,
 }
 
+/// A named value advertised by a DRM enum property.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DrmPropertyEnumValue {
+    pub value: u64,
+    pub name: String,
+}
+
+/// Data-only representation of the kernel property value type and constraints.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum DrmPropertyValueType {
+    Unknown,
+    Boolean,
+    UnsignedRange { minimum: u64, maximum: u64 },
+    SignedRange { minimum: i64, maximum: i64 },
+    Enum { values: Vec<DrmPropertyEnumValue> },
+    /// drm-rs 0.14.1 exposes the current bitmask but not its named bit entries.
+    Bitmask,
+    Blob,
+    Object,
+    Crtc,
+    Connector,
+    Encoder,
+    Framebuffer,
+    Plane,
+    Property,
+}
+
+fn property_value_type(value_type: drm::control::property::ValueType) -> DrmPropertyValueType {
+    use drm::control::property::ValueType;
+    match value_type {
+        ValueType::Unknown => DrmPropertyValueType::Unknown,
+        ValueType::Boolean => DrmPropertyValueType::Boolean,
+        ValueType::UnsignedRange(minimum, maximum) =>
+            DrmPropertyValueType::UnsignedRange { minimum, maximum },
+        ValueType::SignedRange(minimum, maximum) =>
+            DrmPropertyValueType::SignedRange { minimum, maximum },
+        ValueType::Enum(values) => {
+            let (_, entries) = values.values();
+            DrmPropertyValueType::Enum {
+                values: entries.iter().map(|entry| DrmPropertyEnumValue {
+                    value: entry.value(),
+                    name: entry.name().to_string_lossy().into_owned(),
+                }).collect(),
+            }
+        }
+        ValueType::Bitmask => DrmPropertyValueType::Bitmask,
+        ValueType::Blob => DrmPropertyValueType::Blob,
+        ValueType::Object => DrmPropertyValueType::Object,
+        ValueType::CRTC => DrmPropertyValueType::Crtc,
+        ValueType::Connector => DrmPropertyValueType::Connector,
+        ValueType::Encoder => DrmPropertyValueType::Encoder,
+        ValueType::Framebuffer => DrmPropertyValueType::Framebuffer,
+        ValueType::Plane => DrmPropertyValueType::Plane,
+        ValueType::Property => DrmPropertyValueType::Property,
+    }
+}
+
 /// One property exposed by a DRM object.
 ///
 /// Property names and numeric identifiers are kernel ABI observations. The
@@ -72,6 +129,7 @@ pub struct DrmPropertyDescriptor {
     pub id: u32,
     pub name: String,
     pub current_value: u64,
+    pub value_type: DrmPropertyValueType,
     pub mutable: bool,
     pub atomic: bool,
 }
@@ -125,6 +183,7 @@ where
             id: u32::from(*property_handle),
             name: info.name().to_string_lossy().into_owned(),
             current_value: (*current_value).into(),
+            value_type: property_value_type(info.value_type()),
             mutable: info.mutable(),
             atomic: info.atomic(),
         });
