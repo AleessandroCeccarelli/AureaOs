@@ -5,6 +5,7 @@
 
 //! Conservative resolution of saved monitor preferences against live outputs.
 
+mod connector;
 mod layout;
 mod manager;
 mod outcome;
@@ -15,4 +16,7 @@ pub use layout::{
     DisplayPersistentUnitResolution, DisplayPersistentUnitState,
 };
 pub use manager::DisplayPreferenceResolver;
+pub use outcome::{
+    DisplayConnectorPreferenceResolution, DisplayConnectorPreferenceResolutionState,
+};
 pub use outcome::{DisplayPreferenceResolution, DisplayPreferenceResolutionState};
