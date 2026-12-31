@@ -14,6 +14,7 @@ mod observation;
 mod resource_batch;
 mod group_resource_batch;
 mod scanout;
+mod transport;
 
 pub(crate) use admission::{
     AdmittedDisplayDeviceTransition, DisplayTopologyAdmissionBatchError,
@@ -44,6 +45,11 @@ pub(crate) use resource_batch::{
 pub(crate) use group_resource_batch::{
     DisplayTopologyGroupResourceBatchError, install_complete_device_scanout_groups,
 };
+pub(crate) use transport::{
+    DisplayDrmTypecConnectorJoin, DisplayDrmTypecConnectorJoinState,
+    DisplayDrmUsb4PortJoin, DisplayTypecUsb4PortJoinState,
+};
+
 pub(crate) use scanout::{
     DisplayScanoutPreparationError, DisplayScanoutRequest, DisplayScanoutRoutePreparationError,
     prepare_scanout_framebuffer,
