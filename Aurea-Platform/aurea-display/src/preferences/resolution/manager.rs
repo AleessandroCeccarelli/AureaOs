@@ -10,12 +10,85 @@ use std::collections::BTreeMap;
 use aurea_desktop_api::display::{DisplayId, DisplayIdentityEvidence};
 
 use super::super::{DisplayPhysicalUnitKey, DisplayPreferencesSnapshot};
-use super::outcome::{DisplayPreferenceResolution, DisplayPreferenceResolutionState};
+use super::outcome::{
+    DisplayConnectorPreferenceResolution, DisplayConnectorPreferenceResolutionState,
+    DisplayPreferenceResolution, DisplayPreferenceResolutionState,
+};
 
 /// Pure resolver for one complete current-output identity observation.
 pub struct DisplayPreferenceResolver;
 
 impl DisplayPreferenceResolver {
+    /// Resolves connector evidence before output publication.
+    ///
+    /// The returned index corresponds exactly to the caller's input slice.
+    /// No DisplayId is allocated or required. Both duplicate live identities
+    /// and duplicate saved records are reported as Ambiguous; missing serial
+    /// evidence is distinct from a known monitor with no saved preference.
+    pub fn resolve_connectors(
+        saved: &DisplayPreferencesSnapshot,
+        current: &[Option<DisplayIdentityEvidence>],
+    ) -> Vec<DisplayConnectorPreferenceResolution> {
+        let mut current_by_key = BTreeMap::<DisplayPhysicalUnitKey, Vec<usize>>::new();
+        for (index, evidence) in current.iter().enumerate() {
+            if let Some(key) = evidence
+                .as_ref()
+                .and_then(DisplayPhysicalUnitKey::from_evidence)
+            {
+                current_by_key.entry(key).or_default().push(index);
+            }
+        }
+
+        let mut saved_by_key = BTreeMap::<DisplayPhysicalUnitKey, Vec<_>>::new();
+        for (identity, preference) in &saved.monitors {
+            saved_by_key
+                .entry(identity.clone())
+                .or_default()
+                .push(*preference);
+        }
+
+        current.iter().enumerate().map(|(index, evidence)| {
+            let identity = evidence
+                .as_ref()
+                .and_then(DisplayPhysicalUnitKey::from_evidence);
+            let Some(key) = identity.as_ref() else {
+                return DisplayConnectorPreferenceResolution {
+                    connector_index: index,
+                    identity: None,
+                    preference: None,
+                    state: DisplayConnectorPreferenceResolutionState::IdentityUnavailable,
+                };
+            };
+
+            let live_count = current_by_key.get(key).map_or(0, Vec::len);
+            let saved_records = saved_by_key.get(key).map(Vec::as_slice);
+            let (preference, state) = if live_count != 1
+                || saved_records.is_some_and(|records| records.len() != 1)
+            {
+                (None, DisplayConnectorPreferenceResolutionState::Ambiguous)
+            } else {
+                match saved_records {
+                    Some([preference]) => (
+                        Some(*preference),
+                        DisplayConnectorPreferenceResolutionState::Matched,
+                    ),
+                    None | Some([]) => (
+                        None,
+                        DisplayConnectorPreferenceResolutionState::Missing,
+                    ),
+                    Some(_) => unreachable!("duplicate saved records were handled above"),
+                }
+            };
+
+            DisplayConnectorPreferenceResolution {
+                connector_index: index,
+                identity,
+                preference,
+                state,
+            }
+        }).collect()
+    }
+
     /// Resolves each stored preference against the supplied current outputs.
     ///
     /// Duplicate serial-qualified keys are ambiguous even when they originate
