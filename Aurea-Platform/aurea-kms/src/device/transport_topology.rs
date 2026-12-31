@@ -162,6 +162,46 @@ pub struct Usb4PortLinkObservation {
     pub read_error: Option<String>,
 }
 
+/// Operational state of a USB4 port, as reported by its `offline` attribute.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Usb4PortOfflineState {
+    Online,
+    Offline,
+    Unknown,
+    InvalidValue,
+}
+
+/// Offline-state observation for one USB4 port. This is independent of link mode.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Usb4PortOfflineObservation {
+    pub node: TransportTopologyNodeRef,
+    pub state: Usb4PortOfflineState,
+    pub raw_value: Option<String>,
+    pub read_error: Option<String>,
+}
+
+/// Security policy reported by a Thunderbolt domainX sysfs node.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum ThunderboltDomainSecurityMode {
+    None,
+    User,
+    Secure,
+    DisplayPortOnly,
+    UsbOnly,
+    NoPcie,
+    Unknown,
+    InvalidValue,
+}
+
+/// Security-mode evidence scoped to a domain node, not to an individual device.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ThunderboltDomainSecurityObservation {
+    pub node: TransportTopologyNodeRef,
+    pub mode: ThunderboltDomainSecurityMode,
+    pub raw_value: Option<String>,
+    pub read_error: Option<String>,
+}
+
 /// Observed authorization state for a Thunderbolt device.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum ThunderboltAuthorizationState {
@@ -211,6 +251,8 @@ pub struct TransportSysfsTopologyGraph {
     pub thunderbolt_authorization: Vec<ThunderboltAuthorizationObservation>,
     pub thunderbolt_link_speeds: Vec<ThunderboltLinkSpeedObservation>,
     pub usb4_port_links: Vec<Usb4PortLinkObservation>,
+    pub usb4_port_offline: Vec<Usb4PortOfflineObservation>,
+    pub thunderbolt_domain_security: Vec<ThunderboltDomainSecurityObservation>,
 }
 
 fn append_hierarchy_relations(
@@ -514,6 +556,8 @@ fn collect_thunderbolt_observations(
     authorization: &mut Vec<ThunderboltAuthorizationObservation>,
     link_speeds: &mut Vec<ThunderboltLinkSpeedObservation>,
     usb4_port_links: &mut Vec<Usb4PortLinkObservation>,
+    usb4_port_offline: &mut Vec<Usb4PortOfflineObservation>,
+    domain_security: &mut Vec<ThunderboltDomainSecurityObservation>,
 ) {
     for (entry_index, entry) in topology.entries.iter().enumerate() {
         let root_node = TransportTopologyNodeRef {
@@ -558,6 +602,23 @@ fn collect_thunderbolt_observations(
             usb4_port_links.push(Usb4PortLinkObservation {
                 node: root_node.clone(),
                 mode,
+                raw_value,
+                read_error,
+            });
+        }
+
+        if entry.name.starts_with("usb4_port") && attribute_was_observed(&entry.attributes, "offline") {
+            let raw_value = attribute_value_owned(&entry.attributes, "offline");
+            let read_error = attribute_read_error(&entry.attributes, "offline");
+            let state = match (raw_value.as_deref(), read_error.is_some()) {
+                (Some("0"), false) => Usb4PortOfflineState::Online,
+                (Some("1"), false) => Usb4PortOfflineState::Offline,
+                (Some(_), false) => Usb4PortOfflineState::InvalidValue,
+                _ => Usb4PortOfflineState::Unknown,
+            };
+            usb4_port_offline.push(Usb4PortOfflineObservation {
+                node: root_node.clone(),
+                state,
                 raw_value,
                 read_error,
             });
@@ -609,6 +670,31 @@ fn collect_thunderbolt_observations(
                 });
             }
 
+            let is_domain_node = nested.relative_path.file_name()
+                .and_then(|name| name.to_str())
+                .is_some_and(|name| name.strip_prefix("domain")
+                    .is_some_and(|index| !index.is_empty() && index.bytes().all(|byte| byte.is_ascii_digit())));
+            if is_domain_node && attribute_was_observed(&nested.attributes, "security") {
+                let raw_value = attribute_value_owned(&nested.attributes, "security");
+                let read_error = attribute_read_error(&nested.attributes, "security");
+                let mode = match (raw_value.as_deref(), read_error.is_some()) {
+                    (Some("none"), false) => ThunderboltDomainSecurityMode::None,
+                    (Some("user"), false) => ThunderboltDomainSecurityMode::User,
+                    (Some("secure"), false) => ThunderboltDomainSecurityMode::Secure,
+                    (Some("dponly"), false) => ThunderboltDomainSecurityMode::DisplayPortOnly,
+                    (Some("usbonly"), false) => ThunderboltDomainSecurityMode::UsbOnly,
+                    (Some("nopcie"), false) => ThunderboltDomainSecurityMode::NoPcie,
+                    (Some(_), false) => ThunderboltDomainSecurityMode::InvalidValue,
+                    _ => ThunderboltDomainSecurityMode::Unknown,
+                };
+                domain_security.push(ThunderboltDomainSecurityObservation {
+                    node: node.clone(),
+                    mode,
+                    raw_value,
+                    read_error,
+                });
+            }
+
             let speed_observed = ["rx_speed", "tx_speed", "rx_lanes", "tx_lanes"]
                 .iter()
                 .any(|name| attribute_was_observed(&nested.attributes, name));
@@ -646,6 +732,8 @@ pub fn build_transport_sysfs_topology_graph(
     let mut thunderbolt_authorization = Vec::new();
     let mut thunderbolt_link_speeds = Vec::new();
     let mut usb4_port_links = Vec::new();
+    let mut usb4_port_offline = Vec::new();
+    let mut thunderbolt_domain_security = Vec::new();
     classify_typec_topology(typec, &mut typec_classifications);
     collect_alternate_mode_states(typec, &mut typec_alternate_mode_states);
     collect_thunderbolt_observations(
@@ -654,6 +742,8 @@ pub fn build_transport_sysfs_topology_graph(
         &mut thunderbolt_authorization,
         &mut thunderbolt_link_speeds,
         &mut usb4_port_links,
+        &mut usb4_port_offline,
+        &mut thunderbolt_domain_security,
     );
 
     for (entry_index, entry) in typec.entries.iter().enumerate() {
@@ -770,5 +860,7 @@ pub fn build_transport_sysfs_topology_graph(
         thunderbolt_authorization,
         thunderbolt_link_speeds,
         usb4_port_links,
+        usb4_port_offline,
+        thunderbolt_domain_security,
     }
 }
