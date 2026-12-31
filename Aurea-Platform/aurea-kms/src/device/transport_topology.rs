@@ -121,7 +121,6 @@ pub struct TypecAlternateModeStateObservation {
 /// Semantic Thunderbolt node roles supported by kernel sysfs attributes.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum ThunderboltSysfsNodeRole {
-    Router,
     Port,
     ConnectedDevice,
 }
@@ -129,7 +128,6 @@ pub enum ThunderboltSysfsNodeRole {
 /// Evidence used to classify a Thunderbolt node.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum ThunderboltSysfsRoleEvidence {
-    RouterIdentityAttributes,
     PortLinkAttributes,
     ConnectedDeviceIdentityAttributes,
 }
@@ -163,8 +161,11 @@ pub struct ThunderboltAuthorizationObservation {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ThunderboltLinkSpeedObservation {
     pub node: TransportTopologyNodeRef,
-    pub receive_speed: Option<String>,
-    pub transmit_speed: Option<String>,
+    /// Per-lane rates as reported by the kernel, not aggregate link bandwidth.
+    pub receive_speed_per_lane: Option<String>,
+    pub transmit_speed_per_lane: Option<String>,
+    pub receive_lanes: Option<String>,
+    pub transmit_lanes: Option<String>,
 }
 
 /// A graph containing only relations supported by the captured sysfs tree.
@@ -429,16 +430,31 @@ fn attribute_value_owned(
 
 fn classify_thunderbolt_attributes(
     node: TransportTopologyNodeRef,
+    relative_path: Option<&Path>,
     attributes: &[SysfsAttributeObservation],
     output: &mut Vec<ThunderboltSysfsNodeClassification>,
 ) {
-    if has_attribute(attributes, "unique_id")
-        || has_attribute(attributes, "nvm_version")
+    let is_usb4_port = relative_path
+        .and_then(Path::file_name)
+        .and_then(|name| name.to_str())
+        .is_some_and(|name| name.starts_with("usb4_port"));
+    if is_usb4_port
+        && (has_attribute(attributes, "connector")
+            || has_attribute(attributes, "link")
+            || has_attribute(attributes, "offline"))
     {
         output.push(ThunderboltSysfsNodeClassification {
             node,
-            role: ThunderboltSysfsNodeRole::Router,
-            evidence: ThunderboltSysfsRoleEvidence::RouterIdentityAttributes,
+            role: ThunderboltSysfsNodeRole::Port,
+            evidence: ThunderboltSysfsRoleEvidence::PortLinkAttributes,
+        });
+    } else if has_attribute(attributes, "device_name")
+        && has_attribute(attributes, "vendor_name")
+    {
+        output.push(ThunderboltSysfsNodeClassification {
+            node,
+            role: ThunderboltSysfsNodeRole::ConnectedDevice,
+            evidence: ThunderboltSysfsRoleEvidence::ConnectedDeviceIdentityAttributes,
         });
     }
 }
@@ -457,6 +473,7 @@ fn collect_thunderbolt_observations(
         };
         classify_thunderbolt_attributes(
             root_node.clone(),
+            None,
             &entry.attributes,
             classifications,
         );
@@ -474,8 +491,10 @@ fn collect_thunderbolt_observations(
         });
         link_speeds.push(ThunderboltLinkSpeedObservation {
             node: root_node,
-            receive_speed: attribute_value_owned(&entry.attributes, "rx_speed"),
-            transmit_speed: attribute_value_owned(&entry.attributes, "tx_speed"),
+            receive_speed_per_lane: attribute_value_owned(&entry.attributes, "rx_speed"),
+            transmit_speed_per_lane: attribute_value_owned(&entry.attributes, "tx_speed"),
+            receive_lanes: attribute_value_owned(&entry.attributes, "rx_lanes"),
+            transmit_lanes: attribute_value_owned(&entry.attributes, "tx_lanes"),
         });
 
         for nested in &entry.nested_entries {
@@ -486,6 +505,7 @@ fn collect_thunderbolt_observations(
             };
             classify_thunderbolt_attributes(
                 node.clone(),
+                Some(&nested.relative_path),
                 &nested.attributes,
                 classifications,
             );
@@ -508,8 +528,10 @@ fn collect_thunderbolt_observations(
             {
                 link_speeds.push(ThunderboltLinkSpeedObservation {
                     node,
-                    receive_speed: attribute_value_owned(&nested.attributes, "rx_speed"),
-                    transmit_speed: attribute_value_owned(&nested.attributes, "tx_speed"),
+                    receive_speed_per_lane: attribute_value_owned(&nested.attributes, "rx_speed"),
+                    transmit_speed_per_lane: attribute_value_owned(&nested.attributes, "tx_speed"),
+                    receive_lanes: attribute_value_owned(&nested.attributes, "rx_lanes"),
+                    transmit_lanes: attribute_value_owned(&nested.attributes, "tx_lanes"),
                 });
             }
         }
