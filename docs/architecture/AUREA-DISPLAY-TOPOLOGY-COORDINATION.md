@@ -1555,9 +1555,11 @@ association or of a successfully trained end-to-end video link.
 Thunderbolt router candidates are now classified conservatively when
 an `usb4_portX` entry has exactly one observed canonical parent among the
 Thunderbolt bus entries. The router candidate points to that parent entry and
-carries `Usb4PortChildHierarchy` provenance; multiple matching parents remain
-diagnostics and do not produce a classification. This establishes only the
-router-to-port containment exposed by the kernel device hierarchy. It does
+carries `Usb4PortChildHierarchy` provenance. The graph also emits the
+typed `ThunderboltRouterUsb4Port` edge, while retaining the generic canonical
+parent edge. Multiple matching parents remain diagnostics and produce neither
+a router classification nor a typed router-to-port edge. This establishes
+only the router-to-port containment exposed by the kernel device hierarchy. It does
 not infer whether the router is the host router or a device router, whether
 the port is upstream or downstream, whether a cable/link is active, or
 whether any DisplayPort tunnel exists. Port link mode and operational state
