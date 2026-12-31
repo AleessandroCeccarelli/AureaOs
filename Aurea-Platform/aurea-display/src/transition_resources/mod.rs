@@ -25,7 +25,8 @@ pub use kms_scanout_group_set::{
     DisplayPreparedKmsScanoutGroupSet, DisplayPreparedKmsScanoutGroupSetError,
 };
 pub use physical_scanout_group::{
-    DisplayPhysicalScanoutGroupBindingError, DisplayPhysicalScanoutGroupManager,
+    DisplayPhysicalScanoutGroupBatchBindingError, DisplayPhysicalScanoutGroupBindingError,
+    DisplayPhysicalScanoutGroupManager,
     DisplayPreparedPhysicalScanoutGroup,
     DisplayPreparedPhysicalScanoutGroupError,
 };
