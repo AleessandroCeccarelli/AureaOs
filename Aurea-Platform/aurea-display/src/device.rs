@@ -1110,7 +1110,6 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
         // be shared only by the same explicit clone group and mode.
         let mut clone_routes = HashMap::<u64, (DrmCrtcId, aurea_drm::DrmDisplayMode)>::new();
         let mut crtc_routes = HashMap::<DrmCrtcId, (Option<u64>, aurea_drm::DrmDisplayMode)>::new();
-        let mut clone_members = HashMap::<u64, usize>::new();
 
         for (crtc, route) in registry
             .iter()
@@ -1124,7 +1123,6 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
             )
         {
             if let Some(group) = route.clone_group {
-                *clone_members.entry(group).or_default() += 1;
                 if clone_routes
                     .insert(group, (crtc, route.mode))
                     .is_some_and(|previous| previous != (crtc, route.mode))
