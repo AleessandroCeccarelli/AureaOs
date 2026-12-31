@@ -3,8 +3,6 @@
 // AureaOS
 // Copyright (C) 2026 Alessandro Ceccarelli
 
-use aurea_drm::DrmDeviceIdentity;
-
 use crate::{DrmCardCandidate, DrmCardInventory};
 
 use super::outcome::DrmCardInventoryDelta;
@@ -51,28 +49,12 @@ impl DrmCardInventoryReconciliationManager {
         added.sort_by_key(DrmCardCandidate::identity);
         removed.sort_by_key(DrmCardCandidate::identity);
 
-        let previous_primary = previous.primary_identity();
-        let current_primary = current.primary_identity();
-
-        // A primary change is deliberately reported separately from device
-        // arrival/removal. A retained GPU can become primary without being a
-        // newly discovered or newly admitted device.
-        let _primary_identity_changed =
-            primary_identity_changed(previous_primary, current_primary);
-
         Ok(DrmCardInventoryDelta {
             added,
             removed,
             retained,
-            previous_primary,
-            current_primary,
+            previous_primary: previous.primary_identity(),
+            current_primary: current.primary_identity(),
         })
     }
-}
-
-fn primary_identity_changed(
-    previous: Option<DrmDeviceIdentity>,
-    current: Option<DrmDeviceIdentity>,
-) -> bool {
-    previous != current
 }
