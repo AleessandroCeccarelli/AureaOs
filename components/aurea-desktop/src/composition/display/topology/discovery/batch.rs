@@ -16,6 +16,11 @@ use super::stage::DisplayDeviceDiscoveryStage;
 pub(crate) enum DisplayDiscoveryBatchError {
     DuplicateActiveDevice(DrmDeviceIdentity),
     OwnerCollection(String),
+    GenerationChanged {
+        identity: DrmDeviceIdentity,
+        expected: u64,
+        actual: u64,
+    },
     Device {
         identity: DrmDeviceIdentity,
         source: super::super::observation::DisplayTopologyObservationError,
@@ -31,6 +36,9 @@ impl fmt::Display for DisplayDiscoveryBatchError {
             Self::OwnerCollection(reason) => {
                 write!(f, "unable to collect active Display owners: {reason}")
             }
+            Self::GenerationChanged { identity, expected, actual } => {
+                write!(f, "Display owner {identity} changed generation during discovery (expected {expected}, observed {actual})")
+            }
             Self::Device { identity, source } => {
                 write!(f, "unable to capture discovery stage for {identity}: {source}")
             }
@@ -42,7 +50,9 @@ impl Error for DisplayDiscoveryBatchError {
     fn source(&self) -> Option<&(dyn Error + 'static)> {
         match self {
             Self::Device { source, .. } => Some(source),
-            Self::DuplicateActiveDevice(_) | Self::OwnerCollection(_) => None,
+            Self::DuplicateActiveDevice(_)
+            | Self::OwnerCollection(_)
+            | Self::GenerationChanged { .. } => None,
         }
     }
 }
