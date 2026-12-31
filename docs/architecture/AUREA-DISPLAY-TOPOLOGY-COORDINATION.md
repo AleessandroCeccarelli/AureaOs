@@ -1498,7 +1498,14 @@ link context. Connected-device
 identity is classified only when both `device_name` and `vendor_name` are
 observed. USB4 port candidates require the `usb4_portX` sysfs entry together
 with one or more of its documented `connector`, `link` or `offline`
-attributes. These observations do not yet establish a router-to-port graph,
+attributes. USB4 port `link` values are now captured as a typed, per-port
+observation: `usb4`, `tbt`, and `none` remain distinct, while missing,
+unreadable and unrecognized values remain unknown or invalid with their
+raw evidence/error preserved. This reports the kernel's current USB4 port
+link mode only. It is not a negotiated bandwidth record and does not prove
+a DisplayPort tunnel, a particular display stream, or a DRM connector route.
+
+These observations do not yet establish a router-to-port graph,
 a DP tunnel, or a route to a DRM connector.
 
 The optional `usb4_portX/connector` entry is a kernel-provided symlink,
