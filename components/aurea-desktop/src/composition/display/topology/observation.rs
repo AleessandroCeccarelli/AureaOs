@@ -10,6 +10,7 @@ use std::{error::Error, fmt, io};
 use aurea_display::{
     DisplayDeviceDiscoverySnapshot, DisplayDeviceError, DisplayDeviceKmsAllocation,
     DisplayNativeRoutePreparationError, DisplayPreparedResourcesError,
+    DisplayScanoutGroupTransitionError,
 };
 use aurea_drm::DrmDeviceIdentity;
 
@@ -72,6 +73,8 @@ pub(crate) enum DisplayNativeResourcePreparationError {
     Native(DisplayNativeRoutePreparationError),
     PreparedSet(DisplayPreparedResourcesError),
     GroupTransitionPlanMismatch,
+    ScanoutGroupRegistryUnavailable,
+    ScanoutGroupTransition(DisplayScanoutGroupTransitionError),
     Runtime(DisplayDeviceError),
 }
 
@@ -109,6 +112,12 @@ impl fmt::Display for DisplayNativeResourcePreparationError {
             Self::GroupTransitionPlanMismatch => f.write_str(
                 "prepared scanout-group transition does not match the admitted route plan",
             ),
+            Self::ScanoutGroupRegistryUnavailable => f.write_str(
+                "per-device scanout-group membership registry is unavailable",
+            ),
+            Self::ScanoutGroupTransition(error) => {
+                write!(f, "unable to derive scanout-group transition: {error}")
+            }
             Self::Runtime(error) => write!(
                 f,
                 "Display runtime rejected prepared transition resources: {error}"
