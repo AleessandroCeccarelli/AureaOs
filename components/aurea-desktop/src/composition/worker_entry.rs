@@ -106,32 +106,10 @@ pub fn run_native_compositor(
                 let batch = hotplug.take_pending_events()?;
                 if batch.events.is_empty()
                     && !batch.rescan_required
-                    && pending_device_teardown.is_none()
+                    && !lifecycle_state.has_pending_recovery()
                 {
                     return Ok(());
                 }
-
-                // A Remove event is only a request to begin the existing
-                // owner-thread teardown. It never proves scanout detachment.
-                let mut removed_devices = Vec::new();
-                for event in &batch.events {
-                    let Some(identity) = event.identity else {
-                        continue;
-                    };
-                    if event.action == DrmCardHotplugAction::Removed
-                        && !removed_devices.contains(&identity)
-                    {
-                        removed_devices.push(identity);
-                    }
-                }
-                let seat = session.seat_name()?;
-                let mut inventory = DrmCardInventoryManager::new(seat.clone())
-                    .discover()
-                    .map_err(|error| {
-                        io::Error::other(format!(
-                            "unable to refresh seat DRM inventory after hotplug: {error}"
-                        ))
-                    })?;
 
                 // The event identity is the fast removal signal. A complete
                 // inventory diff is the fallback when udev cannot provide a
