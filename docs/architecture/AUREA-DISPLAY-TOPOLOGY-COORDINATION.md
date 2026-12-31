@@ -2382,3 +2382,31 @@ The revision is an optimistic freshness guard, not a lock or a cross-device
 transaction. The owner-thread serialization boundary remains responsible for
 preventing concurrent registry mutation between admission and subsequent
 transition work.
+
+
+
+### Discovery-time mode selection without provisional output identity
+
+The desktop mode-selection path no longer requires a public
+`DisplayDescriptor` for a connector that has not yet been published.
+`select_display_mode_from_capabilities` accepts the supported-mode slice
+from the exact native discovery catalog and a separate verified
+`DisplayCapabilities` value. The existing `select_display_mode` entry point
+delegates to the same policy implementation, so published and unpublished
+connectors share one selection algorithm.
+
+The Desktop adapter now binds each selection directly to
+`DisplayNativeModeCatalog` created from the current device generation and
+discovery revision. Its policy input carries only the explicit management,
+requested-mode, refresh and workload context plus verified effective
+capabilities. It does not carry a synthetic `DisplayId`, fabricate a public
+descriptor, or treat EDID sink declarations as proof of effective VRR/HDR.
+
+This removes the identity-cycle that previously blocked first-time
+connectors: mode selection can happen before output registration, while the
+public `DisplayId` remains allocated only by the existing output publication
+transaction. It does not create the missing policy provider. The serialized
+worker still needs an authoritative source for per-connector management,
+requested mode, refresh policy, workload context and verified effective
+pipeline capabilities. Until that source is connected, the complete
+observation/planning path must not be activated with guessed defaults.
