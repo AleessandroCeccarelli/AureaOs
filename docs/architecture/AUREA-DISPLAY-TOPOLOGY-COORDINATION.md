@@ -1430,8 +1430,11 @@ Each topology reports whether its sysfs root was available independently of
 the number of entries found. An unavailable root must not be interpreted as
 an available bus with zero devices. Attribute absence remains an explicit
 `Ok(None)`; attribute access failures remain diagnostics. Canonical sysfs
-paths, their resolved parent paths and kernel entry names are observation
-evidence only, not persistent physical-port identities. A resolved entry with
+paths, raw sysfs symlink targets, their resolved parent paths and kernel
+entry names are observation evidence only, not persistent physical-port
+identities. Raw link targets are retained as unclassified kernel evidence;
+they are not automatically interpreted as Type-C partner, cable, router or
+DRM-connector relationships. A resolved entry with
 no parent is represented as an absent parent, never as an empty-path sentinel;
 a failed canonicalization remains an explicit error. Parent-path equality
 alone is not accepted as a transport-to-DRM correlation.
