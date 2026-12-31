@@ -75,6 +75,7 @@ pub enum TypecSysfsNodeRole {
     Cable,
     CablePlug,
     AlternateMode,
+    AlternateModeConfiguration,
 }
 
 /// How a Type-C node role was established.
@@ -85,6 +86,7 @@ pub enum TypecSysfsRoleEvidence {
     CablePlugTypeAttribute,
     PlugIdentityAttributes,
     AlternateModeSvidAttribute,
+    AlternateModeActiveAndVdoAttributes,
     CableParentAndAlternateModeCount,
 }
 
@@ -201,6 +203,12 @@ fn classify_typec_attributes(
         add(
             TypecSysfsNodeRole::AlternateMode,
             TypecSysfsRoleEvidence::AlternateModeSvidAttribute,
+        );
+    }
+    if has_attribute(attributes, "active") && has_attribute(attributes, "vdo") {
+        add(
+            TypecSysfsNodeRole::AlternateModeConfiguration,
+            TypecSysfsRoleEvidence::AlternateModeActiveAndVdoAttributes,
         );
     }
 }
