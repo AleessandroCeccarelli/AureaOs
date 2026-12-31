@@ -1808,3 +1808,15 @@ The current worker still does not call `collect_complete_input`; this
 correlation remains an observation boundary until authoritative Display
 settings/policy inputs and worker orchestration are connected. No DRM action
 may be inferred from these joins alone.
+
+
+The composition-level DRM/Type-C/USB4 join now also retains the nested
+DisplayPort Alt Mode observation-node locators associated with its uniquely
+matched Type-C entry. It gathers the nodes represented by configuration, HPD,
+pin-assignment and IRQ_HPD observations, deduplicates them, and keeps their
+transport revision scope. This is a locator bridge to the already captured
+evidence, not a synthesized DisplayPort status: missing attributes remain
+missing, read errors remain in the graph observations, and multiple USB4
+matches remain ambiguous. HPD assertion, an active Alt Mode configuration,
+or a pin assignment still cannot independently prove a trained tunnel or
+identify the DRM scanout route.
