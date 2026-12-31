@@ -107,7 +107,7 @@ impl<G> DisplayFramebufferRegistry<G> {
         guard: G,
     ) -> Result<(), (DisplayFramebufferRegistryError, G)> {
         if device_generation == 0 {
-            return Err((DisplayFramebufferRegistryError::DeviceGenerationMismatch { expected: 1, actual: 0 }, guard));
+            return Err((DisplayFramebufferRegistryError::InvalidDeviceGeneration, guard));
         }
         let Some(active) = outputs.get(output) else {
             return Err((
@@ -381,10 +381,7 @@ impl<G> DisplayFramebufferRegistry<G> {
         framebuffer: DrmFramebufferId,
     ) -> Result<Option<&DisplayFramebufferRecord<G>>, DisplayFramebufferRegistryError> {
         if device_generation == 0 {
-            return Err(DisplayFramebufferRegistryError::DeviceGenerationMismatch {
-                expected: 1,
-                actual: 0,
-            });
+            return Err(DisplayFramebufferRegistryError::InvalidDeviceGeneration);
         }
         let Some(record) = self.get(device, framebuffer) else {
             return Ok(None);
