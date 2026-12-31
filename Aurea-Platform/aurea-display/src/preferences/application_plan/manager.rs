@@ -23,6 +23,31 @@ use crate::preferences::{
 /// Prepares a complete configuration without mutating Display or KMS state.
 pub struct DisplayPreferenceApplicationPlanner;
 
+fn validate_saved_snapshot(saved: &DisplayPreferencesSnapshot) -> Result<(), Error> {
+    if !saved.layout.validate() {
+        return Err(Error::InvalidPersistentLayout);
+    }
+    if saved.primary != saved.layout.primary {
+        return Err(Error::PrimaryLayoutMismatch);
+    }
+
+    let mut identities = BTreeSet::new();
+    for (identity, _) in &saved.monitors {
+        if !identities.insert(identity) {
+            return Err(Error::DuplicateSavedIdentity);
+        }
+    }
+
+    for identity in saved.layout.primary.iter().chain(
+        saved.layout.clone_groups.iter().flat_map(|group| group.members()),
+    ) {
+        if !identities.contains(identity) {
+            return Err(Error::MissingLayoutPreference);
+        }
+    }
+    Ok(())
+}
+
 impl DisplayPreferenceApplicationPlanner {
     /// The input must represent one complete inventory snapshot. Each descriptor
     /// is paired with the physical identity evidence collected for that output.
@@ -34,6 +59,7 @@ impl DisplayPreferenceApplicationPlanner {
         saved: &DisplayPreferencesSnapshot,
         current: &[(DisplayDescriptor, DisplayIdentityEvidence)],
     ) -> Result<DisplayPreferenceApplicationPlan, Error> {
+        validate_saved_snapshot(saved)?;
         let mut current_by_key =
             BTreeMap::<DisplayPhysicalUnitKey, Vec<&DisplayDescriptor>>::new();
         let mut current_ids = BTreeSet::new();
