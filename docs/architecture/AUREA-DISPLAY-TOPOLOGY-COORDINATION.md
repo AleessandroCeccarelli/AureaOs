@@ -2952,3 +2952,12 @@ wired into `worker_entry.rs`. The current worker still uses its single-owner
 slot. The next integration step must migrate hotplug, dispatch, topology and
 shutdown together so there is never a period in which a retained owner is
 outside the worker's recovery loop.
+
+
+The registry preserves insertion/admission order internally. Identity snapshots
+remain sorted for deterministic comparison, but owner storage is not sorted:
+shutdown order is explicitly exposed in reverse admission order. This matters
+because per-device registration may establish dependencies in sequence, and
+rollback/teardown must unwind that sequence rather than derive an order from
+device paths or DRM identity values. Active-owner collection remains a
+separate validated, identity-sorted borrowed view.
