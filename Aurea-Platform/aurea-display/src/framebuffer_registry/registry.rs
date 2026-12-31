@@ -62,6 +62,7 @@ impl<G> DisplayFramebufferRegistry<G> {
         entries: Vec<(
             DrmDeviceIdentity,
             DrmFramebufferId,
+            u64,
             KmsPresentationTargetId,
             u64,
             DisplayOutputId,
@@ -69,7 +70,7 @@ impl<G> DisplayFramebufferRegistry<G> {
             G,
         )>,
     ) {
-        for (device, framebuffer, target, target_generation, output, generation, guard) in entries {
+        for (device, framebuffer, device_generation, target, target_generation, output, generation, guard) in entries {
             let key = DisplayFramebufferKey {
                 device,
                 framebuffer,
@@ -79,6 +80,7 @@ impl<G> DisplayFramebufferRegistry<G> {
                 DisplayFramebufferRecord::new(
                     device,
                     framebuffer,
+                    device_generation,
                     target,
                     target_generation,
                     output,
@@ -97,12 +99,16 @@ impl<G> DisplayFramebufferRegistry<G> {
     pub fn insert(
         &mut self,
         expected_device: DrmDeviceIdentity,
+        device_generation: u64,
         outputs: &DisplayOutputRegistry,
         output: DisplayOutputId,
         generation: u64,
         framebuffer: DrmFramebufferId,
         guard: G,
     ) -> Result<(), (DisplayFramebufferRegistryError, G)> {
+        if device_generation == 0 {
+            return Err((DisplayFramebufferRegistryError::DeviceGenerationMismatch { expected: 1, actual: 0 }, guard));
+        }
         let Some(active) = outputs.get(output) else {
             return Err((
                 DisplayFramebufferRegistryError::UnknownOutput(output),
@@ -146,6 +152,7 @@ impl<G> DisplayFramebufferRegistry<G> {
             DisplayFramebufferRecord::new(
                 device,
                 framebuffer,
+                device_generation,
                 active.presentation_target(),
                 active.presentation_target_generation(),
                 output,
@@ -162,9 +169,13 @@ impl<G> DisplayFramebufferRegistry<G> {
     pub fn insert_batch(
         &mut self,
         expected_device: DrmDeviceIdentity,
+        device_generation: u64,
         outputs: &DisplayOutputRegistry,
         entries: Vec<(DisplayOutputId, u64, DrmFramebufferId, G)>,
     ) -> Result<(), (DisplayFramebufferRegistryError, Vec<G>)> {
+        if device_generation == 0 {
+            return Err((DisplayFramebufferRegistryError::DeviceGenerationMismatch { expected: 1, actual: 0 }, entries.into_iter().map(|(_, _, _, guard)| guard).collect()));
+        }
         let mut keys = HashSet::with_capacity(entries.len());
         let mut owners = Vec::with_capacity(entries.len());
         let mut validation_error = None;
@@ -223,6 +234,7 @@ impl<G> DisplayFramebufferRegistry<G> {
                 DisplayFramebufferRecord::new(
                     expected_device,
                     framebuffer,
+                    device_generation,
                     target,
                     target_generation,
                     output,
@@ -298,6 +310,7 @@ impl<G> DisplayFramebufferRegistry<G> {
             let (
                 record_device,
                 record_framebuffer,
+                record_device_generation,
                 record_target,
                 record_target_generation,
                 record_output,
@@ -312,6 +325,7 @@ impl<G> DisplayFramebufferRegistry<G> {
                         DisplayFramebufferRecord::new(
                             record_device,
                             record_framebuffer,
+                            record_device_generation,
                             record_target,
                             record_target_generation,
                             record_output,
