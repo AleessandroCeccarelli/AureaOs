@@ -12,7 +12,7 @@
 use std::{collections::HashSet, path::{Path, PathBuf}};
 
 use super::sysfs_topology::{
-    SysfsAttributeObservation, ThunderboltSysfsTopology,
+    SysfsAttributeObservation, SysfsTopologyRootState, ThunderboltSysfsTopology,
     TypecSysfsTopology,
 };
 
