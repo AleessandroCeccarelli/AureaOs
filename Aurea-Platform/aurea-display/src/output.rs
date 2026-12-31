@@ -722,6 +722,31 @@ impl DisplayOutputRegistry {
             .filter(move |output| output.presentation_target() == target)
     }
 
+    /// Resolves the currently published logical output for one exact DRM
+    /// device/connector pair. Connector IDs are device-scoped, so a connector
+    /// number alone is never sufficient to identify an output.
+    pub fn get_by_connector(
+        &self,
+        device: DrmDeviceIdentity,
+        connector: DrmConnectorId,
+    ) -> Option<&DisplayOutput> {
+        self.outputs
+            .values()
+            .find(|output| output.device() == device && output.connector() == connector)
+    }
+
+    /// Returns the public runtime display identity only for an output that is
+    /// already published in this registry. New/unpublished connectors receive
+    /// no provisional DisplayId from discovery.
+    pub fn display_id_for_connector(
+        &self,
+        device: DrmDeviceIdentity,
+        connector: DrmConnectorId,
+    ) -> Option<DisplayId> {
+        self.get_by_connector(device, connector)
+            .map(|output| DisplayId(output.id().raw()))
+    }
+
     pub fn get(&self, id: DisplayOutputId) -> Option<&DisplayOutput> {
         self.outputs.get(&id)
     }
