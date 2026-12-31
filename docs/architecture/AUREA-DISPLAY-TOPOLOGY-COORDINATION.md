@@ -2223,3 +2223,40 @@ has a concrete owner and revision contract should the command source and
 `DisplayManager` facade be implemented together with the actual transaction
 executor. This preserves the API's atomic inventory guard and avoids a hollow
 service that can accept requests but cannot safely apply them.
+
+
+
+### Published connector descriptor projection
+
+The Desktop Display topology now has a focused
+`topology/descriptor_projection.rs` adapter. It converts capability evidence
+into public `DisplayDescriptor` values only when the exact connector already
+has a committed `DisplayOutputRegistry` entry. It verifies the runtime ID,
+device/connector pair and output generation against that registry before
+publishing the descriptor projection.
+
+The result deliberately has two partitions:
+
+- Published descriptors paired with the physical identity evidence retained
+  by the authoritative output registry. Settings resolution therefore uses
+  the identity that was committed with the output, not a second EDID read or
+  an unverified connector-path guess.
+- Unpublished connector observations carrying device, connector, discovery
+  revision, status and optional identity evidence. These remain discovery
+  data and receive no provisional `DisplayId`.
+
+The descriptor uses the exact discovery mode list and current mode. EDID
+sink declarations remain in the sink-capability fields; effective VRR and HDR
+remain unknown until a separate active-pipeline provider verifies them. The
+connector display name uses the canonical sysfs connector label when present
+and otherwise a neutral generic label; the numeric DRM connector ID is not
+presented as a user-facing name.
+
+This closes one narrow projection gap but does not yet create a complete
+settings provider. The worker does not call the complete multi-device
+observation pipeline, does not publish newly discovered connectors through
+the full transaction, and does not provide authoritative per-connector
+management/refresh/clone policy. The projection is therefore an available
+composition adapter, not an active runtime inventory or a concrete
+`DisplayManager`. It must be invoked only with a capability batch and
+registry from the same serialized owner-thread observation boundary.
