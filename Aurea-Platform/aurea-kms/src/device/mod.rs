@@ -8,9 +8,15 @@
 mod descriptor;
 mod lifecycle;
 mod sysfs;
+mod sysfs_topology;
 
 pub use descriptor::LinuxDrmDevice;
 pub use lifecycle::{
     DrmDeviceLifecycle, DrmDeviceLifecycleError, DrmDevicePhase, DrmDeviceResource,
 };
 pub use sysfs::{DrmConnectorSysfsError, DrmConnectorSysfsPath, scan_connector_sysfs_path};
+pub use sysfs_topology::{
+    SysfsAttributeObservation, SysfsTopologyScanError, ThunderboltSysfsEntry,
+    ThunderboltSysfsTopology, TypecSysfsEntry, TypecSysfsTopology,
+    scan_thunderbolt_sysfs_topology, scan_typec_sysfs_topology,
+};
