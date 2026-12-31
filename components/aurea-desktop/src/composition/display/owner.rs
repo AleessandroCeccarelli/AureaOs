@@ -333,13 +333,36 @@ impl DisplayDeviceOwner {
         Ok((snapshot, generation))
     }
 
-    /// Runs this device's read-only discovery, applies explicit display policy
-    /// inputs, and produces its complete KMS allocation result.
-    pub(crate) fn prepare_topology_observation(
+    /// Runs one previously captured discovery snapshot through capability
+    /// projection, mode selection and KMS allocation. The caller must pass the
+    /// generation returned with that snapshot; stale generations are rejected.
+    /// No second kernel discovery is performed on this path.
+    pub(crate) fn prepare_topology_observation_from_snapshot(
         &self,
+        snapshot: DisplayDeviceDiscoverySnapshot,
+        generation: u64,
         policies: &[DisplayConnectorModePolicy],
     ) -> Result<PreparedTopologyObservation, DisplayTopologyObservationError> {
-        let (snapshot, generation) = self.discover_topology_snapshot()?;
+        if snapshot.device != self.identity {
+            return Err(DisplayTopologyObservationError::SnapshotDeviceMismatch {
+                expected: self.identity,
+                actual: snapshot.device,
+            });
+        }
+        {
+            let runtime = self
+                .runtime
+                .try_borrow()
+                .map_err(|_| DisplayTopologyObservationError::RuntimeBorrowed)?;
+            match runtime.state() {
+                DisplayDeviceState::Active { generation: current } if current == generation => {}
+                DisplayDeviceState::Active { .. } => {
+                    return Err(DisplayTopologyObservationError::DeviceNotActive);
+                }
+                _ => return Err(DisplayTopologyObservationError::DeviceNotActive),
+            }
+        }
+
         let capabilities = project_connector_capabilities(&snapshot)
             .map_err(DisplayTopologyObservationError::CapabilityProjection)?;
         let choices = select_device_mode_choices(&snapshot, generation, policies)
@@ -352,6 +375,17 @@ impl DisplayDeviceOwner {
             mode_choices: choices,
             capabilities,
         })
+    }
+
+    /// Captures one discovery snapshot and delegates all downstream work to
+    /// the snapshot-bound path. Policy providers can use the same path after
+    /// resolving preferences against this exact snapshot.
+    pub(crate) fn prepare_topology_observation(
+        &self,
+        policies: &[DisplayConnectorModePolicy],
+    ) -> Result<PreparedTopologyObservation, DisplayTopologyObservationError> {
+        let (snapshot, generation) = self.discover_topology_snapshot()?;
+        self.prepare_topology_observation_from_snapshot(snapshot, generation, policies)
     }
 
     /// Publishes only the new-output portion of a complete global topology
