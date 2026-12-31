@@ -17,7 +17,6 @@ use crate::{
 use super::DisplayPublishedScanoutGroupStaging;
 
 /// A rejected group commit retains every staged physical guard for recovery.
-#[derive(Debug)]
 pub struct DisplayPublishedScanoutGroupCommitError {
     failure: DisplayPublishedScanoutGroupCommitFailure,
     staging: DisplayPublishedScanoutGroupStaging,
@@ -101,6 +100,16 @@ impl std::fmt::Display for DisplayPublishedScanoutGroupCommitFailure {
 }
 
 impl std::error::Error for DisplayPublishedScanoutGroupCommitFailure {}
+
+impl std::fmt::Debug for DisplayPublishedScanoutGroupCommitError {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter
+            .debug_struct("DisplayPublishedScanoutGroupCommitError")
+            .field("failure", &self.failure)
+            .field("pending_framebuffer_leases", &self.pending_framebuffer_leases)
+            .finish_non_exhaustive()
+    }
+}
 
 /// Commits group-owned resources and complete logical memberships as one
 /// serialized operation. One framebuffer lease is admitted per physical group.
