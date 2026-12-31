@@ -1589,8 +1589,11 @@ Added and removed nodes and same-domain hierarchy edges are reported
 separately for Type-C and Thunderbolt. Node identities use canonical sysfs
 paths and are scoped by transport domain; they are not user-facing persistent
 hardware identities. If either scan root is unavailable, or if root/nested
-canonicalization or nested enumeration is incomplete, that domain is marked
-non-comparable and no mass removal/addition is fabricated. Node inventory
+canonicalization, nested enumeration, or the bounded nested traversal
+limits are incomplete, that domain is marked non-comparable and no mass
+removal/addition is fabricated. Depth/entry-limit truncation is surfaced as a
+path-scoped diagnostic rather than silently presenting a partial hierarchy as
+complete. Node inventory
 comparison is also kept separate from relation comparison: if graph-level
 ambiguity or diagnostics exist for a domain, node additions/removals can still
 be reported from complete scans, but relation additions/removals are withheld
