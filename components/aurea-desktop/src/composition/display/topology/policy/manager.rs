@@ -13,7 +13,7 @@ use aurea_display::{
     DisplayConnectorPreferenceResolutionState, DisplayPreferenceResolver,
     DisplayPreferencesSnapshot, PersistedRefreshPolicy,
 };
-use aurea_drm::DrmConnectorStatus;
+use aurea_drm::{DrmConnectorId, DrmConnectorStatus, DrmDeviceIdentity};
 
 use super::super::capabilities::DisplayConnectorCapabilitySnapshot;
 use super::outcome::{
@@ -41,6 +41,7 @@ impl DisplayPolicyProvider {
         {
             return Err(DisplayPolicyProviderError::InputLengthMismatch);
         }
+        validate_discovery_batch(connectors)?;
 
         let identities = connectors
             .iter()
@@ -220,4 +221,31 @@ impl DisplayPolicyProvider {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum DisplayPolicyProviderError {
     InputLengthMismatch,
+    DuplicateConnector { device: DrmDeviceIdentity, connector: DrmConnectorId },
+    MixedDiscoveryRevision { device: DrmDeviceIdentity },
+}
+
+/// Rejects duplicate connector identities and mixed revisions before policy
+/// matching. Connector index is meaningful only inside this validated batch.
+fn validate_discovery_batch(
+    connectors: &[DisplayConnectorCapabilitySnapshot],
+) -> Result<(), DisplayPolicyProviderError> {
+    let mut seen = std::collections::HashSet::with_capacity(connectors.len());
+    let mut revisions = std::collections::HashMap::with_capacity(connectors.len());
+    for connector in connectors {
+        if !seen.insert((connector.device, connector.connector)) {
+            return Err(DisplayPolicyProviderError::DuplicateConnector {
+                device: connector.device,
+                connector: connector.connector,
+            });
+        }
+        if let Some(revision) = revisions.insert(connector.device, connector.discovery_revision)
+            && revision != connector.discovery_revision
+        {
+            return Err(DisplayPolicyProviderError::MixedDiscoveryRevision {
+                device: connector.device,
+            });
+        }
+    }
+    Ok(())
 }
