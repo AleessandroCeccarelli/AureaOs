@@ -210,6 +210,30 @@ impl DisplayOwnerReconciliationExecutor {
                 ),
             };
         };
+        let report_matches_plan = previous_report
+            .outcomes
+            .iter()
+            .all(|(identity, _)| plan.owners_to_teardown.contains(identity))
+            && shutdown_completed
+                .iter()
+                .all(|identity| plan.owners_to_teardown.contains(identity));
+        if !report_matches_plan {
+            return DisplayOwnerReconciliationOutcome {
+                blocked_by_teardown: plan.owners_to_teardown.clone(),
+                registered_owners: Vec::new(),
+                admission_failure: None,
+                rollback_failures: Vec::new(),
+                unregistered_owners: Vec::new(),
+                teardown_report: Some(previous_report),
+                shutdown_failures: Vec::new(),
+                shutdown_completed,
+                teardown_error: Some(
+                    "previous teardown outcome does not match the current reconciliation plan"
+                        .to_owned(),
+                ),
+            };
+        }
+
         let owner_refs = DisplayOwnerRegistryManager::owner_refs(registry);
         let report = match topology.retry_disable_resolution_retirements(&owner_refs, previous_report) {
             Ok(report) => report,
