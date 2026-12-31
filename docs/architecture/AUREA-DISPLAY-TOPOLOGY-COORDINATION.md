@@ -1562,7 +1562,19 @@ The per-connector DRM sysfs resolver also preserves the optional kernel
 and canonical target are retained independently from the DRM connector's own
 canonical path. The kernel creates this relationship only when platform
 firmware can describe the physical connector mapping; its absence is therefore
-unresolved evidence, not proof that the output is not Type-C. The global topology batch now compares this canonical target against its
+unresolved evidence, not proof that the output is not Type-C. For a uniquely matched DRM-to-Type-C connector, the same batch also
+extends the join through graph relations of kind
+`ThunderboltUsb4PortTypecConnector`. The resulting DRM-to-USB4 observation
+retains every matching USB4 port entry index rather than assuming a one-to-one
+mapping. Its states distinguish a matched USB4 relation, no observed USB4
+relation, an unavailable transport graph, and a non-unique DRM-to-Type-C join.
+The USB4 indices are scoped to the same transport observation revision.
+No observed USB4 relation does not prove that the physical connector lacks
+USB4 or Thunderbolt; it means only that this kernel observation did not expose
+the required connector symlink relation. This remains topology evidence and
+does not establish an active DisplayPort tunnel or a trained video link.
+
+The global topology batch now compares this canonical target against its
 single Type-C inventory revision and records a per-DRM-connector join outcome:
 matched, unmatched, ambiguous, symlink unavailable/read-failed, target
 resolution failed, DRM sysfs unavailable or Type-C inventory unavailable.
