@@ -6,8 +6,8 @@
 //! Exact logical output membership binding for physical scanout groups.
 
 use aurea_display::{
-    DisplayPublishedResourcePreflight, DisplayScanoutGroupMembershipReplacement,
-    DisplayScanoutGroupTransition, DisplayScanoutGroupTransitionError,
+    DisplayOutputId, DisplayScanoutGroupMembershipReplacement,
+    DisplayScanoutGroupTransition, DisplayScanoutGroupTransitionError, DisplayTargetRoute,
 };
 
 /// Produces complete membership replacements from exact publication bindings.
@@ -17,10 +17,10 @@ use aurea_display::{
 /// the current membership snapshot. No output identity is synthesized here.
 pub(crate) fn prepare_membership_replacements(
     transition: &DisplayScanoutGroupTransition,
-    preflight: &DisplayPublishedResourcePreflight,
+    bindings: &[(DisplayTargetRoute, DisplayOutputId, u64)],
 ) -> Result<
     Vec<DisplayScanoutGroupMembershipReplacement>,
     DisplayScanoutGroupTransitionError,
 > {
-    transition.prepare_membership_replacements(preflight)
+    transition.prepare_membership_replacements_from_bindings(bindings)
 }
