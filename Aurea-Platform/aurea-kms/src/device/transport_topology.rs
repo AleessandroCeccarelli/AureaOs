@@ -41,6 +41,7 @@ pub enum TransportTopologyRelationKind {
     TypecSysfsDirectoryContains,
     TypecSysfsDeviceParent,
     ThunderboltSysfsDirectoryContains,
+    ThunderboltUsb4PortTypecConnector,
 }
 
 /// Provenance for a relation. This variant means the relation comes from
@@ -49,6 +50,7 @@ pub enum TransportTopologyRelationKind {
 pub enum TransportTopologyRelationProvenance {
     KernelSysfsDirectoryHierarchy,
     CanonicalSysfsDeviceParent,
+    KernelSysfsConnectorSymlink,
 }
 
 /// A verified containment edge between two observation-scoped nodes.
@@ -598,6 +600,35 @@ pub fn build_transport_sysfs_topology_graph(
             entry.nested_entries.iter().map(|nested| nested.relative_path.clone()),
             &mut relations,
         );
+    }
+
+    for (typec_index, typec_entry) in typec.entries.iter().enumerate() {
+        let Ok(typec_path) = &typec_entry.canonical_path else {
+            continue;
+        };
+        for (thunderbolt_index, thunderbolt_entry) in thunderbolt.entries.iter().enumerate() {
+            if !thunderbolt_entry.name.starts_with("usb4_port") {
+                continue;
+            }
+            if thunderbolt_entry.connector_canonical_path.as_ref()
+                .is_ok_and(|target| target.as_ref() == Some(typec_path))
+            {
+                relations.push(TransportTopologyRelation {
+                    from: TransportTopologyNodeRef {
+                        domain: TransportSysfsDomain::Thunderbolt,
+                        entry_index: thunderbolt_index,
+                        relative_path: None,
+                    },
+                    to: TransportTopologyNodeRef {
+                        domain: TransportSysfsDomain::Typec,
+                        entry_index: typec_index,
+                        relative_path: None,
+                    },
+                    kind: TransportTopologyRelationKind::ThunderboltUsb4PortTypecConnector,
+                    provenance: TransportTopologyRelationProvenance::KernelSysfsConnectorSymlink,
+                });
+            }
+        }
     }
 
     for (entry_index, entry) in thunderbolt.entries.iter().enumerate() {
