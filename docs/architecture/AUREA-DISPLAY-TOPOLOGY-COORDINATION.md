@@ -2019,3 +2019,11 @@ four active outputs. This is a persistence bound, not a claim that four-output
 clone groups are supported by the runtime. Missing or ambiguous identities
 still block unattended restoration, and the Settings adapter / runtime apply
 pipeline remain unconnected.
+
+
+The layout resolver also consults each referenced monitor's saved enabled state.
+A physically matched but intentionally disabled monitor is reported as
+Disabled, not Matched; a clone group containing such a member remains
+Incomplete. This keeps identity resolution separate from the decision to
+reactivate an output and prevents a saved clone relation from implicitly
+turning a disabled monitor back on.
