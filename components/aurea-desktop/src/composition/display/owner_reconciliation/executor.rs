@@ -11,7 +11,7 @@ use super::plan::DisplayOwnerReconciliationPlan;
 use super::super::multi_device_admission::{DisplayDeviceAdmissionPlan, DisplayMultiDeviceAdmissionManager};
 use super::super::ownership::{DisplayDeviceOwnerRegistry, DisplayOwnerRegistryManager};
 use super::super::topology::{
-    DisplayTopologyDisableDeviceOutcome, DisplayTopologyDisableExecutionReport,
+    DisplayTopologyDisableDeviceOutcome,
     DisplayTopologyDisableResolutionBatch, DisplayTopologyOwner,
 };
 use super::super::owner::DisplayDeviceOwner;
@@ -38,6 +38,8 @@ impl DisplayOwnerReconciliationExecutor {
                 unregistered_owners: Vec::new(),
                 teardown_report: None,
                 shutdown_failures: Vec::new(),
+            teardown_error: None,
+                teardown_error: None,
             };
         }
 
@@ -118,18 +120,10 @@ impl DisplayOwnerReconciliationExecutor {
                     rollback_failures: Vec::new(),
                     unregistered_owners: Vec::new(),
                     teardown_report: None,
-                    shutdown_failures: vec![(plan.owners_to_teardown.first().copied().unwrap_or_else(|| {
-                        // This branch is only reachable when the plan has no teardown
-                        // identities if the registry revision check itself fails.
-                        plan.primary.unwrap_or_else(|| registry.identities().into_iter().next().unwrap_or_else(|| {
-                            // No owner identity is available; preserve the diagnostic
-                            // in the outcome through the admission failure slot.
-                            plan.primary.expect("reconciliation teardown error without an owner identity")
-                        }))
-                    }), error.to_string())],
+                    shutdown_failures: Vec::new(),
+                    teardown_error: Some(error.to_string()),
                 };
-            }
-        };
+            }        };
 
         let teardown_blocked = teardown_report.outcomes.iter().any(|(_, outcome)| {
             !matches!(outcome, DisplayTopologyDisableDeviceOutcome::Completed { .. })
@@ -143,6 +137,7 @@ impl DisplayOwnerReconciliationExecutor {
                 unregistered_owners: Vec::new(),
                 teardown_report: Some(teardown_report),
                 shutdown_failures: Vec::new(),
+                teardown_error: None,
             };
         }
 
@@ -173,6 +168,7 @@ impl DisplayOwnerReconciliationExecutor {
             unregistered_owners: Vec::new(),
             teardown_report: Some(teardown_report),
             shutdown_failures,
+            teardown_error: None,
         }
     }
 
