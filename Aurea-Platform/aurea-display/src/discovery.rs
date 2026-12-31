@@ -18,10 +18,12 @@ use aurea_drm::{
 use aurea_kms::{
     DrmConnectorEdidError, DrmConnectorRoutingObservation, DrmConnectorRoutingScanError,
     DrmConnectorSysfsError, DrmConnectorSysfsPath, DrmPlaneCapabilityScanError,
-    DrmResourceScanError, KmsConnectorRouteCandidate, LinuxDrmDevice, PlaneScanoutCapabilities,
+    DrmResourceScanError, DrmResourcePropertyCatalogError, DrmResourcePropertyCatalogs,
+    KmsConnectorRouteCandidate, LinuxDrmDevice, PlaneScanoutCapabilities,
     scan_connector_edid_identity, scan_connector_routing_with_crtcs,
     scan_connector_routing_with_resources, scan_connector_sysfs_path,
-    scan_plane_capabilities_for_handles_with_resources, scan_resources_with_connector_handles,
+    scan_plane_capabilities_for_handles_with_resources, scan_resource_property_catalogs,
+    scan_resources_with_connector_handles,
 };
 use std::{
     os::fd::AsFd,
@@ -100,6 +102,8 @@ pub struct DisplayDeviceDiscoverySnapshot {
     pub connectors: Vec<DisplayConnectorDiscovery>,
     /// Plane formats, modifiers and CRTC masks scanned from this snapshot's exact handles.
     pub plane_capabilities: Vec<PlaneScanoutCapabilities>,
+    /// Complete connector/CRTC/plane property catalogs from this exact resource scan.
+    pub property_catalogs: DrmResourcePropertyCatalogs,
 }
 
 impl DisplayDeviceDiscoverySnapshot {
@@ -148,6 +152,7 @@ impl DisplayDeviceDiscoverySnapshot {
 pub enum DisplayDeviceDiscoveryError {
     ResourceScan(DrmResourceScanError),
     PlaneCapabilityScan(DrmPlaneCapabilityScanError),
+    PropertyCatalogScan(DrmResourcePropertyCatalogError),
     ConnectorMissingFromSnapshot { connector: u32 },
     RevisionExhausted,
 }
@@ -158,6 +163,9 @@ impl std::fmt::Display for DisplayDeviceDiscoveryError {
             Self::ResourceScan(error) => write!(f, "DRM inventory scan failed: {error}"),
             Self::PlaneCapabilityScan(error) => {
                 write!(f, "DRM plane capability scan failed: {error}")
+            }
+            Self::PropertyCatalogScan(error) => {
+                write!(f, "DRM property catalog scan failed: {error}")
             }
             Self::ConnectorMissingFromSnapshot { connector } => write!(
                 f,
@@ -181,6 +189,13 @@ pub fn discover_display_device<F: AsFd>(
 ) -> Result<DisplayDeviceDiscoverySnapshot, DisplayDeviceDiscoveryError> {
     let scan = scan_resources_with_connector_handles(device)
         .map_err(DisplayDeviceDiscoveryError::ResourceScan)?;
+
+    let property_catalogs = scan_resource_property_catalogs(
+        device,
+        &scan.resource_handles,
+        &scan.plane_handles,
+    )
+    .map_err(DisplayDeviceDiscoveryError::PropertyCatalogScan)?;
 
     let plane_capabilities = scan_plane_capabilities_for_handles_with_resources(
         device,
@@ -235,5 +250,6 @@ pub fn discover_display_device<F: AsFd>(
         resources: scan.snapshot,
         connectors,
         plane_capabilities,
+        property_catalogs,
     })
 }
