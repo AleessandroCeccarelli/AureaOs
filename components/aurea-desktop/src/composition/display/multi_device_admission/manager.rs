@@ -58,7 +58,7 @@ impl DisplayMultiDeviceAdmissionManager {
             }
         }
 
-        let mut candidates = Vec::with_capacity(usize::from(primary.is_some()) + requested.len());
+        let mut candidates = Vec::with_capacity((if primary.is_some() { 1 } else { 0 }) + requested.len());
         if let Some(candidate) = inventory.primary() {
             candidates.push(candidate.clone());
         }
