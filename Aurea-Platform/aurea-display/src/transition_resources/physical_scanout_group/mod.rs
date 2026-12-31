@@ -5,13 +5,14 @@
 
 //! Physical scanout preparation independent from published logical outputs.
 
+mod errors;
 mod manager;
 mod resources;
 
-pub use manager::{
+pub use errors::{
     DisplayPhysicalScanoutGroupBatchBindingError, DisplayPhysicalScanoutGroupBindingError,
-    DisplayPhysicalScanoutGroupManager,
 };
+pub use manager::DisplayPhysicalScanoutGroupManager;
 pub use resources::{
     DisplayPreparedPhysicalScanoutGroup,
     DisplayPreparedPhysicalScanoutGroupError,
