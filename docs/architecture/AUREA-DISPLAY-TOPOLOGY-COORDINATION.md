@@ -1437,9 +1437,12 @@ target and direct file attributes. This allows partner/cable/plug alternate
 mode and Thunderbolt router/port metadata to be observed without assuming a
 fixed directory layout or following links outside the entry's canonical
 subtree. The traversal is read-only and cycle-bounded; it is evidence capture,
-not protocol interpretation or DRM correlation. An unavailable root must not
-be interpreted as an available bus with zero devices. Attribute absence remains an explicit
-`Ok(None)`; attribute access failures remain diagnostics. Canonical sysfs
+not protocol interpretation or DRM correlation. Nested enumeration failures
+are retained as path-scoped `SysfsNestedScanDiagnostic` records, including
+root canonicalization, directory-open and individual directory-entry errors;
+they are never silently discarded. An unavailable root must not be
+interpreted as an available bus with zero devices. Attribute absence remains
+an explicit `Ok(None)`; attribute access failures remain diagnostics. Canonical sysfs
 paths, raw sysfs symlink targets, their resolved parent paths and kernel
 entry names are observation evidence only, not persistent physical-port
 identities. Raw link targets are retained as unclassified kernel evidence;
