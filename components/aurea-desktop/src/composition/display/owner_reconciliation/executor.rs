@@ -240,7 +240,7 @@ impl DisplayOwnerReconciliationExecutor {
                 unregistered_owners: Vec::new(),
                 teardown_report: Some(report),
                 shutdown_failures: Vec::new(),
-                shutdown_completed: Vec::new(),
+                shutdown_completed,
                 teardown_error: None,
             };
         }
