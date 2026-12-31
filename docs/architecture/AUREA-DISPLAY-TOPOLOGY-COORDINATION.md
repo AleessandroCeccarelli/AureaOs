@@ -2365,3 +2365,20 @@ before reserving any per-device transition slot. This keeps admission,
 resource preparation and later publication from accidentally mixing separate
 discovery/allocation snapshots. Admission remains pre-KMS and its existing
 reverse-order rollback still applies only to unsubmitted transition slots.
+
+
+## Registry revision freshness at transition admission
+
+A complete topology plan now captures both its exact immutable
+`DisplayTopologyInput` and the monotonic revision of the published
+`DisplayOutputRegistry` used to derive the route diff. Before any per-device
+transition slot is reserved, admission compares the captured revision with the
+current registry revision. A mismatch is rejected as stale before the first
+owner is mutated. This closes the gap where the discovery input stayed
+identical while another output publication or retirement changed the logical
+inventory underneath the prepared plan.
+
+The revision is an optimistic freshness guard, not a lock or a cross-device
+transaction. The owner-thread serialization boundary remains responsible for
+preventing concurrent registry mutation between admission and subsequent
+transition work.
