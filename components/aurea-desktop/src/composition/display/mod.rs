@@ -12,10 +12,12 @@ mod ownership;
 mod owner_reconciliation;
 mod multi_device_admission;
 mod topology;
+mod worker_lifecycle;
 
 pub(crate) use admission::{AdmittedDrmDevice, admit_drm_candidate};
 pub(crate) use hotplug::DrmHotplugOwner;
 pub(crate) use owner::DisplayDeviceOwner;
+pub(crate) use worker_lifecycle::{DisplayWorkerLifecycleManager, DisplayWorkerLifecycleState};
 pub(crate) use multi_device_admission::{
     DisplayDeviceAdmissionPlan, DisplayMultiDeviceAdmissionError,
     DisplayMultiDeviceAdmissionManager, DisplayMultiDeviceAdmissionOutcome,
