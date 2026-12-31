@@ -2307,3 +2307,32 @@ and if a later device fails after an earlier device has committed, the caller
 must preserve the partial-commit evidence and perform a fresh complete
 reconciliation. It must not pretend that the already-published outputs can be
 rolled back by deleting registry entries.
+
+
+### Complete-plan additions publication coordinator
+
+A dedicated `topology/publication/` area now owns the composition-level
+publication coordinator and its outcome types. The coordinator accepts the
+complete global plan with its exact per-device partitions, the matching
+complete topology input, the active device owners and one exclusive mutable
+borrow of the shared output registry.
+
+Before the first mutation it verifies one-to-one owner/plan coverage, rejects
+duplicate owners and plans, and validates every device scope. It then
+publishes only non-empty additions partitions in the deterministic order
+captured by the complete plan. Each partition still delegates to that device's
+existing Display/KMS transaction.
+
+If a later device rejects publication, the error preserves the failed device,
+the original failure and every earlier device's successfully published output
+records. Those earlier commits are not rolled back by deleting registry
+entries: KMS and generation authorities on those devices have already
+committed their own records. The caller must stop the current batch, retain
+the returned partial-commit evidence and perform a fresh complete
+multi-device observation/reconciliation before any retry or compensation.
+
+This coordinator is an explicit ordered partial-commit boundary, not a
+cross-GPU atomic transaction and not yet a worker callsite. It does not
+prepare or submit reconfiguration/removal transitions, modeset, allocate
+framebuffers, or activate scanout. It also does not provide process-crash
+durability for in-memory topology state.
