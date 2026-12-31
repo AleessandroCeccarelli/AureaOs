@@ -10,7 +10,7 @@ use aurea_drm_linux::DrmCardInventory;
 
 use super::error::DisplayOwnerReconciliationError;
 use super::plan::DisplayOwnerReconciliationPlan;
-use crate::composition::display::ownership::registry::DisplayDeviceOwnerRegistry;
+use super::super::ownership::DisplayDeviceOwnerRegistry;
 
 /// Reconciles the explicit desired device set with current inventory and
 /// worker-retained Display owners. Secondary devices are never inferred.
