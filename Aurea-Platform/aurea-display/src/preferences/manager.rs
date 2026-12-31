@@ -14,6 +14,8 @@ use aurea_storage::{
 
 use super::{
     codec::{self, KEY_PREFIX, MAX_RECORD_BYTES},
+    layout_codec,
+    DisplayPersistentLayout,
     DisplayMonitorPreference, DisplayPhysicalUnitKey, DisplayPreferencesError,
     DisplayPreferencesSnapshot,
 };
@@ -27,6 +29,7 @@ const MAX_SCAN_RECORDS: u32 = 256;
 pub struct DisplayPreferencesManager {
     archive: Box<dyn StorageArchive>,
     monitors: BTreeMap<DisplayPhysicalUnitKey, DisplayMonitorPreference>,
+    layout: DisplayPersistentLayout,
 }
 
 impl DisplayPreferencesManager {
@@ -38,7 +41,7 @@ impl DisplayPreferencesManager {
             schema_version: SCHEMA_VERSION,
             durability: Durability::Durable,
             limits: StorageLimits {
-                maximum_record_bytes: MAX_RECORD_BYTES,
+                maximum_record_bytes: layout_codec::MAX_BYTES,
                 maximum_archive_bytes: MAX_ARCHIVE_BYTES,
                 maximum_scan_records: MAX_SCAN_RECORDS,
             },
@@ -69,18 +72,48 @@ impl DisplayPreferencesManager {
             }
         }
 
-        Ok(Self { archive, monitors })
+        let layout_key = RecordKey::new(layout_codec::KEY.to_vec())?;
+        let layout = match archive.get(&layout_key)? {
+            Some(value) => layout_codec::decode(value.as_bytes())
+                .ok_or(DisplayPreferencesError::InvalidRecord)?,
+            None => DisplayPersistentLayout::default(),
+        };
+
+        Ok(Self { archive, monitors, layout })
     }
 
     pub fn snapshot(&self) -> DisplayPreferencesSnapshot {
         DisplayPreferencesSnapshot {
             monitors: self.monitors.iter().map(|(key, value)| (key.clone(), *value)).collect(),
-            primary: None,
+            primary: self.layout.primary.clone(),
+            layout: self.layout.clone(),
         }
     }
 
     pub fn get(&self, identity: &DisplayPhysicalUnitKey) -> Option<DisplayMonitorPreference> {
         self.monitors.get(identity).copied()
+    }
+
+    pub fn persistent_layout(&self) -> &DisplayPersistentLayout {
+        &self.layout
+    }
+
+    /// Replaces primary selection and clone membership in one durable record.
+    /// Monitor positions and modes remain in their individual monitor records.
+    pub fn set_persistent_layout(
+        &mut self,
+        layout: DisplayPersistentLayout,
+    ) -> Result<(), DisplayPreferencesError> {
+        let bytes = layout_codec::encode(&layout)
+            .ok_or(DisplayPreferencesError::InvalidRecord)?;
+        let key = RecordKey::new(layout_codec::KEY.to_vec())?;
+        let value = RecordValue::new(bytes, layout_codec::MAX_BYTES)?;
+        let mut transaction = self.archive.begin_write()?;
+        transaction.put(key, value)?;
+        transaction.commit()?;
+        self.archive.flush()?;
+        self.layout = layout;
+        Ok(())
     }
 
     /// Commits the record durably before updating the in-memory snapshot.
