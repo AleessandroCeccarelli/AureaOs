@@ -73,6 +73,7 @@ impl DisplayPreparedKmsScanoutGroupSet {
             return Err((
                 DisplayPreparedKmsScanoutGroupSetError::MembershipSetMismatch,
                 groups,
+                memberships,
             ));
         }
 
@@ -113,6 +114,7 @@ impl DisplayPreparedKmsScanoutGroupSet {
                 return Err((
                     DisplayPreparedKmsScanoutGroupSetError::MembershipMismatch,
                     groups,
+                    memberships,
                 ));
             }
         }
