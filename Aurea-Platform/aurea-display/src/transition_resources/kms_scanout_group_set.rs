@@ -97,6 +97,7 @@ impl DisplayPreparedKmsScanoutGroupSet {
                 return Err((
                     DisplayPreparedKmsScanoutGroupSetError::MembershipMismatch,
                     groups,
+                    memberships,
                 ));
             };
             if membership.transition() != transition.identity()
@@ -158,7 +159,7 @@ impl DisplayPreparedKmsScanoutGroupSet {
                     })
                 })
             {
-                return Err((DisplayPreparedKmsScanoutGroupSetError::MembershipMismatch, groups));
+                return Err((DisplayPreparedKmsScanoutGroupSetError::MembershipMismatch, groups, memberships));
             }
         }
 
