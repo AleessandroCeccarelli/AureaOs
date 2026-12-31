@@ -15,6 +15,22 @@ use aurea_kms::{
 use super::DisplayDeviceOwner;
 use std::io;
 
+/// Classified result of one device-owned disable transaction. A retirement
+/// failure is distinct from a disable failure because scanout is already
+/// detached and must never be disabled a second time.
+pub(crate) enum DisplayDeviceScanoutDisableOutcome {
+    Completed {
+        retired_outputs: usize,
+    },
+    RetirementPending {
+        outputs: Vec<(DisplayOutputId, u64)>,
+        error: String,
+    },
+    Failed {
+        error: String,
+    },
+}
+
 impl DisplayDeviceOwner {
     /// Builds and TEST_ONLY-validates one device-wide disable request from a
     /// fresh physical snapshot of this Session-admitted DRM descriptor.
@@ -154,6 +170,41 @@ impl DisplayDeviceOwner {
         let validated = self.prepare_published_scanout_disable_batch(registry, outputs)?;
         let detached = self.disable_outputs_scanout_batch(registry, outputs, validated)?;
         self.retire_detached_scanout_outputs(registry, detached)
+    }
+
+    /// Executes one device disable and classifies post-detach retirement
+    /// failures separately so callers can retry retirement without replaying
+    /// the physical atomic disable.
+    pub(crate) fn disable_and_retire_published_outputs_classified(
+        &self,
+        registry: &mut DisplayOutputRegistry,
+        outputs: &[(DisplayOutputId, u64)],
+    ) -> DisplayDeviceScanoutDisableOutcome {
+        let validated = match self.prepare_published_scanout_disable_batch(registry, outputs) {
+            Ok(validated) => validated,
+            Err(error) => {
+                return DisplayDeviceScanoutDisableOutcome::Failed {
+                    error: error.to_string(),
+                };
+            }
+        };
+        let detached = match self.disable_outputs_scanout_batch(registry, outputs, validated) {
+            Ok(detached) => detached,
+            Err(error) => {
+                return DisplayDeviceScanoutDisableOutcome::Failed {
+                    error: error.to_string(),
+                };
+            }
+        };
+        match self.retire_detached_scanout_outputs(registry, detached) {
+            Ok(retired) => DisplayDeviceScanoutDisableOutcome::Completed {
+                retired_outputs: retired.len(),
+            },
+            Err(error) => DisplayDeviceScanoutDisableOutcome::RetirementPending {
+                outputs: outputs.to_vec(),
+                error: error.to_string(),
+            },
+        }
     }
 
     /// Submits an already TEST_ONLY-validated batch through the Display
