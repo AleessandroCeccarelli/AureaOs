@@ -2598,3 +2598,31 @@ This partition does not yet replace the legacy policy-first collection path or
 feed mode selection/allocation. It establishes a safe conversion boundary
 without allowing Disabled or deferred connectors to accidentally enter the
 all-connected mode-selection path.
+
+
+### Resolving disable intents against published output generations
+
+The policy execution boundary now has a second, read-only resolution step.
+It matches each `DisplayConnectorDisableIntent` against the current
+`DisplayOutputRegistry` using the exact physical pair
+`(DrmDeviceIdentity, DrmConnectorId)`.
+
+The result is partitioned by DRM device and contains only the currently
+published `(DisplayOutputId, output_generation)` pairs eligible to be passed
+to that device owner's existing scanout-disable preparation boundary.
+Connectors with no published output are reported separately as
+`already_unpublished`; they do not produce an empty or guessed KMS request.
+Duplicate intents and multiple published outputs for one physical connector
+are rejected.
+
+The discovery revision remains provenance for the policy decision. It is not
+compared with the Display output generation: these counters describe different
+lifecycles and are not interchangeable.
+
+This resolver is read-only. It does not call
+`prepare_published_scanout_disable_batch`, submit an atomic commit, consume
+detach evidence, retire framebuffers or mode blobs, or mutate the output
+registry. Those operations remain owned by the per-device owner and its
+validated retirement sequence. A later orchestration step must also revalidate
+the registry revision and exact output generations immediately before physical
+preparation/submission to close the gap between this resolution and execution.
