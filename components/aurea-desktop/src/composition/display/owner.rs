@@ -571,11 +571,7 @@ impl DisplayDeviceOwner {
             .map_err(|_| DisplayNativeResourcePreparationError::RuntimeBorrowed)?;
         runtime
             .mark_transition_group_scanout_prepared(identity, prepared)
-            .map_err(|error| {
-                DisplayNativeResourcePreparationError::Runtime(
-                    error.into(),
-                )
-            })
+            .map_err(DisplayNativeResourcePreparationError::Runtime)
     }
 
     /// Rolls back a Planned/Prepared transition that has not been submitted.
