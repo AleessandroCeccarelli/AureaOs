@@ -922,3 +922,59 @@ This section records an integration prerequisite, not a claim that the
 production worker path is active.
 
 No build, test, CI, ISO or hardware validation was run.
+
+
+## Provider ownership audit for the first worker reconciliation pass
+
+The existing mode-selection adapter is already sufficiently strict and should
+be reused rather than rewritten. `DisplayConnectorModePolicy` requires, for
+each connected connector, a `DisplayDescriptor`, management mode, optional
+requested logical mode, refresh policy, policy context and optional clone
+group. The adapter checks exact connector coverage and verifies that the
+descriptor's supported modes match the native catalog from the same discovery
+snapshot before binding the selected native timing.
+
+The repository inspection identifies two upstream provider gaps that must be
+resolved before a production caller can be written:
+
+1. **Display descriptor/settings provider.** The DRM capability projection
+   intentionally does not manufacture a complete `DisplayDescriptor`: it
+   cannot infer the runtime `DisplayId`, human connector name/type, or
+   verified effective VRR/HDR capabilities. The mode-selection adapter also
+   does not read settings. No production provider supplying these authoritative
+   descriptor and policy values to the worker was found in the current
+   composition path. The provider must resolve connector identity and settings
+   against the current discovery snapshot and reject stale or ambiguous
+   matches; connector numeric IDs alone are not stable user-facing identity.
+2. **Renderer scanout allocation provider.** `DisplayScanoutRequest` requires
+   an explicit pixel format, optional modifier and `KmsScanoutUsage`. The
+   worker currently has no connected renderer/allocation provider supplying
+   those facts. They must be negotiated with the renderer that will render
+   into the buffer, not selected as a Display-side convenience default.
+
+The already existing code provides the downstream boundaries:
+`DisplayDeviceOwner::prepare_topology_observation` performs discovery,
+mode binding and KMS route allocation from explicit policy; 
+`DisplayTopologyOwner::collect_complete_input` produces an all-or-nothing
+observation batch; `prepare_complete_device_plans` creates global and
+per-device plans; `admit_complete_device_plans` reserves transition slots.
+These functions currently have no production worker callsite.
+
+Output identity publication is a separate lifecycle boundary. The
+`DisplayOutputRegistry` stages IDs in `prepare_batch` and commits them with
+the exact KMS output and presentation-target generations in
+`commit_prepared_batch` / `publish_prepared_batch`. The group preflight
+must consume the bindings resulting from that publication; it must not
+allocate replacement IDs independently or publish group membership before
+the corresponding output identities and generations are committed.
+
+Accordingly, the next coding unit is not a fabricated worker loop. It is the
+authoritative provider contract and its owner/lifetime integration: a
+snapshot-bound connector descriptor/settings source and a renderer-owned
+scanout request source, both callable on the serialized composition owner
+thread. Once those concrete providers exist, the worker can orchestrate the
+already implemented collection, planning, admission, group preparation,
+output publication and group commit stages without inventing policy or
+resource parameters.
+
+No build, test, CI, ISO or hardware validation was run.
