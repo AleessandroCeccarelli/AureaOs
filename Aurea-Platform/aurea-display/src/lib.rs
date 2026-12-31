@@ -95,7 +95,9 @@ pub use topology::{
 
 pub use transition_resources::{
     DisplayNativeRoutePreparationError, DisplayPreparedKmsFramebuffer,
-    DisplayPreparedKmsRouteError, DisplayPreparedKmsRouteResources, DisplayPreparedOutputResource,
+    DisplayPreparedKmsRouteError, DisplayPreparedKmsRouteResources,
+    DisplayPreparedKmsScanoutGroup, DisplayPreparedKmsScanoutGroupError,
+    DisplayPreparedOutputResource,
     DisplayPreparedResources, DisplayPreparedResourcesError,
 };
 
