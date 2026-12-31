@@ -13,7 +13,7 @@ use aurea_drm_linux::{DrmCardHotplugAction, DrmCardInventoryManager};
 use aurea_shell::app::CompositorWorkerContext;
 
 use super::{
-    display::{DisplayDeviceOwner, DisplayDeviceOwnerRegistry, DisplayOwnerRegistryManager, DisplayTopologyOwner, DisplayWorkerLifecycleManager, DisplayWorkerLifecycleState, DrmHotplugOwner, admit_drm_candidate},
+    display::{DisplayDeviceOwner, DisplayDeviceOwnerRegistry, DisplayTopologyOwner, DisplayWorkerLifecycleManager, DisplayWorkerLifecycleState, DrmHotplugOwner, admit_drm_candidate},
     session::SessionOwner,
 };
 
@@ -185,8 +185,7 @@ pub fn run_native_compositor(
                             &source_control,
                             &session,
                         )?;
-                        DisplayOwnerRegistryManager::retain(&mut display_registry, owner)
-                            .map_err(|(_, _)| io::Error::other("Display owner registry rejected a newly admitted owner"))?;
+                        display_registry = DisplayDeviceOwnerRegistry::from_initial_owner(owner);
                     }
                 }
                 Ok(())
