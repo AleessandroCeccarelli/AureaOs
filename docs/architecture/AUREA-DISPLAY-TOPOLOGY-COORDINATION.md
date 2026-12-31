@@ -1834,3 +1834,11 @@ collecting it. Transport scan lifecycle is owned by
 `transport/correlation.rs`. These boundaries keep observation data and
 collection failures out of the global registry/planning manager; they do not
 change runtime orchestration or imply that the worker consumes the batch.
+
+The admission module is also the single owner of rollback for admitted,
+unsubmitted per-device topology transitions. Resource installation paths
+reuse that operation rather than maintaining independent rollback loops.
+Both ordinary route-resource installation and group-aware scanout installation
+prevalidate the complete device batch before mutating transition slots, and
+preserve rollback failures as part of their typed error results. This shared
+rollback operation does not submit KMS work.
