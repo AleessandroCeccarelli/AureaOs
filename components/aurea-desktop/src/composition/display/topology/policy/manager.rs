@@ -206,7 +206,7 @@ impl DisplayPolicyProvider {
             });
             decision.requested_mode = requested_mode;
             decision.refresh = Some(refresh);
-            decision.capabilities = Some(*capabilities);
+            decision.capabilities = Some(capabilities.clone());
             decision.context = Some(context);
             decision.state = DisplayConnectorPolicyState::Ready;
             decisions.push(decision);
