@@ -1,0 +1,108 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// AureaOS — Desktop composition
+// Copyright (C) 2026 Alessandro Ceccarelli
+
+//! Publishes the additions partition of one complete global topology plan.
+
+use std::{collections::HashSet, io};
+
+use aurea_display::{DisplayTopologyInput};
+use aurea_drm::DrmDeviceIdentity;
+
+use super::outcome::{
+    DisplayTopologyPublicationCommit, DisplayTopologyPublicationError,
+};
+use crate::composition::display::owner::DisplayDeviceOwner;
+
+use super::super::manager::DisplayTopologyDevicePlans;
+
+/// Publishes every device's additions partition under one exclusive registry
+/// mutation borrow. Per-device Display/KMS transactions remain independent:
+/// if a later device fails, earlier committed outputs are returned in the
+/// error and remain published. The caller must stop and reconcile from a new
+/// complete observation; it must not attempt registry-only rollback.
+pub(crate) fn publish_complete_topology_additions(
+    registry: &mut aurea_display::DisplayOutputRegistry,
+    topology: &DisplayTopologyInput,
+    plans: &DisplayTopologyDevicePlans,
+    owners: &[&DisplayDeviceOwner],
+) -> Result<Vec<DisplayTopologyPublicationCommit>, DisplayTopologyPublicationError> {
+    let mut owner_ids = HashSet::with_capacity(owners.len());
+    for owner in owners {
+        let device = owner.identity();
+        if !owner_ids.insert(device) {
+            return Err(validation_error(
+                device,
+                "duplicate Display device owner in publication batch",
+            ));
+        }
+    }
+
+    let mut plan_ids = HashSet::with_capacity(plans.devices.len());
+    for (device, plan) in &plans.devices {
+        if !plan_ids.insert(*device) {
+            return Err(validation_error(
+                *device,
+                "duplicate device plan in publication batch",
+            ));
+        }
+        if plan.device_scope() != Some(*device) {
+            return Err(validation_error(
+                *device,
+                "device plan scope does not match its publication key",
+            ));
+        }
+        if !owner_ids.contains(device) {
+            return Err(validation_error(
+                *device,
+                "publication plan has no matching active device owner",
+            ));
+        }
+    }
+    if let Some(device) = owner_ids.difference(&plan_ids).next() {
+        return Err(validation_error(
+            *device,
+            "active device owner has no corresponding complete topology plan",
+        ));
+    }
+
+    let mut committed = Vec::new();
+    for (device, plan) in &plans.devices {
+        if plan.additions.is_empty() {
+            continue;
+        }
+        let owner = owners
+            .iter()
+            .copied()
+            .find(|owner| owner.identity() == *device)
+            .expect("owner coverage validated before publication");
+
+        match owner.publish_topology_additions(registry, topology, plan) {
+            Ok(outputs) => committed.push(DisplayTopologyPublicationCommit {
+                device: *device,
+                outputs,
+            }),
+            Err(source) => {
+                return Err(DisplayTopologyPublicationError {
+                    failed_device: *device,
+                    source,
+                    committed,
+                });
+            }
+        }
+    }
+
+    Ok(committed)
+}
+
+fn validation_error(
+    device: DrmDeviceIdentity,
+    message: &'static str,
+) -> DisplayTopologyPublicationError {
+    DisplayTopologyPublicationError {
+        failed_device: device,
+        source: io::Error::new(io::ErrorKind::InvalidInput, message),
+        committed: Vec::new(),
+    }
+}
