@@ -59,6 +59,38 @@ pub fn scan_connector_edid_identity<D: ControlDevice>(
     parse_edid_identity(&bytes).map_err(DrmConnectorEdidError::InvalidEdid)
 }
 
+/// Identity and capability declarations parsed from the same connector EDID read.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DrmConnectorEdidObservation {
+    pub identity: Result<EdidIdentity, EdidIdentityError>,
+    pub capabilities: Result<EdidCapabilities, EdidCapabilityError>,
+}
+
+/// Reads one EDID blob and parses identity and capability declarations from
+/// the exact same byte snapshot. The two parser outcomes remain independent.
+pub fn scan_connector_edid_observation<D: ControlDevice>(
+    device: &D,
+    connector: drm::control::connector::Handle,
+) -> Result<DrmConnectorEdidObservation, DrmConnectorEdidError> {
+    let connector_id = u32::from(connector);
+    let properties = scan_object_properties(device, connector, connector_id)
+        .map_err(DrmConnectorEdidError::PropertyScan)?;
+    let property = properties
+        .iter()
+        .find(|property| property.name == "EDID")
+        .ok_or(DrmConnectorEdidError::MissingProperty)?;
+    if property.id == 0 || property.current_value == 0 {
+        return Err(DrmConnectorEdidError::InvalidBlobId);
+    }
+    let bytes = device
+        .get_property_blob(property.current_value)
+        .map_err(|error| DrmConnectorEdidError::BlobRead(error.to_string()))?;
+    Ok(DrmConnectorEdidObservation {
+        identity: parse_edid_identity(&bytes),
+        capabilities: parse_edid_capabilities(&bytes),
+    })
+}
+
 /// Reads and parses monitor-declared capabilities from one connector EDID blob.
 ///
 /// This remains a separate operation from identity extraction. The returned
