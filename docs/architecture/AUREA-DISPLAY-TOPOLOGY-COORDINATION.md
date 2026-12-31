@@ -3013,3 +3013,35 @@ This coordinator is exposed through `DisplayTopologyOwner`, but the worker
 has not yet been migrated to consume it. In particular, no secondary GPU is
 admitted automatically: the requested secondary identity list remains an
 explicit policy input.
+
+
+### Gated reconciliation admission executor
+
+The reconciliation module now has an execution boundary for its admission
+phase. It deliberately refuses to open any new Session device while the
+prepared plan still contains owners that must be torn down. This makes
+scanout retirement and old-owner shutdown a hard precondition rather than a
+best-effort ordering convention.
+
+When the teardown set is empty, the executor builds the existing validated
+multi-device admission plan and delegates to its sequential executor. Returned
+owners are transferred into the worker-lifetime registry in their original
+admission order. If registry insertion rejects an identity, the concrete owner
+is preserved in the execution outcome instead of being dropped. Owners left
+by a failed admission rollback are likewise retained by the registry when
+their identity is not already present.
+
+The outcome distinguishes:
+- teardown blockers, when admission was not started;
+- owner identities successfully retained in the registry;
+- the first admission failure;
+- rollback failures reported by the admission executor;
+- concrete owner values that could not be transferred into the registry and
+  remain the caller's recovery responsibility.
+
+The admission order preserves the primary first, followed by the explicitly
+requested secondary candidates. The teardown list is built from reverse owner
+admission order, not sorted DRM identity. This executor does not perform
+scanout disable/retirement and does not shut down old owners. Those operations
+must be completed by the composition lifecycle before invoking the admission
+phase. The worker itself is not yet migrated to this coordinator.
