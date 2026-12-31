@@ -22,6 +22,7 @@ pub struct DisplayPreparedPhysicalScanoutGroup {
     mode: DrmDisplayMode,
     clone_group: Option<u64>,
     connectors: Vec<DrmConnectorId>,
+    selections: Vec<DrmNativeModeSelection>,
     framebuffer: Option<DisplayPreparedKmsFramebuffer>,
     mode_blob_group: Option<KmsValidatedModeBlobGroup>,
 }
@@ -149,6 +150,7 @@ impl DisplayPreparedPhysicalScanoutGroup {
             mode,
             clone_group,
             connectors: expected,
+            selections: selections.to_vec(),
             framebuffer: Some(framebuffer),
             mode_blob_group: Some(mode_blob_group),
         })
@@ -222,7 +224,7 @@ impl DisplayPreparedPhysicalScanoutGroup {
             membership,
             framebuffer,
             mode_blob_group,
-            &[],
+            &self.selections,
         ) {
             Ok(group) => Ok(group),
             Err((error, framebuffer, mode_blob_group)) => {
