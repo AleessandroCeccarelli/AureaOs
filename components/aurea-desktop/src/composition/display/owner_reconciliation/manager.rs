@@ -24,7 +24,7 @@ impl DisplayOwnerReconciliationManager {
         registry: &DisplayDeviceOwnerRegistry,
     ) -> Result<DisplayOwnerReconciliationPlan, DisplayOwnerReconciliationError> {
         let admission = DisplayMultiDeviceAdmissionManager::prepare(inventory, requested_secondary)
-            .map_err(|error| DisplayOwnerReconciliationError::Admission(error))?;
+            .map_err(DisplayOwnerReconciliationError::Admission)?;
         let mut desired = admission.identities().collect::<Vec<_>>();
         desired.sort_unstable();
 
