@@ -19,6 +19,9 @@ pub(crate) struct DisplayOwnerReconciliationOutcome {
     pub(crate) unregistered_owners: Vec<DisplayDeviceOwner>,
     pub(crate) teardown_report: Option<DisplayTopologyDisableExecutionReport>,
     pub(crate) shutdown_failures: Vec<(DrmDeviceIdentity, String)>,
+    /// Owners whose shutdown succeeded in an earlier or current retry pass.
+    /// This prevents a later pass from treating their intentional removal as loss.
+    pub(crate) shutdown_completed: Vec<DrmDeviceIdentity>,
     pub(crate) teardown_error: Option<String>,
 }
 
