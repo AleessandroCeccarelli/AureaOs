@@ -978,3 +978,54 @@ output publication and group commit stages without inventing policy or
 resource parameters.
 
 No build, test, CI, ISO or hardware validation was run.
+
+
+## Current-source reconciliation: renderer and output-policy providers
+
+A second source audit was required because some older architecture notes
+describe a GLES renderer and per-output presenters as active. Those claims do
+not match the current files on `main`.
+
+The current `aurea-compositor/src/service/runtime.rs` identifies
+`WaylandCompositorService` as a transport/event-loop foundation and its
+source-level documentation explicitly excludes rendering and KMS. The
+historical renderer path referenced by
+`docs/architecture/CAPTURE-COMPOSITOR-ADAPTER.md`
+(`aurea-compositor/src/compositor/rendering.rs`) is not present at that path
+on the current branch. The current service runtime exposes Wayland surface
+snapshots and output publication, but these are not a renderer-owned
+framebuffer allocation contract or a physical presentation provider.
+
+Therefore the earlier phrase "renderer-owned scanout request source" must be
+read as a future integration dependency, not as an existing provider that can
+be connected today. No implementation may source format, modifier or usage
+from stale renderer documentation or invent values to unblock Display.
+
+The same applies to the descriptor/settings side. The current
+`DisplayConnectorCapabilitySnapshot` is a faithful projection of one DRM
+discovery revision, but it deliberately lacks a stable user-facing
+`DisplayId`, authoritative connector naming/type and verified effective
+VRR/HDR capability values. `DisplayDescriptor` construction and persisted
+per-monitor policy must come from a real Display identity/settings owner.
+No production owner-thread provider for that complete input was identified
+in the current Desktop composition path.
+
+The dependency order is now explicit:
+
+1. Complete the Display-owned physical monitor identity and settings provider,
+   using snapshot-bound identity evidence and rejecting ambiguous matches.
+2. Establish the renderer/GBM allocation contract only when the native
+   renderer owner and its actual import/presentation requirements exist.
+3. Keep the existing group-aware KMS preparation and publication APIs as
+   consumers of those explicit values; do not make Display guess renderer
+   capabilities.
+4. Connect the worker only after the two providers have concrete owners,
+   lifecycle and failure semantics.
+
+This is a source-backed correction of integration assumptions, not a change
+to the existing KMS group transaction implementation. Historical documentation
+that describes the removed renderer path should be reconciled in the dedicated
+compositor/renderer block; it must not be used as evidence that the current
+worker can allocate or present rendered frames.
+
+No build, test, CI, ISO or hardware validation was run.
