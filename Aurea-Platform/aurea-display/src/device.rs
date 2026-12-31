@@ -24,9 +24,10 @@ use aurea_drm::{DrmConnectorId, DrmCrtcId};
 use aurea_kms::{
     DrmDeviceLifecycle, DrmDeviceLifecycleError, KmsFrameBatchEntry, KmsGenerationAuthority,
     KmsGenerationError, KmsKernelEvent, KmsManager, KmsNativeModeBlobCreateError,
+    KmsNativeModeBlobGroupCreateError,
     KmsPageFlipDispatch, KmsPendingSubmission, KmsPresentationError, KmsPresentationTargetId,
     KmsScanoutDisableCompletion, KmsSubmissionToken, KmsValidatedScanoutDisableBatchLifecycle,
-    LinuxDrmDevice, ValidatedAtomicRequest, ValidatedScanoutDisableBatchRequest,
+    KmsValidatedModeBlobGroup, LinuxDrmDevice, ValidatedAtomicRequest, ValidatedScanoutDisableBatchRequest,
     ValidatedScanoutDisableRequest, create_validated_native_mode_blob,
 };
 use std::{collections::HashMap, error::Error, fmt, os::fd::AsFd};
@@ -131,6 +132,7 @@ pub enum DisplayDeviceError {
     PublishedRouteMismatch,
     Topology(DisplayTopologyError),
     NativeModeBlobCreate(KmsNativeModeBlobCreateError),
+    NativeModeBlobGroupCreate(KmsNativeModeBlobGroupCreateError),
     PreparedRecoveryCapacityUnavailable,
     PreparedRecoveryPending(usize),
     PublishedRecoveryCapacityUnavailable,
@@ -246,6 +248,9 @@ impl fmt::Display for DisplayDeviceError {
             Self::Topology(error) => write!(f, "Display topology registration error: {error:?}"),
             Self::NativeModeBlobCreate(error) => {
                 write!(f, "Display native mode preparation failed: {error}")
+            }
+            Self::NativeModeBlobGroupCreate(error) => {
+                write!(f, "Display clone-group native mode preparation failed: {error}")
             }
             Self::PreparedRecoveryCapacityUnavailable => f.write_str(
                 "Display could not reserve ownership for an aborted prepared transition",
@@ -395,6 +400,35 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
             &snapshot.resources,
         )
         .map_err(DisplayDeviceError::NativeModeBlobCreate)
+    }
+
+    /// Creates one mode blob only after KMS has revalidated every native
+    /// connector selection against this runtime's active device generation
+    /// and the exact discovery snapshot.
+    pub fn create_native_mode_blob_group<D: AsFd>(
+        &self,
+        device: &LinuxDrmDevice<D>,
+        selections: &[aurea_drm::DrmNativeModeSelection],
+        snapshot: &crate::DisplayDeviceDiscoverySnapshot,
+    ) -> Result<KmsValidatedModeBlobGroup, DisplayDeviceError> {
+        if !matches!(self.state, DisplayDeviceState::Active { .. }) {
+            return Err(DisplayDeviceError::NotActive);
+        }
+        self.verify_identity(device.identity())?;
+        if snapshot.device != self.identity {
+            return Err(DisplayDeviceError::WrongDevice {
+                expected: self.identity,
+                actual: snapshot.device,
+            });
+        }
+        KmsValidatedModeBlobGroup::create(
+            device,
+            selections,
+            &self.generations,
+            snapshot.discovery_revision(),
+            &snapshot.resources,
+        )
+        .map_err(DisplayDeviceError::NativeModeBlobGroupCreate)
     }
 
     /// KMS presentation manager owned by this Display device runtime.
