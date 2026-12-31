@@ -160,10 +160,6 @@ fn scan_typec_sysfs_topology_at(
                 .as_ref()
                 .map(|path| path.parent().map(Path::to_path_buf).unwrap_or_default())
                 .map_err(Clone::clone),
-            canonical_parent_path: canonical_path
-                .as_ref()
-                .map(|path| path.parent().map(Path::to_path_buf).unwrap_or_default())
-                .map_err(Clone::clone),
             canonical_path,
             attributes,
         });
@@ -230,6 +226,10 @@ fn scan_thunderbolt_sysfs_topology_at(
         entries.push(ThunderboltSysfsEntry {
             name,
             class_path,
+            canonical_parent_path: canonical_path
+                .as_ref()
+                .map(|path| path.parent().map(Path::to_path_buf).unwrap_or_default())
+                .map_err(Clone::clone),
             canonical_path,
             attributes,
         });
