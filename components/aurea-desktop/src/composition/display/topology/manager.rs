@@ -197,7 +197,12 @@ impl DisplayTopologyOwner {
             )));
         }
 
-        let preflight = Self::preflight_disable_resolution_owners(resolution, owners)?;
+        let preflight = Self::preflight_disable_resolution_owners(resolution, owners)
+            .map_err(|error| {
+                std::io::Error::other(format!(
+                    "Display disable owner preflight failed: {error:?}"
+                ))
+            })?;
         let mut outcomes = Vec::with_capacity(preflight.owners_by_device.len());
 
         for (device, owner_index) in preflight.owners_by_device {
