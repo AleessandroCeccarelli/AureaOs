@@ -635,6 +635,111 @@ pub fn diff_transport_sysfs_topology_graphs(
     }
 }
 
+/// One accepted global transport observation retained by the lifecycle tracker.
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct TransportTopologySnapshot {
+    graph: TransportSysfsTopologyGraph,
+    typec: TypecSysfsTopology,
+    thunderbolt: ThunderboltSysfsTopology,
+}
+
+/// Result of feeding the first or a subsequent observation to the tracker.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum TransportTopologyUpdate {
+    Baseline { revision: u64 },
+    Compared(TransportTopologyGraphDelta),
+}
+
+/// A stale or repeated observation cannot replace the tracker's accepted state.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct TransportTopologyTrackerError {
+    pub previous_revision: u64,
+    pub received_revision: u64,
+}
+
+impl std::fmt::Display for TransportTopologyTrackerError {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(
+            formatter,
+            "transport topology revision {} is not newer than accepted revision {}",
+            self.received_revision, self.previous_revision
+        )
+    }
+}
+
+impl std::error::Error for TransportTopologyTrackerError {}
+
+/// Stateful lifecycle boundary for consecutive global transport observations.
+///
+/// The tracker owns only read-only sysfs snapshots and their graph. It does
+/// not own DRM devices, routes, buffers, sessions or hardware resources.
+#[derive(Debug, Clone, Default)]
+pub struct TransportTopologyTracker {
+    previous: Option<TransportTopologySnapshot>,
+}
+
+impl TransportTopologyTracker {
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// Accepts a newer complete capture and returns its topology delta.
+    ///
+    /// The first capture establishes a baseline. Repeated or out-of-order
+    /// revisions are rejected without replacing the previously accepted
+    /// snapshot, preventing stale worker results from rolling topology back.
+    pub fn observe(
+        &mut self,
+        graph: TransportSysfsTopologyGraph,
+        typec: TypecSysfsTopology,
+        thunderbolt: ThunderboltSysfsTopology,
+    ) -> Result<TransportTopologyUpdate, TransportTopologyTrackerError> {
+        if let Some(previous) = &self.previous {
+            if graph.observation_revision <= previous.graph.observation_revision {
+                return Err(TransportTopologyTrackerError {
+                    previous_revision: previous.graph.observation_revision,
+                    received_revision: graph.observation_revision,
+                });
+            }
+            let delta = diff_transport_sysfs_topology_graphs(
+                &previous.graph,
+                &previous.typec,
+                &previous.thunderbolt,
+                &graph,
+                &typec,
+                &thunderbolt,
+            );
+            let revision = graph.observation_revision;
+            self.previous = Some(TransportTopologySnapshot {
+                graph,
+                typec,
+                thunderbolt,
+            });
+            Ok(TransportTopologyUpdate::Compared(delta))
+        } else {
+            let revision = graph.observation_revision;
+            self.previous = Some(TransportTopologySnapshot {
+                graph,
+                typec,
+                thunderbolt,
+            });
+            Ok(TransportTopologyUpdate::Baseline { revision })
+        }
+    }
+
+    /// Returns the revision of the last accepted observation, if any.
+    pub fn current_revision(&self) -> Option<u64> {
+        self.previous
+            .as_ref()
+            .map(|snapshot| snapshot.graph.observation_revision)
+    }
+
+    /// Clears the baseline when the owning transport monitor is reset.
+    pub fn reset(&mut self) {
+        self.previous = None;
+    }
+}
+
 fn append_hierarchy_relations(
     domain: TransportSysfsDomain,
     entry_index: usize,
