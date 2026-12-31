@@ -294,6 +294,7 @@ fn scan_typec_sysfs_topology_at(
     root: &Path,
 ) -> Result<TypecSysfsTopology, SysfsTopologyScanError> {
     const ATTRIBUTES: &[&str] = &[
+        "port_type",
         "type",
         "usb_mode",
         "usb_capability",
