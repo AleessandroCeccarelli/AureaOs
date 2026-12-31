@@ -1620,6 +1620,14 @@ tracker or fabricate a delta; the next successful graph is compared with the
 last successfully accepted graph. Tracker revision rejection is preserved as
 a typed collection failure rather than silently discarding stale state.
 
+`DisplayTopologyObservationBatch` exposes read-only accessors for a compared
+transport delta and for Thunderbolt node/relation comparability. A baseline
+returns no delta; unavailable scans likewise return no delta. Callers must
+check node and relation comparability independently. These accessors expose
+observed changes only: they do not authorize connector disable, output
+retirement, route replacement or DRM atomic commits. Those decisions remain
+inside the existing Display transition and per-device resource lifecycle.
+
 The Thunderbolt scanner captures each `usb4_portX/connector` symlink as a
 separate raw target and canonical target, preserving read and resolution
 failures independently; the graph joins only a uniquely resolved target to
