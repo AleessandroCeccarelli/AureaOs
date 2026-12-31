@@ -17,8 +17,9 @@ use crate::composition::display::topology::discovery::DisplayTopologyDiscoveryBa
 use crate::composition::display::topology::capabilities::DisplayConnectorCapabilitySnapshot;
 
 /// Effective pipeline evidence and workload context for one exact discovered
-/// connector. Callers must provide one entry per connector, including explicit
-/// None values when a provider cannot establish a fact.
+/// connector. Both generation fields must be copied from the exact discovery
+/// stage that produced the connector. Callers must provide one entry per
+/// connector, including explicit None values when a provider cannot establish a fact.
 #[derive(Debug, Clone)]
 pub(crate) struct DisplayConnectorPolicyEvidence {
     pub(crate) device: DrmDeviceIdentity,
@@ -29,7 +30,8 @@ pub(crate) struct DisplayConnectorPolicyEvidence {
     pub(crate) context: Option<DisplayPolicyContext>,
 }
 
-/// One policy decision bound to the exact physical connector and discovery revision.
+/// One policy decision bound to the exact physical connector, active device
+/// generation and discovery revision.
 #[derive(Debug, Clone)]
 pub(crate) struct DisplayTopologyPolicyDecision {
     pub(crate) device: DrmDeviceIdentity,
@@ -39,7 +41,9 @@ pub(crate) struct DisplayTopologyPolicyDecision {
 }
 
 /// Complete worker-wide policy projection. Decisions preserve deterministic
-/// discovery-batch order and remain separate from mode selection/KMS allocation.
+/// discovery-batch order and carry the exact device generation and discovery
+/// revision used to resolve persistent preferences and live capability evidence.
+/// They remain separate from mode selection/KMS allocation.
 pub(crate) struct DisplayTopologyPolicyBatch {
     pub(crate) active_devices: Vec<DrmDeviceIdentity>,
     pub(crate) decisions: Vec<DisplayTopologyPolicyDecision>,
