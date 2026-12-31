@@ -5,8 +5,10 @@
 
 //! Capability-checked preparation of persisted display preferences.
 
+mod coordinator;
 mod manager;
 mod outcome;
 
+pub use coordinator::{DisplayPreferenceApplicationCoordinator, DisplayPreferenceCommitError};
 pub use manager::DisplayPreferenceApplicationPlanner;
 pub use outcome::{DisplayPreferenceApplicationError, DisplayPreferenceApplicationPlan};
