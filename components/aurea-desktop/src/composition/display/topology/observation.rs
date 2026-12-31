@@ -117,7 +117,7 @@ impl fmt::Display for DisplayNativeResourcePreparationError {
             ),
             Self::ScanoutGroupTransition(error) => {
                 write!(f, "unable to derive scanout-group transition: {error}")
-            }
+            },
             Self::Runtime(error) => write!(
                 f,
                 "Display runtime rejected prepared transition resources: {error}"
