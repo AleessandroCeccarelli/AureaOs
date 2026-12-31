@@ -2394,6 +2394,10 @@ impl
         self.pending_aborted_prepared
             .try_reserve(1)
             .map_err(|_| crate::DisplayPublishedResourceTransactionError::RecoveryCapacityUnavailable)?;
+        let mut recovery = crate::DisplayPublishedResourceRecovery::try_new(
+            preflight.routes().len(),
+        )
+        .map_err(|_| crate::DisplayPublishedResourceTransactionError::RecoveryCapacityUnavailable)?;
 
         let staging_result = {
             let prepared = self
@@ -2414,10 +2418,7 @@ impl
                 let (failure, framebuffers, mode_blobs) = error.into_unresolved();
                 let unresolved_framebuffers = framebuffers.len();
                 let unresolved_mode_blobs = mode_blobs.len();
-                let recovery = crate::DisplayPublishedResourceRecovery::from_unresolved(
-                    framebuffers,
-                    mode_blobs,
-                );
+                recovery.retain_unresolved(framebuffers, mode_blobs);
                 if !recovery.is_empty() {
                     self.pending_published_recovery.push(recovery);
                 }
@@ -2450,10 +2451,7 @@ impl
             let failure = error.failure();
             let pending_framebuffer_leases = error.pending_framebuffer_leases();
             let (staging, lease_debt) = error.into_recovery_parts();
-            let recovery = crate::DisplayPublishedResourceRecovery::from_staging(
-                staging,
-                lease_debt,
-            );
+            recovery.retain_staging(staging, lease_debt);
             if !recovery.is_empty() {
                 self.pending_published_recovery.push(recovery);
             }
