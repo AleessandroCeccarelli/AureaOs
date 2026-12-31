@@ -169,23 +169,37 @@ impl DisplayDeviceOwner {
             expected_generation, snapshot, allocation, route, mode, request, reserved_planes,
         ).map_err(|error| (DisplayScanoutGroupPreparationError::Scanout(error), None, None))?;
 
-        let mode_blob_group = {
-            let runtime = self.runtime.try_borrow().map_err(|_| (
-                DisplayScanoutGroupPreparationError::RuntimeBorrowed,
-                Some(framebuffer),
-                None,
-            ))?;
-            let device = self.drm_device.as_ref().ok_or((
-                DisplayScanoutGroupPreparationError::MissingDrmDescriptor,
-                Some(framebuffer),
-                None,
-            ))?;
-            runtime.create_native_mode_blob_group(device, &selections, snapshot).map_err(|error| (
-                DisplayScanoutGroupPreparationError::Kms(error),
-                Some(framebuffer),
-                None,
-            ))?
+        let runtime = match self.runtime.try_borrow() {
+            Ok(runtime) => runtime,
+            Err(_) => {
+                return Err((
+                    DisplayScanoutGroupPreparationError::RuntimeBorrowed,
+                    Some(framebuffer),
+                    None,
+                ));
+            }
         };
+        let device = match self.drm_device.as_ref() {
+            Some(device) => device,
+            None => {
+                return Err((
+                    DisplayScanoutGroupPreparationError::MissingDrmDescriptor,
+                    Some(framebuffer),
+                    None,
+                ));
+            }
+        };
+        let mode_blob_group = match runtime.create_native_mode_blob_group(device, &selections, snapshot) {
+            Ok(group) => group,
+            Err(error) => {
+                return Err((
+                    DisplayScanoutGroupPreparationError::Kms(error),
+                    Some(framebuffer),
+                    None,
+                ));
+            }
+        };
+        drop(runtime);
 
         DisplayPreparedKmsScanoutGroup::new(identity, membership, framebuffer, mode_blob_group, &selections)
             .map_err(|(error, framebuffer, blob_group)| (
