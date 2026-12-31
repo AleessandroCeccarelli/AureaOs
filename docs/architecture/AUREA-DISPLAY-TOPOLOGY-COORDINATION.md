@@ -1165,3 +1165,33 @@ settings, effective VRR/HDR negotiation or physical modesetting are active.
 
 No source implementation was changed by this audit. No build, test, CI, ISO
 or hardware validation was run.
+
+
+
+## Connector interface metadata: implementation status
+
+The first connector-inventory prerequisite is now implemented.
+
+- `aurea-drm::DrmConnectorInterface` is the hardware-independent connector
+  interface enum. It preserves the known DRM connector categories and has
+  explicit `Unknown` and `Other` cases so an unrecognized future kernel
+  interface is not silently relabeled as a known physical connector.
+- `DrmConnectorResources` now owns both that interface category and the
+  kernel-reported interface instance number. The instance number is exposed
+  only as snapshot metadata; it is not a persistent monitor identity.
+- `aurea-kms` maps the pinned drm-rs 0.14.1 connector interface enum into
+  the neutral Aurea contract while the connector info from the same
+  resource enumeration is still available.
+- `DisplayConnectorDiscovery` carries the interface category and instance
+  number alongside the connector-local discovery evidence.
+
+This closes the earlier loss of connector type/instance information between
+the kernel query and Display discovery. It does not yet create a human-facing
+connector label, a persistent output identity, a complete `DisplayDescriptor`,
+or effective VRR/HDR capability verification. Those remain separate owners
+and must not be inferred from the interface instance number.
+
+The resource constructor call sites in the DRM and Display topology snapshot
+fixtures were updated to supply explicit connector metadata. No tests or
+builds were run, as requested; the fixtures are source updates only and remain
+unverified by execution.
