@@ -24,6 +24,8 @@ pub enum DisplayPublishedResourceTransactionError {
     ScanoutGroupRegistryUnavailable,
     /// The route-centric commit entry point cannot consume a group-owned bundle.
     GroupPreparedResourcesRequireGroupCommit,
+    /// The active transition has no group-aware prepared resource bundle.
+    GroupPreparedResourcesMissing,
     /// The active transition has no route-centric prepared resource bundle.
     RoutePreparedResourcesMissing,
     RecoveryCapacityUnavailable,
@@ -59,6 +61,9 @@ impl fmt::Display for DisplayPublishedResourceTransactionError {
             Self::GroupPreparedResourcesRequireGroupCommit => formatter.write_str(
                 "group-prepared scanout resources require the group-aware publication transaction",
             ),
+            Self::GroupPreparedResourcesMissing => {
+                formatter.write_str("active transition has no group-aware prepared scanout bundle")
+            }
             Self::RoutePreparedResourcesMissing => formatter.write_str(
                 "active transition has no route-centric prepared resource bundle",
             ),
