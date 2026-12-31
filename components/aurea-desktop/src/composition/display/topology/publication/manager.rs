@@ -7,13 +7,11 @@
 
 use std::{collections::HashSet, io};
 
-use aurea_display::{DisplayTopologyInput};
+use aurea_display::{DisplayOutputRegistry, DisplayTopologyInput};
 use aurea_drm::DrmDeviceIdentity;
 
-use super::outcome::{
-    DisplayTopologyPublicationCommit, DisplayTopologyPublicationError,
-};
-use crate::composition::display::owner::DisplayDeviceOwner;
+use super::outcome::{DisplayTopologyPublicationCommit, DisplayTopologyPublicationError};
+use super::super::super::owner::DisplayDeviceOwner;
 
 use super::super::manager::DisplayTopologyDevicePlans;
 
@@ -23,7 +21,7 @@ use super::super::manager::DisplayTopologyDevicePlans;
 /// error and remain published. The caller must stop and reconcile from a new
 /// complete observation; it must not attempt registry-only rollback.
 pub(crate) fn publish_complete_topology_additions(
-    registry: &mut aurea_display::DisplayOutputRegistry,
+    registry: &mut DisplayOutputRegistry,
     topology: &DisplayTopologyInput,
     plans: &DisplayTopologyDevicePlans,
     owners: &[&DisplayDeviceOwner],
