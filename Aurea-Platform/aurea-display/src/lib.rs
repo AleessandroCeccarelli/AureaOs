@@ -62,6 +62,7 @@ pub use preferences::{
     DisplayMonitorPreference, DisplayPhysicalUnitKey, DisplayPreferenceIdentity,
     DisplayPreferencesError, DisplayPreferencesManager, DisplayPreferencesSnapshot,
     DisplayPreferenceResolution, DisplayPreferenceResolutionState, DisplayPreferenceResolver,
+    DisplayConnectorPreferenceResolution, DisplayConnectorPreferenceResolutionState,
     PersistedDisplayMode, PersistedRefreshPolicy,
     DisplayPersistentCloneGroup, DisplayPersistentLayout,
     DisplayPersistentCloneGroupResolution, DisplayPersistentCloneGroupState,
