@@ -51,7 +51,10 @@ impl DisplayMultiDeviceAdmissionOutcome {
         self.rollback_failures = failures;
     }
 
+    /// Reports whether no rollback obligation remains. A fully successful
+    /// admission has no rollback to perform and therefore also returns true.
     pub(crate) fn rollback_complete(&self) -> bool {
-        self.owners.is_empty() && self.rollback_failures.is_empty()
+        self.admission_failure.is_none()
+            || (self.owners.is_empty() && self.rollback_failures.is_empty())
     }
 }
