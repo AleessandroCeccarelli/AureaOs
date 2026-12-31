@@ -54,3 +54,45 @@ impl std::fmt::Display for DisplayPhysicalScanoutGroupBatchBindingError {
 }
 
 impl std::error::Error for DisplayPhysicalScanoutGroupBatchBindingError {}
+
+/// Ownership-preserving failure while assembling the complete published group set.
+pub enum DisplayPhysicalScanoutGroupSetPreparationFailure {
+    Binding {
+        source: DisplayPhysicalScanoutGroupBatchBindingError,
+        bound: Vec<crate::DisplayPreparedKmsScanoutGroup>,
+        unbound: Vec<super::resources::DisplayPreparedPhysicalScanoutGroup>,
+        memberships: Vec<crate::DisplayScanoutGroupMembershipReplacement>,
+    },
+    Set {
+        source: crate::DisplayPreparedKmsScanoutGroupSetError,
+        groups: Vec<crate::DisplayPreparedKmsScanoutGroup>,
+        memberships: Vec<crate::DisplayScanoutGroupMembershipReplacement>,
+    },
+}
+
+impl std::fmt::Display for DisplayPhysicalScanoutGroupSetPreparationFailure {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Binding { source, bound, unbound, .. } => write!(
+                formatter,
+                "published scanout group binding failed ({source}); {} groups bound and {} physical groups remain unbound",
+                bound.len(),
+                unbound.len(),
+            ),
+            Self::Set { source, groups, .. } => write!(
+                formatter,
+                "published scanout group set validation failed ({source}); {} bound groups retained",
+                groups.len(),
+            ),
+        }
+    }
+}
+
+impl std::error::Error for DisplayPhysicalScanoutGroupSetPreparationFailure {
+    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+        match self {
+            Self::Binding { source, .. } => Some(source),
+            Self::Set { source, .. } => Some(source),
+        }
+    }
+}
