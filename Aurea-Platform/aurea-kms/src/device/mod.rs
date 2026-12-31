@@ -9,6 +9,7 @@ mod descriptor;
 mod lifecycle;
 mod sysfs;
 mod sysfs_topology;
+mod transport_topology;
 
 pub use descriptor::LinuxDrmDevice;
 pub use lifecycle::{
@@ -21,4 +22,11 @@ pub use sysfs_topology::{
     SysfsTopologyScanError, ThunderboltSysfsEntry,
     ThunderboltSysfsTopology, TypecSysfsEntry, TypecSysfsTopology,
     scan_thunderbolt_sysfs_topology, scan_typec_sysfs_topology,
+};
+
+pub use transport_topology::{
+    TransportSysfsDomain, TransportSysfsTopologyGraph, TransportTopologyDiagnostic,
+    TransportTopologyNodeRef, TransportTopologyRelation,
+    TransportTopologyRelationKind, TransportTopologyRelationProvenance,
+    build_transport_sysfs_topology_graph,
 };
