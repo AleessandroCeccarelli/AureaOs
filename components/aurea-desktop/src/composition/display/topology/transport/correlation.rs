@@ -52,7 +52,7 @@ pub(crate) struct DisplayDrmUsb4PortJoin {
     pub(crate) displayport_node_refs: Vec<aurea_kms::TransportTopologyNodeRef>,
 }
 
-fn extend_drm_typec_joins_to_usb4(
+pub(crate) fn extend_drm_typec_joins_to_usb4(
     joins: &[DisplayDrmTypecConnectorJoin],
     graph: Option<&TransportSysfsTopologyGraph>,
     transport_revision: u64,
@@ -126,7 +126,7 @@ pub(crate) struct DisplayDrmTypecConnectorJoin {
     pub(crate) matched_typec_entry_indices: Vec<usize>,
 }
 
-fn collect_drm_typec_connector_joins(
+pub(crate) fn collect_drm_typec_connector_joins(
     snapshots: &[DisplayDeviceDiscoverySnapshot],
     typec: &Result<TypecSysfsTopology, SysfsTopologyScanError>,
     transport_revision: u64,
