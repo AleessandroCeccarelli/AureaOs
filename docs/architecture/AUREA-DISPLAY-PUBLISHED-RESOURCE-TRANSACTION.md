@@ -103,6 +103,14 @@ The implementation belongs under
 
 The coordinator owns sequencing only. Framebuffer registry internals, active-mode retirement and membership authority remain with their existing owners.
 
+## Physical preparation and logical membership boundary
+
+`DisplayPreparedPhysicalScanoutGroup` now owns one physical CRTC's framebuffer and validated mode-blob group without embedding logical output IDs or output generations. Its immutable preparation evidence includes the device incarnation, CRTC identity, target mode, clone-group identity, exact connector set and native selections.
+
+After output publication has assigned authoritative IDs and generations, `DisplayPhysicalScanoutGroupManager::bind_published_membership` validates the complete membership against that physical evidence and converts it into the existing `DisplayPreparedKmsScanoutGroup` ownership type. A failed binding returns the original physical owner with its resource guards intact.
+
+This establishes the type-level separation only. The Desktop caller has not yet been migrated to prepare physical groups before publication and bind them afterward; no end-to-end clone activation is claimed.
+
 ## 7. Remaining integration work
 
 - Migrate the Desktop topology/resource-preparation caller to assemble and install `DisplayPreparedKmsScanoutGroupSet` for physical groups, then call `commit_published_scanout_groups` after publication. The runtime entry point now exists, but the Desktop caller has not yet been switched.
