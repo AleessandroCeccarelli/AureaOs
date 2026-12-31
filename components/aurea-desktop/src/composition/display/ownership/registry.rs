@@ -32,6 +32,11 @@ impl DisplayDeviceOwnerRegistry {
         identities
     }
 
+    /// Returns identities in reverse admission order for dependency-safe teardown.
+    pub(crate) fn shutdown_order(&self) -> Vec<DrmDeviceIdentity> {
+        self.owners.iter().rev().map(|owner| owner.identity()).collect()
+    }
+
     pub(crate) fn get(&self, identity: DrmDeviceIdentity) -> Option<&DisplayDeviceOwner> {
         self.owners.iter().find(|owner| owner.identity() == identity)
     }
@@ -51,8 +56,9 @@ impl DisplayDeviceOwnerRegistry {
         if self.get(owner.identity()).is_some() {
             return Err((super::registry_error::DisplayOwnerRegistryDuplicate { identity: owner.identity() }, owner));
         }
+        // Preserve admission order: teardown must visit owners in reverse
+        // order, while identity-based views sort their own copied snapshot.
         self.owners.push(owner);
-        self.owners.sort_by_key(DisplayDeviceOwner::identity);
         Ok(())
     }
 
