@@ -24,6 +24,7 @@ use aurea_kms::{
     scan_connector_routing_with_resources, scan_connector_sysfs_path,
     scan_plane_capabilities_for_handles_with_resources, scan_resource_property_catalogs,
     scan_physical_scanout_state_for_handles, DrmScanoutStateSnapshot, DrmScanoutStateScanError,
+    DrmScanoutTopologyError, DrmScanoutTopologyManager, DrmScanoutTopologySnapshot,
     scan_resources_with_connector_handles,
 };
 use std::{
@@ -110,6 +111,8 @@ pub struct DisplayDeviceDiscoverySnapshot {
     /// Current connector/CRTC/plane state read through the exact handles used by this discovery pass.
     /// Failure remains explicit and does not erase the otherwise valid inventory.
     pub scanout_state: Result<DrmScanoutStateSnapshot, DrmScanoutStateScanError>,
+    /// Strict connector/CRTC/plane correlation from the same captured handles and generation.
+    pub scanout_topology: Result<DrmScanoutTopologySnapshot, DrmScanoutTopologyError>,
 }
 
 impl DisplayDeviceDiscoverySnapshot {
@@ -218,6 +221,18 @@ pub fn discover_display_device<F: AsFd>(
         &scan.plane_handles,
     );
 
+    let scanout_topology = scanout_state
+        .as_ref()
+        .map_err(Clone::clone)
+        .and_then(|state| {
+            DrmScanoutTopologyManager.resolve(
+                &scan.snapshot,
+                state,
+                device.identity(),
+                device_generation,
+            )
+        });
+
     let mut connectors = Vec::with_capacity(scan.connector_handles.len());
     for handle in &scan.connector_handles {
         let connector_id = DrmConnectorId::new(u32::from(*handle));
@@ -277,5 +292,6 @@ pub fn discover_display_device<F: AsFd>(
         plane_capabilities,
         property_catalogs,
         scanout_state,
+        scanout_topology,
     })
 }
