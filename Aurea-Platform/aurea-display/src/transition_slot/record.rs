@@ -52,6 +52,12 @@ impl<R> DisplayTransitionRecord<R> {
     pub fn prepared_scanout_transition(&self) -> Option<&DisplayPreparedKmsScanoutTransition> {
         self.prepared_scanout_transition.as_ref()
     }
+
+    pub(crate) fn prepared_scanout_transition_mut(
+        &mut self,
+    ) -> Option<&mut DisplayPreparedKmsScanoutTransition> {
+        self.prepared_scanout_transition.as_mut()
+    }
     pub(crate) fn install_prepared_resources(&mut self, resources: DisplayPreparedResources<R>) {
         self.prepared_resources = Some(resources);
         self.state = DisplayTransitionState::Prepared;
