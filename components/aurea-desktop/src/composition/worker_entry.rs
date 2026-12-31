@@ -142,7 +142,10 @@ pub fn run_native_compositor(
                         || !inventory
                             .candidates()
                             .iter()
-                            .any(|candidate| candidate.identity() == identity);
+                            .any(|candidate| candidate.identity() == identity)
+                        || inventory
+                            .primary()
+                            .is_some_and(|candidate| candidate.identity() != identity);
                     if missing {
                         lifecycle_state.request_teardown(identity);
                         teardown_requested = true;
