@@ -102,6 +102,8 @@ pub use topology::{
 pub use transition_resources::{
     DisplayNativeRoutePreparationError, DisplayPreparedKmsFramebuffer,
     DisplayPreparedKmsRouteError, DisplayPreparedKmsRouteResources,
+    DisplayPhysicalScanoutGroupBindingError, DisplayPhysicalScanoutGroupManager,
+    DisplayPreparedPhysicalScanoutGroup, DisplayPreparedPhysicalScanoutGroupError,
     DisplayPreparedKmsScanoutGroup, DisplayPreparedKmsScanoutGroupError,
     DisplayPreparedKmsScanoutGroupSet, DisplayPreparedKmsScanoutGroupSetError,
     DisplayPreparedKmsScanoutTransition, DisplayPreparedKmsScanoutTransitionError,
