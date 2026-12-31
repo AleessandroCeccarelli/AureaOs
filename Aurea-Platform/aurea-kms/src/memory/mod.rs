@@ -18,7 +18,7 @@ pub use framebuffer::{KmsFramebuffer, KmsFramebufferDestroyError, KmsPlanarFrame
 pub use gbm::{BufferObjectFlags as KmsScanoutUsage, Modifier as KmsScanoutModifier};
 pub use gbm::{GbmDeviceManager, GbmDeviceManagerError};
 pub use mode_blob::{KmsModeBlob, KmsModeBlobDestroyError};
-pub use owned_framebuffer::KmsOwnedPlanarFramebuffer;
+pub use owned_framebuffer::{KmsFramebufferAllocationMetadata, KmsOwnedPlanarFramebuffer};
 pub use scanout::{
     KmsGbmScanoutFramebuffer, KmsOwnedGbmScanoutFramebuffer, KmsScanoutFramebufferAllocator,
     KmsScanoutFramebufferError, KmsScanoutLayout,
