@@ -135,6 +135,48 @@ impl DisplayPhysicalScanoutGroupManager {
         Ok(bound)
     }
 
+    /// Completes physical binding and validates the exact transition-wide
+    /// prepared set in one ownership-preserving operation.
+    pub fn prepare_published_group_set(
+        transition: &crate::DisplayScanoutGroupTransition,
+        physical_groups: Vec<DisplayPreparedPhysicalScanoutGroup>,
+        memberships: Vec<crate::DisplayScanoutGroupMembershipReplacement>,
+    ) -> Result<
+        crate::DisplayPreparedKmsScanoutGroupSet,
+        DisplayPhysicalScanoutGroupSetPreparationFailure,
+    > {
+        let bound = match Self::bind_published_membership_batch(
+            transition.identity(),
+            physical_groups,
+            &memberships,
+        ) {
+            Ok(groups) => groups,
+            Err((source, bound, unbound)) => {
+                return Err(DisplayPhysicalScanoutGroupSetPreparationFailure::Binding {
+                    source,
+                    bound,
+                    unbound,
+                    memberships,
+                });
+            }
+        };
+
+        match crate::DisplayPreparedKmsScanoutGroupSet::new(
+            transition,
+            bound,
+            memberships,
+        ) {
+            Ok(set) => Ok(set),
+            Err((source, groups, memberships)) => {
+                Err(DisplayPhysicalScanoutGroupSetPreparationFailure::Set {
+                    source,
+                    groups,
+                    memberships,
+                })
+            }
+        }
+    }
+
     pub fn own_prepared_resources(
         transition: DisplayTransitionIdentity,
         group: DisplayScanoutGroupIdentity,
