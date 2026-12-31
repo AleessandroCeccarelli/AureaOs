@@ -16,7 +16,8 @@ mod record;
 mod resolution;
 
 pub use application_plan::{
-    DisplayPreferenceApplicationError, DisplayPreferenceApplicationPlan,
+    DisplayPreferenceApplicationCoordinator, DisplayPreferenceApplicationError,
+    DisplayPreferenceApplicationPlan, DisplayPreferenceCommitError,
     DisplayPreferenceApplicationPlanner,
 };
 pub use errors::DisplayPreferencesError;
