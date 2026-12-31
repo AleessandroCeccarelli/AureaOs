@@ -299,6 +299,7 @@ impl DisplayScanoutGroupTransition {
             .iter()
             .flat_map(|delta| match delta {
                 DisplayScanoutGroupDelta::Addition { target }
+                | DisplayScanoutGroupDelta::MembershipUpdate { target, .. }
                 | DisplayScanoutGroupDelta::Reconfiguration { target, .. } => {
                     target.members.iter().filter_map(|member| {
                         matches!(
