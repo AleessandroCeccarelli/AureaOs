@@ -1353,12 +1353,12 @@ This change does not interpret policy, write properties, retain DRM handles, or 
 AureaOS now provides a small KMS interpretation boundary over the raw snapshot catalog:
 - exact-name and snapshot-local-ID lookup reject missing or duplicate matches;
 - boolean decoding accepts only the declared DRM boolean type and raw values 0 or 1;
-- enum lookup returns a label only when the current numeric value maps to exactly one advertised entry;
-- unsigned-range validation checks the current value against the driver's declared bounds.
+- enum lookup returns a label only when the current numeric value maps to exactly one advertised entry; the checked form rejects undeclared and duplicate numeric entries;
+- unsigned- and signed-range validation reject current values outside the driver's declared bounds; signed decoding rejects raw values that cannot be represented as `i64` rather than reinterpreting them.
 
 The helpers retain the original descriptor and do not write properties or retain kernel handles. They intentionally do not map arbitrary property names to product features. A property named `VRR_ENABLED`, for example, is only an observation on one DRM object; it is not proof of end-to-end VRR availability. HDR similarly requires separate sink, connector, CRTC, plane, color-pipeline, link and policy evidence.
 
-Signed-range decoding, bitmask bit-name decoding and feature-level capability aggregation remain separate follow-up work. No effective VRR/HDR result is produced by this layer.
+Named bitmask bit decoding and feature-level capability aggregation remain separate follow-up work. No effective VRR/HDR result is produced by this layer.
 
 ## Capability aggregation source audit: remaining prerequisites
 
