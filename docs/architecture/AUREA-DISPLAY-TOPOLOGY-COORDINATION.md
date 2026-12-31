@@ -2356,3 +2356,12 @@ that retained value before validating owners or mutating the shared registry.
 This prevents a caller from accidentally pairing a valid plan with a different
 observation/allocation input, including when one or more device partitions
 contain no additions. An empty owner/plan set remains a no-op.
+
+
+The transition-admission boundary applies the same source-input binding as
+publication: `admit_complete_device_plans` now requires the exact
+`DisplayTopologyInput` supplied to planning and rejects a different input
+before reserving any per-device transition slot. This keeps admission,
+resource preparation and later publication from accidentally mixing separate
+discovery/allocation snapshots. Admission remains pre-KMS and its existing
+reverse-order rollback still applies only to unsubmitted transition slots.
