@@ -67,6 +67,46 @@ impl DisplayPreparedKmsScanoutGroupSet {
             ));
         }
 
+        // Validate every logical membership replacement against its target,
+        // including retained and membership-only groups that intentionally
+        // have no newly allocated physical owner in this prepared set.
+        for replacement in memberships {
+            let membership = replacement.next();
+            let Some(target) = transition.deltas().iter().find_map(|delta| match delta {
+                DisplayScanoutGroupDelta::Addition { target }
+                | DisplayScanoutGroupDelta::Retained { target, .. }
+                | DisplayScanoutGroupDelta::MembershipUpdate { target, .. }
+                | DisplayScanoutGroupDelta::Reconfiguration { target, .. }
+                    if target.device == membership.group().device()
+                        && target.crtc == membership.crtc() => Some(target),
+                DisplayScanoutGroupDelta::Addition { .. }
+                | DisplayScanoutGroupDelta::Retained { .. }
+                | DisplayScanoutGroupDelta::MembershipUpdate { .. }
+                | DisplayScanoutGroupDelta::Reconfiguration { .. }
+                | DisplayScanoutGroupDelta::RetirementCandidate { .. } => None,
+            }) else {
+                return Err((
+                    DisplayPreparedKmsScanoutGroupSetError::MembershipMismatch,
+                    groups,
+                ));
+            };
+            if membership.transition() != transition.identity()
+                || membership.mode() != target.mode
+                || membership.clone_group() != target.clone_group
+                || membership.member_count() != target.members.len()
+                || target.members.iter().any(|target_member| {
+                    !membership.members().iter().any(|member| {
+                        member.connector() == target_member.route.connector
+                    })
+                })
+            {
+                return Err((
+                    DisplayPreparedKmsScanoutGroupSetError::MembershipMismatch,
+                    groups,
+                ));
+            }
+        }
+
         groups.sort_by_key(|group| group.membership().crtc());
         if groups.len() != expected.len() {
             return Err((DisplayPreparedKmsScanoutGroupSetError::GroupCountMismatch, groups));
