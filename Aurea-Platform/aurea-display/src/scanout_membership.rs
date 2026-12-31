@@ -46,8 +46,9 @@ impl DisplayScanoutGroupMember {
 /// Immutable membership snapshot for one device incarnation and physical CRTC.
 ///
 /// This value owns no framebuffer, mode blob, plane reservation or kernel
-/// handle. It is the authoritative logical-consumer set consumed by a future
-/// group-aware publication/retirement transaction.
+/// handle. It is the authoritative logical-consumer set stored by
+/// `DisplayScanoutGroupRegistry` and consumed by Display's group-aware
+/// publication and retirement coordinators.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DisplayScanoutGroupMembership {
     group: DisplayScanoutGroupIdentity,
