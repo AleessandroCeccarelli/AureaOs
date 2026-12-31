@@ -2260,3 +2260,25 @@ management/refresh/clone policy. The projection is therefore an available
 composition adapter, not an active runtime inventory or a concrete
 `DisplayManager`. It must be invoked only with a capability batch and
 registry from the same serialized owner-thread observation boundary.
+
+
+### Composition-owned entry point for new output publication
+
+`DisplayDeviceOwner::publish_topology_outputs` now provides the Desktop
+composition boundary for the already-existing
+`DisplayDeviceRuntime::register_topology_outputs_batch` transaction. It
+borrows the per-device runtime on the owner thread and delegates the exact
+global topology input/plan pair to the native Display registration path.
+That path validates route ownership, prepares the output batch, registers
+output and presentation-target generations, registers KMS presentation
+bindings, and publishes logical output records only after those steps
+succeed; failures roll back unpresented KMS/generation registrations.
+
+This wrapper is deliberately per-device and does not claim an atomic
+multi-device publication transaction. The caller must retain the global
+topology mutation window while publishing each device partition and must
+not interleave a second discovery/reconciliation between plan preparation and
+publication. A future complete worker integration still needs a defined
+cross-device failure/recovery policy before it can call this method in a
+multi-device loop. It also does not modeset, allocate framebuffers, install
+scanout-group resources or activate scanout.
