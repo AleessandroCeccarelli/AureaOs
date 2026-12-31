@@ -3,7 +3,7 @@
 // AureaOS
 // Copyright (C) 2026 Alessandro Ceccarelli
 
-//! One framebuffer guard retained for an exact output generation.
+//! One physical framebuffer guard retained for a presentation-target generation.
 
 use aurea_drm::{DrmDeviceIdentity, DrmFramebufferId};
 use aurea_kms::KmsPresentationTargetId;
@@ -16,8 +16,8 @@ pub struct DisplayFramebufferRecord<G> {
     framebuffer: DrmFramebufferId,
     presentation_target: KmsPresentationTargetId,
     presentation_target_generation: u64,
-    source_output: DisplayOutputId,
-    source_output_generation: u64,
+    allocation_output: DisplayOutputId,
+    allocation_output_generation: u64,
     guard: G,
 }
 
@@ -27,8 +27,8 @@ impl<G> DisplayFramebufferRecord<G> {
         framebuffer: DrmFramebufferId,
         presentation_target: KmsPresentationTargetId,
         presentation_target_generation: u64,
-        source_output: DisplayOutputId,
-        source_output_generation: u64,
+        allocation_output: DisplayOutputId,
+        allocation_output_generation: u64,
         guard: G,
     ) -> Self {
         Self {
@@ -36,8 +36,8 @@ impl<G> DisplayFramebufferRecord<G> {
             framebuffer,
             presentation_target,
             presentation_target_generation,
-            source_output,
-            source_output_generation,
+            allocation_output,
+            allocation_output_generation,
             guard,
         }
     }
@@ -54,11 +54,13 @@ impl<G> DisplayFramebufferRecord<G> {
     pub const fn presentation_target_generation(&self) -> u64 {
         self.presentation_target_generation
     }
-    pub const fn source_output(&self) -> DisplayOutputId {
-        self.source_output
+    /// Logical output that originally allocated this physical framebuffer.
+    /// This is allocation provenance, not the owner of later submissions.
+    pub const fn allocation_output(&self) -> DisplayOutputId {
+        self.allocation_output
     }
-    pub const fn source_output_generation(&self) -> u64 {
-        self.source_output_generation
+    pub const fn allocation_output_generation(&self) -> u64 {
+        self.allocation_output_generation
     }
     pub fn guard(&self) -> &G {
         &self.guard
@@ -82,8 +84,8 @@ impl<G> DisplayFramebufferRecord<G> {
             self.framebuffer,
             self.presentation_target,
             self.presentation_target_generation,
-            self.source_output,
-            self.source_output_generation,
+            self.allocation_output,
+            self.allocation_output_generation,
             self.guard,
         )
     }
