@@ -15,6 +15,7 @@ use super::stage::DisplayDeviceDiscoveryStage;
 #[derive(Debug)]
 pub(crate) enum DisplayDiscoveryBatchError {
     DuplicateActiveDevice(DrmDeviceIdentity),
+    OwnerCollection(String),
     Device {
         identity: DrmDeviceIdentity,
         source: super::super::observation::DisplayTopologyObservationError,
@@ -27,6 +28,9 @@ impl fmt::Display for DisplayDiscoveryBatchError {
             Self::DuplicateActiveDevice(identity) => {
                 write!(f, "Display owner {identity} was supplied more than once")
             }
+            Self::OwnerCollection(reason) => {
+                write!(f, "unable to collect active Display owners: {reason}")
+            }
             Self::Device { identity, source } => {
                 write!(f, "unable to capture discovery stage for {identity}: {source}")
             }
@@ -38,7 +42,7 @@ impl Error for DisplayDiscoveryBatchError {
     fn source(&self) -> Option<&(dyn Error + 'static)> {
         match self {
             Self::Device { source, .. } => Some(source),
-            Self::DuplicateActiveDevice(_) => None,
+            Self::DuplicateActiveDevice(_) | Self::OwnerCollection(_) => None,
         }
     }
 }
