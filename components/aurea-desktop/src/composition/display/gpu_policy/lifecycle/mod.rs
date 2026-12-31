@@ -3,10 +3,12 @@
 // AureaOS — Desktop composition
 // Copyright (C) 2026 Alessandro Ceccarelli
 
+mod coordinator;
 mod manager;
 mod policy;
 mod state;
 
+pub(crate) use coordinator::{DisplayGpuLifecycleCoordinator, DisplayGpuLifecycleObservation};
 pub(crate) use manager::{
     DisplayGpuTransportLifecycleChange, DisplayGpuTransportLifecycleError,
     DisplayGpuTransportLifecycleManager,
