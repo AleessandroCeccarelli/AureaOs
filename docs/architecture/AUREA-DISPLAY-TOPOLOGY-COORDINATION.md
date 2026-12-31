@@ -2798,3 +2798,21 @@ Removal events remain conservative teardown triggers, but they no longer
 suppress a candidate that is present in the authoritative post-teardown
 inventory. This handles a remove/re-add race without reusing the old owner or
 trusting a stale pre-teardown candidate.
+
+### Explicit primary and secondary DRM inventory
+
+The seat-scoped DrmCardInventory now exposes the selected primary candidate,
+exact-identity candidate lookup, and an iterator/count for secondary candidates.
+The primary selection remains deterministic: boot-VGA candidate first, then
+the first candidate in the discovery manager's stable path order.
+
+Primary/secondary is an inventory classification only. A secondary candidate
+is not thereby opened through Session, assigned a DisplayDeviceOwner, given KMS
+resources, or allowed to publish outputs. The current composition worker
+continues to admit only the primary candidate. This API makes the complete
+discovered set inspectable without silently expanding hardware ownership.
+
+Multi-GPU activation still requires a separate composition-level coordinator
+with explicit per-device Session admission, owner lifecycle, resource
+accounting, and output-routing policy. It must not be inferred from inventory
+membership.
