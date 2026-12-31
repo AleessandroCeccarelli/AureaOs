@@ -159,11 +159,24 @@ impl DisplayPreferencesManager {
         let mut key = KEY_PREFIX.to_vec();
         key.extend_from_slice(identity.as_str().as_bytes());
         let key = RecordKey::new(key)?;
+        let mut next_layout = self.layout.clone();
+        if next_layout.primary.as_ref() == Some(identity) {
+            next_layout.primary = None;
+        }
+        next_layout.clone_groups.retain(|group| !group.members().contains(identity));
+
+        let layout_key = RecordKey::new(layout_codec::KEY.to_vec())?;
+        let layout_bytes = layout_codec::encode(&next_layout)
+            .ok_or(DisplayPreferencesError::InvalidRecord)?;
+        let layout_value = RecordValue::new(layout_bytes, layout_codec::MAX_BYTES)?;
+
         let mut transaction = self.archive.begin_write()?;
         transaction.delete(&key)?;
+        transaction.put(layout_key, layout_value)?;
         transaction.commit()?;
         self.archive.flush()?;
         self.monitors.remove(identity);
+        self.layout = next_layout;
         Ok(true)
     }
 }
