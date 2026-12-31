@@ -28,7 +28,7 @@ impl DisplayOwnerReconciliationExecutor {
         if !plan.owners_to_teardown.is_empty() {
             return DisplayOwnerReconciliationOutcome {
                 blocked_by_teardown: plan.owners_to_teardown.clone(),
-                admitted: Vec::new(),
+                registered_owners: Vec::new(),
                 admission_failure: None,
                 rollback_failures: Vec::new(),
                 unregistered_owners: Vec::new(),
