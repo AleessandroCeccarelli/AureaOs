@@ -46,7 +46,8 @@ impl DisplayMultiDeviceAdmissionManager {
     ) -> Result<DisplayDeviceAdmissionPlan, DisplayGpuAdmissionPlanError> {
         let selection = DisplayGpuPolicyManager::resolve(inventory, policy)
             .map_err(DisplayGpuAdmissionPlanError::Policy)?;
-        Self::prepare(inventory, selection.secondary())
+        let secondary = selection.secondary_identities();
+        Self::prepare(inventory, &secondary)
             .map_err(DisplayGpuAdmissionPlanError::Admission)
     }
 
