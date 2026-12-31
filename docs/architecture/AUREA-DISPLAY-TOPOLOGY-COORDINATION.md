@@ -2336,3 +2336,14 @@ cross-GPU atomic transaction and not yet a worker callsite. It does not
 prepare or submit reconfiguration/removal transitions, modeset, allocate
 framebuffers, or activate scanout. It also does not provide process-crash
 durability for in-memory topology state.
+
+
+Before the first per-device registration transaction, the publication
+coordinator now preflights the topology-to-registration conversion for every
+non-empty additions partition using the exact immutable input/plan pair.
+Connector observation, physical identity, assigned CRTC and unique KMS route
+mismatches are therefore rejected before any GPU publishes output identities.
+This preflight does not reserve runtime slots or make device transactions
+atomic: runtime-borrow failures, generation changes and per-device commit
+failures can still occur during the ordered commit phase, and the partial
+commit evidence remains mandatory.
