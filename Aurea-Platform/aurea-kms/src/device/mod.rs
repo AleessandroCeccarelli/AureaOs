@@ -26,8 +26,10 @@ pub use sysfs_topology::{
 
 pub use transport_topology::{
     TransportSysfsDomain, TransportSysfsTopologyGraph, TransportTopologyDiagnostic,
-    TransportTopologyNodeRef, TransportTopologyRelation,
+    TransportTopologyNodeRef, TransportTopologyRelation, TransportTopologyRelationKey,
     TransportTopologyRelationKind, TransportTopologyRelationProvenance,
+    TransportTopologyDeltaAvailability, TransportTopologyDomainDelta,
+    TransportTopologyGraphDelta, diff_transport_sysfs_topology_graphs,
     ThunderboltAuthorizationObservation, ThunderboltAuthorizationState,
     ThunderboltLinkSpeedObservation, ThunderboltSysfsNodeClassification,
     ThunderboltSysfsNodeRole, ThunderboltSysfsRoleEvidence,
