@@ -2816,3 +2816,21 @@ Multi-GPU activation still requires a separate composition-level coordinator
 with explicit per-device Session admission, owner lifecycle, resource
 accounting, and output-routing policy. It must not be inferred from inventory
 membership.
+### Seat-scoped DRM inventory reconciliation
+
+A dedicated aurea-drm-linux inventory reconciliation manager compares two
+complete snapshots for the same seat by exact DrmDeviceIdentity. Its delta
+separates newly added candidates, removed candidates, and retained identities,
+and reports primary identity changes independently.
+
+This distinction matters for multi-GPU policy: an already-present secondary
+GPU can become primary without being a newly discovered device. Conversely,
+a newly discovered secondary candidate is not automatically admitted through
+Session and does not receive a Display owner. The reconciliation layer is
+read-only metadata; it never opens descriptors or mutates device ownership.
+
+Snapshots from different seats are rejected rather than merged. Added and
+removed candidates are returned in deterministic identity order, and retained
+identities are sorted. Desktop owner admission and teardown remain separate
+transactions that must consume this delta under the compositor worker's
+serialized lifecycle boundary.
