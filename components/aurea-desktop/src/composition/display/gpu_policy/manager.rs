@@ -10,6 +10,10 @@ use aurea_drm_linux::DrmCardInventory;
 
 use super::error::DisplayGpuPolicyError;
 use super::evidence::{DisplayGpuHardwareEvidence, DisplayGpuHardwareEvidenceManager};
+use super::transport_evidence::{
+    DisplayGpuThunderboltEvidence, DisplayGpuThunderboltEvidenceManager,
+};
+use super::super::topology::DisplayTransportTopologyObservation;
 use super::policy::{DisplayGpuRoleAssignment, DisplayGpuRolePolicy};
 
 /// Validated exact-identity selection for one complete seat inventory.
@@ -43,6 +47,16 @@ impl DisplayGpuPolicyManager {
         inventory: &DrmCardInventory,
     ) -> Vec<DisplayGpuHardwareEvidence> {
         DisplayGpuHardwareEvidenceManager::collect(inventory)
+    }
+
+    /// Correlates every inventory GPU with the already captured global transport snapshot.
+    /// This is observation only; it does not change role policy or admit devices.
+    pub(crate) fn observe_transport(
+        inventory: &DrmCardInventory,
+        transport: &DisplayTransportTopologyObservation,
+    ) -> Vec<DisplayGpuThunderboltEvidence> {
+        let hardware = Self::observe_hardware(inventory);
+        DisplayGpuThunderboltEvidenceManager::correlate(&hardware, transport)
     }
 
     pub(crate) fn resolve(
