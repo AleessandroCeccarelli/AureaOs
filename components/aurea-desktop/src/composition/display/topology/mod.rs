@@ -58,6 +58,7 @@ pub(crate) use policy::{
     DisplayConnectorPolicyState, DisplayPolicyProvider, DisplayPolicyProviderError,
     DisplayTopologyPolicyBatch, DisplayTopologyPolicyCoordinator,
     DisplayTopologyPolicyDecision, DisplayTopologyPolicyError,
+    DisplayTopologyDisableResolutionBatch, DisplayTopologyDisableResolutionError,
     DisplayTopologyPolicyExecutionBatch,
 };
 pub(crate) use observation::{
