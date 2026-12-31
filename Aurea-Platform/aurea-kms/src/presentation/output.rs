@@ -192,7 +192,10 @@ impl KmsOutputLifecycle {
             return Err(KmsFrameError::UnexpectedSequence);
         }
         self.pending = None;
-        let previous = self.current.replace(pending.framebuffer);
+        let previous = self
+            .current
+            .replace(pending.framebuffer)
+            .filter(|previous| *previous != pending.framebuffer);
         Ok(KmsPresentation {
             sequence,
             current_framebuffer: pending.framebuffer,
