@@ -1997,3 +1997,25 @@ resolve every referenced physical key against a complete current identity
 snapshot and refuse automatic application when any member is missing or
 ambiguous. Settings provider wiring and runtime clone presentation remain
 separate unfinished integration work.
+
+
+### Persistent layout resolution and referential integrity
+
+The preferences resolution tree now has a separate layout resolver. It resolves
+the saved primary monitor and every member of every saved clone group against
+one supplied current identity inventory. Each physical key yields an explicit
+Matched, Missing or Ambiguous result; a clone group is Complete only when all
+members match uniquely. The resolver is planning-only and never applies a
+configuration.
+
+Persistent layout references are checked against the saved monitor preference
+inventory when the archive is opened or a layout is replaced. Removing a
+monitor preference also removes a primary reference and any clone group that
+contains that monitor in the same Storage write transaction. This prevents
+dangling references from making the archive fail on its next open.
+
+Clone membership bounds follow the current shared product policy of at most
+four active outputs. This is a persistence bound, not a claim that four-output
+clone groups are supported by the runtime. Missing or ambiguous identities
+still block unattended restoration, and the Settings adapter / runtime apply
+pipeline remain unconnected.
