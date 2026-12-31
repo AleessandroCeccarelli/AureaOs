@@ -23,6 +23,7 @@ use aurea_kms::{
     scan_connector_edid_observation, scan_connector_routing_with_crtcs,
     scan_connector_routing_with_resources, scan_connector_sysfs_path,
     scan_plane_capabilities_for_handles_with_resources, scan_resource_property_catalogs,
+    scan_physical_scanout_state_for_handles, DrmScanoutStateSnapshot, DrmScanoutStateScanError,
     scan_resources_with_connector_handles,
 };
 use std::{
@@ -106,6 +107,9 @@ pub struct DisplayDeviceDiscoverySnapshot {
     pub plane_capabilities: Vec<PlaneScanoutCapabilities>,
     /// Complete connector/CRTC/plane property catalogs from this exact resource scan.
     pub property_catalogs: DrmResourcePropertyCatalogs,
+    /// Current connector/CRTC/plane state read through the exact handles used by this discovery pass.
+    /// Failure remains explicit and does not erase the otherwise valid inventory.
+    pub scanout_state: Result<DrmScanoutStateSnapshot, DrmScanoutStateScanError>,
 }
 
 impl DisplayDeviceDiscoverySnapshot {
@@ -188,6 +192,7 @@ impl std::error::Error for DisplayDeviceDiscoveryError {}
 /// failures remain explicit in the returned snapshot.
 pub fn discover_display_device<F: AsFd>(
     device: &LinuxDrmDevice<F>,
+    device_generation: u64,
 ) -> Result<DisplayDeviceDiscoverySnapshot, DisplayDeviceDiscoveryError> {
     let scan = scan_resources_with_connector_handles(device)
         .map_err(DisplayDeviceDiscoveryError::ResourceScan)?;
@@ -205,6 +210,13 @@ pub fn discover_display_device<F: AsFd>(
         &scan.resource_handles,
     )
     .map_err(DisplayDeviceDiscoveryError::PlaneCapabilityScan)?;
+
+    let scanout_state = scan_physical_scanout_state_for_handles(
+        device,
+        device_generation,
+        &scan.resource_handles,
+        &scan.plane_handles,
+    );
 
     let mut connectors = Vec::with_capacity(scan.connector_handles.len());
     for handle in &scan.connector_handles {
@@ -264,5 +276,6 @@ pub fn discover_display_device<F: AsFd>(
         connectors,
         plane_capabilities,
         property_catalogs,
+        scanout_state,
     })
 }
