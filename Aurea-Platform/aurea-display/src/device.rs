@@ -1301,6 +1301,31 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
         self.register_outputs_batch(registry, registrations)
     }
 
+    /// Applies only additions from the canonical route-transition plan.
+    /// Reconfiguration and removal remain owned by their dedicated transition
+    /// and confirmed-retirement protocols; this method never treats them as
+    /// ordinary registrations.
+    pub fn register_transition_additions_batch(
+        &mut self,
+        registry: &mut DisplayOutputRegistry,
+        topology: &DisplayTopologyInput,
+        plan: &crate::DisplayRouteTransitionPlan,
+    ) -> Result<Vec<DisplayOutput>, DisplayDeviceError> {
+        if !matches!(self.state, DisplayDeviceState::Active { .. }) {
+            return Err(DisplayDeviceError::NotActive);
+        }
+        if plan.device_scope().is_some_and(|scope| scope != self.identity) {
+            return Err(DisplayDeviceError::WrongDevice {
+                expected: self.identity,
+                actual: plan.device_scope().expect("scope checked above"),
+            });
+        }
+        let registrations = topology
+            .registrations_for_transition_device(plan, self.identity)
+            .map_err(DisplayDeviceError::Topology)?;
+        self.register_outputs_batch(registry, registrations)
+    }
+
     /// Retires multi-CRTC event routes after the device event source has
     /// been permanently unregistered and its event stream is quiescent.
     ///
