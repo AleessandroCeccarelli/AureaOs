@@ -4,7 +4,8 @@
 // Copyright (C) 2026 Alessandro Ceccarelli
 
 use aurea_drm::{
-    DrmConnectorId, DrmConnectorResources, DrmConnectorStatus, DrmCrtcId, DrmDisplayMode,
+    DrmConnectorId, DrmConnectorInterface, DrmConnectorResources, DrmConnectorStatus, DrmCrtcId,
+    DrmDisplayMode,
     DrmNativeModeTiming, DrmPlaneId, DrmResourceSnapshot,
 };
 use drm::control::{self, Device as ControlDevice, Mode, ModeFlags};
@@ -45,6 +46,35 @@ impl std::fmt::Display for DrmResourceScanError {
     }
 }
 impl std::error::Error for DrmResourceScanError {}
+
+fn connector_interface(interface: control::connector::Interface) -> DrmConnectorInterface {
+    use control::connector::Interface as Native;
+
+    match interface {
+        Native::Unknown => DrmConnectorInterface::Unknown,
+        Native::VGA => DrmConnectorInterface::Vga,
+        Native::DVII => DrmConnectorInterface::DviI,
+        Native::DVID => DrmConnectorInterface::DviD,
+        Native::DVIA => DrmConnectorInterface::DviA,
+        Native::Composite => DrmConnectorInterface::Composite,
+        Native::SVideo => DrmConnectorInterface::SVideo,
+        Native::LVDS => DrmConnectorInterface::Lvds,
+        Native::Component => DrmConnectorInterface::Component,
+        Native::NinePinDIN => DrmConnectorInterface::NinePinDin,
+        Native::DisplayPort => DrmConnectorInterface::DisplayPort,
+        Native::HDMIA => DrmConnectorInterface::HdmiA,
+        Native::HDMIB => DrmConnectorInterface::HdmiB,
+        Native::TV => DrmConnectorInterface::Tv,
+        Native::EmbeddedDisplayPort => DrmConnectorInterface::EmbeddedDisplayPort,
+        Native::Virtual => DrmConnectorInterface::Virtual,
+        Native::DSI => DrmConnectorInterface::Dsi,
+        Native::DPI => DrmConnectorInterface::Dpi,
+        Native::Writeback => DrmConnectorInterface::Writeback,
+        Native::SPI => DrmConnectorInterface::Spi,
+        Native::USB => DrmConnectorInterface::Usb,
+        _ => DrmConnectorInterface::Other,
+    }
+}
 
 fn refresh_millihz(mode: Mode) -> u32 {
     let (_, _, horizontal_total) = mode.hsync();
@@ -166,6 +196,8 @@ pub fn scan_resources_with_connector_handles<D: ControlDevice>(
             .collect();
         connectors.push(DrmConnectorResources::new(
             DrmConnectorId::new(connector_id),
+            connector_interface(info.interface()),
+            info.interface_id(),
             status,
             encoders,
             modes,
