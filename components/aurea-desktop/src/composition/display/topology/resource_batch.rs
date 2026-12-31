@@ -66,6 +66,10 @@ pub(crate) enum DisplayTopologyResourceBatchError {
         source: DisplayNativeResourcePreparationError,
         rollback_failures: Vec<(DrmDeviceIdentity, DisplayTopologyAdmissionError)>,
     },
+    Rollback {
+        source: Box<DisplayTopologyResourceBatchError>,
+        rollback_failures: Vec<(DrmDeviceIdentity, DisplayTopologyAdmissionError)>,
+    },
 }
 
 impl fmt::Display for DisplayTopologyResourceBatchError {
@@ -164,6 +168,13 @@ impl fmt::Display for DisplayTopologyResourceBatchError {
                 }
                 Ok(())
             }
+            Self::Rollback { source, rollback_failures } => {
+                write!(f, "{source}")?;
+                if !rollback_failures.is_empty() {
+                    write!(f, "; {} transition rollback(s) failed", rollback_failures.len())?;
+                }
+                Ok(())
+            }
         }
     }
 }
@@ -172,6 +183,7 @@ impl Error for DisplayTopologyResourceBatchError {
     fn source(&self) -> Option<&(dyn Error + 'static)> {
         match self {
             Self::Prevalidation { source, .. } | Self::Install { source, .. } => Some(source),
+            Self::Rollback { source, .. } => Some(source.as_ref()),
             _ => None,
         }
     }
@@ -183,6 +195,23 @@ impl Error for DisplayTopologyResourceBatchError {
 /// mutated. If installation fails, every admitted Planned/Prepared transition
 /// is aborted in reverse order. No KMS request is submitted by this function.
 pub(crate) fn install_complete_device_resources(
+    owners: &[&DisplayDeviceOwner],
+    admitted: &[AdmittedDisplayDeviceTransition],
+    resource_sets: Vec<(
+        DrmDeviceIdentity,
+        Vec<(DisplayTargetRoute, DisplayPreparedKmsRouteResources)>,
+    )>,
+) -> Result<(), DisplayTopologyResourceBatchError> {
+    match install_complete_device_resources_inner(owners, admitted, resource_sets) {
+        Ok(()) => Ok(()),
+        Err(source) => Err(DisplayTopologyResourceBatchError::Rollback {
+            source: Box::new(source),
+            rollback_failures: rollback_admitted_transitions(owners, admitted),
+        }),
+    }
+}
+
+fn install_complete_device_resources_inner(
     owners: &[&DisplayDeviceOwner],
     admitted: &[AdmittedDisplayDeviceTransition],
     resource_sets: Vec<(
@@ -309,11 +338,10 @@ pub(crate) fn install_complete_device_resources(
         if let Err(source) =
             owner.validate_native_transition_resource_routes(transition.identity, &routes)
         {
-            let rollback_failures = rollback_admitted_transitions(owners, admitted);
             return Err(DisplayTopologyResourceBatchError::Prevalidation {
                 device: *device,
                 source,
-                rollback_failures,
+                rollback_failures: Vec::new(),
             });
         }
     }
@@ -336,7 +364,6 @@ pub(crate) fn install_complete_device_resources(
         if let Err(source) =
             owner.install_native_transition_resources(transition.identity, resources)
         {
-            let rollback_failures = rollback_admitted_transitions(owners, admitted);
             return Err(DisplayTopologyResourceBatchError::Install {
                 device,
                 source,
