@@ -7,7 +7,7 @@
 
 use std::collections::HashSet;
 
-use aurea_drm::DrmFramebufferId;
+use aurea_drm::{DrmFramebufferId, DrmPlaneId};
 use aurea_kms::{KmsOwnedGbmScanoutFramebuffer, KmsPresentationTargetId, KmsValidatedModeBlobGroup};
 
 use crate::{
@@ -47,6 +47,10 @@ impl DisplayStagedPublishedScanoutGroup {
 
     pub const fn allocation_output_generation(&self) -> u64 {
         self.allocation_output_generation
+    }
+
+    pub const fn plane(&self) -> DrmPlaneId {
+        self.framebuffer.plane()
     }
 
     pub const fn framebuffer(&self) -> DrmFramebufferId {
@@ -103,6 +107,7 @@ impl DisplayPublishedScanoutGroupStaging {
         let resources = prepared.resources_mut();
 
         let mut seen_framebuffers = HashSet::with_capacity(resources.groups().len());
+        let mut seen_planes = HashSet::with_capacity(resources.groups().len());
         let mut seen_targets = HashSet::with_capacity(resources.memberships().len());
         let mut seen_memberships = HashSet::with_capacity(resources.memberships().len());
 
@@ -226,6 +231,11 @@ impl DisplayPublishedScanoutGroupStaging {
                 )
             })?;
             let framebuffer_id = framebuffer.framebuffer();
+            if !seen_planes.insert(framebuffer.plane()) {
+                return Err(DisplayPublishedScanoutGroupStagingError::new(
+                    DisplayPublishedScanoutGroupStagingFailure::DuplicatePlane(framebuffer.plane()),
+                ));
+            }
             if !seen_framebuffers.insert(framebuffer_id) {
                 return Err(DisplayPublishedScanoutGroupStagingError::new(
                     DisplayPublishedScanoutGroupStagingFailure::DuplicateFramebuffer(framebuffer_id),
@@ -362,6 +372,7 @@ pub enum DisplayPublishedScanoutGroupStagingFailure {
     DuplicatePresentationTarget(KmsPresentationTargetId),
     FramebufferAlreadyTransferred,
     DuplicateFramebuffer(DrmFramebufferId),
+    DuplicatePlane(DrmPlaneId),
     FramebufferAlreadyRegistered(DrmFramebufferId),
     ModeBlobAlreadyTransferred,
     ModeBlobDeviceMismatch,
