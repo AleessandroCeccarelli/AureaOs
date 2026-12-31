@@ -74,9 +74,9 @@ impl DisplayOwnerReconciliationExecutor {
             unregistered_owners,
             teardown_report: None,
             shutdown_failures: Vec::new(),
+            teardown_error: None,
         }
     }
-
 
     /// Retires every published output for the plan's obsolete owners before
     /// attempting owner shutdown. A failed physical detach or pending resource
