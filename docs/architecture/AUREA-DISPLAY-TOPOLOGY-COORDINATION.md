@@ -2626,3 +2626,34 @@ registry. Those operations remain owned by the per-device owner and its
 validated retirement sequence. A later orchestration step must also revalidate
 the registry revision and exact output generations immediately before physical
 preparation/submission to close the gap between this resolution and execution.
+
+
+### Device-owner execution of a resolved disable batch
+
+A resolved per-device output set can now be executed through the exact
+`DisplayDeviceOwner` that owns the matching Session-admitted DRM descriptor.
+The topology owner selects only the group whose `DrmDeviceIdentity` equals
+the supplied owner identity; other device groups are not touched.
+
+The device owner performs the sequence as one orchestration boundary:
+
+1. Validate the selected published output IDs and generations against the
+   current registry and derive the affected CRTCs.
+2. Capture fresh physical scanout state from the admitted descriptor.
+3. Build the complete CRTC-scoped disable request and perform KMS
+   `TEST_ONLY` validation.
+4. Submit the validated request through the Display runtime, which rechecks
+   output generations and complete physical target membership.
+5. Retire the detached mode evidence and framebuffer guards, then complete
+   logical output retirement through the existing batch retirement path.
+
+The topology owner exposes this operation for one device group at a time.
+An absent group is a no-op; an existing group with stale output generations
+fails in the device owner's validation/runtime boundary. The disable resolver
+and this execution method remain separate so callers can inspect the complete
+global resolution before initiating physical work.
+
+This is an explicit callable orchestration boundary, not yet an automatic
+worker policy pipeline. The worker still needs to supply a coherent policy
+batch, resolve it against the registry, and schedule each device group without
+holding conflicting borrows or partially processing a global decision set.
