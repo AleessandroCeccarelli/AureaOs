@@ -76,7 +76,10 @@ impl DisplayPreferenceResolver {
                         None,
                         DisplayConnectorPreferenceResolutionState::Missing,
                     ),
-                    Some(_) => unreachable!("duplicate saved records were handled above"),
+                    Some(_) => (
+                        None,
+                        DisplayConnectorPreferenceResolutionState::Ambiguous,
+                    ),
                 }
             };
 
