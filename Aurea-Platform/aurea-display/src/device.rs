@@ -2212,9 +2212,12 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
                 self.pending_aborted_prepared.len(),
             ));
         }
-        if !self.pending_published_recovery.is_empty() {
+        if !self.pending_published_recovery.is_empty()
+            || !self.pending_published_group_recovery.is_empty()
+        {
             return Err(DisplayDeviceError::PublishedRecoveryPending(
-                self.pending_published_recovery.len(),
+                self.pending_published_recovery.len()
+                    + self.pending_published_group_recovery.len(),
             ));
         }
         if !self.pending_completed_framebuffers.is_empty() {
