@@ -337,7 +337,8 @@ fn classify_typec_topology(
             {
                 if *parent_role == TypecSysfsNodeRole::Port
                     && (has_attribute(&entry.attributes, "supports_usb_power_delivery")
-                        || has_attribute(&entry.attributes, "accessory_mode"))
+                        || has_attribute(&entry.attributes, "accessory_mode")
+                        || has_attribute(&entry.attributes, "type"))
                 {
                     output.push(TypecSysfsNodeClassification {
                         node: root_node.clone(),
