@@ -2920,3 +2920,12 @@ publication or shutdown loops. It also does not activate output routes or
 publish connectors. The current worker remains on its existing single-primary
 owner path until those lifecycle consumers are updated to retain and process
 the complete owner set.
+
+
+A retained rollback outcome exposes an explicit retry operation. The retry
+visits only owners still retained after the previous attempt, again in reverse
+order; it does not re-admit candidates, recreate owners or replay setup.
+Successful shutdowns leave the retained set, while failures keep their owner
+and replace the diagnostic with the latest teardown result. A successful
+admission has no rollback obligation; an unsuccessful admission is considered
+rollback-complete only after every previously created owner has shut down.
