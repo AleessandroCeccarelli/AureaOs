@@ -135,6 +135,12 @@ impl DisplayPreferencesManager {
         identity: DisplayPhysicalUnitKey,
         preference: DisplayMonitorPreference,
     ) -> Result<(), DisplayPreferencesError> {
+        if !preference.enabled
+            && (self.layout.primary.as_ref() == Some(&identity)
+                || self.layout.clone_groups.iter().any(|group| group.members().contains(&identity)))
+        {
+            return Err(DisplayPreferencesError::LayoutConflict);
+        }
         let bytes = codec::encode(preference).ok_or(DisplayPreferencesError::InvalidRecord)?;
         let mut key = KEY_PREFIX.to_vec();
         key.extend_from_slice(identity.as_str().as_bytes());
