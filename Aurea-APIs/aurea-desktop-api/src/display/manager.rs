@@ -14,6 +14,7 @@ use super::{
     limits::MAX_ACTIVE_DISPLAYS,
     modes::DisplayMode,
     policy::{DisplayManagementMode, DisplayRefreshPolicy},
+    identity::DisplayIdentityEvidence,
 };
 
 /// Configuration requested for one display.
@@ -31,6 +32,15 @@ pub struct DisplayConfiguration {
     pub management_mode: DisplayManagementMode,
     pub layout: DisplayLayout,
     pub outputs: Vec<DisplayOutputConfiguration>,
+}
+
+/// One descriptor paired with the physical identity evidence observed
+/// in the same complete inventory pass. The evidence is part of the freshness
+/// boundary; matching descriptors alone is insufficient for persistent policy.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DisplayInventoryExpectation {
+    pub descriptor: DisplayDescriptor,
+    pub identity: DisplayIdentityEvidence,
 }
 
 /// Current display inventory and effective configuration.
@@ -151,12 +161,13 @@ pub trait DisplayManager: Send + Sync {
     /// separate snapshot() followed by apply_configuration() call: that would
     /// permit a hotplug race between validation and commit.
     ///
-    /// The expected descriptors include connection state, supported modes and
-    /// verified capabilities. A mismatch must return StaleInventory without
+    /// Each expected entry binds connection state, supported modes, verified
+    /// capabilities and physical identity evidence from the same observation.
+    /// A mismatch in either descriptor or identity evidence must return StaleInventory without
     /// changing the active configuration.
     fn apply_configuration_if_inventory_matches(
         &self,
-        expected_displays: &[DisplayDescriptor],
+        expected_displays: &[DisplayInventoryExpectation],
         configuration: DisplayConfiguration,
     ) -> Result<(), DisplayManagerError>;
 
