@@ -9,7 +9,10 @@ use std::{error::Error, fmt};
 
 use aurea_desktop_api::display::{DisplayIdentityEvidence, DisplayMode};
 use aurea_display::DisplayDeviceDiscoverySnapshot;
-use aurea_drm::{DrmConnectorId, DrmConnectorStatus, DrmDeviceIdentity, DrmDisplayMode};
+use aurea_drm::{
+    DrmConnectorId, DrmConnectorInterface, DrmConnectorStatus, DrmDeviceIdentity,
+    DrmDisplayMode, EdidCapabilities,
+};
 
 /// Hardware facts observed for one connector in one discovery revision.
 ///
@@ -22,6 +25,10 @@ pub(crate) struct DisplayConnectorCapabilitySnapshot {
     pub(crate) connector: DrmConnectorId,
     pub(crate) discovery_revision: u64,
     pub(crate) status: DrmConnectorStatus,
+    /// Kernel connector category retained as snapshot metadata, not a persistent identity.
+    pub(crate) interface: DrmConnectorInterface,
+    /// Sink-declared EDID data; never treated as effective link/pipeline capability.
+    pub(crate) edid_capabilities: Result<EdidCapabilities, String>,
     pub(crate) supported_modes: Vec<DisplayMode>,
     pub(crate) current_mode: Option<DisplayMode>,
     pub(crate) identity_evidence: Option<DisplayIdentityEvidence>,
@@ -141,6 +148,8 @@ pub(crate) fn project_connector_capabilities(
             connector: discovery.connector,
             discovery_revision: snapshot.discovery_revision(),
             status: discovery.status,
+            interface: discovery.interface,
+            edid_capabilities: discovery.edid_capabilities.clone(),
             supported_modes,
             current_mode,
             identity_evidence: discovery.identity_evidence(),
