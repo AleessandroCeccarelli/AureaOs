@@ -80,14 +80,14 @@ impl DrmPropertyObservation {
 
     /// Confirms whether the raw current value lies inside a declared unsigned range.
     pub fn unsigned_range_contains_current(&self) -> Result<bool, DrmPropertyLookupError> {
-        let DrmPropertyValueType::UnsignedRange { minimum, maximum } = self.descriptor.value_type else {
+        let DrmPropertyValueType::UnsignedRange { minimum, maximum } = &self.descriptor.value_type else {
             return Err(DrmPropertyLookupError::WrongType {
                 object_id: self.object_id,
                 name: self.descriptor.name.clone(),
                 expected: "unsigned range",
             });
         };
-        if self.descriptor.current_value < minimum || self.descriptor.current_value > maximum {
+        if self.descriptor.current_value < *minimum || self.descriptor.current_value > *maximum {
             return Err(DrmPropertyLookupError::ValueOutsideDeclaredRange {
                 object_id: self.object_id,
                 name: self.descriptor.name.clone(),
