@@ -557,6 +557,35 @@ impl DisplayDeviceOwner {
             .map_err(DisplayNativeResourcePreparationError::Runtime)
     }
 
+    /// Checks that a complete group-aware bundle matches the exact active
+    /// Planned transition before any device slot in a worker batch is mutated.
+    pub(crate) fn validate_native_transition_scanout_groups(
+        &self,
+        identity: DisplayTransitionIdentity,
+        prepared: &aurea_display::DisplayPreparedKmsScanoutTransition,
+    ) -> Result<(), DisplayNativeResourcePreparationError> {
+        let runtime = self
+            .runtime
+            .try_borrow()
+            .map_err(|_| DisplayNativeResourcePreparationError::RuntimeBorrowed)?;
+        let record = runtime
+            .transition_slot()
+            .active()
+            .ok_or(DisplayNativeResourcePreparationError::NoActiveTransition)?;
+        if record.identity() != identity {
+            return Err(DisplayNativeResourcePreparationError::StaleTransition);
+        }
+        if record.state() != DisplayTransitionState::Planned {
+            return Err(DisplayNativeResourcePreparationError::InvalidTransitionState);
+        }
+        if !prepared.matches_plan(identity, record.plan()) {
+            return Err(DisplayNativeResourcePreparationError::PreparedSet(
+                DisplayPreparedResourcesError::RouteCoverageMismatch,
+            ));
+        }
+        Ok(())
+    }
+
     /// Installs the complete group-aware physical scanout bundle after its
     /// target membership and prepared resource set have been validated by
     /// aurea-display. The route-centric prepared slot is never touched.
