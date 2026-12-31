@@ -29,7 +29,7 @@ impl DisplayPreparedKmsScanoutGroupSet {
             | DisplayScanoutGroupDelta::RetirementCandidate { .. } => None,
         }).collect::<Vec<_>>();
 
-        groups.sort_by_key(|group| (group.membership().group().device(), group.membership().crtc()));
+        groups.sort_by_key(|group| group.membership().crtc());
         if groups.len() != expected.len() {
             return Err((DisplayPreparedKmsScanoutGroupSetError::GroupCountMismatch, groups));
         }
