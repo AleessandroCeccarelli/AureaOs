@@ -42,7 +42,8 @@ pub(crate) use capabilities::{
     project_connector_capabilities,
 };
 pub(crate) use batch::{
-    DisplayTopologyBatchError, DisplayTopologyCollectionError, DisplayTopologyObservationBatch,
+    DisplayTopologyBatchError, DisplayTopologyCollectionError,
+    DisplayTopologyGpuLifecycleError, DisplayTopologyObservationBatch,
 };
 pub(crate) use manager::{DisplayTopologyDevicePlans, DisplayTopologyOwner};
 pub(crate) use mode_selection::{
