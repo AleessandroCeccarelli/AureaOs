@@ -10,6 +10,7 @@ mod error;
 mod group_commit;
 mod group_recovery;
 mod group_staging;
+mod group_transaction;
 mod preflight;
 mod recovery;
 mod staging;
@@ -28,6 +29,7 @@ pub use group_commit::{
 pub use group_recovery::{
     DisplayPublishedScanoutGroupRecovery, DisplayPublishedScanoutGroupRecoveryError,
 };
+pub use group_transaction::DisplayPublishedScanoutGroupTransactionError;
 pub use group_staging::{
     DisplayPublishedScanoutGroupStaging, DisplayPublishedScanoutGroupStagingError,
     DisplayPublishedScanoutGroupStagingFailure, DisplayStagedPublishedScanoutGroup,
