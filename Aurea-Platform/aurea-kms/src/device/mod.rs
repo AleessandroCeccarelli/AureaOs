@@ -30,6 +30,7 @@ pub use transport_topology::{
     TransportTopologyRelationKind, TransportTopologyRelationProvenance,
     TransportTopologyDeltaAvailability, TransportTopologyDomainDelta,
     TransportTopologyGraphDelta, TransportTopologyNodeKey,
+    TransportTopologyTracker, TransportTopologyTrackerError, TransportTopologyUpdate,
     diff_transport_sysfs_topology_graphs,
     ThunderboltAuthorizationObservation, ThunderboltAuthorizationState,
     ThunderboltLinkSpeedObservation, ThunderboltSysfsNodeClassification,
