@@ -60,8 +60,10 @@ kernel hierarchy, authorization and domain security observations. The compositio
 step that requires one unambiguous canonical-path ancestor classified by the
 kernel topology as a connected Thunderbolt device. It preserves the exact
 kernel authorization state and reports missing, unavailable, invalid and
-ambiguous observations separately. This correlation is not yet invoked by
-the worker and does not prove active PCIe tunnelling or graphics readiness.
+ambiguous observations separately. The complete Display topology batch now exposes this correlation against
+its exact captured transport revision, without triggering a second sysfs scan.
+The worker does not yet consume that batch evidence, and the correlation does
+not prove active PCIe tunnelling or graphics readiness.
 `External` therefore remains an explicit policy role, not an automatically
 inferred fact.
 
