@@ -1538,6 +1538,16 @@ DisplayPort path is unavailable. A security policy that permits or configures
 DisplayPort tunnelling still does not prove that a particular tunnel is active
 or connected to a DRM output; that requires separate route evidence.
 
+For Type-C DisplayPort Alternate Mode, the graph now reads the driver's
+nested `displayport` ABI directory and preserves three independent reports:
+the active `configuration` (USB/source/sink, with the full supported-choice
+list), HPD state, and raw pin assignment. The configuration parser recognizes
+the kernel ABI's bracketed active choice; missing, malformed and failed reads
+remain distinct. A configuration of `USB` is not treated as an exited
+Alternate Mode: mode activation remains a separate Type-C `active` observation.
+HPD and pin assignment are supporting link evidence, not proof of a DRM output
+association or of a successfully trained end-to-end video link.
+
 The graph does not classify arbitrary Thunderbolt directories as specific
 router or tunnel roles;
 those semantic relations require interpretation of the kernel ABI and
