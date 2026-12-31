@@ -58,4 +58,10 @@ impl DisplayPreferenceApplicationPlan {
     ) -> Self {
         Self { configuration, source_inventory }
     }
+
+    pub(super) fn expected_descriptors(&self) -> Vec<DisplayDescriptor> {
+        self.source_inventory.iter()
+            .map(|(descriptor, _)| descriptor.clone())
+            .collect()
+    }
 }
