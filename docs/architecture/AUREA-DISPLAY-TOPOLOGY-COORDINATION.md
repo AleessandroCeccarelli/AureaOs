@@ -1523,6 +1523,21 @@ entries retain their relative-path scope. This join identifies the Type-C
 connector associated with a USB4 port only; it does not prove that a
 DisplayPort tunnel is active or associate any DRM connector.
 
+USB4 port operational state is captured separately from the port's
+`link` mode. The typed `offline` observation distinguishes online, offline,
+unknown/read-failed and invalid values. An offline port is not treated as an
+absent connector, and an online port does not prove that a display tunnel is
+present or active.
+
+For nested `domainX` entries, the graph also captures the kernel `security`
+attribute as a domain-scoped policy observation (`none`, `user`, `secure`,
+`dponly`, `usbonly`, `nopcie`, unknown or invalid). The observation retains
+the raw value and any read error. Domain security is not copied onto individual
+devices: in particular, an authorization value of zero is not evidence that a
+DisplayPort path is unavailable. A security policy that permits or configures
+DisplayPort tunnelling still does not prove that a particular tunnel is active
+or connected to a DRM output; that requires separate route evidence.
+
 The graph does not classify arbitrary Thunderbolt directories as specific
 router or tunnel roles;
 those semantic relations require interpretation of the kernel ABI and
