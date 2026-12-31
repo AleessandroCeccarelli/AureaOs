@@ -2436,3 +2436,42 @@ Display storage provider in its current composition contract, and
 implicit storage dependency. Wiring persistence into the worker must wait for
 the dedicated storage/composition boundary, not add another hidden dependency
 to that legacy bundle.
+
+
+### Explicit connector policy projection
+
+Desktop composition now has a dedicated `topology/policy/` area with a
+`DisplayPolicyProvider` and typed per-connector outcomes. The provider is a
+pure projection: it receives the persisted preference snapshot, the exact
+capability snapshot batch, and separately supplied effective pipeline
+capabilities and workload context. All three connector-indexed inputs must
+have identical lengths; the provider preserves the capability batch order and
+uses the pre-publication physical identity resolver for preference matching.
+
+The provider distinguishes ready, disabled, disconnected, needs-configuration,
+identity-unavailable, ambiguous identity, incomplete clone membership,
+unavailable effective capabilities/context, and invalid or unsupported
+persisted mode policy. It validates scale and fixed-mode requests against the
+exact connector mode list. Sink-declared EDID values are never promoted to
+effective VRR/HDR capabilities. Missing live capabilities or workload context
+remain explicit unavailable outcomes rather than fabricated defaults.
+
+Persisted clone-group membership is represented only by its index in the
+saved logical layout. This index is deliberately not a KMS clone-group ID:
+physical clone membership can span device owners, while the current KMS route
+allocator consumes device-local clone identifiers. A later clone planner must
+resolve the logical group into a valid same-device scanout group or a
+cross-device composition strategy before any route allocation uses it.
+
+This provider is not yet a worker callsite and does not open storage. The
+worker still has no authorized Display storage provider, and its current
+observation method expects mode policies before it performs discovery. The
+next integration stage must establish one discovery revision as the shared
+input to capability projection, preference resolution, policy projection and
+mode allocation; it must not discover twice and accidentally combine different
+revisions. The existing topology planner also does not yet model a connected
+but user-disabled output as a distinct desired state. Therefore the provider's
+Disabled outcome must not be silently converted into connector removal or
+passed through the current all-connected mode-choice path. A dedicated
+disable/reconfiguration transaction is still required before disabled
+preferences can be applied operationally.
