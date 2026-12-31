@@ -4,7 +4,7 @@
 // Copyright (C) 2026 Alessandro Ceccarelli
 
 use super::*;
-use aurea_drm::{DrmConnectorResources, DrmDisplayMode};
+use aurea_drm::{DrmConnectorInterface, DrmConnectorResources, DrmDisplayMode};
 
 fn mode() -> aurea_drm::DrmDisplayMode {
     DrmDisplayMode::new(1920, 1080, 60_000, 148_500, 2200, 1125, 0).unwrap()
@@ -17,6 +17,8 @@ fn joins_snapshot_identity_and_kms_assignment_without_guessing() {
     let resources = DrmResourceSnapshot::new(
         vec![DrmConnectorResources::new(
             connector,
+            DrmConnectorInterface::DisplayPort,
+            1,
             DrmConnectorStatus::Connected,
             vec![2],
             vec![mode()],
@@ -71,6 +73,8 @@ fn assignment_for_disconnected_connector_is_rejected() {
     let resources = DrmResourceSnapshot::new(
         vec![DrmConnectorResources::new(
             connector,
+            DrmConnectorInterface::DisplayPort,
+            1,
             DrmConnectorStatus::Disconnected,
             Vec::new(),
             Vec::new(),
