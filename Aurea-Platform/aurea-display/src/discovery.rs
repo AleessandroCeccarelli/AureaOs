@@ -11,7 +11,8 @@
 
 use aurea_desktop_api::display::DisplayIdentityEvidence;
 use aurea_drm::{
-    DrmConnectorId, DrmConnectorStatus, DrmDeviceIdentity, DrmDisplayMode, DrmResourceSnapshot,
+    DrmConnectorId, DrmConnectorInterface, DrmConnectorStatus, DrmDeviceIdentity,
+    DrmDisplayMode, DrmResourceSnapshot,
     EdidIdentity,
 };
 use aurea_kms::{
@@ -37,6 +38,9 @@ static NEXT_DISCOVERY_REVISION: AtomicU64 = AtomicU64::new(1);
 #[derive(Debug)]
 pub struct DisplayConnectorDiscovery {
     pub connector: DrmConnectorId,
+    pub interface: DrmConnectorInterface,
+    /// Kernel interface instance number; valid only within this discovery snapshot.
+    pub interface_id: u32,
     pub status: DrmConnectorStatus,
     pub edid: Result<EdidIdentity, String>,
     pub sysfs_path: Result<DrmConnectorSysfsPath, String>,
@@ -188,15 +192,17 @@ pub fn discover_display_device<F: AsFd>(
     let mut connectors = Vec::with_capacity(scan.connector_handles.len());
     for handle in &scan.connector_handles {
         let connector_id = DrmConnectorId::new(u32::from(*handle));
-        let status = scan
+        let resource = scan
             .snapshot
             .connectors()
             .iter()
             .find(|item| item.connector() == connector_id)
-            .map(|item| item.status())
             .ok_or(DisplayDeviceDiscoveryError::ConnectorMissingFromSnapshot {
                 connector: connector_id.raw(),
             })?;
+        let status = resource.status();
+        let interface = resource.interface();
+        let interface_id = resource.interface_id();
 
         let edid = scan_connector_edid_identity(device, *handle)
             .map_err(|error: DrmConnectorEdidError| error.to_string());
@@ -208,6 +214,8 @@ pub fn discover_display_device<F: AsFd>(
 
         connectors.push(DisplayConnectorDiscovery {
             connector: connector_id,
+            interface,
+            interface_id,
             status,
             edid,
             sysfs_path,
