@@ -14,7 +14,8 @@ use aurea_shell::app::CompositorWorkerContext;
 
 use super::{
     display::{
-        DisplayDeviceOwner, DisplayDeviceOwnerRegistry, DisplayTopologyOwner,
+        DisplayDeviceOwner, DisplayDeviceOwnerRegistry, DisplayOwnerReconciliationManager,
+        DisplayTopologyOwner,
         DisplayWorkerLifecycleManager, DisplayWorkerLifecycleState, DrmHotplugOwner,
         admit_drm_candidate,
     },
@@ -139,19 +140,30 @@ pub fn run_native_compositor(
                         ))
                     })?;
 
-                let mut teardown_requested = false;
-                for identity in display_registry.identities() {
-                    let missing = lifecycle_state.pending_teardown(identity)
-                        || batch.rescan_required
-                        || removed_devices.contains(&identity)
-                        || !inventory
-                            .candidates()
-                            .iter()
-                            .any(|candidate| candidate.identity() == identity)
-                        || inventory
-                            .primary()
-                            .is_some_and(|candidate| candidate.identity() != identity);
-                    if missing {
+                let reconciliation = DisplayOwnerReconciliationManager::prepare(
+                    &inventory,
+                    &[],
+                    &display_registry,
+                )
+                .map_err(|error| {
+                    io::Error::other(format!(
+                        "unable to prepare worker Display reconciliation: {error}"
+                    ))
+                })?;
+                let mut teardown_requested = !reconciliation.owners_to_teardown.is_empty();
+                for identity in reconciliation.owners_to_teardown.iter().copied() {
+                    lifecycle_state.request_teardown(identity);
+                }
+                // A monitor overflow invalidates descriptor continuity even
+                // when the identity set is unchanged.
+                if batch.rescan_required {
+                    for identity in display_registry.identities() {
+                        lifecycle_state.request_teardown(identity);
+                    }
+                    teardown_requested = !display_registry.is_empty();
+                }
+                for identity in removed_devices {
+                    if display_registry.contains(identity) {
                         lifecycle_state.request_teardown(identity);
                         teardown_requested = true;
                     }
@@ -171,6 +183,7 @@ pub fn run_native_compositor(
                     )?;
                 }
 
+                let mut fresh_reconciliation = reconciliation;
                 if teardown_requested {
                     // The inventory used to detect removal predates teardown.
                     // Re-scan before selecting any replacement candidate.
@@ -181,12 +194,23 @@ pub fn run_native_compositor(
                                 "unable to refresh seat DRM inventory after Display owner teardown: {error}"
                             ))
                         })?;
+                    fresh_reconciliation = DisplayOwnerReconciliationManager::prepare(
+                        &inventory,
+                        &[],
+                        &display_registry,
+                    )
+                    .map_err(|error| {
+                        io::Error::other(format!(
+                            "unable to prepare fresh worker Display reconciliation: {error}"
+                        ))
+                    })?;
                 }
 
-                // Keep an admitted device stable. Only after its confirmed
-                // owner teardown may a replacement be admitted through Session.
+                // The worker currently requests no secondary GPU identities.
+                // Admission follows the fresh primary-first plan and is blocked
+                // while any old owner or recovery obligation remains.
                 if display_registry.is_empty() && !lifecycle_state.has_pending_recovery() {
-                    if let Some(candidate) = inventory.primary().cloned() {
+                    if let Some(candidate) = fresh_reconciliation.candidates_to_admit.first().cloned() {
                         let admitted = admit_drm_candidate(&session, candidate)?;
                         let owner = DisplayDeviceOwner::register(
                             admitted,
