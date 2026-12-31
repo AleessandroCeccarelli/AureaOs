@@ -16,6 +16,8 @@ members = [
     "Aurea-Platform/aurea-system-status",
     "Aurea-APIs/aurea-clipboard",
     "Aurea-APIs/aurea-quicklook",
+    "Aurea-APIs/aurea-app-window",
+    "Aurea-APIs/aurea-app-window-wayland",
     "Aurea-APIs/aurea-notification-client",
     "Aurea-APIs/aurea-notifications",
     "Aurea-APIs/aurea-push",

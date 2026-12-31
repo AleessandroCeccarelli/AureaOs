@@ -1,0 +1,19 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# AureaOS — App Window
+# Copyright (C) 2026 Alessandro Ceccarelli
+
+[package]
+name = "aurea-app-window"
+version = "0.1.0"
+edition = "2024"
+rust-version.workspace = true
+description = "The one window model every AureaOS application, first-party or third-party, is written against"
+license = "GPL-3.0-or-later"
+
+[dependencies]
+xkeysym = "=0.2.1"
+
+[[test]]
+name = "app_window"
+path = "tests/app_window/main.rs"

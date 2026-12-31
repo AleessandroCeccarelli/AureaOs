@@ -1,0 +1,26 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# AureaOS — App Window (Wayland)
+# Copyright (C) 2026 Alessandro Ceccarelli
+
+[package]
+name = "aurea-app-window-wayland"
+version = "0.1.0"
+edition = "2024"
+rust-version.workspace = true
+description = "Runs an aurea-app-window application as a native Wayland client"
+license = "GPL-3.0-or-later"
+
+[dependencies]
+aurea-app-window = { path = "../aurea-app-window" }
+wayland-client = "=0.31.15"
+wayland-protocols = { version = "=0.32.13", features = ["client", "staging", "unstable"] }
+calloop = "=0.14.5"
+xkbcommon = "=0.8.0"
+xkeysym = "=0.2.1"
+memmap2 = "=0.9.12"
+libc = "0.2"
+
+[[test]]
+name = "backend"
+path = "tests/backend/main.rs"

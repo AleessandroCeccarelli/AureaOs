@@ -215,6 +215,27 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "1505bd5d3d116872e7271a6d4e16d81d0c8570876c8de68093a09ac269d8aac0"
 
 [[package]]
+name = "aurea-app-window"
+version = "0.1.0"
+dependencies = [
+ "xkeysym",
+]
+
+[[package]]
+name = "aurea-app-window-wayland"
+version = "0.1.0"
+dependencies = [
+ "aurea-app-window",
+ "calloop",
+ "libc",
+ "memmap2",
+ "wayland-client",
+ "wayland-protocols",
+ "xkbcommon",
+ "xkeysym",
+]
+
+[[package]]
 name = "aurea-appearance-client"
 version = "0.1.0"
 dependencies = [
