@@ -26,7 +26,8 @@ pub use manager::DisplayPreferencesManager;
 pub use layout::{DisplayPersistentCloneGroup, DisplayPersistentLayout};
 pub use resolution::{
     DisplayPersistentCloneGroupResolution, DisplayPersistentCloneGroupState,
-    DisplayPersistentLayoutResolution, DisplayPersistentLayoutResolver,
+    DisplayPersistentLayoutResolution, DisplayPersistentLayoutResolutionError,
+    DisplayPersistentLayoutResolver,
     DisplayPersistentUnitResolution, DisplayPersistentUnitState,
     DisplayPreferenceResolution, DisplayPreferenceResolutionState, DisplayPreferenceResolver,
     DisplayConnectorPreferenceResolution, DisplayConnectorPreferenceResolutionState,
