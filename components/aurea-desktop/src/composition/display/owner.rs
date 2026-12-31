@@ -63,6 +63,7 @@ pub(crate) struct DisplayDeviceOwner {
 
 mod scanout;
 mod scanout_disable;
+pub(crate) use scanout_disable::DisplayDeviceScanoutDisableOutcome;
 mod scanout_retirement;
 
 impl DisplayDeviceOwner {
