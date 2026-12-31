@@ -7,6 +7,7 @@
 
 use aurea_desktop_api::display::{
     DisplayConfiguration, DisplayDescriptor, DisplayIdentityEvidence,
+    DisplayInventoryExpectation,
 };
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -70,9 +71,12 @@ impl DisplayPreferenceApplicationPlan {
         Self { configuration, source_inventory }
     }
 
-    pub(super) fn expected_descriptors(&self) -> Vec<DisplayDescriptor> {
+    pub(super) fn expected_inventory(&self) -> Vec<DisplayInventoryExpectation> {
         self.source_inventory.iter()
-            .map(|(descriptor, _)| descriptor.clone())
+            .map(|(descriptor, identity)| DisplayInventoryExpectation {
+                descriptor: descriptor.clone(),
+                identity: identity.clone(),
+            })
             .collect()
     }
 }
