@@ -9,7 +9,7 @@ use std::collections::{HashMap, HashSet};
 
 use aurea_drm::{DrmConnectorId, DrmCrtcId, DrmDeviceIdentity, DrmPlaneId, DrmResourceSnapshot};
 
-use super::{DrmObservedScanoutRoute, DrmScanoutTopologyError, DrmUnboundScanoutConnector};
+use super::{DrmObservedScanoutPlane, DrmObservedScanoutRoute, DrmScanoutTopologyError, DrmUnboundScanoutConnector};
 use crate::DrmScanoutStateSnapshot;
 
 /// Complete read-only correlation of connector, CRTC and plane state.
@@ -35,6 +35,7 @@ impl DrmScanoutTopologyManager {
         &self,
         inventory: &DrmResourceSnapshot,
         state: &DrmScanoutStateSnapshot,
+        plane_capabilities: &[crate::PlaneScanoutCapabilities],
         expected_device: DrmDeviceIdentity,
         expected_generation: u64,
     ) -> Result<DrmScanoutTopologySnapshot, DrmScanoutTopologyError> {
@@ -61,6 +62,22 @@ impl DrmScanoutTopologyManager {
         for id in inventory.planes() {
             if !inventory_planes.insert(*id) {
                 return Err(DrmScanoutTopologyError::DuplicatePlane(*id));
+            }
+        }
+
+        let mut plane_capability_map = HashMap::new();
+        for capability in plane_capabilities {
+            let id = capability.plane_id;
+            if !inventory_planes.contains(&id) {
+                return Err(DrmScanoutTopologyError::UnexpectedPlaneCapabilities(id));
+            }
+            if plane_capability_map.insert(id, capability).is_some() {
+                return Err(DrmScanoutTopologyError::DuplicatePlaneCapabilities(id));
+            }
+        }
+        for id in &inventory_planes {
+            if !plane_capability_map.contains_key(id) {
+                return Err(DrmScanoutTopologyError::MissingPlaneCapabilities(*id));
             }
         }
 
@@ -108,7 +125,7 @@ impl DrmScanoutTopologyManager {
 
         for id in &inventory_connectors { if !seen_connectors.contains(id) { return Err(DrmScanoutTopologyError::MissingConnectorState(*id)); } }
 
-        let mut active_planes: HashMap<DrmCrtcId, Vec<DrmPlaneId>> = HashMap::new();
+        let mut active_planes: HashMap<DrmCrtcId, Vec<DrmObservedScanoutPlane>> = HashMap::new();
         let mut seen_planes = HashSet::new();
         for item in state.planes() {
             let plane = DrmPlaneId::new(item.object_id);
@@ -128,7 +145,21 @@ impl DrmScanoutTopologyManager {
             if observed.active != 1 {
                 return Err(DrmScanoutTopologyError::InactiveCrtcForPlane { plane, crtc });
             }
-            active_planes.entry(crtc).or_default().push(plane);
+            let capability = plane_capability_map
+                .get(&plane)
+                .ok_or(DrmScanoutTopologyError::MissingPlaneCapabilities(plane))?;
+            let mut formats = capability.formats.clone();
+            formats.sort_unstable();
+            formats.dedup();
+            let mut format_modifiers: Vec<_> = capability.format_modifiers.iter().copied().collect();
+            format_modifiers.sort_unstable();
+            format_modifiers.dedup();
+            active_planes.entry(crtc).or_default().push(DrmObservedScanoutPlane {
+                plane,
+                plane_type: capability.plane_type,
+                formats,
+                format_modifiers,
+            });
         }
 
         for id in &inventory_planes { if !seen_planes.contains(id) { return Err(DrmScanoutTopologyError::MissingPlaneState(*id)); } }
@@ -136,8 +167,15 @@ impl DrmScanoutTopologyManager {
         let mut routes = Vec::with_capacity(connector_bindings.len());
         for (connector, crtc, mode_blob_id) in connector_bindings {
             let mut planes = active_planes.get(&crtc).cloned().unwrap_or_default();
-            planes.sort_unstable();
-            routes.push(DrmObservedScanoutRoute { connector, crtc, mode_blob_id, active_plane_ids: planes });
+            planes.sort_by_key(|plane| plane.plane);
+            let active_plane_ids = planes.iter().map(|plane| plane.plane).collect();
+            routes.push(DrmObservedScanoutRoute {
+                connector,
+                crtc,
+                mode_blob_id,
+                active_plane_ids,
+                active_planes: planes,
+            });
         }
         routes.sort_by_key(|route| route.connector);
         unbound.sort_by_key(|item| item.connector);
