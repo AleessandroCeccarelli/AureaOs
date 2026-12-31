@@ -45,6 +45,12 @@ impl DisplayPreferencesManager {
         };
         let archive = backend.open_archive(&archive_id, config)?;
         let records = archive.scan_prefix(KEY_PREFIX, MAX_SCAN_RECORDS)?;
+        // scan_prefix has no continuation token. A full page cannot prove that
+        // the inventory is complete, so fail closed instead of restoring from
+        // a potentially truncated preference set.
+        if records.len() >= MAX_SCAN_RECORDS as usize {
+            return Err(DisplayPreferencesError::RecordLimitExceeded);
+        }
         let mut monitors = BTreeMap::new();
 
         for record in records {
