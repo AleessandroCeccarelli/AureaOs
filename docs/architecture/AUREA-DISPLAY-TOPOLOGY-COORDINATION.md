@@ -1473,8 +1473,9 @@ been classified as a cable, avoiding a name-only inference. The current
 scanner still does not expose a complete typed Type-C protocol model or
 connect these observations to DRM.
 
-The graph does not
-classify a directory as a partner, cable, plug, Alternate Mode or router port;
+The graph does not classify Thunderbolt directories as specific router,
+port or tunnel roles, and Type-C roles remain limited to the explicit
+attribute signatures listed above;
 those semantic relations require interpretation of the kernel ABI and
 additional explicit evidence.
 
