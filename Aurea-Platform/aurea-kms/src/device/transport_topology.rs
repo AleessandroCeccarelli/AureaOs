@@ -11,7 +11,10 @@
 
 use std::{collections::HashSet, path::{Path, PathBuf}};
 
-use super::sysfs_topology::{ThunderboltSysfsTopology, TypecSysfsTopology};
+use super::sysfs_topology::{
+    SysfsAttributeObservation, SysfsNestedEntryObservation, ThunderboltSysfsTopology,
+    TypecSysfsTopology,
+};
 
 /// The sysfs subsystem that owns an observed transport node.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -64,6 +67,35 @@ pub struct TransportTopologyDiagnostic {
     pub message: String,
 }
 
+/// Semantic Type-C node roles supported by characteristic sysfs attributes.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum TypecSysfsNodeRole {
+    Port,
+    Partner,
+    Cable,
+    CablePlug,
+    AlternateMode,
+}
+
+/// How a Type-C node role was established.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum TypecSysfsRoleEvidence {
+    PortTypeAttribute,
+    PartnerIdentityAttributes,
+    CablePlugTypeAttribute,
+    PlugIdentityAttributes,
+    AlternateModeSvidAndMode,
+}
+
+/// A semantic role candidate. Roles are emitted only when their required
+/// attribute signature is present; absent attributes never imply a role.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TypecSysfsNodeClassification {
+    pub node: TransportTopologyNodeRef,
+    pub role: TypecSysfsNodeRole,
+    pub evidence: TypecSysfsRoleEvidence,
+}
+
 /// A graph containing only relations supported by the captured sysfs tree.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct TransportSysfsTopologyGraph {
@@ -71,6 +103,7 @@ pub struct TransportSysfsTopologyGraph {
     pub observation_revision: u64,
     pub relations: Vec<TransportTopologyRelation>,
     pub diagnostics: Vec<TransportTopologyDiagnostic>,
+    pub typec_classifications: Vec<TypecSysfsNodeClassification>,
 }
 
 fn append_hierarchy_relations(
@@ -119,6 +152,85 @@ fn append_hierarchy_relations(
     }
 }
 
+fn has_attribute(attributes: &[SysfsAttributeObservation], name: &str) -> bool {
+    attributes.iter().any(|attribute| {
+        attribute.name == name && matches!(&attribute.value, Ok(Some(value)) if !value.is_empty())
+    })
+}
+
+fn classify_typec_attributes(
+    node: TransportTopologyNodeRef,
+    attributes: &[SysfsAttributeObservation],
+    output: &mut Vec<TypecSysfsNodeClassification>,
+) {
+    let mut add = |role, evidence| {
+        output.push(TypecSysfsNodeClassification {
+            node: node.clone(),
+            role,
+            evidence,
+        });
+    };
+
+    if has_attribute(attributes, "port_type") {
+        add(TypecSysfsNodeRole::Port, TypecSysfsRoleEvidence::PortTypeAttribute);
+    }
+    if has_attribute(attributes, "supports_usb_power_delivery")
+        || has_attribute(attributes, "accessory_mode")
+        || has_attribute(attributes, "number_of_alternate_modes")
+    {
+        add(
+            TypecSysfsNodeRole::Partner,
+            TypecSysfsRoleEvidence::PartnerIdentityAttributes,
+        );
+    }
+    if has_attribute(attributes, "plug_type") {
+        add(
+            TypecSysfsNodeRole::Cable,
+            TypecSysfsRoleEvidence::CablePlugTypeAttribute,
+        );
+    }
+    if has_attribute(attributes, "sop") || has_attribute(attributes, "sop_prime") {
+        add(
+            TypecSysfsNodeRole::CablePlug,
+            TypecSysfsRoleEvidence::PlugIdentityAttributes,
+        );
+    }
+    if has_attribute(attributes, "svid") && has_attribute(attributes, "mode") {
+        add(
+            TypecSysfsNodeRole::AlternateMode,
+            TypecSysfsRoleEvidence::AlternateModeSvidAndMode,
+        );
+    }
+}
+
+fn classify_typec_topology(
+    topology: &TypecSysfsTopology,
+    output: &mut Vec<TypecSysfsNodeClassification>,
+) {
+    for (entry_index, entry) in topology.entries.iter().enumerate() {
+        classify_typec_attributes(
+            TransportTopologyNodeRef {
+                domain: TransportSysfsDomain::Typec,
+                entry_index,
+                relative_path: None,
+            },
+            &entry.attributes,
+            output,
+        );
+        for nested in &entry.nested_entries {
+            classify_typec_attributes(
+                TransportTopologyNodeRef {
+                    domain: TransportSysfsDomain::Typec,
+                    entry_index,
+                    relative_path: Some(nested.relative_path.clone()),
+                },
+                &nested.attributes,
+                output,
+            );
+        }
+    }
+}
+
 /// Builds the conservative hierarchy graph for one complete transport scan.
 ///
 /// No Type-C role, alternate-mode activation, Thunderbolt display route or DRM
@@ -130,6 +242,8 @@ pub fn build_transport_sysfs_topology_graph(
 ) -> TransportSysfsTopologyGraph {
     let mut relations = Vec::new();
     let mut diagnostics = Vec::new();
+    let mut typec_classifications = Vec::new();
+    classify_typec_topology(typec, &mut typec_classifications);
 
     for (entry_index, entry) in typec.entries.iter().enumerate() {
         diagnostics.extend(entry.nested_scan_diagnostics.iter().map(|diagnostic| {
@@ -169,5 +283,6 @@ pub fn build_transport_sysfs_topology_graph(
         observation_revision,
         relations,
         diagnostics,
+        typec_classifications,
     }
 }
