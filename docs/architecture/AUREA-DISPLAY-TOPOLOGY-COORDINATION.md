@@ -1557,8 +1557,12 @@ an `usb4_portX` entry has exactly one observed canonical parent among the
 Thunderbolt bus entries. The router candidate points to that parent entry and
 carries `Usb4PortChildHierarchy` provenance. The graph also emits the
 typed `ThunderboltRouterUsb4Port` edge, while retaining the generic canonical
-parent edge. Multiple matching parents remain diagnostics and produce neither
-a router classification nor a typed router-to-port edge. This establishes
+parent edge. When both endpoints of a canonical parent edge are independently
+classified router candidates, the graph additionally emits
+`ThunderboltRouterChildRouter`; this permits multi-hop router chains without
+promoting an ordinary connected device to a router. Multiple matching parents
+remain diagnostics and produce neither a router classification nor a typed
+router-to-port edge. This establishes
 only the router-to-port containment exposed by the kernel device hierarchy. It does
 not infer whether the router is the host router or a device router, whether
 the port is upstream or downstream, whether a cable/link is active, or
