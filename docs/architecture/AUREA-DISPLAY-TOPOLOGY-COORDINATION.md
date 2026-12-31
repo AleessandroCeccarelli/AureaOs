@@ -1552,10 +1552,17 @@ Alternate Mode: mode activation remains a separate Type-C `active` observation.
 HPD and pin assignment are supporting link evidence, not proof of a DRM output
 association or of a successfully trained end-to-end video link.
 
-The graph does not classify arbitrary Thunderbolt directories as specific
-router or tunnel roles;
-those semantic relations require interpretation of the kernel ABI and
-additional explicit evidence.
+Thunderbolt router candidates are now classified conservatively when
+an `usb4_portX` entry has exactly one observed canonical parent among the
+Thunderbolt bus entries. The router candidate points to that parent entry and
+carries `Usb4PortChildHierarchy` provenance; multiple matching parents remain
+diagnostics and do not produce a classification. This establishes only the
+router-to-port containment exposed by the kernel device hierarchy. It does
+not infer whether the router is the host router or a device router, whether
+the port is upstream or downstream, whether a cable/link is active, or
+whether any DisplayPort tunnel exists. Port link mode and operational state
+remain separate observations, and tunnel/route claims still require their
+own explicit evidence.
 
 The per-connector DRM sysfs resolver also preserves the optional kernel
 `typec_connector` symlink exposed by DRM connector devices. Its raw target
