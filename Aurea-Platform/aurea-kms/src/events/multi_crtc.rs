@@ -146,6 +146,22 @@ impl KmsMultiCrtcPageFlipRouter {
             .is_some_and(|transaction| !transaction.submitted)
     }
 
+    /// Returns the immutable submission bound to one token and physical CRTC.
+    ///
+    /// The logical output identity comes from the original reservation, never
+    /// from a lookup across the current output map (which may contain clone
+    /// members sharing this physical target).
+    pub fn pending_submission(
+        &self,
+        token: KmsSubmissionToken,
+        crtc_id: u32,
+    ) -> Option<KmsPendingSubmission> {
+        self.pending
+            .get(&token)
+            .and_then(|transaction| transaction.submissions.get(&crtc_id))
+            .copied()
+    }
+
     /// Cancels a transaction that has been reserved but not submitted.
     ///
     /// The caller must guarantee that no ioctl using this token was accepted.
