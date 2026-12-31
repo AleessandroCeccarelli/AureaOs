@@ -1,0 +1,75 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// AureaOS — Desktop composition
+// Copyright (C) 2026 Alessandro Ceccarelli
+
+use aurea_drm::DrmDeviceIdentity;
+
+use super::super::owner::DisplayDeviceOwner;
+
+/// Worker-lifetime owner registry. It retains the concrete per-device owner,
+/// including any pending teardown obligations, until shutdown succeeds.
+pub(crate) struct DisplayDeviceOwnerRegistry {
+    owners: Vec<DisplayDeviceOwner>,
+}
+
+impl DisplayDeviceOwnerRegistry {
+    pub(crate) fn new() -> Self {
+        Self { owners: Vec::new() }
+    }
+
+    pub(crate) fn len(&self) -> usize {
+        self.owners.len()
+    }
+
+    pub(crate) fn is_empty(&self) -> bool {
+        self.owners.is_empty()
+    }
+
+    pub(crate) fn identities(&self) -> Vec<DrmDeviceIdentity> {
+        let mut identities = self.owners.iter().map(|owner| owner.identity()).collect::<Vec<_>>();
+        identities.sort_unstable();
+        identities
+    }
+
+    pub(crate) fn get(&self, identity: DrmDeviceIdentity) -> Option<&DisplayDeviceOwner> {
+        self.owners.iter().find(|owner| owner.identity() == identity)
+    }
+
+    pub(crate) fn get_mut(
+        &mut self,
+        identity: DrmDeviceIdentity,
+    ) -> Option<&mut DisplayDeviceOwner> {
+        self.owners.iter_mut().find(|owner| owner.identity() == identity)
+    }
+
+    /// Rejects duplicate ownership while returning the original owner intact.
+    pub(crate) fn insert(
+        &mut self,
+        owner: DisplayDeviceOwner,
+    ) -> Result<(), DisplayDeviceOwner> {
+        if self.get(owner.identity()).is_some() {
+            return Err(owner);
+        }
+        self.owners.push(owner);
+        self.owners.sort_by_key(DisplayDeviceOwner::identity);
+        Ok(())
+    }
+
+    /// Removes an owner only after its caller has completed shutdown.
+    pub(crate) fn remove_closed(
+        &mut self,
+        identity: DrmDeviceIdentity,
+    ) -> Option<DisplayDeviceOwner> {
+        let index = self.owners.iter().position(|owner| owner.identity() == identity)?;
+        Some(self.owners.remove(index))
+    }
+
+    pub(crate) fn owners(&self) -> &[DisplayDeviceOwner] {
+        &self.owners
+    }
+
+    pub(crate) fn owners_mut(&mut self) -> &mut [DisplayDeviceOwner] {
+        &mut self.owners
+    }
+}
