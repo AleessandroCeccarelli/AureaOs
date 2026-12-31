@@ -163,6 +163,25 @@ impl DisplayTopologyOwner {
         DisplayTopologyPolicyExecutionBatch::from_policy_batch(batch)
     }
 
+    /// Executes the resolved disable set belonging to one exact device
+    /// owner. The owner's physical transaction and ordered retirement path
+    /// remain the only execution boundary; other device groups are untouched.
+    pub(crate) fn execute_disable_resolution_for_device(
+        &mut self,
+        owner: &DisplayDeviceOwner,
+        resolution: &DisplayTopologyDisableResolutionBatch,
+    ) -> std::io::Result<Vec<aurea_display::DisplayRetiredOutput>> {
+        let device = owner.identity();
+        let Some((_, outputs)) = resolution
+            .outputs_by_device
+            .iter()
+            .find(|(candidate, _)| *candidate == device)
+        else {
+            return Ok(Vec::new());
+        };
+        owner.disable_and_retire_published_outputs(&mut self.registry, outputs)
+    }
+
     /// Resolves explicit disable intents to the exact currently published
     /// output generations. Unpublished connectors are reported separately;
     /// this method performs no physical detach or registry mutation.
