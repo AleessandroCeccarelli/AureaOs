@@ -304,7 +304,7 @@ pub fn run_native_compositor(
                                     })
                             }
                         };
-                        retirement.and_then(|()| {
+                        let shutdown = retirement.and_then(|()| {
                             let remaining = topology_owner.outputs_for_device(owner.identity());
                             if !remaining.is_empty() {
                                 return Err(io::Error::other(format!(
@@ -314,9 +314,11 @@ pub fn run_native_compositor(
                                 )));
                             }
                             owner.shutdown(control, &session)
-                        }).map(|()| {
+                        });
+                        if shutdown.is_ok() {
                             DisplayOwnerRegistryManager::release_closed(&mut display_registry, identity);
-                        })
+                        }
+                        shutdown
                     }
                     None => Ok(()),
                 };
