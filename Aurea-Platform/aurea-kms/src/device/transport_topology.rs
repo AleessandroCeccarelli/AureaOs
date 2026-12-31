@@ -361,9 +361,12 @@ pub struct TransportTopologyNodeKey {
 /// Added and removed nodes and relations for one independently scanned domain.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TransportTopologyDomainDelta {
+    /// Whether node inventories from both observations can be compared.
     pub availability: TransportTopologyDeltaAvailability,
     pub nodes_added: Vec<TransportTopologyNodeKey>,
     pub nodes_removed: Vec<TransportTopologyNodeKey>,
+    /// False when graph diagnostics make relation absence ambiguous.
+    pub relations_comparable: bool,
     pub relations_added: Vec<TransportTopologyRelationKey>,
     pub relations_removed: Vec<TransportTopologyRelationKey>,
 }
@@ -541,6 +544,7 @@ fn compare_transport_domain(
             availability,
             nodes_added: Vec::new(),
             nodes_removed: Vec::new(),
+            relations_comparable: false,
             relations_added: Vec::new(),
             relations_removed: Vec::new(),
         };
@@ -553,32 +557,42 @@ fn compare_transport_domain(
     nodes_added.sort();
     nodes_removed.sort();
 
-    let previous_relations = stable_domain_relations(
-        previous_graph,
-        domain,
-        previous_typec,
-        previous_thunderbolt,
-    );
-    let current_relations = stable_domain_relations(
-        current_graph,
-        domain,
-        current_typec,
-        current_thunderbolt,
-    );
-    let mut relations_added = current_relations
-        .difference(&previous_relations)
-        .cloned()
-        .collect::<Vec<_>>();
-    let mut relations_removed = previous_relations
-        .difference(&current_relations)
-        .cloned()
-        .collect::<Vec<_>>();
+    let previous_graph_complete = previous_graph
+        .diagnostics
+        .iter()
+        .all(|diagnostic| diagnostic.domain != domain);
+    let current_graph_complete = current_graph
+        .diagnostics
+        .iter()
+        .all(|diagnostic| diagnostic.domain != domain);
+    let relations_comparable = previous_graph_complete && current_graph_complete;
+    let (mut relations_added, mut relations_removed) = if relations_comparable {
+        let previous_relations = stable_domain_relations(
+            previous_graph,
+            domain,
+            previous_typec,
+            previous_thunderbolt,
+        );
+        let current_relations = stable_domain_relations(
+            current_graph,
+            domain,
+            current_typec,
+            current_thunderbolt,
+        );
+        (
+            current_relations.difference(&previous_relations).cloned().collect::<Vec<_>>(),
+            previous_relations.difference(&current_relations).cloned().collect::<Vec<_>>(),
+        )
+    } else {
+        (Vec::new(), Vec::new())
+    };
     relations_added.sort();
     relations_removed.sort();
     TransportTopologyDomainDelta {
         availability,
         nodes_added,
         nodes_removed,
+        relations_comparable,
         relations_added,
         relations_removed,
     }
