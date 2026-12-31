@@ -52,6 +52,7 @@ pub(crate) use topology::{
     DisplayPolicyProviderError,
     DisplayDeviceAllocationError, DisplayDeviceModeSelectionError,
     DisplayNativeResourcePreparationError, DisplayTopologyAdmissionBatchError,
+    DisplayTopologyGpuLifecycleError,
     DisplayTopologyAdmissionError, DisplayTopologyBatchError, DisplayTopologyCollectionError,
     DisplayTopologyDevicePlans, DisplayTopologyObservationBatch, DisplayTopologyObservationError,
     DisplayTopologyGroupResourceBatchError, DisplayTopologyOwner,
