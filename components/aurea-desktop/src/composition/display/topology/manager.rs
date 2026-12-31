@@ -109,6 +109,21 @@ impl DisplayTopologyOwner {
         )
     }
 
+    /// Retries only detached-resource retirement captured by a previous
+    /// teardown report. Completed physical disable groups are not replayed.
+    pub(crate) fn retry_owner_reconciliation_teardown<State: 'static>(
+        plan: &super::super::owner_reconciliation::DisplayOwnerReconciliationPlan,
+        owners: &mut super::super::ownership::DisplayDeviceOwnerRegistry,
+        topology: &mut Self,
+        control: &aurea_compositor::service::CompositorSourceControl<State>,
+        session: &super::super::super::session::SessionOwner,
+        previous: super::policy::DisplayTopologyDisableExecutionReport,
+    ) -> super::super::owner_reconciliation::DisplayOwnerReconciliationOutcome {
+        super::super::owner_reconciliation::DisplayOwnerReconciliationExecutor::retry_pending_teardown(
+            plan, owners, topology, control, session, previous,
+        )
+    }
+
     /// Executes the admission phase of a reconciliation. Any outstanding
     /// teardown identity blocks admission before a Session device is opened.
     pub(crate) fn execute_owner_reconciliation_admission<State: 'static>(
