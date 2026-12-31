@@ -4,10 +4,15 @@
 // Copyright (C) 2026 Alessandro Ceccarelli
 
 mod manager;
+mod policy;
 mod state;
 
 pub(crate) use manager::{
     DisplayGpuTransportLifecycleChange, DisplayGpuTransportLifecycleManager,
+};
+pub(crate) use policy::{
+    DisplayGpuTransportDisposition, DisplayGpuTransportPolicyDecision,
+    DisplayGpuTransportPolicyManager,
 };
 pub(crate) use state::{
     DisplayGpuTransportLifecycleEntry, DisplayGpuTransportLifecycleState,
