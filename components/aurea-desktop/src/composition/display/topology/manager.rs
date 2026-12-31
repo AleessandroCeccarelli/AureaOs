@@ -117,7 +117,7 @@ impl DisplayTopologyOwner {
         topology: &mut Self,
         control: &aurea_compositor::service::CompositorSourceControl<State>,
         session: &super::super::super::session::SessionOwner,
-        previous: super::policy::DisplayTopologyDisableExecutionReport,
+        previous: super::super::owner_reconciliation::DisplayOwnerReconciliationOutcome,
     ) -> super::super::owner_reconciliation::DisplayOwnerReconciliationOutcome {
         super::super::owner_reconciliation::DisplayOwnerReconciliationExecutor::retry_pending_teardown(
             plan, owners, topology, control, session, previous,
