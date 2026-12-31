@@ -15,6 +15,8 @@ pub struct DrmObservedScanoutRoute {
     pub crtc: DrmCrtcId,
     pub mode_blob_id: u64,
     pub active_plane_ids: Vec<DrmPlaneId>,
+    /// Per-plane role and kernel-advertised format/modifier evidence.
+    pub active_planes: Vec<DrmObservedScanoutPlane>,
 }
 
 /// One connector with no current CRTC binding in the captured state.
