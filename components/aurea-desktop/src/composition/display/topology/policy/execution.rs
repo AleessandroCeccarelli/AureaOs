@@ -54,6 +54,8 @@ pub(crate) enum DisplayConnectorDisableResolution {
 /// Exact, device-partitioned output generations eligible for a later physical
 /// scanout-disable transaction. No physical operation is performed here.
 pub(crate) struct DisplayTopologyDisableResolutionBatch {
+    /// Registry revision against which every connector-to-output mapping was resolved.
+    pub(crate) source_registry_revision: u64,
     pub(crate) outputs_by_device:
         Vec<(DrmDeviceIdentity, Vec<(aurea_display::DisplayOutputId, u64)>)>,
     pub(crate) already_unpublished: Vec<DisplayConnectorDisableIntent>,
@@ -131,6 +133,7 @@ impl DisplayTopologyDisableResolutionBatch {
         }
 
         Ok(Self {
+            source_registry_revision: registry.revision(),
             outputs_by_device,
             already_unpublished,
         })
