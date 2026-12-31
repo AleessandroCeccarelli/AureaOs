@@ -71,6 +71,8 @@ fn resource_snapshot_is_an_owned_observation() {
     let mode = DrmDisplayMode::new(1920, 1080, 60_000, 148_500, 2200, 1125, 0).unwrap();
     let connector = DrmConnectorResources::new(
         DrmConnectorId::new(3),
+        DrmConnectorInterface::DisplayPort,
+        2,
         DrmConnectorStatus::Connected,
         vec![8],
         vec![mode],
@@ -82,6 +84,8 @@ fn resource_snapshot_is_an_owned_observation() {
         vec![DrmPlaneId::new(12)],
     );
     assert_eq!(snapshot.connectors()[0].current_mode(), Some(mode));
+    assert_eq!(snapshot.connectors()[0].interface(), DrmConnectorInterface::DisplayPort);
+    assert_eq!(snapshot.connectors()[0].interface_id(), 2);
     assert_eq!(snapshot.crtcs()[0].raw(), 8);
     assert_eq!(snapshot.planes()[0].raw(), 12);
 }
