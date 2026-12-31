@@ -11,6 +11,7 @@ mod resources;
 
 pub use errors::{
     DisplayPhysicalScanoutGroupBatchBindingError, DisplayPhysicalScanoutGroupBindingError,
+    DisplayPhysicalScanoutGroupSetPreparationFailure,
 };
 pub use manager::DisplayPhysicalScanoutGroupManager;
 pub use resources::{
