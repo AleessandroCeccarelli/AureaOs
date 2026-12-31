@@ -12,7 +12,7 @@ use super::resources::{
 use crate::{
     DisplayPreparedKmsFramebuffer, DisplayScanoutGroupIdentity, DisplayTransitionIdentity,
 };
-use aurea_drm::{DrmConnectorId, DrmNativeModeSelection};
+use aurea_drm::{DrmConnectorId, DrmDisplayMode, DrmNativeModeSelection};
 use aurea_kms::KmsValidatedModeBlobGroup;
 
 /// Coordinates the physical preparation boundary before logical publication.
@@ -22,6 +22,8 @@ impl DisplayPhysicalScanoutGroupManager {
     pub fn own_prepared_resources(
         transition: DisplayTransitionIdentity,
         group: DisplayScanoutGroupIdentity,
+        mode: DrmDisplayMode,
+        clone_group: Option<u64>,
         connectors: &[DrmConnectorId],
         framebuffer: DisplayPreparedKmsFramebuffer,
         mode_blob_group: KmsValidatedModeBlobGroup,
@@ -37,6 +39,8 @@ impl DisplayPhysicalScanoutGroupManager {
         DisplayPreparedPhysicalScanoutGroup::new(
             transition,
             group,
+            mode,
+            clone_group,
             connectors,
             framebuffer,
             mode_blob_group,
