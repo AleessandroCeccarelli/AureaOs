@@ -1,0 +1,117 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// AureaOS
+// Copyright (C) 2026 Alessandro Ceccarelli
+
+//! Durable owner for per-monitor preferences, backed by Aurea Storage.
+
+use std::collections::BTreeMap;
+
+use aurea_storage::{
+    ArchiveConfig, ArchiveId, Durability, RecordKey, RecordValue, StorageArchive,
+    StorageBackend, StorageLimits,
+};
+
+use super::{
+    codec::{self, KEY_PREFIX, MAX_RECORD_BYTES},
+    DisplayMonitorPreference, DisplayPhysicalUnitKey, DisplayPreferencesError,
+    DisplayPreferencesSnapshot,
+};
+
+const ARCHIVE_ID: &str = "aurea-display-preferences";
+const SCHEMA_VERSION: u32 = 1;
+const MAX_ARCHIVE_BYTES: u64 = 4 * 1024 * 1024;
+const MAX_SCAN_RECORDS: u32 = 256;
+
+/// Owns durable per-monitor preferences. It never stores runtime Display/DRM IDs.
+pub struct DisplayPreferencesManager {
+    archive: Box<dyn StorageArchive>,
+    monitors: BTreeMap<DisplayPhysicalUnitKey, DisplayMonitorPreference>,
+}
+
+impl DisplayPreferencesManager {
+    /// Opens the Display archive and rejects malformed records rather than
+    /// silently discarding user preferences.
+    pub fn open(backend: &dyn StorageBackend) -> Result<Self, DisplayPreferencesError> {
+        let archive_id = ArchiveId::new(ARCHIVE_ID)?;
+        let config = ArchiveConfig {
+            schema_version: SCHEMA_VERSION,
+            durability: Durability::Durable,
+            limits: StorageLimits {
+                maximum_record_bytes: MAX_RECORD_BYTES,
+                maximum_archive_bytes: MAX_ARCHIVE_BYTES,
+                maximum_scan_records: MAX_SCAN_RECORDS,
+            },
+        };
+        let archive = backend.open_archive(&archive_id, config)?;
+        let records = archive.scan_prefix(KEY_PREFIX, MAX_SCAN_RECORDS)?;
+        let mut monitors = BTreeMap::new();
+
+        for record in records {
+            let key_bytes = record.key.as_bytes();
+            let identity_bytes = key_bytes.strip_prefix(KEY_PREFIX)
+                .ok_or(DisplayPreferencesError::InvalidRecord)?;
+            let identity = std::str::from_utf8(identity_bytes)
+                .map_err(|_| DisplayPreferencesError::InvalidRecord)?
+                .to_owned();
+            let identity = DisplayPhysicalUnitKey::from_storage(identity)
+                .ok_or(DisplayPreferencesError::InvalidIdentity)?;
+            let preference = codec::decode(record.value.as_bytes())
+                .ok_or(DisplayPreferencesError::InvalidRecord)?;
+            if monitors.insert(identity, preference).is_some() {
+                return Err(DisplayPreferencesError::InvalidRecord);
+            }
+        }
+
+        Ok(Self { archive, monitors })
+    }
+
+    pub fn snapshot(&self) -> DisplayPreferencesSnapshot {
+        DisplayPreferencesSnapshot {
+            monitors: self.monitors.iter().map(|(key, value)| (key.clone(), *value)).collect(),
+            primary: None,
+        }
+    }
+
+    pub fn get(&self, identity: &DisplayPhysicalUnitKey) -> Option<DisplayMonitorPreference> {
+        self.monitors.get(identity).copied()
+    }
+
+    /// Commits the record durably before updating the in-memory snapshot.
+    pub fn set(
+        &mut self,
+        identity: DisplayPhysicalUnitKey,
+        preference: DisplayMonitorPreference,
+    ) -> Result<(), DisplayPreferencesError> {
+        let bytes = codec::encode(preference).ok_or(DisplayPreferencesError::InvalidRecord)?;
+        let mut key = KEY_PREFIX.to_vec();
+        key.extend_from_slice(identity.as_str().as_bytes());
+        let key = RecordKey::new(key)?;
+        let value = RecordValue::new(bytes, MAX_RECORD_BYTES)?;
+        let mut transaction = self.archive.begin_write()?;
+        transaction.put(key, value)?;
+        transaction.commit()?;
+        self.archive.flush()?;
+        self.monitors.insert(identity, preference);
+        Ok(())
+    }
+
+    /// Deletes a preference durably before removing it from memory.
+    pub fn remove(
+        &mut self,
+        identity: &DisplayPhysicalUnitKey,
+    ) -> Result<bool, DisplayPreferencesError> {
+        if !self.monitors.contains_key(identity) {
+            return Ok(false);
+        }
+        let mut key = KEY_PREFIX.to_vec();
+        key.extend_from_slice(identity.as_str().as_bytes());
+        let key = RecordKey::new(key)?;
+        let mut transaction = self.archive.begin_write()?;
+        transaction.delete(&key)?;
+        transaction.commit()?;
+        self.archive.flush()?;
+        self.monitors.remove(identity);
+        Ok(true)
+    }
+}
