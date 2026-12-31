@@ -29,7 +29,10 @@ pub(crate) use admission::{
 pub(crate) use allocation::{
     DisplayConnectorModeChoice, DisplayDeviceAllocationError, allocate_device_routes,
 };
-pub(crate) use discovery::{DisplayDeviceDiscoveryStage, DisplayDiscoveryCoordinator};
+pub(crate) use discovery::{
+    DisplayDeviceDiscoveryStage, DisplayDiscoveryBatchError, DisplayDiscoveryCoordinator,
+    DisplayTopologyDiscoveryBatch,
+};
 pub(crate) use descriptor_projection::{
     DisplayDescriptorProjection, DisplayDescriptorProjectionError,
     UnpublishedDisplayConnector, project_display_descriptors,
