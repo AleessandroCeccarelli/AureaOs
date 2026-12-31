@@ -345,10 +345,16 @@ impl DisplayTopologyDisableResolutionBatch {
             outputs.sort_unstable_by_key(|(id, _)| *id);
         }
 
-        let source_discovery = current_stages
-            .iter()
-            .map(|(device, (generation, revision, _))| (*device, *generation, *revision))
-            .collect();
+        let mut source_discovery = Vec::with_capacity(current_stages.len());
+        let mut recorded_devices = std::collections::HashSet::with_capacity(current_stages.len());
+        for intent in intents {
+            if recorded_devices.insert(intent.device) {
+                let (generation, revision, _) = current_stages
+                    .get(&intent.device)
+                    .expect("intent owner stage was captured");
+                source_discovery.push((intent.device, *generation, *revision));
+            }
+        }
 
         Ok(Self {
             source_registry_revision: registry.revision(),
