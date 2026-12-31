@@ -92,6 +92,9 @@ pub fn run_native_compositor(
         aurea_drm::DrmDeviceIdentity,
         Vec<(aurea_display::DisplayOutputId, u64)>,
     )> = None;
+    // Preserve the teardown intent after a consumed hotplug batch. Recovery
+    // must resume the same device even when no second udev event arrives.
+    let mut pending_device_teardown: Option<aurea_drm::DrmDeviceIdentity> = None;
 
     loop {
         let mut owner_teardown_complete = false;
@@ -103,7 +106,10 @@ pub fn run_native_compositor(
                     return Ok(());
                 };
                 let batch = hotplug.take_pending_events()?;
-                if batch.events.is_empty() && !batch.rescan_required {
+                if batch.events.is_empty()
+                    && !batch.rescan_required
+                    && pending_device_teardown.is_none()
+                {
                     return Ok(());
                 }
 
@@ -138,7 +144,8 @@ pub fn run_native_compositor(
                 // through Session even if the kernel device number is reused.
                 let active_device_missing = display_owner.as_ref().is_some_and(|owner| {
                     let identity = owner.identity();
-                    batch.rescan_required
+                    pending_device_teardown == Some(identity)
+                        || batch.rescan_required
                         || removed_devices.contains(&identity)
                         || !inventory
                             .candidates()
@@ -147,6 +154,7 @@ pub fn run_native_compositor(
                 });
                 if active_device_missing {
                     if let Some(owner) = display_owner.as_mut() {
+                        pending_device_teardown = Some(owner.identity());
                         let published_outputs = topology_owner.outputs_for_device(owner.identity());
                         if !published_outputs.is_empty() {
                             let output_generations = published_outputs
@@ -193,6 +201,8 @@ pub fn run_native_compositor(
                         owner.shutdown(&source_control, &session)?;
                     }
                     display_owner = None;
+                    pending_device_teardown = None;
+                    pending_scanout_retirement = None;
                 }
 
                 // Keep an admitted device stable. Only after its confirmed
