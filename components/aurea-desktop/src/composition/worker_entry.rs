@@ -15,9 +15,8 @@ use aurea_shell::app::CompositorWorkerContext;
 use super::{
     display::{
         DisplayDeviceOwner, DisplayDeviceOwnerRegistry, DisplayOwnerReconciliationManager,
-        DisplayTopologyOwner,
-        DisplayWorkerLifecycleManager, DisplayWorkerLifecycleState, DrmHotplugOwner,
-        admit_drm_candidate,
+        DisplayTopologyOwner, DisplayWorkerLifecycleManager, DisplayWorkerLifecycleState,
+        DrmHotplugOwner, admit_drm_candidate,
     },
     session::SessionOwner,
 };
@@ -215,7 +214,11 @@ pub fn run_native_compositor(
                 // Admission follows the fresh primary-first plan and is blocked
                 // while any old owner or recovery obligation remains.
                 if display_registry.is_empty() && !lifecycle_state.has_pending_recovery() {
-                    if let Some(candidate) = fresh_reconciliation.candidates_to_admit.first().cloned() {
+                    if let Some(candidate) = fresh_reconciliation
+                        .candidates_to_admit
+                        .first()
+                        .cloned()
+                    {
                         let admitted = admit_drm_candidate(&session, candidate)?;
                         let owner = DisplayDeviceOwner::register(
                             admitted,
