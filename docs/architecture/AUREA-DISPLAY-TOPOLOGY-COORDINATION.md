@@ -2929,3 +2929,26 @@ Successful shutdowns leave the retained set, while failures keep their owner
 and replace the diagnostic with the latest teardown result. A successful
 admission has no rollback obligation; an unsuccessful admission is considered
 rollback-complete only after every previously created owner has shut down.
+
+
+### Worker-lifetime Display owner registry
+
+A dedicated `ownership/registry.rs` now models the long-lived collection of
+per-device `DisplayDeviceOwner` values. It retains the concrete owner rather
+than copying descriptors or Session tokens into a second container. Owners
+are kept in deterministic identity order, and duplicate identity insertion
+returns the rejected owner intact so ownership is never silently dropped.
+
+The registry exposes exact-identity lookup and mutable lookup for worker
+coordination. Its removal operation is explicitly named `remove_closed`:
+the caller may remove an owner only after its `shutdown` operation has
+succeeded. A failed teardown therefore leaves the owner in the registry with
+its internal retry state, including source registration, GBM and Session
+close obligations.
+
+`DisplayOwnerRegistryManager` provides the narrow retain/release boundary.
+The registry is a reusable worker-lifetime ownership primitive; it is not yet
+wired into `worker_entry.rs`. The current worker still uses its single-owner
+slot. The next integration step must migrate hotplug, dispatch, topology and
+shutdown together so there is never a period in which a retained owner is
+outside the worker's recovery loop.
