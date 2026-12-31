@@ -1585,9 +1585,12 @@ The USB4 indices are scoped to the same transport observation revision.
 The KMS graph layer also exposes a pure two-observation relation diff.
 It resolves observation-scoped entry indices to canonical sysfs paths before
 comparison, so directory enumeration reorderings do not appear as hotplug.
-Added and removed same-domain hierarchy edges are reported separately for
-Type-C and Thunderbolt. If either scan root is unavailable, that domain is
-marked non-comparable and no mass removal/addition is fabricated. Cross-domain
+Added and removed nodes and same-domain hierarchy edges are reported
+separately for Type-C and Thunderbolt. Node identities use canonical sysfs
+paths and are scoped by transport domain; they are not user-facing persistent
+hardware identities. If either scan root is unavailable, or if root/nested
+canonicalization or nested enumeration is incomplete, that domain is marked
+non-comparable and no mass removal/addition is fabricated. Cross-domain
 DRM-to-Type-C joins are intentionally excluded from this KMS-level diff and
 remain owned by the Display topology coordinator. This is a relation delta,
 not yet a policy decision to reconfigure a display route.
