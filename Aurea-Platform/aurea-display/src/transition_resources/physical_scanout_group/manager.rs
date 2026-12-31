@@ -34,6 +34,44 @@ impl DisplayPhysicalScanoutGroupManager {
         physical.bind_membership(membership)
     }
 
+    /// Resolves the exact post-publication membership for one physical group.
+    ///
+    /// The caller supplies the complete replacement batch; this method only
+    /// selects the unique replacement for the physical CRTC. The replacement
+    /// remains borrowed and the physical resource owner is returned intact on
+    /// every selection or binding failure.
+    pub fn bind_matching_published_membership(
+        physical: DisplayPreparedPhysicalScanoutGroup,
+        replacements: &[crate::DisplayScanoutGroupMembershipReplacement],
+    ) -> Result<
+        crate::DisplayPreparedKmsScanoutGroup,
+        (
+            DisplayPhysicalScanoutGroupBindingError,
+            DisplayPreparedPhysicalScanoutGroup,
+        ),
+    > {
+        let mut matches = replacements
+            .iter()
+            .filter(|replacement| replacement.next().group() == physical.group());
+        let Some(replacement) = matches.next() else {
+            return Err((
+                DisplayPhysicalScanoutGroupBindingError::MissingMembership,
+                physical,
+            ));
+        };
+        if matches.next().is_some() {
+            return Err((
+                DisplayPhysicalScanoutGroupBindingError::AmbiguousMembership,
+                physical,
+            ));
+        }
+
+        Self::bind_published_membership(physical, replacement.next().clone())
+            .map_err(|(error, physical)| {
+                (DisplayPhysicalScanoutGroupBindingError::Physical(error), physical)
+            })
+    }
+
     pub fn own_prepared_resources(
         transition: DisplayTransitionIdentity,
         group: DisplayScanoutGroupIdentity,
