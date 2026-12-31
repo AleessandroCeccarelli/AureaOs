@@ -126,7 +126,7 @@ impl DrmScanoutTopologyManager {
             let crtc = DrmCrtcId::new(raw_crtc);
             let observed = crtcs.get(&crtc).ok_or(DrmScanoutTopologyError::MissingCrtcForPlane { plane, crtc })?;
             if observed.active != 1 {
-                return Err(DrmScanoutTopologyError::MissingCrtcForPlane { plane, crtc });
+                return Err(DrmScanoutTopologyError::InactiveCrtcForPlane { plane, crtc });
             }
             active_planes.entry(crtc).or_default().push(plane);
         }
