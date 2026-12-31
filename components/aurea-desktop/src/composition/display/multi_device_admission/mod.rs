@@ -11,6 +11,6 @@ mod plan;
 
 pub(crate) use error::DisplayMultiDeviceAdmissionError;
 pub(crate) use executor::DisplayMultiDeviceAdmissionExecutor;
-pub(crate) use manager::DisplayMultiDeviceAdmissionManager;
+pub(crate) use manager::{DisplayGpuAdmissionPlanError, DisplayMultiDeviceAdmissionManager};
 pub(crate) use outcome::DisplayMultiDeviceAdmissionOutcome;
 pub(crate) use plan::DisplayDeviceAdmissionPlan;
