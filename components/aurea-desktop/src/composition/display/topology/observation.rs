@@ -132,6 +132,7 @@ impl Error for DisplayNativeResourcePreparationError {
             Self::Native(error) => Some(error),
             Self::PreparedSet(error) => Some(error),
             Self::Runtime(error) => Some(error),
+            Self::ScanoutGroupTransition(error) => Some(error),
             _ => None,
         }
     }
