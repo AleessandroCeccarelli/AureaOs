@@ -49,6 +49,7 @@ members = [
     "Aurea-Terminal/aurea-terminal-wayland",
     "Aurea-Conspectus/aurea-conspectus-core",
     "Aurea-Conspectus/aurea-conspectus-pdf",
+    "Aurea-Conspectus/aurea-conspectus-office",
     "Aurea-APIs/aurea-power-manager",
     "components/aurea-human-interfaces",
     "components/aurea-intelligence-host",

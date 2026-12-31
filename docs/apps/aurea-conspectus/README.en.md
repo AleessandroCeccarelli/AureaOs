@@ -19,7 +19,7 @@ Conspectus opens a file, shows it, lets the user move around it and print it. It
 | PDF | Page rendering, thumbnails sidebar, text selection and copy, search | Page rendering works in the back end; the rest is not implemented |
 | Print | Printer, copies, paper, orientation, scale, page range, two-sided | Settings and their validation exist; sending to a printer does not |
 | Export | Save as PDF, export an image in another format | Not implemented |
-| Office | Read-only preview of Word, spreadsheet and presentation files | Planned; not started |
+| Office | Read-only preview of Word, spreadsheet and presentation files | Word, Excel and CSV readers work; page layout and presentations not started |
 | Edit (later) | Annotate, highlight, fill forms, sign, crop, adjust colour, reorder or merge pages | Not started |
 
 Out of scope: video and audio (Visio and a future audio application own those). Office documents are in scope as a read-only preview, later.
@@ -40,13 +40,13 @@ The type is decided from the file content, not the extension. "Works now" means 
 | Text | Plain text of any extension (logs, source code, Markdown, JSON, CSV, configuration files) | Works: shown as text, UTF-8 or Latin-1, up to 16 MiB; Markdown is not rendered |
 | Text | RTF | Candidate; not decided |
 
-Office files, as a read-only preview (planned, after the window and printing exist):
+Office files, as a read-only preview. The readers exist in `aurea-conspectus-office` (43 tests); turning what they read into pages the viewer can draw (layout) is the next step, so nothing is visible to the user yet:
 
 | Format | Plan |
 |---|---|
-| Word (`.docx`, `.odt`) | Pure-Rust reading of the package (ZIP and XML); text, headings, lists, tables and embedded images laid out by Conspectus |
-| Spreadsheets (`.xlsx`, `.ods`, `.csv`) | Sheets as paged grids of cell values; formulas show their stored result, they are not recalculated |
-| Presentations (`.pptx`, `.odp`) | One slide per page: text, shapes and images |
+| Word (`.docx`) | **Reader works:** paragraphs, headings (found by style name, so translated Word files work), bold/italic/underline/strike, lists (bulleted or numbered), tables, page breaks, page size and margins; pictures, charts and drawings become labelled placeholders. Not read: headers, footers, footnotes, comments, text boxes, fonts and sizes defined by styles. `.odt`: planned |
+| Spreadsheets (`.xlsx`, `.csv`) | **Reader works:** visible sheets, shared and inline text, numbers shown with their format (decimals, percent, thousands, dates as ISO 8601), booleans, errors, column widths; formulas show the result Excel stored and are not recalculated; merged cells, charts and pictures are not shown. CSV: delimiter guessed, quotes, UTF-8 or Latin-1. `.ods`: planned |
+| Presentations (`.pptx`, `.odp`) | Recognised; reader not started. One slide per page: text, shapes and images |
 | Password-protected Office files | Same password dialog as PDF; encrypted Office packages need their own decryption work |
 
 Be clear with users: this is a faithful-as-possible *preview*, not Word or Excel. Layout can differ from the original, and anything Conspectus cannot draw (macros, complex charts, some fonts and effects) is shown as a labelled placeholder, never silently dropped. Legacy binary formats (`.doc`, `.xls`, `.ppt`) are not planned. LibreOffice is not bundled and not used behind the scenes, because of the Rust-only rule and the no-third-party-applications scope of the image.
@@ -57,6 +57,7 @@ Not opened, by decision: video and audio (Visio and a future audio application),
 
 - `Aurea-Conspectus/aurea-conspectus-core` — no window, renderer or printer. File type detection, image and text documents, view state (page, zoom, rotation), print settings and page ranges.
 - `Aurea-Conspectus/aurea-conspectus-pdf` — the PDF back end. It implements the core's `PageSource` contract (page count, page size, render a page at a scale) and is the only crate that knows `hayro`. Pages are limited to 64 megapixels and 16384 pixels a side.
+- `Aurea-Conspectus/aurea-conspectus-office` — reads CSV, Excel and Word files into a plain model (sheets of formatted cells; paragraphs, tables, placeholders). It never runs macros, follows links or loads external data. Packages are limited to 256 MiB and each part to 128 MiB after decompression; a sheet may hold 4 million cells; XML entity declarations are ignored, so entity bombs cannot grow.
 - Planned: a print back end crate and the native Wayland application crate. They depend on the core, never the reverse.
 - Images use the existing `aurea-media` decoder under its limits; decoding runs on a worker, never on the interface thread.
 

@@ -1,0 +1,21 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# AureaOS — Conspectus
+# Copyright (C) 2026 Alessandro Ceccarelli
+
+[package]
+name = "aurea-conspectus-office"
+version = "0.1.0"
+edition = "2024"
+rust-version.workspace = true
+description = "Read-only Word and spreadsheet readers for the Conspectus viewer"
+license = "GPL-3.0-or-later"
+
+[dependencies]
+zip = { version = "=9.10.1", default-features = false, features = ["deflate-flate2"] }
+# Selects the pure-Rust (miniz_oxide) deflate back end for zip.
+flate2 = { version = "1", default-features = false, features = ["rust_backend"] }
+
+[[test]]
+name = "office"
+path = "tests/office/main.rs"

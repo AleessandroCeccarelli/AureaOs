@@ -19,7 +19,7 @@ Conspectus apre un file, lo mostra, permette di muoversi al suo interno e di sta
 | PDF | Resa delle pagine, barra laterale con miniature, selezione e copia del testo, ricerca | La resa delle pagine funziona nel backend; il resto non è implementato |
 | Stampa | Stampante, copie, carta, orientamento, scala, intervallo di pagine, fronte/retro | Impostazioni e validazione presenti; l'invio alla stampante no |
 | Esporta | Salva come PDF, esporta un'immagine in un altro formato | Non implementato |
-| Office | Anteprima in sola lettura di file Word, fogli di calcolo e presentazioni | Previsto; non iniziato |
+| Office | Anteprima in sola lettura di file Word, fogli di calcolo e presentazioni | Lettori Word, Excel e CSV funzionanti; impaginazione e presentazioni non iniziate |
 | Modifica (dopo) | Annotare, evidenziare, compilare moduli, firmare, ritagliare, regolare i colori, riordinare o unire pagine | Non iniziato |
 
 Fuori ambito: video e audio (spettano a Visio e a una futura app audio). I documenti office rientrano nell'ambito come anteprima in sola lettura, più avanti.
@@ -40,13 +40,13 @@ Il tipo si decide dal contenuto del file, non dall'estensione. "Funziona" signif
 | Testo | Testo semplice con qualsiasi estensione (log, codice sorgente, Markdown, JSON, CSV, file di configurazione) | Funziona: mostrato come testo, UTF-8 o Latin-1, fino a 16 MiB; il Markdown non viene reso |
 | Testo | RTF | Candidato; da decidere |
 
-File office, come anteprima in sola lettura (previsti, dopo finestra e stampa):
+File office, come anteprima in sola lettura. I lettori esistono in `aurea-conspectus-office` (43 test); trasformare ciò che leggono in pagine disegnabili (impaginazione) è il passo successivo, quindi per ora l'utente non vede nulla:
 
 | Formato | Piano |
 |---|---|
-| Word (`.docx`, `.odt`) | Lettura in Rust puro del pacchetto (ZIP e XML); testo, titoli, elenchi, tabelle e immagini incorporate impaginati da Conspectus |
-| Fogli di calcolo (`.xlsx`, `.ods`, `.csv`) | Fogli come griglie di valori a pagine; le formule mostrano il risultato salvato, non vengono ricalcolate |
-| Presentazioni (`.pptx`, `.odp`) | Una diapositiva per pagina: testo, forme e immagini |
+| Word (`.docx`) | **Il lettore funziona:** paragrafi, titoli (riconosciuti dal nome dello stile, quindi vanno anche i file Word tradotti), grassetto/corsivo/sottolineato/barrato, elenchi (puntati o numerati), tabelle, interruzioni di pagina, formato pagina e margini; immagini, grafici e disegni diventano segnaposto etichettati. Non letti: intestazioni, piè di pagina, note, commenti, caselle di testo, font e dimensioni definiti dagli stili. `.odt`: previsto |
+| Fogli di calcolo (`.xlsx`, `.csv`) | **Il lettore funziona:** fogli visibili, testo condiviso e in linea, numeri mostrati col loro formato (decimali, percentuale, migliaia, date in ISO 8601), booleani, errori, larghezze delle colonne; le formule mostrano il risultato salvato da Excel e non vengono ricalcolate; celle unite, grafici e immagini non vengono mostrati. CSV: delimitatore indovinato, virgolette, UTF-8 o Latin-1. `.ods`: previsto |
+| Presentazioni (`.pptx`, `.odp`) | Riconosciute; lettore non iniziato. Una diapositiva per pagina: testo, forme e immagini |
 | File office con password | Stessa finestra della password del PDF; i pacchetti office cifrati richiedono un lavoro di decifratura a parte |
 
 Va detto chiaramente all'utente: è un'*anteprima* il più fedele possibile, non Word né Excel. L'impaginazione può differire dall'originale e ciò che Conspectus non sa disegnare (macro, grafici complessi, alcuni font ed effetti) compare come segnaposto etichettato, mai scartato in silenzio. I formati binari storici (`.doc`, `.xls`, `.ppt`) non sono previsti. LibreOffice non è incluso né usato dietro le quinte, per la regola Rust-only e perché l'immagine non include applicazioni di terze parti.
@@ -57,6 +57,7 @@ Non si aprono, per scelta: video e audio (Visio e una futura app audio), archivi
 
 - `Aurea-Conspectus/aurea-conspectus-core` — nessuna finestra, renderer o stampante. Riconoscimento del tipo di file, documenti immagine e testo, stato della vista (pagina, zoom, rotazione), impostazioni di stampa e intervalli di pagine.
 - `Aurea-Conspectus/aurea-conspectus-pdf` — il backend PDF. Implementa il contratto `PageSource` del nucleo (numero di pagine, dimensione, resa di una pagina a una scala) ed è l'unico crate che conosce `hayro`. Le pagine sono limitate a 64 megapixel e 16384 pixel per lato.
+- `Aurea-Conspectus/aurea-conspectus-office` — legge file CSV, Excel e Word in un modello semplice (fogli di celle formattate; paragrafi, tabelle, segnaposto). Non esegue mai macro, non segue collegamenti, non carica dati esterni. I pacchetti sono limitati a 256 MiB e ogni parte a 128 MiB dopo la decompressione; un foglio può avere 4 milioni di celle; le dichiarazioni di entità XML sono ignorate, quindi le "bombe di entità" non crescono.
 - Previsti: un crate backend di stampa e il crate dell'applicazione Wayland nativa. Dipendono dal nucleo, mai il contrario.
 - Le immagini usano il decoder `aurea-media` esistente con i suoi limiti; la decodifica gira su un worker, mai sul thread dell'interfaccia.
 
