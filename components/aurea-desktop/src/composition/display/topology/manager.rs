@@ -177,6 +177,65 @@ impl DisplayTopologyOwner {
         super::policy::DisplayTopologyDisableOwnerPreflight::resolve(resolution, owners)
     }
 
+    /// Executes every resolved device group after one complete owner
+    /// preflight. Each device transaction is independent: failures are
+    /// recorded and do not erase successful outcomes from earlier devices.
+    /// The source registry revision is checked once before the first physical
+    /// operation; subsequent groups use their exact output IDs and generations
+    /// because successful retirements necessarily advance the registry revision.
+    pub(crate) fn execute_disable_resolution_batch(
+        &mut self,
+        owners: &[&DisplayDeviceOwner],
+        resolution: &DisplayTopologyDisableResolutionBatch,
+    ) -> std::io::Result<super::policy::DisplayTopologyDisableExecutionReport> {
+        let actual_revision = self.registry.revision();
+        if actual_revision != resolution.source_registry_revision {
+            return Err(std::io::Error::other(format!(
+                "Display disable resolution is stale: registry revision changed from {} to {}",
+                resolution.source_registry_revision,
+                actual_revision
+            )));
+        }
+
+        let preflight = Self::preflight_disable_resolution_owners(resolution, owners)?;
+        let mut outcomes = Vec::with_capacity(preflight.owners_by_device.len());
+
+        for (device, owner_index) in preflight.owners_by_device {
+            let Some(owner) = owners.get(owner_index) else {
+                return Err(std::io::Error::other(format!(
+                    "Display disable owner preflight returned an invalid index for {device}"
+                )));
+            };
+            let Some((_, outputs)) = resolution
+                .outputs_by_device
+                .iter()
+                .find(|(candidate, _)| *candidate == device)
+            else {
+                return Err(std::io::Error::other(format!(
+                    "Display disable resolution lost the preflighted group for {device}"
+                )));
+            };
+
+            let outcome = match owner.disable_and_retire_published_outputs(
+                &mut self.registry,
+                outputs,
+            ) {
+                Ok(retired) => super::policy::DisplayTopologyDisableDeviceOutcome::Completed {
+                    retired_outputs: retired.len(),
+                },
+                Err(error) => super::policy::DisplayTopologyDisableDeviceOutcome::Failed {
+                    error: error.to_string(),
+                },
+            };
+            outcomes.push((device, outcome));
+        }
+
+        Ok(super::policy::DisplayTopologyDisableExecutionReport {
+            outcomes,
+            already_unpublished: resolution.already_unpublished.len(),
+        })
+    }
+
     /// Executes the resolved disable set belonging to one exact device
     /// owner. The owner's physical transaction and ordered retirement path
     /// remain the only execution boundary; other device groups are untouched.
