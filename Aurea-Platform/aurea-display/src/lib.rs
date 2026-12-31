@@ -58,6 +58,7 @@ pub use mode_catalog::{
 pub use preferences::{
     DisplayMonitorPreference, DisplayPhysicalUnitKey, DisplayPreferenceIdentity,
     DisplayPreferencesError, DisplayPreferencesManager, DisplayPreferencesSnapshot,
+    DisplayPreferenceResolution, DisplayPreferenceResolutionState, DisplayPreferenceResolver,
     PersistedDisplayMode, PersistedRefreshPolicy,
 };
 pub use output::{
