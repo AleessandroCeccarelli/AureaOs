@@ -94,9 +94,12 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
                 },
             ));
         }
-        if record.source_output().raw() != submission.output_id
-            || record.source_output_generation() != submission.output_generation
-        {
+        // The record's source output identifies the route that originally
+        // allocated the physical framebuffer. It is not the provenance of
+        // every later submission using a shared clone presentation target.
+        // Validate the submission against its own active logical output and
+        // validate physical ownership independently through the target above.
+        let Some(submission_output) = DisplayOutputId::from_raw(submission.output_id) else {
             return Err(DisplayFramebufferRetirementError::Validation(
                 DisplayFramebufferRegistryError::FramebufferSourceMismatch {
                     framebuffer,
@@ -104,7 +107,7 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
                     generation: record.source_output_generation(),
                 },
             ));
-        }
+        };
 
         let Some(active_output) = self.generations.active_output(submission.output_id) else {
             return Err(DisplayFramebufferRetirementError::Validation(
@@ -145,8 +148,8 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
             framebuffer,
             device_generation: submission.device_generation,
             crtc_id: submission.crtc_id,
-            output: record.source_output(),
-            output_generation: record.source_output_generation(),
+            output: submission_output,
+            output_generation: submission.output_generation,
             target: submission.presentation_target,
             target_generation: submission.presentation_target_generation,
         };
