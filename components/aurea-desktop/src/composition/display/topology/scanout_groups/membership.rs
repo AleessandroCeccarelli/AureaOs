@@ -6,7 +6,7 @@
 //! Exact logical output membership binding for physical scanout groups.
 
 use aurea_display::{
-    DisplayRouteTransitionPlan, DisplayScanoutGroupMembershipReplacement,
+    DisplayScanoutGroupMembershipReplacement,
     DisplayScanoutGroupTransition, DisplayScanoutGroupTransitionError, DisplayTargetRoute,
     DisplayOutputId,
 };
@@ -25,8 +25,3 @@ pub(crate) fn prepare_membership_replacements(
 > {
     transition.prepare_membership_replacements_from_bindings(bindings)
 }
-
-/// Keeps the route-plan type visible at this boundary for callers assembling
-/// exact publication bindings without introducing a second route model.
-#[allow(dead_code)]
-fn _route_plan_contract(_: &DisplayRouteTransitionPlan) {}
