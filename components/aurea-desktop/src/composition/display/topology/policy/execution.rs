@@ -63,6 +63,10 @@ pub(crate) struct DisplayTopologyDisableResolutionBatch {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum DisplayTopologyDisableResolutionError {
+    StaleRegistryRevision {
+        expected: u64,
+        actual: u64,
+    },
     DuplicateIntent {
         device: DrmDeviceIdentity,
         connector: DrmConnectorId,
