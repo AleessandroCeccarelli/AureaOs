@@ -3166,3 +3166,33 @@ multi-device output retirement, and retention of a complete
 now the worker's ownership container, but the worker's lifecycle policy
 remains single-device until those consumers are migrated as one coherent
 sequence.
+
+### Per-device worker hotplug and shutdown recovery
+
+The worker now uses a dedicated `worker_lifecycle/` coordinator and state
+object for teardown obligations. Pending scanout retirement is keyed by exact
+`DrmDeviceIdentity`; one device's detached output generations cannot replace
+another device's pending batch. The physical disable is recorded as pending
+before resource retirement begins, so a later retry resumes retirement only
+and does not submit the KMS disable transaction again.
+
+After each udev batch, the worker evaluates every owner currently retained in
+the registry against the complete seat inventory, explicit remove events and
+the monitor-overflow rescan flag. Every stale owner is marked independently
+and processed in reverse admission order. A failure leaves that owner's
+identity and retirement state available for the next exact Shell recovery
+command; successfully closed owners are removed without disturbing other
+owners' progress.
+
+The final compositor teardown uses the same coordinator and attempts every
+registered owner in reverse admission order, retaining individual failures.
+The Session source is unregistered only after the Display registry is empty.
+This avoids closing the authoritative seat-notification path while any
+Display owner still holds a Session registration.
+
+The worker still admits only the deterministic primary inventory candidate.
+This change completes per-owner lifecycle and recovery plumbing for the
+worker's registry; it does not yet activate secondary GPU admission, global
+multi-device topology publication, or a persisted recovery journal. Those
+remain separate policy and integration work and must not be inferred from the
+presence of a registry containing multiple owners.
