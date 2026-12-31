@@ -174,6 +174,82 @@ impl DisplayOwnerReconciliationExecutor {
         }
     }
 
+
+    /// Resumes only detached-resource retirement recorded as pending by a
+    /// previous teardown attempt. Completed device groups are never replayed.
+    /// A physical-disable failure remains blocked and requires a fresh
+    /// reconciliation plan before another disable attempt may be considered.
+    pub(crate) fn retry_pending_teardown<State: 'static>(
+        plan: &DisplayOwnerReconciliationPlan,
+        registry: &mut DisplayDeviceOwnerRegistry,
+        topology: &mut DisplayTopologyOwner,
+        control: &CompositorSourceControl<State>,
+        session: &SessionOwner,
+        previous: super::super::topology::DisplayTopologyDisableExecutionReport,
+    ) -> DisplayOwnerReconciliationOutcome {
+        let owner_refs = DisplayOwnerRegistryManager::owner_refs(registry);
+        let report = match topology.retry_disable_resolution_retirements(&owner_refs, previous) {
+            Ok(report) => report,
+            Err(error) => {
+                return DisplayOwnerReconciliationOutcome {
+                    blocked_by_teardown: plan.owners_to_teardown.clone(),
+                    registered_owners: Vec::new(),
+                    admission_failure: None,
+                    rollback_failures: Vec::new(),
+                    unregistered_owners: Vec::new(),
+                    teardown_report: None,
+                    shutdown_failures: Vec::new(),
+                    teardown_error: Some(error.to_string()),
+                };
+            }
+        };
+
+        let blocked = report.outcomes.iter().any(|(_, outcome)| {
+            !matches!(outcome, DisplayTopologyDisableDeviceOutcome::Completed { .. })
+        });
+        if blocked {
+            return DisplayOwnerReconciliationOutcome {
+                blocked_by_teardown: plan.owners_to_teardown.clone(),
+                registered_owners: Vec::new(),
+                admission_failure: None,
+                rollback_failures: Vec::new(),
+                unregistered_owners: Vec::new(),
+                teardown_report: Some(report),
+                shutdown_failures: Vec::new(),
+                teardown_error: None,
+            };
+        }
+
+        let mut shutdown_failures = Vec::new();
+        for identity in &plan.owners_to_teardown {
+            let result = match registry.get_mut(*identity) {
+                Some(owner) => owner.shutdown(control, session),
+                None => {
+                    shutdown_failures.push((*identity, "owner disappeared before shutdown".to_owned()));
+                    continue;
+                }
+            };
+            match result {
+                Ok(()) => { let _ = registry.remove_closed(*identity); }
+                Err(error) => shutdown_failures.push((*identity, error.to_string())),
+            }
+        }
+        let remaining = plan.owners_to_teardown.iter()
+            .copied()
+            .filter(|identity| registry.contains(*identity))
+            .collect::<Vec<_>>();
+        DisplayOwnerReconciliationOutcome {
+            blocked_by_teardown: remaining,
+            registered_owners: Vec::new(),
+            admission_failure: None,
+            rollback_failures: Vec::new(),
+            unregistered_owners: Vec::new(),
+            teardown_report: Some(report),
+            shutdown_failures,
+            teardown_error: None,
+        }
+    }
+
     /// Retains any owner whose registry insertion was rejected. This method
     /// transfers no ownership and exists to make the recovery obligation
     /// explicit at the caller boundary.
