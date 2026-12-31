@@ -1541,7 +1541,11 @@ or connected to a DRM output; that requires separate route evidence.
 For Type-C DisplayPort Alternate Mode, the graph now reads the driver's
 nested `displayport` ABI directory and preserves three independent reports:
 the active `configuration` (USB/source/sink, with the full supported-choice
-list), HPD state, and raw pin assignment. The configuration parser recognizes
+list), HPD state, pin-assignment choices and active assignment, and the
+lifetime IRQ_HPD event counter. Pin assignment is parsed using the same
+bracketed-active convention as configuration. The IRQ counter is retained as
+an unsigned count only when parsing succeeds, while its raw value and any
+read error remain available. The configuration parser recognizes
 the kernel ABI's bracketed active choice; missing, malformed and failed reads
 remain distinct. A configuration of `USB` is not treated as an exited
 Alternate Mode: mode activation remains a separate Type-C `active` observation.
