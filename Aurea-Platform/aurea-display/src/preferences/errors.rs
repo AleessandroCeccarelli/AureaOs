@@ -12,6 +12,7 @@ use std::{error::Error, fmt};
 pub enum DisplayPreferencesError {
     Storage(StorageError),
     InvalidIdentity,
+    LayoutConflict,
     InvalidRecord,
     RecordLimitExceeded,
 }
@@ -21,6 +22,7 @@ impl fmt::Display for DisplayPreferencesError {
         match self {
             Self::Storage(error) => write!(formatter, "Display preference storage failed: {error:?}"),
             Self::InvalidIdentity => formatter.write_str("Display preference identity is invalid"),
+            Self::LayoutConflict => formatter.write_str("Display preference conflicts with the persistent primary or clone layout"),
             Self::InvalidRecord => formatter.write_str("Display preference record is invalid"),
             Self::RecordLimitExceeded => formatter.write_str("Display preference record limit exceeded"),
         }
