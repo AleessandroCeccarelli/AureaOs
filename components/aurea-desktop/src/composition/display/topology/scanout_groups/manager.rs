@@ -6,7 +6,9 @@
 //! Coordinates value-only group transition planning and exact membership binding.
 
 use aurea_display::{
-    DisplayOutput, DisplayRouteTransitionPlan,
+    DisplayOutput, DisplayPreparedKmsScanoutGroupSet, DisplayPreparedPhysicalScanoutGroup,
+    DisplayPhysicalScanoutGroupManager, DisplayPhysicalScanoutGroupSetPreparationFailure,
+    DisplayRouteTransitionPlan,
     DisplayScanoutGroupMembershipReplacement,
     DisplayScanoutGroupRegistry, DisplayScanoutGroupTransition,
     DisplayScanoutGroupTransitionError, DisplayTransitionIdentity,
@@ -45,6 +47,22 @@ impl DisplayScanoutGroupCoordinator {
         DisplayScanoutGroupTransitionError,
     > {
         prepare_membership_replacements_from_outputs(transition, outputs)
+    }
+
+    /// Binds every newly allocated physical group after publication and
+    /// validates the complete transition-wide resource set. Retained and
+    /// membership-only groups are represented by replacements without new
+    /// physical allocations.
+    pub(crate) fn prepare_published_resource_set(
+        transition: &DisplayScanoutGroupTransition,
+        physical_groups: Vec<DisplayPreparedPhysicalScanoutGroup>,
+        memberships: Vec<DisplayScanoutGroupMembershipReplacement>,
+    ) -> Result<DisplayPreparedKmsScanoutGroupSet, DisplayPhysicalScanoutGroupSetPreparationFailure> {
+        DisplayPhysicalScanoutGroupManager::prepare_published_group_set(
+            transition,
+            physical_groups,
+            memberships,
+        )
     }
 
     /// Resolves target membership only from exact route/output/generation
