@@ -3085,3 +3085,24 @@ The retry path never submits another physical disable for a group whose detach a
 Owner shutdown starts only after every report entry is Completed. If any retirement remains pending or any physical group remains failed, all relevant owners stay registered and the returned outcome retains the latest report. The caller must preserve that report across recovery turns; dropping it loses the precise distinction between a completed detach and a pending retirement.
 
 This recovery API is available to the composition layer but is not yet wired into worker_entry.rs. No process-persistent recovery journal is introduced.
+
+### Idempotent owner-shutdown recovery across reconciliation retries
+
+The reconciliation outcome now carries the exact identities whose owner shutdown
+completed during a teardown pass. The retry entry point consumes the previous
+reconciliation outcome rather than only its topology-disable report, preserving
+both independent progress records: detached-resource retirement and owner
+shutdown.
+
+When a later owner shutdown fails, a subsequent retry skips identities already
+recorded as successfully shut down and removed from the registry. It retries
+only owners that remain registered. This avoids treating an intentionally
+removed owner as a missing-owner failure and prevents replaying its shutdown
+sequence. The pending topology report is still resumed through the retirement-
+only path; completed physical detach groups are not submitted again.
+
+The completion list is scoped to the exact previous outcome and must travel
+with its matching plan and worker-lifetime owner registry. It is not a durable
+journal and does not survive process loss. The worker is not yet connected to
+this multi-device reconciliation path; this change hardens the callable
+composition boundary without claiming automatic multi-GPU hotplug support.
