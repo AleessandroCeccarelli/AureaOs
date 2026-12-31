@@ -747,6 +747,19 @@ impl DisplayOutputRegistry {
             .map(|output| DisplayId(output.id().raw()))
     }
 
+    /// Returns the active logical output identity and its current generation
+    /// as one registry-backed observation. Callers that need to bind a
+    /// descriptor to a live output can validate both values without exposing
+    /// registry internals or relying on connector IDs outside their device.
+    pub fn active_identity_for_connector(
+        &self,
+        device: DrmDeviceIdentity,
+        connector: DrmConnectorId,
+    ) -> Option<(DisplayId, u64)> {
+        self.get_by_connector(device, connector)
+            .map(|output| (DisplayId(output.id().raw()), output.generation()))
+    }
+
     pub fn get(&self, id: DisplayOutputId) -> Option<&DisplayOutput> {
         self.outputs.get(&id)
     }
