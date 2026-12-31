@@ -106,9 +106,20 @@ impl DisplayPreparedKmsScanoutGroupSet {
                 || membership.clone_group() != target.clone_group
                 || membership.member_count() != target.members.len()
                 || target.members.iter().any(|target_member| {
-                    !membership.members().iter().any(|member| {
-                        member.connector() == target_member.route.connector
-                    })
+                    let Some(member) = membership
+                        .members()
+                        .iter()
+                        .find(|member| member.connector() == target_member.route.connector)
+                    else {
+                        return true;
+                    };
+                    match target_member.change {
+                        crate::DisplayScanoutMemberChange::Unchanged { output, generation }
+                        | crate::DisplayScanoutMemberChange::Reconfiguration { output, generation } => {
+                            member.output() != output || member.output_generation() != generation
+                        }
+                        crate::DisplayScanoutMemberChange::Addition => false,
+                    }
                 })
             {
                 return Err((
@@ -201,9 +212,6 @@ impl DisplayPreparedKmsScanoutGroupSet {
         (self.groups, self.memberships)
     }
 
-    pub fn into_groups(self) -> Vec<DisplayPreparedKmsScanoutGroup> {
-        self.groups
-    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
