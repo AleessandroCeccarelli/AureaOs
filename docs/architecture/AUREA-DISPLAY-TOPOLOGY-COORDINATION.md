@@ -2410,3 +2410,29 @@ worker still needs an authoritative source for per-connector management,
 requested mode, refresh policy, workload context and verified effective
 pipeline capabilities. Until that source is connected, the complete
 observation/planning path must not be activated with guessed defaults.
+
+
+
+### Physical preference resolution before DisplayId publication
+
+The Display preference resolver now has a connector-scoped entry point,
+`DisplayPreferenceResolver::resolve_connectors`. It accepts the optional
+physical identity evidence for each connector in one discovery snapshot and
+returns results indexed to that exact input order. It does not require or
+allocate a runtime `DisplayId`.
+
+The result distinguishes four cases: one unambiguous saved match, a known
+physical monitor with no saved record, duplicate/ambiguous physical identity,
+and unavailable serial-qualified identity. Duplicate live identities and
+duplicate saved keys fail closed as ambiguous; a connector without a usable
+serial is not silently matched by connector path, DRM number or model name.
+
+This closes the preference-resolution side of the pre-publication identity
+cycle and gives the future policy provider an exact connector-index mapping.
+It deliberately does not choose automatic defaults, activate disabled
+monitors, infer VRR/HDR, or write settings. The worker still has no authorized
+Display storage provider in its current composition contract, and
+`CompositorCreateInfo` remains a transitional lifetime bundle rather than an
+implicit storage dependency. Wiring persistence into the worker must wait for
+the dedicated storage/composition boundary, not add another hidden dependency
+to that legacy bundle.
