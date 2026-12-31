@@ -2780,3 +2780,21 @@ This is conservative across remove/re-add races: an owner whose removal
 triggered teardown is not silently reused merely because a later inventory
 scan sees the same DRM identity. It must complete its original owner teardown
 and be admitted again through Session.
+
+
+### Authoritative inventory refresh after owner teardown
+
+The inventory snapshot that detects an active device removal is no longer reused
+to select a replacement after teardown. Once the old Display owner has shut
+down successfully, the worker performs a new seat-scoped DRM inventory scan
+before selecting the next primary candidate.
+
+This prevents a pre-teardown observation from being treated as current
+post-teardown admission evidence. The new scan is still only discovery data:
+the candidate must pass the existing Session open and descriptor-identity
+verification before a new Display owner can be registered.
+
+Removal events remain conservative teardown triggers, but they no longer
+suppress a candidate that is present in the authoritative post-teardown
+inventory. This handles a remove/re-add race without reusing the old owner or
+trusting a stale pre-teardown candidate.
