@@ -24,45 +24,49 @@ impl KmsPresentationCoordinator {
         let token = KmsSubmissionToken::from_kernel_user_data(*user_data).ok_or(
             KmsPresentationError::MultiCrtcRoute(KmsMultiCrtcRouteError::ZeroToken),
         )?;
-        let output_id = self
-            .outputs
-            .iter()
-            .find_map(|(output_id, output)| {
-                (output.crtc_id == *crtc_id
-                    && self
-                        .targets
-                        .get(output.presentation_target)
-                        .and_then(|target| target.pending_token)
-                        == Some(token))
-                .then_some(*output_id)
-            })
+        let submission = self
+            .multi_crtc_tokens
+            .pending_submission(token, *crtc_id)
             .ok_or(KmsPresentationError::MultiCrtcRoute(
                 KmsMultiCrtcRouteError::UnexpectedCrtc { crtc_id: *crtc_id },
             ))?;
         let output = self
             .outputs
-            .get(&output_id)
-            .ok_or(KmsPresentationError::UnknownOutput { output_id })?;
+            .get(&submission.output_id)
+            .ok_or(KmsPresentationError::UnknownOutput {
+                output_id: submission.output_id,
+            })?;
+        if output.generation != submission.output_generation {
+            return Err(KmsPresentationError::OutputGenerationMismatch {
+                expected: output.generation,
+                actual: submission.output_generation,
+            });
+        }
+        if output.presentation_target != submission.presentation_target
+            || output.presentation_target_generation
+                != submission.presentation_target_generation
+            || output.crtc_id != submission.crtc_id
+        {
+            return Err(KmsPresentationError::CrtcMismatch {
+                expected: output.crtc_id,
+                actual: submission.crtc_id,
+            });
+        }
         let target = self
             .targets
             .get(output.presentation_target)
             .ok_or(KmsPresentationError::Frame(KmsFrameError::NoFramePending))?;
-        let pending = target
-            .lifecycle
-            .pending()
-            .ok_or(KmsPresentationError::Frame(KmsFrameError::NoFramePending))?;
-        let submission = KmsPendingSubmission {
-            token,
-            device_generation: generations.active_device_generation().ok_or(
-                KmsPresentationError::Generation(KmsGenerationError::DeviceNotActive),
-            )?,
-            output_id,
-            output_generation: output.generation,
-            presentation_target: output.presentation_target,
-            presentation_target_generation: output.presentation_target_generation,
-            crtc_id: output.crtc_id,
-            submission_sequence: pending.sequence(),
-        };
+        if target.pending_token != Some(token)
+            || target
+                .lifecycle
+                .pending()
+                .map(|frame| frame.sequence())
+                != Some(submission.submission_sequence)
+        {
+            return Err(KmsPresentationError::Frame(
+                KmsFrameError::UnexpectedSequence,
+            ));
+        }
         generations
             .validate_submission(&submission)
             .map_err(KmsPresentationError::Generation)?;
@@ -74,13 +78,9 @@ impl KmsPresentationCoordinator {
             .ok_or(KmsPresentationError::MultiCrtcRoute(
                 KmsMultiCrtcRouteError::UnexpectedCrtc { crtc_id: *crtc_id },
             ))?;
-        let output = self
-            .outputs
-            .get_mut(&output_id)
-            .ok_or(KmsPresentationError::UnknownOutput { output_id })?;
         let target = self
             .targets
-            .get_mut(output.presentation_target)
+            .get_mut(submission.presentation_target)
             .ok_or(KmsPresentationError::Frame(KmsFrameError::NoFramePending))?;
         let presentation = target
             .lifecycle
