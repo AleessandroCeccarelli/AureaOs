@@ -367,7 +367,7 @@ fn install_complete_device_resources_inner(
             return Err(DisplayTopologyResourceBatchError::Install {
                 device,
                 source,
-                rollback_failures,
+                rollback_failures: Vec::new(),
             });
         }
     }
