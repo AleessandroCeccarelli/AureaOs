@@ -11,7 +11,7 @@ const VERSION: u8 = 1;
 pub(super) const KEY: &[u8] = b"layout";
 pub(super) const MAX_BYTES: u64 = 8192;
 const MAX_GROUPS: usize = 32;
-const MAX_MEMBERS: usize = 8;
+const MAX_MEMBERS: usize = 4;
 const MAX_KEY_BYTES: usize = 128;
 
 pub(super) fn encode(layout: &DisplayPersistentLayout) -> Option<Vec<u8>> {
