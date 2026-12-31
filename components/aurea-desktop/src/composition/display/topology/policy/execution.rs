@@ -116,6 +116,40 @@ impl DisplayTopologyDisableOwnerPreflight {
     }
 }
 
+/// Terminal state for one independently executed physical device group.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) enum DisplayTopologyDisableDeviceOutcome {
+    Completed {
+        retired_outputs: usize,
+    },
+    Failed {
+        error: String,
+    },
+}
+
+/// Aggregate report for a multi-device disable attempt. Every resolved device
+/// group receives exactly one outcome; cross-device atomicity is not implied.
+pub(crate) struct DisplayTopologyDisableExecutionReport {
+    pub(crate) outcomes: Vec<(DrmDeviceIdentity, DisplayTopologyDisableDeviceOutcome)>,
+    pub(crate) already_unpublished: usize,
+}
+
+impl DisplayTopologyDisableExecutionReport {
+    pub(crate) fn completed_devices(&self) -> usize {
+        self.outcomes
+            .iter()
+            .filter(|(_, outcome)| matches!(outcome, DisplayTopologyDisableDeviceOutcome::Completed { .. }))
+            .count()
+    }
+
+    pub(crate) fn failed_devices(&self) -> usize {
+        self.outcomes
+            .iter()
+            .filter(|(_, outcome)| matches!(outcome, DisplayTopologyDisableDeviceOutcome::Failed { .. }))
+            .count()
+    }
+}
+
 impl DisplayTopologyDisableResolutionBatch {
     /// Resolves connector intents using only exact device/connector ownership
     /// in the current registry. Discovery revisions are retained in the
