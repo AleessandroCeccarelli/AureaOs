@@ -405,10 +405,15 @@ fn scan_thunderbolt_sysfs_topology_at(
         "vendor_name",
         "generation",
         "rx_speed",
+        "rx_lanes",
         "tx_speed",
+        "tx_lanes",
         "nvm_version",
         "unique_id",
         "security",
+        "connector",
+        "link",
+        "offline",
     ];
 
     let (paths, root_state) = read_entries(root)?;
