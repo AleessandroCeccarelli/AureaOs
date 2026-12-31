@@ -192,8 +192,12 @@ impl KmsPresentationCoordinator {
     ) -> Result<(), KmsPresentationError> {
         self.validate_outputs_batch(outputs, generations)?;
 
-        // All fallible validation is complete. Insertions below are the
-        // single serialized owner-thread commit for this presentation batch.
+        // One physical CRTC has one presentation lifecycle even when
+        // multiple logical connectors consume it as a clone group. Register
+        // each target exactly once, then bind every output to that shared
+        // target. The complete batch was validated above, including the
+        // target generation and CRTC for every binding.
+        let mut registered_targets = HashSet::with_capacity(outputs.len());
         for (
             output_id,
             output_generation,
@@ -202,14 +206,16 @@ impl KmsPresentationCoordinator {
             crtc_id,
         ) in outputs.iter().copied()
         {
-            self.targets
-                .register(
-                    presentation_target,
-                    presentation_target_generation,
-                    crtc_id,
-                    None,
-                )
-                .map_err(KmsPresentationError::Frame)?;
+            if registered_targets.insert(presentation_target) {
+                self.targets
+                    .register(
+                        presentation_target,
+                        presentation_target_generation,
+                        crtc_id,
+                        None,
+                    )
+                    .map_err(KmsPresentationError::Frame)?;
+            }
             self.outputs.insert(
                 output_id,
                 OutputPresentation {
