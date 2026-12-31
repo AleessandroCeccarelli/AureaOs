@@ -14,6 +14,7 @@ mod topology;
 pub(crate) use admission::{AdmittedDrmDevice, admit_drm_candidate};
 pub(crate) use hotplug::DrmHotplugOwner;
 pub(crate) use owner::DisplayDeviceOwner;
+pub(crate) use ownership::{DisplayActiveOwnerSet, DisplayOwnerCollectionError, DisplayOwnerCollectionManager};
 pub(crate) use topology::{
     AdmittedDisplayDeviceTransition, DisplayCapabilityProjectionError,
     DisplayDescriptorProjection, DisplayDescriptorProjectionError, UnpublishedDisplayConnector,
