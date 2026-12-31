@@ -39,8 +39,6 @@ pub(crate) enum DisplayDeviceModeSelectionError {
     MissingPolicy(DrmConnectorId),
     PolicyForUnknownConnector(DrmConnectorId),
     PolicyForDisconnectedConnector(DrmConnectorId),
-    DescriptorDisconnected(DrmConnectorId),
-    DescriptorModesMismatch(DrmConnectorId),
     InvalidCatalogIdentity(DrmConnectorId),
     Selection {
         connector: DrmConnectorId,
@@ -73,16 +71,6 @@ impl fmt::Display for DisplayDeviceModeSelectionError {
                 "display policy references disconnected connector {}",
                 id.raw()
             ),
-            Self::DescriptorDisconnected(id) => write!(
-                f,
-                "display descriptor for connector {} is disconnected",
-                id.raw()
-            ),
-            Self::DescriptorModesMismatch(id) => write!(
-                f,
-                "display descriptor modes do not match connector {} native catalog",
-                id.raw()
-            ),
             Self::InvalidCatalogIdentity(id) => write!(
                 f,
                 "unable to create native catalog identity for connector {}",
@@ -107,8 +95,9 @@ impl Error for DisplayDeviceModeSelectionError {}
 /// Selects logical modes using the existing desktop policy, then binds each
 /// result to the exact native timing from this discovery snapshot.
 ///
-/// The caller supplies verified descriptors and explicit settings/context;
-/// this adapter neither invents capabilities nor reads hidden user settings.
+/// The caller supplies explicit settings/context and effective capabilities;
+/// supported modes are taken only from this exact native discovery snapshot.
+/// No provisional DisplayId or public descriptor is required.
 pub(crate) fn select_device_mode_choices(
     snapshot: &DisplayDeviceDiscoverySnapshot,
     device_generation: u64,
