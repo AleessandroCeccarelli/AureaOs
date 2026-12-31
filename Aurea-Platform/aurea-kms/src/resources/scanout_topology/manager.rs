@@ -1,0 +1,125 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// AureaOS
+// Copyright (C) 2026 Alessandro Ceccarelli
+
+//! Pure correlation of one captured DRM scanout state with its resource inventory.
+
+use std::collections::{HashMap, HashSet};
+
+use aurea_drm::{DrmConnectorId, DrmCrtcId, DrmPlaneId, DrmResourceSnapshot};
+
+use super::{DrmObservedScanoutRoute, DrmScanoutTopologyError, DrmUnboundScanoutConnector};
+use crate::DrmScanoutStateSnapshot;
+
+/// Complete read-only correlation of connector, CRTC and plane state.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DrmScanoutTopologySnapshot {
+    device_generation: u64,
+    routes: Vec<DrmObservedScanoutRoute>,
+    unbound_connectors: Vec<DrmUnboundScanoutConnector>,
+}
+
+impl DrmScanoutTopologySnapshot {
+    pub const fn device_generation(&self) -> u64 { self.device_generation }
+    pub fn routes(&self) -> &[DrmObservedScanoutRoute] { &self.routes }
+    pub fn unbound_connectors(&self) -> &[DrmUnboundScanoutConnector] { &self.unbound_connectors }
+}
+
+/// Coordinates strict physical scanout correlation without performing KMS mutations.
+#[derive(Debug, Default, Clone, Copy)]
+pub struct DrmScanoutTopologyManager;
+
+impl DrmScanoutTopologyManager {
+    pub fn resolve(
+        &self,
+        inventory: &DrmResourceSnapshot,
+        state: &DrmScanoutStateSnapshot,
+    ) -> Result<DrmScanoutTopologySnapshot, DrmScanoutTopologyError> {
+        if state.device_identity() == aurea_drm::DrmDeviceIdentity::default() {
+            return Err(DrmScanoutTopologyError::DeviceMismatch);
+        }
+        let mut inventory_connectors = HashSet::new();
+        for item in inventory.connectors() {
+            if !inventory_connectors.insert(item.connector()) {
+                return Err(DrmScanoutTopologyError::DuplicateConnector(item.connector()));
+            }
+        }
+        let mut inventory_crtcs = HashSet::new();
+        for id in inventory.crtcs() {
+            if !inventory_crtcs.insert(*id) {
+                return Err(DrmScanoutTopologyError::DuplicateCrtc(*id));
+            }
+        }
+        let mut inventory_planes = HashSet::new();
+        for id in inventory.planes() {
+            if !inventory_planes.insert(*id) {
+                return Err(DrmScanoutTopologyError::DuplicatePlane(*id));
+            }
+        }
+
+        let mut crtcs = HashMap::new();
+        for item in state.crtcs() {
+            let id = DrmCrtcId::new(item.object_id);
+            if !inventory_crtcs.contains(&id) || crtcs.insert(id, item).is_some() {
+                return Err(DrmScanoutTopologyError::DuplicateCrtc(id));
+            }
+            if item.active > 1 {
+                return Err(DrmScanoutTopologyError::InvalidCrtcActiveValue { crtc: id, value: item.active });
+            }
+            if item.active == 1 && item.mode_blob_id == 0 {
+                return Err(DrmScanoutTopologyError::ActiveCrtcWithoutMode { crtc: id });
+            }
+        }
+
+        let mut connector_bindings = Vec::new();
+        let mut unbound = Vec::new();
+        let mut seen_connectors = HashSet::new();
+        for item in state.connectors() {
+            let id = DrmConnectorId::new(item.object_id);
+            if !inventory_connectors.contains(&id) || !seen_connectors.insert(id) {
+                return Err(DrmScanoutTopologyError::DuplicateConnector(id));
+            }
+            if item.crtc_id == 0 {
+                unbound.push(DrmUnboundScanoutConnector { connector: id });
+                continue;
+            }
+            let crtc = DrmCrtcId::new(u32::try_from(item.crtc_id).map_err(|_| DrmScanoutTopologyError::MissingCrtcForConnector { connector: id, crtc: DrmCrtcId::new(u32::MAX) })?);
+            let observed = crtcs.get(&crtc).ok_or(DrmScanoutTopologyError::MissingCrtcForConnector { connector: id, crtc })?;
+            if observed.active != 1 {
+                return Err(DrmScanoutTopologyError::InactiveCrtcForConnector { connector: id, crtc });
+            }
+            connector_bindings.push((id, crtc, observed.mode_blob_id));
+        }
+
+        let mut active_planes: HashMap<DrmCrtcId, Vec<DrmPlaneId>> = HashMap::new();
+        let mut seen_planes = HashSet::new();
+        for item in state.planes() {
+            let plane = DrmPlaneId::new(item.object_id);
+            if !inventory_planes.contains(&plane) || !seen_planes.insert(plane) {
+                return Err(DrmScanoutTopologyError::DuplicatePlane(plane));
+            }
+            if item.framebuffer_id == 0 && item.crtc_id == 0 { continue; }
+            if item.framebuffer_id == 0 || item.crtc_id == 0 {
+                return Err(DrmScanoutTopologyError::PartialPlaneBinding { plane });
+            }
+            let raw_crtc = u32::try_from(item.crtc_id).map_err(|_| DrmScanoutTopologyError::MissingCrtcForPlane { plane, crtc: DrmCrtcId::new(u32::MAX) })?;
+            let crtc = DrmCrtcId::new(raw_crtc);
+            let observed = crtcs.get(&crtc).ok_or(DrmScanoutTopologyError::MissingCrtcForPlane { plane, crtc })?;
+            if observed.active != 1 {
+                return Err(DrmScanoutTopologyError::MissingCrtcForPlane { plane, crtc });
+            }
+            active_planes.entry(crtc).or_default().push(plane);
+        }
+
+        let mut routes = Vec::with_capacity(connector_bindings.len());
+        for (connector, crtc, mode_blob_id) in connector_bindings {
+            let mut planes = active_planes.remove(&crtc).unwrap_or_default();
+            planes.sort_unstable();
+            routes.push(DrmObservedScanoutRoute { connector, crtc, mode_blob_id, active_plane_ids: planes });
+        }
+        routes.sort_by_key(|route| route.connector);
+        unbound.sort_by_key(|item| item.connector);
+        Ok(DrmScanoutTopologySnapshot { device_generation: state.device_generation(), routes, unbound_connectors: unbound })
+    }
+}
