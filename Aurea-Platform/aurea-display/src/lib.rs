@@ -21,6 +21,7 @@ mod discovery;
 mod framebuffer_registry;
 mod mode_catalog;
 mod output;
+mod preferences;
 mod published_resources;
 mod scanout_group_identity;
 mod scanout_group_registry;
@@ -53,6 +54,11 @@ pub use framebuffer_registry::{
 pub use mode_catalog::{
     DisplayBoundNativeMode, DisplayModeCatalogError, DisplayModeCatalogIdentity,
     DisplayNativeModeCatalog,
+};
+pub use preferences::{
+    DisplayMonitorPreference, DisplayPhysicalUnitKey, DisplayPreferenceIdentity,
+    DisplayPreferencesError, DisplayPreferencesManager, DisplayPreferencesSnapshot,
+    PersistedDisplayMode, PersistedRefreshPolicy,
 };
 pub use output::{
     DisplayOutput, DisplayOutputError, DisplayOutputId, DisplayOutputIdAllocator,
