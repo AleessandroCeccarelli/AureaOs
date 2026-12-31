@@ -2657,3 +2657,29 @@ This is an explicit callable orchestration boundary, not yet an automatic
 worker policy pipeline. The worker still needs to supply a coherent policy
 batch, resolve it against the registry, and schedule each device group without
 holding conflicting borrows or partially processing a global decision set.
+
+
+### Registry-revision binding for disable execution
+
+The disable-resolution batch now captures the exact
+`DisplayOutputRegistry::revision()` used to resolve connector intents.
+Before the topology owner asks a device owner to prepare or submit physical
+scanout disable, it compares that captured revision with the current registry
+revision. A mismatch rejects the entire device execution attempt before any
+physical operation begins.
+
+This closes the gap where a connector could be resolved to an output
+generation, then the global logical registry could change before the
+device-owner transaction starts. The device runtime still performs its own
+generation and physical target-membership checks; registry revision binding
+is an additional global consistency barrier, not a replacement for those
+checks.
+
+The resolution remains reusable for separate device groups only while the
+registry revision is unchanged. Once one group retires outputs, the registry
+revision advances and the old global resolution must not be replayed for
+another device. A caller coordinating multiple devices must therefore
+re-resolve the remaining intents against the new registry state between
+device transactions, or use a future all-device transaction coordinator that
+can preserve one atomic global decision boundary. No cross-device atomic
+commit is implied by the current per-device KMS ownership model.
