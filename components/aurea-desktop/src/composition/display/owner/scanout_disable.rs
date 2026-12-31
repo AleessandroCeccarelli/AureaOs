@@ -137,6 +137,25 @@ impl DisplayDeviceOwner {
         })
     }
 
+    /// Executes one exact published-output disable transaction and then
+    /// retires the detached resources in Display's required order.
+    ///
+    /// Preparation captures fresh physical scanout state and performs KMS
+    /// TEST_ONLY validation. Submission revalidates the output generations
+    /// and complete target membership in the runtime. Logical output
+    /// retirement is attempted only after physical detach evidence exists.
+    /// If resource retirement fails, Display retains the exact obligations
+    /// for the existing retry path.
+    pub(crate) fn disable_and_retire_published_outputs(
+        &self,
+        registry: &mut DisplayOutputRegistry,
+        outputs: &[(DisplayOutputId, u64)],
+    ) -> io::Result<Vec<aurea_display::DisplayRetiredOutput>> {
+        let validated = self.prepare_published_scanout_disable_batch(registry, outputs)?;
+        let detached = self.disable_outputs_scanout_batch(registry, outputs, validated)?;
+        self.retire_detached_scanout_outputs(registry, detached)
+    }
+
     /// Submits an already TEST_ONLY-validated batch through the Display
     /// runtime. The runtime rechecks the exact output generations and complete
     /// physical target membership before the blocking atomic commit.
