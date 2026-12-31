@@ -7,7 +7,7 @@
 
 use std::{collections::HashSet, error::Error, fmt};
 
-use aurea_display::{DisplayTopologyInput, DisplayTransitionIdentity};
+use aurea_display::{DisplayOutputRegistry, DisplayTopologyInput, DisplayTransitionIdentity};
 use aurea_drm::DrmDeviceIdentity;
 
 use super::super::DisplayDeviceOwner;
@@ -49,6 +49,7 @@ pub(crate) struct AdmittedDisplayDeviceTransition {
 #[derive(Debug)]
 pub(crate) enum DisplayTopologyAdmissionBatchError {
     MismatchedTopologyInput,
+    StaleRegistryRevision { expected: u64, actual: u64 },
     DuplicateOwner(DrmDeviceIdentity),
     DuplicatePlan(DrmDeviceIdentity),
     WrongPlanScope {
@@ -69,6 +70,10 @@ impl fmt::Display for DisplayTopologyAdmissionBatchError {
         match self {
             Self::MismatchedTopologyInput => f.write_str(
                 "transition plans do not belong to the supplied complete topology input",
+            ),
+            Self::StaleRegistryRevision { expected, actual } => write!(
+                f,
+                "transition plan was prepared at output registry revision {expected}, current revision is {actual}"
             ),
             Self::DuplicateOwner(device) => {
                 write!(f, "Display owner {device} was supplied more than once")
@@ -123,10 +128,18 @@ impl Error for DisplayTopologyAdmissionBatchError {
 pub(crate) fn admit_complete_device_plans(
     plans: DisplayTopologyDevicePlans,
     topology: &DisplayTopologyInput,
+    registry: &DisplayOutputRegistry,
     owners: &[&DisplayDeviceOwner],
 ) -> Result<Vec<AdmittedDisplayDeviceTransition>, DisplayTopologyAdmissionBatchError> {
     if plans.source_input != *topology {
         return Err(DisplayTopologyAdmissionBatchError::MismatchedTopologyInput);
+    }
+    let actual_revision = registry.revision();
+    if plans.source_registry_revision != actual_revision {
+        return Err(DisplayTopologyAdmissionBatchError::StaleRegistryRevision {
+            expected: plans.source_registry_revision,
+            actual: actual_revision,
+        });
     }
 
     let mut owner_ids = HashSet::with_capacity(owners.len());
