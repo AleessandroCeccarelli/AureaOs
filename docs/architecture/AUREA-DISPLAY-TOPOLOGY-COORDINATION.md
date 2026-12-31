@@ -3147,3 +3147,22 @@ This coordinator is process-local and is not yet instantiated by
 `worker_entry.rs`. It establishes the state-retention and phase-transition
 contract before the worker migration; it does not claim that multi-device
 hotplug is already active.
+
+### Initial worker integration of the Display owner registry
+
+`worker_entry.rs` now stores the admitted Display owner in the
+worker-lifetime `DisplayDeviceOwnerRegistry` rather than a standalone
+`Option<DisplayDeviceOwner>`. The existing single-primary hotplug path
+resolves the active identity through the registry, performs its existing
+scanout retirement and shutdown sequence, and removes the owner only after
+shutdown succeeds. The compositor shutdown path follows the same rule.
+
+This is deliberately a first integration boundary, not multi-device worker
+support. The worker still admits only the inventory primary and currently
+tracks one pending scanout-retirement identity and one pending device-teardown
+identity. Hotplug reconciliation, dispatch of all active DRM event sources,
+multi-device output retirement, and retention of a complete
+`DisplayOwnerReconciliationRecovery` are not yet migrated. The registry is
+now the worker's ownership container, but the worker's lifecycle policy
+remains single-device until those consumers are migrated as one coherent
+sequence.
