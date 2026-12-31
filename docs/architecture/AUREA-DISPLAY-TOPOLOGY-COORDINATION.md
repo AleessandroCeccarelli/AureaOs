@@ -1842,3 +1842,15 @@ Both ordinary route-resource installation and group-aware scanout installation
 prevalidate the complete device batch before mutating transition slots, and
 preserve rollback failures as part of their typed error results. This shared
 rollback operation does not submit KMS work.
+
+## Mandatory module-first implementation rule
+
+Every new AureaOS functionality, regardless of subsystem or size, starts
+with a dedicated directory and an explicit manager/coordinator boundary.
+Implementation files are then added incrementally inside that directory,
+each with one responsibility, and wired through the manager. New functionality
+must not be introduced as an isolated function in an unrelated existing file
+or as an expanding block inside a monolithic manager. The manager owns
+coordination and public/internal module wiring; focused files own their
+individual implementation responsibilities. This is a mandatory project-wide
+architecture rule, not an optional refactoring preference.
