@@ -27,7 +27,8 @@ pub use property_catalog::{
     scan_resource_property_catalogs,
 };
 pub use properties::{
-    DrmConnectorEdidError, DrmObjectKind, DrmPropertyDescriptor, DrmPropertyScanError,
+    DrmConnectorEdidError, DrmObjectKind, DrmPropertyDescriptor, DrmPropertyEnumValue,
+    DrmPropertyScanError, DrmPropertyValueType,
     scan_connector_edid_identity, scan_object_properties,
 };
 pub use routing::{
