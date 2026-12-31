@@ -75,7 +75,6 @@ pub enum TypecSysfsNodeRole {
     Cable,
     CablePlug,
     AlternateMode,
-    AlternateModeConfiguration,
 }
 
 /// How a Type-C node role was established.
@@ -86,8 +85,6 @@ pub enum TypecSysfsRoleEvidence {
     CablePlugTypeAttribute,
     PlugIdentityAttributes,
     AlternateModeSvidAttribute,
-    AlternateModeActiveAndVdoAttributes,
-    CableParentAndAlternateModeCount,
 }
 
 /// A semantic role candidate. Roles are emitted only when their required
@@ -164,7 +161,6 @@ fn has_attribute(attributes: &[SysfsAttributeObservation], name: &str) -> bool {
 fn classify_typec_attributes(
     node: TransportTopologyNodeRef,
     attributes: &[SysfsAttributeObservation],
-    parent_is_cable: bool,
     output: &mut Vec<TypecSysfsNodeClassification>,
 ) {
     let mut add = |role, evidence| {
@@ -180,7 +176,6 @@ fn classify_typec_attributes(
     }
     if has_attribute(attributes, "supports_usb_power_delivery")
         || has_attribute(attributes, "accessory_mode")
-        || has_attribute(attributes, "number_of_alternate_modes")
     {
         add(
             TypecSysfsNodeRole::Partner,
@@ -193,22 +188,10 @@ fn classify_typec_attributes(
             TypecSysfsRoleEvidence::CablePlugTypeAttribute,
         );
     }
-    if parent_is_cable && has_attribute(attributes, "number_of_alternate_modes") {
-        add(
-            TypecSysfsNodeRole::CablePlug,
-            TypecSysfsRoleEvidence::CableParentAndAlternateModeCount,
-        );
-    }
     if has_attribute(attributes, "svid") {
         add(
             TypecSysfsNodeRole::AlternateMode,
             TypecSysfsRoleEvidence::AlternateModeSvidAttribute,
-        );
-    }
-    if has_attribute(attributes, "active") && has_attribute(attributes, "vdo") {
-        add(
-            TypecSysfsNodeRole::AlternateModeConfiguration,
-            TypecSysfsRoleEvidence::AlternateModeActiveAndVdoAttributes,
         );
     }
 }
@@ -223,29 +206,15 @@ fn classify_typec_topology(
             entry_index,
             relative_path: None,
         };
-        classify_typec_attributes(root_node, &entry.attributes, false, output);
+        classify_typec_attributes(root_node, &entry.attributes, output);
 
-        let mut nested = entry.nested_entries.iter().collect::<Vec<_>>();
-        nested.sort_by_key(|item| item.relative_path.components().count());
-        let mut cable_paths = std::collections::HashSet::new();
-        for item in nested {
-            let parent_is_cable = item
-                .relative_path
-                .parent()
-                .is_some_and(|parent| cable_paths.contains(parent));
+        for item in &entry.nested_entries {
             let node = TransportTopologyNodeRef {
                 domain: TransportSysfsDomain::Typec,
                 entry_index,
                 relative_path: Some(item.relative_path.clone()),
             };
-            let before = output.len();
-            classify_typec_attributes(node, &item.attributes, parent_is_cable, output);
-            if output[before..]
-                .iter()
-                .any(|classification| classification.role == TypecSysfsNodeRole::Cable)
-            {
-                cable_paths.insert(item.relative_path.clone());
-            }
+            classify_typec_attributes(node, &item.attributes, output);
         }
     }
 }
