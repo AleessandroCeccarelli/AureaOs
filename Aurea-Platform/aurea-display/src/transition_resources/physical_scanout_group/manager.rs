@@ -184,3 +184,27 @@ impl std::fmt::Display for DisplayPhysicalScanoutGroupBindingError {
 }
 
 impl std::error::Error for DisplayPhysicalScanoutGroupBindingError {}
+
+/// Failure while binding a complete physical scanout preparation batch.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DisplayPhysicalScanoutGroupBatchBindingError {
+    TransitionMismatch,
+    DuplicatePhysicalGroup,
+    Group(DisplayPhysicalScanoutGroupBindingError),
+}
+
+impl std::fmt::Display for DisplayPhysicalScanoutGroupBatchBindingError {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::TransitionMismatch => formatter.write_str(
+                "physical scanout batch contains a group from another transition",
+            ),
+            Self::DuplicatePhysicalGroup => formatter.write_str(
+                "physical scanout batch contains the same CRTC more than once",
+            ),
+            Self::Group(error) => write!(formatter, "physical scanout group binding failed: {error}"),
+        }
+    }
+}
+
+impl std::error::Error for DisplayPhysicalScanoutGroupBatchBindingError {}
