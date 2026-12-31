@@ -146,6 +146,13 @@ impl DisplayTopologyDisableExecutionReport {
             .count()
     }
 
+    pub(crate) fn pending_retirements(&self) -> usize {
+        self.outcomes
+            .iter()
+            .filter(|(_, outcome)| matches!(outcome, DisplayTopologyDisableDeviceOutcome::RetirementPending { .. }))
+            .count()
+    }
+
     pub(crate) fn failed_devices(&self) -> usize {
         self.outcomes
             .iter()
