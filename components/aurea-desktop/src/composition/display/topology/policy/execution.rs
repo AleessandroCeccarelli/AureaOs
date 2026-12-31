@@ -48,26 +48,38 @@ impl DisplayTopologyPolicyExecutionBatch {
         for item in batch.decisions {
             let decision = item.decision;
             match decision.state {
-                DisplayConnectorPolicyState::Ready
-                    if decision.clone_group_index.is_none()
-                        && decision.capabilities.is_some()
-                        && decision.management.is_some()
-                        && decision.refresh.is_some()
-                        && decision.context.is_some() =>
-                {
-                    ready.push((
-                        item.device,
-                        item.discovery_revision,
-                        DisplayConnectorModePolicy {
-                            connector: decision.connector,
-                            capabilities: decision.capabilities.expect("guarded Some"),
-                            management: decision.management.expect("guarded Some"),
-                            requested_mode: decision.requested_mode,
-                            refresh: decision.refresh.expect("guarded Some"),
-                            context: decision.context.expect("guarded Some"),
-                            clone_group: None,
-                        },
-                    ));
+                DisplayConnectorPolicyState::Ready if decision.clone_group_index.is_none() => {
+                    if let (
+                        Some(capabilities),
+                        Some(management),
+                        Some(refresh),
+                        Some(context),
+                    ) = (
+                        decision.capabilities.clone(),
+                        decision.management,
+                        decision.refresh,
+                        decision.context,
+                    ) {
+                        ready.push((
+                            item.device,
+                            item.discovery_revision,
+                            DisplayConnectorModePolicy {
+                                connector: decision.connector,
+                                capabilities,
+                                management,
+                                requested_mode: decision.requested_mode,
+                                refresh,
+                                context,
+                                clone_group: None,
+                            },
+                        ));
+                    } else {
+                        deferred.push(DisplayConnectorDeferredPolicy {
+                            device: item.device,
+                            discovery_revision: item.discovery_revision,
+                            decision,
+                        });
+                    }
                 }
                 DisplayConnectorPolicyState::Disabled => {
                     disabled.push(DisplayConnectorDisableIntent {
