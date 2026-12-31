@@ -2475,3 +2475,23 @@ Disabled outcome must not be silently converted into connector removal or
 passed through the current all-connected mode-choice path. A dedicated
 disable/reconfiguration transaction is still required before disabled
 preferences can be applied operationally.
+
+
+### Reusable snapshot-bound observation pipeline
+
+The per-device Display owner now exposes
+`prepare_topology_observation_from_snapshot(snapshot, generation, policies)`.
+It accepts the exact immutable discovery snapshot and device generation
+captured by `discover_topology_snapshot`, validates that the snapshot belongs
+to the owner and that its generation is still active, then performs capability
+projection, mode selection and KMS route allocation without running discovery
+again. A generation mismatch is reported explicitly as
+`StaleDeviceGeneration`.
+
+The existing `prepare_topology_observation(policies)` remains as a compatibility
+entry point: it captures one snapshot and delegates to the snapshot-bound
+pipeline. This creates the required seam for a future policy flow to resolve
+physical preferences and effective capabilities against one discovery revision,
+then feed the resulting mode policies back into the same snapshot. It does not
+yet connect `DisplayPolicyProvider` to the worker or provide the missing
+persistent-storage composition boundary.
