@@ -2272,7 +2272,7 @@ impl
                 self.pending_published_recovery.remove(index);
             } else {
                 index += 1;
-                if let Err(error) = result {
+                if result.is_err() {
                     return Err(DisplayDeviceError::PublishedRecoveryPending(
                         self.pending_published_recovery.len(),
                     ));
