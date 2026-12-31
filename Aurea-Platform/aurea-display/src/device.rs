@@ -2400,10 +2400,13 @@ impl
             );
         }
 
+        if record.prepared_scanout_transition().is_some() {
+            return Err(
+                crate::DisplayPublishedResourceTransactionError::GroupPreparedResourcesRequireGroupCommit,
+            );
+        }
         let prepared = record.prepared_resources().ok_or(
-            crate::DisplayPublishedResourceTransactionError::TransitionSlot(
-                DisplayTransitionSlotError::NoActiveTransition,
-            ),
+            crate::DisplayPublishedResourceTransactionError::RoutePreparedResourcesMissing,
         )?;
         let group_registry = self.scanout_groups.as_ref().ok_or(
             crate::DisplayPublishedResourceTransactionError::ScanoutGroupRegistryUnavailable,
