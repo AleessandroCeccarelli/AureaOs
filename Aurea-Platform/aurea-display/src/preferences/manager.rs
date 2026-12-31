@@ -117,6 +117,13 @@ impl DisplayPreferencesManager {
         {
             return Err(DisplayPreferencesError::InvalidIdentity);
         }
+        if layout.primary.iter().chain(
+            layout.clone_groups.iter().flat_map(|group| group.members()),
+        ).any(|identity| {
+            self.monitors.get(identity).is_some_and(|preference| !preference.enabled)
+        }) {
+            return Err(DisplayPreferencesError::LayoutConflict);
+        }
         let bytes = layout_codec::encode(&layout)
             .ok_or(DisplayPreferencesError::InvalidRecord)?;
         let key = RecordKey::new(layout_codec::KEY.to_vec())?;
