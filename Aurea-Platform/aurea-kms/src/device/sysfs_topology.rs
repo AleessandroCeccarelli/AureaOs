@@ -67,6 +67,12 @@ pub enum SysfsTopologyRootState {
     Unavailable,
 }
 
+impl Default for SysfsTopologyRootState {
+    fn default() -> Self {
+        Self::Unavailable
+    }
+}
+
 /// Errors that prevent enumerating one sysfs topology root.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum SysfsTopologyScanError {
