@@ -17,6 +17,10 @@ use aurea_drm::{DrmConnectorId, DrmDeviceIdentity};
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DrmConnectorSysfsPath {
     pub connector_id: DrmConnectorId,
+    /// Original /sys/class/drm entry used for this connector.
+    pub class_path: PathBuf,
+    /// Raw class symlink target, retained as evidence without interpretation.
+    pub link_target: Option<PathBuf>,
     pub canonical_path: PathBuf,
 }
 
@@ -162,7 +166,10 @@ fn scan_connector_sysfs_path_at(
             }
         })?;
         if parsed_id == connector.raw() {
-            matches.push(canonical_candidate);
+            let link_target = candidate
+                .read_link()
+                .ok();
+            matches.push((candidate, link_target, canonical_candidate));
         }
     }
 
@@ -171,8 +178,10 @@ fn scan_connector_sysfs_path_at(
             connector_id: connector.raw(),
         }),
         1 => match matches.pop() {
-            Some(canonical_path) => Ok(DrmConnectorSysfsPath {
+            Some((class_path, link_target, canonical_path)) => Ok(DrmConnectorSysfsPath {
                 connector_id: connector,
+                class_path,
+                link_target,
                 canonical_path,
             }),
             None => Err(DrmConnectorSysfsError::ConnectorNotFound {
