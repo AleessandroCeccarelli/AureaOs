@@ -1824,6 +1824,17 @@ correlation remains an observation boundary until authoritative Display
 settings/policy inputs and worker orchestration are connected. No DRM action
 may be inferred from these joins alone.
 
+The current `composition/worker_entry.rs` owns Session admission, DRM hotplug
+reconciliation and serialized teardown/recovery. It does not yet own a
+post-dispatch Display topology reconciliation pass. In particular, it does not
+collect a complete set of per-device discovery snapshots and KMS allocations,
+select modes from an authoritative settings policy, prepare/admit a global
+transition, or publish a reconciled output batch. The topology APIs and group
+resource coordinators therefore remain deliberately uncalled from the worker.
+The next integration must first establish the settings-to-policy input and the
+worker-owned reconciliation cadence; it must not invent default mode policy or
+treat a hotplug event as sufficient evidence for a complete topology snapshot.
+
 
 The composition-level DRM/Type-C/USB4 join now also retains the nested
 DisplayPort Alt Mode observation-node locators associated with its uniquely
