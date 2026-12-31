@@ -475,7 +475,7 @@ fn collect_thunderbolt_observations(
         };
         classify_thunderbolt_attributes(
             root_node.clone(),
-            None,
+            Some(Path::new(&entry.name)),
             &entry.attributes,
             classifications,
         );
