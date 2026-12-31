@@ -147,12 +147,17 @@ pub fn run_native_compositor(
                 )
                 .map_err(|error| {
                     io::Error::other(format!(
-                        "unable to prepare worker Display reconciliation: {error}"
+                        "unable to prepare worker Display reconciliation: {error:?}"
                     ))
                 })?;
                 let mut teardown_requested = !reconciliation.owners_to_teardown.is_empty();
                 for identity in reconciliation.owners_to_teardown.iter().copied() {
                     lifecycle_state.request_teardown(identity);
+                }
+                for identity in display_registry.identities() {
+                    if lifecycle_state.pending_teardown(identity) {
+                        teardown_requested = true;
+                    }
                 }
                 // A monitor overflow invalidates descriptor continuity even
                 // when the identity set is unchanged.
@@ -201,7 +206,7 @@ pub fn run_native_compositor(
                     )
                     .map_err(|error| {
                         io::Error::other(format!(
-                            "unable to prepare fresh worker Display reconciliation: {error}"
+                            "unable to prepare fresh worker Display reconciliation: {error:?}"
                         ))
                     })?;
                 }
@@ -217,7 +222,7 @@ pub fn run_native_compositor(
                             &source_control,
                             &session,
                         )?;
-                        display_registry = DisplayDeviceOwnerRegistry::from_initial_owner(owner);
+                        display_registry = DisplayDeviceOwnerRegistry::from_single_owner(owner);
                     }
                 }
                 Ok(())
