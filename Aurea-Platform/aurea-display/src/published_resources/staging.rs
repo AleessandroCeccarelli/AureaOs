@@ -84,36 +84,45 @@ impl DisplayPublishedResourceStaging {
             ));
         }
 
-        let mut staged = Vec::with_capacity(preflight.routes().len());
+        // Reserve every staging and rollback destination before extracting
+        // the first guard. A partial extraction must never depend on a later
+        // allocation to preserve ownership.
+        let route_capacity = preflight.routes().len();
+        let mut staged = Vec::new();
+        let mut error = DisplayPublishedResourceStagingError::new(
+            DisplayPublishedResourceStagingFailure::CapacityReservation,
+        );
+        if staged.try_reserve_exact(route_capacity).is_err()
+            || error.unresolved_framebuffers.try_reserve_exact(route_capacity).is_err()
+            || error.unresolved_mode_blobs.try_reserve_exact(route_capacity).is_err()
+        {
+            return Err(error);
+        }
+
         for published in preflight.routes() {
             let route = published.route();
             let framebuffer = match prepared.take_framebuffer_for_route(route) {
                 Ok(parts) => parts,
                 Err(_) => {
-                    return Err(restore_staged(
-                        prepared,
-                        staged,
-                        DisplayPublishedResourceStagingFailure::FramebufferExtraction(route),
-                    ));
+                    error.failure =
+                        DisplayPublishedResourceStagingFailure::FramebufferExtraction(route);
+                    return Err(restore_staged(prepared, staged, error));
                 }
             };
             let mode_blob = match prepared.take_mode_blob_for_route(route) {
                 Ok(blob) => blob,
                 Err(_) => {
                     let (plane, framebuffer_id, guard) = framebuffer;
-                    let mut current = Vec::new();
+                    error.failure =
+                        DisplayPublishedResourceStagingFailure::ModeBlobExtraction(route);
                     if let Err(guard) =
                         prepared.restore_framebuffer_for_route(route, plane, framebuffer_id, guard)
                     {
-                        current.push((route, plane, framebuffer_id, guard));
+                        error
+                            .unresolved_framebuffers
+                            .push((route, plane, framebuffer_id, guard));
                     }
-                    let mut error = restore_staged(
-                        prepared,
-                        staged,
-                        DisplayPublishedResourceStagingFailure::ModeBlobExtraction(route),
-                    );
-                    error.unresolved_framebuffers.extend(current);
-                    return Err(error);
+                    return Err(restore_staged(prepared, staged, error));
                 }
             };
             let (plane, framebuffer_id, framebuffer_guard) = framebuffer;
@@ -149,6 +158,7 @@ pub enum DisplayPublishedResourceStagingFailure {
     StalePreparedSnapshot,
     FramebufferExtraction(DisplayTargetRoute),
     ModeBlobExtraction(DisplayTargetRoute),
+    CapacityReservation,
 }
 
 /// Failed staging retains every resource that could not be put back.
@@ -220,9 +230,8 @@ impl std::error::Error for DisplayPublishedResourceStagingError {}
 fn restore_staged(
     prepared: &mut DisplayPreparedResources<crate::DisplayPreparedKmsRouteResources>,
     staged: Vec<DisplayStagedPublishedRoute>,
-    failure: DisplayPublishedResourceStagingFailure,
+    mut error: DisplayPublishedResourceStagingError,
 ) -> DisplayPublishedResourceStagingError {
-    let mut error = DisplayPublishedResourceStagingError::new(failure);
     for entry in staged.into_iter().rev() {
         let (published, plane, framebuffer, guard, blob) = entry.into_parts();
         let route = published.route();
