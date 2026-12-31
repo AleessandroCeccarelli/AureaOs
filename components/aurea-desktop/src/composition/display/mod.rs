@@ -22,7 +22,7 @@ pub(crate) use multi_device_admission::{
 };
 pub(crate) use owner_reconciliation::{
     DisplayOwnerReconciliationError, DisplayOwnerReconciliationManager,
-    DisplayOwnerReconciliationPlan,
+    DisplayOwnerReconciliationOutcome, DisplayOwnerReconciliationPlan,
 };
 pub(crate) use ownership::{
     DisplayActiveOwnerSet, DisplayDeviceOwnerRegistry, DisplayOwnerCollectionError,
