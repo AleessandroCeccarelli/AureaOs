@@ -109,7 +109,7 @@ The coordinator owns sequencing only. Framebuffer registry internals, active-mod
 
 After output publication has assigned authoritative IDs and generations, `DisplayPhysicalScanoutGroupManager::bind_published_membership` validates the complete membership against that physical evidence and converts it into the existing `DisplayPreparedKmsScanoutGroup` ownership type. A failed binding returns the original physical owner with its resource guards intact.
 
-This establishes the type-level separation only. The Desktop caller has not yet been migrated to prepare physical groups before publication and bind them afterward; no end-to-end clone activation is claimed.
+The per-device Desktop preparation method now consumes `DisplayTargetScanoutGroup` topology data and returns `DisplayPreparedPhysicalScanoutGroup`, so physical allocation no longer requires a published logical membership. The post-publication binding coordinator is available, but no worker caller currently assembles the complete physical set, publishes outputs, binds all memberships and commits the group transaction. No end-to-end clone activation is claimed.
 
 ## 7. Remaining integration work
 
