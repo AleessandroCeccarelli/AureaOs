@@ -336,7 +336,15 @@ fn scan_typec_sysfs_topology_at(
         let (nested_entries, nested_scan_diagnostics) = canonical_path
             .as_ref()
             .map(|path| scan_nested_entries(path))
-            .unwrap_or_else(|_| (Vec::new(), Vec::new()));
+            .unwrap_or_else(|error| {
+                (
+                    Vec::new(),
+                    vec![SysfsNestedScanDiagnostic {
+                        relative_path: PathBuf::new(),
+                        message: error.clone(),
+                    }],
+                )
+            });
         entries.push(TypecSysfsEntry {
             name,
             class_path,
