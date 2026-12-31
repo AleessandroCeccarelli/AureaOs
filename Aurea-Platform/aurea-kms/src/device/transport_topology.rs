@@ -118,6 +118,55 @@ pub struct TypecAlternateModeStateObservation {
     pub raw_value: Option<String>,
 }
 
+/// Semantic Thunderbolt node roles supported by kernel sysfs attributes.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum ThunderboltSysfsNodeRole {
+    Router,
+    Port,
+    ConnectedDevice,
+}
+
+/// Evidence used to classify a Thunderbolt node.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum ThunderboltSysfsRoleEvidence {
+    RouterIdentityAttributes,
+    PortLinkAttributes,
+    ConnectedDeviceIdentityAttributes,
+}
+
+/// A conservative Thunderbolt role classification.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ThunderboltSysfsNodeClassification {
+    pub node: TransportTopologyNodeRef,
+    pub role: ThunderboltSysfsNodeRole,
+    pub evidence: ThunderboltSysfsRoleEvidence,
+}
+
+/// Observed authorization state for a Thunderbolt device.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum ThunderboltAuthorizationState {
+    Authorized,
+    Unauthorized,
+    Unknown,
+    InvalidValue,
+}
+
+/// Authorization evidence attached to a Thunderbolt node.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ThunderboltAuthorizationObservation {
+    pub node: TransportTopologyNodeRef,
+    pub state: ThunderboltAuthorizationState,
+    pub raw_value: Option<String>,
+}
+
+/// Observed directional link speed. The raw kernel value is retained.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ThunderboltLinkSpeedObservation {
+    pub node: TransportTopologyNodeRef,
+    pub receive_speed: Option<String>,
+    pub transmit_speed: Option<String>,
+}
+
 /// A graph containing only relations supported by the captured sysfs tree.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct TransportSysfsTopologyGraph {
@@ -127,6 +176,9 @@ pub struct TransportSysfsTopologyGraph {
     pub diagnostics: Vec<TransportTopologyDiagnostic>,
     pub typec_classifications: Vec<TypecSysfsNodeClassification>,
     pub typec_alternate_mode_states: Vec<TypecAlternateModeStateObservation>,
+    pub thunderbolt_classifications: Vec<ThunderboltSysfsNodeClassification>,
+    pub thunderbolt_authorization: Vec<ThunderboltAuthorizationObservation>,
+    pub thunderbolt_link_speeds: Vec<ThunderboltLinkSpeedObservation>,
 }
 
 fn append_hierarchy_relations(
@@ -368,6 +420,102 @@ fn classify_typec_topology(
     }
 }
 
+fn attribute_value_owned(
+    attributes: &[SysfsAttributeObservation],
+    name: &str,
+) -> Option<String> {
+    attribute_value(attributes, name).map(str::to_owned)
+}
+
+fn classify_thunderbolt_attributes(
+    node: TransportTopologyNodeRef,
+    attributes: &[SysfsAttributeObservation],
+    output: &mut Vec<ThunderboltSysfsNodeClassification>,
+) {
+    if has_attribute(attributes, "unique_id")
+        || has_attribute(attributes, "nvm_version")
+    {
+        output.push(ThunderboltSysfsNodeClassification {
+            node,
+            role: ThunderboltSysfsNodeRole::Router,
+            evidence: ThunderboltSysfsRoleEvidence::RouterIdentityAttributes,
+        });
+    }
+}
+
+fn collect_thunderbolt_observations(
+    topology: &ThunderboltSysfsTopology,
+    classifications: &mut Vec<ThunderboltSysfsNodeClassification>,
+    authorization: &mut Vec<ThunderboltAuthorizationObservation>,
+    link_speeds: &mut Vec<ThunderboltLinkSpeedObservation>,
+) {
+    for (entry_index, entry) in topology.entries.iter().enumerate() {
+        let root_node = TransportTopologyNodeRef {
+            domain: TransportSysfsDomain::Thunderbolt,
+            entry_index,
+            relative_path: None,
+        };
+        classify_thunderbolt_attributes(
+            root_node.clone(),
+            &entry.attributes,
+            classifications,
+        );
+        let raw_authorized = attribute_value_owned(&entry.attributes, "authorized");
+        let state = match raw_authorized.as_deref() {
+            Some("1") => ThunderboltAuthorizationState::Authorized,
+            Some("0") => ThunderboltAuthorizationState::Unauthorized,
+            Some(_) => ThunderboltAuthorizationState::InvalidValue,
+            None => ThunderboltAuthorizationState::Unknown,
+        };
+        authorization.push(ThunderboltAuthorizationObservation {
+            node: root_node.clone(),
+            state,
+            raw_value: raw_authorized,
+        });
+        link_speeds.push(ThunderboltLinkSpeedObservation {
+            node: root_node,
+            receive_speed: attribute_value_owned(&entry.attributes, "rx_speed"),
+            transmit_speed: attribute_value_owned(&entry.attributes, "tx_speed"),
+        });
+
+        for nested in &entry.nested_entries {
+            let node = TransportTopologyNodeRef {
+                domain: TransportSysfsDomain::Thunderbolt,
+                entry_index,
+                relative_path: Some(nested.relative_path.clone()),
+            };
+            classify_thunderbolt_attributes(
+                node.clone(),
+                &nested.attributes,
+                classifications,
+            );
+            if has_attribute(&nested.attributes, "authorized") {
+                let raw_value = attribute_value_owned(&nested.attributes, "authorized");
+                let state = match raw_value.as_deref() {
+                    Some("1") => ThunderboltAuthorizationState::Authorized,
+                    Some("0") => ThunderboltAuthorizationState::Unauthorized,
+                    Some(_) => ThunderboltAuthorizationState::InvalidValue,
+                    None => ThunderboltAuthorizationState::Unknown,
+                };
+                authorization.push(ThunderboltAuthorizationObservation {
+                    node: node.clone(),
+                    state,
+                    raw_value,
+                });
+            }
+            if has_attribute(&nested.attributes, "rx_speed")
+                || has_attribute(&nested.attributes, "tx_speed")
+            {
+                link_speeds.push(ThunderboltLinkSpeedObservation {
+                    node,
+                    receive_speed: attribute_value_owned(&nested.attributes, "rx_speed"),
+                    transmit_speed: attribute_value_owned(&nested.attributes, "tx_speed"),
+                });
+            }
+        }
+    }
+}
+
 /// Builds the conservative hierarchy graph for one complete transport scan.
 ///
 /// No Type-C role, alternate-mode activation, Thunderbolt display route or DRM
@@ -381,8 +529,17 @@ pub fn build_transport_sysfs_topology_graph(
     let mut diagnostics = Vec::new();
     let mut typec_classifications = Vec::new();
     let mut typec_alternate_mode_states = Vec::new();
+    let mut thunderbolt_classifications = Vec::new();
+    let mut thunderbolt_authorization = Vec::new();
+    let mut thunderbolt_link_speeds = Vec::new();
     classify_typec_topology(typec, &mut typec_classifications);
     collect_alternate_mode_states(typec, &mut typec_alternate_mode_states);
+    collect_thunderbolt_observations(
+        thunderbolt,
+        &mut thunderbolt_classifications,
+        &mut thunderbolt_authorization,
+        &mut thunderbolt_link_speeds,
+    );
 
     for (entry_index, entry) in typec.entries.iter().enumerate() {
         if let Ok(Some(parent_path)) = &entry.canonical_parent_path {
@@ -444,5 +601,8 @@ pub fn build_transport_sysfs_topology_graph(
         diagnostics,
         typec_classifications,
         typec_alternate_mode_states,
+        thunderbolt_classifications,
+        thunderbolt_authorization,
+        thunderbolt_link_speeds,
     }
 }
