@@ -82,7 +82,7 @@ pub fn run_native_compositor(
         Err(error) => (None, Some(error)),
     };
     let mut display_registry = match initial_owner {
-        Some(owner) => DisplayDeviceOwnerRegistry::from_initial_owner(owner),
+        Some(owner) => DisplayDeviceOwnerRegistry::from_single_owner(owner),
         None => DisplayDeviceOwnerRegistry::new(),
     };
 
