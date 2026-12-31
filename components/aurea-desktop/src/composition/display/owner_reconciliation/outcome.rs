@@ -13,6 +13,8 @@ use super::super::topology::DisplayTopologyDisableExecutionReport;
 /// this report and must be retained by the composition recovery loop.
 pub(crate) struct DisplayOwnerReconciliationOutcome {
     pub(crate) blocked_by_teardown: Vec<DrmDeviceIdentity>,
+    /// Exact teardown target order bound to this recovery outcome.
+    pub(crate) teardown_targets: Vec<DrmDeviceIdentity>,
     pub(crate) registered_owners: Vec<DrmDeviceIdentity>,
     pub(crate) admission_failure: Option<(DrmDeviceIdentity, String)>,
     pub(crate) rollback_failures: Vec<(DrmDeviceIdentity, String)>,
