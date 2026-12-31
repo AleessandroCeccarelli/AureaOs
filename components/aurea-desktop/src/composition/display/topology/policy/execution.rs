@@ -18,6 +18,7 @@ use crate::composition::display::topology::DisplayConnectorModePolicy;
 pub(crate) struct DisplayConnectorDisableIntent {
     pub(crate) device: DrmDeviceIdentity,
     pub(crate) connector: DrmConnectorId,
+    pub(crate) device_generation: u64,
     pub(crate) discovery_revision: u64,
 }
 
@@ -27,6 +28,7 @@ pub(crate) struct DisplayConnectorDisableIntent {
 #[derive(Debug, Clone)]
 pub(crate) struct DisplayConnectorDeferredPolicy {
     pub(crate) device: DrmDeviceIdentity,
+    pub(crate) device_generation: u64,
     pub(crate) discovery_revision: u64,
     pub(crate) decision: DisplayConnectorPolicyDecision,
 }
@@ -34,7 +36,7 @@ pub(crate) struct DisplayConnectorDeferredPolicy {
 /// Safe partition of a global policy batch. Only `ready` entries may reach
 /// mode selection. Disabled intents and deferred decisions are kept separate.
 pub(crate) struct DisplayTopologyPolicyExecutionBatch {
-    pub(crate) ready: Vec<(DrmDeviceIdentity, u64, DisplayConnectorModePolicy)>,
+    pub(crate) ready: Vec<(DrmDeviceIdentity, u64, u64, DisplayConnectorModePolicy)>,
     pub(crate) disabled: Vec<DisplayConnectorDisableIntent>,
     pub(crate) deferred: Vec<DisplayConnectorDeferredPolicy>,
 }
@@ -252,9 +254,12 @@ impl DisplayTopologyPolicyExecutionBatch {
                     ) {
                         ready.push((
                             item.device,
+                            item.device_generation,
                             item.discovery_revision,
                             DisplayConnectorModePolicy {
                                 connector: decision.connector,
+                                device_generation: item.device_generation,
+                                discovery_revision: item.discovery_revision,
                                 capabilities,
                                 management,
                                 requested_mode: decision.requested_mode,
@@ -266,6 +271,7 @@ impl DisplayTopologyPolicyExecutionBatch {
                     } else {
                         deferred.push(DisplayConnectorDeferredPolicy {
                             device: item.device,
+                            device_generation: item.device_generation,
                             discovery_revision: item.discovery_revision,
                             decision,
                         });
@@ -275,11 +281,13 @@ impl DisplayTopologyPolicyExecutionBatch {
                     disabled.push(DisplayConnectorDisableIntent {
                         device: item.device,
                         connector: decision.connector,
+                        device_generation: item.device_generation,
                         discovery_revision: item.discovery_revision,
                     });
                 }
                 _ => deferred.push(DisplayConnectorDeferredPolicy {
                     device: item.device,
+                    device_generation: item.device_generation,
                     discovery_revision: item.discovery_revision,
                     decision,
                 }),
