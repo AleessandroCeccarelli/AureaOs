@@ -15,6 +15,7 @@ pub(crate) use hotplug::DrmHotplugOwner;
 pub(crate) use owner::DisplayDeviceOwner;
 pub(crate) use topology::{
     AdmittedDisplayDeviceTransition, DisplayCapabilityProjectionError,
+    DisplayDescriptorProjection, DisplayDescriptorProjectionError, UnpublishedDisplayConnector,
     DisplayConnectorCapabilitySnapshot, DisplayConnectorModeChoice, DisplayConnectorModePolicy,
     DisplayDeviceAllocationError, DisplayDeviceModeSelectionError,
     DisplayNativeResourcePreparationError, DisplayTopologyAdmissionBatchError,
@@ -25,5 +26,6 @@ pub(crate) use topology::{
     admit_complete_device_plans,
     allocate_device_routes, install_complete_device_resources,
     install_complete_device_scanout_groups, project_connector_capabilities,
+    project_display_descriptors,
     select_device_mode_choices,
 };
