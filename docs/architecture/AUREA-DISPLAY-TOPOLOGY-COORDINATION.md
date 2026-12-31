@@ -1489,6 +1489,21 @@ with one or more of its documented `connector`, `link` or `offline`
 attributes. These observations do not yet establish a router-to-port graph,
 a DP tunnel, or a route to a DRM connector.
 
+The optional `usb4_portX/connector` entry is a kernel-provided symlink,
+not a text capability attribute. The scanner preserves its raw link target
+and separately resolves its canonical target; it does not attempt to read
+the symlink as a regular text file. When that target exactly matches the
+canonical path of an entry in the same Type-C observation, the transport
+graph emits a `ThunderboltUsb4PortTypecConnector` relation with
+`KernelSysfsConnectorSymlink` provenance. This is an explicit kernel
+relationship, not a name-based join. The relation is absent when the
+symlink is unavailable, unreadable, unresolved or unmatched; that absence
+does not mean the physical connector is absent. Root `usb4_portX` entries
+are classified using their own `link`/`offline` evidence, while nested
+entries retain their relative-path scope. This join identifies the Type-C
+connector associated with a USB4 port only; it does not prove that a
+DisplayPort tunnel is active or associate any DRM connector.
+
 The graph does not classify arbitrary Thunderbolt directories as specific
 router or tunnel roles;
 those semantic relations require interpretation of the kernel ABI and
