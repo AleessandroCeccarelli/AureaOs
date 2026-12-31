@@ -176,7 +176,7 @@ pub struct ThunderboltSysfsEntry {
     pub canonical_path: Result<PathBuf, String>,
     /// Canonical parent of the resolved target, when available. This is
     /// relationship evidence only and must not be treated as a router identity.
-    pub canonical_parent_path: Result<PathBuf, String>,
+    pub canonical_parent_path: Result<Option<PathBuf>, String>,
     pub attributes: Vec<SysfsAttributeObservation>,
 }
 
@@ -228,7 +228,7 @@ fn scan_thunderbolt_sysfs_topology_at(
             class_path,
             canonical_parent_path: canonical_path
                 .as_ref()
-                .map(|path| path.parent().map(Path::to_path_buf).unwrap_or_default())
+                .map(|path| path.parent().map(Path::to_path_buf))
                 .map_err(Clone::clone),
             canonical_path,
             attributes,
