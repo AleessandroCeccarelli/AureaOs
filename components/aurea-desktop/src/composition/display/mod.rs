@@ -22,10 +22,12 @@ pub(crate) use topology::{
     DisplayTopologyAdmissionError, DisplayTopologyBatchError, DisplayTopologyCollectionError,
     DisplayTopologyDevicePlans, DisplayTopologyObservationBatch, DisplayTopologyObservationError,
     DisplayTopologyGroupResourceBatchError, DisplayTopologyOwner,
+    DisplayTopologyPublicationCommit, DisplayTopologyPublicationError,
     DisplayTopologyResourceBatchError, DisplayScanoutGroupCoordinator,
     admit_complete_device_plans,
     allocate_device_routes, install_complete_device_resources,
-    install_complete_device_scanout_groups, project_connector_capabilities,
+    install_complete_device_scanout_groups, publish_complete_topology_additions,
+    project_connector_capabilities,
     project_display_descriptors,
     select_device_mode_choices,
 };
