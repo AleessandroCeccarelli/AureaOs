@@ -8,6 +8,7 @@
 use std::{
     collections::HashSet,
     error::Error,
+    path::PathBuf,
     fmt,
     sync::atomic::{AtomicU64, Ordering},
 };
@@ -120,6 +121,110 @@ pub(crate) struct DisplayTransportTopologyObservation {
     pub(crate) hierarchy_graph: Option<TransportSysfsTopologyGraph>,
 }
 
+/// Outcome of correlating one DRM connector's optional kernel Type-C link.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum DisplayDrmTypecConnectorJoinState {
+    Matched,
+    Unmatched,
+    Ambiguous,
+    SymlinkUnavailable,
+    SymlinkReadFailed,
+    TargetResolutionFailed,
+    DrmConnectorSysfsUnavailable,
+    TypecInventoryUnavailable,
+}
+
+/// Evidence-preserving join from one DRM connector to the global Type-C scan.
+///
+/// Entry indices are scoped to the transport revision; they are not persistent
+/// connector identities. More than one match is retained as ambiguity.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct DisplayDrmTypecConnectorJoin {
+    pub(crate) device: DrmDeviceIdentity,
+    pub(crate) connector: aurea_drm::DrmConnectorId,
+    pub(crate) transport_revision: u64,
+    pub(crate) state: DisplayDrmTypecConnectorJoinState,
+    pub(crate) raw_link_target: Result<Option<PathBuf>, String>,
+    pub(crate) canonical_target: Result<Option<PathBuf>, String>,
+    pub(crate) matched_typec_entry_indices: Vec<usize>,
+}
+
+fn collect_drm_typec_connector_joins(
+    snapshots: &[DisplayDeviceDiscoverySnapshot],
+    typec: &Result<TypecSysfsTopology, SysfsTopologyScanError>,
+    transport_revision: u64,
+) -> Vec<DisplayDrmTypecConnectorJoin> {
+    let mut joins = Vec::new();
+    for snapshot in snapshots {
+        for connector in &snapshot.connectors {
+            let Ok(sysfs_path) = &connector.sysfs_path else {
+                joins.push(DisplayDrmTypecConnectorJoin {
+                    device: snapshot.device,
+                    connector: connector.connector,
+                    transport_revision,
+                    state: DisplayDrmTypecConnectorJoinState::DrmConnectorSysfsUnavailable,
+                    raw_link_target: Ok(None),
+                    canonical_target: Ok(None),
+                    matched_typec_entry_indices: Vec::new(),
+                });
+                continue;
+            };
+
+            let raw_link_target = sysfs_path.typec_connector_link_target.clone();
+            let canonical_target = sysfs_path.typec_connector_canonical_path.clone();
+            let state = match (&raw_link_target, &canonical_target, typec) {
+                (_, _, Err(_)) => DisplayDrmTypecConnectorJoinState::TypecInventoryUnavailable,
+                (_, _, Ok(topology))
+                    if topology.root_state == aurea_kms::SysfsTopologyRootState::Unavailable =>
+                {
+                    DisplayDrmTypecConnectorJoinState::TypecInventoryUnavailable
+                }
+                (Err(_), _, _) => DisplayDrmTypecConnectorJoinState::SymlinkReadFailed,
+                (Ok(None), _, _) => DisplayDrmTypecConnectorJoinState::SymlinkUnavailable,
+                (_, Err(_), _) => DisplayDrmTypecConnectorJoinState::TargetResolutionFailed,
+                (_, Ok(None), _) => DisplayDrmTypecConnectorJoinState::SymlinkUnavailable,
+                (_, Ok(Some(target)), Ok(topology)) => {
+                    let matches = topology.entries.iter().enumerate()
+                        .filter(|(_, entry)| {
+                            entry.canonical_path.as_ref().is_ok_and(|path| path == target)
+                        })
+                        .map(|(index, _)| index)
+                        .collect::<Vec<_>>();
+                    match matches.len() {
+                        0 => DisplayDrmTypecConnectorJoinState::Unmatched,
+                        1 => DisplayDrmTypecConnectorJoinState::Matched,
+                        _ => DisplayDrmTypecConnectorJoinState::Ambiguous,
+                    }
+                }
+            };
+            let matched_typec_entry_indices = match (&canonical_target, typec) {
+                (Ok(Some(target)), Ok(topology))
+                    if topology.root_state == aurea_kms::SysfsTopologyRootState::Available =>
+                {
+                    topology.entries.iter().enumerate()
+                        .filter(|(_, entry)| {
+                            entry.canonical_path.as_ref().is_ok_and(|path| path == target)
+                        })
+                        .map(|(index, _)| index)
+                        .collect()
+                }
+                _ => Vec::new(),
+            };
+            joins.push(DisplayDrmTypecConnectorJoin {
+                device: snapshot.device,
+                connector: connector.connector,
+                transport_revision,
+                state,
+                raw_link_target,
+                canonical_target,
+                matched_typec_entry_indices,
+            });
+        }
+    }
+    joins.sort_by_key(|join| (join.device, join.connector));
+    joins
+}
+
 /// Complete worker-wide input together with per-connector hardware facts and
 /// one global Type-C/Thunderbolt transport observation.
 pub(crate) struct DisplayTopologyObservationBatch {
@@ -127,6 +232,7 @@ pub(crate) struct DisplayTopologyObservationBatch {
     pub(crate) active_devices: Vec<DrmDeviceIdentity>,
     pub(crate) capabilities: Vec<DisplayConnectorCapabilitySnapshot>,
     pub(crate) mode_choices: Vec<DisplayConnectorModeChoice>,
+    pub(crate) drm_typec_connector_joins: Vec<DisplayDrmTypecConnectorJoin>,
     pub(crate) transports: DisplayTransportTopologyObservation,
 }
 
@@ -276,6 +382,8 @@ impl DisplayTopologyOwner {
                 build_transport_sysfs_topology_graph(transport_revision, typec, thunderbolt)
             },
         );
+        let drm_typec_connector_joins =
+            collect_drm_typec_connector_joins(&snapshots, &typec, transport_revision);
         let transports = DisplayTransportTopologyObservation {
             revision: transport_revision,
             typec,
@@ -296,6 +404,7 @@ impl DisplayTopologyOwner {
             active_devices,
             capabilities,
             mode_choices,
+            drm_typec_connector_joins,
             transports,
         })
     }
