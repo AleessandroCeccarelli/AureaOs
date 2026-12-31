@@ -349,9 +349,12 @@ impl DisplayTopologyDisableResolutionBatch {
         let mut recorded_devices = std::collections::HashSet::with_capacity(current_stages.len());
         for intent in intents {
             if recorded_devices.insert(intent.device) {
-                let (generation, revision, _) = current_stages
-                    .get(&intent.device)
-                    .expect("intent owner stage was captured");
+                let Some((generation, revision, _)) = current_stages.get(&intent.device) else {
+                    return Err(DisplayTopologyDisableResolutionError::OwnerUnavailable {
+                        device: intent.device,
+                        connector: intent.connector,
+                    });
+                };
                 source_discovery.push((intent.device, *generation, *revision));
             }
         }
