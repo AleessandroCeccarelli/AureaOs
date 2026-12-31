@@ -234,6 +234,7 @@ impl DisplayOwnerReconciliationExecutor {
             };
         }
 
+        let retry_fallback = previous_report.clone();
         let owner_refs = DisplayOwnerRegistryManager::owner_refs(registry);
         let report = match topology.retry_disable_resolution_retirements(&owner_refs, previous_report) {
             Ok(report) => report,
@@ -244,7 +245,7 @@ impl DisplayOwnerReconciliationExecutor {
                     admission_failure: None,
                     rollback_failures: Vec::new(),
                     unregistered_owners: Vec::new(),
-                    teardown_report: None,
+                    teardown_report: Some(retry_fallback),
                     shutdown_failures: Vec::new(),
                     shutdown_completed,
                     teardown_error: Some(error.to_string()),
