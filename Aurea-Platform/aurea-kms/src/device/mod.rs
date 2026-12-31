@@ -35,6 +35,9 @@ pub use transport_topology::{
     Usb4PortOfflineObservation, ThunderboltDomainSecurityMode,
     ThunderboltDomainSecurityObservation,
     TypecAlternateModeActivation, TypecAlternateModeStateObservation,
+    TypecDisplayPortConfiguration, TypecDisplayPortConfigurationObservation,
+    TypecDisplayPortHpdState, TypecDisplayPortHpdObservation,
+    TypecDisplayPortPinAssignmentObservation,
     TypecSysfsNodeClassification, TypecSysfsNodeRole, TypecSysfsRoleEvidence,
     build_transport_sysfs_topology_graph,
 };
