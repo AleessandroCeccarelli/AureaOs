@@ -19,6 +19,21 @@ use aurea_kms::KmsValidatedModeBlobGroup;
 pub struct DisplayPhysicalScanoutGroupManager;
 
 impl DisplayPhysicalScanoutGroupManager {
+    /// Completes a prepared physical owner with the exact logical membership
+    /// after published output IDs and generations are available.
+    pub fn bind_published_membership(
+        physical: DisplayPreparedPhysicalScanoutGroup,
+        membership: crate::DisplayScanoutGroupMembership,
+    ) -> Result<
+        crate::DisplayPreparedKmsScanoutGroup,
+        (
+            DisplayPreparedPhysicalScanoutGroupError,
+            DisplayPreparedPhysicalScanoutGroup,
+        ),
+    > {
+        physical.bind_membership(membership)
+    }
+
     pub fn own_prepared_resources(
         transition: DisplayTransitionIdentity,
         group: DisplayScanoutGroupIdentity,
