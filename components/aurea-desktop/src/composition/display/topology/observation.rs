@@ -71,6 +71,7 @@ pub(crate) enum DisplayNativeResourcePreparationError {
     MissingDrmDescriptor,
     Native(DisplayNativeRoutePreparationError),
     PreparedSet(DisplayPreparedResourcesError),
+    GroupTransitionPlanMismatch,
     Runtime(DisplayDeviceError),
 }
 
@@ -104,6 +105,9 @@ impl fmt::Display for DisplayNativeResourcePreparationError {
             Self::PreparedSet(error) => write!(
                 f,
                 "complete native transition resource set rejected: {error}"
+            ),
+            Self::GroupTransitionPlanMismatch => f.write_str(
+                "prepared scanout-group transition does not match the admitted route plan",
             ),
             Self::Runtime(error) => write!(
                 f,
