@@ -20,6 +20,39 @@ pub struct DisplayPublishedResourceRecovery {
 }
 
 impl DisplayPublishedResourceRecovery {
+    /// Prepares all recovery storage before a transaction extracts any guard.
+    pub fn try_new(capacity: usize) -> Result<Self, std::collections::TryReserveError> {
+        let mut framebuffers = Vec::new();
+        framebuffers.try_reserve_exact(capacity)?;
+        let mut mode_blobs = Vec::new();
+        mode_blobs.try_reserve_exact(capacity)?;
+        Ok(Self { framebuffers, mode_blobs, pending_framebuffer_leases: 0 })
+    }
+
+    /// Takes unresolved resources from a failed staging attempt without allocating.
+    pub fn retain_unresolved(
+        &mut self,
+        framebuffers: Vec<(DisplayTargetRoute, DrmPlaneId, DrmFramebufferId, KmsOwnedGbmScanoutFramebuffer)>,
+        mode_blobs: Vec<(DisplayTargetRoute, KmsModeBlob)>,
+    ) {
+        self.framebuffers = framebuffers;
+        self.mode_blobs = mode_blobs;
+    }
+
+    /// Takes a complete staged batch using storage reserved before extraction.
+    pub fn retain_staging(
+        &mut self,
+        staging: DisplayPublishedResourceStaging,
+        pending_framebuffer_leases: usize,
+    ) {
+        for route in staging.into_routes() {
+            let (published, plane, framebuffer, guard, blob) = route.into_parts();
+            self.framebuffers.push((published.route(), plane, framebuffer, guard));
+            self.mode_blobs.push((published.route(), blob));
+        }
+        self.pending_framebuffer_leases = pending_framebuffer_leases;
+    }
+
     pub fn from_staging(
         staging: DisplayPublishedResourceStaging,
         pending_framebuffer_leases: usize,
@@ -49,7 +82,9 @@ impl DisplayPublishedResourceRecovery {
 
     pub fn retry(&mut self, lifecycle: &mut DrmDeviceLifecycle) -> Result<(), DisplayPublishedResourceRecoveryError> {
         let mut framebuffer_error = false;
-        let mut remaining_framebuffers = Vec::with_capacity(self.framebuffers.len());
+        let mut remaining_framebuffers = Vec::new();
+        remaining_framebuffers.try_reserve_exact(self.framebuffers.len())
+            .map_err(DisplayPublishedResourceRecoveryError::CapacityUnavailable)?;
         for (route, plane, id, guard) in self.framebuffers.drain(..) {
             if let Err(error) = guard.try_destroy() {
                 remaining_framebuffers.push((route, plane, id, error.into_guard()));
@@ -59,7 +94,9 @@ impl DisplayPublishedResourceRecovery {
         self.framebuffers = remaining_framebuffers;
 
         let mut mode_error = false;
-        let mut remaining_modes = Vec::with_capacity(self.mode_blobs.len());
+        let mut remaining_modes = Vec::new();
+        remaining_modes.try_reserve_exact(self.mode_blobs.len())
+            .map_err(DisplayPublishedResourceRecoveryError::CapacityUnavailable)?;
         for (route, blob) in self.mode_blobs.drain(..) {
             if let Err(error) = blob.try_destroy() {
                 remaining_modes.push((route, error.into_guard()));
@@ -87,6 +124,7 @@ impl DisplayPublishedResourceRecovery {
 
 #[derive(Debug)]
 pub enum DisplayPublishedResourceRecoveryError {
+    CapacityUnavailable(std::collections::TryReserveError),
     ResourcesPending { framebuffers: usize, mode_blobs: usize, framebuffer_leases: usize },
     LeaseRelease(aurea_kms::DrmDeviceLifecycleError),
 }
@@ -94,6 +132,7 @@ pub enum DisplayPublishedResourceRecoveryError {
 impl std::fmt::Display for DisplayPublishedResourceRecoveryError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
+            Self::CapacityUnavailable(error) => write!(f, "unable to reserve published-resource recovery retry storage: {error}"),
             Self::ResourcesPending { framebuffers, mode_blobs, framebuffer_leases } => write!(
                 f,
                 "published-resource recovery remains pending: {framebuffers} framebuffer(s), {mode_blobs} mode blob(s), {framebuffer_leases} framebuffer lease(s)"
