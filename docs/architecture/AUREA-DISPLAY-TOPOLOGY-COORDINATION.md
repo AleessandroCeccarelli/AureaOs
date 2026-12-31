@@ -2869,3 +2869,22 @@ unchanged.
 The check is a collection-boundary consistency guard, not a replacement for
 the runtime's generation validation at later operations. Each physical
 operation must still validate its own exact generation and transition state.
+
+### Explicit multi-device admission planning
+
+The composition layer now has a dedicated `multi_device_admission` area with
+an admission-plan manager, immutable plan and typed preflight errors. The
+manager consumes one seat-scoped `DrmCardInventory` and an explicit list of
+secondary DRM identities selected by higher-level policy.
+
+The deterministic primary candidate is included first when present. Secondary
+candidates are included only when their exact identities are requested; they
+are sorted by identity for stable planning. Duplicate requests, attempts to
+request the primary as a secondary, identities absent from the inventory and
+seat mismatches are rejected before any Session descriptor is opened.
+
+This is planning only. It does not open devices, create Display owners,
+register event sources, activate GBM, publish outputs or claim rollback
+semantics. The worker remains on its existing single-primary-owner lifecycle
+until a separate execution coordinator can retain partial successes and
+rollback failures without losing ownership obligations.
