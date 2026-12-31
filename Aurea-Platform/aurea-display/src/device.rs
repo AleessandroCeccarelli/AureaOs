@@ -293,6 +293,8 @@ pub struct DisplayDeviceRuntime<R = (), G = ()> {
     pending_aborted_prepared: Vec<DisplayTransitionRecord<R>>,
     /// Published guards and any unreconciled framebuffer lease debt.
     pending_published_recovery: Vec<crate::DisplayPublishedResourceRecovery>,
+    /// Group-owned physical guards rejected by the group-aware publication transaction.
+    pending_published_group_recovery: Vec<crate::DisplayPublishedScanoutGroupRecovery>,
     state: DisplayDeviceState,
 }
 
@@ -313,6 +315,7 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
             pending_completed_framebuffers: Vec::new(),
             pending_aborted_prepared: Vec::new(),
             pending_published_recovery: Vec::new(),
+            pending_published_group_recovery: Vec::new(),
             state: DisplayDeviceState::Closed,
         }
     }
@@ -1057,6 +1060,14 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
             .and_then(|total| total.checked_add(self.pending_framebuffer_lease_releases))
             .and_then(|total| {
                 self.pending_published_recovery.iter().try_fold(
+                    total,
+                    |total, recovery| {
+                        total.checked_add(recovery.pending_framebuffer_lease_count())
+                    },
+                )
+            })
+            .and_then(|total| {
+                self.pending_published_group_recovery.iter().try_fold(
                     total,
                     |total, recovery| {
                         total.checked_add(recovery.pending_framebuffer_lease_count())
@@ -2342,11 +2353,29 @@ impl
                 }
             }
         }
-        if self.pending_published_recovery.is_empty() {
+        let mut group_index = 0;
+        while group_index < self.pending_published_group_recovery.len() {
+            let result = self.pending_published_group_recovery[group_index].retry(&mut self.lifecycle);
+            if self.pending_published_group_recovery[group_index].is_empty() {
+                self.pending_published_group_recovery.remove(group_index);
+            } else {
+                group_index += 1;
+                if result.is_err() {
+                    return Err(DisplayDeviceError::PublishedRecoveryPending(
+                        self.pending_published_recovery.len()
+                            + self.pending_published_group_recovery.len(),
+                    ));
+                }
+            }
+        }
+        if self.pending_published_recovery.is_empty()
+            && self.pending_published_group_recovery.is_empty()
+        {
             Ok(())
         } else {
             Err(DisplayDeviceError::PublishedRecoveryPending(
-                self.pending_published_recovery.len(),
+                self.pending_published_recovery.len()
+                    + self.pending_published_group_recovery.len(),
             ))
         }
     }
@@ -2365,6 +2394,148 @@ impl
         self.transition_slot
             .mark_group_prepared(identity, resources)
             .map_err(DisplayDeviceError::TransitionSlot)
+    }
+
+    /// Publishes one physical framebuffer and mode blob per CRTC, while
+    /// committing the complete logical membership replacement set atomically.
+    /// Rejected guards and lifecycle lease debt move into runtime-owned recovery.
+    pub fn commit_published_scanout_groups(
+        &mut self,
+        outputs: &DisplayOutputRegistry,
+        identity: DisplayTransitionIdentity,
+    ) -> Result<(), crate::DisplayPublishedScanoutGroupTransactionError> {
+        let record = self.transition_slot.active().ok_or(
+            crate::DisplayPublishedScanoutGroupTransactionError::TransitionSlot(
+                DisplayTransitionSlotError::NoActiveTransition,
+            ),
+        )?;
+        if record.identity() != identity {
+            return Err(crate::DisplayPublishedScanoutGroupTransactionError::TransitionSlot(
+                DisplayTransitionSlotError::StaleIdentity,
+            ));
+        }
+        if record.state() != crate::DisplayTransitionState::Published {
+            return Err(crate::DisplayPublishedScanoutGroupTransactionError::TransitionSlot(
+                DisplayTransitionSlotError::InvalidState {
+                    current: record.state(),
+                    requested: crate::DisplayTransitionState::ResourcesCommitted,
+                },
+            ));
+        }
+        let prepared = record.prepared_scanout_transition().ok_or(
+            crate::DisplayPublishedScanoutGroupTransactionError::GroupPreparedResourcesMissing,
+        )?;
+        if self.scanout_groups.is_none() {
+            return Err(
+                crate::DisplayPublishedScanoutGroupTransactionError::ScanoutGroupRegistryUnavailable,
+            );
+        }
+        if self.generations.active_device_generation() != Some(identity.device_generation()) {
+            return Err(
+                crate::DisplayPublishedScanoutGroupTransactionError::GenerationAuthorityMismatch,
+            );
+        }
+
+        // Revalidate every logical output and its shared physical presentation
+        // target against the active KMS generation authority before staging.
+        for replacement in prepared.resources().memberships() {
+            for member in replacement.next().members() {
+                let Some(active_output) = self.generations.active_output(member.output().raw()) else {
+                    return Err(
+                        crate::DisplayPublishedScanoutGroupTransactionError::GenerationAuthorityMismatch,
+                    );
+                };
+                let Some(output) = outputs.get(member.output()) else {
+                    return Err(
+                        crate::DisplayPublishedScanoutGroupTransactionError::GenerationAuthorityMismatch,
+                    );
+                };
+                let Some(active_target) = self
+                    .generations
+                    .active_presentation_target(output.presentation_target())
+                else {
+                    return Err(
+                        crate::DisplayPublishedScanoutGroupTransactionError::GenerationAuthorityMismatch,
+                    );
+                };
+                if active_output.generation != member.output_generation()
+                    || active_output.crtc_id != replacement.next().crtc().raw()
+                    || active_target.generation != output.presentation_target_generation()
+                    || active_target.crtc_id != replacement.next().crtc().raw()
+                {
+                    return Err(
+                        crate::DisplayPublishedScanoutGroupTransactionError::GenerationAuthorityMismatch,
+                    );
+                }
+            }
+        }
+
+        self.pending_published_group_recovery
+            .try_reserve(1)
+            .map_err(|_| crate::DisplayPublishedScanoutGroupTransactionError::RecoveryCapacityUnavailable)?;
+        self.pending_aborted_prepared
+            .try_reserve(1)
+            .map_err(|_| crate::DisplayPublishedScanoutGroupTransactionError::RecoveryCapacityUnavailable)?;
+        let mut recovery = crate::DisplayPublishedScanoutGroupRecovery::try_new(
+            prepared.resources().groups().len(),
+        )
+        .map_err(|_| crate::DisplayPublishedScanoutGroupTransactionError::RecoveryCapacityUnavailable)?;
+
+        let staging_result = {
+            let prepared = self
+                .transition_slot
+                .active_mut()
+                .and_then(|record| record.prepared_scanout_transition_mut())
+                .ok_or(
+                    crate::DisplayPublishedScanoutGroupTransactionError::GroupPreparedResourcesMissing,
+                )?;
+            crate::DisplayPublishedScanoutGroupStaging::stage(
+                prepared,
+                outputs,
+                &self.framebuffers,
+            )
+        };
+        let staging = staging_result.map_err(|error| {
+            crate::DisplayPublishedScanoutGroupTransactionError::Staging(error.failure())
+        })?;
+
+        if let Err(error) = crate::commit_published_scanout_groups(
+            staging,
+            &mut self.framebuffers,
+            &mut self.lifecycle,
+            &mut self.active_modes,
+            identity,
+            self.scanout_groups
+                .as_mut()
+                .expect("scanout group registry was validated before staging"),
+        ) {
+            let slot_error = self.transition_slot.mark_unresolved(identity).err();
+            let failure = error.failure();
+            let pending_framebuffer_leases = error.pending_framebuffer_leases();
+            let (staging, lease_debt) = error.into_recovery_parts();
+            recovery.retain_staging(staging, lease_debt);
+            if !recovery.is_empty() {
+                self.pending_published_group_recovery.push(recovery);
+            }
+            if slot_error.is_none() {
+                if let Ok(record) = self.transition_slot.take_unresolved(identity) {
+                    self.pending_aborted_prepared.push(record);
+                }
+            }
+            return Err(crate::DisplayPublishedScanoutGroupTransactionError::Commit {
+                failure,
+                pending_framebuffer_leases,
+                slot_error,
+            });
+        }
+
+        if let Err(error) = self.transition_slot.mark_resources_committed(identity) {
+            let _ = self.transition_slot.mark_unresolved(identity);
+            return Err(
+                crate::DisplayPublishedScanoutGroupTransactionError::TransitionSlot(error),
+            );
+        }
+        Ok(())
     }
 
     /// Commits the complete published framebuffer and mode-blob batch as one
