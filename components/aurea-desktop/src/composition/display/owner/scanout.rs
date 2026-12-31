@@ -155,11 +155,33 @@ impl DisplayDeviceOwner {
             if record.state() != DisplayTransitionState::Planned {
                 return Err((DisplayScanoutGroupPreparationError::InvalidTransitionState, None, None));
             }
-            let planned_routes = record.plan().additions.iter()
-                .chain(record.plan().reconfigurations.iter())
+            // The physical owner must cover the complete target group, not
+            // merely a subset of the routes that require logical replacement.
+            // Existing clone members can be unchanged while another member is
+            // added or reconfigured, so they are part of the same physical
+            // scanout preparation even though they are absent from the changed
+            // route lists.
+            let planned_group_routes = record
+                .plan()
+                .unchanged
+                .iter()
                 .map(|item| item.route)
+                .chain(record.plan().additions.iter().map(|item| item.route))
+                .chain(record.plan().reconfigurations.iter().map(|item| item.route))
+                .filter(|route| {
+                    route.device == group.device()
+                        && route.crtc == group.crtc()
+                        && route.mode == membership.mode()
+                        && route.clone_group == membership.clone_group()
+                })
                 .collect::<std::collections::HashSet<_>>();
-            if members.iter().any(|(route, _)| !planned_routes.contains(route)) {
+            let supplied_group_routes = members
+                .iter()
+                .map(|(route, _)| *route)
+                .collect::<std::collections::HashSet<_>>();
+            if supplied_group_routes.len() != members.len()
+                || supplied_group_routes != planned_group_routes
+            {
                 return Err((DisplayScanoutGroupPreparationError::RouteNotInPlan, None, None));
             }
         }
