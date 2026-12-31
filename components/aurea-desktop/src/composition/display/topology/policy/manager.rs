@@ -10,11 +10,12 @@ use aurea_desktop_api::display::{
     DisplayRefreshPolicy, DisplayScale,
 };
 use aurea_display::{
-    DisplayConnectorPreferenceResolutionState, DisplayConnectorCapabilitySnapshot,
-    DisplayPreferenceResolver, DisplayPreferencesSnapshot, PersistedRefreshPolicy,
+    DisplayConnectorPreferenceResolutionState, DisplayPreferenceResolver,
+    DisplayPreferencesSnapshot, PersistedRefreshPolicy,
 };
 use aurea_drm::DrmConnectorStatus;
 
+use super::super::capabilities::DisplayConnectorCapabilitySnapshot;
 use super::outcome::{
     DisplayConnectorPolicyDecision, DisplayConnectorPolicyState,
 };
