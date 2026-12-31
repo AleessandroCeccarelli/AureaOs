@@ -3106,3 +3106,17 @@ with its matching plan and worker-lifetime owner registry. It is not a durable
 journal and does not survive process loss. The worker is not yet connected to
 this multi-device reconciliation path; this change hardens the callable
 composition boundary without claiming automatic multi-GPU hotplug support.
+
+Recovery outcomes also retain the exact ordered teardown-target identity list.
+A retry must present the same target sequence as the previous outcome; a report
+from a different or newly prepared plan is rejected before retirement retry or
+owner shutdown. This matters because the disable report contains only devices
+with published output groups, while the plan can also contain owners with no
+published outputs. The explicit target list binds both cases to one teardown
+operation.
+
+The disable report is cloneable as an in-memory recovery value so a failed
+retry preflight can return the unchanged report to the caller. A retry error
+therefore does not silently consume the only record of already completed
+physical detach operations. This remains process-local recovery state, not a
+persistent journal.
