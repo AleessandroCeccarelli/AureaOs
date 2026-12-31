@@ -77,6 +77,45 @@ pub(crate) enum DisplayTopologyDisableResolutionError {
     },
 }
 
+/// Complete owner mapping for a resolved multi-device disable batch.
+/// Entries follow the deterministic device order in the resolution batch.
+pub(crate) struct DisplayTopologyDisableOwnerPreflight {
+    pub(crate) owners_by_device: Vec<(DrmDeviceIdentity, usize)>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum DisplayTopologyDisableOwnerPreflightError {
+    DuplicateOwner(DrmDeviceIdentity),
+    MissingOwner(DrmDeviceIdentity),
+}
+
+impl DisplayTopologyDisableOwnerPreflight {
+    /// Resolves every device group to exactly one supplied owner before any
+    /// device is allowed to perform a physical disable transaction.
+    pub(crate) fn resolve(
+        resolution: &DisplayTopologyDisableResolutionBatch,
+        owners: &[&super::super::super::DisplayDeviceOwner],
+    ) -> Result<Self, DisplayTopologyDisableOwnerPreflightError> {
+        let mut owner_indices = std::collections::HashMap::with_capacity(owners.len());
+        for (index, owner) in owners.iter().enumerate() {
+            let identity = owner.identity();
+            if owner_indices.insert(identity, index).is_some() {
+                return Err(DisplayTopologyDisableOwnerPreflightError::DuplicateOwner(identity));
+            }
+        }
+
+        let mut owners_by_device = Vec::with_capacity(resolution.outputs_by_device.len());
+        for (device, _) in &resolution.outputs_by_device {
+            let Some(index) = owner_indices.get(device).copied() else {
+                return Err(DisplayTopologyDisableOwnerPreflightError::MissingOwner(*device));
+            };
+            owners_by_device.push((*device, index));
+        }
+
+        Ok(Self { owners_by_device })
+    }
+}
+
 impl DisplayTopologyDisableResolutionBatch {
     /// Resolves connector intents using only exact device/connector ownership
     /// in the current registry. Discovery revisions are retained in the
