@@ -263,6 +263,7 @@ pub fn commit(
         framebuffer_entries.push((
             identity.device(),
             framebuffer,
+            identity.device_generation(),
             published.presentation_target(),
             published.presentation_target_generation(),
             published.output(),
