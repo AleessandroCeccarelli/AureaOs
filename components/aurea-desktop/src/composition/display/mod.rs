@@ -24,7 +24,7 @@ pub(crate) use gpu_policy::{
 pub(crate) use owner::DisplayDeviceOwner;
 pub(crate) use worker_lifecycle::{DisplayWorkerLifecycleManager, DisplayWorkerLifecycleState};
 pub(crate) use multi_device_admission::{
-    DisplayDeviceAdmissionPlan, DisplayMultiDeviceAdmissionError,
+    DisplayDeviceAdmissionPlan, DisplayGpuAdmissionPlanError, DisplayMultiDeviceAdmissionError,
     DisplayMultiDeviceAdmissionManager, DisplayMultiDeviceAdmissionOutcome,
 };
 pub(crate) use owner_reconciliation::{
