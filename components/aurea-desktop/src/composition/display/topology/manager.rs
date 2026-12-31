@@ -9,11 +9,16 @@ use std::collections::HashSet;
 
 use aurea_display::{
     DisplayDeviceDiscoverySnapshot, DisplayDeviceKmsAllocation, DisplayOutputRegistry,
+    DisplayPreferencesSnapshot,
     DisplayRouteTransitionError, DisplayRouteTransitionPlan, DisplayTopologyInput,
     DisplayTopologyObservation,
 };
 use aurea_drm::DrmDeviceIdentity;
 use super::discovery::{DisplayDiscoveryBatchError, DisplayDiscoveryCoordinator, DisplayTopologyDiscoveryBatch};
+use super::policy::{
+    DisplayConnectorPolicyEvidence, DisplayTopologyPolicyBatch,
+    DisplayTopologyPolicyCoordinator, DisplayTopologyPolicyError,
+};
 use super::batch::{
     DisplayTopologyBatchError, DisplayTopologyCollectionError, DisplayTopologyObservationBatch,
 };
@@ -133,6 +138,18 @@ impl DisplayTopologyOwner {
         owners: &[&DisplayDeviceOwner],
     ) -> Result<DisplayTopologyDiscoveryBatch, DisplayDiscoveryBatchError> {
         DisplayDiscoveryCoordinator::collect_complete_batch(owners)
+    }
+
+    /// Resolves one persisted preference snapshot across the exact complete
+    /// discovery batch. Evidence must explicitly cover every discovered
+    /// connector and is matched by device, connector and discovery revision.
+    /// No mode selection or KMS allocation is performed here.
+    pub(crate) fn resolve_discovery_policy(
+        discovery: &DisplayTopologyDiscoveryBatch,
+        saved: &DisplayPreferencesSnapshot,
+        evidence: &[DisplayConnectorPolicyEvidence],
+    ) -> Result<DisplayTopologyPolicyBatch, DisplayTopologyPolicyError> {
+        DisplayTopologyPolicyCoordinator::resolve(discovery, saved, evidence)
     }
 
     /// Collects one complete per-device snapshot/allocation pair from
