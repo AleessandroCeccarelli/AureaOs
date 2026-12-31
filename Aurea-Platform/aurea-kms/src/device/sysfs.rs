@@ -20,7 +20,7 @@ pub struct DrmConnectorSysfsPath {
     /// Original /sys/class/drm entry used for this connector.
     pub class_path: PathBuf,
     /// Raw class symlink target, retained as evidence without interpretation.
-    pub link_target: Option<PathBuf>,
+    pub link_target: Result<Option<PathBuf>, String>,
     pub canonical_path: PathBuf,
 }
 
@@ -166,9 +166,15 @@ fn scan_connector_sysfs_path_at(
             }
         })?;
         if parsed_id == connector.raw() {
-            let link_target = candidate
-                .read_link()
-                .ok();
+            let link_target = std::fs::read_link(&candidate)
+                .map(Some)
+                .or_else(|error| {
+                    if error.kind() == std::io::ErrorKind::InvalidInput {
+                        Ok(None)
+                    } else {
+                        Err(error.to_string())
+                    }
+                });
             matches.push((candidate, link_target, canonical_candidate));
         }
     }
