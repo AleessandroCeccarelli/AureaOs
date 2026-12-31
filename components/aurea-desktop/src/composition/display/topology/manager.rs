@@ -14,6 +14,7 @@ use aurea_display::{
     DisplayTopologyObservation,
 };
 use aurea_drm::DrmDeviceIdentity;
+use aurea_drm_linux::DrmCardInventory;
 use super::discovery::{DisplayDiscoveryBatchError, DisplayDiscoveryCoordinator, DisplayTopologyDiscoveryBatch};
 use super::policy::{
     DisplayConnectorPolicyEvidence, DisplayTopologyPolicyBatch,
@@ -58,6 +59,23 @@ pub(crate) struct DisplayTopologyOwner {
 }
 
 impl DisplayTopologyOwner {
+    /// Prepares an explicit multi-device admission order from one complete
+    /// seat inventory. Secondary GPUs are never selected implicitly; callers
+    /// must supply their exact identities from a higher-level policy decision.
+    /// This method is side-effect-free and does not open Session descriptors.
+    pub(crate) fn prepare_device_admission_plan(
+        inventory: &DrmCardInventory,
+        requested_secondary: &[DrmDeviceIdentity],
+    ) -> Result<
+        super::super::multi_device_admission::DisplayDeviceAdmissionPlan,
+        super::super::multi_device_admission::DisplayMultiDeviceAdmissionError,
+    > {
+        super::super::multi_device_admission::DisplayMultiDeviceAdmissionManager::prepare(
+            inventory,
+            requested_secondary,
+        )
+    }
+
     /// Creates the one registry for the compositor worker lifetime.
     pub(crate) fn new() -> Self {
         Self {
