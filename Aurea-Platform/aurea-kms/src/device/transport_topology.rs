@@ -12,7 +12,7 @@
 use std::{collections::HashSet, path::{Path, PathBuf}};
 
 use super::sysfs_topology::{
-    SysfsAttributeObservation, SysfsNestedEntryObservation, ThunderboltSysfsTopology,
+    SysfsAttributeObservation, ThunderboltSysfsTopology,
     TypecSysfsTopology,
 };
 
@@ -110,7 +110,10 @@ pub enum TypecAlternateModeActivation {
 /// Activation observation for one identified Alternate Mode device.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TypecAlternateModeStateObservation {
-    pub node: TransportTopologyNodeRef,
+    /// Alternate Mode device identified by its SVID.
+    pub alternate_mode: TransportTopologyNodeRef,
+    /// Relative path of the modeN group carrying the active attribute.
+    pub mode_group: Option<PathBuf>,
     pub activation: TypecAlternateModeActivation,
     pub raw_value: Option<String>,
 }
@@ -223,14 +226,9 @@ fn attribute_value<'a>(
     })
 }
 
-fn append_alternate_mode_state(
-    node: TransportTopologyNodeRef,
+fn activation_from_attributes(
     attributes: &[SysfsAttributeObservation],
-    output: &mut Vec<TypecAlternateModeStateObservation>,
-) {
-    if !has_attribute(attributes, "svid") {
-        return;
-    }
+) -> (TypecAlternateModeActivation, Option<String>) {
     let raw_value = attribute_value(attributes, "active").map(str::to_owned);
     let activation = match raw_value.as_deref() {
         Some("yes") => TypecAlternateModeActivation::Active,
@@ -238,11 +236,65 @@ fn append_alternate_mode_state(
         Some(_) => TypecAlternateModeActivation::InvalidValue,
         None => TypecAlternateModeActivation::Unknown,
     };
-    output.push(TypecAlternateModeStateObservation {
-        node,
-        activation,
-        raw_value,
-    });
+    (activation, raw_value)
+}
+
+fn collect_alternate_mode_states(
+    topology: &TypecSysfsTopology,
+    output: &mut Vec<TypecAlternateModeStateObservation>,
+) {
+    for (entry_index, entry) in topology.entries.iter().enumerate() {
+        for alternate_mode in &entry.nested_entries {
+            if !has_attribute(&alternate_mode.attributes, "svid") {
+                continue;
+            }
+            let mut mode_groups = entry
+                .nested_entries
+                .iter()
+                .filter(|candidate| {
+                    candidate.relative_path.parent()
+                        == Some(alternate_mode.relative_path.as_path())
+                })
+                .filter(|candidate| {
+                    candidate.relative_path.file_name()
+                        .and_then(|name| name.to_str())
+                        .is_some_and(|name| name.starts_with("mode"))
+                })
+                .collect::<Vec<_>>();
+            mode_groups.sort_by(|left, right| {
+                left.relative_path.cmp(&right.relative_path)
+            });
+
+            if mode_groups.is_empty() {
+                output.push(TypecAlternateModeStateObservation {
+                    alternate_mode: TransportTopologyNodeRef {
+                        domain: TransportSysfsDomain::Typec,
+                        entry_index,
+                        relative_path: Some(alternate_mode.relative_path.clone()),
+                    },
+                    mode_group: None,
+                    activation: TypecAlternateModeActivation::Unknown,
+                    raw_value: None,
+                });
+                continue;
+            }
+
+            for mode_group in mode_groups {
+                let (activation, raw_value) =
+                    activation_from_attributes(&mode_group.attributes);
+                output.push(TypecAlternateModeStateObservation {
+                    alternate_mode: TransportTopologyNodeRef {
+                        domain: TransportSysfsDomain::Typec,
+                        entry_index,
+                        relative_path: Some(alternate_mode.relative_path.clone()),
+                    },
+                    mode_group: Some(mode_group.relative_path.clone()),
+                    activation,
+                    raw_value,
+                });
+            }
+        }
+    }
 }
 
 fn classify_typec_topology(
@@ -326,28 +378,7 @@ pub fn build_transport_sysfs_topology_graph(
     let mut typec_classifications = Vec::new();
     let mut typec_alternate_mode_states = Vec::new();
     classify_typec_topology(typec, &mut typec_classifications);
-    for (entry_index, entry) in typec.entries.iter().enumerate() {
-        append_alternate_mode_state(
-            TransportTopologyNodeRef {
-                domain: TransportSysfsDomain::Typec,
-                entry_index,
-                relative_path: None,
-            },
-            &entry.attributes,
-            &mut typec_alternate_mode_states,
-        );
-        for nested in &entry.nested_entries {
-            append_alternate_mode_state(
-                TransportTopologyNodeRef {
-                    domain: TransportSysfsDomain::Typec,
-                    entry_index,
-                    relative_path: Some(nested.relative_path.clone()),
-                },
-                &nested.attributes,
-                &mut typec_alternate_mode_states,
-            );
-        }
-    }
+    collect_alternate_mode_states(typec, &mut typec_alternate_mode_states);
 
     for (entry_index, entry) in typec.entries.iter().enumerate() {
         if let Ok(Some(parent_path)) = &entry.canonical_parent_path {
