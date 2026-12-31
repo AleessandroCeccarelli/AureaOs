@@ -112,19 +112,18 @@ impl DisplayTopologyDisableResolutionBatch {
                 );
             }
 
-            let group = if let Some((_, outputs)) = outputs_by_device
-                .iter_mut()
-                .find(|(device, _)| *device == intent.device)
+            let group_index = if let Some(index) = outputs_by_device
+                .iter()
+                .position(|(device, _)| *device == intent.device)
             {
-                outputs
+                index
             } else {
                 outputs_by_device.push((intent.device, Vec::new()));
-                &mut outputs_by_device
-                    .last_mut()
-                    .expect("device group was just inserted")
-                    .1
+                outputs_by_device.len() - 1
             };
-            group.push((output.id(), output.generation()));
+            outputs_by_device[group_index]
+                .1
+                .push((output.id(), output.generation()));
         }
 
         for (_, outputs) in &mut outputs_by_device {
