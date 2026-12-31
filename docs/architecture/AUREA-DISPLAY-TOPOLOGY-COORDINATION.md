@@ -2347,3 +2347,12 @@ This preflight does not reserve runtime slots or make device transactions
 atomic: runtime-borrow failures, generation changes and per-device commit
 failures can still occur during the ordered commit phase, and the partial
 commit evidence remains mandatory.
+
+
+The complete device-plan bundle now retains an exact clone of the
+`DisplayTopologyInput` used to derive its global and device-scoped plans.
+The additions publication coordinator compares the supplied input against
+that retained value before validating owners or mutating the shared registry.
+This prevents a caller from accidentally pairing a valid plan with a different
+observation/allocation input, including when one or more device partitions
+contain no additions. An empty owner/plan set remains a no-op.
