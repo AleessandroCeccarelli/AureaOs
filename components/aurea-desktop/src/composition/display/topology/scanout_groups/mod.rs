@@ -10,5 +10,7 @@ mod membership;
 mod transition;
 
 pub(crate) use manager::DisplayScanoutGroupCoordinator;
-pub(crate) use membership::prepare_membership_replacements;
+pub(crate) use membership::{
+    prepare_membership_replacements, prepare_membership_replacements_from_outputs,
+};
 pub(crate) use transition::prepare_group_transition;
