@@ -94,6 +94,13 @@ impl DisplayPreparedKmsFramebuffer {
         &self.guard
     }
 
+    /// Returns allocation metadata captured when this GBM buffer was registered.
+    pub fn allocation_metadata(
+        &self,
+    ) -> aurea_kms::KmsFramebufferAllocationMetadata {
+        self.guard.allocation()
+    }
+
     pub fn into_parts(
         self,
     ) -> (
