@@ -28,7 +28,7 @@ pub(crate) use capabilities::{
 };
 pub(crate) use manager::{
     DisplayTopologyBatchError, DisplayTopologyCollectionError, DisplayTopologyDevicePlans,
-    DisplayTopologyObservationBatch, DisplayTopologyOwner,
+    DisplayTopologyObservationBatch, DisplayTopologyOwner, DisplayTransportTopologyObservation,
 };
 pub(crate) use mode_selection::{
     DisplayConnectorModePolicy, DisplayDeviceModeSelectionError, select_device_mode_choices,
