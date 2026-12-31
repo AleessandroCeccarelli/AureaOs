@@ -2437,8 +2437,12 @@ impl
             }
         }
 
+        // Membership identity is derived from the exact published route
+        // bindings supplied by the topology transaction, not from physical
+        // framebuffer/mode-blob preflight. This keeps logical group ownership
+        // independent from the current route-centric resource representation.
         let membership_replacements = group_transition
-            .prepare_membership_replacements(&preflight)
+            .prepare_membership_replacements_from_bindings(routes)
             .map_err(crate::DisplayPublishedResourceTransactionError::ScanoutGroupTransition)?;
         let prepared_memberships = self
             .scanout_groups
