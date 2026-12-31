@@ -30,6 +30,10 @@ impl DisplayWorkerLifecycleState {
         self.pending_teardowns.contains(&identity)
     }
 
+    pub(crate) fn has_pending_recovery(&self) -> bool {
+        !self.pending_teardowns.is_empty() || !self.pending_retirements.is_empty()
+    }
+
     pub(crate) fn request_teardown(&mut self, identity: DrmDeviceIdentity) {
         if !self.pending_teardowns.contains(&identity) {
             self.pending_teardowns.push(identity);
