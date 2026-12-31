@@ -22,7 +22,9 @@ When a PCI parent is available, the discovery candidate may expose:
 - PCI vendor and device identifiers;
 - PCI class code and revision;
 - subsystem vendor and device identifiers;
-- the current PCI address (BDF) as a topology locator.
+- the current PCI address (BDF) as a topology locator;
+- the canonical PCI sysfs path, retained only for evidence-based joins with
+  separately observed kernel transport topology.
 
 Every field is optional. Missing sysfs attributes remain unknown; they are
 never replaced with guessed values. Non-PCI DRM devices remain valid
@@ -35,9 +37,12 @@ primary/secondary, integrated/discrete or performance policy.
 ## Identity and trust boundaries
 
 `DrmDeviceIdentity` derived from the kernel device number remains the
-candidate identity for the device-node lifetime. A PCI BDF is only a current
-topology locator: it can change after hardware topology changes and must not
-be persisted as the durable identity of a GPU.
+candidate identity for the device-node lifetime. A PCI BDF and canonical sysfs path are current topology locators: they can
+change after hardware topology changes and must not be persisted as the
+durable identity of a GPU. The canonical path may be compared with the
+independently captured Type-C/Thunderbolt hierarchy, but a path relationship
+alone does not establish authorization, active PCIe tunnelling, GPU usability
+or an external-GPU role.
 
 The inventory evidence is descriptive metadata, not proof that a device is
 safe or available to open. Opening remains exclusively mediated by
@@ -50,14 +55,22 @@ The presence of PCI metadata does not prove that a GPU is internal or
 external. A Thunderbolt-attached GPU can appear in the PCI hierarchy, and
 classifying it requires validated topology evidence across the relevant
 Type-C/Thunderbolt and PCI bridge relationships, including hotplug lifetime
-and authorization state. Until that separate evidence chain is implemented,
-`External` is an explicit policy role, not an automatically inferred fact.
+and authorization state. Aurea KMS already captures global Type-C/Thunderbolt topology, including
+kernel hierarchy, authorization and domain security observations. A future
+composition join must require unambiguous canonical-path evidence and retain
+unknown, unavailable and conflicting states. Until that join is implemented,
+`External` remains an explicit policy role, not an automatically inferred
+fact.
 
 ## Next integration boundary
 
 The evidence collector currently returns a snapshot for a complete seat
-inventory. The next stages must add authoritative hardware-capability
-interpretation and persisted user policy, then feed the validated exact
-secondary identities into worker reconciliation. This document does not
+inventory. The next stages must join per-GPU PCI paths with the existing global
+Type-C/Thunderbolt observation without collapsing unknown or unauthorized
+states. Renderer/GBM/EGL capability reporting belongs to the Aurea Graphics
+service boundary, as defined by the GPU platform integration contract; Display
+must consume that report rather than infer rendering capability from PCI
+metadata. Persisted user policy can then select validated exact secondary
+identities for worker reconciliation. This document does not
 claim secondary GPU admission, cross-GPU rendering, workload migration,
 power switching, or Thunderbolt eGPU operation.
