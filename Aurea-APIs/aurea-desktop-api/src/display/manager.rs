@@ -50,6 +50,7 @@ pub enum DisplayManagerError {
     InvalidMode,
     UnsupportedRefreshPolicy,
     ConfigurationRejected,
+    StaleInventory,
     ApplyFailed,
     RollbackFailed,
 }
@@ -143,6 +144,22 @@ pub trait DisplayManager: Send + Sync {
         &self,
         configuration: DisplayConfiguration,
     ) -> Result<(), DisplayManagerError>;
+
+    /// Atomically verifies the complete expected display inventory and applies
+    /// the configuration while holding the service's topology/configuration
+    /// serialization boundary. Implementations must not implement this as a
+    /// separate snapshot() followed by apply_configuration() call: that would
+    /// permit a hotplug race between validation and commit.
+    ///
+    /// The expected descriptors include connection state, supported modes and
+    /// verified capabilities. A mismatch must return StaleInventory without
+    /// changing the active configuration.
+    fn apply_configuration_if_inventory_matches(
+        &self,
+        expected_displays: &[DisplayDescriptor],
+        configuration: DisplayConfiguration,
+    ) -> Result<(), DisplayManagerError>;
+
     fn subscribe(&self) -> Receiver<DisplayEvent>;
 }
 
