@@ -549,6 +549,7 @@ dependencies = [
  "aurea-clipboard",
  "aurea-desktop-api",
  "aurea-fontconfig-linux",
+ "aurea-font-services",
  "aurea-human-interfaces",
  "aurea-notifications",
  "aurea-power-manager",
