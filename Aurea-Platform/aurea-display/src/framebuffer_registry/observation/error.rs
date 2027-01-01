@@ -13,6 +13,7 @@ use crate::DisplayFramebufferRegistryError;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum DisplayScanoutFramebufferObservationError {
+    DeviceNotActive,
     DeviceMismatch { expected: DrmDeviceIdentity, actual: DrmDeviceIdentity },
     GenerationMismatch { expected: u64, actual: u64 },
     DuplicatePlane(DrmPlaneId),
@@ -24,6 +25,7 @@ pub enum DisplayScanoutFramebufferObservationError {
 impl fmt::Display for DisplayScanoutFramebufferObservationError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
+            Self::DeviceNotActive => f.write_str("cannot observe scanout framebuffer ownership for an inactive Display device"),
             Self::DeviceMismatch { expected, actual } => write!(f, "scanout observation device mismatch: expected {expected:?}, got {actual:?}"),
             Self::GenerationMismatch { expected, actual } => write!(f, "scanout observation generation mismatch: expected {expected}, got {actual}"),
             Self::DuplicatePlane(plane) => write!(f, "duplicate plane {plane:?} in scanout observation"),
