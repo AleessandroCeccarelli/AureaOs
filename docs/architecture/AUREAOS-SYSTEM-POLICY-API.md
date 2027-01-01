@@ -59,6 +59,24 @@ The Appearance Service is authoritative for the effective system appearance.
 Its shared snapshot covers:
 
 - requested theme preference and resolved light/dark color scheme;
+
+The Shell appearance manager persists the requested theme in the strict
+per-user `aureaos/appearance.conf` store using the stable values
+`system`, `light` and `dark`. Typography remains in its independent
+`typography.conf` store. Explicit Light and Dark preferences resolve directly
+to their matching color schemes. System preference preserves the currently
+resolved scheme; it does not invent an ambient-light or time-of-day resolver.
+Such environmental resolution must be supplied by an explicitly owned system
+provider before it can change the effective scheme.
+
+The Appearance1 `SetUserPreference` method accepts the `theme_preference`
+key with one of those three values and an empty family field, or the
+`typography_preference` key with its typed family fields. Both mutations pass
+through the shared AppearanceControl permission gate, are persisted before
+publication, and are broadcast through the existing AppearanceChanged stream.
+Palette and form profile are currently system-owned read-only identifiers;
+there is only one shipped value for each, so no artificial user selector is
+exposed.
 - canonical palette and form profile;
 - high contrast, reduced motion and reduced transparency;
 - semantic typography preference and its resolved family;
