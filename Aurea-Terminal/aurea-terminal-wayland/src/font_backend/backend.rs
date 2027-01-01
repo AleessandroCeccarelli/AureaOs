@@ -86,6 +86,15 @@ impl FontBackend {
 
         let snapshot = FontCatalogSnapshot::load(provider)
             .map_err(|_| FontBackendError::NoMonospaceFont)?;
+        Self::with_snapshot(config, &snapshot)
+    }
+
+    /// Builds the grid renderer from an already validated immutable snapshot.
+    pub fn with_snapshot(
+        config: &FontBackendConfig,
+        snapshot: &FontCatalogSnapshot,
+    ) -> Result<Self, FontBackendError> {
+        let size_px = metrics::validate_size(config.size_px)?;
         let catalog = snapshot.catalog();
         let family = FontFamily::from_catalog(&catalog, config.family.as_deref())?;
         let coverage = CachedFontCoverage::new(HarfRustCoverageParser, 16, 128 * 1024 * 1024)
