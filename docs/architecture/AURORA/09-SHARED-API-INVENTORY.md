@@ -3241,3 +3241,205 @@ still has no Session transition coordinator, Display Session participant
 registration or Input participant. No Rust code, dependency or lockfile was
 changed. No build, test, formatting, CI, ISO or hardware validation was
 performed.
+
+
+### Session participant protocol — reconcile existing scaffold with real pause semantics
+
+This section reviews the existing Desktop coordinator implementation rather
+than introducing a second framework. Current sources:
+
+- `components/aurea-desktop/src/composition/session/coordinator/participants.rs`
+- `components/aurea-desktop/src/composition/session/coordinator/participant.rs`
+- `components/aurea-desktop/src/composition/session/coordinator/coordination.rs`
+- `components/aurea-desktop/src/composition/session/owner.rs`
+- `components/aurea-desktop/src/composition/display/owner.rs`
+- `components/aurea-desktop/src/composition/display/worker_lifecycle/manager.rs`
+
+#### Existing scaffold that should be retained
+
+The existing code already provides useful foundations:
+- stable composition-assigned participant IDs;
+- participant generations that reject stale results;
+- explicit Active, Quiescing, Quiesced, Reactivating and Blocked states;
+- exact-key validation and duplicate/missing owner detection;
+- explicit blocked-phase recovery;
+- registry-only ownership, without moving domain resources into the registry;
+- a separate owner-thread participant trait and aggregate coordinator.
+
+Do not create a replacement registry, generic lifecycle framework or event bus.
+
+#### Contract mismatch that must be resolved before adapters
+
+The current `SessionParticipant` documentation says Quiesce must not retire
+the participant's registration or destroy resources required by its resume
+path. The current Display hotplug/final-shutdown operation instead performs
+full retirement: it disables and retires outputs, destroys GBM/KMS dependent
+resources, closes Display, drops its descriptor and returns its
+`SessionDevice` registration to Aurea Session. It is correct for removal
+and final shutdown, but it is not a resumable pause operation.
+
+The registry currently treats Quiesced as a reusable participant slot and
+increments its participant generation on reactivation. That generation is
+only the coordinator's participant-operation generation; it is not the
+Session controller generation, the physical device generation, the DRM
+descriptor generation or the logind device registration identity. These
+identities must remain separate.
+
+The coordinator's current all-participant methods also assume a single
+whole-inventory phase. They do not model a device-scoped pause, an independently
+removed device, or a pause and removal racing for the same participant. Do not
+stretch these methods to cover those semantics by adding booleans.
+
+#### Normative distinction: pause, forced revoke, gone, resume, retire
+
+For the selected logind device-control protocol, use the actual
+`PauseDevice(major, minor, type)` event semantics:
+
+- `pause`: logind requests synchronous graceful pause. The owner must stop
+  access to that exact device and send `PauseDeviceComplete(major, minor)`
+  after its dependent consumers have relinquished the device access required
+  by the protocol.
+- `force`: logind has already revoked access; this is an asynchronous
+  observation, not a pending graceful acknowledgement. Mark the device
+  unavailable and invalidate every access-dependent object. Do not send
+  `PauseDeviceComplete` as though this were a `pause` request.
+- `gone`: the device was unplugged. Retire that device registration and its
+  participant association; do not wait for a resume or call ReleaseDevice
+  merely to acknowledge disappearance.
+- `ResumeDevice(major, minor, fd)`: this supplies a new descriptor. Validate
+  the event against the exact registered device and current controller
+  generation, then reconstruct or rebind domain resources. Do not reuse the
+  previous descriptor or assume the numeric FD or underlying kernel open
+  description is the same.
+- `ReleaseDevice` / controller release: final retirement of the logind
+  device registration, distinct from a temporary pause.
+
+A Session-wide libseat Disable event and logind's per-device PauseDevice event
+are not interchangeable. The common participant machinery may share owner
+thread sequencing, but the backend adapter must preserve the scope and
+acknowledgement semantics of each source.
+
+#### Required coordinator transaction identity
+
+Every operation must be scoped by a complete internal transaction identity
+containing, at minimum:
+- the current Session controller generation;
+- the participant slot ID and participant-operation generation;
+- the canonical physical device identity (major/minor plus the validated
+  domain identity, not a raw FD number);
+- the device-registration generation issued by the Session backend;
+- the operation kind (graceful pause, forced revoke, disappearance, resume,
+  final retirement).
+
+A result for an older controller, participant, device registration or
+operation must be rejected as stale. Do not collapse these generations into
+one counter.
+
+The registry's current `SessionParticipantKey` remains useful as the
+participant-slot component, but it is not by itself sufficient to authorize a
+logind device operation.
+
+#### Owner-thread event transaction
+
+For a graceful logind `pause`, the composition owner must perform this
+sequence without awaiting the operation in the signal-polling worker:
+
+1. The logind I/O worker decodes and validates the signal envelope and
+   transfers a bounded typed event to the Session owner. It does not own
+   Display/Input resources.
+2. The Session owner resolves the exact device registration and snapshots
+   the current participant(s) bound to that device.
+3. It closes admission for new operations on that device before invoking
+   domain code.
+4. It asks each actual consumer of that device to stop new submissions and
+   reach its domain-specific safe point. All callbacks execute on the
+   owner thread, outside any mutable Session borrow.
+5. The result must distinguish the consumer becoming safe, descriptor
+   release, dependent-resource retirement, and unresolved cleanup. A single
+   boolean is insufficient.
+6. Only when the backend's required graceful-pause condition is proven does
+   the Session owner issue `PauseDeviceComplete` on the same live controller
+   connection and for the exact major/minor pair.
+7. The coordinator records completion only after the method call is
+   confirmed. A lost connection or uncertain method outcome invalidates that
+   controller generation; it must not be silently retried as a second
+   acknowledgement.
+
+The worker must continue polling logind signals while this transaction is
+pending. The owner-thread quiescence operation must not block the I/O worker
+or its bounded event handoff. If the event queue is saturated, the controller
+generation fails closed through the reserved terminal-failure path; do not
+drop a pause event and continue operating.
+
+#### Domain-specific pause versus retirement
+
+Display needs two distinct operations, not one overloaded `shutdown()`:
+
+- **Temporary pause:** stop new presentation work; perform the required
+  scanout detach/disable and retire access-dependent KMS/GBM/framebuffer
+  objects; relinquish or replace the old device descriptor according to the
+  backend contract; preserve logical output configuration and stable
+  composition identity where safe. The participant remains registered but
+  unavailable until a new descriptor is validated and Display is reconstructed.
+- **Final retirement:** additionally remove logical outputs, retire the
+  device participant, release the backend device registration, and remove
+  the owner from the composition registry. Used for `gone`, hot-unplug,
+  explicit device removal and final Desktop shutdown.
+
+The current Display worker lifecycle is a source-backed basis for final
+retirement. It is not yet a complete temporary-pause/resume implementation.
+The missing scanout and descriptor replacement semantics must be designed
+against the exact KMS/GBM ownership graph before a Display participant adapter
+is written.
+
+Input likewise needs to distinguish temporary libinput suspension/recreation
+from final backend shutdown. The existing `LinuxInputBackend::shutdown()`
+destroys its libinput context and drains Session registrations; it is a
+final teardown primitive, not proof of a resumable logind pause adapter.
+The replacement Input context must use the newly supplied descriptor(s) and
+must publish availability only after device identity and capabilities are
+revalidated.
+
+#### State and retry rules
+
+- A `pause` request can complete once only. Duplicate or stale requests are
+  rejected by transaction identity.
+- A `force` event moves the device to unavailable/revoked; it does not enter
+  the graceful-pause acknowledgement path.
+- `gone` retires the device and invalidates pending pause/resume work for its
+  registration generation.
+- A `ResumeDevice` for a retired or mismatched registration is rejected and
+  its received FD is closed.
+- A failed participant stays Blocked with its exact operation phase and
+  diagnostic evidence. Recovery is an explicit new transaction, not a
+  generic retry of every participant.
+- If a partial pause succeeds for some consumers and fails for another, the
+  device remains unavailable. Successful consumers stay quiesced; do not
+  reactivate them just to roll back the failure.
+- If `PauseDeviceComplete` outcome is unknown, the controller generation
+  becomes invalid and the device stays unavailable. Do not resend on a new
+  connection because the new controller does not own the original transaction.
+- Participant slot retirement is allowed only after final resource retirement
+  is positively reported. A temporary pause never removes the slot.
+
+#### Implementation gate
+
+Before code changes:
+1. Define the backend-neutral internal transaction identity and typed
+   participant outcome vocabulary in the existing coordinator folder.
+2. Decide whether the current registry state machine can express
+   device-scoped concurrent operations without weakening its generation
+   checks. If not, evolve it in place with explicit per-device operation
+   records; do not add a second registry.
+3. Specify Display temporary pause and fresh-descriptor reconstruction
+   separately from its existing final teardown path.
+4. Specify Input temporary suspension/recreation separately from
+   `LinuxInputBackend::shutdown()`.
+5. Only then add concrete adapters and wire the Session owner post-dispatch
+   coordinator. No placeholder Input participant is permitted.
+
+**Status:** existing participant scaffolding is retained, but its current
+Quiesce/Reactivate abstraction is not yet sufficient for logind's
+device-scoped pause/force/gone/resume protocol. No Rust code or dependency
+was changed. No build, test, formatting, CI, ISO or hardware validation was
+performed.
