@@ -38,7 +38,8 @@
     </signal>
     <method name="SetUserPreference">
       <arg name="preference_key" type="s" direction="in"/>
-      <arg name="value" type="s" direction="in"/>
+      <arg name="preference_kind" type="s" direction="in"/>
+      <arg name="family_name" type="s" direction="in"/>
       <arg name="accepted" type="b" direction="out"/>
     </method>
   </interface>
