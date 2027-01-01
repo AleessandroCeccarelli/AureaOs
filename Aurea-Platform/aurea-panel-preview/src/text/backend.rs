@@ -5,11 +5,11 @@
 
 use std::{
     collections::BTreeMap,
-    path::PathBuf,
     sync::{Arc, Mutex},
 };
 
-use aurea_font_services::{CatalogGeneration, FontCatalog};
+use aurea_font_client::{FontCatalogClient, FontCatalogSnapshot};
+use aurea_font_services::FontCatalog;
 use aurea_ui_paint::{Canvas, Color, TextRunManager};
 
 const MIN_PIXEL_SIZE: f32 = 1.0;
@@ -24,16 +24,16 @@ pub(crate) struct PreviewFontBackend {
 
 impl PreviewFontBackend {
     pub(crate) fn load() -> Result<Self, String> {
-        let root = std::env::var_os("AUREA_FONT_ROOT")
-            .map(PathBuf::from)
-            .unwrap_or_else(|| PathBuf::from("/usr/share/fonts/aureaos"));
-        let catalog = FontCatalog::load_curated(&root, CatalogGeneration(1))
-            .map_err(|error| format!("load AureaOS font catalog: {error:?}"))?;
+        let client = FontCatalogClient::session()
+            .map_err(|error| format!("connect to AureaOS font catalog: {error:?}"))?;
+        let snapshot = FontCatalogSnapshot::load(&client)
+            .map_err(|error| format!("load shared AureaOS font catalog: {error:?}"))?;
+        let catalog = snapshot.catalog();
         if catalog.primary_face().is_none() {
             return Err("AureaOS font catalog has no primary face".to_owned());
         }
         Ok(Self {
-            catalog: Arc::new(catalog),
+            catalog,
             managers: Mutex::new(BTreeMap::new()),
         })
     }
