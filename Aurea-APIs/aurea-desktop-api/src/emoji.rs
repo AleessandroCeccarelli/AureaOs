@@ -12,7 +12,10 @@ mod presentation;
 mod search;
 
 pub use categories::{EMOJI_CATEGORIES, EmojiCategory, category_label};
-pub use catalog::{EmojiEntry, EmojiSelection, EmojiVariant, EmojiVariantKind, emoji_variants};
+pub use catalog::{
+    EMOJI_CATALOG, EMOJI_PRESENTATION_RANGES, EMOJI_VARIANTS, EmojiEntry, EmojiSelection,
+    EmojiVariant, EmojiVariantKind, emoji_variants,
+};
 pub use manager::EmojiCatalogManager;
 pub use picker::{picker_entries, picker_entries_for_category};
 pub use presentation::prefers_emoji_presentation;
