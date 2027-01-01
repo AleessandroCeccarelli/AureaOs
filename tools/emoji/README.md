@@ -32,6 +32,12 @@ different CLDR release without updating the source manifest and reviewing
 version alignment and licensing. Source files retain their upstream headers;
 the Unicode License V3 notice accompanies the complete data set.
 
+Before generation, the script verifies every retained source file against the
+manifest's exact byte length and SHA-256 digest, checks the pinned Unicode/CLDR
+versions and locale list, and rejects inputs outside the repository or absent
+from the manifest. CLDR annotation keys omit U+FE0F; lookup normalizes that
+selector while preserving the original fully-qualified sequence in the catalog.
+
 ## Generate
 
 From the repository root, use only the retained inputs:
@@ -58,7 +64,7 @@ The generator writes:
 - `assets/emoji/metadata/catalog-source.toml`
 
 The generated manifest records the Unicode input SHA-256, each locale's CLDR
-input SHA-256, locale list, Unicode version, generated fully-qualified entry
+input SHA-256, locale list, Unicode version, CLDR version, generated fully-qualified entry
 count and generated skin-tone variant count. The source manifest separately
 pins every retained input and its upstream provenance.
 
