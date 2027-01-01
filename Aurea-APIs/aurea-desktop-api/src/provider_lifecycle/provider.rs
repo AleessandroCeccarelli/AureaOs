@@ -44,7 +44,7 @@ pub trait VersionedProvider: Send + Sync {
 
     fn provider_id(&self) -> &ProviderId { self.descriptor().provider_id() }
 
-    fn contract_version(&self) -> crate::system_policy::ContractVersion {
+    fn contract_version(&self) -> ProviderContractVersion {
         self.descriptor().contract_version()
     }
 
