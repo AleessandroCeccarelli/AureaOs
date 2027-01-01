@@ -43,6 +43,7 @@ pub mod notifications;
 pub mod power;
 pub mod quaero;
 pub mod security;
+pub mod system_policy;
 pub mod text_services;
 pub mod tiling;
 pub mod time;
