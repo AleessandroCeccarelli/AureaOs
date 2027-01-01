@@ -14,6 +14,8 @@ pub enum TextError {
     InvalidFont,
     /// The system has no usable interface font.
     NoSystemFont,
+    /// A complete grapheme could not be resolved through the shared catalog.
+    FontResolutionFailed,
 }
 
 impl fmt::Display for TextError {
@@ -22,6 +24,7 @@ impl fmt::Display for TextError {
             Self::InvalidSize => "the font size is outside the supported range",
             Self::InvalidFont => "the font data is damaged or unsupported",
             Self::NoSystemFont => "no interface font is installed",
+            Self::FontResolutionFailed => "the shared font catalog could not resolve a text grapheme",
         })
     }
 }
