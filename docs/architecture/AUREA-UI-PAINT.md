@@ -14,7 +14,7 @@
 | `Canvas` | Drawing over premultiplied BGRA bytes (the frame format of `aurea-app-window`). Positions and sizes are logical `f32` pixels; the canvas multiplies by the whole-number device scale. `clear`, `fill_rect`, `fill_rounded_rect` (each corner its own radius, so tab and title-bar shapes exist), `stroke_rounded_rect`, `blend`, `set_clip`. Edges are anti-aliased from the distance to the shape's edge at any scale; translucent colours blend over what is there and over nothing (premultiplied). |
 | `Color`, `Rect`, `Radii` | Plain values. Colours are straight alpha. |
 | `TextFace` | One font face at one size: `measure`, `fit` (ellipsis), `draw` (HarfRust shaping, Swash glyphs cached per scale, coloured emoji glyphs drawn in their own colours). `TextFace::system` takes the primary face of the shared font catalog (`aurea-font-services`), or a named family. |
-| `TextRunManager` | Whole-grapheme face resolution against one immutable shared catalog generation. It applies Unicode emoji/text presentation, verifies shaped coverage with HarfRust, groups adjacent same-face graphemes, and shapes/rasterizes each resulting run through the modular text engine. |
+| `TextRunManager` | Whole-grapheme face resolution against one immutable shared catalog generation. It can be built from `FontCatalogClient` through the renderer-neutral `FontCatalogProvider` contract; the provider snapshot is paged and bounded before renderer state is created. It applies Unicode emoji/text presentation, verifies shaped coverage with HarfRust, groups adjacent same-face graphemes, and shapes/rasterizes each resulting run through the modular text engine. |
 
 ## What it is not
 
@@ -33,3 +33,25 @@
 ## Migration
 
 Panel Preview and Aurea Terminal's proportional chrome text are migrated consumers. The Terminal's monospace grid renderer, Conspectus and the compositor/application drawing paths remain separate integration slices and must preserve their own layout and interaction contracts.
+
+
+## Shared session catalog integration
+
+Application-facing text managers must be created from the session-owned
+`FontCatalogProvider`, normally an `aurea_font_client::FontCatalogClient`
+instance shared across the process. Do not call `FontCatalog::load_curated`
+inside application rendering paths or independently scan a font directory.
+
+`TextRunManager::from_provider(provider, primary_face, size)` captures one
+generation-consistent snapshot. It pages metadata in batches of at most 64,
+caps the snapshot at 512 faces, opens each face through the provider, checks
+that every returned face belongs to the captured generation, and builds the
+private renderer snapshot before drawing. The selected primary face is an
+explicit stable face ID supplied by the application's typography settings.
+The renderer does not own licensing/provenance metadata; the catalog service
+remains authoritative for that information.
+
+The provider snapshot is intentionally created outside frame rendering. A
+catalog invalidation means the application should build a replacement manager
+from the latest generation and swap it at a safe UI boundary; an existing
+manager continues using its immutable snapshot until then.
