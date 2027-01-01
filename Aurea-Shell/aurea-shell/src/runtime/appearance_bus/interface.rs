@@ -17,7 +17,7 @@ use aurea_desktop_api::{
         wire::{
             color_scheme_wire_id, font_family_preference_from_wire,
             font_family_preference_kind_wire_id, form_profile_wire_id, palette_wire_id,
-            theme_preference_wire_id,
+            theme_preference_from_wire_id, theme_preference_wire_id,
         },
     },
 };
@@ -152,19 +152,37 @@ impl AppearanceInterface {
     ) -> fdo::Result<bool> {
         let (sender, caller) = self.authenticate(&header)?;
         self.allow_update(&sender)?;
-        if preference_key != "typography_preference" {
-            return Ok(false);
+        match preference_key.as_str() {
+            "theme_preference" => {
+                if !family_name.is_empty() {
+                    return Ok(false);
+                }
+                let Some(preference) = theme_preference_from_wire_id(&preference_kind) else {
+                    return Ok(false);
+                };
+                self.authorize(
+                    &caller,
+                    ApplicationCapability::AppearanceControl,
+                    "Change the system-wide theme preference",
+                )?;
+                self.manager
+                    .set_theme_preference(&self.appearance, preference)
+                    .map_err(|_| fdo::Error::Failed("appearance preference could not be persisted".to_owned()))
+            }
+            "typography_preference" => {
+                let Some(preference) = font_family_preference_from_wire(&preference_kind, &family_name) else {
+                    return Ok(false);
+                };
+                self.authorize(
+                    &caller,
+                    ApplicationCapability::AppearanceControl,
+                    "Change the system-wide typography preference",
+                )?;
+                self.manager.set_font_family_preference(preference)
+                    .map_err(|_| fdo::Error::InvalidArgs("font-family preference is invalid or unavailable".to_owned()))
+            }
+            _ => Ok(false),
         }
-        let Some(preference) = font_family_preference_from_wire(&preference_kind, &family_name) else {
-            return Ok(false);
-        };
-        self.authorize(
-            &caller,
-            ApplicationCapability::AppearanceControl,
-            "Change the system-wide typography preference",
-        )?;
-        self.manager.set_font_family_preference(preference)
-            .map_err(|_| fdo::Error::InvalidArgs("font-family preference is invalid or unavailable".to_owned()))
     }
 
     #[zbus(signal)]
