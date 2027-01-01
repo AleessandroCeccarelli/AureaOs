@@ -13,17 +13,15 @@ private catalog registry, or implement D-Bus calls themselves.
 ```rust
 use std::sync::Arc;
 
-use aurea_desktop_api::fonts::FontCatalogProvider;
 use aurea_font_client::FontCatalogClient;
+use aurea_ui_paint::TextRunManager;
 
 let client = Arc::new(FontCatalogClient::session()?);
-let first_page = client.list_faces(None, None, 64)?;
-let first_face = first_page.faces.first().ok_or("font catalog is empty")?;
-let face_data = client.open_face(first_page.generation, first_face.id)?;
+let text = TextRunManager::from_provider(client.as_ref(), 14.0)?;
 let changes = client.subscribe_changes();
 ```
 
-A catalog invalidation is a wake-up hint, not a replayable change record.
+The provider also exposes the canonical primary face ID, so applications do not guess which face should be the interface default. A catalog invalidation is a wake-up hint, not a replayable change record.
 After receiving one, the application reloads a page using the current
 generation. A stale generation causes enumeration to restart.
 
