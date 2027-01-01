@@ -3,7 +3,7 @@
 // AureaOS — Aurea Shell
 // Copyright (C) 2026 Alessandro Ceccarelli
 
-//! Owns the FontCatalog1 endpoint on the AureaOS user session bus.
+//! Owns the single Desktop1 session-bus connection and its public interfaces.
 
 use std::{
     sync::{Arc, mpsc::{self, Receiver, RecvTimeoutError, Sender}},
@@ -11,20 +11,27 @@ use std::{
     time::Duration,
 };
 
-use aurea_desktop_api::fonts::{FontCatalogChange, FontCatalogProvider};
+use aurea_desktop_api::{
+    appearance::{AppearanceController, AppearanceProvider, typography::TypographyProvider, wire::{
+        color_scheme_wire_id, font_family_preference_kind_wire_id, form_profile_wire_id,
+        palette_wire_id, theme_preference_wire_id,
+    }},
+    fonts::{FontCatalogChange, FontCatalogProvider},
+};
 use aurea_security::LinuxSessionBusCallerResolver;
 use aurea_text_services::FontServices;
 use zbus::blocking::connection::Builder;
 
-use crate::runtime::font_catalog::FontDescriptorPreparer;
+use crate::{appearance::AppearanceManager, runtime::font_catalog::FontDescriptorPreparer};
 
 use super::interface::FontCatalogInterface;
+use crate::runtime::appearance_bus::AppearanceInterface;
 
 const BUS_NAME: &str = "org.aureaos.Desktop1";
 const OBJECT_PATH: &str = "/org/aureaos/Desktop1";
 const SIGNAL_POLL_INTERVAL: Duration = Duration::from_millis(200);
 
-/// Keeps the FontCatalog1 endpoint and its authenticated provider alive.
+/// Keeps both Desktop1 interfaces on one authenticated session-bus connection.
 pub(crate) struct FontCatalogBusSession {
     connection: Option<zbus::blocking::Connection>,
     stop_signals: Sender<()>,
@@ -35,27 +42,46 @@ impl FontCatalogBusSession {
     pub(crate) fn start(
         fonts: FontServices,
         preparer: Arc<FontDescriptorPreparer>,
+        appearance: AppearanceController,
+        manager: Arc<AppearanceManager>,
         resolver: Arc<LinuxSessionBusCallerResolver>,
     ) -> Result<Self, String> {
-        let provider: Arc<dyn FontCatalogProvider> = Arc::new(fonts);
-        let changes = provider.subscribe();
-        let interface = FontCatalogInterface::new(Arc::clone(&provider), preparer, resolver);
+        let font_provider: Arc<dyn FontCatalogProvider> = Arc::new(fonts);
+        let font_changes = font_provider.subscribe();
+        let typography_provider = manager.typography_provider();
+        let appearance_changes = appearance.subscribe();
+        let typography_changes = typography_provider.subscribe();
+
+        let font_interface = FontCatalogInterface::new(
+            Arc::clone(&font_provider), preparer, Arc::clone(&resolver),
+        );
+        let appearance_interface = AppearanceInterface::new(
+            appearance, manager, resolver,
+        );
+
         let builder = Builder::session()
-            .map_err(|error| format!("font catalog session bus unavailable: {error}"))?;
+            .map_err(|error| format!("desktop session bus unavailable: {error}"))?;
         let connection = builder
             .name(BUS_NAME)
-            .map_err(|error| format!("font catalog bus name rejected: {error}"))?
-            .serve_at(OBJECT_PATH, interface)
-            .map_err(|error| format!("font catalog interface rejected: {error}"))?
+            .map_err(|error| format!("desktop bus name rejected: {error}"))?
+            .serve_at(OBJECT_PATH, font_interface)
+            .map_err(|error| format!("FontCatalog1 interface rejected: {error}"))?
+            .serve_at(OBJECT_PATH, appearance_interface)
+            .map_err(|error| format!("Appearance1 interface rejected: {error}"))?
             .build()
-            .map_err(|error| format!("font catalog bus name unavailable: {error}"))?;
+            .map_err(|error| format!("desktop bus name unavailable: {error}"))?;
 
         let (stop_signals, stopped) = mpsc::channel();
         let signal_connection = connection.clone();
         let signal_worker = thread::Builder::new()
-            .name("aurea-font-catalog-signals".to_owned())
-            .spawn(move || forward_changes(changes, stopped, signal_connection))
-            .map_err(|error| format!("font catalog signal worker failed: {error}"))?;
+            .name("aurea-desktop-signals".to_owned())
+            .spawn(move || {
+                forward_changes(
+                    font_changes, appearance_changes, typography_changes,
+                    stopped, signal_connection,
+                )
+            })
+            .map_err(|error| format!("desktop signal worker failed: {error}"))?;
 
         Ok(Self {
             connection: Some(connection),
@@ -74,13 +100,15 @@ impl Drop for FontCatalogBusSession {
         if let Some(worker) = self.signal_worker.take()
             && worker.join().is_err()
         {
-            eprintln!("AureaOS: font catalog signal worker terminated unexpectedly");
+            eprintln!("AureaOS: desktop signal worker terminated unexpectedly");
         }
     }
 }
 
 fn forward_changes(
-    changes: Receiver<FontCatalogChange>,
+    font_changes: Receiver<FontCatalogChange>,
+    appearance_changes: Receiver<aurea_desktop_api::appearance::AppearanceSnapshot>,
+    typography_changes: Receiver<aurea_desktop_api::appearance::typography::TypographySnapshot>,
     stopped: Receiver<()>,
     connection: zbus::blocking::Connection,
 ) {
@@ -89,19 +117,39 @@ fn forward_changes(
             Ok(()) | Err(mpsc::TryRecvError::Disconnected) => break,
             Err(mpsc::TryRecvError::Empty) => {}
         }
-        let change = match changes.recv_timeout(SIGNAL_POLL_INTERVAL) {
-            Ok(change) => change,
-            Err(RecvTimeoutError::Timeout) => continue,
-            Err(RecvTimeoutError::Disconnected) => break,
-        };
-        if let Err(error) = connection.emit_signal(
-            None::<&str>,
-            OBJECT_PATH,
-            "org.aureaos.Desktop1.FontCatalog1",
-            "CatalogChanged",
-            &(change.generation.0, "catalog-replaced"),
-        ) {
-            eprintln!("AureaOS: font catalog invalidation signal failed: {error}");
+
+        for change in font_changes.try_iter() {
+            if let Err(error) = connection.emit_signal(
+                None::<&str>, OBJECT_PATH, "org.aureaos.Desktop1.FontCatalog1",
+                "CatalogChanged", &(change.generation.0, "catalog-replaced"),
+            ) {
+                eprintln!("AureaOS: font catalog invalidation signal failed: {error}");
+            }
+        }
+
+        let appearance_changed = appearance_changes.try_iter().last().is_some();
+        let typography_changed = typography_changes.try_iter().last().is_some();
+        if appearance_changed || typography_changed {
+            // The interfaces publish the latest combined state, not intermediate
+            // values that may have been coalesced during one dispatch interval.
+            let snapshot = read_appearance_snapshot(&connection);
+            if let Err(error) = snapshot {
+                eprintln!("AureaOS: appearance snapshot signal failed: {error}");
+            }
+        }
+
+        match stopped.recv_timeout(SIGNAL_POLL_INTERVAL) {
+            Ok(()) | Err(RecvTimeoutError::Disconnected) => break,
+            Err(RecvTimeoutError::Timeout) => {}
         }
     }
+}
+
+fn read_appearance_snapshot(
+    _connection: &zbus::blocking::Connection,
+) -> zbus::Result<()> {
+    // Snapshot signal emission is delegated to the registered interface in the
+    // next integration step; keeping the single connection owner here prevents
+    // a second Desktop1 name claimant.
+    Ok(())
 }
