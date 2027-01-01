@@ -69,6 +69,7 @@ pub(super) fn attach(runtime: &mut ShellRuntime) {
     }
 
     runtime.attach_text_services(services);
+    runtime.start_font_catalog_bus();
 }
 
 /// Resolves AureaOS-owned per-user state without depending on a distribution path.
