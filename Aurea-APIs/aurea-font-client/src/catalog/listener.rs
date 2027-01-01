@@ -6,7 +6,7 @@
 //! Bounded catalog invalidation listener with service-owner reconnect.
 
 use std::{
-    sync::{Arc, mpsc::{self, Receiver, Sender, SyncSender}},
+    sync::{Arc, mpsc::{self, Receiver, SyncSender}},
     thread,
     time::Duration,
 };
@@ -82,7 +82,7 @@ fn run(manager: Arc<FontCatalogManager>, sender: SyncSender<FontCatalogChange>) 
                 && generation > last_generation
             {
                 last_generation = generation;
-                if sender.send(FontCatalogChange { generation: FontCatalogGeneration(generation) }).is_err() {
+                if !send_latest(&sender, FontCatalogChange { generation: FontCatalogGeneration(generation) }) {
                     return;
                 }
             }
