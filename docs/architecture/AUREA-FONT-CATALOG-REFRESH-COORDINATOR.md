@@ -2,7 +2,7 @@
 
 # AureaOS — Font Catalog Refresh Coordinator
 
-**Status:** implementation slice committed; platform worker integration pending  
+**Status:** session-owned Linux polling worker integrated; focused verification pending  
 **Date:** 30 December 2026
 
 ## Ownership
@@ -18,10 +18,13 @@ It deliberately does not own:
 - catalog construction or publication;
 - cross-process notification.
 
-The Linux platform monitor/worker is responsible for observing relevant
-Fontconfig configuration and font-directory changes, supplying monotonic
-timestamps, waiting for the debounce deadline, and invoking
-`FontCatalogStore::refresh_with_source` off the render/event path.
+The Shell session owns a Linux polling worker under
+`runtime/font_catalog`. It samples the bounded Fontconfig user-font inventory
+every two seconds, submits changes to this coordinator, waits through the
+450 ms quiet period, and invokes `FontServices::refresh_with_source` away
+from the render/event path. The monitor is stopped and joined when its
+session-owned runtime field is dropped. User font roots are rediscovered for
+each inventory sample, including roots created after session startup.
 
 ## State and guarantees
 
@@ -71,3 +74,14 @@ Focused external unit tests were added for burst coalescing, invalidation
 during an active refresh, failed-refresh deferral, single in-flight ownership
 and stale-ticket rejection. They have not been executed. No build, rustfmt,
 CI, ISO or hardware validation is claimed.
+
+
+## Current implementation boundary
+
+The Linux worker is integrated into the Shell session and owns one shared
+`FontServices` handle plus the single injected `FontconfigCatalogSource`.
+It does not create another catalog store or identity registry. Polling,
+discovery, font reads and catalog construction occur on the worker thread.
+The catalog store remains the sole authority for generation allocation and
+atomic publication. Verification has not yet been run; no build or runtime
+success is claimed.
