@@ -26,7 +26,7 @@ const WATCH_POLL_INTERVAL: Duration = Duration::from_millis(100);
 /// current work without observing partially updated catalog state.
 pub struct FontCatalogWatch {
     current: Arc<RwLock<Arc<FontCatalogSnapshot>>>,
-    latest_generation: AtomicU64,
+    latest_generation: Arc<AtomicU64>,
     observed_generation: AtomicU64,
     stop: Sender<()>,
     worker: Option<JoinHandle<()>>,

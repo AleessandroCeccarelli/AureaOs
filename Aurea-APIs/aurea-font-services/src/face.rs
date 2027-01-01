@@ -13,4 +13,6 @@ pub use identity::{
     CatalogGeneration, FontFaceId, FontFaceIdRegistry, FontFaceIdentityError, FontFaceSourceKey,
 };
 pub use metadata::{FontFaceHandle, FontFaceInfo};
-pub use variation::{FontEmojiSupport, FontFaceStyle, FontVariationAxis, FontVariationCoordinate};
+pub use variation::{
+    FontEmojiSupport, FontFaceStyle, FontVariationAxis, FontVariationCoordinate, FontWeight,
+};

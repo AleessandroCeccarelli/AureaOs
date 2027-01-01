@@ -12,6 +12,7 @@ mod snapshot;
 mod watch;
 
 pub(crate) use listener::start_listener;
+pub use manager::FontCatalogClient;
 pub(crate) use manager::FontCatalogManager;
 
 use aurea_desktop_api::fonts::FontCatalogError;
