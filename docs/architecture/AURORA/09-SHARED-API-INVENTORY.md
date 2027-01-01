@@ -2700,3 +2700,87 @@ precise capacities and shutdown deadlines, and reconciliation rules for
 remote method outcomes after connection loss. No Rust source, dependency or
 lockfile was changed. No build, test, formatting, CI, ISO or hardware
 validation was performed.
+
+
+### zbus 5.19.3 runtime verification — worker execution boundary
+
+The exact version page for **zbus 5.19.3** is now available and confirms
+that this is the 5.x runtime model, not the zbus 6.x `default-rt` model.
+
+The 5.19.3 crate documentation states:
+
+- zbus supports its async API with a runtime and, by default, uses
+  `async-io` for I/O;
+- zbus's runtime-agnostic path uses internal executor machinery and may
+  create a helper thread per connection for internal work;
+- `async-io` itself runs an I/O executor thread;
+- the zbus 5.x `tokio` and `async-io` features are additive, and runtime
+  selection depends on the runtime current when the connection is built;
+- the blocking API is separate from the async API and has its own runtime
+  driving behavior.
+
+The workspace's existing Shell and Security manifests enable zbus 5 with
+`default-features = false`, `async-io` and `blocking-api`. The current
+`aurea-session` manifest does not depend on zbus. Its future worker must
+declare the selected zbus feature set directly; it must not rely on another
+crate's feature unification as an undocumented contract.
+
+#### Runtime decision
+
+Keep one dedicated AureaOS Session worker thread and run one long-lived async
+worker loop on it. The loop owns the zbus connection, the critical
+`MessageStream`, bounded command receiver, one pending method operation and
+the stop receiver.
+
+Do not use the blocking zbus proxy API for controller operations: blocking
+calls would prevent the worker from polling logind signals while a method
+reply is pending. Do not call `zbus::block_on` recursively from inside a
+zbus task or from a callback running on the same connection runtime.
+
+The zbus 5.19.3 docs confirm the runtime and feature model, but the
+documentation viewer does not expose the exact 5.19.3 source signatures for
+the worker entry helper and builder executor controls in the inspected
+pages. Therefore the exact worker entry function and whether the default
+internal executor should remain enabled are **not yet approved for code**.
+The safe initial policy is to leave zbus's internal executor behavior at its
+documented default rather than disabling it without taking responsibility
+for continuously driving it. Its helper threads are transport-runtime
+implementation details; they do not own Session state, device registrations
+or resource lifetimes.
+
+#### Bounded command mailbox verification
+
+The lockfile resolves `async-channel 2.5.0`. Its versioned API confirms:
+
+- `bounded(capacity)` creates a finite-capacity channel;
+- `Sender::try_send` returns immediately with `Full(value)` or
+  `Closed(value)`, rather than waiting;
+- `Receiver::recv` is awaitable and wakes when a message arrives or the
+  channel closes;
+- channel closure prevents new sends but permits already queued messages to
+  be received.
+
+This matches the Session owner admission requirement. The sender handle
+must remain private to the Session command adapter; do not clone it into
+unrelated domains, because every additional producer weakens command
+ordering and makes authorization provenance harder to audit.
+
+The worker loop must poll the command receiver, signal stream, current
+method future and stop receiver concurrently. The exact combinator macro or
+function is still a direct-dependency decision: do not import
+`futures_util` or `futures_lite` only because it happens to be present
+transitively in Cargo.lock. Declare the smallest direct dependency only after
+the exact 5.19.3 API/source review confirms it is needed.
+
+#### Corrected thread and ownership statement
+
+The earlier wording that implied one physical thread for all zbus machinery
+was too strong. The selected architecture has one **Session protocol worker
+authority**, while zbus 5.19.3's async-io/internal executor may use separate
+transport helper threads. Those threads do not become independent logind
+controllers and must never mutate Session state. Thread-count/resource
+limits and worker shutdown must account for the library's documented helper
+threads rather than pretending they do not exist.
+
+No Rust source, dependency or lockfile was changed. No build, test,
+formatting, CI, ISO or hardware validation was performed.
