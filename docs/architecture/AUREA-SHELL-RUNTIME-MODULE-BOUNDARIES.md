@@ -21,7 +21,7 @@ It should not become the home for every runtime operation. New behavior belongs 
 |---|---|---|
 | `runtime/clipboard.rs` | Shell-authorized access to the single shared Clipboard provider and permission projections. | Clipboard storage/transport implementation or per-app private clipboard. |
 | `runtime/text.rs` | Input-method client lifecycle, accepted text insertion, Emoji recents and bounded asynchronous replies. | Synthetic key injection or a second text/emoji catalog. |
-| `runtime/presentation.rs` | Dock presentation, theme/motion publication, Night Light and input/tiling preference forwarding. | DRM, input drivers, window placement algorithms or visual widget rendering. |
+| `runtime/presentation.rs` | Stable Shell entry points for theme/accessibility publication, Dock preference operations, Night Light and input/tiling preference forwarding. | DRM, input drivers, window placement algorithms or visual widget rendering. |\n| `runtime/dock_presentation/manager.rs` | Owns the Dock surface and preview publication channels, including motion, launcher visibility, reduced transparency and preview lifecycle. | Dock model, favorite ordering, preference persistence, window discovery or preview capture. |
 | `runtime/lifecycle.rs` | Session start/stop and event-loop orchestration. | Domain-specific power, clipboard or text policy implementations. |
 | `runtime/power.rs` | Power request confirmation and the asynchronous result lifecycle. | Direct UI rendering or bypassing the authorized power backend. |
 | `runtime/interaction.rs` | Compositor-originated semantic desktop interactions and Shell-owned state transitions. | Compositor internals, device access or launching filesystem actions without their owning service. |
@@ -35,7 +35,7 @@ It should not become the home for every runtime operation. New behavior belongs 
 - `aurea-human-interfaces` owns shared presentation semantics and reusable controls.
 - `aurea-text-services` owns its service core. Basic Clipboard is not a Shell service: the intended owner of live selection and transfer routing is the compositor's native Wayland data-device implementation; that runtime integration remains pending.
 
-The runtime submodules are not separate processes. They are source-level responsibility boundaries around a single `ShellRuntime` instance. Cross-module private coordination is limited to `pub(super)` methods. Do not widen these methods to `pub` unless they are intentionally part of the external Shell API.
+The Dock presentation channel is the first extracted Dock subdomain. `ShellRuntime` still owns the Dock model, favorite mutations, preference persistence and running-window synchronization; these remain explicit follow-up extraction work and must not be described as owned by `DockPresentationManager`. The manager owns only the compositor-facing presentation and preview controllers.\n\nThe runtime submodules are not separate processes. They are source-level responsibility boundaries around a single `ShellRuntime` instance. Cross-module private coordination is limited to `pub(super)` methods. Do not widen these methods to `pub` unless they are intentionally part of the external Shell API.
 
 ## Change rules
 
