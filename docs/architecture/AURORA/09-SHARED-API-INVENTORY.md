@@ -1876,3 +1876,122 @@ contract before coding:
 logind property validation, event/disconnect mechanics and rollback protocol
 remain open. This is a design decision only. No Rust source, dependencies,
 tests, builds, CI, ISO or hardware behavior were changed or validated.
+
+
+### Logind controller acquisition, rollback and event semantics
+
+This section refines the selected Session-owned identity boundary using the
+published `org.freedesktop.login1` D-Bus contract and the systemd implementation.
+
+#### Caller-bound session lookup
+
+Use `Manager.GetSessionByPID(0)` on the exact private system-bus connection
+that will later call `TakeControl(false)`. In systemd-logind, PID zero is a
+special case: the manager resolves the session from the D-Bus caller's
+credentials. This avoids passing a numeric PID through the method argument
+and binds lookup to the connection's authenticated sender.
+
+The connection must be created inside the Desktop process that owns the
+Session backend; it must not be handed in from Shell, Shield or an IPC peer.
+After lookup, validate the returned session object properties:
+
+- `Id`: non-empty, bounded and free of control characters.
+- `User`: tuple `(uid, user object path)`; UID must equal the D-Bus
+  connection's effective UID / current process effective UID.
+- `Seat`: tuple `(seat id, seat object path)`; validate the expected
+  deployment seat and a valid object path.
+- `VTNr`: unsigned integer; compare against the deployment's expected VT
+  policy. A missing/zero VT is not silently accepted for the current
+  physical-console Live profile.
+- `Active`: must be true at initial admission.
+- `Remote`: must be false.
+- `Class`: must be `user`.
+- `Type`: must be `wayland` for the native desktop profile.
+
+The `Seat` and `User` property tuple shapes are part of the logind D-Bus
+interface. Environment values remain expectations for deployment validation,
+not identity evidence. Because `GetSessionByPID(0)` derives identity from
+the D-Bus caller, a connection created by another process or a generic
+privileged broker would identify that other caller instead; such a
+connection is forbidden for this design.
+
+#### Exclusive acquisition and partial-start rollback
+
+The acquisition state machine is:
+
+1. `Disconnected`: no controller connection exists.
+2. `ConnectedUnverified`: private system-bus connection exists, but no
+   session identity is trusted and no device admission is allowed.
+3. `SessionVerified`: caller-bound lookup and all property checks succeeded.
+4. `ControlAcquiring`: invoke `TakeControl(false)`; never pass force=true.
+5. `ControllerOwned`: the method returned success on this exact connection.
+6. `Ready`: all required Session event subscriptions/readiness integration
+   are installed and initial service prerequisites succeeded; device admission
+   may now begin.
+7. `Closing`: admission is stopped and device/consumer teardown is in
+   progress.
+8. `Closed`: control release or connection closure has completed with
+   sufficiently known outcome.
+9. `AuthorityLost` / `ReleaseUncertain`: the connection or release result
+   is uncertain; no new device admission is permitted.
+
+A failure before `TakeControl` success closes the private connection and
+returns startup failure. A failure after `TakeControl` success must stop
+admission, unwind every resource acquired by this startup attempt in reverse
+dependency order, and then call `ReleaseControl` on the same connection.
+If the explicit release call fails or its reply is lost, close that connection
+as the protocol's implicit release mechanism and retain an
+`ReleaseUncertain` diagnostic until connection closure is observed. Never
+report a confirmed explicit release when only connection teardown was
+observed. If connection closure itself cannot be established, keep the
+authority state unresolved and fail closed; do not start a second controller.
+
+The current logind contract says that `ReleaseControl` releases devices
+acquired through `TakeDevice`, and that closing the D-Bus connection also
+implicitly releases control and those device registrations. This makes
+connection closure the final protocol cleanup boundary, but does not prove
+that AureaOS consumers safely quiesced or that their duplicated descriptors
+and GPU resources were retired. Consumer teardown evidence remains a
+separate prerequisite and diagnostic record.
+
+#### Pause/resume event interpretation
+
+- `PauseDevice("pause")`: graceful synchronous pause request. Stop new work
+  for the exact device, quiesce every consumer, then send
+  `PauseDeviceComplete(major, minor)` on the same controller connection.
+  Do not acknowledge before consumer quiescence.
+- `PauseDevice("force")`: logind has already forced the pause; treat it as
+  notification/evidence, not as a request to repeat graceful completion.
+- `PauseDevice("gone")`: device has disappeared; do not call
+  `ReleaseDevice` for that vanished registration. Retire the exact
+  registration and admit a replacement only as a fresh device generation.
+- `ResumeDevice(major, minor, fd)`: validate it against the outstanding
+  registration and expected device identity; switch consumers to the newly
+  supplied descriptor and close the previous descriptor only after the
+  replacement transaction commits. The new descriptor is not assumed to be
+  the same kernel open-file description as the old one.
+- Session `Active` changes are supplementary state. They must not be used
+  to synthesize missing per-device resume events or to declare a device ready.
+
+A signal for an unknown major/minor, a duplicate or out-of-order transition,
+an invalid replacement descriptor, or an event for an obsolete controller
+generation is a protocol fault: stop admission and retain the evidence. Do not
+guess which registration the event intended.
+
+#### Event-loop and connection monitoring
+
+The private D-Bus connection must have one owner on the Session event-loop
+thread. Method replies and signals must be serialized with the Session state
+machine. The implementation must integrate D-Bus readiness/disconnect
+reporting into the existing Calloop owner rather than spawn a second
+uncoordinated event loop or reconnect task. A terminal connection error
+transitions immediately to `AuthorityLost`, invalidates descriptor
+generations and schedules owner-thread consumer teardown. A reconnect creates
+no authority by itself.
+
+**Implementation gate:** before code, pin the exact zbus APIs for owning the
+connection, receiving logind signals, integrating readiness with Calloop and
+detecting terminal closure; define bounded signal-queue overflow behavior;
+and specify how the session object's removal/identity change is observed.
+The architecture is selected, but no Rust implementation is authorized by
+this document alone.
