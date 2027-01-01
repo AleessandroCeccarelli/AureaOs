@@ -2,7 +2,7 @@
 
 # AureaOS Font and Typography Cross-Process Distribution
 
-- Status: architecture contract; the Shell session owns one curated-plus-platform catalog. The transport-neutral public `FontCatalogProvider` contract is now implemented by `aurea_text_services::FontServices`, including generation-consistent pagination, immutable face-data access and catalog invalidation. Cross-process D-Bus service/client transport remains pending.
+- Status: in-process catalog authority and transport-neutral provider are implemented; cross-process D-Bus service/client transport remains pending.
 - Transport baseline: the existing AureaOS session-bus desktop service.
 - Related: `AUREAOS-DBUS-SERVICE-INTERFACES.md`, `AUREA-FONT-SERVICE-CONTRACT.md`, `APPLICATION-APPEARANCE-CONTRACT.md`.
 
