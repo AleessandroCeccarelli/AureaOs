@@ -216,13 +216,18 @@ impl ShellRuntime {
 
     /// Persists the current Dock preferences after a Settings change.
     pub fn persist_dock_preferences(&self) -> std::io::Result<()> {
-        let store = crate::dock_preferences_store::DockPreferencesStore::new()?;
-        store.save(crate::dock_preferences_store::DockPreferences {
-            mode: self.desktop.dock.mode(),
-            display_scope: self.desktop.dock.display_scope(),
-            window_previews_enabled: self.desktop.dock.window_previews_enabled(),
-            favorite_desktop_entry_ids: self.desktop.dock.quick_launch().desktop_entry_ids(),
-        })
+        let manager = self.dock_preferences.as_ref().ok_or_else(|| {
+            std::io::Error::new(
+                std::io::ErrorKind::NotFound,
+                "Dock preferences manager unavailable",
+            )
+        })?;
+        manager.save(
+            self.desktop.dock.mode(),
+            self.desktop.dock.display_scope(),
+            self.desktop.dock.window_previews_enabled(),
+            self.desktop.dock.quick_launch().desktop_entry_ids(),
+        )
     }
 
     /// Changes Dock visibility and persists the resulting preference.
