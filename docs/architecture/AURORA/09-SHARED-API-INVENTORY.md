@@ -2784,3 +2784,135 @@ threads rather than pretending they do not exist.
 
 No Rust source, dependency or lockfile was changed. No build, test,
 formatting, CI, ISO or hardware validation was performed.
+
+
+### Logind controller loss and method-outcome reconciliation — source-verified
+
+The official `org.freedesktop.login1.Session` contract distinguishes controller
+ownership, device ownership and the synchronous pause acknowledgement. These
+must remain separate in AureaOS state.
+
+#### Guarantees established by the logind contract
+
+- `TakeControl(false)` requests exclusive controller ownership for the
+  session's D-Bus connection. Only one connection can control a session at a
+  time. If another controller exists, the non-forcing request fails; AureaOS
+  must not use `force=true` to evict it.
+- `ReleaseControl()` relinquishes controller ownership and releases all
+  devices acquired by that controller with `TakeDevice()`.
+- Closing the D-Bus connection implicitly releases controller ownership and
+  all devices acquired through it. This is the authoritative fail-closed
+  recovery boundary after connection loss; no second controller connection
+  is needed to clean up the old connection's ownership.
+- `PauseDevice("pause")` is the synchronous pause request. The controller
+  must respond with `PauseDeviceComplete(major, minor)` within the limited
+  time logind grants. For `force`, the device has already been paused and
+  the signal is asynchronous notification. For `gone`, the device was
+  unplugged; no `ReleaseDevice()` is required and the major/minor pair may
+  later be assigned to a new device.
+- A `ResumeDevice` signal carries a new file descriptor. The consumer must
+  switch to the new descriptor and close the old one; the descriptors are
+  not generally guaranteed to refer to the same underlying kernel open file
+  description.
+
+These semantics are documented by systemd's Session D-Bus interface and
+its versioned logind API documentation.
+
+#### AureaOS operation state and reconciliation
+
+**TakeControl**
+
+1. Enter `AcquiringController` before dispatch.
+2. Only a successful method reply received on the still-current connection
+   and controller generation may establish `Controlled`.
+3. A definite logind error (including an existing controller) is
+   `AcquisitionDenied`; do not retry with force.
+4. If the connection is lost or the reply cannot be established, classify
+   the method result as `OutcomeUnknown`, retire that connection/generation,
+   and do not publish Session readiness.
+5. Once the old connection is confirmed closed, logind's implicit-release
+   rule guarantees that it no longer owns control or its acquired devices.
+   A later fresh acquisition may be attempted only as a new generation
+   after identity/session validation is repeated. Never infer ownership from
+   a timed-out future or a stale success result.
+
+**PauseDeviceComplete**
+
+1. Accept this operation only for a current-generation `PauseDevice`
+   event whose type is exactly `pause`, and only after the Session owner
+   has confirmed the relevant device consumers are quiescent.
+2. Correlate the acknowledgement to the exact major/minor registration and
+   pause operation. It is not a generic session pause completion and must
+   not be sent for `force` or `gone`.
+3. A successful method reply confirms that logind accepted the synchronous
+   acknowledgement; it does not authorize reopening the device or restore
+   device availability.
+4. If the call was not dispatched, report `NotDispatched`. If it was
+   dispatched but its reply is lost, timed out or the connection closes,
+   report `OutcomeUnknown`; do not automatically resend it on a replacement
+   connection. Retire the controller generation and treat affected device
+   descriptors as unavailable. Logind may independently force-complete the
+   pause after its deadline.
+5. For `force`, record that logind has already paused the device and ensure
+   consumers are torn down; no synchronous acknowledgement is required.
+   For `gone`, retire that registration without `ReleaseDevice()`; a
+   later device with the same major/minor values is a new registration
+   generation, not continuation of the old one.
+
+**ReleaseControl and connection teardown**
+
+1. Begin orderly release only after Session has stopped new admissions and
+   all device consumers have completed their own teardown.
+2. Prefer explicit `ReleaseControl()` on the same live controller
+   connection. A confirmed successful reply yields `ReleaseConfirmed`.
+3. If dispatch or reply outcome is uncertain, close/retire the connection.
+   Once closure is confirmed, the logind contract guarantees implicit
+   release of controller and all its `TakeDevice()` acquisitions. Record
+   `ConnectionClosedImplicitRelease`, not a fabricated successful
+   `ReleaseControl()` reply.
+4. If the worker cannot confirm that its connection has actually closed,
+   ownership cleanup remains `Unresolved`; a local timeout alone is not
+   proof of closure.
+5. Do not reconnect transparently or reuse old device descriptors,
+   registration handles, queued events or operation IDs in a new controller
+   generation.
+
+#### Required state distinctions
+
+The private Session implementation must distinguish at least:
+
+- method not dispatched;
+- method dispatched and confirmed successful;
+- method rejected with a definite remote error;
+- method dispatched but remote outcome unknown;
+- controller authority lost;
+- connection closure confirmed (therefore implicit logind release);
+- orderly release explicitly confirmed;
+- cleanup unresolved because connection closure is not confirmed.
+
+This is deliberately not a public generic cancellation/error API. These are
+Session/logind protocol states and belong to the Session implementation.
+The existing generic IPC `Cancelled` category must not be used to imply
+that a remote D-Bus method was cancelled or rolled back.
+
+#### Consequences for worker and resource ownership
+
+The dedicated logind worker remains the sole owner of its D-Bus connection
+and method futures. It reports typed, generation-correlated facts to the
+Session owner; it never declares Display/Input resources quiescent. The
+Session owner coordinates consumers and decides whether a `pause`
+acknowledgement is authorized. The worker performs the D-Bus call only after
+that owner decision.
+
+On connection loss, the worker must latch terminal authority loss before
+publishing any further ordinary event. Queued messages from the dead
+generation are diagnostic only. Received `ResumeDevice` FDs that have not
+been committed to a current registration are closed; no stale descriptor
+may cross into a replacement generation.
+
+**Status:** the logind protocol's controller/device cleanup guarantees and
+the three method reconciliation rules are now specified. Exact Rust
+implementation APIs, concrete deadlines/capacities and runtime fault
+injection remain open for the later implementation/validation phase. No
+Rust source, manifest, dependency or lockfile was changed. No build, test,
+formatting, CI, ISO or hardware validation was performed.
