@@ -1784,3 +1784,95 @@ session itself. The chosen design must prove the session belongs to the
 current process, user and intended seat/VT, and must bind that identity to the
 same connection that acquires exclusive control. This decision remains open;
 no new API or dependency is approved by this audit.
+
+
+### Decision: Session resolves and binds its own controller identity
+
+The deployment trace establishes that systemd starts
+`aurea-live-session` under the dedicated PAM service and that the launcher
+starts `aurea-desktop` as its child without changing the login session.
+`pam_systemd` registers the service session with logind. The desktop process
+therefore has a logind association that can be resolved from its own PID.
+
+**Chosen target boundary:** the future native `aurea-session` backend should
+resolve and verify the logind session for its own process. Desktop composition
+must not pass a caller-selected session ID, and Session must not depend on
+Shell's IPC caller resolver.
+
+The backend acquisition transaction is:
+
+1. Create one private system-bus connection owned by the Session backend.
+2. Resolve the current process identity from kernel process metadata, pin or
+   otherwise guard the process instance against PID reuse, and obtain its
+   effective UID/GID.
+3. On that same private connection, call logind
+   `Manager.GetSessionByPID(current_pid)`; read the returned session object's
+   `Id`, `User`, `Active`, `Remote`, `Class`, `Seat` and `VTNr`
+   properties.
+4. Require the logind user UID to match the current process effective UID;
+   require a local, active `user` session; validate the session ID and
+   object path; and verify the expected seat/VT policy. The configured
+   `XDG_SEAT` and `XDG_VTNR` may be compared as deployment expectations,
+   but are not the source of authority. The implementation must not infer
+   session identity from `seat0` or `tty1` alone.
+5. Recheck that the process instance is still the same after the logind
+   lookup. A PID reuse, process exit, UID mismatch, missing property or
+   ambiguous session is a startup failure.
+6. Call `TakeControl` for the verified session object on that same
+   connection. Treat an already-owned/competing controller result as a hard
+   acquisition failure; do not request force takeover.
+7. Only after successful exclusive acquisition publish the Session as ready
+   and permit device admission. Keep the connection, verified session object
+   path and controller generation private inside the Session backend.
+
+This deliberately avoids using `LogindUnixPeerSessionProvider` as a
+controller bootstrap dependency. That provider is designed for authenticating
+other Unix peers, owns a different connection inside Security/Shell, and
+returns only a session ID string. Reusing it would separate session lookup
+from the connection that must own `TakeControl` and would add an unnecessary
+Session-to-Security dependency.
+
+### Startup and teardown invariants
+
+- No public `SessionContext` constructor accepting a session ID or object
+  path from an application, Shell payload or environment variable.
+- No `AureaSession` ready state before identity verification and
+  `TakeControl` success.
+- If any step after connection creation fails, close the private connection;
+  if control was acquired, attempt `ReleaseControl` only after all acquired
+  resources have been rolled back. Preserve and report uncertain rollback.
+- The backend connection remains on the Session owner thread and is the sole
+  connection for `TakeControl`, `TakeDevice`, pause completions,
+  `ReleaseDevice` and `ReleaseControl`.
+- A controller-generation identity is distinct from the stable logical
+  Session instance and from each device descriptor generation. Any new
+  controller acquisition creates a new controller generation.
+- The initial implementation should not provide transparent in-process
+  reconnection. On authority loss it marks all device descriptors unavailable,
+  stops admission, coordinates consumer teardown and fails the desktop
+  session visibly. A later recovery design may reconsider in-process
+  reacquisition only after the consumer protocol can prove complete quiescence
+  and fresh descriptor publication.
+
+### Remaining specification before implementation
+
+The following details must be pinned against the deployed systemd-logind
+contract before coding:
+
+- Exact property types and validation for `Seat` and `VTNr`, including
+  whether the intended deployment permits a missing/zero VT number.
+- How to validate that the logind session object path returned by
+  `GetSessionByPID` remains the same session through acquisition, and how
+  session removal/identity changes are observed on the controller connection.
+- Process-instance pinning implementation and whether the existing
+  Security process-identity code can be reused without creating a
+  dependency cycle or widening the Session API.
+- Exact zbus connection-disconnect/error reporting integration with the
+  existing Calloop owner thread.
+- Precise rollback behavior if `TakeControl` succeeds but subsequent
+  initialization or initial device admission fails.
+
+**Decision status:** the ownership direction is now selected; the exact
+logind property validation, event/disconnect mechanics and rollback protocol
+remain open. This is a design decision only. No Rust source, dependencies,
+tests, builds, CI, ISO or hardware behavior were changed or validated.
