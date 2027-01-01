@@ -11,6 +11,38 @@ font provenance and catalog ownership remain with `aurea-font-services`.
 
 ## Module layout
 
+The shared font authority is also split by responsibility:
+
+```text
+Aurea-APIs/aurea-font-services/src/
+├── catalog.rs
+├── catalog/
+│   ├── manager.rs
+│   ├── loader.rs
+│   ├── builder.rs
+│   └── source.rs
+├── face.rs
+├── face/
+│   ├── identity.rs
+│   ├── variation.rs
+│   └── metadata.rs
+├── fallback.rs
+├── fallback/
+│   ├── request.rs
+│   └── coverage.rs
+├── catalog_store.rs
+├── face_cache.rs
+├── refresh_coordinator.rs
+├── manifest.rs
+├── open_type.rs
+└── error.rs
+```
+
+The catalog manager coordinates immutable snapshots. Loading, source admission
+and bounded building have separate modules. Face identity is kept apart from
+OpenType variation metadata and immutable face payloads. Fallback requests are
+kept apart from the backend-neutral coverage contract.
+
 ```text
 Aurea-APIs/aurea-ui-paint/src/
 ├── text.rs
