@@ -31,7 +31,7 @@ pub use permission::{
     PermissionBrokerError, PermissionDecision, PermissionGrantId, PermissionGrantRecord,
 };
 
-pub use policy::{CapabilityPolicy, CapabilityRule, PolicyEvaluationError, PolicyOutcome};
+pub use policy::{\n    AUREAOS_CAPABILITY_POLICY, CapabilityPolicy, CapabilityPolicyBuilder, CapabilityRule,\n    PolicyBuildError, PolicyEvaluationError, PolicyOutcome,\n};
 
 pub use grant_store::{GrantRepository, GrantRepositoryError, InMemoryGrantRepository};
 
