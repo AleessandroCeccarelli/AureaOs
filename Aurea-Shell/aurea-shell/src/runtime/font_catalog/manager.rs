@@ -39,12 +39,11 @@ impl FontCatalogMonitor {
         fonts: FontServices,
         curated_root: PathBuf,
         source: Arc<FontconfigCatalogSource>,
+        preparer: Arc<FontDescriptorPreparer>,
     ) -> std::io::Result<Self> {
         let generation = fonts
             .snapshot()
-            .map_err(|error| std::io::Error::new(std::io::ErrorKind::Other, error.to_string()))?
-            .generation();
-        let preparer = Arc::new(FontDescriptorPreparer::start(fonts.clone())?);
+            .map_err(|error| std::io::Error::new(std::io::ErrorKind::Other, error.to_string()))?;
         preparer.retain_generation(aurea_desktop_api::fonts::FontCatalogGeneration(generation.0));
 
         let (stop, stopped) = mpsc::channel();
