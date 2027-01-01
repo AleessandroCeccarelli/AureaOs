@@ -107,24 +107,27 @@ commit is `1b98531561a28455c66522b7fdff24718433472a`. The inputs are retained
 in AureaOS itself; neither the runtime nor the generator fetches them from
 Fedora or from the network.
 
-The deterministic generator currently consumes `emoji-test.txt` for the
-fully-qualified repertoire and ordering, and CLDR annotation XML for short
+The deterministic generator consumes `emoji-test.txt` for the fully-qualified
+repertoire, order, groups and fallback names; `emoji-data.txt` for the official
+`Emoji_Presentation` scalar ranges; and CLDR annotation XML for localized
 names and search terms. Before generation it validates every retained source
 file against the manifest's byte length and SHA-256 digest, checks the pinned
 versions/locales, and rejects unpinned or out-of-repository inputs. CLDR lookup
 normalizes U+FE0F because the official annotation keys omit that selector,
 while preserving the fully-qualified Unicode glyph in the catalog. The other
-pinned Unicode files are retained for sequence/property audit and subsequent
-renderer/API integration; their presence does not imply the current generator
-parses them.
+pinned Unicode sequence/property files remain available for complete sequence
+auditing and subsequent renderer/API integration.
 
 The committed generated catalog now contains all 3,963 fully-qualified
 Unicode Emoji 18.0 entries, including flags, keycaps, skin-tone variants and
-ZWJ sequences, plus 1,715 explicit skin-tone variant relationships. Unicode
-fallback names keep entries searchable when CLDR does not provide an
-individual annotation. `catalog-source.toml` records the exact source hashes,
-versions, locales and generated counts. The catalog is generated data, not a
-hand-maintained sample.
+ZWJ sequences, plus 1,715 explicit skin-tone variant relationships and 80
+merged `Emoji_Presentation` ranges. Unicode fallback names keep entries
+searchable when CLDR does not provide an individual annotation. The desktop
+API exposes the pinned presentation classifier; Terminal passes that intent
+into shared font fallback so the AureaOS-owned color emoji face is preferred
+for emoji presentation and text faces remain preferred for text presentation.
+`catalog-source.toml` records the exact source hashes, versions, locales and
+generated counts. The catalog is generated data, not a hand-maintained sample.
 
 Emoji artwork/font payloads are separately pinned AureaOS assets. The
 curated font manifest now identifies the AureaOS-owned color emoji face, and
