@@ -33,11 +33,25 @@ impl UserFontManager {
             candidates.push(PathBuf::from(home).join(".fonts"));
         }
 
+        Self::from_candidates(candidates)
+    }
+
+    fn from_candidates(
+        candidates: impl IntoIterator<Item = PathBuf>,
+    ) -> Result<Self, FontconfigDiscoveryError> {
         let mut roots = Vec::new();
         for candidate in candidates {
-            if !candidate.exists() {
-                continue;
+            match std::fs::symlink_metadata(&candidate) {
+                Ok(_) => {}
+                Err(error) if error.kind() == std::io::ErrorKind::NotFound => continue,
+                Err(source) => {
+                    return Err(FontconfigDiscoveryError::Io {
+                        path: candidate,
+                        source,
+                    });
+                }
             }
+
             let canonical = std::fs::canonicalize(&candidate).map_err(|source| {
                 FontconfigDiscoveryError::Io {
                     path: candidate.clone(),
@@ -72,3 +86,7 @@ impl UserFontManager {
         &self.roots
     }
 }
+
+#[cfg(test)]
+#[path = "../../tests/unit/user_font_manager_tests.rs"]
+mod tests;
