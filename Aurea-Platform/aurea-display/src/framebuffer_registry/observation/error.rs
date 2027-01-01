@@ -1,0 +1,35 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// AureaOS
+// Copyright (C) 2026 Alessandro Ceccarelli
+
+//! Fail-closed errors for physical scanout/framebuffer ownership correlation.
+
+use std::{error::Error, fmt};
+
+use aurea_drm::{DrmDeviceIdentity, DrmPlaneId};
+
+use crate::DisplayFramebufferRegistryError;
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum DisplayScanoutFramebufferObservationError {
+    DeviceMismatch { expected: DrmDeviceIdentity, actual: DrmDeviceIdentity },
+    GenerationMismatch { expected: u64, actual: u64 },
+    DuplicatePlane(DrmPlaneId),
+    InvalidFramebufferId { plane: DrmPlaneId, value: u64 },
+    Registry(DisplayFramebufferRegistryError),
+}
+
+impl fmt::Display for DisplayScanoutFramebufferObservationError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::DeviceMismatch { expected, actual } => write!(f, "scanout observation device mismatch: expected {expected:?}, got {actual:?}"),
+            Self::GenerationMismatch { expected, actual } => write!(f, "scanout observation generation mismatch: expected {expected}, got {actual}"),
+            Self::DuplicatePlane(plane) => write!(f, "duplicate plane {plane:?} in scanout observation"),
+            Self::InvalidFramebufferId { plane, value } => write!(f, "plane {plane:?} exposes framebuffer ID {value} outside the supported range"),
+            Self::Registry(error) => write!(f, "framebuffer ownership lookup failed: {error}"),
+        }
+    }
+}
+
+impl Error for DisplayScanoutFramebufferObservationError {}
