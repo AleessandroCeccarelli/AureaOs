@@ -10,7 +10,7 @@
       typography_preference: system_default, family
       For system_default, family_name is the effective Human Interfaces family.
       For family, family_name is the canonical resolved family, never a path.
-      The typography generation is monotonically increasing.
+      The typography generation is monotonically increasing.\n      SetUserPreference accepts theme_preference with system/light/dark and an\n      empty family_name, or typography_preference with system_default/family.
     -->
     <method name="GetSnapshot">
       <arg name="theme_preference" type="s" direction="out"/>
