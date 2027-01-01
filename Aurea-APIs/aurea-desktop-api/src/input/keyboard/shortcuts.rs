@@ -124,31 +124,24 @@ struct ShortcutSettingsStore {
 
 impl Default for ShortcutSettingsStore {
     fn default() -> Self {
-        #[cfg(test)]
-        {
-            return Self::in_memory();
-        }
-        #[cfg(not(test))]
-        {
-            let Some(path) = default_store_path() else {
-                return Self {
-                    path: None,
-                    persisted: Mutex::new(HashMap::new()),
-                    writable: false,
-                };
+        let Some(path) = default_store_path() else {
+            return Self {
+                path: None,
+                persisted: Mutex::new(HashMap::new()),
+                writable: false,
             };
-            match load_store(&path) {
-                Ok(persisted) => Self {
-                    path: Some(path),
-                    persisted: Mutex::new(persisted),
-                    writable: true,
-                },
-                Err(_) => Self {
-                    path: Some(path),
-                    persisted: Mutex::new(HashMap::new()),
-                    writable: false,
-                },
-            }
+        };
+        match load_store(&path) {
+            Ok(persisted) => Self {
+                path: Some(path),
+                persisted: Mutex::new(persisted),
+                writable: true,
+            },
+            Err(_) => Self {
+                path: Some(path),
+                persisted: Mutex::new(HashMap::new()),
+                writable: false,
+            },
         }
     }
 }
@@ -188,42 +181,33 @@ impl ShortcutSettingsStore {
             }
             return Ok(());
         }
-        #[cfg(test)]
-        {
-            let _ = snapshot;
-            let _ = (&self.path, self.writable);
-            return Ok(());
+        if !self.writable {
+            return Err(KeyboardShortcutEditError::PersistenceFailed);
         }
-        #[cfg(not(test))]
-        {
-            if !self.writable {
-                return Err(KeyboardShortcutEditError::PersistenceFailed);
+        let path = self
+            .path
+            .as_deref()
+            .ok_or(KeyboardShortcutEditError::PersistenceFailed)?;
+        let mut persisted = self
+            .persisted
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner);
+        let mut next = persisted.clone();
+        for shortcut in &snapshot.shortcuts {
+            if !shortcut.user_configurable {
+                continue;
             }
-            let path = self
-                .path
-                .as_deref()
-                .ok_or(KeyboardShortcutEditError::PersistenceFailed)?;
-            let mut persisted = self
-                .persisted
-                .lock()
-                .unwrap_or_else(PoisonError::into_inner);
-            let mut next = persisted.clone();
-            for shortcut in &snapshot.shortcuts {
-                if !shortcut.user_configurable {
-                    continue;
-                }
-                if shortcut.current_binding == Some(shortcut.default_binding) {
-                    // Keep the catalogue's future defaults authoritative unless the
-                    // user has actually overridden or disabled this shortcut.
-                    next.remove(&shortcut.id);
-                } else {
-                    next.insert(shortcut.id.clone(), shortcut.current_binding);
-                }
+            if shortcut.current_binding == Some(shortcut.default_binding) {
+                // Keep the catalogue's future defaults authoritative unless the
+                // user has actually overridden or disabled this shortcut.
+                next.remove(&shortcut.id);
+            } else {
+                next.insert(shortcut.id.clone(), shortcut.current_binding);
             }
-            persist_store(path, &next).map_err(|_| KeyboardShortcutEditError::PersistenceFailed)?;
-            *persisted = next;
-            Ok(())
         }
+        persist_store(path, &next).map_err(|_| KeyboardShortcutEditError::PersistenceFailed)?;
+        *persisted = next;
+        Ok(())
     }
 }
 
