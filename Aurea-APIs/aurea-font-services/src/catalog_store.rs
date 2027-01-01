@@ -86,10 +86,21 @@ impl FontCatalogStore {
     /// Subscribe to catalog invalidations; the current generation is sent first.
     pub fn subscribe(&self) -> FontServiceResult<Receiver<CatalogGeneration>> {
         let (sender, receiver) = mpsc::channel();
-        let generation = self.snapshot()?.generation();
-        sender.send(generation).map_err(|_| FontServiceError::CatalogUnavailable)?;
-        let mut subscribers = self.subscribers.lock().map_err(|_| FontServiceError::CatalogLockUnavailable)?;
+        // Keep the catalog read lock until registration is complete. A publish
+        // therefore cannot slip between the initial generation and subscription.
+        let current = self
+            .current
+            .read()
+            .map_err(|_| FontServiceError::CatalogLockUnavailable)?;
+        let generation = current.generation();
+        let mut subscribers = self
+            .subscribers
+            .lock()
+            .map_err(|_| FontServiceError::CatalogLockUnavailable)?;
         subscribers.retain(|subscriber| !subscriber.is_disconnected());
+        sender
+            .send(generation)
+            .map_err(|_| FontServiceError::CatalogUnavailable)?;
         subscribers.push(sender);
         Ok(receiver)
     }
