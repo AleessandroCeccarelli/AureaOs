@@ -44,6 +44,16 @@ fn category_search_accepts_localized_aliases() {
 }
 
 #[test]
+fn emoji_presentation_uses_pinned_unicode_properties_and_variation_selectors() {
+    use super::prefers_emoji_presentation;
+
+    assert!(prefers_emoji_presentation("😀"));
+    assert!(prefers_emoji_presentation("❤️"));
+    assert!(!prefers_emoji_presentation("❤︎"));
+    assert!(!prefers_emoji_presentation("A"));
+}
+
+#[test]
 fn complete_catalog_exposes_unicode_defined_skin_tone_variants() {
     assert_eq!(emoji_variants("👍").count(), 5);
     assert!(emoji_variants("👍").any(|variant| variant.glyph == "👍🏽"));
