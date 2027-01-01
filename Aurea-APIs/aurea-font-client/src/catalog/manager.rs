@@ -82,7 +82,10 @@ impl FontCatalogProvider for FontCatalogClient {
             String,
             bool,
         ) = message.body().deserialize().map_err(|_| FontCatalogError::NotAvailable)?;
-        if generation == 0 || faces.len() > usize::from(page_size) || next_cursor.len() > 32 {
+        if generation == 0 || next_cursor.len() > 32 {
+            return Err(FontCatalogError::InvalidRequest);
+        }
+        if faces.len() > usize::from(page_size) {
             return Err(FontCatalogError::ResourceLimit);
         }
         let faces = faces.into_iter().map(|face| {
