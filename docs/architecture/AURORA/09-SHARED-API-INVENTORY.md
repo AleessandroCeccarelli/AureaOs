@@ -439,6 +439,59 @@ No source implementation was changed by this analysis. The matrix is a
 reviewable ownership proposal, not an instruction to instantiate 19 services
 or to mechanically move 19 fields.
 
+
+## Current Cargo API package inventory — 1 January 2027
+
+Direct manifests and the workspace root currently identify **20 packages under
+`Aurea-APIs`**. This supersedes the historical 13-package snapshot above.
+The inventory below is a package-boundary review, not a declaration that all
+contracts are final or production-ready.
+
+| Package | Current role inferred from manifest | Direct internal dependency / boundary concern |
+|---|---|---|
+| `aurea-appearance-client` | Appearance client and XDG Settings portal adapter | Depends on `aurea-desktop-api`; portal transport remains adapter-owned. |
+| `aurea-capture` | Capture session contracts and coordination core | Dependency-light; exact types re-exported by `aurea-desktop-api` must be traced. |
+| `aurea-color` | ICC inspection and color-management service | Depends on broad desktop API; verify ICC domain types are not coupled to Shell presentation. |
+| `aurea-desktop-api` | Transitional shared desktop contract crate | Depends on `aurea-capture`; root still exposes compositor composition abstractions. |
+| `aurea-device-lighting` | Hardware-neutral peripheral lighting contracts | Dependency-light; provider and transport ownership need separate mapping. |
+| `aurea-clipboard` | In-process clipboard service core | Depends on desktop API and storage; IPC/socket boundary must remain separate from domain contract. |
+| `aurea-quicklook` | Quick Look file preview contract/integration | Depends on Conspectus core and office packages; confirm whether it is an API or a consumer-facing feature facade. |
+| `aurea-app-window` | Application window model | Neutral core; verify it does not duplicate compositor-owned runtime state. |
+| `aurea-app-window-wayland` | Native Wayland application-window adapter | Depends on app-window and Wayland client stack; transport-specific details are correctly isolated here in principle. |
+| `aurea-ui-paint` | Shared software painting and shaped text | Depends on font service/client and desktop API; verify rendering contracts versus service authority. |
+| `aurea-notification-client` | Freedesktop notification client adapter | Depends on desktop API and zbus; keep foreign protocol mapping outside notification policy. |
+| `aurea-notifications` | Notification service core | Depends on desktop API; trace provider contracts and authorization at the service boundary. |
+| `aurea-push` | UnifiedPush registration/distributor core and optional ntfy transport | No desktop API dependency; transport feature is currently enabled by default. |
+| `aurea-wayland-clipboard` | Wayland data-device client adapter | Depends on desktop API and Wayland client; must not become clipboard authority. |
+| `aurea-wayland-drag-drop` | Wayland drag-and-drop client adapter | Depends on desktop API and Wayland client; distinguish protocol adapter types from semantic DnD contracts. |
+| `aurea-storage` | Backend-neutral persistence contracts | Dependency-light; service-specific schemas and authorization remain outside generic storage. |
+| `aurea-text-services` | Renderer-independent text/emoji/typography service | Depends on desktop API and font services; verify it consumes canonical text and font contracts without duplicating catalog authority. |
+| `aurea-font-services` | Font catalog and fallback service core | Dependency-light; canonical system resource authority. |
+| `aurea-font-client` | Application client for FontCatalog1 | Depends on desktop API, font services and zbus; verify the IPC contract and resource-handle lifetime. |
+| `aurea-power-manager` | Power management service core and D-Bus adapter | Depends on desktop API and zbus; inspect whether core/transport separation is needed for ownership and testability. |
+
+### Immediate source-backed boundary issues
+
+- `aurea-desktop-api` is still a transitional multi-domain crate; its root
+  exposes 30+ domain modules and legacy compositor composition types.
+- `aurea-desktop-api` depends on `aurea-capture` and re-exports capture
+  types. This is a real contract dependency, not yet proven to be an
+  inversion; the producer/consumer trace must determine whether the
+  capture-domain crate is already the canonical API or is partly an
+  implementation package.
+- `aurea-ui-paint` directly depends on both `aurea-font-services` and
+  `aurea-font-client`. The ownership of local shaping resources versus
+  remote catalog authority must be explicit; no second global catalog may
+  emerge in the renderer.
+- `aurea-text-services` depends on font services. The direction is plausible
+  for text fallback, but its API must not take over font resource ownership.
+- `aurea-quicklook` depends on Conspectus implementation crates. This may be
+  appropriate for a feature facade, but it should not be advertised as a
+  foundational cross-domain API without an explicit consumer/owner trace.
+- The manifest alone cannot establish whether the zbus/Wayland dependencies
+  are properly isolated; public type exports and call paths still require
+  source-level inspection.
+
 ## Current API block checkpoint — 1 January 2027
 
 The provider lifecycle and system policy contracts have advanced since the
