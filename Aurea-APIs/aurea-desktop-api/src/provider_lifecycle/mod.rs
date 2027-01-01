@@ -16,7 +16,7 @@ pub use descriptor::{
     MAX_PROVIDER_CAPABILITIES, ProviderCapabilityId, ProviderDescriptor,
     ProviderDescriptorError,
 };
-pub use identity::{ProviderGeneration, ProviderId};
+pub use identity::{ProviderContractVersion, ProviderGeneration, ProviderId};
 pub use manager::ProviderLifecycleManager;
 pub use provider::{ProviderAccessError, ProviderSubscriptionError, VersionedProvider};
 pub use snapshot::{ProviderInvalidation, ProviderSnapshot};
