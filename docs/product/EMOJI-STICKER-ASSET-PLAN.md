@@ -2,6 +2,22 @@
 
 This document is the import checklist for the first-party Emoji Picker and media library.
 
+## Current Unicode/CLDR data status
+
+The official Unicode Emoji 18.0 data set and CLDR 49.1 English/Italian
+annotations are now retained in the repository under `assets/emoji/data/`.
+The exact upstream commits, per-file SHA-256 digests, byte lengths and
+Unicode License V3 notice are recorded in
+`assets/emoji/metadata/source-manifest.toml` and
+`assets/emoji/licenses/UNICODE-LICENSE.txt`.
+
+This completes source acquisition for the catalog inputs only. The generated
+Rust catalog is still the 25-entry bootstrap sample until the deterministic
+generator is run against these retained files and its output is reviewed.
+Static and animated emoji artwork imports, the dedicated color-font renderer
+and full picker integration remain separate unfinished work.
+
+
 ## Planned acquisition window
 
 Target: Friday 11 December or Saturday 12 December 2026.
