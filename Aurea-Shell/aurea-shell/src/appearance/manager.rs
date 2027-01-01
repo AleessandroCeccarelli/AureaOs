@@ -5,7 +5,7 @@
 
 //! Session-owned appearance policy coordination.
 
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 
 use aurea_desktop_api::appearance::{
     AppearanceController, AppearanceSnapshot, ColorScheme, ThemePreference,
@@ -26,7 +26,7 @@ pub struct AppearanceManager {
     fonts: FontServices,
     store: TypographyPreferencesStore,
     appearance_store: AppearancePreferencesStore,
-    theme_preference: ThemePreference,
+    theme_preference: Mutex<ThemePreference>,
     typography: TypographyController,
 }
 
@@ -54,7 +54,7 @@ impl AppearanceManager {
             fonts,
             store,
             appearance_store,
-            theme_preference,
+            theme_preference: Mutex::new(theme_preference),
             typography: TypographyController::new(snapshot),
         })
     }
@@ -69,8 +69,9 @@ impl AppearanceManager {
     /// environmental/system theme resolution is owned by its separate provider.
     pub fn initialize_appearance(&self, appearance: &AppearanceController) {
         let mut snapshot = appearance.snapshot();
-        snapshot.preference = self.theme_preference;
-        snapshot.color_scheme = match self.theme_preference {
+        let preference = *self.theme_preference.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        snapshot.preference = preference;
+        snapshot.color_scheme = match preference {
             ThemePreference::System => snapshot.color_scheme,
             ThemePreference::Light => ColorScheme::Light,
             ThemePreference::Dark => ColorScheme::Dark,
@@ -81,14 +82,15 @@ impl AppearanceManager {
     /// Persists and publishes a theme preference. System mode deliberately
     /// retains the current effective scheme rather than guessing an environment.
     pub fn set_theme_preference(
-        &mut self,
+        &self,
         appearance: &AppearanceController,
         preference: ThemePreference,
     ) -> Result<bool, String> {
+        let mut current = self.theme_preference.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
         self.appearance_store
             .save(preference)
             .map_err(|error| format!("appearance preference could not be saved: {error}"))?;
-        self.theme_preference = preference;
+        *current = preference;
 
         let mut snapshot = appearance.snapshot();
         snapshot.preference = preference;
@@ -102,7 +104,7 @@ impl AppearanceManager {
 
     /// Returns the persisted user theme preference.
     pub fn theme_preference(&self) -> ThemePreference {
-        self.theme_preference
+        *self.theme_preference.lock().unwrap_or_else(std::sync::PoisonError::into_inner)
     }
 
     /// Changes the user font preference only after validating it against the
