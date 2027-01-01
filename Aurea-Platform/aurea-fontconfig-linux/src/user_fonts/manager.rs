@@ -56,6 +56,15 @@ impl UserFontManager {
         Ok(())
     }
 
+    #[cfg(test)]
+    fn from_candidates(
+        candidates: impl IntoIterator<Item = PathBuf>,
+    ) -> Result<Self, FontconfigDiscoveryError> {
+        Ok(Self {
+            roots: RwLock::new(Self::canonical_roots(candidates)?),
+        })
+    }
+
     fn canonical_roots(
         candidates: impl IntoIterator<Item = PathBuf>,
     ) -> Result<Vec<PathBuf>, FontconfigDiscoveryError> {
