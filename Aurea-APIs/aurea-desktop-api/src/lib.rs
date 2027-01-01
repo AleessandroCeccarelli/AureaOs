@@ -3,10 +3,15 @@
 // AureaOS — Desktop API
 // Copyright (C) 2026 Alessandro Ceccarelli
 
-//! Shared contracts between AureaOS desktop components.
+//! Transitional shared contracts between AureaOS desktop components.
 //!
-//! This crate contains technology-independent interfaces.
-//! It must not depend on the shell, compositor or graphics backends.
+//! This crate contains technology-independent domain contracts and a small
+//! number of legacy composition interfaces awaiting consumer migration. New
+//! domain APIs must not add compositor runtime handles, renderer types,
+//! transport connections or Shell-owned presentation controllers here.
+//! The long-term package ownership and extraction sequence are documented in
+//! `docs/architecture/AURORA/03-CONTRACTS-AND-EVENTS.md` and
+//! `docs/architecture/AURORA/09-SHARED-API-INVENTORY.md`.
 
 // Allow source-included unit tests to use the same canonical crate path as
 // integration tests and downstream consumers.
@@ -64,6 +69,12 @@ use desktop::DockPresentationController;
 use desktop_interaction::DesktopInteractionSender;
 use display::DisplayColorController;
 
+/// Transitional legacy composition contract.
+///
+/// This signal remains only while the Shell/Desktop compositor worker is
+/// migrated to the native AURORA runtime lifecycle. New services must define
+/// cancellation and shutdown in their owning lifecycle contract instead.
+#[doc(hidden)]
 /// Shared shutdown signal used to coordinate desktop components.
 #[derive(Clone, Default)]
 pub struct ShutdownSignal {
@@ -92,6 +103,12 @@ impl ShutdownSignal {
     }
 }
 
+/// Transitional legacy compositor runtime interface.
+///
+/// This is not a reusable domain API. Keep it only for the existing Shell and
+/// Desktop consumers until the native compositor runtime lifecycle migration
+/// removes every dependency on this trait.
+#[doc(hidden)]
 /// A running compositor service.
 ///
 /// The service is created and executed on its owning thread.
@@ -109,6 +126,12 @@ pub trait CompositorService: 'static {
     fn run(&mut self, shutdown: &ShutdownSignal) -> io::Result<()>;
 }
 
+/// Transitional legacy dependency bundle for compositor startup.
+///
+/// Do not add new domain services or presentation controllers to this bundle.
+/// Each field must move to its authoritative runtime owner as the existing
+/// consumer is migrated.
+#[doc(hidden)]
 /// Owned dependencies transferred to the compositor during initialization.
 ///
 /// Keeping the creation contract in one value makes additions explicit and
@@ -134,6 +157,8 @@ pub struct CompositorCreateInfo {
     pub clipboard: std::sync::Arc<dyn clipboard::ClipboardProvider>,
 }
 
+/// Transitional legacy factory boundary retained for existing consumers.
+#[doc(hidden)]
 /// Creates a compositor service.
 ///
 /// The factory can be transferred to the compositor worker thread.
