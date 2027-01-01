@@ -15,7 +15,7 @@ use std::{
 
 use aurea_desktop_api::fonts::{
     FontCatalogChange, FontCatalogError, FontCatalogGeneration, FontCatalogPage,
-    FontCatalogProvider, FontFaceData, FontFaceDescriptor, FontFaceId, FontStyle,
+    FontCatalogProvider, FontFaceData, FontFaceDescriptor, FontFaceId, FontEmojiSupport as ApiEmojiSupport, FontStyle,
     FontVariationAxis as ApiVariationAxis,
 };
 use aurea_font_services::{
@@ -152,6 +152,11 @@ impl FontCatalogProvider for FontServices {
                     aurea_font_services::FontFaceStyle::Oblique => FontStyle::Oblique,
                 },
                 weight: face.weight.0,
+                emoji_support: match face.emoji_support {
+                    aurea_font_services::FontEmojiSupport::Unspecified => ApiEmojiSupport::Unspecified,
+                    aurea_font_services::FontEmojiSupport::Monochrome => ApiEmojiSupport::Monochrome,
+                    aurea_font_services::FontEmojiSupport::Color => ApiEmojiSupport::Color,
+                },
                 face_index: face.face_index,
                 variation_axes: face
                     .variation_axes
