@@ -4,7 +4,7 @@
     <!--
       ListFaces returns a generation-consistent page of at most 64 face
       records. Each record is:
-        (face_id, family_name, style_name, style, weight, face_index,
+        (face_id, family_name, style_name, weight, style, face_index,
          variation_axes, upstream_url, license_id)
       variation_axes records are (four_byte_tag, minimum_16_16,
       default_16_16, maximum_16_16). Empty strings represent absent optional
