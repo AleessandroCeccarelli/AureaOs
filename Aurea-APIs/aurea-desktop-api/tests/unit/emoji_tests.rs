@@ -48,8 +48,10 @@ fn emoji_presentation_uses_pinned_unicode_properties_and_variation_selectors() {
     use super::prefers_emoji_presentation;
 
     assert!(prefers_emoji_presentation("😀"));
+    assert!(prefers_emoji_presentation("⌚"));
     assert!(prefers_emoji_presentation("❤️"));
-    assert!(!prefers_emoji_presentation("❤︎"));
+    assert!(!prefers_emoji_presentation("⌚\u{FE0E}"));
+    assert!(!prefers_emoji_presentation("❤\u{FE0E}"));
     assert!(!prefers_emoji_presentation("A"));
 }
 
