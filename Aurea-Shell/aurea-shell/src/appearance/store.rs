@@ -3,17 +3,12 @@
 // AureaOS — Aurea Shell
 // Copyright (C) 2026 Alessandro Ceccarelli
 
-//! Private, atomic persistence for the user's system font-family preference.
+//! Private persistence for the user's semantic font-family preference.
 
 use aurea_desktop_api::appearance::typography::FontFamilyPreference;
-use std::{
-    fs::{self, OpenOptions},
-    io::{self, Write},
-    path::PathBuf,
-    sync::atomic::{AtomicU64, Ordering},
-};
+use std::{fs, io, path::PathBuf};
 
-static NEXT_TEMPORARY_ID: AtomicU64 = AtomicU64::new(0);
+use super::persistence::atomic_writer::{config_path, write_private_atomic};
 
 /// Stores only a semantic family preference; never a font path or face ID.
 pub struct TypographyPreferencesStore {
@@ -22,16 +17,7 @@ pub struct TypographyPreferencesStore {
 
 impl TypographyPreferencesStore {
     pub fn for_current_user() -> io::Result<Self> {
-        let config_home = match std::env::var_os("XDG_CONFIG_HOME") {
-            Some(path) if !path.is_empty() => PathBuf::from(path),
-            _ => {
-                let home = std::env::var_os("HOME")
-                    .filter(|value| !value.is_empty())
-                    .ok_or_else(|| io::Error::new(io::ErrorKind::NotFound, "user config home unavailable"))?;
-                PathBuf::from(home).join(".config")
-            }
-        };
-        Ok(Self { path: config_home.join("aureaos").join("typography.conf") })
+        Ok(Self { path: config_path("typography.conf")? })
     }
 
     pub fn at(path: PathBuf) -> Self {
@@ -59,30 +45,7 @@ impl TypographyPreferencesStore {
                 format!("preference=family\nfamily={}\n", name.trim())
             }
         };
-        let parent = self.path.parent().ok_or_else(|| {
-            io::Error::new(io::ErrorKind::InvalidInput, "typography config path has no parent")
-        })?;
-        fs::create_dir_all(parent)?;
-        let id = NEXT_TEMPORARY_ID.fetch_add(1, Ordering::Relaxed);
-        let temporary = self.path.with_extension(format!("conf.{}.{id}.tmp", std::process::id()));
-        let mut options = OpenOptions::new();
-        options.write(true).create_new(true);
-        #[cfg(unix)]
-        {
-            use std::os::unix::fs::OpenOptionsExt;
-            options.mode(0o600);
-        }
-        let mut file = options.open(&temporary)?;
-        if let Err(error) = file.write_all(value.as_bytes()).and_then(|()| file.sync_all()) {
-            let _ = fs::remove_file(&temporary);
-            return Err(error);
-        }
-        drop(file);
-        if let Err(error) = fs::rename(&temporary, &self.path) {
-            let _ = fs::remove_file(&temporary);
-            return Err(error);
-        }
-        Ok(())
+        write_private_atomic(&self.path, value.as_bytes())
     }
 }
 
