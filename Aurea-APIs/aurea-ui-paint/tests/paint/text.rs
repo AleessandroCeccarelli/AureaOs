@@ -3,9 +3,39 @@
 // AureaOS — UI Paint
 // Copyright (C) 2026 Alessandro Ceccarelli
 
-use aurea_ui_paint::{Canvas, Color, TextError, TextFace};
+use std::sync::Arc;
+
+use aurea_font_services::{
+    CatalogGeneration, FontCatalogBuilder, FontEmojiSupport, FontFaceId, FontFaceInfo,
+    FontFaceStyle, FontWeight,
+};
+use aurea_ui_paint::{Canvas, Color, TextError, TextFace, TextRunManager};
 
 use crate::support::{blank, system_font};
+
+fn run_manager(size: f32) -> Option<TextRunManager> {
+    let bytes = system_font()?;
+    let info = FontFaceInfo {
+        id: FontFaceId(1),
+        family: "Aurea Test Sans".to_owned(),
+        style_name: "Regular".to_owned(),
+        style: FontFaceStyle::Normal,
+        weight: FontWeight(400),
+        emoji_support: FontEmojiSupport::Unspecified,
+        source_id: "test/aurea-test-sans.ttf".to_owned(),
+        upstream_url: None,
+        license_id: None,
+        license_path: None,
+        variation_axes: Vec::new(),
+        face_index: 0,
+    };
+    let mut builder = FontCatalogBuilder::new(CatalogGeneration(1));
+    builder
+        .add_face(info, Arc::<[u8]>::from(bytes), true)
+        .ok()?;
+    let catalog = Arc::new(builder.build().ok()?);
+    TextRunManager::new(catalog, size).ok()
+}
 
 fn face(size: f32) -> Option<TextFace> {
     TextFace::from_bytes(system_font()?, 0, size).ok()
@@ -64,6 +94,25 @@ fn fitting_text_never_splits_an_emoji_grapheme_cluster() {
     let text = "A👩‍💻B";
     let fitted = face.fit(text, face.measure("A") + 0.1);
     assert!(!fitted.contains("👩") || fitted.contains("👩‍💻"));
+}
+
+#[test]
+fn shared_text_run_manager_measures_and_draws_from_the_catalog() {
+    let Some(mut manager) = run_manager(18.0) else { return };
+    assert!(manager.measure("AureaOS").unwrap() > 0.0);
+
+    let mut buffer = blank(180, 48);
+    let mut canvas = Canvas::new(&mut buffer, 180, 48, 1).unwrap();
+    manager
+        .draw(
+            &mut canvas,
+            4.0,
+            32.0,
+            "AureaOS 👩‍💻",
+            Color::rgb(255, 255, 255),
+        )
+        .unwrap();
+    assert!(ink(&buffer) > 40);
 }
 
 #[test]
