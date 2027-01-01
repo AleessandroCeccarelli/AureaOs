@@ -12,6 +12,7 @@ This directory contains shared, reusable Rust contracts and service cores consum
 - **`aurea-capture`** — capture-session contracts and coordination core.
 - **`aurea-color`** — ICC profile inspection and color-management services.
 - **`aurea-font-services`** — renderer-independent font catalog and fallback services.
+- **`aurea-font-client`** — shared application-side `FontCatalog1` D-Bus client; applications consume generation-consistent metadata and immutable face bytes through `FontCatalogProvider` without implementing transport.
 - **`aurea-notifications`** — system notification service core: identity, policy, history, expiry and presentation hand-off behind the shared `NotificationProvider` contract.
 - **`aurea-power-manager`** — modular, policy-driven power-management service core.
 - **`aurea-text-services`** — shared text, emoji and input-content services.
