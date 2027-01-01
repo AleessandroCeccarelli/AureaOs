@@ -15,12 +15,12 @@ INLINE_MODULE = re.compile(
     re.MULTILINE,
 )
 TEST_ONLY_ITEM = re.compile(
-    CFG_TEST + r'\\s*(?:#\\s*\\[[^]]+\\]\\s*)*'
-    r'(?:(?:pub(?:\\([^)]*\\))?\\s+)?(?:async\\s+)?(?:const\\s+)?fn\\b'
-    r'|(?:pub(?:\\([^)]*\\))?\\s+)?(?:const|static|type|impl|use)\\b)',
+    CFG_TEST + r'\s*(?:#\s*\[[^]]+\]\s*)*'
+    r'(?:(?:pub(?:\([^)]*\))?\s+)?(?:async\s+)?(?:const\s+)?fn\b'
+    r'|(?:pub(?:\([^)]*\))?\s+)?(?:const|static|type|impl|use)\b)',
     re.MULTILINE,
 )
-TEST_ONLY_BLOCK = re.compile(CFG_TEST + r'\\s*\\{', re.MULTILINE)
+TEST_ONLY_BLOCK = re.compile(CFG_TEST + r'\s*\{', re.MULTILINE)
 MODULE_DECLARATION = re.compile(
     CFG_TEST + r'\s*(?:#\s*\[\s*path\s*=\s*"([^"]+)"\s*\]\s*)?'
     r'mod\s+([A-Za-z_][A-Za-z0-9_]*)\s*;',
@@ -52,11 +52,11 @@ for source in source_files:
         violations.append((relative, line, "inline test module body"))
 
     for match in TEST_ONLY_ITEM.finditer(content):
-        line = content.count("\\n", 0, match.start()) + 1
+        line = content.count("\n", 0, match.start()) + 1
         violations.append((relative, line, "test-only item in production source"))
 
     for match in TEST_ONLY_BLOCK.finditer(content):
-        line = content.count("\\n", 0, match.start()) + 1
+        line = content.count("\n", 0, match.start()) + 1
         violations.append((relative, line, "test-only conditional block in production source"))
 
     for match in TEST_ATTRIBUTE.finditer(content):
