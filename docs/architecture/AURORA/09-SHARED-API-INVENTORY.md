@@ -163,6 +163,72 @@ ISO creation or hardware campaign is authorized during this architecture
 phase.
 
 
+## Type-level dependency trace — Capture and application authorization
+
+The `aurea-desktop-api` → `aurea-capture` dependency is not an incidental
+manifest edge. The current `application` module publicly re-exports capture
+request, frame, session, inbox, source-controller and error types from
+`aurea_capture`. It also contains two application-security adapters:
+
+- `AuthorizedCaptureProvider` checks the current application permission
+  broker for screen, system-audio and microphone grants. It returns the
+  capture core's `CapturePermissionGrant` and revalidates the exact request
+  against an active `CaptureCoordinator` session.
+- `BrokerCaptureBatchAuthorizer` implements the capture core's
+  `CaptureBatchAuthorizer` trait and checks the caller's grants before each
+  worker batch, stopping the injected source controller on denial or broker
+  failure.
+
+The source-backed dependency is therefore bidirectional in responsibility,
+even though Cargo's crate graph is one-way: the Application domain owns
+authenticated identity and permission grants; the Capture domain owns request,
+session, frame and worker lifecycle. The two authorization adapters bridge
+those domains and currently live inside the broad Application API crate.
+
+**Decision:** do not move capture types into Application and do not make
+`aurea-capture` depend on the permission broker. Preserve the existing
+domain ownership. During the eventual coordinated extraction, place the
+cross-domain authorization bridge in a narrowly scoped integration crate
+(or an already existing service composition owner) that may depend on both
+Application permission contracts and Capture contracts. The exact destination
+must be selected after tracing all consumers and runtime composition points.
+Do not create that crate speculatively now.
+
+The public re-export surface also needs an explicit compatibility decision:
+consumers should eventually import capture types from the Capture domain
+contract directly, not through `application`. No source moves or consumer
+breakage are made in this inventory phase.
+
+## IPC cancellation and correlation gap — source-backed
+
+The current `ipc` module provides:
+- an opaque non-zero `IpcRequestId` for correlation;
+- protocol major/minor compatibility;
+- bounded call timeouts, in-flight and queued call counts, and request,
+  response and signal payload sizes;
+- stable error categories, including `TimedOut` and `Cancelled`.
+
+It does **not** define a cancellation request/acknowledgement protocol,
+cancellation ownership, cancellation-token lifetime, races between completion
+and cancellation, idempotency, or cleanup guarantees for partially completed
+operations. `IpcErrorCode::Cancelled` is an outcome category only; it is not
+a cancellation mechanism. The provider lifecycle manager similarly tracks
+availability and snapshot freshness, not per-operation cancellation.
+
+Do not add a generic cancellation token to the foundation until the operation
+model is specified. The next design decision must distinguish:
+1. cancellation of a client wait from cancellation of server-side work;
+2. authenticated request ownership and whether only the originating peer may
+   cancel;
+3. the race in which completion and cancellation arrive concurrently;
+4. idempotent cancellation and the result returned for already-finished work;
+5. cleanup deadlines and resource release when cancellation is acknowledged;
+6. operations that are non-cancellable after an irreversible commit point.
+
+Long-running domain operations may require different cancellation semantics.
+The shared foundation should define only the minimal common envelope and
+ownership rules after those domain lifecycles have been compared.
+
 ## API crate manifest dependency review
 
 The current `Aurea-APIs` directory contains 20 Cargo packages. The package inventory was reconciled against the live `main` directory on 1 January 2027; static inspection of their manifests shows the following direct dependency edges:
