@@ -39,13 +39,14 @@ impl FontCatalogClient {
             .map_err(|_| FontCatalogError::NotAvailable)?
             .build()
             .map_err(|_| FontCatalogError::NotAvailable)?;
-        Self::with_connection(connection)
+        Self::with_connection(connection, BusTarget::Session)
     }
 
     fn with_connection(connection: Connection) -> Result<Self, FontCatalogError> {
         Ok(Self {
             manager: Arc::new(FontCatalogManager {
                 connection: Mutex::new(connection),
+                target: BusTarget::Session,
             }),
         })
     }
@@ -168,4 +169,12 @@ impl FontCatalogProvider for FontCatalogClient {
 /// connection while the independent signal listener uses its own connection.
 pub(crate) struct FontCatalogManager {
     pub(crate) connection: Mutex<Connection>,
+    pub(crate) target: BusTarget,
 }
+
+#[derive(Clone)]
+pub(crate) enum BusTarget {
+    Session,
+    Address(String),
+}
+
