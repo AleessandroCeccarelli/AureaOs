@@ -12,5 +12,5 @@ mod measure;
 pub use manager::UiFont;
 
 #[cfg(test)]
-#[path = "../../tests/unit/ui_font_tests.rs"]
+#[path = "../../../tests/unit/ui_font_tests.rs"]
 mod tests;
