@@ -32,13 +32,13 @@ const OBJECT_PATH: &str = "/org/aureaos/Desktop1";
 const SIGNAL_POLL_INTERVAL: Duration = Duration::from_millis(200);
 
 /// Keeps both Desktop1 interfaces on one authenticated session-bus connection.
-pub(crate) struct FontCatalogBusSession {
+pub(crate) struct DesktopBusSession {
     connection: Option<zbus::blocking::Connection>,
     stop_signals: Sender<()>,
     signal_worker: Option<JoinHandle<()>>,
 }
 
-impl FontCatalogBusSession {
+impl DesktopBusSession {
     pub(crate) fn start(
         fonts: FontServices,
         preparer: Arc<FontDescriptorPreparer>,
@@ -91,7 +91,7 @@ impl FontCatalogBusSession {
     }
 }
 
-impl Drop for FontCatalogBusSession {
+impl Drop for DesktopBusSession {
     fn drop(&mut self) {
         let _ = self.stop_signals.send(());
         if let Some(connection) = self.connection.take() {
