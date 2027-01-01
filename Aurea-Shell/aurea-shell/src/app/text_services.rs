@@ -83,6 +83,14 @@ pub(super) fn attach(runtime: &mut ShellRuntime) {
         }
     }
 
+    if let Some(fonts) = services.fonts().cloned() {
+        match crate::appearance::AppearanceManager::start(fonts) {
+            Ok(manager) => runtime.attach_appearance_manager(manager),
+            Err(error) => {
+                eprintln!("AureaOS: central typography preference service unavailable: {error}");
+            }
+        }
+    }
     runtime.attach_text_services(services);
     runtime.start_font_catalog_bus();
 }
