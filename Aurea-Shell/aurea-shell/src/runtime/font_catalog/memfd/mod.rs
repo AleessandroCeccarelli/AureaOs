@@ -5,6 +5,8 @@
 
 //! Linux immutable font descriptor preparation.
 
+mod cache;
 mod manager;
 
+pub(crate) use cache::{PreparedFontCache, PreparedFontDescriptor, PreparedFontKey};
 pub(crate) use manager::{SealedFontMemfd, create_sealed_font_memfd};
