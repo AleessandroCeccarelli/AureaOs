@@ -56,7 +56,11 @@ impl TextRunManager {
                 let data = provider
                     .open_face(generation, descriptor.id)
                     .map_err(|_| TextError::NoSystemFont)?;
-                if data.generation != generation || data.face_id != descriptor.id {
+                if data.generation != generation
+                    || data.face_id != descriptor.id
+                    || data.face_index != descriptor.face_index
+                    || descriptor.id.0 == 0
+                {
                     return Err(TextError::NoSystemFont);
                 }
                 let info = FontFaceInfo {
