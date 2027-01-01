@@ -51,6 +51,9 @@ impl ShellRuntime {
         appearance: aurea_desktop_api::appearance::AppearanceController,
     ) {
         self.accessibility_updates = Some(provider.subscribe());
+        if let Some(manager) = self.appearance_manager.as_ref() {
+            manager.initialize_appearance(&appearance);
+        }
         self.appearance_controller = Some(appearance);
         self.poll_accessibility_updates();
         self.start_desktop_bus();
