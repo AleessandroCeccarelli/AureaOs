@@ -241,10 +241,3 @@ impl FontCoverageProvider for UnverifiedCoverage {
         Ok(CoverageStatus::Unverified)
     }
 }
-
-/// A face discovered by a platform or repository font source.
-///
-/// The source must provide a stable ID and source_id for the same underlying
-/// face across refreshes. The shared builder re-reads OpenType variation axes
-/// from the supplied bytes, so adapters cannot publish guessed axis metadata.
-#[derive(Debug, Clone)]
