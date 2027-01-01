@@ -20,7 +20,13 @@ pub(crate) fn bring_inventory_upto_date() -> Result<(), FontconfigDiscoveryError
         .ok_or(FontconfigDiscoveryError::RefreshUnavailable)?;
 
     // Fontconfig's FcBool contract is non-zero for success.
-    let updated = unsafe { fontconfig_sys::FcInitBringUptoDate() };
+    let updated = unsafe {
+        fontconfig_sys::ffi_dispatch!(
+            feature = "dlopen",
+            fontconfig_sys::statics::LIB,
+            FcInitBringUptoDate,
+        )
+    };
     if updated == 0 {
         return Err(FontconfigDiscoveryError::RefreshUnavailable);
     }
