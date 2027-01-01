@@ -3,7 +3,7 @@
 // AureaOS — UI Paint
 // Copyright (C) 2026 Alessandro Ceccarelli
 
-//! The interface font of the system.
+//! Compatibility-free entry point for the modular text font-source manager.
 
 use std::path::PathBuf;
 
@@ -11,12 +11,13 @@ use aurea_font_services::{CatalogGeneration, FontCatalog, FontFaceStyle};
 
 use crate::{TextError, TextFace};
 
-/// Where the AureaOS fonts are installed unless `AUREA_FONT_ROOT` says otherwise.
+/// Where AureaOS-owned fonts are installed unless explicitly overridden.
 const DEFAULT_FONT_ROOT: &str = "/usr/share/fonts/aureaos";
 
 impl TextFace {
-    /// The system interface font (the primary face of the shared font
-    /// catalog), or the regular face of `family` when it is installed.
+    /// Loads a face exclusively from the curated AureaOS font catalog.
+    ///
+    /// No ambient Fontconfig scan or Fedora font fallback is performed here.
     pub fn system(size: f32, family: Option<&str>) -> Result<Self, TextError> {
         let root = std::env::var_os("AUREA_FONT_ROOT")
             .map(PathBuf::from)
