@@ -14,8 +14,8 @@ use super::{coverage::HarfRustCoverage, segment::{self, ResolvedTextRun}};
 pub(super) fn resolve_runs(
     catalog: &FontCatalog,
     text: &str,
+    coverage: &HarfRustCoverage,
 ) -> FontServiceResult<Vec<ResolvedTextRun>> {
-    let coverage = HarfRustCoverage;
     let mut runs = Vec::new();
     for grapheme in UnicodeSegmentation::graphemes(text, true) {
         let request = FallbackRequest {
@@ -27,7 +27,7 @@ pub(super) fn resolve_runs(
         let result = catalog.fallback_for_cluster_with(
             &request,
             MissingGlyphPolicy::UsePrimaryMissingGlyph,
-            &coverage,
+            coverage,
         )?;
         let face = result.face.ok_or(FontServiceError::FaceUnavailable)?;
         segment::append(&mut runs, face.info().id, grapheme);
