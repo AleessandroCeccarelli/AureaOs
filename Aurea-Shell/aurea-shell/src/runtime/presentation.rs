@@ -53,7 +53,7 @@ impl ShellRuntime {
         self.accessibility_updates = Some(provider.subscribe());
         self.appearance_controller = Some(appearance);
         self.poll_accessibility_updates();
-        self.start_font_catalog_bus();
+        self.start_desktop_bus();
     }
 
     /// Applies the newest accessibility snapshot received from the session provider.
