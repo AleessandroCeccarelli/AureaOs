@@ -52,7 +52,12 @@ Aurea-APIs/aurea-ui-paint/src/
 │   ├── metrics.rs
 │   ├── glyph.rs
 │   ├── cache.rs
-│   └── raster.rs
+│   ├── raster.rs
+│   └── run/
+│       ├── manager.rs
+│       ├── resolver.rs
+│       ├── coverage.rs
+│       └── segment.rs
 ├── text_face.rs
 └── text_face/
     └── manager.rs
@@ -111,13 +116,21 @@ The following work remains in this block:
    without splitting grapheme clusters or losing contextual shaping.
 3. Verify color bitmap pixel format, alpha premultiplication, strike selection
    and scaling against the retained AureaOS color emoji font.
-4. Connect the shared text engine to compositor, shell, panel preview and all
+4. Connect the shared text engine to compositor, shell, Terminal and all
    application drawing paths; remove their private font inventory decisions.
+   Panel Preview now consumes UI Paint through an explicit RGBA8/BGRA8 adapter.
 5. Extend the font catalog client/service boundary so selected user fonts are
    available without leaking filesystem paths or importing RPM-owned fonts.
 6. Apply OpenType variation coordinates consistently to shaping, metrics,
    rasterization and cache identity.
 
-No test, build, formatting, ISO generation or validation campaign is performed
-as part of this implementation sequence. Those activities remain deferred
-until the complete Fonts & Emoji block is ready and explicitly authorized.
+Panel Preview has been migrated to the shared UI Paint run manager. Its adapter
+keeps a bounded cache of size-specific managers and explicitly converts the
+panel's premultiplied RGBA8 surface to and from UI Paint's premultiplied BGRA8
+canvas. Focused source-level tests cover that channel bridge and the preview
+adapter; they have not yet been executed.
+
+The compositor, Shell, Terminal and application drawing paths remain
+unmigrated. No test, build, formatting, ISO generation or validation campaign
+has been run as part of this implementation sequence. The first targeted test
+pass is deferred until the initial Fonts & Emoji integration slice is ready.
