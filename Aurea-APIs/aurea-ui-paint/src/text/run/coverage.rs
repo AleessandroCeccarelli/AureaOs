@@ -3,29 +3,32 @@
 // AureaOS — UI Paint
 // Copyright (C) 2026 Alessandro Ceccarelli
 
-use std::collections::BTreeMap;
-
-use aurea_font_services::{
-    CoverageStatus, FontCatalog, FontCoverageProvider, FontFaceId, FontServiceResult,
+use std::{
+    collections::BTreeMap,
+    sync::Mutex,
 };
 
-/// Parsed HarfRust faces, built once for one immutable catalog generation.
+use aurea_font_services::{
+    CoverageStatus, FontCatalog, FontCoverageProvider, FontFaceHandle, FontFaceId,
+    FontServiceResult,
+};
+
+/// Lazily parsed HarfRust faces for one immutable catalog generation.
 pub(super) struct HarfRustCoverage {
-    parsed_faces: BTreeMap<FontFaceId, Option<harfrust::Font>>,
+    faces: BTreeMap<FontFaceId, FontFaceHandle>,
+    parsed_faces: Mutex<BTreeMap<FontFaceId, Option<harfrust::Font>>>,
 }
 
 impl HarfRustCoverage {
     pub(super) fn new(catalog: &FontCatalog) -> Self {
-        let parsed_faces = catalog
+        let faces = catalog
             .faces()
-            .map(|info| {
-                let font = catalog.face(info.id).and_then(|face| {
-                    harfrust::Font::new(face.font_data().to_vec(), face.info().face_index)
-                });
-                (info.id, font)
-            })
+            .filter_map(|info| catalog.face(info.id).map(|face| (info.id, face)))
             .collect();
-        Self { parsed_faces }
+        Self {
+            faces,
+            parsed_faces: Mutex::new(BTreeMap::new()),
+        }
     }
 }
 
@@ -36,7 +39,16 @@ impl FontCoverageProvider for HarfRustCoverage {
         face_id: FontFaceId,
         grapheme: &str,
     ) -> FontServiceResult<CoverageStatus> {
-        let Some(Some(font)) = self.parsed_faces.get(&face_id) else {
+        let Some(face) = self.faces.get(&face_id) else {
+            return Ok(CoverageStatus::Missing);
+        };
+        let Ok(mut parsed_faces) = self.parsed_faces.lock() else {
+            return Ok(CoverageStatus::Unverified);
+        };
+        let font = parsed_faces.entry(face_id).or_insert_with(|| {
+            harfrust::Font::new(face.font_data().to_vec(), face.info().face_index)
+        });
+        let Some(font) = font.as_ref() else {
             return Ok(CoverageStatus::Unverified);
         };
         let shaper_font = harfrust::ShaperFont::new(font);
