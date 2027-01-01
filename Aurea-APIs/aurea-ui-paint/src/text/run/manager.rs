@@ -45,8 +45,13 @@ impl TextRunManager {
         let mut cursor = first.next_cursor.clone();
         let mut page = first;
         let mut face_count = 0usize;
+        let mut page_count = 0usize;
 
         loop {
+            page_count = page_count.saturating_add(1);
+            if page_count > 8 || page.faces.len() > 64 {
+                return Err(TextError::NoSystemFont);
+            }
             for descriptor in page.faces {
                 let data = provider
                     .open_face(generation, descriptor.id)
@@ -92,11 +97,11 @@ impl TextRunManager {
             if page.done {
                 break;
             }
-            let next = cursor.take().ok_or(TextError::NoSystemFont)?;
+            let next = cursor.take().filter(|value| !value.is_empty()).ok_or(TextError::NoSystemFont)?;
             page = provider
                 .list_faces(Some(generation), Some(&next), 64)
                 .map_err(|_| TextError::NoSystemFont)?;
-            if page.generation != generation {
+            if page.generation != generation || page.next_cursor.as_deref() == Some(next.as_str()) {
                 return Err(TextError::NoSystemFont);
             }
             cursor = page.next_cursor.clone();
