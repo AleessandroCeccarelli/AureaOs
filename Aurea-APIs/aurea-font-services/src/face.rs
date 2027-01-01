@@ -182,6 +182,17 @@ pub struct FontVariationCoordinate {
     pub value: i32,
 }
 
+/// Semantic emoji presentation capability declared by the curated face manifest.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum FontEmojiSupport {
+    /// No curated emoji-specific role is assigned to this face.
+    Unspecified,
+    /// The face is curated for monochrome emoji presentation.
+    Monochrome,
+    /// The face is curated for color emoji presentation.
+    Color,
+}
+
 /// Renderer-independent metadata for one face in the AureaOS catalog.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct FontFaceInfo {
@@ -190,6 +201,8 @@ pub struct FontFaceInfo {
     pub style_name: String,
     pub style: FontFaceStyle,
     pub weight: FontWeight,
+    /// Curated emoji presentation role; platform-discovered faces default to Unspecified.
+    pub emoji_support: FontEmojiSupport,
     pub source_id: String,
     /// Upstream project URL, when the face is repository-managed.
     pub upstream_url: Option<String>,
