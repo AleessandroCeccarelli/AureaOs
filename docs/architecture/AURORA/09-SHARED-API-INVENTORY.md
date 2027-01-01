@@ -3443,3 +3443,118 @@ Quiesce/Reactivate abstraction is not yet sufficient for logind's
 device-scoped pause/force/gone/resume protocol. No Rust code or dependency
 was changed. No build, test, formatting, CI, ISO or hardware validation was
 performed.
+
+
+### Session participant registry — device binding and transaction scope
+
+The source audit resolves the registry design question. The existing
+participant slot must remain the identity of a long-lived domain owner; it
+must not be repurposed as a physical device registration.
+
+Evidence from current source:
+
+- `SessionDeviceId` is already a public opaque registration identity,
+  allocated monotonically by `AureaSession::open_device` and retained by
+  each `SessionDevice` token. It is not a raw descriptor number.
+- A `DisplayDeviceOwner` owns exactly one admitted DRM device and is retained
+  in `DisplayDeviceOwnerRegistry` under `DrmDeviceIdentity`. Display
+  therefore naturally supports one participant slot per concrete DRM owner.
+- `LinuxInputBackend` owns one libinput context. Its Session adapter retains
+  multiple `SessionDevice` tokens, one per device opened by libinput. Input
+  therefore cannot be modelled as one participant slot per physical device
+  without splitting ownership of the shared libinput context.
+- The current participant registry has one state and one generation per
+  participant slot, and its coordinator methods operate on the whole
+  inventory. That model cannot represent independent per-device pause,
+  disappearance and resume while one owner has multiple device registrations.
+
+#### Decision: preserve owner slots; add device bindings and per-registration operations
+
+Do not make participant identity synonymous with device identity. Evolve the
+existing registry in place with three distinct layers:
+
+1. **Participant slot** — stable identity of the actual owner-thread domain
+   object (for example one Display DRM owner or the shared Input backend).
+   Its lifecycle generation changes only when that owner slot is retired and
+   replaced. A temporary device pause does not increment it.
+2. **Session device binding** — an opaque binding between a participant slot
+   and one exact `SessionDeviceId`, plus the canonical device identity
+   validated by that domain. A participant may have several bindings; one
+   Session registration must not be bound to two unrelated owners. Bindings
+   are created only after successful Session admission and domain validation.
+3. **Device operation transaction** — an independent record for one binding
+   and one operation. It carries the Session controller generation, exact
+   participant key, SessionDeviceId, device-registration generation,
+   canonical identity and operation sequence/kind. Its state and outcome are
+   independent of other registrations owned by the same participant.
+
+The operation registry must serialize conflicting operations for the same
+binding while allowing unrelated bindings to progress independently. In
+particular, pause and gone racing for one registration must resolve through
+one terminal ordering; a second operation cannot overwrite or consume the
+first operation's acknowledgement. A shared Input owner may receive several
+device operations, but the coordinator must pass the exact affected
+registration scope to the owner and must not shut down the whole libinput
+context merely because one registration was paused.
+
+#### Consequences for existing coordinator APIs
+
+- Keep `SessionParticipantKey` as owner-slot identity. Do not overload its
+  generation with Session controller, device or operation generations.
+- Replace whole-inventory `quiesce_all` / `reactivate_all` as the protocol
+  primitive with exact-binding transaction dispatch. A seat-wide libseat
+  Disable may still deliberately construct a transaction batch covering all
+  current bindings, but it must retain the backend's seat-wide acknowledgement
+  semantics.
+- Do not use a participant-wide `Quiesced` state to claim that all devices
+  belonging to a shared owner are unavailable. Track availability and
+  operation progress per binding; derive owner-level readiness only from the
+  set of its bindings and domain state.
+- Participant retirement remains a separate owner lifecycle operation and is
+  allowed only after all bindings have reached their required terminal
+  release state. A temporary pause keeps the participant slot and binding
+  association available for a validated resume.
+- The owner operation contract must receive a typed operation context with
+  the exact binding and transaction key. Returning only `Quiesced` or
+  `Reactivated` is insufficient; report distinct milestones for admission
+  closure, consumer safe point, descriptor disposition, dependent-resource
+  disposition, backend acknowledgement and unresolved cleanup.
+- A stale controller generation, participant generation, device-registration
+  generation or operation sequence must be rejected before the domain owner
+  touches any resource.
+
+#### Domain mapping
+
+**Display:** each `DisplayDeviceOwner` maps to one participant slot and one
+primary SessionDevice binding. Its existing full teardown remains the
+final-retirement path. Temporary pause and reconstruction are separate
+operations to be designed against the KMS/GBM/scanout ownership graph.
+
+**Input:** one `LinuxInputBackend` participant slot may own multiple
+SessionDevice bindings through its libinput session adapter. A per-device
+pause must stop and account for the exact libinput device registration while
+preserving unrelated devices and the shared context where libinput semantics
+permit it. If the current adapter cannot expose that scoped operation, extend
+the existing adapter rather than creating a second Session/Input adapter.
+A whole-context shutdown remains a batch/final-teardown operation, not the
+implementation of a single-device pause.
+
+#### Implementation order
+
+1. Define opaque binding and transaction identity types inside the existing
+   composition Session coordinator.
+2. Add explicit binding registration/unregistration and exact-scope lookup
+   to the existing registry, preserving participant-slot generation checks.
+3. Define typed per-device operation states, conflict rules and terminal
+   ordering for pause/force/gone/resume/release.
+4. Adapt Display first because its current owner is already per DRM device;
+   do not yet claim temporary pause is implemented.
+5. Adapt Input only after the current libinput adapter's per-device
+   close/reopen semantics are source-traced and its shared-context behavior
+   is specified.
+6. Keep the existing seat-wide libseat Disable path as an explicit batch over
+   all Session bindings until a different backend is actually integrated.
+
+**Status:** the registry granularity decision is now source-backed. No Rust
+code, dependency or lockfile was changed. No build, test, formatting, CI,
+ISO or hardware validation was performed.
