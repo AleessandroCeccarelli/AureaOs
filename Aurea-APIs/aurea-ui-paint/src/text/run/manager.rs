@@ -11,7 +11,8 @@ use crate::{Canvas, Color, TextError};
 
 use super::{coverage::HarfRustCoverage, resolver};
 
-/// Coordinates per-face renderers for one immutable shared catalog generation.
+/// Coordinates per-face renderers for one immutable shared catalog
+/// generation.
 pub struct TextRunManager {
     catalog: Arc<FontCatalog>,
     size: f32,
@@ -53,7 +54,8 @@ impl TextRunManager {
         Ok(width)
     }
 
-    /// Draws contiguous same-face runs, preserving shaping context within each run.
+    /// Draws contiguous same-face runs, preserving shaping context within
+    /// each run.
     pub fn draw(
         &mut self,
         canvas: &mut Canvas,
