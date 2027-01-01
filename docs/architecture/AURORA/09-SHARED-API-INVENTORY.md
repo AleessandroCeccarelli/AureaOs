@@ -2195,3 +2195,101 @@ calls and Rust modules are not yet authorized.
 **Status:** source-backed architecture decision, not an implementation.
 No dependency or Rust source was changed. No build, test, formatting, CI, ISO
 or hardware validation was performed.
+
+
+### Re-evaluation: Calloop futures executor before a dedicated I/O worker
+
+**Correction to the previous integration proposal:** a dedicated Session I/O
+thread is no longer the default choice. Exact crate documentation shows a
+potentially simpler design that must be evaluated first.
+
+Calloop 0.14.5 exposes an optional `calloop::futures` executor event source
+behind its `executor` feature. Its executor polls scheduled futures as part
+of the Calloop loop and returns their completed outputs to a Calloop callback.
+The documentation explicitly notes that futures need their own wake
+mechanism; `LoopHandle::adapt_io` or another supported wake source can
+provide it.
+
+zbus 5.19.0 provides async `Connection`, `MessageStream` and
+`MessageStream::for_match_rule`. A message stream must be polled
+continuously; it ends after connection closure and queued messages are
+drained. Its filtered queue capacity can be set explicitly, and equal match
+rules on one connection share the same underlying queue. The workspace's
+existing zbus feature selection includes `async-io`, which can drive
+connection I/O without requiring Session to own a separate blocking worker.
+
+#### Preferred candidate to prototype after design closure
+
+1. Keep the single logind `Connection` owned by the Session backend on the
+   Session/Calloop owner thread.
+2. Enable Calloop's `executor` feature for the Session integration only if
+   the exact API and lifecycle requirements are met.
+3. Schedule non-blocking zbus method futures and signal-stream polling tasks
+   on that executor. Never call blocking proxies or wait synchronously in a
+   Calloop callback.
+4. Let the Session owner process completed typed results in executor callbacks;
+   the async tasks must not mutate Display/Input or independently publish
+   device state.
+5. Keep each critical signal stream continuously polled, with an explicit
+   finite queue capacity. Do not share a broad unfiltered stream between
+   independent consumers unless its ordering and queue ownership are proven.
+6. Treat stream termination, connection error and executor destruction as
+   controller-generation failure. A future completing after generation
+   invalidation is diagnostic only and cannot restore authority.
+7. Keep pause completion as a two-stage async operation: owner-thread
+   quiescence decision first, then a scheduled D-Bus method future, then a
+   correlated result callback. No blocking wait is permitted.
+
+The zbus default async-io runtime may still use its own internal I/O driver
+and helper machinery. That is not a second Session controller: it must never
+own Session state or device resources. The distinction is between internal
+socket/runtime machinery and the single application-level authority.
+
+#### Important queue correction
+
+Do not claim that `MessageStream::for_match_rule(..., Some(N))` alone
+provides a lossless overload policy. It bounds the stream's message queue,
+but the documentation does not make queue exhaustion an application-level
+typed overflow event. Likewise, Calloop's asynchronous channel is not
+bounded; its synchronous channel is bounded but a blocking send from an async
+task would be unsafe for event-loop latency.
+
+Therefore the final design must establish one of these mechanisms without
+blocking the owner loop:
+- a non-blocking bounded admission queue with an explicit overflow signal
+  that cannot itself be lost; or
+- a single continuously-polled stream task that hands each event directly
+  to a Calloop executor completion callback, with at most one outstanding
+  delivery and a proven scheduling/wakeup path.
+
+Do not silently treat zbus queue backpressure as a successful delivery
+guarantee. If zbus's incoming queue stops polling because its configured
+capacity is full, the owner must still have a proven way to resume polling
+without losing the logind event history or missing the graceful-pause
+deadline. If that cannot be demonstrated, retain the dedicated I/O worker
+candidate and design an explicit bounded nonblocking handoff.
+
+#### Required API verification before implementation
+
+Inspect the exact Calloop 0.14.5 source/API for:
+- `futures::executor`, `Executor`, `Scheduler`, task scheduling and
+  completion callback semantics;
+- executor destruction and what happens to pending futures;
+- `LoopHandle::adapt_io` and its interaction with the chosen zbus runtime;
+- whether a future can safely return an owned zbus connection/stream between
+  sequential tasks without interrupting continuous polling.
+
+Inspect the exact zbus 5.19.0 source/API for:
+- filtered signal streams for `PauseDevice`, `ResumeDevice`,
+  `PropertiesChanged` and controller/bus lifecycle signals;
+- typed signal argument decoding and Unix FD extraction for `ResumeDevice`;
+- `Connection::closed()` / `is_closed()` availability and semantics in
+  5.19.0;
+- method-call timeout and cancellation behavior;
+- stream queue sharing, saturation and error semantics;
+- asynchronous cleanup of match rules and connection closure.
+
+**Decision status:** the previous worker-thread proposal is downgraded to a
+fallback. The preferred candidate is one Session-owned zbus connection with
+Calloop-scheduled async operations. No code or dependency has been changed.
+No build, test, formatting, CI, ISO or hardware validation was performed.
