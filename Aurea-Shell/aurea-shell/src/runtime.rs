@@ -8,6 +8,7 @@
 mod appearance;
 mod bluetooth;
 mod clipboard;
+mod dock;
 mod dock_presentation;
 mod clipboard_panel;
 mod consent;
@@ -30,7 +31,6 @@ use std::{
     time::{Duration, Instant},
 };
 
-use crate::dock_preferences_store::DockPreferencesStore;
 use crate::keyboard_layout_store::KeyboardLayoutStore;
 use crate::locale_preferences_store::LocalePreferencesStore;
 use aurea_clipboard::ClipboardService;
@@ -99,6 +99,7 @@ pub struct ShellRuntime {
     touchpad_gesture_profiles: Option<TouchpadGestureProfileController>,
     desktop_pointer_behavior: DesktopPointerBehaviorController,
     dock_presentation: dock_presentation::DockPresentationManager,
+    dock_preferences: Option<dock::DockPreferencesManager>,
     application_menus: Option<aurea_desktop_api::desktop::ApplicationMenuBarController>,
     dock_system_status: Option<aurea_desktop_api::desktop::DockSystemStatusController>,
     dock_favorites: Option<aurea_desktop_api::desktop::DockFavoritesController>,
@@ -570,7 +571,8 @@ impl ShellRuntime {
         tiling_settings: TilingSettingsController,
     ) -> Self {
         let mut desktop = DesktopState::default();
-        if let Ok(preferences) = DockPreferencesStore::new().and_then(|store| store.load()) {
+        let dock_preferences = dock::DockPreferencesManager::new().ok();
+        if let Some(preferences) = dock_preferences.as_ref().and_then(|manager| manager.load().ok()) {
             desktop.dock.set_mode(preferences.mode);
             desktop.dock.set_display_scope(preferences.display_scope);
             desktop
@@ -603,6 +605,7 @@ impl ShellRuntime {
             touchpad_gesture_profiles: None,
             desktop_pointer_behavior,
             dock_presentation,
+            dock_preferences,
             application_menus: None,
             dock_system_status: None,
             dock_favorites: None,
