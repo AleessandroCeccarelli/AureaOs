@@ -3,13 +3,15 @@
 // AureaOS — Aurea Terminal font backend
 // Copyright (C) 2026 Alessandro Ceccarelli
 
-//! Private font adapter for the terminal renderer.
+//! Terminal grid font adapter and shared proportional chrome text.
 //!
-//! Responsibilities are split by file: `discovery` classifies installed
-//! fonts, `family` chooses faces, `face` owns font bytes, `metrics` derives the
-//! cell grid, `shaping` talks to HarfRust, `raster` talks to Swash, `cache`
-//! bounds glyph storage and `ui_font` (proportional system font for window chrome text) and `backend` (the manager) composes them behind the
-//! Aurea-owned [`crate::TextShaper`] contract. No third-party type is exposed.
+//! Responsibilities are split by file: `discovery` classifies explicit
+//! developer font sources, `family` chooses grid faces, `face` owns loaded
+//! font bytes, `metrics` derives the cell grid, `shaping` talks to HarfRust,
+//! `raster` talks to Swash, `cache` bounds grid glyph storage and `backend`
+//! composes them behind the Aurea-owned [`crate::TextShaper`] contract.
+//! Proportional chrome text is delegated to the shared UI Paint engine through
+//! the modular `ui_font` adapter. No third-party type is exposed.
 
 mod backend;
 mod cache;
