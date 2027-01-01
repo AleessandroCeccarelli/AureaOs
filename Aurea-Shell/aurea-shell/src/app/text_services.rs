@@ -26,44 +26,59 @@ pub(super) fn attach(runtime: &mut ShellRuntime) {
     };
 
     if let Some(fonts) = services.fonts() {
-        match resolve_font_identity_store_path() {
-            Some(identity_path) => {
-                match aurea_fontconfig_linux::FontconfigCatalogSource::new(
-                    &curated_root,
-                    identity_path,
-                ) {
-                    Ok(source) => {
-                        let source = Arc::new(source);
-                        match fonts.refresh_with_source(&curated_root, source.as_ref()) {
-                            Ok(_) => {
-                                match crate::runtime::font_catalog::FontCatalogMonitor::start(
-                                    fonts.clone(),
-                                    curated_root.clone(),
-                                    Arc::clone(&source),
-                                ) {
-                                    Ok(monitor) => runtime.attach_font_catalog_monitor(monitor),
+        match crate::runtime::font_catalog::FontDescriptorPreparer::start(fonts.clone()) {
+            Ok(preparer) => {
+                let preparer = Arc::new(preparer);
+                if let Ok(snapshot) = fonts.snapshot() {
+                    preparer.retain_generation(aurea_desktop_api::fonts::FontCatalogGeneration(
+                        snapshot.generation().0,
+                    ));
+                }
+                runtime.attach_font_descriptor_preparer(Arc::clone(&preparer));
+
+                match resolve_font_identity_store_path() {
+                    Some(identity_path) => {
+                        match aurea_fontconfig_linux::FontconfigCatalogSource::new(
+                            &curated_root,
+                            identity_path,
+                        ) {
+                            Ok(source) => {
+                                let source = Arc::new(source);
+                                match fonts.refresh_with_source(&curated_root, source.as_ref()) {
+                                    Ok(_) => {
+                                        match crate::runtime::font_catalog::FontCatalogMonitor::start(
+                                            fonts.clone(),
+                                            curated_root.clone(),
+                                            Arc::clone(&source),
+                                            Arc::clone(&preparer),
+                                        ) {
+                                            Ok(monitor) => runtime.attach_font_catalog_monitor(monitor),
+                                            Err(error) => {
+                                                eprintln!("AureaOS: font catalog monitor unavailable: {error}");
+                                            }
+                                        }
+                                    }
                                     Err(error) => {
-                                        eprintln!("AureaOS: font catalog monitor unavailable: {error}");
+                                        // The curated generation remains available. The
+                                        // descriptor preparer and D-Bus API still serve it.
+                                        eprintln!("AureaOS: platform font inventory unavailable: {error}");
                                     }
                                 }
                             }
                             Err(error) => {
-                                // A failed platform refresh leaves the already-published
-                                // curated generation intact; no monitor is started without
-                                // a known-good platform inventory baseline.
-                                eprintln!("AureaOS: platform font inventory unavailable: {error}");
+                                eprintln!("AureaOS: font identity registry unavailable: {error}");
                             }
                         }
                     }
-                    Err(error) => {
-                        eprintln!("AureaOS: font identity registry unavailable: {error}");
+                    None => {
+                        eprintln!(
+                            "AureaOS: user state directory unavailable; platform font discovery skipped"
+                        );
                     }
                 }
             }
-            None => {
-                eprintln!(
-                    "AureaOS: user state directory unavailable; platform font discovery skipped"
-                );
+            Err(error) => {
+                eprintln!("AureaOS: font descriptor preparation unavailable: {error}");
             }
         }
     }
