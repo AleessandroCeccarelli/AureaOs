@@ -21,7 +21,7 @@ let text = TextRunManager::from_provider(client.as_ref(), 14.0)?;
 let changes = client.subscribe_changes();
 ```
 
-The provider also exposes the canonical primary face ID, so applications do not guess which face should be the interface default. A catalog invalidation is a wake-up hint, not a replayable change record.
+The provider exposes the canonical primary face together with its catalog generation, so applications do not guess which face should be the interface default. `FontCatalogSnapshot::load` pins that face, every metadata page and every opened face to the same generation, with a maximum of 512 faces and the existing catalog byte budgets. It preserves curated emoji roles and variation axes while omitting host paths. A catalog invalidation is a wake-up hint, not a replayable change record.
 After receiving one, the application reloads a page using the current
 generation. A stale generation causes enumeration to restart.
 
