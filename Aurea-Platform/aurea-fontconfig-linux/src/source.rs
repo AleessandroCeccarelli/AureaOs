@@ -19,7 +19,7 @@ use aurea_font_services::{
 
 use crate::{
     FontconfigDiscovery, FontconfigDiscoveryError,
-    identity_store::{FontIdentityStore, FontIdentityStoreError},
+    identity_store::FontIdentityStore,
     user_fonts::UserFontManager,
 };
 
@@ -107,9 +107,11 @@ impl FontconfigCatalogSource {
     pub fn new(
         curated_root: impl Into<PathBuf>,
         identity_store_path: impl Into<PathBuf>,
-    ) -> Result<Self, FontIdentityStoreError> {
+    ) -> Result<Self, FontconfigDiscoveryError> {
         let identity_store = FontIdentityStore::new(identity_store_path);
-        let identities = identity_store.load()?;
+        let identities = identity_store
+            .load()
+            .map_err(|error| FontconfigDiscoveryError::Fontconfig(error.to_string()))?;
         Ok(Self {
             curated_root: curated_root.into(),
             identity_store,
