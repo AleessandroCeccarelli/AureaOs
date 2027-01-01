@@ -77,6 +77,12 @@ impl FontCatalogInterface {
 
 #[zbus::interface(name = "org.aureaos.Desktop1.FontCatalog1")]
 impl FontCatalogInterface {
+    #[zbus(signal)]
+    fn catalog_changed(
+        signal_ctxt: &zbus::SignalContext<'_>,
+        generation: u64,
+        change_kind: &str,
+    ) -> zbus::Result<()>;
     /// Returns one generation-consistent page of at most 64 font faces.
     fn list_faces(
         &self,
