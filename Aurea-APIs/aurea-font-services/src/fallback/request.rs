@@ -4,7 +4,6 @@
 // Copyright (C) 2026 Alessandro Ceccarelli
 
 use crate::face::{FontFaceHandle, FontFaceStyle, FontWeight};
-};
 
 /// Preferred face characteristics. Matching order is owned by the catalog.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
