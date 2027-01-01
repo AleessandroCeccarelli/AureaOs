@@ -108,7 +108,7 @@ pub struct FontCatalogChange {
 /// implementation-specific resource limit has been reached.
 pub trait FontCatalogProvider: Send + Sync {
     /// Returns the canonical interface face for this catalog generation.
-    fn primary_face(&self) -> Result<FontFaceId, FontCatalogError>;
+    fn primary_face(&self) -> Result<(FontCatalogGeneration, FontFaceId), FontCatalogError>;
 
     fn list_faces(
         &self,
