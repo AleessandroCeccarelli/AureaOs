@@ -34,6 +34,29 @@ impl ShellRuntime {
             .map(super::font_catalog::FontCatalogMonitor::preparer)
     }
 
+    /// Starts the authenticated FontCatalog1 endpoint when the session catalog is ready.
+    pub(crate) fn start_font_catalog_bus(&mut self) {
+        let Some(fonts) = self.text_services.fonts().cloned() else {
+            eprintln!("AureaOS: FontCatalog1 unavailable because the session font catalog is not initialized");
+            return;
+        };
+        let Some(preparer) = self.font_descriptor_preparer() else {
+            eprintln!("AureaOS: FontCatalog1 unavailable because font preparation is not initialized");
+            return;
+        };
+        let resolver = match super::font_catalog_bus::platform::build_caller_resolver() {
+            Ok(resolver) => resolver,
+            Err(error) => {
+                eprintln!("AureaOS: FontCatalog1 caller authentication unavailable: {error}");
+                return;
+            }
+        };
+        match super::font_catalog_bus::FontCatalogBusSession::start(fonts, preparer, resolver) {
+            Ok(session) => self.font_catalog_bus = Some(session),
+            Err(error) => eprintln!("AureaOS: FontCatalog1 session endpoint unavailable: {error}"),
+        }
+    }
+
     /// Attaches the compositor-owned text insertion capability.
     pub(crate) fn attach_text_insertion_controller(&mut self, controller: TextInsertionController) {
         self.text_insertion_controller = Some(controller);
