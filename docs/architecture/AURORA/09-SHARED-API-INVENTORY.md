@@ -117,14 +117,20 @@ policies remain domain-owned.
 
 ## Known independent API and adapter crates
 
-The repository already has focused API/service crates, including
-`aurea-capture`, `aurea-color`, `aurea-font-services`,
-`aurea-notifications`, `aurea-power-manager`,
-`aurea-text-services`, `aurea-wayland-clipboard` and
-`aurea-notification-client`. Their names alone do not prove that their
-contract/implementation boundaries are correct. Their manifests, exported
-types and consumer graphs must be reviewed before deciding whether to merge,
-split or preserve them.
+The live directory currently contains 20 packages: `aurea-app-window`,
+`aurea-app-window-wayland`, `aurea-appearance-client`, `aurea-capture`,
+`aurea-clipboard`, `aurea-color`, `aurea-desktop-api`,
+`aurea-device-lighting`, `aurea-font-client`, `aurea-font-services`,
+`aurea-notification-client`, `aurea-notifications`,
+`aurea-power-manager`, `aurea-push`, `aurea-quicklook`,
+`aurea-storage`, `aurea-text-services`, `aurea-ui-paint`,
+`aurea-wayland-clipboard` and `aurea-wayland-drag-drop`.
+
+This count is a directory/manifest inventory, not a claim that all 20
+packages are domain API crates: the set includes shared contracts, service
+cores, application clients, protocol adapters and UI foundations. Their
+manifests, exported types and consumer graphs must be reviewed before
+deciding whether to preserve, split or extract each boundary.
 
 In particular:
 - `aurea-notifications` is a service core; its public contract should not be
@@ -159,8 +165,7 @@ phase.
 
 ## API crate manifest dependency review
 
-The current `Aurea-APIs` directory contains 13 Cargo packages. Static
-inspection of their manifests shows the following direct dependency edges:
+The current `Aurea-APIs` directory contains 20 Cargo packages. The package inventory was reconciled against the live `main` directory on 1 January 2027; static inspection of their manifests shows the following direct dependency edges:
 
 | Package | Relevant direct dependencies | Boundary observation |
 |---|---|---|
