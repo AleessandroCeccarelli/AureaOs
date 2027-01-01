@@ -6,8 +6,9 @@
 //! Canonical immutable AureaOS system policy descriptor.
 
 use super::{
-    ApplicationConsumptionPolicy, AppearancePolicy, ContractVersion, ResourcePolicy,
-    SecurityPolicy, TransportPolicy, TypographyPolicy, SYSTEM_POLICY_API_VERSION,
+    ApplicationConsumptionPolicy, AppearancePolicy, CompositorPolicy, ContractVersion,
+    DisplayPolicy, InputPolicy, ResourcePolicy, SecurityPolicy, TransportPolicy,
+    TypographyPolicy, SYSTEM_POLICY_API_VERSION,
 };
 use crate::application::{CapabilityPolicy, AUREAOS_CAPABILITY_POLICY};
 
@@ -18,6 +19,9 @@ use crate::application::{CapabilityPolicy, AUREAOS_CAPABILITY_POLICY};
 pub struct SystemPolicy {
     version: ContractVersion,
     appearance: AppearancePolicy,
+    input: InputPolicy,
+    display: DisplayPolicy,
+    compositor: CompositorPolicy,
     typography: TypographyPolicy,
     transport: TransportPolicy,
     security: SecurityPolicy,
@@ -30,6 +34,9 @@ impl SystemPolicy {
         Self {
             version: SYSTEM_POLICY_API_VERSION,
             appearance: AppearancePolicy::aureaos(),
+            input: InputPolicy::aureaos(),
+            display: DisplayPolicy::aureaos(),
+            compositor: CompositorPolicy::aureaos(),
             typography: TypographyPolicy::aureaos(),
             transport: TransportPolicy::aureaos(),
             security: SecurityPolicy::aureaos(),
@@ -40,6 +47,9 @@ impl SystemPolicy {
 
     pub const fn version(&self) -> ContractVersion { self.version }
     pub const fn appearance(&self) -> &AppearancePolicy { &self.appearance }
+    pub const fn input(&self) -> &InputPolicy { &self.input }
+    pub const fn display(&self) -> &DisplayPolicy { &self.display }
+    pub const fn compositor(&self) -> &CompositorPolicy { &self.compositor }
     pub const fn typography(&self) -> &TypographyPolicy { &self.typography }
     pub const fn transport(&self) -> &TransportPolicy { &self.transport }
     pub const fn security(&self) -> &SecurityPolicy { &self.security }
