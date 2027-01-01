@@ -25,6 +25,35 @@ pub struct TextRunManager {
 }
 
 impl TextRunManager {
+    /// Creates a renderer manager from an already validated immutable snapshot.
+    pub fn from_snapshot(
+        snapshot: &FontCatalogSnapshot,
+        size: f32,
+    ) -> Result<Self, TextError> {
+        Self::new_with_primary_face(
+            snapshot.catalog(),
+            FontFaceId(snapshot.primary_face().0),
+            size,
+        )
+    }
+
+    /// Creates a renderer manager with a family selected from one immutable snapshot.
+    pub fn from_snapshot_with_family(
+        snapshot: &FontCatalogSnapshot,
+        family: &str,
+        size: f32,
+    ) -> Result<Self, TextError> {
+        let catalog = snapshot.catalog();
+        let selected = catalog
+            .faces()
+            .filter(|face| face.family.eq_ignore_ascii_case(family))
+            .filter(|face| face.style == FontFaceStyle::Normal)
+            .min_by_key(|face| (face.weight.0.abs_diff(400), face.id))
+            .ok_or(TextError::NoSystemFont)?;
+        let selected_id = selected.id;
+        Self::new_with_primary_face(catalog, selected_id, size)
+    }
+
     /// Creates a renderer snapshot from the canonical session font catalog.
     pub fn from_provider(
         provider: &dyn FontCatalogProvider,
