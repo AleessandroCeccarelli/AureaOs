@@ -68,11 +68,11 @@ impl FontServices {
 }
 
 impl FontCatalogProvider for FontServices {
-    fn primary_face(&self) -> Result<FontFaceId, FontCatalogError> {
+    fn primary_face(&self) -> Result<(FontCatalogGeneration, FontFaceId), FontCatalogError> {
         let catalog = self.snapshot().map_err(map_catalog_error)?;
         catalog
             .primary_face()
-            .map(|face| FontFaceId(face.info().id.0))
+            .map(|face| (FontCatalogGeneration(catalog.generation().0), FontFaceId(face.info().id.0)))
             .ok_or(FontCatalogError::NotAvailable)
     }
 
