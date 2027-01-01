@@ -932,3 +932,120 @@ snapshot caused by a poisoned lock as a valid empty hardware inventory.
 but authoritative all-device inventory and end-to-end compositor composition
 remain unproven in the current source. Input is not ready to be declared
 runtime-conformant or complete.
+
+## Input-to-Wayland delivery trace — protocol adapter and missing event consumer
+
+**Update — 1 January 2027:** the Input-to-seat boundary has now been checked
+against the native Wayland seat API, Linux ingress and compositor source
+registry. This is a source-backed integration assessment; no runtime code is
+changed here.
+
+### What the Wayland seat already owns
+
+The native `aurea-wayland/src/seat/` module is a protocol delivery boundary,
+not an Input policy owner. Its `WaylandCoreState` methods provide:
+- keymap publication and keyboard repeat configuration;
+- capability publication, refusing keyboard capability until a keymap exists;
+- keyboard and pointer focus transitions;
+- keyboard key/modifier delivery;
+- pointer motion, button and axis delivery.
+
+The seat dispatch layer binds client resources and rejects requests for
+capabilities that are not currently advertised. The seat API therefore has
+useful delivery primitives and conservative capability gating. It does not
+perform hardware discovery, physical-device lifecycle, focus hit testing or
+Input policy.
+
+The seat architecture document explicitly records that nothing currently
+calls these delivery methods. The methods' existence and protocol-level tests
+do not establish a live connection to the Linux Input backend.
+
+### What the Linux backend emits
+
+`LinuxInputBackend` is a Calloop `EventSource`. It dispatches libinput and
+emits generation- and sequence-bearing
+`InputEventEnvelope<LinuxInputMessage>` values. Its shutdown contract
+requires Calloop unregistration before libinput is destroyed; only then does
+it finish the Session adapter's device-close accounting.
+
+`LinuxInputIngress` distinguishes DeviceAdded, DeviceRemoved and normalized
+input samples. It captures the device connection generation and event sequence
+before delivery, preserving order and rejecting samples without an active
+generation. The native device handle remains in the lifecycle message so the
+consumer can describe and retire it in order.
+
+The normalizer already maps keyboard keys, relative pointer motion, pointer
+buttons and scroll, touch, supported gestures, tablet-tool and tablet-pad
+events into device-neutral Input payloads. Its own documentation still lists
+absolute pointer motion and switch events as requiring contracts/lineage work.
+Do not infer that every hardware event family is fully routed merely because
+the descriptor can advertise a broad device kind.
+
+### The missing adapter is not another seat or event loop
+
+The required translation path is:
+
+1. The single compositor owner thread registers `LinuxInputBackend` in the
+   existing Wayland/Calloop source registry.
+2. The source callback forwards ordered envelopes to one Input consumer owned
+   by the Input domain/composition boundary.
+3. That consumer processes DeviceAdded/DeviceRemoved in order, owns live
+   `input::Device` handles through `LinuxInputDeviceRegistry`, creates and
+   retires descriptors in the authoritative physical inventory, and routes
+   normalized samples through the correct keyboard, pointer, touch, gesture
+   and tablet state machines.
+4. A narrow Wayland adapter translates semantic seat-ready events and state
+   into `WaylandCoreState` seat calls. It does not retain libinput handles or
+   become a second Input inventory.
+5. The composition owner unregisters the Input source before calling backend
+   shutdown, completes Input device/session descriptor cleanup, and only then
+   proceeds with Session/runtime teardown.
+
+This is an ownership sequence, not approval to add a generic event bus. The
+existing Calloop source registry is the transport integration point; the Input
+domain retains event semantics and the Wayland seat retains protocol resources.
+
+### Focus and coordinate ownership still need an explicit live consumer
+
+The seat API accepts a focused `WaylandSurfaceId` and pointer coordinates
+already transformed into the focused surface's coordinate space. It does not
+compute hit testing or choose the focused surface. The compositor/windowing
+integration must supply that result from the authoritative scene and focus
+owner. Raw libinput deltas cannot be forwarded as surface-local coordinates
+without the missing pointer-position/output-transform/hit-test path.
+
+Keyboard events similarly require the active seat keymap and modifier state
+from the Input keyboard processor. The keymap must be published before the
+seat advertises keyboard capability. Capability publication must be derived
+from successfully registered and usable event paths, not merely from a
+discovered descriptor.
+
+Touch is a separate explicit gap: the current Wayland seat rejects
+`get_touch`, and the documented seat implementation does not advertise touch.
+Input touch normalization does not create Wayland touch resources or delivery.
+
+### Architectural decision and completion gate
+
+Do not wire libinput directly into `WaylandCoreState`, and do not let the
+protocol seat own device discovery or Input state. The missing unit is a
+composition-owned, owner-thread Input consumer plus a narrow semantic
+Wayland seat adapter, built on the existing source registry and existing
+domain contracts.
+
+Before this boundary can be considered complete, the design must prove:
+- one owner for ordered Input consumption and all physical device handles;
+- generation/sequence validation through the final dispatch point;
+- device descriptor and profile publication with atomic inventory lifecycle;
+- keyboard keymap/modifier/repeat delivery before capability advertisement;
+- pointer coordinate transformation, hit testing, focus and button/axis delivery;
+- touch and tablet capability policy matching actually implemented protocol
+  resources (unsupported capabilities remain unavailable);
+- focus clearing and synthetic release behavior on device removal, client
+  destruction, suspend and Session Disable;
+- Calloop source removal, backend shutdown, Session registration closure and
+  partial-failure recovery in the required ownership order.
+
+**Status:** the Linux provider and Wayland seat each expose substantial
+primitives, but there is no production event consumer connecting them in the
+current desktop worker. Input-to-Wayland remains an integration blocker; the
+API block cannot yet be declared complete.
