@@ -5,7 +5,7 @@ use std::sync::Arc;
 
 use crate::{
     CatalogGeneration, FontCatalogBuilder, FontCatalogStore, FontFaceId, FontFaceInfo,
-    FontFaceStyle, FontServiceError, FontWeight,
+    FontEmojiSupport, FontFaceStyle, FontServiceError, FontWeight,
 };
 
 fn catalog(generation: u64) -> crate::FontCatalog {
@@ -15,6 +15,7 @@ fn catalog(generation: u64) -> crate::FontCatalog {
         style_name: "Regular".to_owned(),
         style: FontFaceStyle::Normal,
         weight: FontWeight(400),
+        emoji_support: FontEmojiSupport::Unspecified,
         source_id: "aurea-test-primary".to_owned(),
         upstream_url: None,
         license_id: None,
