@@ -134,9 +134,15 @@ curated font manifest now identifies the AureaOS-owned color emoji face, and
 fallback ranking honors emoji-versus-text presentation without consulting
 Fedora's font inventory. The renderer must explicitly select the AureaOS-owned
 emoji face; a distro font must not silently replace it when a glyph is missing.
-The UI Paint/compositor still needs end-to-end whole-grapheme fallback
-integration; rasterizer color-bitmap capability alone is not sufficient. Missing coverage must
-be handled by an explicit AureaOS fallback policy and surfaced as such.
+UI Paint now has a modular `TextRunManager`: it resolves complete
+grapheme clusters through the shared catalog, uses HarfRust-shaped output to
+check coverage, applies the pinned Unicode presentation classifier, and
+groups adjacent clusters by selected face before shaping each run. Its color
+bitmap rasterizer remains a separate rendering stage. The compositor, shell,
+panel preview and all application drawing paths still need to consume this
+shared run manager; the presence of the manager alone does not establish
+end-to-end color emoji rendering across AureaOS. Missing coverage is handled
+by the explicit primary-face missing-glyph policy, not by distro fallback.
 
 ## Implementation and release gates
 
