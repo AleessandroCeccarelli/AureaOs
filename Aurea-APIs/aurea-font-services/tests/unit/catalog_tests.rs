@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Migrated test module from Aurea-APIs/aurea-font-services/src/catalog.rs.
 use super::*;
-use crate::face::{FontFaceStyle, FontWeight};
+use crate::face::{FontEmojiSupport, FontFaceStyle, FontWeight};
 
 #[test]
 fn platform_face_registry_reuses_ids_for_repeated_source_keys() {
@@ -49,6 +49,7 @@ fn info(id: u64, family: &str, weight: u16) -> FontFaceInfo {
         style_name: "Regular".to_owned(),
         style: FontFaceStyle::Normal,
         weight: FontWeight(weight),
+        emoji_support: FontEmojiSupport::Unspecified,
         source_id: format!("aurea-test-{id}"),
         upstream_url: None,
         license_id: None,
