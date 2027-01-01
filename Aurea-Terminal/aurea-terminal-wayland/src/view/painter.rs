@@ -5,6 +5,10 @@
 
 //! Snapshot to ARGB pixels, owning the font backend.
 
+use std::sync::Arc;
+
+use aurea_font_client::FontCatalogClient;
+
 use crate::dropdown::{DropdownEntry, DropdownLayout, paint_dropdown};
 use crate::overlay::{Overlay, paint_overlay};
 use aurea_terminal_runtime::TerminalSessionId;
@@ -34,6 +38,7 @@ pub struct Painter {
     scale: u32,
     font_points: f32,
     font_family: Option<String>,
+    font_client: Arc<FontCatalogClient>,
 }
 
 impl Painter {
@@ -46,11 +51,14 @@ impl Painter {
         font_points: f32,
         font_family: Option<String>,
     ) -> Result<Self, FontBackendError> {
-        let backend = FontBackend::new(&FontBackendConfig {
+        let font_client = Arc::new(
+            FontCatalogClient::session().map_err(|_| FontBackendError::NoMonospaceFont)?,
+        );
+        let backend = FontBackend::with_provider(&FontBackendConfig {
             family: font_family.clone(),
             size_px: points_to_pixels(font_points),
             ..FontBackendConfig::default()
-        })?;
+        }, font_client.as_ref())?;
         let metrics = backend.metrics();
         let mut pipeline = TerminalFramePipeline::with_shaper(
             backend,
@@ -58,10 +66,11 @@ impl Painter {
             FALLBACK_SYSTEM_IS_DARK,
         );
         pipeline.set_cursor_drawn(false);
-        let ui_font = Some(UiFont::with_family(
+        let ui_font = Some(UiFont::with_provider(
             CHROME_FONT_PX,
             1,
             font_family.as_deref(),
+            font_client.as_ref(),
         )?);
         Ok(Self {
             pipeline,
@@ -71,6 +80,7 @@ impl Painter {
             scale: 1,
             font_points,
             font_family,
+            font_client,
         })
     }
 
@@ -78,10 +88,11 @@ impl Painter {
     pub fn set_scale(&mut self, scale: u32) -> Result<CellMetrics, FontBackendError> {
         self.scale = scale.max(1);
         self.icons = IconCache::default();
-        self.ui_font = Some(UiFont::with_family(
+        self.ui_font = Some(UiFont::with_provider(
             CHROME_FONT_PX,
             self.scale,
             self.font_family.as_deref(),
+            self.font_client.as_ref(),
         )?);
         self.set_font_points(self.font_points)
     }
@@ -92,13 +103,18 @@ impl Painter {
         &mut self,
         family_name: Option<String>,
     ) -> Result<CellMetrics, FontBackendError> {
-        let backend = FontBackend::new(&FontBackendConfig {
+        let backend = FontBackend::with_provider(&FontBackendConfig {
             family: family_name.clone(),
             size_px: points_to_pixels(self.font_points) * self.scale as f32,
             ..FontBackendConfig::default()
-        })?;
+        }, self.font_client.as_ref())?;
         let metrics = backend.metrics();
-        let ui_font = UiFont::with_family(CHROME_FONT_PX, self.scale, family_name.as_deref())?;
+        let ui_font = UiFont::with_provider(
+            CHROME_FONT_PX,
+            self.scale,
+            family_name.as_deref(),
+            self.font_client.as_ref(),
+        )?;
         *self.pipeline.shaper_mut() = backend;
         self.ui_font = Some(ui_font);
         self.font_family = family_name;
