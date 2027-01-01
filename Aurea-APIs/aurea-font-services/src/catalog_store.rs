@@ -7,7 +7,7 @@
 
 use std::sync::{
     Arc, Mutex, RwLock,
-    mpsc::{self, Receiver, Sender},
+    mpsc::{self, Receiver, SyncSender, TrySendError},
 };
 
 use crate::{
@@ -22,7 +22,7 @@ use crate::{
 pub struct FontCatalogStore {
     current: RwLock<Arc<FontCatalog>>,
     refresh_gate: Mutex<()>,
-    subscribers: Mutex<Vec<Sender<CatalogGeneration>>>,
+    subscribers: Mutex<Vec<Box<dyn Fn(CatalogGeneration) -> bool + Send + Sync>>>,
 }
 
 impl FontCatalogStore {
@@ -87,8 +87,35 @@ impl FontCatalogStore {
     }
 
     /// Subscribe to catalog invalidations; the current generation is sent first.
+    ///
+    /// The one-slot queue coalesces bursts: if a consumer is behind, an already
+    /// queued invalidation is sufficient because consumers always reload the
+    /// latest immutable snapshot rather than applying deltas.
     pub fn subscribe(&self) -> FontServiceResult<Receiver<CatalogGeneration>> {
-        let (sender, receiver) = mpsc::channel();
+        self.subscribe_mapped(|generation| generation)
+    }
+
+    /// Register a bounded mapped subscription without creating a bridge thread.
+    ///
+    /// The mapper is invoked synchronously during publication and must remain
+    /// cheap and non-blocking. A full queue retains its pending notification;
+    /// that notification still causes the consumer to fetch the latest snapshot.
+    pub fn subscribe_mapped<T, F>(&self, map: F) -> FontServiceResult<Receiver<T>>
+    where
+        T: Send + 'static,
+        F: Fn(CatalogGeneration) -> T + Send + Sync + 'static,
+    {
+        let (sender, receiver) = mpsc::sync_channel(1);
+        let map = Arc::new(map);
+        let callback_map = Arc::clone(&map);
+        let callback_sender: SyncSender<T> = sender.clone();
+        let callback = Box::new(move |generation| {
+            match callback_sender.try_send(callback_map(generation)) {
+                Ok(()) | Err(TrySendError::Full(_)) => true,
+                Err(TrySendError::Disconnected(_)) => false,
+            }
+        });
+
         // Keep the catalog read lock until registration is complete. A publish
         // therefore cannot slip between the initial generation and subscription.
         let current = self
@@ -101,9 +128,9 @@ impl FontCatalogStore {
             .lock()
             .map_err(|_| FontServiceError::CatalogLockUnavailable)?;
         sender
-            .send(generation)
+            .send(map(generation))
             .map_err(|_| FontServiceError::CatalogUnavailable)?;
-        subscribers.push(sender);
+        subscribers.push(callback);
         Ok(receiver)
     }
 
@@ -122,7 +149,7 @@ impl FontCatalogStore {
         let generation = next.generation();
         *current = Arc::new(next);
         if let Ok(mut subscribers) = self.subscribers.lock() {
-            subscribers.retain(|subscriber| subscriber.send(generation).is_ok());
+            subscribers.retain(|subscriber| subscriber(generation));
         }
         Ok(generation)
     }
