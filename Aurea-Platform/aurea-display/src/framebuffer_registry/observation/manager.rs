@@ -57,9 +57,10 @@ impl DisplayScanoutFramebufferObservationManager {
                 continue;
             }
             if item.framebuffer_id == 0 || item.crtc_id == 0 {
-                return Err(DisplayScanoutFramebufferObservationError::InvalidFramebufferId {
+                return Err(DisplayScanoutFramebufferObservationError::PartialPlaneBinding {
                     plane,
-                    value: item.framebuffer_id,
+                    framebuffer_id: item.framebuffer_id,
+                    crtc_id: item.crtc_id,
                 });
             }
 
