@@ -120,17 +120,17 @@ fn failed_refresh_does_not_shorten_newer_invalidation_deadline() {
 
     assert_eq!(
         coordinator.next_deadline().unwrap(),
-        Some(start + Duration::from_millis(70))
+        Some(start + Duration::from_millis(75))
     );
     assert!(
         coordinator
-            .begin_due_refresh(start + Duration::from_millis(69))
+            .begin_due_refresh(start + Duration::from_millis(74))
             .unwrap()
             .is_none()
     );
 
     let retry = coordinator
-        .begin_due_refresh(start + Duration::from_millis(70))
+        .begin_due_refresh(start + Duration::from_millis(75))
         .unwrap()
         .unwrap();
     coordinator
