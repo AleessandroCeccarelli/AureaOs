@@ -3,7 +3,7 @@
 // AureaOS — Shared Font Services
 // Copyright (C) 2026 Alessandro Ceccarelli
 
-use std::sync::Arc;
+use std::{collections::BTreeMap, sync::Arc};
 
 use crate::{
     catalog::{FontCatalog, FontCatalogSource, FontSourceFace},
