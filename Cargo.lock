@@ -382,6 +382,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "aurea-font-client"
+version = "0.1.0"
+dependencies = [
+ "aurea-desktop-api",
+ "libc",
+ "zbus",
+]
+
+[[package]]
 name = "aurea-font-services"
 version = "0.1.0"
 
@@ -678,6 +687,7 @@ name = "aurea-ui-paint"
 version = "0.1.0"
 dependencies = [
  "aurea-desktop-api",
+ "aurea-font-client",
  "aurea-font-services",
  "harfrust",
  "skrifa 0.50.0",
