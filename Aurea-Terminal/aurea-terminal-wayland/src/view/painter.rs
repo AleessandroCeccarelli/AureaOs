@@ -270,10 +270,10 @@ impl Painter {
 
     /// Rebuilds both grid and chrome typography at a frame boundary when
     /// the session publishes a newer complete font catalog generation.
-    fn refresh_font_catalog(&mut self) {
+    pub(super) fn refresh_font_catalog(&mut self) -> bool {
         let snapshot = self.font_watch.snapshot();
         if snapshot.generation().0 <= self.font_generation {
-            return;
+            return false;
         }
         let backend = FontBackend::with_snapshot(
             &FontBackendConfig {
@@ -292,13 +292,14 @@ impl Painter {
         let (Ok(backend), Ok(ui_font)) = (backend, ui_font) else {
             // Keep the last known-good renderer. A later catalog generation
             // can trigger another replacement without exposing partial state.
-            return;
+            return false;
         };
         self.metrics = backend.metrics();
         *self.pipeline.shaper_mut() = backend;
         self.ui_font = Some(ui_font);
         self.font_generation = snapshot.generation().0;
         self.icons = IconCache::default();
+        true
     }
 
     /// Render one frame as little-endian ARGB8888 bytes of device `width` x `height`.
@@ -311,7 +312,6 @@ impl Painter {
         width: u32,
         height: u32,
     ) -> Result<Vec<u8>, FramePipelineError> {
-        self.refresh_font_catalog();
         self.pipeline.set_selection(selection);
         let k = self.scale;
         let strip_height = self.strip_height_px().min(height.saturating_sub(1));
