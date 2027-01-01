@@ -7,8 +7,6 @@
 
 use std::collections::BTreeSet;
 
-use crate::system_policy::ContractVersion;
-
 use super::ProviderId;
 
 /// Maximum number of advertised capabilities in one provider descriptor.
@@ -50,14 +48,14 @@ impl ProviderCapabilityId {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ProviderDescriptor {
     provider_id: ProviderId,
-    contract_version: ContractVersion,
+    contract_version: ProviderContractVersion,
     capabilities: Vec<ProviderCapabilityId>,
 }
 
 impl ProviderDescriptor {
     pub fn new(
         provider_id: ProviderId,
-        contract_version: ContractVersion,
+        contract_version: ProviderContractVersion,
         capabilities: Vec<ProviderCapabilityId>,
     ) -> Result<Self, ProviderDescriptorError> {
         if capabilities.len() > MAX_PROVIDER_CAPABILITIES {
@@ -71,7 +69,7 @@ impl ProviderDescriptor {
     }
 
     pub fn provider_id(&self) -> &ProviderId { &self.provider_id }
-    pub const fn contract_version(&self) -> ContractVersion { self.contract_version }
+    pub const fn contract_version(&self) -> ProviderContractVersion { self.contract_version }
     pub fn capabilities(&self) -> &[ProviderCapabilityId] { &self.capabilities }
 
     pub fn supports(&self, capability: &ProviderCapabilityId) -> bool {
