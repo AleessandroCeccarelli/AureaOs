@@ -17,6 +17,7 @@ pub enum DisplayScanoutFramebufferObservationError {
     GenerationMismatch { expected: u64, actual: u64 },
     DuplicatePlane(DrmPlaneId),
     InvalidFramebufferId { plane: DrmPlaneId, value: u64 },
+    InvalidCrtcId { plane: DrmPlaneId, value: u64 },
     Registry(DisplayFramebufferRegistryError),
 }
 
@@ -27,6 +28,7 @@ impl fmt::Display for DisplayScanoutFramebufferObservationError {
             Self::GenerationMismatch { expected, actual } => write!(f, "scanout observation generation mismatch: expected {expected}, got {actual}"),
             Self::DuplicatePlane(plane) => write!(f, "duplicate plane {plane:?} in scanout observation"),
             Self::InvalidFramebufferId { plane, value } => write!(f, "plane {plane:?} exposes framebuffer ID {value} outside the supported range"),
+            Self::InvalidCrtcId { plane, value } => write!(f, "plane {plane:?} exposes CRTC ID {value} outside the supported range"),
             Self::Registry(error) => write!(f, "framebuffer ownership lookup failed: {error}"),
         }
     }
