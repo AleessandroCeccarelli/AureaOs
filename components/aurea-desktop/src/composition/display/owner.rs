@@ -345,6 +345,60 @@ impl DisplayDeviceOwner {
             .map_err(DisplayTopologyObservationError::CapabilityProjection)
     }
 
+    /// Correlates the physical scanout state from this exact discovery stage
+    /// with this owner's retained framebuffer guards. No second DRM scan is
+    /// performed; the stage's topology validation and active generation are
+    /// required before the ownership join is attempted.
+    pub(crate) fn observe_stage_scanout_framebuffer_ownership(
+        &self,
+        stage: &DisplayDeviceDiscoveryStage,
+    ) -> Result<
+        aurea_display::DisplayScanoutFramebufferObservation,
+        DisplayTopologyObservationError,
+    > {
+        if stage.snapshot.device != self.identity {
+            return Err(DisplayTopologyObservationError::SnapshotDeviceMismatch {
+                expected: self.identity,
+                actual: stage.snapshot.device,
+            });
+        }
+
+        stage
+            .snapshot
+            .scanout_topology
+            .as_ref()
+            .map_err(|error| {
+                DisplayTopologyObservationError::ScanoutTopologyUnavailable(error.to_string())
+            })?;
+
+        let scanout_state = stage
+            .snapshot
+            .scanout_state
+            .as_ref()
+            .map_err(|error| {
+                DisplayTopologyObservationError::ScanoutStateUnavailable(error.to_string())
+            })?;
+
+        let runtime = self
+            .runtime
+            .try_borrow()
+            .map_err(|_| DisplayTopologyObservationError::RuntimeBorrowed)?;
+        match runtime.state() {
+            DisplayDeviceState::Active { generation } if generation == stage.generation => {}
+            DisplayDeviceState::Active { generation: actual } => {
+                return Err(DisplayTopologyObservationError::StaleDeviceGeneration {
+                    expected: stage.generation,
+                    actual,
+                });
+            }
+            _ => return Err(DisplayTopologyObservationError::DeviceNotActive),
+        }
+
+        runtime
+            .observe_scanout_framebuffer_ownership(scanout_state)
+            .map_err(DisplayTopologyObservationError::FramebufferOwnership)
+    }
+
     /// Consumes a previously captured stage. The exact snapshot is reused for
     /// mode selection and KMS allocation; no second discovery or projection is
     /// performed. A stale device generation is rejected before planning.
