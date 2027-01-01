@@ -59,7 +59,7 @@ Do not return font bytes in ordinary D-Bus byte arrays. The preferred Linux tran
 
 On Linux, use a sealed memfd with write, grow and shrink seals applied before transfer. Enforce existing per-face and aggregate resource budgets before exposing data. If immutability cannot be guaranteed, fail explicitly; do not fall back to a writable descriptor or path. The receiver checks length and face index with its bounded parser and limits retained descriptors.
 
-The checked-in `OpenFace` method returns a D-Bus Unix FD (`h`), byte length and collection index. This is a wire contract only: sealed-memfd publication, descriptor validation and Linux adapters remain pending.
+The checked-in `OpenFace` method returns a D-Bus Unix FD (`h`), byte length and collection index. Shell now has a private Linux memfd preparation primitive that copies a bounded payload, applies and verifies `F_SEAL_WRITE`, `F_SEAL_GROW`, `F_SEAL_SHRINK` and `F_SEAL_SEAL`, and returns an owned descriptor. Its focused tests cover readback and rejected writes. The primitive is not yet wired to catalog generations or D-Bus: a bounded background preparation/cache policy, generation invalidation, FD quotas and the service/client adapters remain pending. D-Bus handlers must only clone and transfer a prepared descriptor; they must never create or populate a memfd.
 
 ### 4.3 Invalidation
 
