@@ -118,12 +118,13 @@ pinned Unicode files are retained for sequence/property audit and subsequent
 renderer/API integration; their presence does not imply the current generator
 parses them.
 
-The generated catalog must cover the selected official fully-qualified
-Unicode sequences, including flags, keycaps, skin-tone variants and ZWJ
-sequences. The current 7-entry bootstrap sample is not complete coverage and
-must not be presented as such. Regeneration of the complete catalog from the
-retained inputs and verification of its sequence/category/search coverage
-remain pending.
+The committed generated catalog now contains all 3,963 fully-qualified
+Unicode Emoji 18.0 entries, including flags, keycaps, skin-tone variants and
+ZWJ sequences, plus 1,715 explicit skin-tone variant relationships. Unicode
+fallback names keep entries searchable when CLDR does not provide an
+individual annotation. `catalog-source.toml` records the exact source hashes,
+versions, locales and generated counts. The catalog is generated data, not a
+hand-maintained sample.
 
 Emoji artwork/font payloads are separately pinned AureaOS assets. The
 renderer must explicitly select the AureaOS-owned emoji face; a distro font
