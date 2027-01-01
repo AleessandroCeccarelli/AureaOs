@@ -38,10 +38,10 @@ impl FontconfigCatalogSource {
     /// Captures a bounded, deterministic view of the external Fontconfig
     /// inventory. Call this from a worker, not a render or event-loop path.
     ///
-    /// The snapshot includes canonical path, collection index, size and
-    /// modification time. It detects normal install/remove/replace operations;
-    /// it is not a cryptographic content identity and should be refreshed after
-    /// relevant Fontconfig configuration or directory notifications.
+    /// The snapshot includes canonical path, collection index, file size,
+    /// modification time, device, inode and change time. It detects ordinary
+    /// additions, removals, atomic replacements and in-place updates, but is
+    /// not a cryptographic content identity.
     pub fn inventory_snapshot(
         &self,
     ) -> Result<FontconfigInventorySnapshot, FontconfigDiscoveryError> {
