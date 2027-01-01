@@ -6,9 +6,6 @@
 //! Shared D-Bus manager implementing the transport-neutral catalog provider.
 
 use std::{
-    fs::File,
-    io::{Read, Take},
-    os::fd::OwnedFd,
     sync::{Arc, Mutex, PoisonError, mpsc::Receiver},
 };
 
@@ -19,7 +16,7 @@ use aurea_desktop_api::fonts::{
 };
 use zbus::{blocking::Connection, zvariant::OwnedFd as ZbusOwnedFd};
 
-use crate::MAX_FACE_BYTES;
+use super::descriptor::read_sealed_face;
 use super::{BUS_NAME, INTERFACE, OBJECT_PATH, map_error, start_listener};
 
 /// One shareable client instance for every font consumer in an application.
@@ -141,17 +138,8 @@ impl FontCatalogProvider for FontCatalogClient {
         ).map_err(|error| map_error(&error))?;
         let (descriptor, byte_length, face_index): (ZbusOwnedFd, u64, u32) =
             message.body().deserialize().map_err(|_| FontCatalogError::NotAvailable)?;
-        if byte_length == 0 || byte_length > MAX_FACE_BYTES {
-            return Err(FontCatalogError::ResourceLimit);
-        }
-        let descriptor: OwnedFd = descriptor.into();
-        let file = File::from(descriptor);
-        let mut bytes = Vec::with_capacity(byte_length as usize);
-        let mut limited: Take<File> = file.take(byte_length.saturating_add(1));
-        limited.read_to_end(&mut bytes).map_err(|_| FontCatalogError::NotAvailable)?;
-        if bytes.len() as u64 != byte_length {
-            return Err(FontCatalogError::InvalidRequest);
-        }
+        let descriptor: std::os::fd::OwnedFd = descriptor.into();
+        let bytes = read_sealed_face(descriptor, byte_length)?;
         Ok(FontFaceData {
             generation,
             face_id,
