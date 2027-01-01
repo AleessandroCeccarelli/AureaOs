@@ -138,11 +138,13 @@ UI Paint now has a modular `TextRunManager`: it resolves complete
 grapheme clusters through the shared catalog, uses HarfRust-shaped output to
 check coverage, applies the pinned Unicode presentation classifier, and
 groups adjacent clusters by selected face before shaping each run. Its color
-bitmap rasterizer remains a separate rendering stage. The compositor, shell,
-panel preview and all application drawing paths still need to consume this
-shared run manager; the presence of the manager alone does not establish
-end-to-end color emoji rendering across AureaOS. Missing coverage is handled
-by the explicit primary-face missing-glyph policy, not by distro fallback.
+bitmap rasterizer remains a separate rendering stage. Panel Preview now consumes this shared run manager through UI Paint, with an
+explicit pixel-format adapter for its premultiplied RGBA8 surface. The
+compositor, Shell, Terminal and all remaining application drawing paths still
+need migration; the presence of the manager and one preview integration do not
+establish end-to-end color emoji rendering across AureaOS. Missing coverage is
+handled by the explicit primary-face missing-glyph policy, not by distro
+fallback.
 
 ## Implementation and release gates
 
@@ -159,8 +161,9 @@ The font/emoji block is not complete until all of the following are true:
    resolve through the single shared catalog authority.
 5. The cross-process FontCatalog1 transport and client expose face metadata
    and immutable face bytes without leaking filesystem paths.
-6. Shell, compositor, UI Paint and Terminal consume the shared catalog rather
-   than privately constructing independent font inventories.
+6. Shell, compositor, UI Paint, Terminal and every application drawing path
+   consume the shared catalog rather than privately constructing independent
+   font inventories. Panel Preview is already migrated to UI Paint.
 7. Variable-font coordinates are consistently applied to shaping, metrics,
    rasterization and cache identity.
 8. The full Unicode/CLDR input set is retained, licensed and pinned; the
