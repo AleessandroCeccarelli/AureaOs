@@ -70,3 +70,34 @@ pub struct PermissionGrant {
     pub capability: ApplicationCapability,
     pub scope: PermissionScope,
 }
+
+impl ApplicationCapability {
+    /// Complete capability vocabulary. Every canonical system policy must
+    /// assign exactly one rule to every entry in this list.
+    pub const ALL: &'static [Self] = &[
+        Self::Notifications,
+        Self::AppearanceRead,
+        Self::AppearanceControl,
+        Self::FontCatalogRead,
+        Self::WindowManagement,
+        Self::WorkspaceRead,
+        Self::FileRead,
+        Self::FileWrite,
+        Self::NetworkClient,
+        Self::AudioPlayback,
+        Self::AudioCapture,
+        Self::MicrophoneCapture,
+        Self::Camera,
+        Self::ScreenCapture,
+        Self::CredentialBroker,
+        Self::DeviceInformation,
+        Self::SecurityScan,
+        Self::AiInference,
+        Self::AiRemoteProcessing,
+        Self::AiActionProvider,
+        Self::ClipboardRead,
+        Self::ClipboardWrite,
+        Self::ClipboardHistoryRead,
+        Self::ClipboardHistoryClear,
+    ];
+}
