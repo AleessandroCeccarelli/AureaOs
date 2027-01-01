@@ -2293,3 +2293,38 @@ Inspect the exact zbus 5.19.0 source/API for:
 fallback. The preferred candidate is one Session-owned zbus connection with
 Calloop-scheduled async operations. No code or dependency has been changed.
 No build, test, formatting, CI, ISO or hardware validation was performed.
+
+
+### Version correction and logind ResumeDevice FD decoding
+
+A fresh direct read of the repository's current `Cargo.lock` corrects a
+version stated in the previous review: the workspace resolves **zbus 5.19.3**,
+not 5.19.0. Its transitive `zvariant` version is **5.15.3**. The previous
+section's 5.19.0 API references are therefore background for the 5.19 line,
+not the exact locked dependency. Implementation review must use 5.19.3 source
+and documentation, and must not change the lockfile as a side effect of this
+architecture work.
+
+The logind XML contract confirms:
+- `PauseDevice(u major, u minor, s type)`;
+- `ResumeDevice(u major, u minor, h fd)`;
+- `PauseDeviceComplete(u major, u minor)`.
+
+The D-Bus `h` value is a handle into the message's ancillary FD list, not a
+numeric descriptor value carried as ordinary payload. zvariant provides an
+FD wrapper whose deserializer resolves the handle through the message FD
+list; its owned variant is backed by Rust's `OwnedFd`. The future decoder
+must use this typed FD path and transfer ownership exactly once into the
+device replacement transaction. It must never parse the integer as a raw
+process FD or reopen the device node as a substitute.
+
+The signal subscription must be scoped to the concrete session object path
+returned by caller-bound session lookup, not a `/session/self` or
+`/session/auto` convenience object. The systemd documentation explicitly
+states that session signals are emitted on objects referencing a specific
+session ID, not those convenience paths.
+
+**Remaining gate:** verify these zvariant FD types and conversion methods
+against locked 5.15.3 source, verify the exact zbus 5.19.3 signal decoding
+surface, and settle Calloop executor task lifetime/cancellation. No code,
+dependency or lockfile changes were made.
