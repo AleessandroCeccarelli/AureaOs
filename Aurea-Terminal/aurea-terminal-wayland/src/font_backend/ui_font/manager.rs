@@ -3,12 +3,9 @@
 // AureaOS — Aurea Terminal font backend
 // Copyright (C) 2026 Alessandro Ceccarelli
 
-use std::{
-    path::PathBuf,
-    sync::{Arc, Mutex},
-};
+use std::sync::Mutex;
 
-use aurea_font_services::{CatalogGeneration, FontCatalog, FontFaceStyle};
+use aurea_font_client::FontCatalogClient;
 use aurea_ui_paint::TextRunManager;
 
 use super::{draw, measure};
@@ -36,24 +33,13 @@ impl UiFont {
     ) -> Result<Self, FontBackendError> {
         let size_px = validate_size(size_px)?;
         let scale = scale.max(1);
-        let root = std::env::var_os("AUREA_FONT_ROOT")
-            .map(PathBuf::from)
-            .unwrap_or_else(|| PathBuf::from("/usr/share/fonts/aureaos"));
-        let catalog = FontCatalog::load_curated(&root, CatalogGeneration(1))
+        let client = FontCatalogClient::session()
             .map_err(|_| FontBackendError::NoUiFont)?;
-        let handle = match family_name {
-            Some(name) => catalog
-                .faces()
-                .filter(|face| face.family.eq_ignore_ascii_case(name))
-                .filter(|face| face.style == FontFaceStyle::Normal)
-                .min_by_key(|face| (face.weight.0.abs_diff(400), face.id))
-                .and_then(|face| catalog.face(face.id)),
-            None => catalog.primary_face(),
+        let text = match family_name {
+            Some(name) => TextRunManager::from_provider_with_family(&client, name, size_px),
+            None => TextRunManager::from_provider(&client, size_px),
         }
-        .ok_or(FontBackendError::NoUiFont)?;
-        let text =
-            TextRunManager::new_with_primary_face(Arc::new(catalog), handle.info().id, size_px)
-                .map_err(|_| FontBackendError::NoUiFont)?;
+        .map_err(|_| FontBackendError::NoUiFont)?;
         let (ascent, line_height) = text
             .primary_metrics()
             .map_err(|_| FontBackendError::NoUiFont)?;
