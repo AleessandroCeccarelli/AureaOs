@@ -62,7 +62,10 @@ impl FontCatalogProvider for FontCatalogClient {
         cursor: Option<&str>,
         page_size: u16,
     ) -> Result<FontCatalogPage, FontCatalogError> {
-        if !(1..=64).contains(&page_size) {
+        if !(1..=64).contains(&page_size)
+            || generation.is_some_and(|value| value.0 == 0)
+            || cursor.is_some_and(|value| value.len() > 32)
+        {
             return Err(FontCatalogError::InvalidRequest);
         }
         let connection = self.manager.connection.lock().unwrap_or_else(PoisonError::into_inner);
@@ -79,7 +82,7 @@ impl FontCatalogProvider for FontCatalogClient {
             String,
             bool,
         ) = message.body().deserialize().map_err(|_| FontCatalogError::NotAvailable)?;
-        if faces.len() > usize::from(page_size) {
+        if generation == 0 || faces.len() > usize::from(page_size) || next_cursor.len() > 32 {
             return Err(FontCatalogError::ResourceLimit);
         }
         let faces = faces.into_iter().map(|face| {
@@ -89,6 +92,11 @@ impl FontCatalogProvider for FontCatalogClient {
                 2 => FontStyle::Oblique,
                 _ => return Err(FontCatalogError::InvalidRequest),
             };
+            if face.1.is_empty() || face.1.len() > 256 || face.2.len() > 256
+                || face.6.len() > 64 || face.7.len() > 2048 || face.8.len() > 256
+            {
+                return Err(FontCatalogError::InvalidRequest);
+            }
             let variation_axes = face.6.into_iter().map(|axis| {
                 let bytes = axis.0.as_bytes();
                 if bytes.len() != 4 {
