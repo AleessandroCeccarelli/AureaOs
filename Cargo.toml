@@ -44,6 +44,7 @@ members = [
     "components/aurea-panel-raster",
     "Aurea-APIs/aurea-text-services",
     "Aurea-APIs/aurea-font-services",
+    "Aurea-APIs/aurea-font-client",
     "Aurea-Terminal/aurea-terminal-core",
     "Aurea-Terminal/aurea-terminal-vt",
     "Aurea-Terminal/aurea-terminal-screen",
