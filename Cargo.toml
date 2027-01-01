@@ -58,6 +58,7 @@ members = [
     "Aurea-Conspectus/aurea-conspectus-layout",
     "Aurea-Conspectus/aurea-conspectus-pages",
     "Aurea-Conspectus/aurea-conspectus-viewer",
+    "Aurea-Conspectus/aurea-conspectus-app",
     "Aurea-APIs/aurea-power-manager",
     "components/aurea-human-interfaces",
     "components/aurea-intelligence-host",

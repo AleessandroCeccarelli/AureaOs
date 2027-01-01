@@ -58,7 +58,7 @@ impl Scroll {
             return self.clamped(new.content_size(), viewport);
         };
         let fraction = if from.height > 0.0 {
-            (y - from.y) / from.height
+            ((y - from.y) / from.height).clamp(0.0, 1.0)
         } else {
             0.0
         };

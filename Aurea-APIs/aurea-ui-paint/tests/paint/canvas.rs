@@ -156,3 +156,36 @@ fn drawing_outside_the_surface_is_harmless() {
     canvas.fill_rect(Rect::new(1.0, 1.0, -5.0, 0.0), RED);
     assert_eq!(pixel(&buffer, 10, 5, 5), [0, 0, 255, 255]);
 }
+
+#[test]
+fn a_line_covers_its_path_and_only_its_path() {
+    let mut buffer = blank(30, 30);
+    let mut canvas = Canvas::new(&mut buffer, 30, 30, 1).unwrap();
+    canvas.stroke_line((5.0, 15.0), (25.0, 15.0), 2.0, RED);
+    assert_eq!(pixel(&buffer, 30, 15, 14)[3], 255);
+    assert_eq!(pixel(&buffer, 30, 15, 15)[3], 255);
+    assert_eq!(pixel(&buffer, 30, 15, 10), [0; 4]);
+    assert_eq!(pixel(&buffer, 30, 1, 15), [0; 4], "before the start");
+}
+
+#[test]
+fn a_diagonal_line_is_anti_aliased() {
+    let mut buffer = blank(30, 30);
+    let mut canvas = Canvas::new(&mut buffer, 30, 30, 1).unwrap();
+    canvas.stroke_line((5.0, 5.0), (25.0, 25.0), 1.0, RED);
+    assert!(pixel(&buffer, 30, 15, 15)[3] > 200, "on the line");
+    let edge = pixel(&buffer, 30, 15, 17)[3];
+    assert!(edge < 255, "off the line it fades: {edge}");
+    assert_eq!(pixel(&buffer, 30, 25, 5), [0; 4]);
+}
+
+#[test]
+fn a_line_scales_with_the_canvas_and_a_point_is_a_dot() {
+    let mut buffer = blank(60, 60);
+    let mut canvas = Canvas::new(&mut buffer, 60, 60, 2).unwrap();
+    canvas.stroke_line((5.0, 15.0), (25.0, 15.0), 2.0, RED);
+    canvas.stroke_line((10.0, 5.0), (10.0, 5.0), 2.0, RED);
+    assert_eq!(pixel(&buffer, 60, 30, 30)[3], 255);
+    assert_eq!(pixel(&buffer, 60, 30, 26)[3], 0);
+    assert_eq!(pixel(&buffer, 60, 20, 10)[3], 255, "the dot");
+}

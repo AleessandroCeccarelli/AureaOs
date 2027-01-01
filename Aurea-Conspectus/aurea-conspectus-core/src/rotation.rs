@@ -4,7 +4,7 @@
 // Copyright (C) 2026 Alessandro Ceccarelli
 
 /// A clockwise rotation in quarter turns.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
 pub enum Rotation {
     #[default]
     None,

@@ -1,0 +1,35 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# AureaOS — Conspectus
+# Copyright (C) 2026 Alessandro Ceccarelli
+
+[package]
+name = "aurea-conspectus-app"
+version = "0.1.0"
+edition = "2024"
+rust-version.workspace = true
+description = "The Conspectus window: opens a document and shows it with the AureaOS window model"
+license = "GPL-3.0-or-later"
+
+[[bin]]
+name = "aurea-conspectus"
+path = "src/main.rs"
+
+[dependencies]
+aurea-conspectus-core = { path = "../aurea-conspectus-core" }
+aurea-conspectus-pdf = { path = "../aurea-conspectus-pdf" }
+aurea-conspectus-viewer = { path = "../aurea-conspectus-viewer" }
+aurea-app-window = { path = "../../Aurea-APIs/aurea-app-window" }
+aurea-app-window-wayland = { path = "../../Aurea-APIs/aurea-app-window-wayland" }
+aurea-ui-paint = { path = "../../Aurea-APIs/aurea-ui-paint" }
+aurea-font-client = { path = "../../Aurea-APIs/aurea-font-client" }
+aurea-appearance-client = { path = "../../Aurea-APIs/aurea-appearance-client" }
+aurea-desktop-api = { path = "../../Aurea-APIs/aurea-desktop-api" }
+aurea-human-interfaces = { path = "../../components/aurea-human-interfaces" }
+
+[dev-dependencies]
+aurea-font-services = { path = "../../Aurea-APIs/aurea-font-services" }
+
+[[test]]
+name = "app"
+path = "tests/app/main.rs"

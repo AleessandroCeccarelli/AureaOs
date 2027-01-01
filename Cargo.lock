@@ -278,6 +278,23 @@ dependencies = [
 ]
 
 [[package]]
+name = "aurea-conspectus-app"
+version = "0.1.0"
+dependencies = [
+ "aurea-app-window",
+ "aurea-app-window-wayland",
+ "aurea-appearance-client",
+ "aurea-conspectus-core",
+ "aurea-conspectus-pdf",
+ "aurea-conspectus-viewer",
+ "aurea-desktop-api",
+ "aurea-font-client",
+ "aurea-font-services",
+ "aurea-human-interfaces",
+ "aurea-ui-paint",
+]
+
+[[package]]
 name = "aurea-conspectus-core"
 version = "0.1.0"
 dependencies = [

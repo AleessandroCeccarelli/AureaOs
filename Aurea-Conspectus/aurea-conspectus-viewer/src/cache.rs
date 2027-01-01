@@ -7,7 +7,7 @@ use aurea_conspectus_core::{RasterPage, Rotation};
 
 /// Which picture of which page: pages are drawn at a scale (in thousandths,
 /// so keys compare exactly) and a rotation.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct CacheKey {
     pub page: usize,
     pub scale_milli: u32,
@@ -86,6 +86,31 @@ impl PageCache {
             .min_by_key(|entry| (i64::from(entry.key.scale_milli) - wanted).abs())?;
         entry.used = clock;
         Some(&entry.raster)
+    }
+
+    /// Like [`PageCache::nearest`] but only looks: it does not count as a use,
+    /// so it can be called while other pictures are borrowed.
+    pub fn nearest_ref(&self, page: usize, rotation: Rotation, scale: f32) -> Option<&RasterPage> {
+        let wanted = (scale * 1000.0).round() as i64;
+        self.entries
+            .iter()
+            .filter(|entry| entry.key.page == page && entry.key.rotation == rotation)
+            .min_by_key(|entry| (i64::from(entry.key.scale_milli) - wanted).abs())
+            .map(|entry| &entry.raster)
+    }
+
+    /// Counts every picture of `page` as just used, so what is on screen is
+    /// the last to be dropped.
+    pub fn mark_used(&mut self, page: usize) {
+        self.clock += 1;
+        let clock = self.clock;
+        for entry in self
+            .entries
+            .iter_mut()
+            .filter(|entry| entry.key.page == page)
+        {
+            entry.used = clock;
+        }
     }
 
     /// Adds a picture, replacing one with the same key, and drops the least

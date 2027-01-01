@@ -106,6 +106,33 @@ impl<'a> Canvas<'a> {
         self.paint_shape(rect, radii, Some(width), color);
     }
 
+    /// A straight line of `width` logical pixels between two points, with
+    /// round ends, anti-aliased.
+    pub fn stroke_line(&mut self, from: (f32, f32), to: (f32, f32), width: f32, color: Color) {
+        let k = self.scale as f32;
+        let (x0, y0, x1, y1) = (from.0 * k, from.1 * k, to.0 * k, to.1 * k);
+        let half = (width * k).max(0.0) / 2.0;
+        let left = (x0.min(x1) - half - 1.0).floor().max(0.0) as u32;
+        let top = (y0.min(y1) - half - 1.0).floor().max(0.0) as u32;
+        let right = ((x0.max(x1) + half + 1.0).ceil().max(0.0) as u32).min(self.width);
+        let bottom = ((y0.max(y1) + half + 1.0).ceil().max(0.0) as u32).min(self.height);
+        let (dx, dy) = (x1 - x0, y1 - y0);
+        let length_squared = dx * dx + dy * dy;
+        for row in top..bottom {
+            for column in left..right {
+                let (px, py) = (column as f32 + 0.5 - x0, row as f32 + 0.5 - y0);
+                let along = if length_squared > 0.0 {
+                    ((px * dx + py * dy) / length_squared).clamp(0.0, 1.0)
+                } else {
+                    0.0
+                };
+                let distance = ((px - along * dx).powi(2) + (py - along * dy).powi(2)).sqrt();
+                let coverage = ((half + 0.5 - distance).clamp(0.0, 1.0) * 255.0).round() as u32;
+                self.blend(column, row, color, coverage);
+            }
+        }
+    }
+
     /// Paints the coverage of a rounded rectangle (a ring when `stroke` is
     /// set), from its signed distance to the edge: half a pixel either side
     /// of the edge fades, so edges are anti-aliased at any scale.
