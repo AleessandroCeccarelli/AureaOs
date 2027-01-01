@@ -16,6 +16,8 @@ fn creates_a_complete_immutable_font_descriptor() {
 
     let descriptor = sealed.try_clone_descriptor().unwrap();
     let mut file = std::fs::File::from(descriptor);
+    let access_mode = unsafe { libc::fcntl(file.as_raw_fd(), libc::F_GETFL) } & libc::O_ACCMODE;
+    assert_eq!(access_mode, libc::O_RDONLY);
     let seals = unsafe { libc::fcntl(file.as_raw_fd(), libc::F_GET_SEALS) };
     assert!(seals & libc::F_SEAL_WRITE != 0);
     assert!(seals & libc::F_SEAL_GROW != 0);
