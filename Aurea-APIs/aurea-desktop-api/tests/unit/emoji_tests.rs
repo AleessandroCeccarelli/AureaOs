@@ -44,8 +44,10 @@ fn category_search_accepts_localized_aliases() {
 }
 
 #[test]
-fn bootstrap_catalog_exposes_no_unverified_variant_relationships() {
-    assert_eq!(emoji_variants("👍").count(), 0);
+fn complete_catalog_exposes_unicode_defined_skin_tone_variants() {
+    assert_eq!(emoji_variants("👍").count(), 5);
+    assert!(emoji_variants("👍").any(|variant| variant.glyph == "👍🏽"));
+    assert_eq!(super::EMOJI_CATALOG.len(), 3963);
 }
 
 #[test]
