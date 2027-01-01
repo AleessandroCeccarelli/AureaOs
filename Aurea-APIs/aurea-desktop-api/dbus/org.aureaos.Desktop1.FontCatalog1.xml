@@ -4,13 +4,14 @@
     <!--
       ListFaces returns a generation-consistent page of at most 64 face
       records. Each record is:
-        (face_id, family_name, style_name, weight, style, face_index,
+        (face_id, family_name, style_name, weight, emoji_support, style, face_index,
          variation_axes, upstream_url, license_id)
       variation_axes records are (four_byte_tag, minimum_16_16,
       default_16_16, maximum_16_16). Empty strings represent absent optional
       provenance fields. Filesystem paths and source_id are never exposed.
       style is a stable numeric enum: 0=normal, 1=italic, 2=oblique;
-      weight is the OpenType CSS-compatible numeric weight; face_index is the
+      emoji_support is 0=unspecified, 1=monochrome, 2=color; weight is the
+      OpenType CSS-compatible numeric weight; face_index is the
       collection face index. The service must reject a page_size outside 1..64
       and bound cursor and encoded response sizes.
     -->
@@ -22,7 +23,7 @@
       <arg name="cursor" type="s" direction="in"/>
       <arg name="page_size" type="q" direction="in"/>
       <arg name="generation" type="t" direction="out"/>
-      <arg name="faces" type="a(tssquua(siii)ss)" direction="out"/>
+      <arg name="faces" type="a(tssquuua(siii)ss)" direction="out"/>
       <arg name="next_cursor" type="s" direction="out"/>
       <arg name="done" type="b" direction="out"/>
     </method>
