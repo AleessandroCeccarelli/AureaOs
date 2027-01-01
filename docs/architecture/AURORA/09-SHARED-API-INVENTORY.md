@@ -1314,3 +1314,99 @@ explicit shutdown checks. The missing work is a narrow, production-owned
 bridge from SessionOwner to that adapter, followed by ordered Input source
 registration, transition participation and teardown. No second Session or
 generic bus is justified. API block remains open.
+
+
+## Session participant coordinator and backend pause protocol — current source trace
+
+**Update — 1 January 2027:** the current participant coordinator implementation
+and the worker entry were compared with the Session backend contract. This
+supersedes any assumption that the only missing piece is a simple worker
+post-dispatch hook.
+
+### What is implemented
+
+- `SessionParticipantRegistry` provides stable participant IDs and
+  generation-scoped keys, tracks Active/Quiescing/Quiesced/Reactivating/
+  Blocked states, rejects stale reports, supports explicit blocked recovery,
+  and removes a participant only after its owner reports Quiesced.
+- `SessionParticipant` is an owner-thread contract. Domain owners retain
+  their resources; the coordinator requests quiescence/reactivation and
+  validates the exact generation-matched outcome.
+- `SessionParticipantCoordinator` matches registry entries to exactly one
+  owner, rejects missing/duplicate/mismatched owners, and aggregates
+  quiesce/reactivation failures. A failed operation becomes Blocked rather
+  than being counted as successful.
+- `collect_session_events` deliberately only dispatches libseat and returns
+  transitions after releasing the mutable Session borrow. It does not
+  acknowledge Pause.
+- `AureaSession` tracks `disable_pending`; `acknowledge_disable()` rejects
+  calls when no Disable is pending and delegates acknowledgement to its
+  backend.
+
+These are useful, typed primitives and correctly keep device resources with
+their domain owners. They are not yet a live worker coordinator.
+
+### Runtime composition gap
+
+The current `run_native_compositor` registers the Session source and
+constructs Display owners, but does not:
+- call `SessionOwner::take_pending_transitions()`;
+- create a `SessionParticipantRegistry` or
+  `SessionParticipantCoordinator` in the worker;
+- register the live Display owner(s) or an Input owner as participants;
+- invoke quiesce/reactivate operations or report their results;
+- acknowledge a pending Disable after validated participant completion.
+
+The post-dispatch hook currently reconciles DRM hotplug only. Therefore
+neither Pause nor Activate is currently coordinated by this worker. The
+presence of participant registry/coordinator code must not be reported as
+runtime Session pause/resume support.
+
+### Critical backend protocol constraint
+
+The Live profile uses libseat's logind backend. The existing backend callback
+delivers a generic Pause transition through the event channel. In the
+reviewed libseat 0.9.3 logind behavior, the backend calls
+`PauseDeviceComplete` synchronously after the Disable listener callback
+returns. AureaOS receives the generic transition later, after dispatch.
+Consequently, a worker-side post-dispatch quiesce followed by
+`acknowledge_disable()` is too late to gate logind's device-specific
+graceful-pause completion. The current public event abstraction also loses
+the original pause cause and major/minor device identity.
+
+This is not fixed by implementing the worker hook or adding an arbitrary
+delay. Nor may AureaOS add a second independent logind controller beside
+libseat: the Session authority must remain singular.
+
+The backend contract therefore remains a prerequisite to production
+participant wiring. It must preserve device-specific pause identity and
+cause, expose the required completion point, and model replacement
+descriptors on ResumeDevice. The existing SessionDevice identity is stable
+for a logical registration but has no descriptor generation or replacement
+operation; Input and Display cannot safely assume old duplicates remain
+valid after resume.
+
+### API completion gates
+
+1. Choose and document one backend authority behind AureaSession that can
+   satisfy the deployed logind pause/resume protocol; do not run parallel
+   libseat and logind controllers.
+2. Define typed per-device pause/resume events, stable registration identity,
+   descriptor generation, replacement validation and failure retention.
+3. Expose a narrow SessionOwner-owned way to construct the Input adapter from
+   the same Session instance; do not expose the raw shared Session cell as a
+   general public escape hatch.
+4. Implement concrete Display and Input participant owners against the
+   generation-scoped coordinator contract, including bounded quiescence,
+   descriptor release, reactivation and partial-failure recovery.
+5. Connect the worker only after the backend handshake can genuinely wait
+   for the required device owners. Never acknowledge Disable based solely on
+   post-dispatch observations or an empty participant list once device
+   registrations exist.
+
+**Status:** participant data structures and coordinator operations exist,
+but the worker does not consume Session transitions and the current logind
+backend cannot provide the required device-specific graceful-pause gate.
+Session/Input runtime integration remains blocked on the single-authority
+backend contract. API block remains open. No source code, tests or builds
+were changed or run for this trace.
