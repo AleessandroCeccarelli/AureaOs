@@ -7,7 +7,7 @@
 
 use std::sync::Arc;
 
-use aurea_font_client::FontCatalogClient;
+use aurea_font_client::{FontCatalogClient, FontCatalogWatch};
 
 use crate::dropdown::{DropdownEntry, DropdownLayout, paint_dropdown};
 use crate::overlay::{Overlay, paint_overlay};
@@ -38,7 +38,8 @@ pub struct Painter {
     scale: u32,
     font_points: f32,
     font_family: Option<String>,
-    font_client: Arc<FontCatalogClient>,
+    font_watch: FontCatalogWatch,
+    font_generation: u64,
 }
 
 impl Painter {
@@ -54,11 +55,14 @@ impl Painter {
         let font_client = Arc::new(
             FontCatalogClient::session().map_err(|_| FontBackendError::NoMonospaceFont)?,
         );
-        let backend = FontBackend::with_provider(&FontBackendConfig {
+        let font_watch = FontCatalogWatch::start(Arc::clone(&font_client))
+            .map_err(|_| FontBackendError::NoMonospaceFont)?;
+        let font_snapshot = font_watch.snapshot();
+        let backend = FontBackend::with_snapshot(&FontBackendConfig {
             family: font_family.clone(),
             size_px: points_to_pixels(font_points),
             ..FontBackendConfig::default()
-        }, font_client.as_ref())?;
+        }, font_snapshot.as_ref())?;
         let metrics = backend.metrics();
         let mut pipeline = TerminalFramePipeline::with_shaper(
             backend,
@@ -66,11 +70,11 @@ impl Painter {
             FALLBACK_SYSTEM_IS_DARK,
         );
         pipeline.set_cursor_drawn(false);
-        let ui_font = Some(UiFont::with_provider(
+        let ui_font = Some(UiFont::with_snapshot(
             CHROME_FONT_PX,
             1,
             font_family.as_deref(),
-            font_client.as_ref(),
+            font_snapshot.as_ref(),
         )?);
         Ok(Self {
             pipeline,
@@ -80,7 +84,8 @@ impl Painter {
             scale: 1,
             font_points,
             font_family,
-            font_client,
+            font_generation: font_snapshot.generation().0,
+            font_watch,
         })
     }
 
@@ -88,11 +93,12 @@ impl Painter {
     pub fn set_scale(&mut self, scale: u32) -> Result<CellMetrics, FontBackendError> {
         self.scale = scale.max(1);
         self.icons = IconCache::default();
-        self.ui_font = Some(UiFont::with_provider(
+        let snapshot = self.font_watch.snapshot();
+        self.ui_font = Some(UiFont::with_snapshot(
             CHROME_FONT_PX,
             self.scale,
             self.font_family.as_deref(),
-            self.font_client.as_ref(),
+            snapshot.as_ref(),
         )?);
         self.set_font_points(self.font_points)
     }
@@ -103,21 +109,23 @@ impl Painter {
         &mut self,
         family_name: Option<String>,
     ) -> Result<CellMetrics, FontBackendError> {
-        let backend = FontBackend::with_provider(&FontBackendConfig {
+        let snapshot = self.font_watch.snapshot();
+        let backend = FontBackend::with_snapshot(&FontBackendConfig {
             family: family_name.clone(),
             size_px: points_to_pixels(self.font_points) * self.scale as f32,
             ..FontBackendConfig::default()
-        }, self.font_client.as_ref())?;
+        }, snapshot.as_ref())?;
         let metrics = backend.metrics();
-        let ui_font = UiFont::with_provider(
+        let ui_font = UiFont::with_snapshot(
             CHROME_FONT_PX,
             self.scale,
             family_name.as_deref(),
-            self.font_client.as_ref(),
+            snapshot.as_ref(),
         )?;
         *self.pipeline.shaper_mut() = backend;
         self.ui_font = Some(ui_font);
         self.font_family = family_name;
+        self.font_generation = snapshot.generation().0;
         self.metrics = metrics;
         Ok(metrics)
     }
@@ -260,6 +268,39 @@ impl Painter {
         }
     }
 
+    /// Rebuilds both grid and chrome typography at a frame boundary when
+    /// the session publishes a newer complete font catalog generation.
+    fn refresh_font_catalog(&mut self) {
+        let snapshot = self.font_watch.snapshot();
+        if snapshot.generation().0 <= self.font_generation {
+            return;
+        }
+        let backend = FontBackend::with_snapshot(
+            &FontBackendConfig {
+                family: self.font_family.clone(),
+                size_px: points_to_pixels(self.font_points) * self.scale as f32,
+                ..FontBackendConfig::default()
+            },
+            snapshot.as_ref(),
+        );
+        let ui_font = UiFont::with_snapshot(
+            CHROME_FONT_PX,
+            self.scale,
+            self.font_family.as_deref(),
+            snapshot.as_ref(),
+        );
+        let (Ok(backend), Ok(ui_font)) = (backend, ui_font) else {
+            // Keep the last known-good renderer. A later catalog generation
+            // can trigger another replacement without exposing partial state.
+            return;
+        };
+        self.metrics = backend.metrics();
+        *self.pipeline.shaper_mut() = backend;
+        self.ui_font = Some(ui_font);
+        self.font_generation = snapshot.generation().0;
+        self.icons = IconCache::default();
+    }
+
     /// Render one frame as little-endian ARGB8888 bytes of device `width` x `height`.
     pub fn paint(
         &mut self,
@@ -270,6 +311,7 @@ impl Painter {
         width: u32,
         height: u32,
     ) -> Result<Vec<u8>, FramePipelineError> {
+        self.refresh_font_catalog();
         self.pipeline.set_selection(selection);
         let k = self.scale;
         let strip_height = self.strip_height_px().min(height.saturating_sub(1));
