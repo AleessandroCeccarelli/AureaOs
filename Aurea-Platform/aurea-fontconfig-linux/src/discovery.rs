@@ -83,8 +83,13 @@ impl FontconfigDiscovery {
                 _ => continue,
             };
             let path = PathBuf::from(path_text);
-            let canonical_path = fs::canonicalize(&path)
-                .map_err(|_| FontconfigDiscoveryError::InvalidPath(path.clone()))?;
+            // A stale or inaccessible system-font path must not poison the
+            // user-font inventory. Candidates that cannot be canonicalized
+            // are skipped before provenance and metadata processing.
+            let canonical_path = match fs::canonicalize(&path) {
+                Ok(path) => path,
+                Err(_) => continue,
+            };
             if !allowed_roots.is_empty()
                 && !allowed_roots.iter().any(|root| canonical_path.starts_with(root))
             {
