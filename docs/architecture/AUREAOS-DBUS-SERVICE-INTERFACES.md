@@ -2,7 +2,7 @@
 
 # AureaOS D-Bus Service Interfaces
 
-- Status: interface proposal approved for implementation; no D-Bus service is shipped yet.
+- Status: partial session implementation; the Shell composes FontCatalog1 and Appearance1 on one Desktop1 connection. This is not yet a complete system-wide service deployment.
 - Bus: user session bus.
 - Bus name: `org.aureaos.Desktop1`.
 - Object path: `/org/aureaos/Desktop1`.
