@@ -8,6 +8,7 @@ use std::{error::Error, fmt, io, path::PathBuf};
 #[derive(Debug)]
 pub enum FontconfigDiscoveryError {
     Fontconfig(String),
+    RefreshUnavailable,
     InvalidMetadata(&'static str),
     InvalidPath(PathBuf),
     EmptyFontFile(PathBuf),
@@ -21,6 +22,7 @@ impl fmt::Display for FontconfigDiscoveryError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::Fontconfig(message) => write!(f, "Fontconfig discovery failed: {message}"),
+            Self::RefreshUnavailable => f.write_str("Fontconfig could not refresh its inventory"),
             Self::InvalidMetadata(field) => {
                 write!(f, "Fontconfig returned invalid {field} metadata")
             }
