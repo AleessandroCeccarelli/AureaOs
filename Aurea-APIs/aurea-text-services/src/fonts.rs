@@ -5,8 +5,13 @@
 
 //! Session-owned access to the canonical AureaOS font catalog.
 
-use std::{path::Path, sync::Arc};
+use std::{path::Path, sync::{Arc, mpsc::{self, Receiver}}};
 
+use aurea_desktop_api::fonts::{
+    FontCatalogChange, FontCatalogError, FontCatalogGeneration, FontCatalogPage,
+    FontCatalogProvider, FontFaceData, FontFaceDescriptor, FontFaceId, FontStyle,
+    FontVariationAxis as ApiVariationAxis,
+};
 use aurea_font_services::{
     CatalogGeneration, FontCatalog, FontCatalogSource, FontCatalogStore, FontServiceResult,
 };
@@ -53,5 +58,125 @@ impl FontServices {
         source: &dyn FontCatalogSource,
     ) -> FontServiceResult<CatalogGeneration> {
         self.catalog.refresh_with_source(curated_root, source)
+    }
+}
+
+impl FontCatalogProvider for FontServices {
+    fn list_faces(
+        &self,
+        generation: Option<FontCatalogGeneration>,
+        cursor: Option<&str>,
+        page_size: u16,
+    ) -> Result<FontCatalogPage, FontCatalogError> {
+        if !(1..=64).contains(&page_size) {
+            return Err(FontCatalogError::InvalidRequest);
+        }
+        let catalog = self.snapshot().map_err(map_catalog_error)?;
+        let current = FontCatalogGeneration(catalog.generation().0);
+        if generation.is_some_and(|requested| requested != current) {
+            return Err(FontCatalogError::StaleGeneration);
+        }
+        let start = match cursor {
+            Some(value) => value
+                .parse::<usize>()
+                .map_err(|_| FontCatalogError::InvalidRequest)?,
+            None => 0,
+        };
+        let faces = catalog.faces().collect::<Vec<_>>();
+        if start > faces.len() {
+            return Err(FontCatalogError::InvalidRequest);
+        }
+        let end = start.saturating_add(usize::from(page_size)).min(faces.len());
+        let page = faces[start..end]
+            .iter()
+            .map(|face| FontFaceDescriptor {
+                id: FontFaceId(face.id.0),
+                family: face.family.clone(),
+                style_name: face.style_name.clone(),
+                style: match face.style {
+                    aurea_font_services::FontFaceStyle::Normal => FontStyle::Normal,
+                    aurea_font_services::FontFaceStyle::Italic => FontStyle::Italic,
+                    aurea_font_services::FontFaceStyle::Oblique => FontStyle::Oblique,
+                },
+                weight: face.weight.0,
+                face_index: face.face_index,
+                variation_axes: face
+                    .variation_axes
+                    .iter()
+                    .map(|axis| ApiVariationAxis {
+                        tag: axis.tag,
+                        minimum: axis.minimum,
+                        default: axis.default,
+                        maximum: axis.maximum,
+                    })
+                    .collect(),
+                upstream_url: face.upstream_url.clone(),
+                license_id: face.license_id.clone(),
+            })
+            .collect();
+        Ok(FontCatalogPage {
+            generation: current,
+            faces: page,
+            next_cursor: (end < faces.len()).then(|| end.to_string()),
+            done: end == faces.len(),
+        })
+    }
+
+    fn open_face(
+        &self,
+        generation: FontCatalogGeneration,
+        face_id: FontFaceId,
+    ) -> Result<FontFaceData, FontCatalogError> {
+        let catalog = self.snapshot().map_err(map_catalog_error)?;
+        if catalog.generation().0 != generation.0 {
+            return Err(FontCatalogError::StaleGeneration);
+        }
+        let id = aurea_font_services::FontFaceId(face_id.0);
+        let face = catalog.face(id).ok_or(FontCatalogError::FaceUnavailable)?;
+        Ok(FontFaceData {
+            generation,
+            face_id,
+            face_index: face.info().face_index,
+            bytes: Arc::from(face.font_data()),
+        })
+    }
+
+    fn subscribe(&self) -> Receiver<FontCatalogChange> {
+        let (sender, receiver) = mpsc::channel();
+        match self.catalog.subscribe() {
+            Ok(updates) => {
+                std::thread::spawn(move || {
+                    for generation in updates {
+                        if sender
+                            .send(FontCatalogChange {
+                                generation: FontCatalogGeneration(generation.0),
+                            })
+                            .is_err()
+                        {
+                            break;
+                        }
+                    }
+                });
+            }
+            Err(_) => {
+                // A failed subscription must not fabricate a generation.
+                drop(sender);
+            }
+        }
+        receiver
+    }
+}
+
+fn map_catalog_error(error: aurea_font_services::FontServiceError) -> FontCatalogError {
+    use aurea_font_services::FontServiceError as ServiceError;
+    match error {
+        ServiceError::FaceUnavailable => FontCatalogError::FaceUnavailable,
+        ServiceError::ResourceLimit | ServiceError::FontFileTooLarge | ServiceError::CatalogBudgetExceeded => {
+            FontCatalogError::ResourceLimit
+        }
+        ServiceError::CatalogUnavailable | ServiceError::FontSourceUnavailable => {
+            FontCatalogError::NotAvailable
+        }
+        _ => FontCatalogError::InvalidRequest,
     }
 }
