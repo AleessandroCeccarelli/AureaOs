@@ -45,6 +45,7 @@ From the repository root, use only the retained inputs:
 ```bash
 python3 tools/emoji/generate_catalog.py \
   --emoji-test assets/emoji/data/unicode-18.0/emoji-test.txt \
+  --emoji-data assets/emoji/data/unicode-18.0/emoji-data.txt \
   --cldr-annotations en=assets/emoji/data/cldr-49.1/annotations/en.xml \
   --cldr-annotations it=assets/emoji/data/cldr-49.1/annotations/it.xml
 ```
