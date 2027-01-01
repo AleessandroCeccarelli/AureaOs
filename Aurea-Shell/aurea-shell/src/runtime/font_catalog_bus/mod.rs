@@ -8,6 +8,6 @@
 mod interface;
 pub(crate) mod quota;
 mod session;
-mod platform;
+pub(crate) mod platform;
 
 pub(crate) use session::FontCatalogBusSession;
