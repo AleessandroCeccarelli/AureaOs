@@ -27,6 +27,18 @@ pub struct TextFace {
 }
 
 impl TextFace {
+    /// Creates a renderer face from an immutable shared catalog handle.
+    pub(super) fn from_handle(
+        handle: &aurea_font_services::FontFaceHandle,
+        size: f32,
+    ) -> Result<Self, TextError> {
+        Self::from_bytes(
+            handle.font_data().to_vec(),
+            handle.info().face_index,
+            size,
+        )
+    }
+
     /// Loads and validates one face from AureaOS-owned font bytes.
     pub fn from_bytes(data: Vec<u8>, index: u32, size: f32) -> Result<Self, TextError> {
         if !size.is_finite() || !(MIN_SIZE..=MAX_SIZE).contains(&size) {
