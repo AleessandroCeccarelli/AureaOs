@@ -6,7 +6,7 @@
 //! Shared D-Bus manager implementing the transport-neutral catalog provider.
 
 use std::{
-    sync::{Arc, Mutex, PoisonError, mpsc::Receiver},
+    sync::{Arc, Mutex, PoisonError, atomic::{AtomicBool, Ordering}, mpsc::{self, Receiver}},
 };
 
 use aurea_desktop_api::fonts::{
@@ -44,6 +44,7 @@ impl FontCatalogClient {
             manager: Arc::new(FontCatalogManager {
                 connection: Mutex::new(connection),
                 target,
+                listener_started: AtomicBool::new(false),
             }),
         })
     }
@@ -51,6 +52,10 @@ impl FontCatalogClient {
     /// Starts one invalidation stream. The receiver first obtains the current
     /// generation, then receives strictly newer service generations.
     pub fn subscribe_changes(&self) -> Receiver<FontCatalogChange> {
+        if self.manager.listener_started.swap(true, Ordering::AcqRel) {
+            let (_sender, receiver) = mpsc::sync_channel(0);
+            return receiver;
+        }
         start_listener(self.manager.clone())
     }
 }
@@ -188,6 +193,7 @@ impl FontCatalogProvider for FontCatalogClient {
 pub(crate) struct FontCatalogManager {
     pub(crate) connection: Mutex<Connection>,
     pub(crate) target: BusTarget,
+    listener_started: AtomicBool,
 }
 
 #[derive(Clone)]
