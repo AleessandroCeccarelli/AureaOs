@@ -69,7 +69,11 @@ impl TextRunManager {
                         aurea_desktop_api::fonts::FontStyle::Oblique => FontFaceStyle::Oblique,
                     },
                     weight: FontWeight(descriptor.weight),
-                    emoji_support: FontEmojiSupport::Unspecified,
+                    emoji_support: match descriptor.emoji_support {
+                        aurea_desktop_api::fonts::FontEmojiSupport::Unspecified => FontEmojiSupport::Unspecified,
+                        aurea_desktop_api::fonts::FontEmojiSupport::Monochrome => FontEmojiSupport::Monochrome,
+                        aurea_desktop_api::fonts::FontEmojiSupport::Color => FontEmojiSupport::Color,
+                    },
                     source_id: format!("aureaos-provider-face-{}", descriptor.id.0),
                     // Renderer snapshots do not own provenance or licensing UI.
                     upstream_url: None,
