@@ -46,8 +46,12 @@ impl FontconfigCatalogSource {
     pub fn inventory_snapshot(
         &self,
     ) -> Result<FontconfigInventorySnapshot, FontconfigDiscoveryError> {
+        if self.user_fonts.roots().is_empty() {
+            return Ok(FontconfigInventorySnapshot { entries: Vec::new() });
+        }
         let curated = self.curated_paths();
-        let descriptors = FontconfigDiscovery::new().discover()?;
+        let descriptors = FontconfigDiscovery::new()
+            .discover_from_roots(self.user_fonts.roots())?;
         let mut entries = Vec::with_capacity(descriptors.len());
 
         for descriptor in descriptors {
@@ -212,8 +216,11 @@ impl FontCatalogSource for FontconfigCatalogSource {
         &self,
         visit: &mut dyn FnMut(FontSourceFace) -> FontServiceResult<()>,
     ) -> FontServiceResult<usize> {
+        if self.user_fonts.roots().is_empty() {
+            return Ok(0);
+        }
         let descriptors = FontconfigDiscovery::new()
-            .discover()
+            .discover_from_roots(self.user_fonts.roots())
             .map_err(|_| FontServiceError::FontSourceUnavailable)?;
         let curated = self.curated_paths();
         let mut registry = self
