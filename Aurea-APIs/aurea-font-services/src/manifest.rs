@@ -5,7 +5,7 @@
 
 //! Curated font inventory matching the files installed by the AureaOS Live image.
 
-use crate::face::{FontFaceId, FontFaceInfo, FontFaceStyle, FontWeight};
+use crate::face::{FontEmojiSupport, FontFaceId, FontFaceInfo, FontFaceStyle, FontWeight};
 
 /// One font face selected and installed by the AureaOS image.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -24,6 +24,7 @@ pub struct FontManifestEntry {
     pub license_path: &'static str,
     /// Index of the face inside a font collection (0 for standalone files).
     pub face_index: u32,
+    pub emoji_support: FontEmojiSupport,
     pub primary: bool,
 }
 
@@ -41,6 +42,7 @@ pub const AUREA_FONT_MANIFEST: &[FontManifestEntry] = &[
         license_id: "OFL-1.1",
         license_path: "Aurea-Design/fonts/source/google-fonts/noto-sans/OFL.txt",
         face_index: 0,
+        emoji_support: FontEmojiSupport::Unspecified,
         primary: true,
     },
     FontManifestEntry {
@@ -54,6 +56,7 @@ pub const AUREA_FONT_MANIFEST: &[FontManifestEntry] = &[
         license_id: "OFL-1.1",
         license_path: "Aurea-Design/fonts/source/google-fonts/noto-sans/OFL.txt",
         face_index: 0,
+        emoji_support: FontEmojiSupport::Unspecified,
         primary: false,
     },
     FontManifestEntry {
@@ -67,6 +70,7 @@ pub const AUREA_FONT_MANIFEST: &[FontManifestEntry] = &[
         license_id: "OFL-1.1",
         license_path: "Aurea-Design/fonts/source/google-fonts/noto-sans-symbols-2/OFL.txt",
         face_index: 0,
+        emoji_support: FontEmojiSupport::Unspecified,
         primary: false,
     },
     FontManifestEntry {
@@ -80,6 +84,7 @@ pub const AUREA_FONT_MANIFEST: &[FontManifestEntry] = &[
         license_id: "OFL-1.1",
         license_path: "Aurea-Design/fonts/source/google-fonts/noto-sans-math/OFL.txt",
         face_index: 0,
+        emoji_support: FontEmojiSupport::Unspecified,
         primary: false,
     },
     FontManifestEntry {
@@ -93,6 +98,7 @@ pub const AUREA_FONT_MANIFEST: &[FontManifestEntry] = &[
         license_id: "OFL-1.1",
         license_path: "Aurea-Design/fonts/source/google-fonts/noto-color-emoji/LICENSE",
         face_index: 0,
+        emoji_support: FontEmojiSupport::Color,
         primary: false,
     },
     FontManifestEntry {
@@ -106,6 +112,7 @@ pub const AUREA_FONT_MANIFEST: &[FontManifestEntry] = &[
         license_id: "OFL-1.1",
         license_path: "Aurea-Design/fonts/source/adobe/source-code-pro/LICENSE.md",
         face_index: 0,
+        emoji_support: FontEmojiSupport::Unspecified,
         primary: false,
     },
     FontManifestEntry {
@@ -119,6 +126,7 @@ pub const AUREA_FONT_MANIFEST: &[FontManifestEntry] = &[
         license_id: "OFL-1.1",
         license_path: "Aurea-Design/fonts/source/adobe/source-code-pro/LICENSE.md",
         face_index: 0,
+        emoji_support: FontEmojiSupport::Unspecified,
         primary: false,
     },
 ];
@@ -131,6 +139,7 @@ impl FontManifestEntry {
             style_name: self.style_name.to_owned(),
             style: self.style,
             weight: self.weight,
+            emoji_support: self.emoji_support,
             source_id: self.relative_path.to_owned(),
             upstream_url: Some(self.upstream_url.to_owned()),
             license_id: Some(self.license_id.to_owned()),
