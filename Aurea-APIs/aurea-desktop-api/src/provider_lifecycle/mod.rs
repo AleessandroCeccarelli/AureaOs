@@ -12,7 +12,10 @@ mod provider;
 mod snapshot;
 mod state;
 
-pub use descriptor::{ProviderCapabilityId, ProviderDescriptor};
+pub use descriptor::{
+    MAX_PROVIDER_CAPABILITIES, ProviderCapabilityId, ProviderDescriptor,
+    ProviderDescriptorError,
+};
 pub use identity::{ProviderGeneration, ProviderId};
 pub use manager::ProviderLifecycleManager;
 pub use provider::{ProviderAccessError, ProviderSubscriptionError, VersionedProvider};
