@@ -40,7 +40,9 @@ campaign. The ISO build recomputes each Git blob object ID from the file bytes b
 The repository copy of Noto Color Emoji is the upstream CBDT/CBLC bitmap-color
 font, version 2.057. Fedora's current package builds a COLRv1 font under a
 different installed filename. AureaOS must use its pinned repository copy and
-must not accidentally resolve the Fedora copy. The compositor's existing
-outline-only rasterization path still does not render CBDT/CBLC emoji; full
-color emoji rendering remains a separate renderer capability and is not
-claimed by bundling the font.
+must not accidentally resolve the Fedora copy. The Swash rasterizers in UI
+Paint and Aurea Terminal request color-bitmap sources and accept color images.
+However, UI Paint currently loads one selected face for a text run and does
+not yet route complete grapheme clusters through the shared fallback service.
+Therefore, the font's presence and rasterizer support do not yet establish
+end-to-end color emoji rendering across the compositor and all applications.
