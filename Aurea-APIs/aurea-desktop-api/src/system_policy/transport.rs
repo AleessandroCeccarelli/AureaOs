@@ -41,7 +41,7 @@ impl TransportPolicy {
                 TransportRule::ContractBeforeTransport,
                 TransportRule::AuthenticatePeerFromTransport,
                 TransportRule::AuthorizeEveryProtectedOperation,
-                TransportRule::DbUsIsAdapterOnly,
+                TransportRule::DbusIsAdapterOnly,
                 TransportRule::DescriptorForLargeImmutableResources,
                 TransportRule::RejectIncompatibleContracts,
                 TransportRule::InitialSnapshotBeforeUpdates,
