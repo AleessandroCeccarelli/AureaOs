@@ -11,10 +11,11 @@ use std::{
 };
 
 use aurea_desktop_api::{
-    application::{ApplicationCapability, CapabilityRequest, PermissionBroker, PermissionDecision, PermissionScope},
-    fonts::{
-    FontCatalogError, FontCatalogGeneration, FontCatalogProvider, FontFaceId,
+    application::{
+        ApplicationCapability, CapabilityRequest, PermissionBroker, PermissionDecision,
+        PermissionScope,
     },
+    fonts::{FontCatalogError, FontCatalogGeneration, FontCatalogProvider, FontFaceId},
 };
 use aurea_security::{LinuxSessionBusCallerResolver, ResolvedSessionBusCaller};
 use zbus::{fdo, message::Header, zvariant};
@@ -60,7 +61,8 @@ impl FontCatalogInterface {
         if !is_unique_sender(&sender) {
             return Err(fdo::Error::AccessDenied("invalid D-Bus sender".to_owned()));
         }
-        let caller = self.resolver
+        let caller = self
+            .resolver
             .resolve_with_peer(&sender)
             .map_err(|_| fdo::Error::AccessDenied("caller identity could not be verified".to_owned()))?;
         caller.ensure_process_alive()
@@ -75,15 +77,21 @@ impl FontCatalogInterface {
             scope: PermissionScope::Session,
             purpose: "Read the AureaOS system font catalog and font resources".to_owned(),
         };
-        match self.broker.request_capability(application, request)
-            .map_err(|_| fdo::Error::Failed("permission broker unavailable".to_owned()))? {
+        match self
+            .broker
+            .request_capability(application, request)
+            .map_err(|_| fdo::Error::Failed("permission broker unavailable".to_owned()))?
+        {
             PermissionDecision::Granted => {}
             PermissionDecision::Denied | PermissionDecision::RequiresUserConsent => {
                 return Err(fdo::Error::AccessDenied("font catalog access denied".to_owned()));
             }
         }
-        if !self.broker.has_active_grant(application, ApplicationCapability::FontCatalogRead)
-            .map_err(|_| fdo::Error::Failed("permission grant state unavailable".to_owned()))? {
+        if !self
+            .broker
+            .has_active_grant(application, ApplicationCapability::FontCatalogRead)
+            .map_err(|_| fdo::Error::Failed("permission grant state unavailable".to_owned()))?
+        {
             return Err(fdo::Error::AccessDenied("font catalog capability is not currently granted".to_owned()));
         }
         caller.ensure_process_alive()
