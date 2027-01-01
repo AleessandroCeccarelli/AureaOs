@@ -114,6 +114,30 @@ pub const EMOJI_CATEGORIES: &[EmojiCategory] = &[
 // The catalog is generated from pinned Unicode and CLDR source data.
 include!("emoji_catalog_generated.rs");
 
+/// Returns whether a complete grapheme should use emoji presentation by default.
+///
+/// Explicit VS15 requests text presentation for the preceding scalar; VS16
+/// requests emoji presentation. Otherwise the pinned Unicode Emoji_Presentation
+/// property determines the default. The input grapheme is never modified.
+pub fn prefers_emoji_presentation(grapheme: &str) -> bool {
+    let mut characters = grapheme.chars().peekable();
+    while let Some(character) = characters.next() {
+        match character {
+            '\\u{FE0F}' => return true,
+            '\\u{FE0E}' => continue,
+            _ => {}
+        }
+        let codepoint = character as u32;
+        let has_emoji_presentation = EMOJI_PRESENTATION_RANGES
+            .iter()
+            .any(|(first, last)| (*first..=*last).contains(&codepoint));
+        if has_emoji_presentation && characters.peek() != Some(&'\\u{FE0E}') {
+            return true;
+        }
+    }
+    false
+}
+
 /// Localized category aliases keep category discovery useful even when
 /// CLDR annotations do not contain the interface-language wording.
 fn category_search_terms(category_id: &str) -> &'static [&'static str] {
