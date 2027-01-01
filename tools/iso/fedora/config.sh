@@ -138,7 +138,7 @@ if rpm -qa --qf '%{NAME}\n' 'google-noto-*' '*-fonts' '*-font' '*-font-*' | grep
 fi
 
 # Verify each exact repository-managed font against its Git blob object ID.
-# Git's blob identity is SHA-1("blob <length>\\0" + file bytes); compute it
+# Git's blob identity is SHA-1("blob <length>\0" + file bytes); compute it
 # directly so this check does not require Git in the target image.
 while read -r expected_blob relative_path; do
     [[ -n "$expected_blob" && -n "$relative_path" ]] || fail "invalid AureaOS font blob manifest row"
@@ -146,7 +146,7 @@ while read -r expected_blob relative_path; do
     [[ -s "$font_file" ]] || fail "AureaOS font source is missing: $relative_path"
     actual_blob="$(
         {
-            printf 'blob %s\\0' "$(stat -c '%s' "$font_file")"
+            printf 'blob %s\0' "$(stat -c '%s' "$font_file")"
             cat "$font_file"
         } | sha1sum | awk '{print $1}'
     )"
