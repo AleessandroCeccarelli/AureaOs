@@ -74,6 +74,10 @@ impl ShellRuntime {
             eprintln!("AureaOS: Desktop1 unavailable because appearance policy is not initialized");
             return;
         };
+        let Some(broker) = self.permission_broker() else {
+            eprintln!("AureaOS: Desktop1 unavailable because the session permission broker is not initialized");
+            return;
+        };
         let resolver = match super::font_catalog_bus::platform::build_caller_resolver() {
             Ok(resolver) => resolver,
             Err(error) => {
@@ -82,7 +86,7 @@ impl ShellRuntime {
             }
         };
         match super::font_catalog_bus::DesktopBusSession::start(
-            fonts, preparer, appearance, manager, resolver,
+            fonts, preparer, appearance, manager, resolver, broker,
         ) {
             Ok(session) => self.desktop_bus = Some(session),
             Err(error) => eprintln!("AureaOS: Desktop1 session endpoint unavailable: {error}"),
