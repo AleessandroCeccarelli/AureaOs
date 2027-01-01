@@ -60,7 +60,8 @@ impl AppearanceInterface {
         if !is_unique_sender(&sender) {
             return Err(fdo::Error::AccessDenied("invalid D-Bus sender".to_owned()));
         }
-        let caller = self.resolver
+        let caller = self
+            .resolver
             .resolve_with_peer(&sender)
             .map_err(|_| fdo::Error::AccessDenied("caller identity could not be verified".to_owned()))?;
         caller.ensure_process_alive()
@@ -80,14 +81,19 @@ impl AppearanceInterface {
             scope: PermissionScope::Session,
             purpose: purpose.to_owned(),
         };
-        match self.broker.request_capability(application, request)
-            .map_err(|_| fdo::Error::Failed("permission broker unavailable".to_owned()))? {
+        match self
+            .broker
+            .request_capability(application, request)
+            .map_err(|_| fdo::Error::Failed("permission broker unavailable".to_owned()))?
+        {
             PermissionDecision::Granted => {}
             PermissionDecision::Denied | PermissionDecision::RequiresUserConsent => {
                 return Err(fdo::Error::AccessDenied("appearance capability denied".to_owned()));
             }
         }
-        let active = self.broker.has_active_grant(application, capability)
+        let active = self
+            .broker
+            .has_active_grant(application, capability)
             .map_err(|_| fdo::Error::Failed("permission grant state unavailable".to_owned()))?;
         if !active {
             return Err(fdo::Error::AccessDenied("appearance capability is not currently granted".to_owned()));
