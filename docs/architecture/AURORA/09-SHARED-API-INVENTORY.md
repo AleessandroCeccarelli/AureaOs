@@ -2583,3 +2583,120 @@ inspection before Rust implementation.
 
 No Rust source, dependency or lockfile was changed. No build, test,
 formatting, CI, ISO or hardware validation was performed.
+
+
+### Session-to-logind worker command path — bounded duplex protocol
+
+The reverse command path must not use a blocking `std::sync::mpsc::Receiver::recv`
+inside the logind I/O worker: the worker would stop polling logind signals
+while asleep. It must also not use an unbounded Calloop asynchronous channel,
+or enqueue one detached Calloop future per command.
+
+The workspace lockfile already resolves `async-channel 2.5.0`,
+`async-io 2.7.0`, `futures-channel 0.3.34` and `zbus 5.19.3`.
+These are currently transitive resolutions, not dependencies declared by
+`aurea-session`; using one directly requires an explicit manifest decision
+and must not be done as an incidental lockfile update.
+
+#### Selected command admission shape
+
+Use a **bounded async command mailbox** between the Session owner and the
+private worker runtime. The concrete candidate is `async_channel::bounded`
+with a small, explicitly documented capacity and non-blocking
+`try_send` from the Session owner.
+
+- The Session owner remains the only producer of authorized controller
+  commands.
+- The worker is the sole consumer and serializes controller-affecting D-Bus
+  operations on its one connection.
+- A full mailbox returns a typed local capacity/busy result immediately.
+  The owner must not block, retry in a tight loop or report the command as
+  accepted.
+- Every command carries controller generation, operation ID and its
+  operation-specific data. The worker rejects stale generations before
+  starting work.
+- The mailbox capacity and maximum in-flight operation count are separate
+  limits. Initially permit at most one controller-affecting method operation
+  in flight; this avoids unbounded detached tasks and simplifies ordering.
+- A command that is accepted into the mailbox is not yet a successful
+  logind operation. Only its correlated method result can establish success.
+
+The worker's main future must continuously select among:
+1. the next logind signal from the continuously-polled signal stream;
+2. the next command from the bounded mailbox;
+3. completion of the one currently admitted method operation, if any;
+4. the independent stop notification.
+
+A method operation must not be awaited to completion in a branch that
+suspends signal polling. Keep its future as explicit worker state and poll it
+alongside the signal stream and stop notification. While one method is
+pending, either reject further method admission with Busy or retain only the
+strictly bounded mailbox contents; never spawn an unbounded task per command.
+
+This ensures that a slow `TakeControl`, `PauseDeviceComplete` or
+`ReleaseControl` reply does not suspend receipt of `PauseDevice`,
+`ResumeDevice` or controller-loss signals. Method timeout/drop still means
+outcome unknown unless the protocol supplies authoritative confirmation.
+
+#### Independent stop notification
+
+Shutdown must not depend on either bounded mailbox. Give the worker a
+generation-scoped one-shot stop sender/receiver pair (a one-slot async
+channel or equivalent cancellation primitive) that is never shared with
+ordinary commands.
+
+The Session owner sets its local Closing/stop latch first, then signals this
+one-shot path. The worker's main select observes it even if the command
+mailbox is full or the event channel is saturated. Stop is monotonic and
+cannot be reversed by a later command.
+
+On stop:
+- reject queued commands that have not started and return explicit
+  CancelledBeforeDispatch results where the event path remains available;
+- allow the current method operation only the documented bounded shutdown
+  policy; if its remote outcome cannot be established, record
+  OutcomeUnknown rather than claiming cancellation;
+- perform protocol release only when the connection and controller authority
+  are still valid;
+- close the connection and publish the reserved terminal outcome without
+  waiting for ordinary queue capacity.
+
+If the Session owner disappears, dropping its stop sender is also a terminal
+worker condition. The worker closes the connection and exits; it does not
+wait for a replacement owner or reconnect itself.
+
+#### Runtime ownership and thread budget
+
+The worker is a dedicated AureaOS-owned thread whose entry runs the zbus
+async control loop using the zbus 5.19.3-compatible executor path. The
+workspace already uses zbus with the `async-io` feature in Shell and
+security-facing crates. zbus documents that its default runtime may create
+internal executor/I/O helper threads; these are transport-runtime machinery,
+not additional Session or device authorities.
+
+Do not disable zbus's internal executor unless the worker explicitly assumes
+and continuously drives every required executor. Do not mix the blocking and
+async connection APIs on the same connection. Keep the connection, message
+streams, command receiver, pending operation and stop receiver inside the
+worker thread; none of these implementation handles cross into the Session
+owner or public API.
+
+The exact `zbus::block_on` and async-channel/future-selection imports and
+method signatures must be checked against the locked zbus 5.19.3 and
+async-channel 2.5.0 source before coding. The design decision does not
+authorize adding dependencies yet.
+
+#### Updated status
+
+The worker/owner protocol now has a defined duplex shape:
+- bounded, non-blocking owner-to-worker command admission;
+- continuously polled logind signal stream;
+- at most one pending controller method operation initially;
+- independent stop notification;
+- generation/operation correlation and explicit unknown outcomes.
+
+Still open before implementation: exact locked-source API verification,
+precise capacities and shutdown deadlines, and reconciliation rules for
+remote method outcomes after connection loss. No Rust source, dependency or
+lockfile was changed. No build, test, formatting, CI, ISO or hardware
+validation was performed.
