@@ -22,6 +22,13 @@ impl ShellRuntime {
         self.font_catalog_monitor = Some(monitor);
     }
 
+    pub(crate) fn attach_font_descriptor_preparer(
+        &mut self,
+        preparer: Arc<super::font_catalog::FontDescriptorPreparer>,
+    ) {
+        self.font_descriptor_preparer = Some(preparer);
+    }
+
     /// Returns the session-owned font descriptor preparation capability.
     ///
     /// The D-Bus transport uses this handle to enqueue preparation work and
@@ -29,9 +36,7 @@ impl ShellRuntime {
     pub(crate) fn font_descriptor_preparer(
         &self,
     ) -> Option<Arc<super::font_catalog::FontDescriptorPreparer>> {
-        self.font_catalog_monitor
-            .as_ref()
-            .map(super::font_catalog::FontCatalogMonitor::preparer)
+        self.font_descriptor_preparer.as_ref().map(Arc::clone)
     }
 
     /// Starts the authenticated FontCatalog1 endpoint when the session catalog is ready.
