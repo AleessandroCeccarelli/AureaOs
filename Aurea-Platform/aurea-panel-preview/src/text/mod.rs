@@ -3,14 +3,14 @@
 // AureaOS — Panel Preview
 // Copyright (C) 2026 Alessandro Ceccarelli
 
-//! Standalone text adapter used by the panel preview tool.
+//! Panel Preview adapter for the shared AureaOS text engine.
 //!
-//! Font inventory and immutable font bytes come from aurea-font-services.
-//! Shaping and pixel rasterization remain private to this preview adapter.
+//! Font inventory and immutable bytes come from aurea-font-services.
+//! Shaping, fallback and glyph rasterization are owned by aurea-ui-paint.
+//! This adapter only bridges the panel's RGBA8 target to UI Paint's BGRA8 canvas.
 
 mod backend;
 mod raster;
-mod shaping;
 
 pub(crate) use backend::PreviewFontBackend;
 pub(crate) use raster::draw;
