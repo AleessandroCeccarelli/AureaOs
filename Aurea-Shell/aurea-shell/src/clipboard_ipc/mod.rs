@@ -18,7 +18,6 @@
 //! - `session`: the manager that composes the parts and starts the listener
 
 mod identity;
-mod permissions;
 mod runtime_directory;
 mod session;
 mod stale_socket;
