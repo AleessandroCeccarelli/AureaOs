@@ -7,10 +7,12 @@
 
 mod identity;
 mod manager;
+mod provider;
 mod snapshot;
 mod state;
 
 pub use identity::{ProviderGeneration, ProviderId};
 pub use manager::ProviderLifecycleManager;
+pub use provider::{ProviderAccessError, ProviderSubscriptionError, VersionedProvider};
 pub use snapshot::{ProviderInvalidation, ProviderSnapshot};
 pub use state::{ProviderLifecycleError, ProviderState};
