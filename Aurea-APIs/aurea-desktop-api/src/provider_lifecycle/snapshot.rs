@@ -6,13 +6,11 @@
 //! Versioned snapshot and invalidation envelopes shared by providers.
 
 use super::{ProviderGeneration, ProviderId};
-use crate::system_policy::ContractVersion;
-
 /// Complete provider state captured at one immutable generation.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ProviderSnapshot<T> {
     provider_id: ProviderId,
-    contract_version: ContractVersion,
+    contract_version: ProviderContractVersion,
     generation: ProviderGeneration,
     value: T,
 }
@@ -20,7 +18,7 @@ pub struct ProviderSnapshot<T> {
 impl<T> ProviderSnapshot<T> {
     pub fn new(
         provider_id: ProviderId,
-        contract_version: ContractVersion,
+        contract_version: ProviderContractVersion,
         generation: ProviderGeneration,
         value: T,
     ) -> Self {
@@ -28,7 +26,7 @@ impl<T> ProviderSnapshot<T> {
     }
 
     pub fn provider_id(&self) -> &ProviderId { &self.provider_id }
-    pub const fn contract_version(&self) -> ContractVersion { self.contract_version }
+    pub const fn contract_version(&self) -> ProviderContractVersion { self.contract_version }
     pub const fn generation(&self) -> ProviderGeneration { self.generation }
     pub fn value(&self) -> &T { &self.value }
     pub fn into_value(self) -> T { self.value }
