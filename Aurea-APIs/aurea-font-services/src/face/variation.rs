@@ -3,10 +3,6 @@
 // AureaOS — Shared Font Services
 // Copyright (C) 2026 Alessandro Ceccarelli
 
-/// Catalog-local generation. A new catalog snapshot receives a new value.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub struct CatalogGeneration(pub u64);
-
 /// Normalized style classification independent of any font backend.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum FontFaceStyle {
@@ -63,6 +59,3 @@ pub enum FontEmojiSupport {
     /// The face is curated for color emoji presentation.
     Color,
 }
-
-/// Renderer-independent metadata for one face in the AureaOS catalog.
-#[derive(Debug, Clone, PartialEq, Eq)]
