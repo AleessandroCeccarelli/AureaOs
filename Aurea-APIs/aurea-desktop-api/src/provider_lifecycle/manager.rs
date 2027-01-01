@@ -6,7 +6,7 @@
 //! Deterministic client-side lifecycle coordination for versioned providers.
 
 use super::{
-    ProviderGeneration, ProviderId, ProviderInvalidation, ProviderLifecycleError,
+    ProviderContractVersion, ProviderGeneration, ProviderId, ProviderInvalidation, ProviderLifecycleError,
     ProviderSnapshot, ProviderState,
 };
 
@@ -21,7 +21,7 @@ pub struct ProviderLifecycleManager {
 }
 
 impl ProviderLifecycleManager {
-    pub fn new(provider_id: ProviderId, required_version: ContractVersion) -> Self {
+    pub fn new(provider_id: ProviderId, required_version: ProviderContractVersion) -> Self {
         Self {
             provider_id,
             required_version,
