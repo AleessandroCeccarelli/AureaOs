@@ -56,7 +56,7 @@ impl FontCatalogBusSession {
             Arc::clone(&font_provider), preparer, Arc::clone(&resolver),
         );
         let appearance_interface = AppearanceInterface::new(
-            appearance, manager, resolver,
+            appearance.clone(), manager, resolver,
         );
 
         let builder = Builder::session()
