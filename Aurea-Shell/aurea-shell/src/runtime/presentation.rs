@@ -89,7 +89,16 @@ impl ShellRuntime {
         if let Some(manager) = self.appearance_manager.as_ref() {
             manager.initialize_appearance(&appearance);
         }
+
+        // Derive the Shell's surface theme from the effective canonical
+        // Appearance snapshot after the persisted preference has been applied.
+        self.desktop.theme = match appearance.snapshot().color_scheme {
+            ColorScheme::Light => DesktopTheme::Light,
+            ColorScheme::Dark => DesktopTheme::Dark,
+        };
         self.appearance_controller = Some(appearance);
+        self.publish_motion_policy();
+        self.publish_dock_style();
         self.poll_accessibility_updates();
         self.start_desktop_bus();
     }
