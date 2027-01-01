@@ -157,6 +157,7 @@ pub struct ShellRuntime {
     clipboard_panel:
         Option<aurea_desktop_api::desktop_interaction::ClipboardHistoryPanelController>,
     pending_history_pastes: VecDeque<(Instant, TextInsertionResponse)>,
+    permission_broker: Option<Arc<dyn aurea_desktop_api::application::PermissionBroker>>,
     permission_consent: Option<crate::permission_consent::PermissionConsentController>,
     permission_consent_adapter: Option<crate::permission_consent::ShellPermissionConsent>,
     permission_consent_presentation:
@@ -655,6 +656,7 @@ impl ShellRuntime {
             clipboard_history: None,
             clipboard_panel: None,
             pending_history_pastes: VecDeque::new(),
+            permission_broker: None,
             permission_consent: None,
             permission_consent_adapter: None,
             permission_consent_presentation: None,
