@@ -7,7 +7,7 @@
 
 use super::{
     ApplicationConsumptionPolicy, AppearancePolicy, CompositorPolicy, ContractVersion,
-    DisplayPolicy, InputPolicy, ResourcePolicy, SecurityPolicy, TransportPolicy,
+    DisplayPolicy, HumanInterfacesPolicy, InputPolicy, ResourcePolicy, SecurityPolicy, TransportPolicy,
     TypographyPolicy, SYSTEM_POLICY_API_VERSION,
 };
 use crate::application::{CapabilityPolicy, AUREAOS_CAPABILITY_POLICY};
@@ -20,6 +20,7 @@ pub struct SystemPolicy {
     version: ContractVersion,
     appearance: AppearancePolicy,
     input: InputPolicy,
+    human_interfaces: HumanInterfacesPolicy,
     display: DisplayPolicy,
     compositor: CompositorPolicy,
     typography: TypographyPolicy,
@@ -35,6 +36,7 @@ impl SystemPolicy {
             version: SYSTEM_POLICY_API_VERSION,
             appearance: AppearancePolicy::aureaos(),
             input: InputPolicy::aureaos(),
+            human_interfaces: HumanInterfacesPolicy::aureaos(),
             display: DisplayPolicy::aureaos(),
             compositor: CompositorPolicy::aureaos(),
             typography: TypographyPolicy::aureaos(),
@@ -48,6 +50,7 @@ impl SystemPolicy {
     pub const fn version(&self) -> ContractVersion { self.version }
     pub const fn appearance(&self) -> &AppearancePolicy { &self.appearance }
     pub const fn input(&self) -> &InputPolicy { &self.input }
+    pub const fn human_interfaces(&self) -> &HumanInterfacesPolicy { &self.human_interfaces }
     pub const fn display(&self) -> &DisplayPolicy { &self.display }
     pub const fn compositor(&self) -> &CompositorPolicy { &self.compositor }
     pub const fn typography(&self) -> &TypographyPolicy { &self.typography }
