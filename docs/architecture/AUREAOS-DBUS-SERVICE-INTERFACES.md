@@ -59,14 +59,25 @@ Typography is carried in this existing interface: preference kind
 (`system_default` or `family`), canonical resolved family name and a
 monotonically increasing typography generation. Family names are not paths.
 `SetUserPreference` uses three input strings: `preference_key`,
-`preference_kind` and `family_name`. For the `typography_preference` key,
-the adapter must decode the latter two fields with the shared
+`preference_kind` and `family_name`.
+
+For `theme_preference`, the value is exactly `system`, `light` or `dark`
+and `family_name` must be empty. For `typography_preference`, the adapter
+decodes the latter two fields with the shared
 `font_family_preference_from_wire` mapping; `system_default` requires an
 empty family name and `family` requires a non-empty family name. Unknown
-keys or malformed combinations are rejected. The D-Bus adapter translates
-this wire state into the shared `TypographySnapshot` / `TypographyProvider`
-contract. The XML is an interface definition, not a running service; runtime
-transport implementation and durable preference ownership remain pending.
+keys and malformed combinations are rejected. Both mutations require the
+shared `AppearanceControl` grant and are persisted by the Shell-owned
+AppearanceManager before the canonical snapshot is published. The separate
+`appearance.conf` and `typography.conf` stores keep theme and font-family
+preferences independently versionable. Palette and form profile remain
+read-only while AureaOS ships only one canonical value for each.
+
+The Shell now registers Appearance1 and FontCatalog1 on one Desktop1
+session-bus connection. Appearance1 reads are gated by `AppearanceRead`;
+preference writes are gated by `AppearanceControl`. This is a composed
+session endpoint, not a claim that every application has a completed SDK
+bridge or that all system services run behind one cross-process broker.
 
 The installed font inventory is deliberately separate from Appearance.
 `org.aureaos.Desktop1.FontCatalog1` is defined in
