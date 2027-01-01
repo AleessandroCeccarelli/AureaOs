@@ -123,15 +123,15 @@ pub fn prefers_emoji_presentation(grapheme: &str) -> bool {
     let mut characters = grapheme.chars().peekable();
     while let Some(character) = characters.next() {
         match character {
-            '\\u{FE0F}' => return true,
-            '\\u{FE0E}' => continue,
+            '\u{FE0F}' => return true,
+            '\u{FE0E}' => continue,
             _ => {}
         }
         let codepoint = character as u32;
         let has_emoji_presentation = EMOJI_PRESENTATION_RANGES
             .iter()
             .any(|(first, last)| (*first..=*last).contains(&codepoint));
-        if has_emoji_presentation && characters.peek() != Some(&'\\u{FE0E}') {
+        if has_emoji_presentation && characters.peek() != Some(&'\u{FE0E}') {
             return true;
         }
     }
