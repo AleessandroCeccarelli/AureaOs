@@ -1410,3 +1410,93 @@ backend cannot provide the required device-specific graceful-pause gate.
 Session/Input runtime integration remains blocked on the single-authority
 backend contract. API block remains open. No source code, tests or builds
 were changed or run for this trace.
+
+
+## aurea-session private backend seam — source and dependency audit
+
+**Update — 1 January 2027:** inspected the actual private backend module,
+the Session core and the package manifest before deciding how a future
+AureaOS-owned logind backend should fit.
+
+### Existing isolation boundary
+
+The current structure is already separated:
+
+- `session/backend/mod.rs` privately declares `libseat` and re-exports
+  `LibseatBackend` and `LibseatDevice) only to the parent Session module.
+- `session/backend/libseat.rs` owns the native `Seat`, translates native
+  Enable/Disable callbacks to the generic Aurea `Activate`/`Pause`
+  events, owns event-FD creation and dispatch, delegates device open/close,
+  and wraps native device handles in `LibseatDevice`.
+- `session.rs` owns AureaOS active/disable-pending state, the device
+  registration table, stable registration IDs and unresolved close-failure
+  records. It calls the concrete `LibseatBackend` directly.
+- The public crate exports `AureaSession`, `SessionDevice`,
+  `SessionDeviceId`, `SessionEvent` and typed errors; libseat types do
+  not cross the public API boundary.
+
+This is a useful encapsulation boundary, but it is not a pluggable backend
+contract. There is no backend trait, backend-neutral device registration
+handle, typed per-device pause/resume event, runtime backend selector or
+descriptor replacement API. The only backend is still libseat.
+
+### Dependency finding
+
+`aurea-session/Cargo.toml` directly pins `libseat = 0.2.4`,
+`rustix = 1.1) with `fs), and `calloop = 0.14.5). The source-backed
+call-site audit confirms:
+- libseat is the current seat and device authority;
+- rustix enforces descriptor access/flag policy at the Aurea Session
+  boundary;
+- Calloop integrates the backend event descriptor into the owner-thread
+  event loop.
+
+The repository-wide dependency audit notes zbus 5.19.0 is already used by
+other platform adapters, but it is not a direct dependency of
+`aurea-session` and no logind backend implementation exists there.
+Its presence elsewhere is not proof that the Session crate can safely
+reuse an existing logind connection or controller. The Session crate must
+own the complete authority path behind its own private boundary.
+
+### Backend contract decision — no premature trait
+
+Do not add a generic `SessionBackend` trait just to make the current
+`LibseatBackend` look replaceable. The two backends have materially
+different lifecycle semantics: generic seat Activate/Pause is not enough
+to represent logind's device-specific pause cause, completion handshake,
+major/minor identity and replacement descriptor on resume.
+
+Before defining the internal contract, specify the complete operations and
+failure semantics as one coherent unit:
+- acquire/release exclusive session control and expose verified seat/session
+  identity;
+- expose a pollable readiness source and ordered typed backend events;
+- admit a device and retain an opaque backend registration handle;
+- distinguish graceful pause, forced revocation and device disappearance;
+- hold the graceful completion obligation until the exact consumer reports
+  safe quiescence;
+- deliver and validate a replacement descriptor on resume, with a separate
+  descriptor generation while preserving logical registration identity;
+- close/release registrations with explicit unresolved state and no false
+  success after partial failure.
+
+Only after these semantics are specified should the private backend module
+gain a narrow internal interface and a second implementation. The public
+AureaSession API should remain backend-neutral and should not expose D-Bus
+connections, logind object paths, native registration handles or raw Seat
+ownership.
+
+### Migration boundary
+
+The existing dependency decision is source-backed: replace libseat for the
+Live logind path, but not yet. Keep the current implementation until the
+single-authority replacement contract is complete and a controlled migration
+can preserve rollback, device access and teardown. Do not run libseat and a
+new logind controller concurrently. Do not change dependencies or code in
+this audit pass.
+
+**Status:** private backend encapsulation is present; backend abstraction and
+the required logind device lifecycle are absent. The next design task is the
+private backend protocol, not worker wiring and not a speculative public API.
+The API block remains open. No source code, tests or builds were changed or
+run for this trace.
