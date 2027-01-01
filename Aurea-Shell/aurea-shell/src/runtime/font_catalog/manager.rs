@@ -29,6 +29,7 @@ const INVENTORY_DEBOUNCE: Duration = Duration::from_millis(450);
 /// The worker never runs on the render/event thread. Dropping this owner
 /// requests cancellation and joins the worker before releasing its source.
 pub(crate) struct FontCatalogMonitor {
+    preparer: Arc<FontDescriptorPreparer>,
     stop: Sender<()>,
     worker: Option<JoinHandle<()>>,
 }
@@ -52,6 +53,7 @@ impl FontCatalogMonitor {
             .spawn(move || run_worker(fonts, curated_root, source, stopped, worker_preparer))?;
 
         Ok(Self {
+            preparer,
             stop,
             worker: Some(worker),
         })
