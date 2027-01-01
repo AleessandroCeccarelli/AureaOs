@@ -127,8 +127,12 @@ versions, locales and generated counts. The catalog is generated data, not a
 hand-maintained sample.
 
 Emoji artwork/font payloads are separately pinned AureaOS assets. The
-renderer must explicitly select the AureaOS-owned emoji face; a distro font
-must not silently replace it when a glyph is missing. Missing coverage must
+curated font manifest now identifies the AureaOS-owned color emoji face, and
+fallback ranking honors emoji-versus-text presentation without consulting
+Fedora's font inventory. The renderer must explicitly select the AureaOS-owned
+emoji face; a distro font must not silently replace it when a glyph is missing.
+The compositor's color bitmap rendering path remains a separate unfinished
+gate. Missing coverage must
 be handled by an explicit AureaOS fallback policy and surfaced as such.
 
 ## Implementation and release gates
