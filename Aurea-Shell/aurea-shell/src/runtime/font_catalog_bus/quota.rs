@@ -16,7 +16,7 @@ const MAX_LIST_REQUESTS_PER_WINDOW: u32 = 120;
 // One complete maximum-size catalog snapshot contains at most 512 faces.
 // This permits one sequential snapshot per sender per quota window while
 // keeping repeated descriptor preparation bounded.
-const MAX_OPEN_REQUESTS_PER_WINDOW: u32 = 512;
+const MAX_OPEN_REQUESTS_PER_WINDOW: u32 = 2048;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum QuotaError {
