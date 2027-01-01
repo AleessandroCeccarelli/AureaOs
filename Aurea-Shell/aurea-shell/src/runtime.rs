@@ -136,7 +136,7 @@ pub struct ShellRuntime {
     font_catalog_monitor: Option<font_catalog::FontCatalogMonitor>,
     font_descriptor_preparer: Option<Arc<font_catalog::FontDescriptorPreparer>>,
     font_catalog_bus: Option<font_catalog_bus::FontCatalogBusSession>,
-    appearance_manager: Option<crate::appearance::AppearanceManager>,
+    appearance_manager: Option<Arc<crate::appearance::AppearanceManager>>,
     clipboard_service: Option<Arc<ClipboardService>>,
     clipboard_ipc: Option<crate::clipboard_ipc::ClipboardIpcSession>,
     notifications: Option<Arc<aurea_notifications::NotificationManager>>,
