@@ -9,6 +9,7 @@ use super::{
     ApplicationConsumptionPolicy, AppearancePolicy, ContractVersion, ResourcePolicy,
     SecurityPolicy, TransportPolicy, TypographyPolicy, SYSTEM_POLICY_API_VERSION,
 };
+use crate::application::{CapabilityPolicy, AUREAOS_CAPABILITY_POLICY};
 
 /// Complete read-only description of the system-wide rules every service and
 /// application must follow. There is deliberately no public constructor,
@@ -44,6 +45,13 @@ impl SystemPolicy {
     pub const fn security(&self) -> &SecurityPolicy { &self.security }
     pub const fn applications(&self) -> &ApplicationConsumptionPolicy { &self.applications }
     pub const fn resources(&self) -> &ResourcePolicy { &self.resources }
+
+    /// Returns the single immutable capability policy shared by all brokers.
+    /// Grant records remain mutable runtime state in the authoritative store;
+    /// this rule set never changes during the process lifetime.
+    pub fn capability_policy(&self) -> &'static CapabilityPolicy {
+        &AUREAOS_CAPABILITY_POLICY
+    }
 }
 
 /// The single canonical policy for every AureaOS component.
