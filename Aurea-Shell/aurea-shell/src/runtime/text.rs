@@ -55,7 +55,7 @@ impl ShellRuntime {
     }
 
     /// Starts the single authenticated Desktop1 endpoint after appearance is connected.
-    pub(crate) fn start_font_catalog_bus(&mut self) {
+    pub(crate) fn start_desktop_bus(&mut self) {
         if self.font_catalog_bus.is_some() {
             return;
         }
@@ -81,7 +81,7 @@ impl ShellRuntime {
                 return;
             }
         };
-        match super::font_catalog_bus::FontCatalogBusSession::start(
+        match super::font_catalog_bus::DesktopBusSession::start(
             fonts, preparer, appearance, manager, resolver,
         ) {
             Ok(session) => self.font_catalog_bus = Some(session),
