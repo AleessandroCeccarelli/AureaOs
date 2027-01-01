@@ -5,6 +5,8 @@
 
 //! Dock domain coordination within the Shell runtime.
 
+mod favorites;
 mod preferences;
 
+pub(super) use favorites::DockFavoritesManager;
 pub(super) use preferences::DockPreferencesManager;
