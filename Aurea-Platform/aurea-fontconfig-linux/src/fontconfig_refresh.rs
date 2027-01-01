@@ -14,6 +14,11 @@ use crate::FontconfigDiscoveryError;
 /// than forcing a full configuration rebuild on every two-second inventory
 /// sample. Fontconfig retains control of its own cache and rescan policy.
 pub(crate) fn bring_inventory_upto_date() -> Result<(), FontconfigDiscoveryError> {
+    // Ensure FcInit has run before asking Fontconfig to inspect its current
+    // configuration and rescan state.
+    let _fontconfig = fontconfig::Fontconfig::new()
+        .ok_or(FontconfigDiscoveryError::RefreshUnavailable)?;
+
     // Fontconfig's FcBool contract is non-zero for success.
     let updated = unsafe { fontconfig_sys::FcInitBringUptoDate() };
     if updated == 0 {
