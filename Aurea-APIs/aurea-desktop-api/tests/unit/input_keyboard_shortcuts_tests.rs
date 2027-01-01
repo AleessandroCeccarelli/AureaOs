@@ -31,7 +31,7 @@ fn descriptor(id: &str, key: u32) -> KeyboardShortcutDescriptor {
 
 #[test]
 fn rejects_duplicate_bindings_without_mutating_the_existing_assignment() {
-    let controller = KeyboardShortcutSettingsController::default();
+    let controller = KeyboardShortcutSettingsController::in_memory();
     controller.publish_catalogue(vec![
         descriptor("system.settings", 0x69),
         descriptor("system.run", 0x72),
@@ -49,7 +49,7 @@ fn rejects_duplicate_bindings_without_mutating_the_existing_assignment() {
 
 #[test]
 fn supports_disable_and_reset_of_configurable_shortcuts() {
-    let controller = KeyboardShortcutSettingsController::default();
+    let controller = KeyboardShortcutSettingsController::in_memory();
     controller.publish_catalogue(vec![descriptor("system.settings", 0x69)]);
     let id = KeyboardShortcutId::new("system.settings").unwrap();
     assert!(controller.disable(&id).is_ok());
@@ -63,7 +63,7 @@ fn supports_disable_and_reset_of_configurable_shortcuts() {
 
 #[test]
 fn preserves_user_binding_when_catalogue_is_refreshed() {
-    let controller = KeyboardShortcutSettingsController::default();
+    let controller = KeyboardShortcutSettingsController::in_memory();
     controller.publish_catalogue(vec![descriptor("system.settings", 0x69)]);
     let id = KeyboardShortcutId::new("system.settings").unwrap();
     controller.set_binding(&id, binding(0x6a)).unwrap();
