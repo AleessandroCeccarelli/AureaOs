@@ -58,18 +58,12 @@ pub struct EmojiVariant {
     pub kind: EmojiVariantKind,
 }
 
-
 // The catalog is generated from pinned Unicode and CLDR source data.
 include!("../emoji_catalog_generated.rs");
 
+/// Returns Unicode-defined variants belonging to a base emoji.
 pub fn emoji_variants(base_glyph: &str) -> impl Iterator<Item = &'static EmojiVariant> {
     EMOJI_VARIANTS
         .iter()
         .filter(move |variant| variant.base_glyph == base_glyph)
 }
-
-/// Returns a category label in the active AureaOS interface language.
-///
-/// Search keywords are multilingual and independent of this presentation
-/// label, so users can search with imported CLDR languages while keeping the
-/// desktop's selected language unchanged.
