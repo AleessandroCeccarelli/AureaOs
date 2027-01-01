@@ -47,7 +47,6 @@ fn run(manager: Arc<FontCatalogManager>, sender: SyncSender<FontCatalogChange>) 
     let mut last_generation = 0;
     loop {
         let Some((_connection, messages)) = subscribe() else {
-            if sender.is_disconnected() { return; }
             thread::sleep(RECONNECT_DELAY);
             continue;
         };
@@ -65,7 +64,7 @@ fn run(manager: Arc<FontCatalogManager>, sender: SyncSender<FontCatalogChange>) 
                 )>() {
                     if generation > last_generation {
                         last_generation = generation;
-                        if sender.send(FontCatalogChange { generation: FontCatalogGeneration(generation) }).is_err() {
+                        if !send_latest(&sender, FontCatalogChange { generation: FontCatalogGeneration(generation) }) {
                             return;
                         }
                     }
@@ -94,4 +93,18 @@ fn translate(message: &Message) -> Option<u64> {
     }
     let (generation, _kind): (u64, String) = message.body().deserialize().ok()?;
     Some(generation)
+}
+
+/// Keeps at most one pending invalidation while preserving the newest generation.
+fn send_latest(sender: &SyncSender<FontCatalogChange>, mut change: FontCatalogChange) -> bool {
+    loop {
+        match sender.try_send(change) {
+            Ok(()) => return true,
+            Err(mpsc::TrySendError::Disconnected(_)) => return false,
+            Err(mpsc::TrySendError::Full(returned)) => {
+                change = returned;
+                thread::sleep(Duration::from_millis(25));
+            }
+        }
+    }
 }
