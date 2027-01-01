@@ -56,7 +56,7 @@ fn approved_roots_are_canonical_deduplicated_and_sorted() {
 
     let mut expected = vec![fs::canonicalize(first).unwrap(), fs::canonicalize(second).unwrap()];
     expected.sort();
-    assert_eq!(manager.roots(), expected);
+    assert_eq!(manager.roots().unwrap(), expected);
 }
 
 #[test]
