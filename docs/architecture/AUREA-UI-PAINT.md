@@ -4,7 +4,7 @@
 
 # UI Paint — software painting shared by every application
 
-- Status (1 January 2027): `Aurea-APIs/aurea-ui-paint` provides both single-face `TextFace` and catalog-backed `TextRunManager`. Panel Preview and Aurea Terminal now acquire production font catalogs through `aurea-font-client::FontCatalogSnapshot`; Terminal's proportional chrome uses `TextRunManager` and its monospace grid renderer keeps its specialized cell layout while using the same session catalog. These integrations have not yet been compiled or tested. The compositor and remaining application drawing paths are still separate consumers. Nothing is verified on AureaOS or on hardware.
+- Status (1 January 2027): `Aurea-APIs/aurea-ui-paint` provides both single-face `TextFace` and catalog-backed `TextRunManager`. Panel Preview and Aurea Terminal now acquire production font catalogs through `aurea-font-client::FontCatalogSnapshot` and watch for live generation changes; Terminal rebuilds grid and chrome typography at a frame boundary, while Panel Preview invalidates its bounded text-manager cache. The compositor and remaining application drawing paths are still separate consumers. These integrations have not yet been compiled or tested. The compositor and remaining application drawing paths are still separate consumers. Nothing is verified on AureaOS or on hardware.
 - Decision: the drawing that every window needs (rounded shapes, text) is a shared API, like the window model, so first-party and third-party applications draw the same way. It follows [App Window](AUREA-APP-WINDOW.md): an application paints into the `Frame` that `aurea-app-window` takes.
 
 ## What it is
@@ -46,12 +46,12 @@ inside application rendering paths or independently scan a font directory.
 generation-consistent snapshot. It pages metadata in batches of at most 64,
 caps the snapshot at 512 faces, opens each face through the provider, checks
 that every returned face belongs to the captured generation, and builds the
-private renderer snapshot before drawing. The selected primary face is an
-explicit stable face ID supplied by the application's typography settings.
+private renderer snapshot before drawing. The canonical primary face ID is returned by the service together with its catalog generation; an explicit family override is resolved within that same snapshot.
 The renderer does not own licensing/provenance metadata; the catalog service
 remains authoritative for that information.
 
 The provider snapshot is intentionally created outside frame rendering. `FontCatalogSnapshot` also preserves curated emoji roles, variation metadata and stable face identities while omitting filesystem paths. A
-catalog invalidation means the application should build a replacement manager
-from the latest generation and swap it at a safe UI boundary; an existing
-manager continues using its immutable snapshot until then.
+catalog invalidation means the application builds replacement renderer state
+from the latest generation and swaps it at a safe UI boundary; an existing
+renderer continues using its immutable snapshot until then. `FontCatalogWatch`
+performs the complete reload and atomic snapshot publication off the frame path.
