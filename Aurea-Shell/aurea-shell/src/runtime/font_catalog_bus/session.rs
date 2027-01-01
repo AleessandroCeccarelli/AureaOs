@@ -5,9 +5,9 @@
 
 //! Owns the FontCatalog1 endpoint on the AureaOS user session bus.
 
-use std::sync::Arc;
+use std::{sync::Arc, thread};
 
-use aurea_desktop_api::fonts::FontCatalogProvider;
+use aurea_desktop_api::fonts::{FontCatalogChange, FontCatalogProvider};
 use aurea_security::LinuxSessionBusCallerResolver;
 use aurea_text_services::FontServices;
 use zbus::blocking::connection::Builder;
@@ -31,7 +31,8 @@ impl FontCatalogBusSession {
         resolver: Arc<LinuxSessionBusCallerResolver>,
     ) -> Result<Self, String> {
         let provider: Arc<dyn FontCatalogProvider> = Arc::new(fonts);
-        let interface = FontCatalogInterface::new(provider, preparer, resolver);
+        let changes = provider.subscribe();
+        let interface = FontCatalogInterface::new(Arc::clone(&provider), preparer, resolver);
         let builder = Builder::session()
             .map_err(|error| format!("font catalog session bus unavailable: {error}"))?;
         let connection = builder
@@ -41,8 +42,30 @@ impl FontCatalogBusSession {
             .map_err(|error| format!("font catalog interface rejected: {error}"))?
             .build()
             .map_err(|error| format!("font catalog bus name unavailable: {error}"))?;
+        let signal_connection = connection.clone();
+        thread::Builder::new()
+            .name("aurea-font-catalog-signals".to_owned())
+            .spawn(move || forward_changes(changes, signal_connection))
+            .map_err(|error| format!("font catalog signal worker failed: {error}"))?;
         Ok(Self {
             _connection: connection,
         })
+    }
+}
+
+fn forward_changes(
+    changes: std::sync::mpsc::Receiver<FontCatalogChange>,
+    connection: zbus::blocking::Connection,
+) {
+    while let Ok(change) = changes.recv() {
+        if let Err(error) = connection.emit_signal(
+            None::<&str>,
+            OBJECT_PATH,
+            "org.aureaos.Desktop1.FontCatalog1",
+            "CatalogChanged",
+            &(change.generation.0, "catalog-replaced"),
+        ) {
+            eprintln!("AureaOS: font catalog invalidation signal failed: {error}");
+        }
     }
 }
