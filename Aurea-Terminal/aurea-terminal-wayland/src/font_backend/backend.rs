@@ -9,6 +9,7 @@
 use std::path::PathBuf;
 
 use aurea_desktop_api::emoji::prefers_emoji_presentation;
+use aurea_desktop_api::fonts::FontCatalogProvider;
 use aurea_font_client::{FontCatalogClient, FontCatalogSnapshot};
 use aurea_font_services::{
     CachedFontCoverage, FallbackRequest, FontCatalog, FontCoverageProvider, MissingGlyphPolicy,
@@ -67,15 +68,23 @@ struct PlacedGlyph {
 
 impl FontBackend {
     pub fn new(config: &FontBackendConfig) -> Result<Self, FontBackendError> {
+        let client = FontCatalogClient::session()
+            .map_err(|_| FontBackendError::NoMonospaceFont)?;
+        Self::with_provider(config, &client)
+    }
+
+    /// Builds the grid renderer from the application's shared catalog client.
+    pub fn with_provider(
+        config: &FontBackendConfig,
+        provider: &dyn FontCatalogProvider,
+    ) -> Result<Self, FontBackendError> {
         let size_px = metrics::validate_size(config.size_px)?;
         if !config.directories.is_empty() {
             let candidates = discovery::discover(&config.directories);
             return Self::from_candidates(&candidates, config.family.as_deref(), size_px);
         }
 
-        let client = FontCatalogClient::session()
-            .map_err(|_| FontBackendError::NoMonospaceFont)?;
-        let snapshot = FontCatalogSnapshot::load(&client)
+        let snapshot = FontCatalogSnapshot::load(provider)
             .map_err(|_| FontBackendError::NoMonospaceFont)?;
         let catalog = snapshot.catalog();
         let family = FontFamily::from_catalog(&catalog, config.family.as_deref())?;
