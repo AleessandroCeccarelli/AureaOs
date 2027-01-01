@@ -260,11 +260,13 @@ The immutable policy descriptor and domain rule groups for appearance,
 typography, Human Interfaces, input, display, compositor, transport, security,
 application consumption and resources are exported from `aurea-desktop-api`. The shared
 provider lifecycle contract is also exported from the crate root. The current
-system policy contract version is 1.1.0. The capability policy now has a builder-only mutation
-phase, rejects duplicate and empty rule sets, and exposes no mutation API after
-construction. The canonical capability rules are initialized once and exposed
-through the root system policy. Clipboard and the Appearance D-Bus adapter now receive the same session-owned
-broker. The Shell creates the broker once, opens the existing durable grant
+system policy contract version is 1.1.0.
+
+The capability policy has a builder-only mutation phase, rejects duplicate
+and incomplete rule sets, and exposes no mutation API after construction. The
+canonical capability rules are initialized once and exposed through the root
+system policy. Clipboard and the Appearance D-Bus adapter receive the same
+session-owned broker. The Shell creates the broker once, opens the existing durable grant
 repository once, and injects shared handles into each protected endpoint.
 Appearance reads require the `AppearanceRead` capability; changing the system
 typography preference requires `AppearanceControl` and an explicit consent
@@ -272,7 +274,7 @@ path. Existing typography and font catalog contracts remain integration
 targets, and FontCatalog operations still need to be migrated to broker checks.
 
 This descriptor does not by itself enforce policy at runtime. The shared
-broker still needs to consume the canonical immutable capability rule set,
-and existing service adapters must be migrated to the shared provider,
+broker consumes the canonical immutable capability rule set, but remaining
+protected service adapters still need migration to the shared provider,
 identity, authorization and lifecycle rules. A documented rule is not claimed
 as implemented enforcement until its owning service is connected.
