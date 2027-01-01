@@ -145,89 +145,46 @@ impl ShellRuntime {
         slot: usize,
         desktop_entry_id: &str,
     ) -> Result<bool, String> {
-        let Some(application) =
-            crate::desktop::QuickLaunchApp::installed(desktop_entry_id.to_owned())
-        else {
-            return Ok(false);
-        };
-        if !self
-            .desktop
-            .dock
-            .quick_launch_mut()
-            .replace_slot(slot, application)
-        {
+        let manager = dock::DockFavoritesManager;
+        let changed = manager.replace(&mut self.desktop.dock, slot, desktop_entry_id)?;
+        if !changed {
             return Ok(false);
         }
         self.publish_dock_style();
-        self.publish_dock_favorites();
-        self.persist_dock_preferences()
+        manager.publish(&self.desktop.dock, self.dock_favorites.as_ref());
+        manager
+            .persist(&self.desktop.dock, self.dock_preferences.as_ref())
             .map_err(|error| format!("unable to save replaced Dock favorite: {error}"))?;
         Ok(true)
     }
 
     /// Removes an installed application from favorites without closing its windows.
     pub fn unpin_dock_application(&mut self, desktop_entry_id: &str) -> bool {
-        let Some(application) =
-            crate::desktop::QuickLaunchApp::installed(desktop_entry_id.to_owned())
-        else {
-            return false;
-        };
-        if !self
-            .desktop
-            .dock
-            .quick_launch()
-            .entries()
-            .contains(&application)
-        {
+        let manager = dock::DockFavoritesManager;
+        if !manager.unpin(&mut self.desktop.dock, desktop_entry_id) {
             return false;
         }
-        self.desktop.dock.quick_launch_mut().unpin(application);
         self.publish_dock_style();
-        self.publish_dock_favorites();
-        let _ = self.persist_dock_preferences();
+        manager.publish(&self.desktop.dock, self.dock_favorites.as_ref());
+        let _ = manager.persist(&self.desktop.dock, self.dock_preferences.as_ref());
         true
     }
 
     /// Reorders a favorite after a pointer drag/drop operation.
     pub fn move_dock_favorite(&mut self, from: usize, to: usize) -> bool {
-        let Some(application) = self
-            .desktop
-            .dock
-            .quick_launch()
-            .entries()
-            .get(from)
-            .cloned()
-        else {
-            return false;
-        };
-        if !self
-            .desktop
-            .dock
-            .quick_launch_mut()
-            .move_entry(application, to)
-        {
+        let manager = dock::DockFavoritesManager;
+        if !manager.move_entry(&mut self.desktop.dock, from, to) {
             return false;
         }
         self.publish_dock_style();
-        self.publish_dock_favorites();
-        let _ = self.persist_dock_preferences();
+        manager.publish(&self.desktop.dock, self.dock_favorites.as_ref());
+        let _ = manager.persist(&self.desktop.dock, self.dock_preferences.as_ref());
         true
     }
 
     /// Persists the current Dock preferences after a Settings change.
     pub fn persist_dock_preferences(&self) -> std::io::Result<()> {
-        let manager = self.dock_preferences.as_ref().ok_or_else(|| {
-            std::io::Error::new(
-                std::io::ErrorKind::NotFound,
-                "Dock preferences manager unavailable",
-            )
-        })?;
-        manager.save(
-            self.desktop.dock.mode(),
-            self.desktop.dock.display_scope(),
-            self.desktop.dock.window_previews_enabled(),
-            self.desktop.dock.quick_launch().desktop_entry_ids(),
-        )
+        dock::DockFavoritesManager.persist(&self.desktop.dock, self.dock_preferences.as_ref())
     }
 
     /// Changes Dock visibility and persists the resulting preference.
