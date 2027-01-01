@@ -5,4 +5,9 @@
 
 //! Session D-Bus transport boundary for the shared font catalog.
 
+mod interface;
 pub(crate) mod quota;
+mod session;
+mod platform;
+
+pub(crate) use session::FontCatalogBusSession;
