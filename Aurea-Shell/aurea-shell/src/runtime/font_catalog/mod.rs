@@ -7,4 +7,4 @@
 
 mod manager;
 
-pub(super) use manager::FontCatalogMonitor;
+pub(crate) use manager::FontCatalogMonitor;
