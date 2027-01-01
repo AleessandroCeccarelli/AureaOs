@@ -10,7 +10,7 @@ mod clipboard;
 mod clipboard_panel;
 mod consent;
 mod hardware_keys;
-mod font_catalog;
+pub(crate) mod font_catalog;
 mod interaction;
 mod lifecycle;
 mod network;
