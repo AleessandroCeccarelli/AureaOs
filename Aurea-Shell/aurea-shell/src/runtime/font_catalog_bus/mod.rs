@@ -10,4 +10,4 @@ pub(crate) mod quota;
 mod session;
 pub(crate) mod platform;
 
-pub(crate) use session::FontCatalogBusSession;
+pub(crate) use session::DesktopBusSession;
