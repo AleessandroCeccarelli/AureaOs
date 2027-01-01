@@ -30,7 +30,8 @@ pub(crate) use allocation::{
     DisplayConnectorModeChoice, DisplayDeviceAllocationError, allocate_device_routes,
 };
 pub(crate) use discovery::{
-    DisplayDeviceDiscoveryStage, DisplayDiscoveryBatchError, DisplayDiscoveryCoordinator,
+    DisplayDeviceDiscoveryStage, DisplayStageScanoutFramebufferObservation,
+    DisplayDiscoveryBatchError, DisplayDiscoveryCoordinator,
     DisplayTopologyDiscoveryBatch,
 };
 pub(crate) use descriptor_projection::{
