@@ -3215,10 +3215,7 @@ impl<R> DisplayDeviceRuntime<R, aurea_kms::KmsOwnedGbmScanoutFramebuffer> {
         crate::DisplayScanoutFramebufferObservationError,
     > {
         let generation = self.active_generation().ok_or(
-            crate::DisplayScanoutFramebufferObservationError::GenerationMismatch {
-                expected: 0,
-                actual: state.device_generation(),
-            },
+            crate::DisplayScanoutFramebufferObservationError::DeviceNotActive,
         )?;
         crate::DisplayScanoutFramebufferObservationManager.resolve(
             self.identity,
