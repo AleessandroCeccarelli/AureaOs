@@ -143,7 +143,8 @@ Typed API contracts are canonical; D-Bus, Unix sockets and in-process channels
 are adapters. Transport choice must not change the meaning or security of an
 API. The shared `aurea_desktop_api::provider_lifecycle` contract supplies
 stable provider identity, bounded and validated feature descriptors,
-contract-versioned snapshots, generation invalidation hints, explicit access
+provider-scoped contract versions (independent of the System Policy version),
+versioned snapshots, generation invalidation hints, explicit access
 outcomes (unavailable, denied, incompatible, resource-limited and unsupported)
 and a shared `VersionedProvider` boundary. Its
 `snapshot_and_subscribe` operation must be atomic with publication: the initial
