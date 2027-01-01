@@ -53,7 +53,8 @@ impl TextRunManager {
             .filter(|face| face.style == FontFaceStyle::Normal)
             .min_by_key(|face| (face.weight.0.abs_diff(400), face.id))
             .ok_or(TextError::NoSystemFont)?;
-        Self::new_with_primary_face(catalog, selected.id, size)
+        let selected_id = selected.id;
+        Self::new_with_primary_face(catalog, selected_id, size)
     }
 
     /// Creates a renderer manager from the shared AureaOS font catalog.
