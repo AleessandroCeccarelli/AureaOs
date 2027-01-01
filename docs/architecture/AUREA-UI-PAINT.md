@@ -4,7 +4,7 @@
 
 # UI Paint — software painting shared by every application
 
-- Status (1 January 2027): `Aurea-APIs/aurea-ui-paint` provides both single-face `TextFace` and catalog-backed `TextRunManager`. Panel Preview has been migrated to `TextRunManager` through an explicit RGBA8/BGRA8 adapter. This integration has not yet been compiled or tested. Aurea Terminal and the compositor/application drawing paths remain separate consumers. Nothing is verified on AureaOS or on hardware.
+- Status (1 January 2027): `Aurea-APIs/aurea-ui-paint` provides both single-face `TextFace` and catalog-backed `TextRunManager`. Panel Preview has been migrated to `TextRunManager` through an explicit RGBA8/BGRA8 adapter. Aurea Terminal's proportional window-chrome text has also moved to the shared run manager; its monospace grid renderer remains specialized. These integrations have not yet been compiled or tested. The compositor and remaining application drawing paths are still separate consumers. Nothing is verified on AureaOS or on hardware.
 - Decision: the drawing that every window needs (rounded shapes, text) is a shared API, like the window model, so first-party and third-party applications draw the same way. It follows [App Window](AUREA-APP-WINDOW.md): an application paints into the `Frame` that `aurea-app-window` takes.
 
 ## What it is
@@ -32,4 +32,4 @@
 
 ## Migration
 
-Panel Preview is the first migrated renderer consumer. Conspectus and the Terminal's private `software_renderer`, `text_layout`, `font_backend` and chrome canvas remain future migrations; each is a separate integration slice and must preserve its own layout and interaction contracts.
+Panel Preview and Aurea Terminal's proportional chrome text are migrated consumers. The Terminal's monospace grid renderer, Conspectus and the compositor/application drawing paths remain separate integration slices and must preserve their own layout and interaction contracts.
