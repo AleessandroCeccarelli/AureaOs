@@ -5,6 +5,7 @@
 //
 // Shell runtime composition root. Domain behavior lives in focused submodules.
 
+mod appearance;
 mod bluetooth;
 mod clipboard;
 mod clipboard_panel;
@@ -135,6 +136,7 @@ pub struct ShellRuntime {
     font_catalog_monitor: Option<font_catalog::FontCatalogMonitor>,
     font_descriptor_preparer: Option<Arc<font_catalog::FontDescriptorPreparer>>,
     font_catalog_bus: Option<font_catalog_bus::FontCatalogBusSession>,
+    appearance_manager: Option<crate::appearance::AppearanceManager>,
     clipboard_service: Option<Arc<ClipboardService>>,
     clipboard_ipc: Option<crate::clipboard_ipc::ClipboardIpcSession>,
     notifications: Option<Arc<aurea_notifications::NotificationManager>>,
@@ -638,6 +640,7 @@ impl ShellRuntime {
             font_catalog_monitor: None,
             font_descriptor_preparer: None,
             font_catalog_bus: None,
+            appearance_manager: None,
             clipboard_service: None,
             clipboard_ipc: None,
             notifications: None,
