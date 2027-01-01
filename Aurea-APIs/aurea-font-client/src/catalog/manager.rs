@@ -61,8 +61,8 @@ impl FontCatalogProvider for FontCatalogClient {
         let message = connection.call_method(
             Some(BUS_NAME), OBJECT_PATH, Some(INTERFACE), "PrimaryFace", &(),
         ).map_err(|error| map_error(&error))?;
-        let face_id: u64 = message.body().deserialize().map_err(|_| FontCatalogError::NotAvailable)?;
-        if face_id == 0 {
+        let (generation, face_id): (u64, u64) = message.body().deserialize().map_err(|_| FontCatalogError::NotAvailable)?;
+        if generation == 0 || face_id == 0 {
             return Err(FontCatalogError::NotAvailable);
         }
         Ok((FontCatalogGeneration(generation), FontFaceId(face_id)))
