@@ -76,6 +76,13 @@ impl FontCatalogInterface {
 
 #[zbus::interface(name = "org.aureaos.Desktop1.FontCatalog1")]
 impl FontCatalogInterface {
+    /// Returns the canonical interface face for the current catalog generation.
+    fn primary_face(&self, #[zbus(header)] header: Header<'_>) -> fdo::Result<u64> {
+        let sender = self.authenticate(&header)?;
+        self.allow_list(&sender)?;
+        self.provider.primary_face().map(|face| face.0).map_err(catalog_error)
+    }
+
     #[zbus(signal)]
     async fn catalog_changed(
         emitter: &zbus::object_server::SignalEmitter<'_>,
