@@ -2420,3 +2420,51 @@ async work elsewhere, but is rejected as the primary logind signal pump.
 The dedicated I/O worker is again the preferred candidate. No code or
 dependency was changed. No build, test, formatting, CI, ISO or hardware
 validation was performed.
+
+
+### Final zvariant FD and signal-stream constraints
+
+The current lockfile pins zvariant 5.15.3. The public zvariant 5.15 API
+documents `OwnedFd` as a typed D-Bus FD wrapper implementing
+`Deserialize`, `AsFd` and `AsRawFd`. D-Bus `h` is an index into the
+out-of-band Unix FD array, resolved by the D-Bus deserializer; it is not a
+raw descriptor number in the message body.
+
+For the future logind `ResumeDevice(u, u, h)` decoder:
+- decode the third argument as zvariant's owned FD wrapper, not `u32`,
+  `RawFd` or an integer tuple;
+- verify the deserialization occurs through zbus's D-Bus message decoder;
+- retain ownership as an `OwnedFd` through the entire replacement transaction;
+- validate the descriptor and registration identity before publishing it;
+- close the replaced descriptor only after the consumer replacement commits;
+- close the received descriptor on every rejected, stale or failed path.
+
+The zbus MessageStream contract adds an important limitation: a filtered
+stream's configured queue is shared with streams using an equal match rule
+on the same connection. It is not a separate guaranteed queue for every
+clone. The stream must be continuously polled; if the connection closes,
+the stream ends after already queued messages are yielded. Therefore the
+worker must own and poll each critical device signal stream independently
+of owner-thread quiescence. It must not create multiple equal-rule clones
+and assume each has independent capacity.
+
+The configured stream capacity is a bound on buffered messages, not a
+guarantee that overflow will be surfaced as a typed error to application
+code. The application-level bounded handoff remains mandatory. The worker
+must keep consuming the stream while the Session owner processes previously
+delivered events. On handoff saturation it must fail the controller
+generation and close the connection rather than block the stream poller or
+continue with an incomplete device history.
+
+**Evidence limitation:** public docs.rs pages currently resolve to the latest
+zvariant 5.15.x / zbus 5.x documentation rather than exposing the exact
+5.15.3 / 5.19.3 source pages through the available source viewer. The
+lockfile versions are exact, and the typed FD and MessageStream contracts
+are documented, but exact-version method signatures must still be confirmed
+against the locked crate source before writing Rust code. Do not copy example
+imports or APIs from zbus 6.x into AureaOS.
+
+**Status:** FD ownership and stream-polling constraints are specified.
+Exact locked-source API verification and bounded worker handoff design remain
+open. No Rust code or dependency was changed; no build, test, formatting, CI,
+ISO or hardware validation was performed.
