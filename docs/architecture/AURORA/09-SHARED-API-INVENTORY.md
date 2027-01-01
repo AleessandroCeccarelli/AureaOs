@@ -3558,3 +3558,152 @@ implementation of a single-device pause.
 **Status:** the registry granularity decision is now source-backed. No Rust
 code, dependency or lockfile was changed. No build, test, formatting, CI,
 ISO or hardware validation was performed.
+
+
+### Session device transaction state machine — conflict and ordering rules
+
+The next source trace confirms that Input already retains the original
+`SessionDevice` token for each libinput-opened descriptor, but the
+composition coordinator cannot currently address that token by its stable
+`SessionDeviceId`: `AureaSessionInputAccess` stores tokens in a private
+map keyed by the duplicated descriptor's raw FD and does not expose a
+per-registration operation handle. The raw FD is only a close-callback
+correlation key; it must never become the coordinator identity. The
+`SessionDeviceId` remains inside the retained token and is the identity
+that must be surfaced through a narrowly scoped internal adapter contract
+when Input gains per-device pause support.
+
+The Input adapter also demonstrates why a whole-context operation is not
+equivalent to a per-device pause: `LinuxInputBackend::shutdown` destroys
+the complete libinput context, and `finish_close` expects all close
+callbacks to have completed. That is a valid final/batch teardown path, not
+a safe implementation for one device while unrelated devices remain active.
+
+#### Canonical transaction record
+
+Each binding operation is represented by one immutable key plus mutable
+state. The key contains:
+
+- Session controller generation;
+- participant slot key (ID and owner generation);
+- SessionDeviceId;
+- device-registration generation (distinct from SessionDeviceId, which is
+  an identity and is never reused within its Session);
+- canonical physical identity validated by the domain (DRM identity for
+  Display; validated input device identity for Input);
+- monotonically increasing operation sequence within that binding;
+- operation kind.
+
+The operation sequence prevents an older completion from satisfying a newer
+operation on the same binding. It is not a replacement for any of the other
+generations. The received FD number is deliberately absent.
+
+A binding is unique within one Session controller generation. Rebinding after
+a new controller generation requires fresh Session admission and fresh domain
+identity validation. A retained old SessionDevice token cannot be rebound to
+a new controller.
+
+#### Binding lifecycle
+
+The binding state is separate from the participant owner-slot state:
+
+| State | Meaning | Permitted next states |
+|---|---|---|
+| Admitted | Session registration and domain identity validated; new work permitted | PausePending, ForceRevoked, Gone, ReleasePending |
+| PausePending | Exact graceful pause accepted; admission closed | Quiescing, Gone, ControllerLost |
+| Quiescing | Owner is draining exact-device work and dependent resources | Quiesced, Blocked, Gone, ControllerLost |
+| Quiesced | Required safe point and descriptor disposition proven | ResumePending, Gone, ReleasePending, ControllerLost |
+| AckPending | Quiescence proven; exact backend acknowledgement is being issued | PauseAcknowledged, ControllerLost |
+| PauseAcknowledged | Backend confirmed the one required pause acknowledgement | ResumePending, Gone, ReleasePending, ControllerLost |
+| ForceRevoked | Backend has already revoked access; old access objects invalid | ResumePending, Gone, ReleasePending, ControllerLost |
+| ResumePending | Fresh descriptor received and validation/reconstruction underway | Admitted, Blocked, Gone, ControllerLost |
+| ReleasePending | Final release requested; no new work allowed | Retired, Blocked, ControllerLost |
+| Gone | Device disappeared; registration is terminal and cannot resume | Retired |
+| Blocked | Exact operation cannot be proven complete; binding stays unavailable | Explicit recovery transaction or Retired |
+| Retired | Registration and binding are terminally removed | none |
+
+This table is a coordinator protocol model, not a claim that the current
+libseat backend emits all these events. The libseat Pause/Activate adapter
+must use a seat-wide batch and its deferred Disable acknowledgement; it must
+not manufacture per-device PausePending or ResumePending records.
+
+#### Conflict rules
+
+1. **One active operation per binding.** A second pause, resume or release
+   cannot begin while a nonterminal operation owns that binding.
+2. **Gone dominates pending work.** If physical disappearance is confirmed
+   while pause/resume is pending, mark the binding Gone, invalidate the
+   pending operation sequence and close any newly supplied descriptor.
+   No pause acknowledgement is issued for a gone device.
+3. **Force is not graceful pause.** Force invalidates the old access
+   generation immediately. Any in-flight graceful operation becomes stale;
+   no PauseDeviceComplete is sent for force.
+4. **Resume requires a previously resumable binding.** Accept a fresh
+   descriptor only for the exact controller generation and physical
+   registration that was paused/revoked. A descriptor for a Gone or Retired
+   binding is closed and rejected.
+5. **No rollback to Active after partial pause.** If one dependent consumer
+   fails after another has quiesced, the binding stays unavailable. Recovery
+   continues forward from recorded milestones; it does not restart consumers
+   whose resources have already been destroyed.
+6. **Acknowledgement is one-shot.** Move to AckPending before calling the
+   backend. Move to PauseAcknowledged only after confirmed success. If the
+   method result is uncertain because the connection was lost, invalidate
+   the controller generation; never retry the acknowledgement on a new
+   controller.
+7. **Retirement is terminal.** A SessionDevice registration is retired only
+   after the exact backend close/release outcome is known. If the backend
+   consumes a close handle but reports failure, record unresolved/unknown;
+   do not fabricate a retry handle.
+8. **Owner lifetime is independent.** A participant owner can remain Active
+   while one of its bindings is Quiesced or ForceRevoked and other bindings
+   remain Admitted. The owner is retired only after all of its bindings are
+   terminal and its domain shutdown has completed.
+
+#### Milestones required from domain owners
+
+A domain result must be structured evidence, not a success boolean. The
+minimum milestone vocabulary is:
+
+- admission closed for this binding;
+- new submissions stopped;
+- in-flight work drained or invalidated;
+- dependent resources detached/retired;
+- old descriptor duplicate released;
+- original SessionDevice registration returned or retained as unresolved;
+- fresh descriptor validated (resume only);
+- dependent resources reconstructed (resume only);
+- backend acknowledgement confirmed (graceful pause only).
+
+Each milestone is monotonic within one transaction. A later retry may add
+evidence but cannot erase completed irreversible work. A result carrying an
+older transaction key is discarded as stale and cannot mutate current state.
+
+#### Input-specific implementation boundary
+
+The current Input adapter's raw-FD map remains private implementation detail.
+To support exact registration operations, the existing adapter will need an
+internal registration table that retains both:
+- the opaque SessionDeviceId and original SessionDevice token;
+- the current libinput descriptor correlation needed for its close callback.
+
+A per-device operation must be executed through libinput's supported
+device-removal/re-addition lifecycle on the owner thread. The adapter must
+prove that removing one device closes exactly its corresponding registration
+without destroying unrelated devices or the shared context. If libinput's
+actual event/handle semantics cannot provide that guarantee for the selected
+pause event, the safe fallback is to keep the entire Input backend unavailable
+for that Session batch; it is not acceptable to close unrelated devices while
+reporting a per-device success.
+
+This requires a source-level trace of libinput device removal, descriptor
+close callbacks and udev re-addition before implementation. The current
+`LinuxInputSession` trait is intentionally too small to express a scoped
+suspend/resume operation. Do not add a generic callback or expose raw FD
+numbers through the public API.
+
+**Status:** transaction states, one-operation-per-binding conflict rules,
+one-shot acknowledgement semantics and owner/binding separation are now
+defined. Input's stable-token/raw-FD boundary is identified as a concrete
+implementation gap. No Rust code, dependency or lockfile was changed. No
+build, test, formatting, CI, ISO or hardware validation was performed.
