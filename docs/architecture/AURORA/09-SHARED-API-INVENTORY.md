@@ -1238,3 +1238,79 @@ shutdown constraints, and compositor routing primitives exist. The production
 worker still has no Input backend registration or event consumer, and no
 production seat keymap/capability initialization was found. Input-to-Wayland
 is therefore not runtime-conformant; the shared API block remains open.
+
+
+
+## Session/Input shared authority and teardown seam — owner trace
+
+**Update — 1 January 2027:** the Session owner and the concrete libinput
+adapter were inspected to determine whether the missing Input composition can
+reuse the existing authoritative seat without opening a second Session.
+
+### Confirmed ownership and adapter behavior
+
+- Desktop creates one `AureaSession` in `SessionOwner::register`, wraps it
+  in `Rc<RefCell<AureaSession>>`, and registers its readiness source on the
+  compositor's existing Calloop loop.
+- `SessionOwner` keeps the shared Session reference private. It exposes
+  device open/close operations, seat name, queued transitions and explicit
+  close/unregister operations, but no current API to construct an Input
+  adapter from the same shared Session.
+- `AureaSessionInputAccess` already implements the correct Linux Input
+  session adapter. It opens devices through the supplied shared
+  `Rc<RefCell<AureaSession>>`, retains each `SessionDevice` token while
+  libinput owns its duplicated descriptor, and returns that token to the same
+  Session on close. It defers a close if the Session is temporarily borrowed
+  and flushes deferred closes before admitting another device.
+- `LinuxInputBackend::shutdown` requires Calloop unregistration first,
+  destroys libinput, then calls `finish_close`. The adapter reports failure
+  if registrations remain or deferred closes cannot be completed.
+
+This is a sound existing ownership path. Input must use the exact Session
+instance already owned by Desktop; it must not call `AureaSession::open()`
+again, create a second libseat session, or keep a separate device-token
+registry.
+
+### Concrete missing seam
+
+The two sides are individually implemented but are not yet composed:
+`SessionOwner` owns the private `Rc<RefCell<AureaSession>>`, while
+`AureaSessionInputAccess::new` requires that exact shared reference. No
+production call constructs the adapter from SessionOwner, and the worker
+still does not construct or register `LinuxInputBackend`.
+
+The next API should be a narrow Session-owned participation boundary that
+creates or lends the Input adapter while retaining Session ownership. It must
+not expose the raw `Rc<RefCell<AureaSession>>` publicly as a general escape
+hatch. The boundary needs explicit rules for:
+- creation only after Session is open and the selected seat is known;
+- one adapter instance bound to that Session and one Input backend lifecycle;
+- Session Disable/Enable transitions and how Input stops admission, quiesces
+  held keys/buttons, closes devices and resumes only after revalidation;
+- source unregistration before libinput destruction and descriptor return;
+- deferred close handling and diagnostics when a callback cannot borrow
+  Session;
+- partial initialization rollback and shutdown failure retention;
+- final Session close only after every Input and Display participant has
+  released its registrations.
+
+### Transition coordination remains a separate requirement
+
+SessionOwner collects Session events in the Calloop callback and exposes
+them through a post-dispatch queue. The worker currently handles Display
+teardown and Session source cleanup, but the reviewed composition does not
+register Input as a Session participant. The documented worker contract also
+states that Disable acknowledgement is immediate only while the participant
+inventory is empty. That behavior cannot be reused once Input opens evdev
+devices.
+
+Do not treat the presence of the Session event queue as proof that Input is
+paused or its devices have been released. The Input participant must have an
+explicit acknowledgement/teardown state, and Session must not acknowledge
+Disable while Input retains active descriptors or event delivery.
+
+**Status:** the repository already has a Session-backed libinput adapter and
+explicit shutdown checks. The missing work is a narrow, production-owned
+bridge from SessionOwner to that adapter, followed by ordered Input source
+registration, transition participation and teardown. No second Session or
+generic bus is justified. API block remains open.
