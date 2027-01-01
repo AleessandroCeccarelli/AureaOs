@@ -56,7 +56,7 @@ impl ShellRuntime {
 
     /// Starts the single authenticated Desktop1 endpoint after appearance is connected.
     pub(crate) fn start_desktop_bus(&mut self) {
-        if self.font_catalog_bus.is_some() {
+        if self.desktop_bus.is_some() {
             return;
         }
         let Some(fonts) = self.text_services.fonts().cloned() else {
@@ -84,7 +84,7 @@ impl ShellRuntime {
         match super::font_catalog_bus::DesktopBusSession::start(
             fonts, preparer, appearance, manager, resolver,
         ) {
-            Ok(session) => self.font_catalog_bus = Some(session),
+            Ok(session) => self.desktop_bus = Some(session),
             Err(error) => eprintln!("AureaOS: Desktop1 session endpoint unavailable: {error}"),
         }
     }
