@@ -17,7 +17,6 @@ use fontconfig::{
 use crate::FontconfigDiscoveryError;
 
 const MAX_FONTCONFIG_RECORDS: usize = 4096;
-const MAX_INVENTORY_FACES: usize = 512;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct FontconfigFaceDescriptor {
@@ -127,9 +126,6 @@ impl FontconfigDiscovery {
                 .then_with(|| a.family.cmp(&b.family))
         });
         faces.dedup_by(|a, b| a.canonical_path == b.canonical_path && a.face_index == b.face_index);
-        if faces.len() > MAX_INVENTORY_FACES {
-            return Err(FontconfigDiscoveryError::ResourceLimit);
-        }
         Ok(faces)
     }
 }
