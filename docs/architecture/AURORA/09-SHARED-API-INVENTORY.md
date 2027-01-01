@@ -1500,3 +1500,134 @@ the required logind device lifecycle are absent. The next design task is the
 private backend protocol, not worker wiring and not a speculative public API.
 The API block remains open. No source code, tests or builds were changed or
 run for this trace.
+
+## Native logind replacement protocol — design constraints
+
+**Decision carried forward:** the repository dependency audit records
+`libseat` as **REPLACE, but not yet**. The target is one AureaOS-owned
+Session backend using the deployed systemd-logind session interface. This is
+not permission to run a second logind controller beside libseat. The current
+`libseat` implementation remains the sole authority until the replacement
+is complete and a controlled migration is ready.
+
+This design is based on the systemd `org.freedesktop.login1.Session`
+interface, specifically `TakeControl`, `ReleaseControl`, `TakeDevice`,
+`ReleaseDevice`, `PauseDeviceComplete`, `PauseDevice` and
+`ResumeDevice`. Reference:
+https://www.freedesktop.org/software/systemd/man/latest/org.freedesktop.login1.html
+
+### Authority and controller lifetime
+
+- Resolve and verify the intended logind session and its object path before
+  acquiring control. Session identity must come from the trusted session
+  context, not an application payload or an unverified environment string.
+- One private D-Bus connection owns `TakeControl`, all device registrations,
+  pause completions and release operations for that AureaSession instance.
+  Do not split these operations across connections or owners.
+- Treat `TakeControl` as exclusive acquisition. A competing controller is
+  an acquisition failure; do not use forced takeover as normal recovery.
+- `ReleaseControl` is terminal for the controller lifetime and also releases
+  all device registrations. Connection loss has the same implicit release
+  effect, but it is an authority-loss failure, not evidence that consumers
+  completed orderly teardown.
+- Do not release control while any consumer, descriptor duplicate, pending
+  pause obligation or unresolved device registration remains.
+
+### Device registration identity
+
+- Admit only character devices after validating their device number and
+  expected identity. `TakeDevice(major, minor)` is the authoritative
+  acquisition; do not substitute a direct `open(path)` as the authorization
+  result.
+- Keep a stable AureaOS logical registration ID bound to the exact
+  major/minor pair and owning Session instance.
+- Track descriptor generation independently from logical registration ID.
+  A ResumeDevice replacement increments the descriptor generation; it does
+  not create a new logical device identity.
+- Reject duplicate acquisition for a still-live major/minor registration.
+  A removed device may later reappear with the same major/minor values, but
+  it must be admitted as a new registration generation, never silently
+  revived from stale state.
+- Validate every received/replacement descriptor against the expected
+  character-device identity and required descriptor policy before publishing
+  it to consumers. A failed validation leaves the registration unavailable
+  and records an explicit failure; it must not fall back to the old FD.
+
+### Per-device pause and resume state machine
+
+Each registration has its own lifecycle; the session-wide `Active` property
+is observational metadata, not the authority for whether an individual
+device is usable.
+
+1. **Active(generation N).** The current descriptor generation is admitted
+   and may be used by its registered consumers.
+2. **PauseDevice("pause").** Match the exact major/minor registration and
+   enter `GracefulPausePending`. Stop new work, quiesce every consumer of
+   that registration, and release all consumer-owned duplicates. Only after
+   positive quiescence may the Session owner send
+   `PauseDeviceComplete(major, minor)` on the same controller connection.
+   Until then, retain the completion obligation and report pending state.
+3. **PauseDevice("force").** Logind has already revoked the device. Mark the
+   current descriptor generation unusable immediately and notify consumers
+   to abandon it. This is not a graceful acknowledgement path; do not pretend
+   that consumers quiesced before revocation.
+4. **PauseDevice("gone").** Mark the registration removed and invalidate its
+   descriptor. No `ReleaseDevice` call is required for this signal. Retire
+   the logical registration after consumers have been detached; a later
+   device with the same major/minor pair requires fresh admission.
+5. **ResumeDevice(major, minor, new_fd).** Accept only for a known registration
+   in a resumable state. Validate the new descriptor, allocate the next
+   descriptor generation, and publish a replacement operation to every
+   consumer. Consumers must stop using and close their old duplicates; the
+   old descriptor is never assumed to refer to the same kernel open-file
+   description. The registration returns to Active only when replacement
+   ownership is explicit and valid.
+6. **Unknown, duplicate or out-of-order event.** Do not guess which device
+   generation it refers to, silently coalesce it, or restore availability.
+   Preserve the registration as unavailable, record a typed protocol fault
+   and enter the documented recovery path.
+
+The systemd contract states that `PauseDevice("pause")` requires
+`PauseDeviceComplete`; forced notifications are completed by logind itself
+(or after its internal timeout), and `gone` requires no ReleaseDevice.
+ResumeDevice supplies a new FD, which the controller should switch to and
+close the old one. PauseDevice is delivered before the session Active
+property change; ResumeDevice is delivered before the corresponding Active
+change, and a device may remain paused while the session is Active. Therefore
+no implementation may infer per-device readiness from Active alone.
+
+### Session owner and consumer coordination
+
+- The Session backend owns the D-Bus connection, session object path,
+  controller state, device registration handles and authoritative
+  descriptors.
+- The Session domain publishes only AureaOS-owned typed events and stable
+  registration tokens. D-Bus connection objects, object paths, raw major/minor
+  values and backend handles remain private implementation details.
+- Input, Display/KMS and any other device consumer must be registered against
+  the exact logical registration and descriptor generation it uses.
+- Graceful pause completion is a Session-owner operation gated by positive
+  acknowledgements from every consumer of that device. A post-dispatch
+  observation, empty global participant list or session Active transition is
+  not sufficient.
+- A force/gone event invalidates access first; consumer cleanup then reports
+  whether resources were safely retired. Failure remains explicit and blocks
+  re-admission or orderly teardown as appropriate.
+- Session teardown is ordered: stop admission, quiesce consumers, release
+  their duplicates, release each device registration, then release exclusive
+  control and close the connection. Preserve unresolved ownership on every
+  failure; never report successful release because a connection was dropped.
+
+### Migration gate
+
+The current public API is not yet sufficient: `SessionEvent` contains only
+session-wide `Pause` and `Activate`, while `SessionDevice` exposes one
+immutable descriptor and has no descriptor-generation/replacement contract.
+The next implementation design must therefore first settle the private
+backend event/operation protocol and then evolve the narrow Session-domain
+contract for per-device lifecycle and replacement. Do not expose logind
+transport types in the public API and do not add a generic backend trait before
+the semantics above are fixed.
+
+No implementation, dependency removal, build, test, CI, ISO or hardware
+validation was performed by this design update.
