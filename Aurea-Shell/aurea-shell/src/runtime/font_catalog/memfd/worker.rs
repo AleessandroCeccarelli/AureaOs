@@ -9,7 +9,7 @@ use std::{
     collections::HashMap,
     sync::{
         Arc, Mutex, PoisonError,
-        mpsc::{self, Receiver, RecvTimeoutError, SyncSender, TrySendError},
+        mpsc::{self, Receiver, SyncSender, TrySendError},
     },
     thread::{self, JoinHandle},
 };
@@ -38,7 +38,7 @@ type Waiters = Arc<Mutex<HashMap<PreparedFontKey, Vec<mpsc::Sender<Result<(), Fo
 /// Owns the sole bounded worker that turns catalog bytes into sealed memfds.
 /// D-Bus handlers may enqueue and await a result, but never perform preparation.
 pub(crate) struct FontDescriptorPreparer {
-    requests: SyncSender<PreparedFontKey>,
+    requests: Option<SyncSender<PreparedFontKey>>,
     cache: Arc<Mutex<PreparedFontCache>>,
     waiters: Waiters,
     worker: Option<JoinHandle<()>>,
@@ -58,7 +58,7 @@ impl FontDescriptorPreparer {
             })?;
 
         Ok(Self {
-            requests,
+            requests: Some(requests),
             cache,
             waiters,
             worker: Some(worker),
@@ -100,7 +100,7 @@ impl FontDescriptorPreparer {
         }
 
         waiters.insert(key, vec![sender]);
-        match self.requests.try_send(key) {
+        match self.requests.as_ref().ok_or(FontPreparationError::CatalogUnavailable)?.try_send(key) {
             Ok(()) => Ok(receiver),
             Err(TrySendError::Full(_)) => {
                 waiters.remove(&key);
@@ -144,6 +144,7 @@ impl Drop for FontDescriptorPreparer {
     fn drop(&mut self) {
         // Dropping the last sender closes the bounded queue and lets the worker
         // finish its current preparation before exiting.
+        self.requests.take();
         if let Some(worker) = self.worker.take() {
             if worker.join().is_err() {
                 eprintln!("AureaOS: font descriptor preparation worker terminated unexpectedly");
