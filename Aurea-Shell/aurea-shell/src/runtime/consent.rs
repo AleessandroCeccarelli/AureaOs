@@ -10,6 +10,22 @@ use super::*;
 const MAX_PENDING_SHELL_CONSENTS: usize = 16;
 
 impl ShellRuntime {
+    /// Installs the one session-wide broker used by all protected services.
+    pub fn attach_permission_broker(
+        &mut self,
+        broker: Arc<dyn aurea_desktop_api::application::PermissionBroker>,
+    ) {
+        self.permission_broker = Some(broker);
+    }
+
+    /// Returns a handle to the session-wide broker without creating a new one.
+    pub fn permission_broker(
+        &self,
+    ) -> Option<Arc<dyn aurea_desktop_api::application::PermissionBroker>> {
+        self.permission_broker.clone()
+    }
+
+
     /// Publishes the active permission request to the compositor-owned modal.
     pub fn attach_permission_consent_presentation_controller(
         &mut self,
