@@ -5,7 +5,11 @@
 
 //! Stable provider and feature discovery metadata.
 
+use std::collections::BTreeSet;
+
 use crate::system_policy::ContractVersion;
+
+/// Maximum number of advertised capabilities in one provider descriptor.\npub const MAX_PROVIDER_CAPABILITIES: usize = 256;\n\n#[derive(Debug, Clone, Copy, PartialEq, Eq)]\npub enum ProviderDescriptorError {\n    TooManyCapabilities,\n    DuplicateCapability,\n}\n
 
 use super::ProviderId;
 
@@ -48,8 +52,15 @@ impl ProviderDescriptor {
         provider_id: ProviderId,
         contract_version: ContractVersion,
         capabilities: Vec<ProviderCapabilityId>,
-    ) -> Self {
-        Self { provider_id, contract_version, capabilities }
+    ) -> Result<Self, ProviderDescriptorError> {
+        if capabilities.len() > MAX_PROVIDER_CAPABILITIES {
+            return Err(ProviderDescriptorError::TooManyCapabilities);
+        }
+        let mut unique = BTreeSet::new();
+        if capabilities.iter().any(|capability| !unique.insert(capability)) {
+            return Err(ProviderDescriptorError::DuplicateCapability);
+        }
+        Ok(Self { provider_id, contract_version, capabilities })
     }
 
     pub fn provider_id(&self) -> &ProviderId { &self.provider_id }
