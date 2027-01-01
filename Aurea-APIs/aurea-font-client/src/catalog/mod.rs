@@ -8,6 +8,7 @@
 mod descriptor;
 mod listener;
 mod manager;
+mod snapshot;
 
 pub(crate) use listener::start_listener;
 pub(crate) use manager::FontCatalogManager;
@@ -40,3 +41,5 @@ pub(crate) fn map_error(error: &zbus::Error) -> FontCatalogError {
         _ => FontCatalogError::NotAvailable,
     }
 }
+
+pub use snapshot::FontCatalogSnapshot;
