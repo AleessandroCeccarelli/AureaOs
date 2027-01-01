@@ -12,8 +12,10 @@ mod discovery;
 mod error;
 mod identity_store;
 mod source;
+mod user_fonts;
 
 pub use discovery::{FontconfigDiscovery, FontconfigFaceDescriptor};
 pub use error::FontconfigDiscoveryError;
 pub use identity_store::FontIdentityStoreError;
 pub use source::{FontconfigCatalogSource, FontconfigInventorySnapshot};
+pub use user_fonts::UserFontManager;
