@@ -169,7 +169,14 @@ The current `Aurea-APIs` directory contains 20 Cargo packages. The package inven
 
 | Package | Relevant direct dependencies | Boundary observation |
 |---|---|---|
+| `aurea-app-window` | `xkeysym` | Application-facing window model; confirm key-symbol dependency is semantic input vocabulary rather than a platform/backend leak. |
+| `aurea-app-window-wayland` | `aurea-app-window`, `wayland-client`, `wayland-protocols`, `calloop`, `xkbcommon`, `xkeysym`, `memmap2`, `libc` | Native client backend; Wayland, event-loop and OS descriptor dependencies are appropriate only within this adapter. |
 | `aurea-appearance-client` | `aurea-desktop-api`, `zbus` | Client/transport adapter; confirm the public appearance contract is domain-owned and portal-specific details stay in this adapter. |
+| `aurea-device-lighting` | none | Hardware-neutral peripheral-lighting contract package; implementation and device transport must remain in owning services/adapters. |
+| `aurea-font-client` | `aurea-desktop-api`, `aurea-font-services`, `libc`, `zbus` | Client adapter; dependency on the Font Service crate may couple client contracts to service implementation types and needs type-level review. |
+| `aurea-quicklook` | `aurea-conspectus-core`, `aurea-conspectus-office` | Cross-domain preview contract/implementation dependency; verify whether Quick Look consumes public file-inspection contracts or private Conspectus implementation types. |
+| `aurea-ui-paint` | `aurea-font-services`, `aurea-font-client`, `aurea-desktop-api`, `harfrust`, `skrifa`, `swash`, `unicode-segmentation` | Shared renderer-independent paint/text service; font shaping dependencies are expected, but service/client/API coupling and resource ownership need review. |
+| `aurea-wayland-drag-drop` | `aurea-desktop-api`, `wayland-client`, `libc` | Wayland protocol adapter; protocol details must remain outside neutral drag/drop contracts. |
 | `aurea-capture` | none | Capture core is currently dependency-light. |
 | `aurea-clipboard` | `aurea-desktop-api`, `aurea-storage`, `nix` | Service implementation depends on the broad contract crate and storage abstractions; inspect whether OS socket details are correctly confined to its transport adapter. |
 | `aurea-color` | `aurea-desktop-api`, `lcms2`, `sha2` | Domain implementation includes color-management mechanism dependencies; public ICC/profile value contracts need clear ownership. |
