@@ -66,6 +66,8 @@ class CatalogGeneratorTests(unittest.TestCase):
             self.assertIn('"grinning face"', output)
             self.assertIn('"faccina sorridente"', output)
             self.assertIn('"sorriso"', output)
+            self.assertIn('"thumbs up: light skin tone"', output)
+            self.assertIn('"thumbs up: medium skin tone"', output)
             self.assertIn('glyph: "👍"', output)
             self.assertNotIn('glyph: "🏻"', output)
 
