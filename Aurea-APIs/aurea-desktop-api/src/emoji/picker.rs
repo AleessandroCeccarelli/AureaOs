@@ -4,8 +4,10 @@
 // Copyright (C) 2026 Alessandro Ceccarelli
 //! Recent-first and category-filtered emoji picker ordering.
 
-use super::catalog::EmojiEntry;
+use super::{catalog::{EMOJI_CATALOG, EmojiEntry}, search::search_emoji};
 
+/// Builds the exact visible picker order: matching search results, or recent
+/// emoji followed by the remaining catalog when the query is empty.
 pub fn picker_entries(query: &str, recents: &[String]) -> Vec<&'static EmojiEntry> {
     picker_entries_for_category(query, "all", recents)
 }
