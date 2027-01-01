@@ -134,7 +134,7 @@ fn failed_refresh_does_not_shorten_newer_invalidation_deadline() {
         .unwrap()
         .unwrap();
     coordinator
-        .complete_refresh(retry, true, start + Duration::from_millis(71))
+        .complete_refresh(retry, true, start + Duration::from_millis(76))
         .unwrap();
     assert!(!coordinator.has_pending_refresh().unwrap());
 }
