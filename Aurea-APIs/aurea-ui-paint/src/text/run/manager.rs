@@ -34,9 +34,9 @@ impl TextRunManager {
     /// face must be present in that generation.
     pub fn from_provider(
         provider: &dyn FontCatalogProvider,
-        primary_face: aurea_desktop_api::fonts::FontFaceId,
         size: f32,
     ) -> Result<Self, TextError> {
+        let primary_face = provider.primary_face().map_err(|_| TextError::NoSystemFont)?;
         let first = provider
             .list_faces(None, None, 64)
             .map_err(|_| TextError::NoSystemFont)?;
