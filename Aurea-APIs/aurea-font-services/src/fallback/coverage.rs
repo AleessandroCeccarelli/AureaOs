@@ -4,6 +4,12 @@
 // Copyright (C) 2026 Alessandro Ceccarelli
 
 use crate::{catalog::FontCatalog, face::FontFaceId, fallback::request::CoverageStatus};
+
+/// Aurea-owned seam for shaping-aware, whole-grapheme coverage.
+///
+/// `Covered` is valid only when the backend can establish that the complete
+/// cluster is represented by the shaped output. A cmap hit for each scalar
+/// independently is insufficient for combining sequences, variation
 /// selectors, emoji modifiers, flags, keycaps or ZWJ sequences. Backends that
 /// cannot prove complete-cluster output must return `Unverified`.
 ///
