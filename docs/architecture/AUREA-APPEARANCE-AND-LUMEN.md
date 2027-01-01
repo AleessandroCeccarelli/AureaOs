@@ -75,3 +75,21 @@ Concrete appearance provider, sensor discovery, solar/time provider, policy coor
 ## Review and evolution
 
 Revisit this document as implementation and testing provide evidence. Do not preserve a decision merely because it has been documented. Record significant changes and their rationale in the development log, update the API and Human Interfaces specifications together, and distinguish breaking experimental changes from stable contracts.
+
+
+## Implemented Shell module boundaries — 2027-01-01
+
+The Shell implementation now separates the appearance preference domains:
+
+- `appearance/manager.rs` is the session-level coordinator. It delegates theme and typography operations and does not own their persistence or resolution rules.
+- `appearance/theme/` owns theme preference loading, persistence and mapping to the effective color scheme.
+- `appearance/typography/` owns font-family preference validation, persistence orchestration and resolution against the AureaOS font catalog.
+- `appearance/persistence/atomic_writer.rs` provides the shared private atomic configuration writer used by both preference stores.
+- `runtime/appearance_bus/access.rs` owns D-Bus caller authentication, capability enforcement and update throttling.
+- `runtime/appearance_bus/interface.rs` owns the Appearance1 wire adapter and delegates access decisions to the access component.
+- `runtime/font_catalog_bus/session.rs` owns registration and lifetime of the shared Desktop1 bus connection.
+- `runtime/font_catalog_bus/signals.rs` owns coalescing provider notifications and emitting Desktop1 change signals.
+
+These boundaries describe the current Shell source layout. They do not imply that all appearance concerns have become system-wide daemons or that every client receives a live provider automatically. Theme and typography remain separate persisted preferences; the font service remains the authority for catalog resolution.
+
+The Shell connects the accessibility provider before starting Desktop1. Persisted theme initialization occurs at that connection boundary, before Desktop1 subscriptions are established. The D-Bus session transport must not independently reinitialize appearance state.
