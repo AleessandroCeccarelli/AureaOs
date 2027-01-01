@@ -5,12 +5,14 @@
 
 //! Shared, transport-independent provider lifecycle contract.
 
+mod descriptor;
 mod identity;
 mod manager;
 mod provider;
 mod snapshot;
 mod state;
 
+pub use descriptor::{ProviderCapabilityId, ProviderDescriptor};
 pub use identity::{ProviderGeneration, ProviderId};
 pub use manager::ProviderLifecycleManager;
 pub use provider::{ProviderAccessError, ProviderSubscriptionError, VersionedProvider};
