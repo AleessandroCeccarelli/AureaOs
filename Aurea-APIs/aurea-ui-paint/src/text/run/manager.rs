@@ -6,6 +6,7 @@
 use std::{collections::BTreeMap, sync::Arc};
 
 use aurea_font_services::{FontCatalog, FontFaceId};
+use unicode_segmentation::UnicodeSegmentation;
 
 use crate::{Canvas, Color, TextError};
 
@@ -52,6 +53,23 @@ impl TextRunManager {
             width += face.measure(&run.text);
         }
         Ok(width)
+    }
+
+    /// Shortens text with an ellipsis without splitting extended grapheme
+    /// clusters, using the same fallback-aware metrics as drawing.
+    pub fn fit(&mut self, text: &str, max_width: f32) -> Result<String, TextError> {
+        if self.measure(text)? <= max_width {
+            return Ok(text.to_owned());
+        }
+        let mut graphemes: Vec<&str> =
+            UnicodeSegmentation::graphemes(text, true).collect();
+        while graphemes.pop().is_some() {
+            let candidate = graphemes.concat() + "…";
+            if self.measure(&candidate)? <= max_width {
+                return Ok(candidate);
+            }
+        }
+        Ok(String::new())
     }
 
     /// Draws contiguous same-face runs, preserving shaping context within
