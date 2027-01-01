@@ -1,0 +1,51 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// AureaOS — Shared Font Services
+// Copyright (C) 2026 Alessandro Ceccarelli
+
+use std::sync::Arc;
+
+use super::{CatalogGeneration, FontEmojiSupport, FontFaceId, FontFaceStyle, FontVariationAxis, FontWeight};
+pub struct FontFaceInfo {
+    pub id: FontFaceId,
+    pub family: String,
+    pub style_name: String,
+    pub style: FontFaceStyle,
+    pub weight: FontWeight,
+    /// Curated emoji presentation role; platform-discovered faces default to Unspecified.
+    pub emoji_support: FontEmojiSupport,
+    pub source_id: String,
+    /// Upstream project URL, when the face is repository-managed.
+    pub upstream_url: Option<String>,
+    /// SPDX license identifier, when known.
+    pub license_id: Option<String>,
+    /// Repository-relative retained license notice, when applicable.
+    pub license_path: Option<String>,
+    /// Validated variation axes; empty until the face parser discovers them.
+    pub variation_axes: Vec<FontVariationAxis>,
+    pub face_index: u32,
+}
+
+/// Immutable font data shared by consumers. Parsing and mutable rasterizer
+/// state remain private to the adapter that owns them.
+#[derive(Debug, Clone)]
+pub struct FontFaceHandle {
+    pub(crate) info: Arc<FontFaceInfo>,
+    pub(crate) bytes: Arc<[u8]>,
+}
+
+impl FontFaceHandle {
+    pub fn info(&self) -> &FontFaceInfo {
+        &self.info
+    }
+
+    /// Returns immutable source bytes for a private backend adapter.
+    pub fn font_data(&self) -> &[u8] {
+        &self.bytes
+    }
+
+    pub fn byte_len(&self) -> usize {
+        self.bytes.len()
+    }
+}
+
