@@ -39,7 +39,7 @@ pub(super) fn attach(
         },
         None => {
             eprintln!(
-                "AureaOS: Clipboard application endpoint disabled because the                  session permission broker is unavailable"
+                "AureaOS: Clipboard application endpoint disabled because the session permission broker is unavailable"
             );
         }
     }
