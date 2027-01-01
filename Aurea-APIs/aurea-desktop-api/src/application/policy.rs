@@ -178,6 +178,12 @@ pub static AUREAOS_CAPABILITY_POLICY: std::sync::LazyLock<CapabilityPolicy> =
             )
             .expect("canonical capability policy has unique rules");
         builder
+            .add_rule(
+                ApplicationCapability::FontCatalogRead,
+                CapabilityRule::AllowWithoutConsent,
+            )
+            .expect("canonical capability policy has unique rules");
+        builder
             .build()
             .expect("canonical capability policy is not empty")
     });
