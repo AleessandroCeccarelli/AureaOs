@@ -91,3 +91,26 @@ fn refresh_rejects_a_builder_that_returns_the_wrong_generation() {
     );
     assert_eq!(store.snapshot().unwrap().generation(), CatalogGeneration(4));
 }
+
+
+#[test]
+fn mapped_subscriptions_are_bounded_and_coalesce_refresh_bursts() {
+    let store = FontCatalogStore::new(catalog(1));
+    let updates = store
+        .subscribe_mapped(|generation| generation.0 * 10)
+        .unwrap();
+
+    assert_eq!(updates.recv().unwrap(), 10);
+
+    store.publish(catalog(2)).unwrap();
+    store.publish(catalog(3)).unwrap();
+
+    // The one-slot queue retains one invalidation. Consumers reload the
+    // current snapshot, so the retained event still observes generation 3.
+    assert_eq!(updates.recv().unwrap(), 20);
+    assert_eq!(store.snapshot().unwrap().generation(), CatalogGeneration(3));
+    assert!(matches!(
+        updates.try_recv(),
+        Err(std::sync::mpsc::TryRecvError::Empty)
+    ));
+}
