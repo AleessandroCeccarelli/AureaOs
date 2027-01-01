@@ -93,6 +93,18 @@ impl FontCatalog {
         self.primary.and_then(|id| self.face(id))
     }
 
+    /// Creates a lightweight immutable view that uses the requested face as
+    /// its preferred primary without copying font bytes or changing this
+    /// catalog generation.
+    pub fn with_primary_face(&self, face_id: FontFaceId) -> FontServiceResult<Self> {
+        if !self.faces.contains_key(&face_id) {
+            return Err(FontServiceError::FaceUnavailable);
+        }
+        let mut view = self.clone();
+        view.primary = Some(face_id);
+        Ok(view)
+    }
+
     /// Resolves requested variation coordinates against one catalog face.
     ///
     /// Every supported axis is returned: unspecified axes use their declared
