@@ -55,7 +55,7 @@ impl DesktopBusSession {
         let typography_changes = typography_provider.subscribe();
 
         let font_interface = FontCatalogInterface::new(
-            Arc::clone(&font_provider), preparer, Arc::clone(&resolver),
+            Arc::clone(&font_provider), preparer, Arc::clone(&resolver), Arc::clone(&broker),
         );
         let appearance_interface = AppearanceInterface::new(
             appearance.clone(), manager, resolver, broker,
