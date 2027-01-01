@@ -93,3 +93,6 @@ The Shell implementation now separates the appearance preference domains:
 These boundaries describe the current Shell source layout. They do not imply that all appearance concerns have become system-wide daemons or that every client receives a live provider automatically. Theme and typography remain separate persisted preferences; the font service remains the authority for catalog resolution.
 
 The Shell connects the accessibility provider before starting Desktop1. Persisted theme initialization occurs at that connection boundary, before Desktop1 subscriptions are established. The D-Bus session transport must not independently reinitialize appearance state.
+
+
+The shared Desktop API now mirrors these responsibilities in separate modules: `semantic.rs` contains stable theme, palette, form and motion identities; `snapshot.rs` contains the resolved immutable appearance state and its accessibility projection; `controller.rs` contains the in-process publisher/subscriber contract; and `wire.rs` retains protocol identifier conversion. The public `appearance` module re-exports the existing contract types so consumers do not need to depend on internal module layout.
