@@ -44,3 +44,7 @@ mod catalog_store_tests;
 #[cfg(test)]
 #[path = "../tests/unit/refresh_coordinator_tests.rs"]
 mod refresh_coordinator_tests;
+
+#[cfg(test)]
+#[path = "../tests/unit/open_type_tests.rs"]
+mod open_type_tests;
