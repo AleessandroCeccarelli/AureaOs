@@ -8,6 +8,7 @@
 
 use std::{path::Path, path::PathBuf};
 
+use aurea_desktop_api::emoji::prefers_emoji_presentation;
 use aurea_font_services::{
     CachedFontCoverage, CatalogGeneration, FallbackRequest, FontCatalog, FontCoverageProvider,
     MissingGlyphPolicy,
@@ -208,7 +209,7 @@ impl FontBackend {
                 grapheme: cell_text,
                 language: None,
                 script: None,
-                emoji_presentation: false,
+                emoji_presentation: prefers_emoji_presentation(cell_text),
             };
             let result = catalog
                 .fallback_for_cluster_with(&request, MissingGlyphPolicy::ReportMissing, coverage)
