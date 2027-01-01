@@ -2,7 +2,7 @@
 
 # AureaOS Font and Typography Cross-Process Distribution
 
-- Status: in-process catalog authority, authenticated Shell D-Bus service adapter and shared application-side `aurea-font-client` provider are implemented in source; private-bus wire verification, Panel Preview live-refresh adoption, Settings integration and compositor migration remain pending.
+- Status: in-process catalog authority, authenticated Shell D-Bus service adapter and shared application-side `aurea-font-client` provider are implemented in source; private-bus wire verification, Panel Preview now also owns a `FontCatalogWatch` and invalidates its bounded text-manager cache when a newer generation arrives. Settings integration and compositor migration remain pending.
 - Transport baseline: the existing AureaOS session-bus desktop service.
 - Related: `AUREAOS-DBUS-SERVICE-INTERFACES.md`, `AUREA-FONT-SERVICE-CONTRACT.md`, `APPLICATION-APPEARANCE-CONTRACT.md`.
 
