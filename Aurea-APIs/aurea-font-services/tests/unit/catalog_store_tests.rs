@@ -114,3 +114,25 @@ fn mapped_subscriptions_are_bounded_and_coalesce_refresh_bursts() {
         Err(std::sync::mpsc::TryRecvError::Empty)
     ));
 }
+
+
+#[test]
+fn catalog_subscriber_count_is_capped() {
+    let store = FontCatalogStore::new(catalog(1));
+    let mut subscriptions = Vec::new();
+
+    for _ in 0..256 {
+        subscriptions.push(store.subscribe().unwrap());
+    }
+
+    assert_eq!(
+        store.subscribe().unwrap_err(),
+        FontServiceError::ResourceLimit
+    );
+
+    // Dropped receivers are reclaimed when the next publication detects the
+    // disconnected sender; until then the hard cap remains in force.
+    drop(subscriptions);
+    store.publish(catalog(2)).unwrap();
+    assert!(store.subscribe().is_ok());
+}
