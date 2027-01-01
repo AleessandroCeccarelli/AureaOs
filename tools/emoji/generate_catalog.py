@@ -190,11 +190,16 @@ def read_emoji_presentation(path: Path) -> list[tuple[int, int]]:
             first = last = int(codepoints, 16)
         if first > last or last > 0x10FFFF:
             raise ValueError("invalid Emoji_Presentation code point range")
-        if ranges and first <= ranges[-1][1] + 1:
-            previous_first, previous_last = ranges[-1]
-            ranges[-1] = (previous_first, max(previous_last, last))
+        ranges.append((first, last))
+    ranges.sort()
+    merged: list[tuple[int, int]] = []
+    for first, last in ranges:
+        if merged and first <= merged[-1][1] + 1:
+            previous_first, previous_last = merged[-1]
+            merged[-1] = (previous_first, max(previous_last, last))
         else:
-            ranges.append((first, last))
+            merged.append((first, last))
+    ranges = merged
     if not ranges:
         raise ValueError("emoji-data.txt contains no Emoji_Presentation ranges")
     return ranges
