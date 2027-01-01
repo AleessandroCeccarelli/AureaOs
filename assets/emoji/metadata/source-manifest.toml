@@ -1,0 +1,74 @@
+# SPDX-License-Identifier: Unicode-3.0
+# AureaOS-pinned official Unicode Emoji 18.0 and CLDR 49.1 source inputs.
+# Unicode data source repository commit: 243a758f24ad7d9a900235c580d3ac97de8668e8
+# CLDR release tag: release-49-1
+# CLDR source repository commit: 1b98531561a28455c66522b7fdff24718433472a
+
+unicode_emoji_version = "18.0"
+unicode_source_repository = "https://github.com/unicode-org/unicodetools"
+unicode_source_commit = "243a758f24ad7d9a900235c580d3ac97de8668e8"
+unicode_license = "Unicode-3.0"
+cldr_version = "49.1"
+cldr_source_repository = "https://github.com/unicode-org/cldr"
+cldr_source_tag = "release-49-1"
+cldr_source_commit = "1b98531561a28455c66522b7fdff24718433472a"
+cldr_locales = ["en", "it"]
+license_file = "assets/emoji/licenses/UNICODE-LICENSE.txt"
+
+[[files]]
+path = "assets/emoji/data/unicode-18.0/emoji-test.txt"
+source = "unicodetools/data/emoji/18.0/emoji-test.txt"
+sha256 = "8f3735cda1f92a779d78af67cf86066bb1f07143dc22f2ac29394d9bc57ab21a"
+bytes = 671655
+purpose = "Fully-qualified keyboard/display repertoire and canonical sequence order."
+
+[[files]]
+path = "assets/emoji/data/unicode-18.0/emoji-sequences.txt"
+source = "unicodetools/data/emoji/18.0/emoji-sequences.txt"
+sha256 = "1823dce71f3dd9cb0ad1976797baee4ffbdc1909756f43af8ce4c57f732843a4"
+bytes = 197000
+purpose = "RGI emoji sequence definitions."
+
+[[files]]
+path = "assets/emoji/data/unicode-18.0/emoji-zwj-sequences.txt"
+source = "unicodetools/data/emoji/18.0/emoji-zwj-sequences.txt"
+sha256 = "f61b5213bdf85a57741a9f903cb38d0f39a3d13be6ff4aca3b39857e859a9191"
+bytes = 277215
+purpose = "RGI emoji ZWJ sequence definitions."
+
+[[files]]
+path = "assets/emoji/data/unicode-18.0/emoji-variation-sequences.txt"
+source = "unicodetools/data/ucd/18.0.0/emoji/emoji-variation-sequences.txt"
+sha256 = "ff1707564aa1f1b2fcf4ec92d609d4cb26940bc0d4dcf07f5328ad6879e84da3"
+bytes = 38317
+purpose = "Emoji/text presentation variation sequences."
+
+[[files]]
+path = "assets/emoji/data/unicode-18.0/emoji-data.txt"
+source = "unicodetools/data/ucd/18.0.0/emoji/emoji-data.txt"
+sha256 = "80d00f8e616a0ef27fd6b8de3b758c06383b5d917e2977709578e68baf733bf1"
+bytes = 108719
+purpose = "Emoji properties and presentation data."
+
+[[files]]
+path = "assets/emoji/data/cldr-49.1/annotations/en.xml"
+source = "cldr/common/annotations/en.xml"
+sha256 = "14d0e9bb5003c085250df4ac7bd7ba1e26d92e74174d7a3a2f42dc16e07fb155"
+bytes = 296588
+locale = "en"
+purpose = "English short names and search annotations."
+
+[[files]]
+path = "assets/emoji/data/cldr-49.1/annotations/it.xml"
+source = "cldr/common/annotations/it.xml"
+sha256 = "80488694c4a6428d725de005a875fb8dd199f1c5d290522648a988a724aaf1ff"
+bytes = 357075
+locale = "it"
+purpose = "Italian short names and search annotations."
+
+[[files]]
+path = "assets/emoji/licenses/UNICODE-LICENSE.txt"
+source = "cldr/LICENSE"
+sha256 = "3c1daa06f24f8df995f571c2c26010f7d6e334c8d9cfdb153050b66896eff91a"
+bytes = 3433
+purpose = "Unicode License V3 notice required for redistribution of Unicode data files."
