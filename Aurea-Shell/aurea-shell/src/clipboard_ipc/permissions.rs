@@ -1,15 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
 // AureaOS — Aurea Shell
-// Copyright (C) 2026 Alessandro Ceccarelli
+// Copyright (C) 2027 Alessandro Ceccarelli
 
-//! The permission broker that authorizes Clipboard operations.
+//! Clipboard uses the canonical system capability policy and shared broker.
 
 use std::{io, path::PathBuf, sync::Arc};
 
 use aurea_desktop_api::application::{
-    ApplicationCapability, CapabilityPolicy, CapabilityRule, PermissionBroker,
-    PermissionBrokerService, PermissionConsent,
+    AUREAOS_CAPABILITY_POLICY, PermissionBroker, PermissionBrokerService, PermissionConsent,
 };
 use aurea_security::{
     RandomPermissionGrantIdGenerator, StorageGrantRepository, SystemPermissionClock,
@@ -28,7 +27,8 @@ fn grants_root() -> io::Result<PathBuf> {
     Ok(data_home.join("aureaos").join("security"))
 }
 
-/// Builds the broker with durable grants in the user's protected storage.
+/// Builds the Clipboard broker using the canonical system capability policy
+/// and the existing durable grant repository.
 pub(super) fn broker(
     consent: Arc<dyn PermissionConsent>,
 ) -> Result<Arc<dyn PermissionBroker>, String> {
