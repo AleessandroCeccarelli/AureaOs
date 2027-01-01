@@ -49,7 +49,9 @@ pub use discovery::{
 };
 pub use framebuffer_registry::{
     DisplayFramebufferRecord, DisplayFramebufferRegistry, DisplayFramebufferRegistryError,
-    DisplayFramebufferRetirementError,
+    DisplayFramebufferRetirementError, DisplayOwnedScanoutFramebufferEvidence,
+    DisplayScanoutFramebufferObservation, DisplayScanoutFramebufferObservationError,
+    DisplayScanoutFramebufferObservationManager, DisplayUnownedScanoutFramebufferObservation,
 };
 pub use mode_catalog::{
     DisplayBoundNativeMode, DisplayModeCatalogError, DisplayModeCatalogIdentity,
