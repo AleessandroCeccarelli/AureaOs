@@ -46,8 +46,3 @@ pub struct FallbackResult {
     pub coverage: CoverageStatus,
 }
 
-/// Aurea-owned seam for shaping-aware, whole-grapheme coverage.
-///
-/// `Covered` is valid only when the backend can establish that the complete
-/// cluster is represented by the shaped output. A cmap hit for each scalar
-/// independently is insufficient for combining sequences, variation
