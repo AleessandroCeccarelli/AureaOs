@@ -41,6 +41,7 @@ fn catalog(id: u64, generation: u64) -> FontCatalog {
                 style_name: "Regular".to_owned(),
                 style: FontFaceStyle::Normal,
                 weight: FontWeight(400),
+                emoji_support: FontEmojiSupport::Unspecified,
                 source_id: format!("test-{id}"),
                 upstream_url: None,
                 license_id: None,
