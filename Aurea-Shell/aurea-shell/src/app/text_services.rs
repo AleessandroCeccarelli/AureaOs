@@ -5,7 +5,7 @@
 
 //! Session attachment for AureaOS text and typography services.
 
-use std::path::PathBuf;
+use std::{path::PathBuf, sync::Arc};
 
 use crate::runtime::ShellRuntime;
 
@@ -33,10 +33,26 @@ pub(super) fn attach(runtime: &mut ShellRuntime) {
                     identity_path,
                 ) {
                     Ok(source) => {
-                        if let Err(error) = fonts.refresh_with_source(&curated_root, &source) {
-                            // A failed platform refresh leaves the already-published
-                            // curated generation intact.
-                            eprintln!("AureaOS: platform font inventory unavailable: {error}");
+                        let source = Arc::new(source);
+                        match fonts.refresh_with_source(&curated_root, source.as_ref()) {
+                            Ok(_) => {
+                                match crate::runtime::font_catalog::FontCatalogMonitor::start(
+                                    fonts.clone(),
+                                    curated_root.clone(),
+                                    Arc::clone(&source),
+                                ) {
+                                    Ok(monitor) => runtime.attach_font_catalog_monitor(monitor),
+                                    Err(error) => {
+                                        eprintln!("AureaOS: font catalog monitor unavailable: {error}");
+                                    }
+                                }
+                            }
+                            Err(error) => {
+                                // A failed platform refresh leaves the already-published
+                                // curated generation intact; no monitor is started without
+                                // a known-good platform inventory baseline.
+                                eprintln!("AureaOS: platform font inventory unavailable: {error}");
+                            }
                         }
                     }
                     Err(error) => {
