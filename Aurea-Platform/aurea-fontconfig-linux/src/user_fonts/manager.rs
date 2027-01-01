@@ -6,17 +6,15 @@
 use std::{
     env,
     path::{Path, PathBuf},
-    process::Command,
 };
 
 use crate::FontconfigDiscoveryError;
 
 /// Restricts external font ingestion to explicit per-user font directories.
 ///
-/// A candidate is admitted only when it is below an approved user font root
-/// and RPM positively reports that no installed package owns the file.
-/// Missing RPM tooling, RPM database failures and ambiguous responses fail
-/// closed: they never turn a system font into a user font.
+/// Canonicalization prevents symlinks from escaping an approved user root.
+/// System font directories are never admitted, and no distribution package
+/// manager or host repository is consulted to establish user-font provenance.
 pub struct UserFontManager {
     roots: Vec<PathBuf>,
 }
@@ -58,40 +56,16 @@ impl UserFontManager {
         Ok(Self { roots })
     }
 
-    /// Returns true only for an unambiguously user-installed, non-RPM file.
-    /// RPM-owned files and paths outside approved user roots are rejected.
+    /// Returns true only for files whose canonical path remains below an
+    /// explicitly approved per-user font root.
+    ///
+    /// System directories and symlinks resolving outside those roots are
+    /// rejected. This policy is distribution-independent and does not invoke
+    /// RPM, dpkg or another host package manager.
     pub fn is_eligible(&self, path: &Path) -> Result<bool, FontconfigDiscoveryError> {
         let canonical = std::fs::canonicalize(path)
             .map_err(|_| FontconfigDiscoveryError::InvalidPath(path.to_path_buf()))?;
-        if !self.roots.iter().any(|root| canonical.starts_with(root)) {
-            return Ok(false);
-        }
-
-        let output = Command::new("rpm")
-            .env("LC_ALL", "C")
-            .arg("-qf")
-            .arg("--qf")
-            .arg("%{NAME}\\n")
-            .arg("--")
-            .arg(&canonical)
-            .output()
-            .map_err(|source| FontconfigDiscoveryError::Io {
-                path: canonical.clone(),
-                source,
-            })?;
-
-        if output.status.success() {
-            // Any package owner excludes the file, including an RPM that
-            // happens to install payloads below a user's home directory.
-            return Ok(false);
-        }
-
-        let stderr = String::from_utf8_lossy(&output.stderr);
-        if stderr.contains("is not owned by any package") {
-            return Ok(true);
-        }
-
-        Err(FontconfigDiscoveryError::OwnershipUnknown(canonical))
+        Ok(self.roots.iter().any(|root| canonical.starts_with(root)))
     }
 
     pub fn roots(&self) -> &[PathBuf] {
