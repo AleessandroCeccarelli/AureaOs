@@ -95,6 +95,9 @@ impl FontBackend {
         snapshot: &FontCatalogSnapshot,
     ) -> Result<Self, FontBackendError> {
         let size_px = metrics::validate_size(config.size_px)?;
+        if !config.directories.is_empty() {
+            return Err(FontBackendError::InvalidConfiguration);
+        }
         let catalog = snapshot.catalog();
         let family = FontFamily::from_catalog(&catalog, config.family.as_deref())?;
         let coverage = CachedFontCoverage::new(HarfRustCoverageParser, 16, 128 * 1024 * 1024)
