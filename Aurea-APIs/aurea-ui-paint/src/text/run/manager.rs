@@ -5,7 +5,11 @@
 
 use std::{collections::BTreeMap, sync::Arc};
 
-use aurea_font_services::{FontCatalog, FontFaceId};
+use aurea_desktop_api::fonts::FontCatalogProvider;
+use aurea_font_services::{
+    CatalogGeneration, FontCatalog, FontCatalogBuilder, FontEmojiSupport,
+    FontFaceId, FontFaceInfo, FontFaceStyle, FontVariationAxis, FontWeight,
+};
 use unicode_segmentation::UnicodeSegmentation;
 
 use crate::{Canvas, Color, TextError};
@@ -23,6 +27,84 @@ pub struct TextRunManager {
 }
 
 impl TextRunManager {
+    /// Creates a renderer snapshot from the session's shared catalog provider.
+    ///
+    /// All metadata pages and face bytes are fetched at one immutable
+    /// generation before any renderer state is created. The selected primary
+    /// face must be present in that generation.
+    pub fn from_provider(
+        provider: &dyn FontCatalogProvider,
+        primary_face: aurea_desktop_api::fonts::FontFaceId,
+        size: f32,
+    ) -> Result<Self, TextError> {
+        let first = provider
+            .list_faces(None, None, 64)
+            .map_err(|_| TextError::NoSystemFont)?;
+        let generation = first.generation;
+        let mut builder = FontCatalogBuilder::new(CatalogGeneration(generation.0));
+        let mut cursor = first.next_cursor.clone();
+        let mut page = first;
+        let mut face_count = 0usize;
+
+        loop {
+            for descriptor in page.faces {
+                let data = provider
+                    .open_face(generation, descriptor.id)
+                    .map_err(|_| TextError::NoSystemFont)?;
+                if data.generation != generation || data.face_id != descriptor.id {
+                    return Err(TextError::NoSystemFont);
+                }
+                let info = FontFaceInfo {
+                    id: FontFaceId(descriptor.id.0),
+                    family: descriptor.family,
+                    style_name: descriptor.style_name,
+                    style: match descriptor.style {
+                        aurea_desktop_api::fonts::FontStyle::Normal => FontFaceStyle::Normal,
+                        aurea_desktop_api::fonts::FontStyle::Italic => FontFaceStyle::Italic,
+                        aurea_desktop_api::fonts::FontStyle::Oblique => FontFaceStyle::Oblique,
+                    },
+                    weight: FontWeight(descriptor.weight),
+                    emoji_support: FontEmojiSupport::Unspecified,
+                    source_id: format!("aureaos-provider-face-{}", descriptor.id.0),
+                    // Renderer snapshots do not own provenance or licensing UI.
+                    upstream_url: None,
+                    license_id: None,
+                    license_path: None,
+                    variation_axes: descriptor.variation_axes.into_iter().map(|axis| {
+                        FontVariationAxis {
+                            tag: axis.tag,
+                            minimum: axis.minimum,
+                            default: axis.default,
+                            maximum: axis.maximum,
+                        }
+                    }).collect(),
+                    face_index: data.face_index,
+                };
+                builder
+                    .add_face(info, data.bytes, descriptor.id.0 == primary_face.0)
+                    .map_err(|_| TextError::NoSystemFont)?;
+                face_count = face_count.saturating_add(1);
+                if face_count > 512 {
+                    return Err(TextError::NoSystemFont);
+                }
+            }
+
+            if page.done {
+                break;
+            }
+            let next = cursor.take().ok_or(TextError::NoSystemFont)?;
+            page = provider
+                .list_faces(Some(generation), Some(&next), 64)
+                .map_err(|_| TextError::NoSystemFont)?;
+            if page.generation != generation {
+                return Err(TextError::NoSystemFont);
+            }
+            cursor = page.next_cursor.clone();
+        }
+
+        let catalog = builder.build().map_err(|_| TextError::NoSystemFont)?;
+        Self::new_with_primary_face(Arc::new(catalog), FontFaceId(primary_face.0), size)
+    }
     /// Creates a renderer manager from the shared AureaOS font catalog.
     pub fn new(catalog: Arc<FontCatalog>, size: f32) -> Result<Self, TextError> {
         let primary = catalog.primary_face().ok_or(TextError::NoSystemFont)?;
