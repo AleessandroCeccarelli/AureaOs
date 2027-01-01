@@ -8,6 +8,21 @@
 use super::*;
 
 impl ShellRuntime {
+    /// Attaches the session-owned appearance policy manager.
+    pub(crate) fn attach_appearance_manager(
+        &mut self,
+        manager: crate::appearance::AppearanceManager,
+    ) {
+        self.appearance_manager = Some(manager);
+    }
+
+    /// Returns the resolved system typography provider for in-process consumers.
+    pub fn typography_provider(
+        &self,
+    ) -> Option<std::sync::Arc<dyn aurea_desktop_api::appearance::typography::TypographyProvider>> {
+        self.appearance_manager.as_ref().map(|manager| manager.typography_provider())
+    }
+
     pub(crate) fn attach_text_services(&mut self, services: TextServices) {
         self.text_services = services;
         if let Some(controller) = &self.emoji_recents_controller {
