@@ -13,7 +13,7 @@ impl ShellRuntime {
         &mut self,
         manager: crate::appearance::AppearanceManager,
     ) {
-        self.appearance_manager = Some(manager);
+        self.appearance_manager = Some(Arc::new(manager));
     }
 
     /// Returns the resolved system typography provider for in-process consumers.
@@ -54,26 +54,38 @@ impl ShellRuntime {
         self.font_descriptor_preparer.as_ref().map(Arc::clone)
     }
 
-    /// Starts the authenticated FontCatalog1 endpoint when the session catalog is ready.
+    /// Starts the single authenticated Desktop1 endpoint after appearance is connected.
     pub(crate) fn start_font_catalog_bus(&mut self) {
+        if self.font_catalog_bus.is_some() {
+            return;
+        }
         let Some(fonts) = self.text_services.fonts().cloned() else {
-            eprintln!("AureaOS: FontCatalog1 unavailable because the session font catalog is not initialized");
+            eprintln!("AureaOS: Desktop1 unavailable because the session font catalog is not initialized");
             return;
         };
         let Some(preparer) = self.font_descriptor_preparer() else {
-            eprintln!("AureaOS: FontCatalog1 unavailable because font preparation is not initialized");
+            eprintln!("AureaOS: Desktop1 unavailable because font preparation is not initialized");
+            return;
+        };
+        let (Some(appearance), Some(manager)) = (
+            self.appearance_controller.clone(),
+            self.appearance_manager.as_ref().map(Arc::clone),
+        ) else {
+            eprintln!("AureaOS: Desktop1 unavailable because appearance policy is not initialized");
             return;
         };
         let resolver = match super::font_catalog_bus::platform::build_caller_resolver() {
             Ok(resolver) => resolver,
             Err(error) => {
-                eprintln!("AureaOS: FontCatalog1 caller authentication unavailable: {error}");
+                eprintln!("AureaOS: Desktop1 caller authentication unavailable: {error}");
                 return;
             }
         };
-        match super::font_catalog_bus::FontCatalogBusSession::start(fonts, preparer, resolver) {
+        match super::font_catalog_bus::FontCatalogBusSession::start(
+            fonts, preparer, appearance, manager, resolver,
+        ) {
             Ok(session) => self.font_catalog_bus = Some(session),
-            Err(error) => eprintln!("AureaOS: FontCatalog1 session endpoint unavailable: {error}"),
+            Err(error) => eprintln!("AureaOS: Desktop1 session endpoint unavailable: {error}"),
         }
     }
 
