@@ -837,3 +837,98 @@ device discovery or infer features from vendor/product names. Until the
 physical owner and consumer graph are identified, the shared VersionedProvider
 adapter is intentionally deferred for Input; adding it now would version an
 incomplete inventory.
+
+## Input composition trace — Linux discovery, inventory and compositor worker
+
+**Update — 1 January 2027:** a further source trace follows the Input
+contracts from native libinput discovery into the current desktop composition.
+This is an architecture finding, not an implementation change.
+
+### Native discovery and descriptor classification
+
+`aurea-input-linux::discovery::describe` classifies libinput devices as
+Keyboard, Composite, Tablet, TabletPad, Touchpad, Touchscreen or Mouse.
+For a composite device it retains the keyboard capability together with the
+pointer/touch/tablet capabilities in one descriptor. The discovery layer
+therefore already recognizes physical keyboard and composite hardware; the
+missing piece is not classification.
+
+The same module exposes stable runtime input-node IDs and a separate
+privacy-preserving persistent keyboard identity derived from hardware vendor,
+product and physical path. These identities have different purposes and must
+not be collapsed: the runtime ID identifies a currently observed input node,
+while the persistent identity is intended for restoring a keyboard profile.
+
+### Inventory owner and backend boundary
+
+`aurea-input::registry::PointingDeviceService` is explicitly documented as
+the hardware-neutral inventory for mouse, touchpad, touchscreen and tablet
+devices. Its admission predicate rejects Keyboard and Composite. Its
+`InputDeviceProvider` implementation is the only production implementation
+found by the repository search; other implementations found are test doubles.
+
+The production source search did not find a construction of
+`PointingDeviceService::new` outside its own unit tests, nor a production
+consumer wiring this provider into the desktop composition. This means the
+domain-specific provider contract and its registry implementation exist, but
+the current repository evidence does not establish a live settings/service
+composition for that provider.
+
+The Linux crate exports discovery, ingress, device registry, backend and
+keyboard processing components. Its keyboard path includes
+`LinuxKeyboardEventProcessor`, `LinuxKeyboardSeatRouter` and the logical
+`KeyboardSeatManager`. The processor tracks active device generations from
+ordered ingress messages and translates key transitions through one seat XKB
+state. This is a working keyboard event-processing layer, but it is not a
+public physical-device inventory: it does not publish keyboard descriptors,
+profile-enrichment updates or a provider snapshot/event stream.
+
+### Current desktop worker composition
+
+The inspected `components/aurea-desktop/src/composition/worker_entry.rs`
+receives `CompositorCreateInfo` and retains it as `_dependencies`, then
+creates the native Wayland runtime and proceeds with Session and Display
+ownership. The inspected worker body does not consume an Input controller,
+start `LinuxInputBackend`, or attach an Input device inventory/event source.
+The current compositor worker therefore does not prove that the discovered
+Linux keyboard or pointing devices are connected to the native Wayland seat.
+
+This finding is consistent with the separate trusted-input endpoint
+documentation: the native Wayland seat advertises no pointer, keyboard or
+touch capability until the corresponding Input event path, resource lifecycle
+and focus delivery are connected. A logical keyboard seat manager alone is
+not sufficient evidence of a usable Wayland keyboard capability.
+
+### Architectural decision
+
+Do not widen `PointingDeviceService` to accept Keyboard or Composite. That
+would change its domain responsibility and still would not solve the missing
+production composition.
+
+The next design must establish one authoritative physical Input inventory
+and one composition owner for it. It must explicitly define:
+- how the Linux discovery/backend publishes additions, removals and capability
+  changes into the authoritative inventory;
+- how keyboard, pointing and composite devices are represented without
+  duplicating a physical device or losing its individual capabilities;
+- how profile enrichment (including keyboard geometry and persistent profile
+  identity) updates an existing descriptor without faking disconnect/reconnect;
+- how per-device connection generations remain distinct from provider snapshot
+  generations and from event sequence numbers;
+- how atomic snapshot-and-subscribe, bounded/coalescible notifications,
+  subscriber lifetime, poisoned-state errors and reconnect snapshots work;
+- how the compositor worker owns the Input source, dispatches events to the
+  Wayland seat and tears the source down before Session/runtime teardown;
+- how trusted settings consumers obtain the provider without becoming a
+  second inventory owner.
+
+No generic `VersionedProvider` adapter should be added until this domain
+owner and its live consumers are established. The existing Input-specific
+atomic snapshot/event semantics must be preserved and then mapped deliberately
+to provider generations and bounded invalidations. Do not treat an empty
+snapshot caused by a poisoned lock as a valid empty hardware inventory.
+
+**Status:** Input API and Linux backend contain meaningful domain primitives,
+but authoritative all-device inventory and end-to-end compositor composition
+remain unproven in the current source. Input is not ready to be declared
+runtime-conformant or complete.
