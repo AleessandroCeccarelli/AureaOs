@@ -6,8 +6,8 @@
 //! Deterministic client-side lifecycle coordination for versioned providers.
 
 use super::{
-    ProviderContractVersion, ProviderGeneration, ProviderId, ProviderInvalidation, ProviderLifecycleError,
-    ProviderSnapshot, ProviderState,
+    ProviderContractVersion, ProviderGeneration, ProviderId, ProviderInvalidation,
+    ProviderLifecycleError, ProviderSnapshot, ProviderState,
 };
 
 /// Tracks one provider's version and snapshot freshness without owning transport.
