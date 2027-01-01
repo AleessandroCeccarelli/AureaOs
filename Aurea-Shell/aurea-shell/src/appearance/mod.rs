@@ -7,7 +7,6 @@
 
 mod manager;
 mod persistence;
-mod preferences_store;
 mod store;
 mod theme;
 mod typography;
