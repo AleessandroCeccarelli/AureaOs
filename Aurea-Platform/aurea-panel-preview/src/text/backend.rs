@@ -66,10 +66,7 @@ impl PreviewFontBackend {
         // Panel Raster owns premultiplied RGBA8. UI Paint owns premultiplied
         // BGRA8, so the adapter performs an explicit channel-order conversion
         // rather than allowing either subsystem to reinterpret the other's data.
-        let mut bgra = Vec::with_capacity(pixels.len());
-        for rgba in pixels.chunks_exact(4) {
-            bgra.extend_from_slice(&[rgba[2], rgba[1], rgba[0], rgba[3]]);
-        }
+        let mut bgra = rgba_to_bgra(pixels);
 
         self.with_manager(pixel_size, |manager| {
             let width = u32::try_from(width)
@@ -90,9 +87,7 @@ impl PreviewFontBackend {
             Ok(())
         })?;
 
-        for (rgba, bgra) in pixels.chunks_exact_mut(4).zip(bgra.chunks_exact(4)) {
-            rgba.copy_from_slice(&[bgra[2], bgra[1], bgra[0], bgra[3]]);
-        }
+        bgra_to_rgba(&bgra, pixels);
         Ok(())
     }
 
@@ -120,5 +115,36 @@ impl PreviewFontBackend {
             .get_mut(&key)
             .ok_or_else(|| "preview text manager was not retained".to_owned())?;
         operation(manager)
+    }
+}
+
+
+fn rgba_to_bgra(rgba: &[u8]) -> Vec<u8> {
+    let mut bgra = Vec::with_capacity(rgba.len());
+    for pixel in rgba.chunks_exact(4) {
+        bgra.extend_from_slice(&[pixel[2], pixel[1], pixel[0], pixel[3]]);
+    }
+    bgra
+}
+
+fn bgra_to_rgba(bgra: &[u8], rgba: &mut [u8]) {
+    for (target, source) in rgba.chunks_exact_mut(4).zip(bgra.chunks_exact(4)) {
+        target.copy_from_slice(&[source[2], source[1], source[0], source[3]]);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{bgra_to_rgba, rgba_to_bgra};
+
+    #[test]
+    fn rgba_bgra_bridge_preserves_premultiplied_channels_and_alpha() {
+        let rgba = [20, 10, 5, 64, 200, 100, 50, 255];
+        let bgra = rgba_to_bgra(&rgba);
+        assert_eq!(bgra, [5, 10, 20, 64, 50, 100, 200, 255]);
+
+        let mut restored = [0; 8];
+        bgra_to_rgba(&bgra, &mut restored);
+        assert_eq!(restored, rgba);
     }
 }
