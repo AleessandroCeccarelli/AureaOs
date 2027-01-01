@@ -204,6 +204,7 @@ impl FontCatalog {
             return Err(FontServiceError::EmptyGrapheme);
         }
 
+        let preferred_primary = self.primary;
         let mut candidates = self.faces.values().collect::<Vec<_>>();
         candidates.sort_by_key(|face| {
             let emoji_priority = match (request.emoji_presentation, face.info().emoji_support) {
@@ -214,7 +215,8 @@ impl FontCatalog {
                 (false, crate::face::FontEmojiSupport::Monochrome) => 1,
                 (false, crate::face::FontEmojiSupport::Color) => 2,
             };
-            (emoji_priority, face.info().id)
+            let primary_priority = u8::from(Some(face.info().id) != preferred_primary);
+            (emoji_priority, primary_priority, face.info().id)
         });
 
         let mut saw_unverified = false;
