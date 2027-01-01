@@ -16,7 +16,7 @@ pub enum TransportRule {
     /// Protected operations are authorized at the receiving service boundary.
     AuthorizeEveryProtectedOperation,
     /// D-Bus is one supported transport, not the public API's semantic definition.
-    DbUsIsAdapterOnly,
+    DbusIsAdapterOnly,
     /// Large immutable resources travel through bounded read-only descriptors.
     DescriptorForLargeImmutableResources,
     /// Version mismatch and unknown required fields fail closed.
