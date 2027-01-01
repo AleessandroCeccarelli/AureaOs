@@ -99,16 +99,12 @@ fn translate(message: &Message) -> Option<u64> {
     Some(generation)
 }
 
-/// Keeps at most one pending invalidation while preserving the newest generation.
-fn send_latest(sender: &SyncSender<FontCatalogChange>, mut change: FontCatalogChange) -> bool {
-    loop {
-        match sender.try_send(change) {
-            Ok(()) => return true,
-            Err(mpsc::TrySendError::Disconnected(_)) => return false,
-            Err(mpsc::TrySendError::Full(returned)) => {
-                change = returned;
-                thread::sleep(Duration::from_millis(25));
-            }
-        }
+/// Publishes a bounded invalidation hint. If one is already queued, the
+/// newer signal is coalesced: consumers must reload the current generation
+/// rather than treating signal payloads as a replayable change log.
+fn send_latest(sender: &SyncSender<FontCatalogChange>, change: FontCatalogChange) -> bool {
+    match sender.try_send(change) {
+        Ok(()) | Err(mpsc::TrySendError::Full(_)) => true,
+        Err(mpsc::TrySendError::Disconnected(_)) => false,
     }
 }
