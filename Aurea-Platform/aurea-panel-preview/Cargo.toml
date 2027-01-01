@@ -17,6 +17,5 @@ aurea-desktop-api = { path = "../../Aurea-APIs/aurea-desktop-api" }
 aurea-font-services = { path = "../../Aurea-APIs/aurea-font-services" }
 aurea-human-interfaces = { path = "../../components/aurea-human-interfaces" }
 aurea-panel-raster = { path = "../../components/aurea-panel-raster" }
-fontdue = { version = "=0.9.5", default-features = false, features = ["std", "simd"] }
-rustybuzz = { version = "=0.14.1", default-features = false, features = ["std"] }
+aurea-ui-paint = { path = "../../Aurea-APIs/aurea-ui-paint" }
 png = "0.18"
