@@ -128,17 +128,13 @@ install -D -m 0755 "$SOURCE/tools/security/configure-fedora-clamd.sh" \
 rpm -q nano >/dev/null 2>&1 || fail "Nano terminal editor package is missing"
 command -v nano >/dev/null 2>&1 || fail "Nano executable is missing from the target root"
 
-# Remove every Fedora-packaged Google Noto font before installing the
-# repository-pinned AureaOS copies. This prevents duplicate families and
-# Fontconfig choosing a distro payload instead of our audited asset.
-mapfile -t FEDORA_NOTO_PACKAGES < <(rpm -qa --qf '%{NAME}\n' 'google-noto-*' | sort -u)
-if (("${#FEDORA_NOTO_PACKAGES[@]}" > 0)); then
-    printf 'Removing Fedora-provided Noto font packages:\n'
-    printf '  %s\n' "${FEDORA_NOTO_PACKAGES[@]}"
-    dnf5 remove -y "${FEDORA_NOTO_PACKAGES[@]}"
-fi
-if rpm -qa --qf '%{NAME}\n' 'google-noto-*' | grep -q .; then
-    fail "Fedora Google Noto font packages remain installed; refusing mixed font inventory"
+# Defense in depth: repository font payloads must already have been
+# excluded by post_bootstrap.sh before KIWI resolved or downloaded packages.
+# Never remove them here as a cleanup strategy: their presence means the
+# pre-transaction provenance gate failed and the image must be rejected.
+if rpm -qa --qf '%{NAME}\n' 'google-noto-*' '*-fonts' '*-font' '*-font-*' | grep -q .; then
+    rpm -qa --qf '%{NAME}\n' 'google-noto-*' '*-fonts' '*-font' '*-font-*' >&2
+    fail "Fedora font payload package is installed; refusing an image with non-AureaOS fonts"
 fi
 
 # Verify each exact repository-managed font against its Git blob object ID.
