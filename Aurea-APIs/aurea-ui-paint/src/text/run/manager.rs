@@ -62,7 +62,7 @@ impl TextRunManager {
         text: &str,
         color: Color,
     ) -> Result<(), TextError> {
-        let runs = resolver::resolve_runs(&self.catalog, text)
+        let runs = resolver::resolve_runs(&self.catalog, text, &self.coverage)
             .map_err(|_| TextError::FontResolutionFailed)?;
         let mut pen = x;
         for run in runs {
