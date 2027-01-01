@@ -8,7 +8,10 @@ use aurea_font_services::{
 };
 use unicode_segmentation::UnicodeSegmentation;
 
-use super::{coverage::HarfRustCoverage, segment::{self, ResolvedTextRun}};
+use super::{
+    coverage::HarfRustCoverage,
+    segment::{self, ResolvedTextRun},
+};
 
 /// Resolves each extended grapheme, then groups adjacent clusters by face.
 pub(super) fn resolve_runs(
