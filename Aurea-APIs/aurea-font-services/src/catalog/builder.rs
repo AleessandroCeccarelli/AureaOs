@@ -38,13 +38,15 @@ impl FontCatalogBuilder {
         }
     }
 
-    /// Ingests one platform-discovered face and derives variable axes from its bytes.
+    /// Ingests one platform-discovered face and derives variable axes from
+    /// its bytes.
     pub fn add_source_face(&mut self, mut face: FontSourceFace) -> FontServiceResult<()> {
         face.info.variation_axes = read_variation_axes(&face.bytes, face.info.face_index)?;
         self.add_face(face.info, face.bytes, face.primary)
     }
 
-    /// Ingests a complete source transactionally before the caller builds and publishes a snapshot.
+    /// Ingests a complete source transactionally before the caller builds
+    /// and publishes a snapshot.
     /// On any enumeration or validation error, the existing builder remains unchanged.
     ///
     /// The visitor validates each face immediately, so source implementations
