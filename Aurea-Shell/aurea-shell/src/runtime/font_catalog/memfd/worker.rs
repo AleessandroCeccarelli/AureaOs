@@ -8,7 +8,7 @@
 use std::{
     collections::HashMap,
     sync::{
-        Arc, Mutex, PoisonError, atomic::{AtomicU64, Ordering},
+        Arc, Mutex, PoisonError, atomic::{AtomicBool, AtomicU64, Ordering},
         mpsc::{self, Receiver, SyncSender, TrySendError},
     },
     thread::{self, JoinHandle},
@@ -43,6 +43,7 @@ pub(crate) struct FontDescriptorPreparer {
     waiters: Waiters,
     worker: Option<JoinHandle<()>>,
     active_generation: Arc<AtomicU64>,
+    stopping: Arc<AtomicBool>,
 }
 
 impl FontDescriptorPreparer {
@@ -52,12 +53,14 @@ impl FontDescriptorPreparer {
         let waiters = Arc::new(Mutex::new(HashMap::new()));
         let active_generation = Arc::new(AtomicU64::new(0));
         let worker_generation = Arc::clone(&active_generation);
+        let stopping = Arc::new(AtomicBool::new(false));
+        let worker_stopping = Arc::clone(&stopping);
         let worker_cache = Arc::clone(&cache);
         let worker_waiters = Arc::clone(&waiters);
         let worker = thread::Builder::new()
             .name("aurea-font-memfd".to_owned())
             .spawn(move || {
-                run_worker(fonts, receiver, worker_cache, worker_waiters, worker_generation);
+                run_worker(fonts, receiver, worker_cache, worker_waiters, worker_generation, worker_stopping);
             })?;
 
         Ok(Self {
@@ -66,6 +69,7 @@ impl FontDescriptorPreparer {
             waiters,
             worker: Some(worker),
             active_generation,
+            stopping,
         })
     }
 
@@ -149,6 +153,7 @@ impl Drop for FontDescriptorPreparer {
     fn drop(&mut self) {
         // Dropping the last sender closes the bounded queue and lets the worker
         // finish its current preparation before exiting.
+        self.stopping.store(true, Ordering::Release);
         self.requests.take();
         if let Some(worker) = self.worker.take() {
             if worker.join().is_err() {
@@ -164,8 +169,11 @@ fn run_worker(
     cache: Arc<Mutex<PreparedFontCache>>,
     waiters: Waiters,
     active_generation: Arc<AtomicU64>,
+    stopping: Arc<AtomicBool>,
 ) {
-    while let Ok(key) = requests.recv() {
+    while !stopping.load(Ordering::Acquire) {
+        let Ok(key) = requests.recv() else { break; };
+        if stopping.load(Ordering::Acquire) { break; }
         let result = prepare_one(&fonts, key, &cache, &active_generation);
         let pending = waiters
             .lock()
