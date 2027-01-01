@@ -16,6 +16,7 @@
       and bound cursor and encoded response sizes.
     -->
     <method name="PrimaryFace">
+      <arg name="generation" type="t" direction="out"/>
       <arg name="face_id" type="t" direction="out"/>
     </method>
     <method name="ListFaces">
