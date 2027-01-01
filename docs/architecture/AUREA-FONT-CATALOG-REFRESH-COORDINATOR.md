@@ -63,10 +63,17 @@ generation allocation and atomic publication of a complete immutable catalog.
 6. If a newer invalidation arrived during the attempt, the coordinator leaves
    it pending for a subsequent refresh.
 
-This slice is a reusable state machine, not a claim that automatic monitoring
-is already wired. Fontconfig inventory snapshots remain metadata-based and
-must be supplemented by relevant directory/configuration notifications or
-explicit refresh requests.
+The Shell worker and Fontconfig refresh call are wired into the session.
+Before each inventory query, the Linux adapter calls Fontconfig's
+`FcInitBringUptoDate`, which asks the library to reload configuration and
+font-directory state when its configured rescan interval has elapsed. It does
+not force a full rebuild on every poll. Snapshots include canonical path,
+face index, file size, modification time, device, inode and change time. This
+detects ordinary additions, removals, atomic replacement and in-place updates
+even when size and modification time are preserved. It remains metadata-based,
+not a cryptographic content identity. Actual detection latency is bounded by
+the polling interval plus Fontconfig's configured rescan interval. Native
+filesystem notifications remain a possible later optimization.
 
 ## Verification status
 
