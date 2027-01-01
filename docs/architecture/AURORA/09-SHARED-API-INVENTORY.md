@@ -2916,3 +2916,130 @@ implementation APIs, concrete deadlines/capacities and runtime fault
 injection remain open for the later implementation/validation phase. No
 Rust source, manifest, dependency or lockfile was changed. No build, test,
 formatting, CI, ISO or hardware validation was performed.
+
+
+### Session owner state machine and backend-event fidelity — source-backed
+
+The current `aurea-session` implementation was inspected directly in
+`Aurea-Platform/aurea-session/src/session.rs`,
+`session/backend/mod.rs`, `session/backend/libseat.rs` and its manifest.
+This is a source audit, not a claim that the future logind backend is already
+implemented.
+
+#### Current implementation facts
+
+- `AureaSession` directly owns `LibseatBackend`; the backend module privately
+  declares only `libseat`. There is no backend trait or logind implementation.
+- Session lifecycle is represented by two booleans, `active` and
+  `disable_pending`, rather than an explicit lifecycle state.
+- The libseat callback translates `SeatEvent::Enable` to
+  `SessionEvent::Activate` and `SeatEvent::Disable` to
+  `SessionEvent::Pause`. The callback forwards these through an unbounded
+  standard MPSC channel; dispatch drains the channel into a vector.
+- The public event therefore loses backend-specific cause and device identity.
+  It cannot represent logind's distinct `pause`, `force` and `gone`
+  events, nor a per-device `major/minor` registration.
+- `acknowledge_disable()` calls `LibseatBackend::acknowledge_disable()`,
+  which calls `Seat::disable()`. This is a libseat protocol operation; it
+  must not be mechanically reused as the implementation of logind's
+  per-device `PauseDeviceComplete(major, minor)`.
+- Session device registrations are owned in a map. A device token is scoped
+  to the session instance using an `Rc` identity; close failures are retained
+  as diagnostic-only unresolved registrations. `close_all_devices()`
+  attempts all closes and reports unresolved outcomes.
+- The manifest currently depends on `libseat = 0.2.4`, `rustix` and
+  `calloop = 0.14.5`; it does not depend on zbus.
+
+#### Ownership decision
+
+Keep one authoritative Session owner responsible for lifecycle state,
+device-registration identity, admission policy and coordination with
+Display/Input consumers. A private backend/transport worker may own its
+connection, file descriptors delivered by that transport, protocol streams
+and method futures. It reports typed facts to the Session owner; it never
+changes Session state or closes consumer-owned duplicates on its own.
+
+The Session owner alone decides whether a device pause is safe to acknowledge.
+The worker may issue `PauseDeviceComplete` only after receiving an explicit,
+current-generation owner authorization tied to the exact device registration
+and pause event. The worker must reject stale or duplicate authorizations.
+The owner must not wait synchronously for the worker from a Calloop callback.
+
+Do not introduce a public `SessionBackend` trait merely to abstract libseat
+and logind. The protocol semantics differ: libseat Disable is seat-wide and
+acknowledged through its API; logind PauseDevice is device-scoped and has
+three distinct causes. First define the backend-neutral lifecycle/event
+contract and prove both mappings; only then decide whether a private trait
+reduces real duplication without erasing semantics.
+
+#### Required lifecycle model
+
+The internal owner state must distinguish these semantic phases (the final
+Rust enum names remain an implementation choice):
+
+1. **Starting** — no device admission; backend identity and authority are
+   being established.
+2. **ReadyInactive** — authority is established but the session is not
+   currently active; no new device access is published.
+3. **ReadyActive** — authority and active-session state permit controlled
+   device admission.
+4. **Quiescing** — new admissions are closed; the owner is coordinating
+   Display/Input and all other registered consumers for a specific pause,
+   disable or shutdown cause.
+5. **Paused** — the relevant resources have been quiesced and the backend's
+   protocol-specific acknowledgement/transition has been completed.
+6. **AuthorityLost** — no new operations or admissions; all descriptors and
+   registrations from that controller generation are unavailable. This is
+   terminal for that generation.
+7. **Closing** — orderly teardown is in progress; no new public operations.
+8. **Closed** — backend connection/seat ownership is confirmed released and
+   all locally owned registrations have been resolved.
+9. **FailedUnresolved** — cleanup or authority closure cannot be confirmed;
+   diagnostics are retained and the service must not report clean shutdown.
+
+These are semantic states, not a recommendation to expose every state in a
+public API. A transition must carry its controller generation and, for
+device-scoped work, stable registration identity plus descriptor generation.
+A new controller generation never inherits old tokens, descriptors, pending
+acks or queued events.
+
+#### Event fidelity required before backend migration
+
+The backend-neutral event contract must preserve, rather than flatten:
+
+- seat/session activation and deactivation as session-level transitions;
+- device pause cause as a closed typed set equivalent to `pause`, `force`
+  and `gone` where the backend provides it;
+- the exact device registration identity and backend device key;
+- resume with an owned replacement descriptor and a new descriptor
+  generation;
+- controller/transport authority loss as a terminal generation event;
+- operation correlation for acknowledgements and release outcomes.
+
+A backend that cannot provide a field must represent that absence explicitly;
+it must not fabricate a device cause or identity. In particular, libseat's
+current `Enable/Disable` callback cannot be advertised as equivalent to
+logind's device-level pause protocol.
+
+#### Concrete gap and next implementation gate
+
+The current API's `SessionEvent::Pause` and `disable_pending` cannot safely
+carry the logind protocol. Before implementing the logind worker, define a
+dedicated private Session event/state module with typed session transitions,
+typed per-device pause causes, generation-scoped operation correlation and
+explicit authority-loss handling. Keep transport-specific D-Bus types and
+zbus handles private to the backend module. Preserve the existing libseat
+behavior through an explicit mapping; do not silently change the meaning of
+its Disable acknowledgement.
+
+The next source trace must cover the exact Display/Input consumer teardown
+acknowledgements and the current Calloop dispatch owner, so the owner can
+aggregate quiescence without blocking the event loop. It must also specify
+what happens when one consumer fails or times out: no pause completion,
+no false quiescence, invalidate the affected generation and enter a visible
+failed state.
+
+**Status:** the current owner/backend mismatch and the lifecycle/event
+requirements are documented. No Rust code, manifest, dependency or lockfile
+was changed. No build, test, formatting, CI, ISO or hardware validation was
+performed.
