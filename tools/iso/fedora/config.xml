@@ -39,10 +39,9 @@
     <package name="dnf5"/>
     <package name="coreutils"/>
     <package name="gawk"/>
+    <package name="rpm"/>
     <package name="generic-release"/>
     <package name="shadow-utils"/>
-    <package name="grub2-efi-x64"/>
-    <package name="grub2-efi-x64-modules"/>
   </packages>
 
   <packages type="image">
