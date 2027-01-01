@@ -19,6 +19,8 @@ pub enum FontBackendError {
     Unreadable,
     /// The font data is malformed or unsupported.
     InvalidFont,
+    /// Snapshot-backed construction cannot use private directory discovery.
+    InvalidConfiguration,
 }
 
 impl std::fmt::Display for FontBackendError {
@@ -29,6 +31,7 @@ impl std::fmt::Display for FontBackendError {
             Self::NoUiFont => "no UI font is installed",
             Self::Unreadable => "font file could not be read",
             Self::InvalidFont => "font data is malformed or unsupported",
+            Self::InvalidConfiguration => "snapshot-backed font construction does not accept private directories",
         })
     }
 }
@@ -42,7 +45,8 @@ impl From<FontBackendError> for TextShaperError {
             FontBackendError::NoMonospaceFont
             | FontBackendError::NoUiFont
             | FontBackendError::Unreadable
-            | FontBackendError::InvalidFont => Self::FontUnavailable,
+            | FontBackendError::InvalidFont
+            | FontBackendError::InvalidConfiguration => Self::FontUnavailable,
         }
     }
 }
