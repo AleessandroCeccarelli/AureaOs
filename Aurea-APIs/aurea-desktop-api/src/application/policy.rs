@@ -42,6 +42,7 @@ pub enum PolicyOutcome {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum PolicyEvaluationError {
     InvalidRequest(CapabilityRequestError),
+    MissingCapabilityRule(ApplicationCapability),
 }
 
 /// Errors while assembling a trusted immutable policy.
@@ -49,6 +50,7 @@ pub enum PolicyEvaluationError {
 pub enum PolicyBuildError {
     DuplicateCapability,
     EmptyPolicy,
+    MissingCapabilityRule,
 }
 
 /// Mutable only during trusted policy assembly. A builder is consumed by
@@ -82,13 +84,20 @@ impl CapabilityPolicyBuilder {
         if self.rules.is_empty() {
             return Err(PolicyBuildError::EmptyPolicy);
         }
+        if ApplicationCapability::ALL
+            .iter()
+            .any(|capability| !self.rules.contains_key(capability))
+        {
+            return Err(PolicyBuildError::MissingCapabilityRule);
+        }
         Ok(CapabilityPolicy { rules: self.rules })
     }
 }
 
-/// Immutable capability policy with consent-required behavior for every
-/// capability not explicitly listed. Its internal map is private and no
-/// mutation methods or mutable references are exposed.
+/// Immutable, exhaustive capability policy. Every capability in the API
+/// vocabulary must have exactly one rule before the policy can be built.
+/// Its internal map is private and no mutation methods or mutable references
+/// are exposed.
 #[derive(Debug, Clone)]
 pub struct CapabilityPolicy {
     rules: HashMap<ApplicationCapability, CapabilityRule>,
@@ -127,10 +136,11 @@ impl CapabilityPolicy {
             return Ok(PolicyOutcome::Denied);
         }
 
-        let rule = self.rules
+        let rule = self
+            .rules
             .get(&request.capability)
             .copied()
-            .unwrap_or(CapabilityRule::RequireUserConsent);
+            .ok_or(PolicyEvaluationError::MissingCapabilityRule(request.capability))?;
 
         let outcome = match rule {
             CapabilityRule::Deny => PolicyOutcome::Denied,
@@ -147,9 +157,10 @@ impl CapabilityPolicy {
     }
 }
 
-/// Canonical policy used by every AureaOS permission broker. Unlisted
-/// capabilities require explicit user consent; they are never implicitly
-/// auto-granted. The static is initialized once and then shared read-only.
+/// Canonical policy used by every AureaOS permission broker. Every API
+/// capability has an explicit rule; adding a capability without updating this
+/// policy makes construction fail. The static is initialized once and shared
+/// read-only.
 pub static AUREAOS_CAPABILITY_POLICY: std::sync::LazyLock<CapabilityPolicy> =
     std::sync::LazyLock::new(|| {
         let mut builder = CapabilityPolicyBuilder::new();
@@ -182,6 +193,63 @@ pub static AUREAOS_CAPABILITY_POLICY: std::sync::LazyLock<CapabilityPolicy> =
                 ApplicationCapability::FontCatalogRead,
                 CapabilityRule::AllowWithoutConsent,
             )
+            .expect("canonical capability policy has unique rules");
+        builder
+            .add_rule(ApplicationCapability::Notifications, CapabilityRule::RequireUserConsent)
+            .expect("canonical capability policy has unique rules");
+        builder
+            .add_rule(ApplicationCapability::WindowManagement, CapabilityRule::RequireUserConsent)
+            .expect("canonical capability policy has unique rules");
+        builder
+            .add_rule(ApplicationCapability::WorkspaceRead, CapabilityRule::AllowWithoutConsent)
+            .expect("canonical capability policy has unique rules");
+        builder
+            .add_rule(ApplicationCapability::FileRead, CapabilityRule::RequireUserConsent)
+            .expect("canonical capability policy has unique rules");
+        builder
+            .add_rule(ApplicationCapability::FileWrite, CapabilityRule::RequireUserConsent)
+            .expect("canonical capability policy has unique rules");
+        builder
+            .add_rule(ApplicationCapability::NetworkClient, CapabilityRule::RequireUserConsent)
+            .expect("canonical capability policy has unique rules");
+        builder
+            .add_rule(ApplicationCapability::AudioPlayback, CapabilityRule::AllowWithoutConsent)
+            .expect("canonical capability policy has unique rules");
+        builder
+            .add_rule(ApplicationCapability::AudioCapture, CapabilityRule::RequireUserConsent)
+            .expect("canonical capability policy has unique rules");
+        builder
+            .add_rule(ApplicationCapability::MicrophoneCapture, CapabilityRule::RequireUserConsent)
+            .expect("canonical capability policy has unique rules");
+        builder
+            .add_rule(ApplicationCapability::Camera, CapabilityRule::RequireUserConsent)
+            .expect("canonical capability policy has unique rules");
+        builder
+            .add_rule(ApplicationCapability::ScreenCapture, CapabilityRule::RequireUserConsent)
+            .expect("canonical capability policy has unique rules");
+        builder
+            .add_rule(ApplicationCapability::CredentialBroker, CapabilityRule::RequireUserConsent)
+            .expect("canonical capability policy has unique rules");
+        builder
+            .add_rule(ApplicationCapability::DeviceInformation, CapabilityRule::AllowWithoutConsent)
+            .expect("canonical capability policy has unique rules");
+        builder
+            .add_rule(ApplicationCapability::SecurityScan, CapabilityRule::RequireUserConsent)
+            .expect("canonical capability policy has unique rules");
+        builder
+            .add_rule(ApplicationCapability::AiInference, CapabilityRule::RequireUserConsent)
+            .expect("canonical capability policy has unique rules");
+        builder
+            .add_rule(ApplicationCapability::AiRemoteProcessing, CapabilityRule::RequireUserConsent)
+            .expect("canonical capability policy has unique rules");
+        builder
+            .add_rule(ApplicationCapability::AiActionProvider, CapabilityRule::RequireUserConsent)
+            .expect("canonical capability policy has unique rules");
+        builder
+            .add_rule(ApplicationCapability::ClipboardHistoryRead, CapabilityRule::RequireUserConsent)
+            .expect("canonical capability policy has unique rules");
+        builder
+            .add_rule(ApplicationCapability::ClipboardHistoryClear, CapabilityRule::RequireUserConsent)
             .expect("canonical capability policy has unique rules");
         builder
             .build()
