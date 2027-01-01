@@ -94,7 +94,9 @@ pub struct FontCatalogChange {
 /// cursors must be bounded and generation-scoped; a cursor from an older
 /// generation must return StaleGeneration rather than being applied to the
 /// current inventory. subscribe must immediately deliver the current
-/// generation before later changes.
+/// generation before later changes. Implementations must also impose a fixed
+/// upper bound on active subscriptions and return a closed receiver when that
+/// implementation-specific resource limit has been reached.
 pub trait FontCatalogProvider: Send + Sync {
     fn list_faces(
         &self,
