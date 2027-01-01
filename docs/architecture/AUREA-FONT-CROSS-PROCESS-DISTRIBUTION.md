@@ -65,6 +65,18 @@ The checked-in `OpenFace` method returns a D-Bus Unix FD (`h`), byte length and 
 
 A catalog-changed signal carries only the new generation and a bounded change kind. It does not carry the full catalog or font bytes. Clients fetch a coherent new generation and invalidate affected shaping, metrics and glyph caches. After reconnect, generation comparison detects missed signals.
 
+### 4.4 Desktop bus-name ownership
+
+The current runtime has one owner for `org.aureaos.Desktop1`: the Shell's
+`FontCatalogBusSession`, which registers `FontCatalog1` at the shared desktop
+object path. No second runtime service currently claims this well-known name.
+Do not start another independent connection with the same name when adding
+Appearance, menus or other Desktop1 interfaces. Before the next interface is
+registered, consolidate registration into one Shell-owned desktop bus session
+composition root that serves multiple interface objects on the same connection.
+Keep each interface implementation, authorization policy and quota manager in
+its own domain module; only name ownership and connection lifecycle are shared.
+
 ## 5. Consistency and failure behavior
 
 - Published generations are immutable; pages and face handles remain tied to their requested generation.
