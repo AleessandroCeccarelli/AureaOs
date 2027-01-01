@@ -98,7 +98,7 @@ impl FontCatalogInterface {
         #[zbus(header)] header: Header<'_>,
     ) -> fdo::Result<(
         u64,
-        Vec<(u64, String, String, u16, u32, u32, Vec<(String, i32, i32, i32)>, String, String)>,
+        Vec<(u64, String, String, u16, u32, u32, u32, Vec<(String, i32, i32, i32)>, String, String)>,
         String,
         bool,
     )> {
@@ -115,6 +115,11 @@ impl FontCatalogInterface {
             .faces
             .into_iter()
             .map(|face| {
+                let emoji_support = match face.emoji_support {
+                    aurea_desktop_api::fonts::FontEmojiSupport::Unspecified => 0,
+                    aurea_desktop_api::fonts::FontEmojiSupport::Monochrome => 1,
+                    aurea_desktop_api::fonts::FontEmojiSupport::Color => 2,
+                };
                 let style = match face.style {
                     aurea_desktop_api::fonts::FontStyle::Normal => 0,
                     aurea_desktop_api::fonts::FontStyle::Italic => 1,
@@ -137,6 +142,7 @@ impl FontCatalogInterface {
                     face.family,
                     face.style_name,
                     face.weight,
+                    emoji_support,
                     style,
                     face.face_index,
                     axes,
