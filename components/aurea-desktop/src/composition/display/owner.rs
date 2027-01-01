@@ -28,7 +28,8 @@ use super::AdmittedDrmDevice;
 use super::topology::{
     DisplayConnectorModePolicy, DisplayDeviceDiscoveryStage, DisplayDiscoveryCoordinator,
     DisplayNativeResourcePreparationError,
-    DisplayTopologyAdmissionError, DisplayTopologyObservationError, PreparedTopologyObservation,
+    DisplayStageScanoutFramebufferObservation, DisplayTopologyAdmissionError,
+    DisplayTopologyObservationError, PreparedTopologyObservation,
     allocate_device_routes, select_device_mode_choices,
 };
 
@@ -352,10 +353,7 @@ impl DisplayDeviceOwner {
     pub(crate) fn observe_stage_scanout_framebuffer_ownership(
         &self,
         stage: &DisplayDeviceDiscoveryStage,
-    ) -> Result<
-        aurea_display::DisplayScanoutFramebufferObservation,
-        DisplayTopologyObservationError,
-    > {
+    ) -> Result<DisplayStageScanoutFramebufferObservation, DisplayTopologyObservationError> {
         if stage.snapshot.device != self.identity {
             return Err(DisplayTopologyObservationError::SnapshotDeviceMismatch {
                 expected: self.identity,
@@ -394,9 +392,13 @@ impl DisplayDeviceOwner {
             _ => return Err(DisplayTopologyObservationError::DeviceNotActive),
         }
 
-        runtime
+        let observation = runtime
             .observe_scanout_framebuffer_ownership(scanout_state)
-            .map_err(DisplayTopologyObservationError::FramebufferOwnership)
+            .map_err(DisplayTopologyObservationError::FramebufferOwnership)?;
+        Ok(DisplayStageScanoutFramebufferObservation::new(
+            stage.snapshot.discovery_revision(),
+            observation,
+        ))
     }
 
     /// Consumes a previously captured stage. The exact snapshot is reused for
