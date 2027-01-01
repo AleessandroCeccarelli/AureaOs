@@ -75,6 +75,13 @@ not a cryptographic content identity. Actual detection latency is bounded by
 the polling interval plus Fontconfig's configured rescan interval. Native
 filesystem notifications remain a possible later optimization.
 
+The platform source validates the opened file descriptor against the path
+metadata and checks device, inode, size, change time and modification time
+again after the bounded read. A file replaced or modified during ingestion is
+rejected rather than published as a potentially inconsistent face. Repeated
+identical inventory-scan errors are logged only on transition, preventing a
+persistent unavailable directory from flooding the session log.
+
 ## Verification status
 
 Focused external unit tests were added for burst coalescing, invalidation
