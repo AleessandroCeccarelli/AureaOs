@@ -13,8 +13,8 @@ use std::{
 };
 
 use aurea_font_services::{
-    AUREA_FONT_MANIFEST, FontCatalogSource, FontFaceIdRegistry, FontFaceInfo, FontFaceSourceKey,
-    FontServiceError, FontServiceResult, FontSourceFace,
+    read_variation_axes, AUREA_FONT_MANIFEST, FontCatalogSource, FontFaceIdRegistry,
+    FontFaceInfo, FontFaceSourceKey, FontServiceError, FontServiceResult, FontSourceFace,
 };
 
 use crate::{
@@ -242,6 +242,14 @@ impl FontCatalogSource for FontconfigCatalogSource {
                 }
             };
 
+            // External variable fonts need the same bounded fvar parsing as curated faces.
+            // Invalid optional metadata excludes this external face rather than aborting
+            // the complete platform inventory transaction.
+            let variation_axes = match read_variation_axes(&bytes, descriptor.face_index) {
+                Ok(axes) => axes,
+                Err(_) => continue,
+            };
+
             retained_bytes = retained_bytes
                 .checked_add(bytes.len() as u64)
                 .ok_or(FontServiceError::CatalogBudgetExceeded)?;
@@ -259,7 +267,7 @@ impl FontCatalogSource for FontconfigCatalogSource {
                 upstream_url: None,
                 license_id: None,
                 license_path: None,
-                variation_axes: Vec::new(),
+                variation_axes,
                 face_index: descriptor.face_index,
             };
             visit(FontSourceFace {
