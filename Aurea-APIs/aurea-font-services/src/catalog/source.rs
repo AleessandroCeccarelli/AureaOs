@@ -5,10 +5,7 @@
 
 use std::sync::Arc;
 
-use crate::{
-    error::FontServiceResult,
-    face::FontFaceInfo,
-};
+use crate::{error::FontServiceResult, face::FontFaceInfo};
 
 /// One validated face emitted by a platform font inventory adapter.
 #[derive(Debug, Clone)]
