@@ -9,7 +9,7 @@ use std::{
     path::Path,
     sync::{
         Arc,
-        mpsc::{self, Receiver},
+        mpsc::Receiver,
     },
 };
 
@@ -187,28 +187,17 @@ impl FontCatalogProvider for FontServices {
     }
 
     fn subscribe(&self) -> Receiver<FontCatalogChange> {
-        let (sender, receiver) = mpsc::channel();
-        match self.catalog.subscribe() {
-            Ok(updates) => {
-                std::thread::spawn(move || {
-                    for generation in updates {
-                        if sender
-                            .send(FontCatalogChange {
-                                generation: FontCatalogGeneration(generation.0),
-                            })
-                            .is_err()
-                        {
-                            break;
-                        }
-                    }
-                });
-            }
-            Err(_) => {
-                // A failed subscription must not fabricate a generation.
-                drop(sender);
-            }
-        }
-        receiver
+        // The catalog store performs the lightweight type mapping at publish
+        // time and owns a one-slot queue. No per-consumer bridge thread or
+        // unbounded notification backlog is needed.
+        self.catalog
+            .subscribe_mapped(|generation| FontCatalogChange {
+                generation: FontCatalogGeneration(generation.0),
+            })
+            .unwrap_or_else(|_| {
+                let (_sender, receiver) = std::sync::mpsc::sync_channel(1);
+                receiver
+            })
     }
 }
 
