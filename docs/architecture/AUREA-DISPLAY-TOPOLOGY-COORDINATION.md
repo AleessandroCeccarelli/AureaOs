@@ -3444,3 +3444,40 @@ capability publication is part of evidence collection.
 This boundary deliberately avoids introducing a placeholder provider that
 returns optimistic capabilities or a default policy context. It also avoids
 duplicating the coordinator's existing completeness and provenance checks.
+
+
+### Physical scanout framebuffer ownership correlation
+
+The Display framebuffer registry now has a dedicated read-only observation
+manager under `framebuffer_registry/observation/`. It joins each active
+plane's captured `FB_ID` and `CRTC_ID` with the exact device-generation
+framebuffer registry.
+
+The result deliberately separates two cases:
+
+- **Owned:** a matching retained guard exists for the exact DRM device and
+  active device generation. The evidence includes plane/CRTC/framebuffer IDs,
+  the guard's allocation metadata (dimensions, GBM format and modifier), and
+  the original presentation-target and output allocation provenance.
+- **Unowned:** the kernel reports an active framebuffer ID for which this
+  Display registry has no matching retained guard. The observation contains
+  only plane, CRTC and framebuffer identity. It does not infer format,
+  modifier, output ownership or renderer identity.
+
+A retained record from another device generation is an error, not an unowned
+fallback. Zero/zero plane bindings are ignored; partial FB/CRTC bindings,
+duplicate plane observations and IDs outside the supported 32-bit DRM object
+range are rejected. Multiple planes may refer to the same framebuffer ID;
+the join does not assume framebuffer IDs are globally unique across planes.
+
+The allocation metadata is valid only because it is read through the matching
+owned guard. It describes the GBM allocation registered by AureaOS, not a
+fresh query of arbitrary kernel framebuffer objects. Presentation-target and
+output generations are reported as allocation provenance; they are not
+asserted to be current without a separate live output/target registry check.
+
+This is still a point-in-time read-only correlation. It is not a reservation,
+commit proof, current renderer proof, link-training result, color-pipeline
+proof, or evidence of effective HDR/VRR support. Kernel state may change after
+the scan, so physical operations must retain their existing generation checks
+and atomic commit-time validation.
