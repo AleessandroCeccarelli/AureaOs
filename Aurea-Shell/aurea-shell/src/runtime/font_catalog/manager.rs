@@ -31,7 +31,6 @@ const INVENTORY_DEBOUNCE: Duration = Duration::from_millis(450);
 pub(crate) struct FontCatalogMonitor {
     stop: Sender<()>,
     worker: Option<JoinHandle<()>>,
-    preparer: Arc<FontDescriptorPreparer>,
 }
 
 impl FontCatalogMonitor {
@@ -55,7 +54,6 @@ impl FontCatalogMonitor {
         Ok(Self {
             stop,
             worker: Some(worker),
-            preparer,
         })
     }
 
