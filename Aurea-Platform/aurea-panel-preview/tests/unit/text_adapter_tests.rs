@@ -46,15 +46,7 @@ fn empty_text_does_not_change_the_panel_target() {
     pixels[0..4].copy_from_slice(&[10, 20, 30, 40]);
     let original = pixels.clone();
     backend
-        .draw(
-            &mut pixels,
-            (8, 8),
-            "",
-            0,
-            6,
-            12.0,
-            [255, 255, 255],
-        )
+        .draw(&mut pixels, (8, 8), "", 0, 6, 12.0, [255, 255, 255])
         .unwrap();
     assert_eq!(pixels, original);
 }
@@ -68,15 +60,7 @@ fn invalid_preview_pixel_size_is_rejected() {
     let mut pixels = vec![0_u8; 8 * 8 * 4];
     assert!(
         backend
-            .draw(
-                &mut pixels,
-                (8, 8),
-                "A",
-                0,
-                6,
-                f32::NAN,
-                [255, 255, 255],
-            )
+            .draw(&mut pixels, (8, 8), "A", 0, 6, f32::NAN, [255, 255, 255],)
             .is_err()
     );
 }

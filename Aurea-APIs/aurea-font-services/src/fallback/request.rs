@@ -45,4 +45,3 @@ pub struct FallbackResult {
     pub face: Option<FontFaceHandle>,
     pub coverage: CoverageStatus,
 }
-

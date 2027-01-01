@@ -24,9 +24,9 @@ pub use catalog::{
 pub use catalog_store::FontCatalogStore;
 pub use error::{FontServiceError, FontServiceResult};
 pub use face::{
-    CatalogGeneration, FontFaceHandle, FontFaceId, FontFaceIdRegistry, FontFaceIdentityError,
-    FontEmojiSupport, FontFaceInfo, FontFaceSourceKey, FontFaceStyle, FontVariationAxis, FontVariationCoordinate,
-    FontWeight,
+    CatalogGeneration, FontEmojiSupport, FontFaceHandle, FontFaceId, FontFaceIdRegistry,
+    FontFaceIdentityError, FontFaceInfo, FontFaceSourceKey, FontFaceStyle, FontVariationAxis,
+    FontVariationCoordinate, FontWeight,
 };
 pub use face_cache::{CachedFontCoverage, FontFaceParser, ParsedFaceCache};
 pub use fallback::{

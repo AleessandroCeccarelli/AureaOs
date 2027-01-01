@@ -9,4 +9,6 @@ mod coverage;
 mod request;
 
 pub use coverage::{FontCoverageProvider, ParsedFontFace};
-pub use request::{CoverageStatus, FallbackRequest, FallbackResult, FontRequest, MissingGlyphPolicy};
+pub use request::{
+    CoverageStatus, FallbackRequest, FallbackResult, FontRequest, MissingGlyphPolicy,
+};

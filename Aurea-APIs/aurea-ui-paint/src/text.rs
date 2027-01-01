@@ -10,8 +10,8 @@ mod glyph;
 mod manager;
 mod metrics;
 mod raster;
-mod shaping;
 mod run;
+mod shaping;
 
 pub use manager::TextFace;
 pub use run::TextRunManager;

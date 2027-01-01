@@ -30,4 +30,3 @@ pub trait FontCoverageProvider: Send + Sync {
 pub trait ParsedFontFace: Send + Sync {
     fn shape_cluster_coverage(&self, grapheme: &str) -> crate::FontServiceResult<CoverageStatus>;
 }
-

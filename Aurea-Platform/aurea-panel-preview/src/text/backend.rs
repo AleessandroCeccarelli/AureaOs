@@ -118,7 +118,6 @@ impl PreviewFontBackend {
     }
 }
 
-
 fn rgba_to_bgra(rgba: &[u8]) -> Vec<u8> {
     let mut bgra = Vec::with_capacity(rgba.len());
     for pixel in rgba.chunks_exact(4) {

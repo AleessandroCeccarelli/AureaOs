@@ -51,12 +51,9 @@ impl UiFont {
             None => catalog.primary_face(),
         }
         .ok_or(FontBackendError::NoUiFont)?;
-        let text = TextRunManager::new_with_primary_face(
-            Arc::new(catalog),
-            handle.info().id,
-            size_px,
-        )
-        .map_err(|_| FontBackendError::NoUiFont)?;
+        let text =
+            TextRunManager::new_with_primary_face(Arc::new(catalog), handle.info().id, size_px)
+                .map_err(|_| FontBackendError::NoUiFont)?;
         let (ascent, line_height) = text
             .primary_metrics()
             .map_err(|_| FontBackendError::NoUiFont)?;

@@ -3,10 +3,7 @@
 // AureaOS — UI Paint
 // Copyright (C) 2026 Alessandro Ceccarelli
 
-use std::{
-    collections::BTreeMap,
-    sync::Mutex,
-};
+use std::{collections::BTreeMap, sync::Mutex};
 
 use aurea_font_services::{
     CoverageStatus, FontCatalog, FontCoverageProvider, FontFaceHandle, FontFaceId,
@@ -55,13 +52,7 @@ impl FontCoverageProvider for HarfRustCoverage {
         let mut buffer = harfrust::Buffer::new();
         buffer.push_str(grapheme);
         buffer.guess_segment_properties();
-        if harfrust::shape(
-            &shaper_font,
-            &mut buffer,
-            harfrust::ShapeOptions::new(),
-        )
-        .is_err()
-        {
+        if harfrust::shape(&shaper_font, &mut buffer, harfrust::ShapeOptions::new()).is_err() {
             return Ok(CoverageStatus::Unverified);
         }
         let glyphs = buffer.glyph_infos();

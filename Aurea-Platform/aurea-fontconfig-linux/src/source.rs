@@ -13,13 +13,12 @@ use std::{
 };
 
 use aurea_font_services::{
-    AUREA_FONT_MANIFEST, FontCatalogSource, FontEmojiSupport, FontFaceIdRegistry, FontFaceInfo, FontFaceSourceKey,
-    FontServiceError, FontServiceResult, FontSourceFace,
+    AUREA_FONT_MANIFEST, FontCatalogSource, FontEmojiSupport, FontFaceIdRegistry, FontFaceInfo,
+    FontFaceSourceKey, FontServiceError, FontServiceResult, FontSourceFace,
 };
 
 use crate::{
-    FontconfigDiscovery, FontconfigDiscoveryError,
-    identity_store::FontIdentityStore,
+    FontconfigDiscovery, FontconfigDiscoveryError, identity_store::FontIdentityStore,
     user_fonts::UserFontManager,
 };
 
@@ -47,11 +46,13 @@ impl FontconfigCatalogSource {
         &self,
     ) -> Result<FontconfigInventorySnapshot, FontconfigDiscoveryError> {
         if self.user_fonts.roots().is_empty() {
-            return Ok(FontconfigInventorySnapshot { entries: Vec::new() });
+            return Ok(FontconfigInventorySnapshot {
+                entries: Vec::new(),
+            });
         }
         let curated = self.curated_paths();
-        let descriptors = FontconfigDiscovery::new()
-            .discover_from_roots(self.user_fonts.roots())?;
+        let descriptors =
+            FontconfigDiscovery::new().discover_from_roots(self.user_fonts.roots())?;
         let mut entries = Vec::with_capacity(descriptors.len());
 
         for descriptor in descriptors {
@@ -234,7 +235,9 @@ impl FontCatalogSource for FontconfigCatalogSource {
 
         for descriptor in descriptors {
             if curated.contains(&descriptor.canonical_path)
-                || !self.user_fonts.is_eligible(&descriptor.canonical_path)
+                || !self
+                    .user_fonts
+                    .is_eligible(&descriptor.canonical_path)
                     .map_err(|_| FontServiceError::FontSourceUnavailable)?
             {
                 continue;

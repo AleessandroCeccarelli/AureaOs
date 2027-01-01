@@ -77,8 +77,7 @@ impl TextRunManager {
         if self.measure(text)? <= max_width {
             return Ok(text.to_owned());
         }
-        let mut graphemes: Vec<&str> =
-            UnicodeSegmentation::graphemes(text, true).collect();
+        let mut graphemes: Vec<&str> = UnicodeSegmentation::graphemes(text, true).collect();
         while graphemes.pop().is_some() {
             let candidate = graphemes.concat() + "…";
             if self.measure(&candidate)? <= max_width {

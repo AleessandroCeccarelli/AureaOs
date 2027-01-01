@@ -16,7 +16,12 @@ fn emoji_selection_accepts_only_catalog_entries_and_defined_variants() {
 fn emoji_catalog_manager_coordinates_shared_picker_operations() {
     let manager = super::EmojiCatalogManager;
     assert_eq!(manager.categories().len(), 10);
-    assert!(manager.search("pizza italian").iter().any(|entry| entry.glyph == "🍕"));
+    assert!(
+        manager
+            .search("pizza italian")
+            .iter()
+            .any(|entry| entry.glyph == "🍕")
+    );
     assert!(manager.variants("👍").any(|variant| variant.glyph == "👍🏽"));
     assert!(manager.prefers_emoji_presentation("😀"));
     assert_eq!(manager.category_label("all", "it-IT"), "Tutte");

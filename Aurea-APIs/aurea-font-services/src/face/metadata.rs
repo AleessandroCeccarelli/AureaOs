@@ -52,4 +52,3 @@ impl FontFaceHandle {
         self.bytes.len()
     }
 }
-

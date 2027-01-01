@@ -42,8 +42,7 @@ impl GlyphCache {
             if self.entries.len() >= MAX_CACHED_GLYPHS {
                 self.entries.clear();
             }
-            let image =
-                raster::rasterize(data, index, size, scale, &mut self.scaler, glyph_id);
+            let image = raster::rasterize(data, index, size, scale, &mut self.scaler, glyph_id);
             self.entries.insert(glyph_id, image);
         }
         self.entries.get(&glyph_id)?.as_ref()

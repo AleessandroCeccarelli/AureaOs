@@ -16,14 +16,5 @@ pub(crate) fn draw(
     pixel_size: f32,
     color: [u8; 3],
 ) -> Result<(), String> {
-    backend.draw(
-        pixels,
-        size,
-        text,
-        origin_x,
-        baseline_y,
-        pixel_size,
-        color,
-    )
+    backend.draw(pixels, size, text, origin_x, baseline_y, pixel_size, color)
 }
-

@@ -5,7 +5,10 @@
 
 //! Atomic publication of immutable font catalog generations.
 
-use std::sync::{Arc, Mutex, RwLock, mpsc::{self, Receiver, Sender}};
+use std::sync::{
+    Arc, Mutex, RwLock,
+    mpsc::{self, Receiver, Sender},
+};
 
 use crate::{
     catalog::FontCatalog,

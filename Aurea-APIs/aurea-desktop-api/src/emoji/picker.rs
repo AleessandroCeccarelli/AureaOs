@@ -4,7 +4,10 @@
 // Copyright (C) 2026 Alessandro Ceccarelli
 //! Recent-first and category-filtered emoji picker ordering.
 
-use super::{catalog::{EMOJI_CATALOG, EmojiEntry}, search::search_emoji};
+use super::{
+    catalog::{EMOJI_CATALOG, EmojiEntry},
+    search::search_emoji,
+};
 
 /// Builds the exact visible picker order: matching search results, or recent
 /// emoji followed by the remaining catalog when the query is empty.
@@ -49,4 +52,3 @@ pub fn picker_entries_for_category(
     }
     entries
 }
-

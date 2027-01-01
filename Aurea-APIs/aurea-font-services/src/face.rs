@@ -9,6 +9,8 @@ mod identity;
 mod metadata;
 mod variation;
 
-pub use identity::{CatalogGeneration, FontFaceId, FontFaceIdRegistry, FontFaceIdentityError, FontFaceSourceKey};
+pub use identity::{
+    CatalogGeneration, FontFaceId, FontFaceIdRegistry, FontFaceIdentityError, FontFaceSourceKey,
+};
 pub use metadata::{FontFaceHandle, FontFaceInfo};
 pub use variation::{FontEmojiSupport, FontFaceStyle, FontVariationAxis, FontVariationCoordinate};

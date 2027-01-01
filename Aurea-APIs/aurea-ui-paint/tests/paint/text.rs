@@ -98,7 +98,9 @@ fn fitting_text_never_splits_an_emoji_grapheme_cluster() {
 
 #[test]
 fn shared_text_run_manager_measures_and_draws_from_the_catalog() {
-    let Some(mut manager) = run_manager(18.0) else { return };
+    let Some(mut manager) = run_manager(18.0) else {
+        return;
+    };
     assert!(manager.measure("AureaOS").unwrap() > 0.0);
 
     let mut buffer = blank(180, 48);
@@ -117,7 +119,9 @@ fn shared_text_run_manager_measures_and_draws_from_the_catalog() {
 
 #[test]
 fn shared_run_manager_fit_never_splits_emoji_graphemes() {
-    let Some(mut manager) = run_manager(14.0) else { return };
+    let Some(mut manager) = run_manager(14.0) else {
+        return;
+    };
     let fitted = manager.fit("A👩‍💻B", 20.0).unwrap();
     assert!(
         !fitted.contains("👩") || fitted.contains("👩‍💻"),

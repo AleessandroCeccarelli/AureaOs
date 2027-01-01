@@ -4,8 +4,8 @@
 use std::sync::Arc;
 
 use crate::{
-    CatalogGeneration, FontCatalogBuilder, FontCatalogStore, FontFaceId, FontFaceInfo,
-    FontEmojiSupport, FontFaceStyle, FontServiceError, FontWeight,
+    CatalogGeneration, FontCatalogBuilder, FontCatalogStore, FontEmojiSupport, FontFaceId,
+    FontFaceInfo, FontFaceStyle, FontServiceError, FontWeight,
 };
 
 fn catalog(generation: u64) -> crate::FontCatalog {

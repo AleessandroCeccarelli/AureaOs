@@ -5,7 +5,13 @@
 
 //! Session-owned access to the canonical AureaOS font catalog.
 
-use std::{path::Path, sync::{Arc, mpsc::{self, Receiver}}};
+use std::{
+    path::Path,
+    sync::{
+        Arc,
+        mpsc::{self, Receiver},
+    },
+};
 
 use aurea_desktop_api::fonts::{
     FontCatalogChange, FontCatalogError, FontCatalogGeneration, FontCatalogPage,
@@ -86,7 +92,9 @@ impl FontCatalogProvider for FontServices {
         if start > faces.len() {
             return Err(FontCatalogError::InvalidRequest);
         }
-        let end = start.saturating_add(usize::from(page_size)).min(faces.len());
+        let end = start
+            .saturating_add(usize::from(page_size))
+            .min(faces.len());
         let page = faces[start..end]
             .iter()
             .map(|face| FontFaceDescriptor {
@@ -171,9 +179,9 @@ fn map_catalog_error(error: aurea_font_services::FontServiceError) -> FontCatalo
     use aurea_font_services::FontServiceError as ServiceError;
     match error {
         ServiceError::FaceUnavailable => FontCatalogError::FaceUnavailable,
-        ServiceError::ResourceLimit | ServiceError::FontFileTooLarge | ServiceError::CatalogBudgetExceeded => {
-            FontCatalogError::ResourceLimit
-        }
+        ServiceError::ResourceLimit
+        | ServiceError::FontFileTooLarge
+        | ServiceError::CatalogBudgetExceeded => FontCatalogError::ResourceLimit,
         ServiceError::CatalogUnavailable | ServiceError::FontSourceUnavailable => {
             FontCatalogError::NotAvailable
         }

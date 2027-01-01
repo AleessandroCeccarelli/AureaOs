@@ -91,7 +91,9 @@ impl FontconfigDiscovery {
                 Err(_) => continue,
             };
             if !allowed_roots.is_empty()
-                && !allowed_roots.iter().any(|root| canonical_path.starts_with(root))
+                && !allowed_roots
+                    .iter()
+                    .any(|root| canonical_path.starts_with(root))
             {
                 continue;
             }

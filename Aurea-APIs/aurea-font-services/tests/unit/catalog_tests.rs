@@ -210,9 +210,7 @@ fn emoji_presentation_prefers_curated_color_face_without_changing_text_order() {
         .unwrap();
     let mut color = info(5, "Aurea Color Emoji", 400);
     color.emoji_support = FontEmojiSupport::Color;
-    builder
-        .add_face(color, Arc::from([5_u8]), false)
-        .unwrap();
+    builder.add_face(color, Arc::from([5_u8]), false).unwrap();
     let catalog = builder.build().unwrap();
 
     let emoji_request = FallbackRequest {

@@ -12,11 +12,7 @@ pub(super) struct ResolvedTextRun {
 }
 
 /// Appends a grapheme while preserving contiguous same-face shaping context.
-pub(super) fn append(
-    runs: &mut Vec<ResolvedTextRun>,
-    face_id: FontFaceId,
-    grapheme: &str,
-) {
+pub(super) fn append(runs: &mut Vec<ResolvedTextRun>, face_id: FontFaceId, grapheme: &str) {
     if let Some(last) = runs.last_mut()
         && last.face_id == face_id
     {

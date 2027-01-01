@@ -4,7 +4,10 @@
 // Copyright (C) 2026 Alessandro Ceccarelli
 //! Cached, multilingual emoji search and relevance ranking.
 
-use super::{catalog::{EmojiEntry, EMOJI_CATALOG}, categories::EMOJI_CATEGORIES};
+use super::{
+    catalog::{EMOJI_CATALOG, EmojiEntry},
+    categories::EMOJI_CATEGORIES,
+};
 
 /// Localized category aliases keep category discovery useful even when
 /// CLDR annotations do not contain the interface-language wording.

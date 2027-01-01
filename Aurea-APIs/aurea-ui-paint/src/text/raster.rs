@@ -23,7 +23,11 @@ pub(super) fn rasterize(
 ) -> Option<Glyph> {
     let font = swash::FontRef::from_index(data, index as usize)?;
     let glyph_id = u16::try_from(glyph_id).ok()?;
-    let mut scaler = scaler.builder(font).size(size * scale as f32).hint(false).build();
+    let mut scaler = scaler
+        .builder(font)
+        .size(size * scale as f32)
+        .hint(false)
+        .build();
     let mut render = Render::new(&[
         Source::ColorOutline(0),
         Source::ColorBitmap(StrikeWith::BestFit),

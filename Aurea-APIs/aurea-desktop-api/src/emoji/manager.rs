@@ -5,8 +5,8 @@
 //! Stateless coordinator for the shared emoji catalog operations.
 
 use super::{
-    categories::{EMOJI_CATEGORIES, EmojiCategory, category_label},
     catalog::{EmojiEntry, EmojiSelection, EmojiVariant},
+    categories::{EMOJI_CATEGORIES, EmojiCategory, category_label},
     picker::picker_entries_for_category,
     presentation::prefers_emoji_presentation,
     search::search_emoji,
