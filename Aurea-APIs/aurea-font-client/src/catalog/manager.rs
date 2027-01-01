@@ -30,7 +30,7 @@ pub struct FontCatalogClient {
 impl FontCatalogClient {
     /// Connects to the AureaOS user-session service.
     pub fn session() -> Result<Self, FontCatalogError> {
-        Self::with_connection(Connection::session().map_err(|_| FontCatalogError::NotAvailable)?)
+        Self::with_connection(Connection::session().map_err(|_| FontCatalogError::NotAvailable)?, BusTarget::Session)
     }
 
     /// Connects to a supplied D-Bus address, primarily for isolated sessions.
@@ -39,14 +39,14 @@ impl FontCatalogClient {
             .map_err(|_| FontCatalogError::NotAvailable)?
             .build()
             .map_err(|_| FontCatalogError::NotAvailable)?;
-        Self::with_connection(connection, BusTarget::Session)
+        Self::with_connection(connection, BusTarget::Address(address.to_owned()))
     }
 
-    fn with_connection(connection: Connection) -> Result<Self, FontCatalogError> {
+    fn with_connection(connection: Connection, target: BusTarget) -> Result<Self, FontCatalogError> {
         Ok(Self {
             manager: Arc::new(FontCatalogManager {
                 connection: Mutex::new(connection),
-                target: BusTarget::Session,
+                target,
             }),
         })
     }
