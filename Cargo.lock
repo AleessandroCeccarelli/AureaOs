@@ -474,9 +474,8 @@ dependencies = [
  "aurea-font-services",
  "aurea-human-interfaces",
  "aurea-panel-raster",
- "fontdue",
+ "aurea-ui-paint",
  "png",
- "rustybuzz",
 ]
 
 [[package]]
