@@ -679,6 +679,7 @@ dependencies = [
  "harfrust",
  "skrifa 0.50.0",
  "swash",
+ "unicode-segmentation",
 ]
 
 [[package]]
