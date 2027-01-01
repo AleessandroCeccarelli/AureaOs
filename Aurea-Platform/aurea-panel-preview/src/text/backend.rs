@@ -3,14 +3,23 @@
 // AureaOS — Panel Preview
 // Copyright (C) 2026 Alessandro Ceccarelli
 
-use std::path::PathBuf;
+use std::{
+    collections::BTreeMap,
+    path::PathBuf,
+    sync::{Arc, Mutex},
+};
 
-use aurea_font_services::{CatalogGeneration, FontCatalog, FontFaceHandle};
+use aurea_font_services::{CatalogGeneration, FontCatalog};
+use aurea_ui_paint::{Canvas, Color, TextRunManager};
 
-/// Bounded, immutable font resources for the preview renderer.
+const MIN_PIXEL_SIZE: f32 = 1.0;
+const MAX_PIXEL_SIZE: f32 = 256.0;
+const MAX_CACHED_SIZES: usize = 16;
+
+/// Bounded, immutable AureaOS font resources and shared UI Paint text runs.
 pub(crate) struct PreviewFontBackend {
-    pub(crate) face: FontFaceHandle,
-    pub(crate) rasterizer: fontdue::Font,
+    catalog: Arc<FontCatalog>,
+    managers: Mutex<BTreeMap<u32, TextRunManager>>,
 }
 
 impl PreviewFontBackend {
@@ -20,17 +29,96 @@ impl PreviewFontBackend {
             .unwrap_or_else(|| PathBuf::from("/usr/share/fonts/aureaos"));
         let catalog = FontCatalog::load_curated(&root, CatalogGeneration(1))
             .map_err(|error| format!("load AureaOS font catalog: {error:?}"))?;
-        let face = catalog
-            .primary_face()
-            .ok_or_else(|| "AureaOS font catalog has no primary face".to_owned())?;
-        let rasterizer = fontdue::Font::from_bytes(
-            face.font_data().to_vec(),
-            fontdue::FontSettings {
-                collection_index: face.info().face_index,
-                ..fontdue::FontSettings::default()
-            },
-        )
-        .map_err(|error| format!("parse primary UI font: {error}"))?;
-        Ok(Self { face, rasterizer })
+        if catalog.primary_face().is_none() {
+            return Err("AureaOS font catalog has no primary face".to_owned());
+        }
+        Ok(Self {
+            catalog: Arc::new(catalog),
+            managers: Mutex::new(BTreeMap::new()),
+        })
+    }
+
+    pub(crate) fn draw(
+        &self,
+        pixels: &mut [u8],
+        size: (usize, usize),
+        text: &str,
+        origin_x: i32,
+        baseline_y: i32,
+        pixel_size: f32,
+        color: [u8; 3],
+    ) -> Result<(), String> {
+        let (width, height) = size;
+        let expected = width
+            .checked_mul(height)
+            .and_then(|value| value.checked_mul(4))
+            .ok_or_else(|| "text target dimensions overflow".to_owned())?;
+        if width == 0 || height == 0 || pixels.len() != expected {
+            return Err("text target buffer does not match its dimensions".to_owned());
+        }
+        if !pixel_size.is_finite() || !(MIN_PIXEL_SIZE..=MAX_PIXEL_SIZE).contains(&pixel_size) {
+            return Err("text pixel size must be finite and between 1 and 256".to_owned());
+        }
+        if text.is_empty() {
+            return Ok(());
+        }
+
+        // Panel Raster owns premultiplied RGBA8. UI Paint owns premultiplied
+        // BGRA8, so the adapter performs an explicit channel-order conversion
+        // rather than allowing either subsystem to reinterpret the other's data.
+        let mut bgra = Vec::with_capacity(pixels.len());
+        for rgba in pixels.chunks_exact(4) {
+            bgra.extend_from_slice(&[rgba[2], rgba[1], rgba[0], rgba[3]]);
+        }
+
+        self.with_manager(pixel_size, |manager| {
+            let width = u32::try_from(width)
+                .map_err(|_| "text target width exceeds the canvas limit".to_owned())?;
+            let height = u32::try_from(height)
+                .map_err(|_| "text target height exceeds the canvas limit".to_owned())?;
+            let mut canvas = Canvas::new(&mut bgra, width, height, 1)
+                .ok_or_else(|| "UI Paint rejected the preview target buffer".to_owned())?;
+            manager
+                .draw(
+                    &mut canvas,
+                    origin_x as f32,
+                    baseline_y as f32,
+                    text,
+                    Color::rgb(color[0], color[1], color[2]),
+                )
+                .map_err(|error| format!("draw preview text: {error:?}"))?;
+            Ok(())
+        })?;
+
+        for (rgba, bgra) in pixels.chunks_exact_mut(4).zip(bgra.chunks_exact(4)) {
+            rgba.copy_from_slice(&[bgra[2], bgra[1], bgra[0], bgra[3]]);
+        }
+        Ok(())
+    }
+
+    fn with_manager<T>(
+        &self,
+        pixel_size: f32,
+        operation: impl FnOnce(&mut TextRunManager) -> Result<T, String>,
+    ) -> Result<T, String> {
+        let key = pixel_size.to_bits();
+        let mut managers = self
+            .managers
+            .lock()
+            .map_err(|_| "preview text manager lock is poisoned".to_owned())?;
+        if !managers.contains_key(&key) {
+            if managers.len() >= MAX_CACHED_SIZES {
+                if let Some(oldest_size) = managers.keys().next().copied() {
+                    managers.remove(&oldest_size);
+                }
+            }
+            let manager = TextRunManager::new(Arc::clone(&self.catalog), pixel_size)
+                .map_err(|error| format!("create shared text run manager: {error:?}"))?;
+            managers.insert(key, manager);
+        }
+        let manager = managers
+            .get_mut(&key)
+            .ok_or_else(|| "preview text manager was not retained".to_owned())?;
+        operation(manager)
     }
 }
