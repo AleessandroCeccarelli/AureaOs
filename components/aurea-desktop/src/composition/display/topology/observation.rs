@@ -152,6 +152,9 @@ pub(crate) enum DisplayTopologyObservationError {
         expected: DrmDeviceIdentity,
         actual: DrmDeviceIdentity,
     },
+    ScanoutStateUnavailable(String),
+    ScanoutTopologyUnavailable(String),
+    FramebufferOwnership(aurea_display::DisplayScanoutFramebufferObservationError),
     CapabilityProjection(DisplayCapabilityProjectionError),
     ModeSelection(DisplayDeviceModeSelectionError),
     Allocation(DisplayDeviceAllocationError),
@@ -178,6 +181,9 @@ impl fmt::Display for DisplayTopologyObservationError {
                     "DRM snapshot identity mismatch: expected {expected}, got {actual}"
                 )
             }
+            Self::ScanoutStateUnavailable(error) => write!(f, "physical scanout state is unavailable: {error}"),
+            Self::ScanoutTopologyUnavailable(error) => write!(f, "physical scanout topology is unavailable: {error}"),
+            Self::FramebufferOwnership(error) => write!(f, "scanout framebuffer ownership correlation failed: {error}"),
             Self::CapabilityProjection(error) => write!(f, "capability projection failed: {error}"),
             Self::ModeSelection(error) => write!(f, "mode selection failed: {error}"),
             Self::Allocation(error) => write!(f, "route allocation failed: {error}"),
@@ -189,6 +195,7 @@ impl Error for DisplayTopologyObservationError {
     fn source(&self) -> Option<&(dyn Error + 'static)> {
         match self {
             Self::Discovery { source, .. } => Some(source),
+            Self::FramebufferOwnership(error) => Some(error),
             Self::CapabilityProjection(error) => Some(error),
             Self::ModeSelection(error) => Some(error),
             Self::Allocation(error) => Some(error),
