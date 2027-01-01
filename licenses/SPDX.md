@@ -21,6 +21,7 @@ This document summarizes the licensing status of original AureaOS work and revie
 - Microsoft Fluent UI System Icons — MIT; curated reference subset at `Aurea-Design/symbols/source/fluent-ui`.
 - Google Noto Sans, Noto Color Emoji, Noto Sans Symbols 2, and Noto Sans Math — OFL-1.1; retained font sources under `Aurea-Design/fonts/source/google-fonts` and shipped in the AureaOS image.
 - Adobe Source Code Pro — OFL-1.1; temporary monospaced fallback at `Aurea-Design/fonts/source/adobe/source-code-pro`.
+- Unicode Emoji 18.0 data and CLDR 49.1 annotation data — Unicode License V3 (`Unicode-3.0`); pinned source files and SHA-256 manifest under `assets/emoji/`, with the complete notice at `assets/emoji/licenses/UNICODE-LICENSE.txt`.
 - Fedora packages — licenses vary by package; review through package metadata and release records.
 
 ## Notes
