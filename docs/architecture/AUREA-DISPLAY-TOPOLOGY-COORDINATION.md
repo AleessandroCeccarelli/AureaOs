@@ -3481,3 +3481,18 @@ commit proof, current renderer proof, link-training result, color-pipeline
 proof, or evidence of effective HDR/VRR support. Kernel state may change after
 the scan, so physical operations must retain their existing generation checks
 and atomic commit-time validation.
+
+
+The physical ownership observation is now exposed through the concrete
+per-device `DisplayDeviceRuntime<R, KmsOwnedGbmScanoutFramebuffer>`
+specialization. `observe_scanout_framebuffer_ownership` takes only the
+captured DRM scanout state; the runtime supplies its own device identity,
+active generation and private framebuffer registry. An inactive owner is
+rejected explicitly. This prevents a caller from selecting another device's
+registry or supplying a fabricated generation to the observation manager.
+
+The method remains an explicit owner API, not an automatically scheduled
+discovery action. The caller must pass a scanout state captured for the same
+device incarnation; the manager validates its device and generation before
+joining. Worker/compositor orchestration and a fresh-state revalidation
+immediately before any physical mutation remain separate integration work.
