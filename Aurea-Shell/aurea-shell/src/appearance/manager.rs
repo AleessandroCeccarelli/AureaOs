@@ -1,44 +1,60 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
 // AureaOS — Aurea Shell
-// Copyright (C) 2026 Alessandro Ceccarelli
+// Copyright (C) 2027 Alessandro Ceccarelli
 
 //! Session-owned appearance policy coordination.
 
 use std::sync::Arc;
 
-use aurea_desktop_api::appearance::typography::{
-    FontFamilyPreference, TypographyController, TypographySnapshot,
+use aurea_desktop_api::appearance::{
+    AppearanceController, AppearanceSnapshot, ColorScheme, ThemePreference,
+    typography::{FontFamilyPreference, TypographyController, TypographySnapshot},
 };
 use aurea_text_services::FontServices;
 
-use super::store::TypographyPreferencesStore;
+use super::{
+    preferences_store::AppearancePreferencesStore,
+    store::TypographyPreferencesStore,
+};
 
-/// Owns the effective system typography preference for one user session.
+/// Owns the effective system appearance and typography preferences for one user session.
 ///
-/// Applications receive only the resolved provider. Catalog enumeration and
-/// family validation remain inside this manager.
+/// Applications receive resolved providers. Catalog enumeration, preference
+/// validation and persistence remain inside this manager.
 pub struct AppearanceManager {
     fonts: FontServices,
     store: TypographyPreferencesStore,
+    appearance_store: AppearancePreferencesStore,
+    theme_preference: ThemePreference,
     typography: TypographyController,
 }
 
 impl AppearanceManager {
-    /// Loads the persisted preference and resolves it against the current
+    /// Loads persisted preferences and resolves typography against the current
     /// AureaOS catalog. An unavailable saved family safely falls back to the
     /// catalog's primary family without rewriting the user's stored choice.
     pub fn start(fonts: FontServices) -> Result<Self, String> {
         let store = TypographyPreferencesStore::for_current_user()
-            .map_err(|error| format!("appearance preference store unavailable: {error}"))?;
+            .map_err(|error| format!("typography preference store unavailable: {error}"))?;
         let preference = store
+            .load()
+            .map_err(|error| format!("typography preference could not be read: {error}"))?
+            .unwrap_or_default();
+
+        let appearance_store = AppearancePreferencesStore::for_current_user()
+            .map_err(|error| format!("appearance preference store unavailable: {error}"))?;
+        let theme_preference = appearance_store
             .load()
             .map_err(|error| format!("appearance preference could not be read: {error}"))?
             .unwrap_or_default();
+
         let snapshot = resolve_snapshot(&fonts, preference, 1)?;
         Ok(Self {
             fonts,
             store,
+            appearance_store,
+            theme_preference,
             typography: TypographyController::new(snapshot),
         })
     }
@@ -48,7 +64,48 @@ impl AppearanceManager {
         Arc::new(self.typography.clone())
     }
 
-    /// Changes the user preference only after validating it against the
+    /// Applies the persisted theme preference to the canonical appearance
+    /// publisher. System mode preserves the currently resolved scheme because
+    /// environmental/system theme resolution is owned by its separate provider.
+    pub fn initialize_appearance(&self, appearance: &AppearanceController) {
+        let mut snapshot = appearance.snapshot();
+        snapshot.preference = self.theme_preference;
+        snapshot.color_scheme = match self.theme_preference {
+            ThemePreference::System => snapshot.color_scheme,
+            ThemePreference::Light => ColorScheme::Light,
+            ThemePreference::Dark => ColorScheme::Dark,
+        };
+        let _ = appearance.publish(snapshot);
+    }
+
+    /// Persists and publishes a theme preference. System mode deliberately
+    /// retains the current effective scheme rather than guessing an environment.
+    pub fn set_theme_preference(
+        &mut self,
+        appearance: &AppearanceController,
+        preference: ThemePreference,
+    ) -> Result<bool, String> {
+        self.appearance_store
+            .save(preference)
+            .map_err(|error| format!("appearance preference could not be saved: {error}"))?;
+        self.theme_preference = preference;
+
+        let mut snapshot = appearance.snapshot();
+        snapshot.preference = preference;
+        snapshot.color_scheme = match preference {
+            ThemePreference::System => snapshot.color_scheme,
+            ThemePreference::Light => ColorScheme::Light,
+            ThemePreference::Dark => ColorScheme::Dark,
+        };
+        Ok(appearance.publish(snapshot))
+    }
+
+    /// Returns the persisted user theme preference.
+    pub fn theme_preference(&self) -> ThemePreference {
+        self.theme_preference
+    }
+
+    /// Changes the user font preference only after validating it against the
     /// current AureaOS catalog and successfully persisting it.
     pub fn set_font_family_preference(
         &self,
@@ -71,7 +128,7 @@ impl AppearanceManager {
         )?;
         self.store
             .save(&preference)
-            .map_err(|error| format!("appearance preference could not be saved: {error}"))?;
+            .map_err(|error| format!("typography preference could not be saved: {error}"))?;
         Ok(self.typography.publish(next))
     }
 
