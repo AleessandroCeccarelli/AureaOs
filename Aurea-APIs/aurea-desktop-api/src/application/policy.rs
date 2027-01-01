@@ -115,7 +115,10 @@ impl CapabilityPolicy {
         capability: ApplicationCapability,
     ) -> bool {
         caller.declares(capability)
-            && self.rules.get(&capability) != Some(&CapabilityRule::Deny)
+            && matches!(
+                self.rules.get(&capability),
+                Some(CapabilityRule::RequireUserConsent | CapabilityRule::AllowWithoutConsent)
+            )
     }
 
     /// Classifies a request using only trusted caller metadata and policy.
