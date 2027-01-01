@@ -10,6 +10,7 @@
 
 mod discovery;
 mod error;
+mod fontconfig_refresh;
 mod identity_store;
 mod source;
 mod user_fonts;
