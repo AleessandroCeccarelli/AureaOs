@@ -115,7 +115,7 @@ presence does not imply the current generator parses them.
 
 The generated catalog must cover the selected official fully-qualified
 Unicode sequences, including flags, keycaps, skin-tone variants and ZWJ
-sequences. The current 25-entry bootstrap sample is not complete coverage and
+sequences. The current 7-entry bootstrap sample is not complete coverage and
 must not be presented as such. Regeneration of the complete catalog from the
 retained inputs and verification of its sequence/category/search coverage
 remain pending.
