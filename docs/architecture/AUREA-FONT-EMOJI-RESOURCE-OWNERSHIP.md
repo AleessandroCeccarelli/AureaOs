@@ -150,8 +150,9 @@ The font/emoji block is not complete until all of the following are true:
    than privately constructing independent font inventories.
 7. Variable-font coordinates are consistently applied to shaping, metrics,
    rasterization and cache identity.
-8. The full Unicode/CLDR input set is retained, licensed, pinned and used to
-   regenerate the complete catalog deterministically.
+8. The full Unicode/CLDR input set is retained, licensed and pinned; the
+   complete 3,963-entry catalog and 1,715 skin-tone relationships are generated
+   from those sources and committed with their provenance manifest.
 9. Color emoji rendering explicitly uses the AureaOS-owned color font and
    correctly handles variation selectors, modifiers, flags and ZWJ clusters.
 10. Documentation, asset register and provenance records agree with the
