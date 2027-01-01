@@ -7,9 +7,9 @@
 
 use std::sync::mpsc::Receiver;
 
-use crate::system_policy::ContractVersion;
-
-use super::{ProviderId, ProviderInvalidation, ProviderLifecycleError, ProviderSnapshot};
+use super::{
+    ProviderDescriptor, ProviderId, ProviderInvalidation, ProviderLifecycleError, ProviderSnapshot,
+};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ProviderAccessError {
@@ -17,6 +17,7 @@ pub enum ProviderAccessError {
     Denied,
     IncompatibleVersion,
     ResourceLimit,
+    Unsupported,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -38,9 +39,13 @@ pub enum ProviderSubscriptionError {
 pub trait VersionedProvider: Send + Sync {
     type Snapshot: Send + Sync;
 
-    fn provider_id(&self) -> &ProviderId;
+    fn descriptor(&self) -> &ProviderDescriptor;
 
-    fn contract_version(&self) -> ContractVersion;
+    fn provider_id(&self) -> &ProviderId { self.descriptor().provider_id() }
+
+    fn contract_version(&self) -> crate::system_policy::ContractVersion {
+        self.descriptor().contract_version()
+    }
 
     fn snapshot(&self) -> Result<ProviderSnapshot<Self::Snapshot>, ProviderAccessError>;
 
