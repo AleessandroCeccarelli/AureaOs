@@ -14,8 +14,39 @@ impl ShellRuntime {
         self.dock_presentation.set_style(style)
     }
 
-    /// Changes the desktop theme and republishes the Dock's shared material.
+    /// Changes the canonical theme preference and republishes desktop surfaces.
+    ///
+    /// The persisted Appearance manager is authoritative when available. The
+    /// in-process controller remains the canonical publication path; the
+    /// desktop model is updated only after the preference has been accepted.
     pub fn set_desktop_theme(&mut self, theme: DesktopTheme) -> bool {
+        if self.desktop.theme == theme {
+            return false;
+        }
+
+        let preference = match theme {
+            DesktopTheme::Light => aurea_desktop_api::appearance::ThemePreference::Light,
+            DesktopTheme::Dark => aurea_desktop_api::appearance::ThemePreference::Dark,
+        };
+
+        if let (Some(manager), Some(appearance)) = (
+            self.appearance_manager.as_ref(),
+            self.appearance_controller.as_ref(),
+        ) {
+            if let Err(error) = manager.set_theme_preference(appearance, preference) {
+                eprintln!("AureaOS: desktop theme change rejected: {error}");
+                return false;
+            }
+        } else if let Some(appearance) = self.appearance_controller.as_ref() {
+            let mut snapshot = appearance.snapshot();
+            snapshot.preference = preference;
+            snapshot.color_scheme = match theme {
+                DesktopTheme::Light => ColorScheme::Light,
+                DesktopTheme::Dark => ColorScheme::Dark,
+            };
+            let _ = appearance.publish(snapshot);
+        }
+
         self.desktop.theme = theme;
         self.publish_motion_policy();
         self.publish_dock_style()
