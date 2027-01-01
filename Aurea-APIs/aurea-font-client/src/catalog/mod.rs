@@ -9,6 +9,7 @@ mod descriptor;
 mod listener;
 mod manager;
 mod snapshot;
+mod watch;
 
 pub(crate) use listener::start_listener;
 pub(crate) use manager::FontCatalogManager;
@@ -43,3 +44,4 @@ pub(crate) fn map_error(error: &zbus::Error) -> FontCatalogError {
 }
 
 pub use snapshot::FontCatalogSnapshot;
+pub use watch::FontCatalogWatch;
