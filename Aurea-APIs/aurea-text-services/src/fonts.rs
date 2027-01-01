@@ -90,6 +90,13 @@ impl FontCatalogProvider for FontServices {
                 let (cursor_generation, offset) = value
                     .split_once(':')
                     .ok_or(FontCatalogError::InvalidRequest)?;
+                if cursor_generation.is_empty()
+                    || offset.is_empty()
+                    || !cursor_generation.bytes().all(|byte| byte.is_ascii_digit())
+                    || !offset.bytes().all(|byte| byte.is_ascii_digit())
+                {
+                    return Err(FontCatalogError::InvalidRequest);
+                }
                 let cursor_generation = cursor_generation
                     .parse::<u64>()
                     .map_err(|_| FontCatalogError::InvalidRequest)?;
