@@ -2468,3 +2468,118 @@ imports or APIs from zbus 6.x into AureaOS.
 Exact locked-source API verification and bounded worker handoff design remain
 open. No Rust code or dependency was changed; no build, test, formatting, CI,
 ISO or hardware validation was performed.
+
+
+### Bounded logind worker handoff — Calloop 0.14.5 source-verified
+
+The bounded worker-to-Session handoff now has a concrete primitive in the
+workspace's exact Calloop version (**0.14.5**): `calloop::channel::sync_channel`.
+
+The Calloop 0.14.5 source establishes the relevant behavior:
+
+- `sync_channel(bound)` creates a bounded FIFO channel whose receiver is a
+  Calloop event source.
+- `SyncSender::try_send` is non-blocking. If the queue is full, it returns
+  `TrySendError::Full(value)`; it does not wait for the owner event loop.
+- Crucially, the implementation pings its associated `PingSource` on both
+  successful admission and the full-queue case. Therefore queue saturation
+  still makes the Session event source ready. The payload queue and its
+  wake-up mechanism are separate internally: the ping is not another payload
+  slot that can be consumed by ordinary events.
+- The ping is a readiness notification, not an event counter. Coalescing is
+  acceptable because the queue carries ordered protocol payloads and the
+  terminal-failure latch carries persistent failure state.
+
+#### Selected worker-to-owner contract
+
+Use one bounded Calloop synchronous channel for typed worker events. The
+worker must call only `try_send`, never the blocking `send`.
+
+For every received logind event or correlated method result:
+
+1. Attach the controller generation and operation/device correlation data.
+2. Attempt non-blocking `try_send`.
+3. On success, the channel wakes Calloop and the owner processes the queued
+   event in FIFO order.
+4. On `Full`, atomically latch the first terminal failure for that
+   generation, close admission to further commands, and close/retire the
+   logind connection. Calloop has already been pinged by this failed
+   `try_send`, so the owner can observe the terminal latch even though the
+   event itself was not admitted.
+5. On `Disconnected`, treat the Session owner/event source as gone and
+   immediately retire the worker generation and connection.
+
+The terminal latch is monotonic for one controller generation. It records
+the first failure reason and cannot be reset to Ready by a later event or
+method result. The Session callback checks the latch before applying queued
+events and again while draining. Once failed, queued messages from that
+generation are diagnostic only; they cannot mutate Session state, publish
+descriptors or authorize `PauseDeviceComplete`. This prevents a queued
+pre-failure event from restoring authority after the missing event has made
+the history incomplete.
+
+Wake notifications may coalesce. Protocol events must never be coalesced.
+If the channel callback has a per-dispatch processing budget, the remaining
+queued messages must keep the event source ready for another dispatch; verify
+this behavior against the exact Calloop source before implementation and do
+not add an unbounded drain loop to a latency-sensitive callback.
+
+#### Owner-to-worker commands and operation admission
+
+The reverse direction is a separate bounded command queue owned by the worker
+runtime; do not reuse the Calloop event-source receiver in the worker.
+
+- The Session owner assigns a monotonically unique operation ID within the
+  controller generation and reserves an in-flight slot before enqueueing.
+- Command admission is non-blocking. A full command queue returns a typed
+  local Busy/Capacity result; the owner must not claim that the operation was
+  sent or accepted by logind.
+- Every accepted command includes generation and operation ID. Results must
+  match both before they can affect owner state.
+- The worker serializes controller-affecting D-Bus operations on its one
+  connection. It does not infer that dropping a future or timing out locally
+  cancelled a remote method.
+- The command queue's exact runtime wake primitive and the locked zbus
+  5.19.3 worker executor remain implementation gates; no unbounded channel or
+  periodic polling substitute is approved.
+
+#### Stop, release and join protocol
+
+Shutdown is not an ordinary queue message: it must remain deliverable when
+the command or event queue is saturated.
+
+1. The Session owner enters Closing and rejects new device admissions and
+   new public operations.
+2. It sets a generation-scoped, one-way stop latch and signals the worker
+   through a dedicated runtime wake/cancellation handle that does not depend
+   on either bounded queue.
+3. The worker stops accepting commands and classifies outstanding operations
+   as completed, failed or outcome-unknown. It must not fabricate cancellation
+   or successful release for an operation whose remote outcome is unknown.
+4. If the connection is still authoritative, the worker performs the
+   protocol-defined release on that same connection, subject to a bounded
+   deadline. It then closes the connection and records the actual terminal
+   outcome.
+5. Worker termination is published through a reserved one-shot terminal
+   result/latch and the Calloop ping path, never by blocking on the ordinary
+   event queue. The owner processes that result as a state transition.
+6. The thread is joined only after its terminal outcome is observed, and not
+   from a latency-sensitive Calloop callback. If the shutdown deadline
+   expires, report authority/release as unresolved; a timeout is not proof
+   that the connection closed or logind released the controller.
+
+If the Session event loop itself is already unavailable, the worker must
+still observe the stop latch, close its connection and terminate without
+waiting for an owner acknowledgement. This is a fail-closed emergency path,
+not permission to report graceful device quiescence.
+
+#### Scope and remaining gates
+
+This resolves the **bounded event handoff and saturation wake-up design** for
+Calloop 0.14.5. It does not yet resolve the worker's zbus 5.19.3 runtime,
+command-channel wake implementation, exact shutdown deadline values, or
+logind method outcome reconciliation. Those require exact locked-source
+inspection before Rust implementation.
+
+No Rust source, dependency or lockfile was changed. No build, test,
+formatting, CI, ISO or hardware validation was performed.
