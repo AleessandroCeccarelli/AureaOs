@@ -459,9 +459,6 @@ impl ShellRuntime {
             None
         };
         let request = self.desktop.dock.hover_running_application(app_id);
-        let Some(controller) = self.dock_previews.as_ref() else {
-            return false;
-        };
         let snapshot = request.map(|request| aurea_desktop_api::desktop::DockPreviewSnapshot {
             app_id: request.app_id,
             windows: request
@@ -477,7 +474,7 @@ impl ShellRuntime {
                 })
                 .collect(),
         });
-        controller.publish(snapshot)
+        self.dock_presentation.publish_preview(snapshot)
     }
 
     /// Refreshes Dock running-window records from the latest compositor snapshot.
