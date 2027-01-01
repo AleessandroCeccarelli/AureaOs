@@ -11,7 +11,7 @@ use std::{
 
 use aurea_desktop_api::fonts::{
     FontCatalogChange, FontCatalogError, FontCatalogGeneration, FontCatalogPage,
-    FontCatalogProvider, FontFaceData, FontFaceDescriptor, FontFaceId, FontStyle,
+    FontCatalogProvider, FontFaceData, FontFaceDescriptor, FontFaceId, FontEmojiSupport, FontStyle,
     FontVariationAxis,
 };
 use zbus::{blocking::Connection, zvariant::OwnedFd as ZbusOwnedFd};
@@ -90,7 +90,7 @@ impl FontCatalogProvider for FontCatalogClient {
         ).map_err(|error| map_error(&error))?;
         let (generation, faces, next_cursor, done): (
             u64,
-            Vec<(u64, String, String, u16, u32, u32, Vec<(String, i32, i32, i32)>, String, String)>,
+            Vec<(u64, String, String, u16, u32, u32, u32, Vec<(String, i32, i32, i32)>, String, String)>,
             String,
             bool,
         ) = message.body().deserialize().map_err(|_| FontCatalogError::NotAvailable)?;
@@ -101,18 +101,24 @@ impl FontCatalogProvider for FontCatalogClient {
             return Err(FontCatalogError::ResourceLimit);
         }
         let faces = faces.into_iter().map(|face| {
-            let style = match face.4 {
+            let emoji_support = match face.4 {
+                0 => FontEmojiSupport::Unspecified,
+                1 => FontEmojiSupport::Monochrome,
+                2 => FontEmojiSupport::Color,
+                _ => return Err(FontCatalogError::InvalidRequest),
+            };
+            let style = match face.5 {
                 0 => FontStyle::Normal,
                 1 => FontStyle::Italic,
                 2 => FontStyle::Oblique,
                 _ => return Err(FontCatalogError::InvalidRequest),
             };
             if face.1.is_empty() || face.1.len() > 256 || face.2.len() > 256
-                || face.6.len() > 64 || face.7.len() > 2048 || face.8.len() > 256
+                || face.7.len() > 64 || face.8.len() > 2048 || face.9.len() > 256
             {
                 return Err(FontCatalogError::InvalidRequest);
             }
-            let variation_axes = face.6.into_iter().map(|axis| {
+            let variation_axes = face.7.into_iter().map(|axis| {
                 let bytes = axis.0.as_bytes();
                 if bytes.len() != 4 {
                     return Err(FontCatalogError::InvalidRequest);
@@ -131,11 +137,12 @@ impl FontCatalogProvider for FontCatalogClient {
                 family: face.1,
                 style_name: face.2,
                 weight: face.3,
+                emoji_support,
                 style,
-                face_index: face.5,
+                face_index: face.6,
                 variation_axes,
-                upstream_url: (!face.7.is_empty()).then_some(face.7),
-                license_id: (!face.8.is_empty()).then_some(face.8),
+                upstream_url: (!face.8.is_empty()).then_some(face.8),
+                license_id: (!face.9.is_empty()).then_some(face.9),
             })
         }).collect::<Result<Vec<_>, FontCatalogError>>()?;
         Ok(FontCatalogPage {
