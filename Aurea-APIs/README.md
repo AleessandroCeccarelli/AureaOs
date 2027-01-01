@@ -7,6 +7,7 @@ This directory contains shared, reusable Rust contracts and service cores consum
 ## Crates
 
 - **`aurea-app-window`** and **`aurea-app-window-wayland`** — the one window model every application is written against, and its native Wayland back end ([App Window](../docs/architecture/AUREA-APP-WINDOW.md)).
+- **`aurea-ui-paint`** — software painting shared by every application: anti-aliased rounded shapes, clipping and shaped text ([UI Paint](../docs/architecture/AUREA-UI-PAINT.md)).
 - **`aurea-desktop-api`** — technology-independent contracts shared between desktop components and first-party applications. It contains no privileged Aurea Intelligence host identity or broker authentication implementation.
 - **`aurea-capture`** — capture-session contracts and coordination core.
 - **`aurea-color`** — ICC profile inspection and color-management services.

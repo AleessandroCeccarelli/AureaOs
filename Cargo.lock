@@ -672,6 +672,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "aurea-ui-paint"
+version = "0.1.0"
+dependencies = [
+ "aurea-font-services",
+ "harfrust",
+ "skrifa 0.50.0",
+ "swash",
+]
+
+[[package]]
 name = "aurea-wayland"
 version = "0.1.0"
 dependencies = [

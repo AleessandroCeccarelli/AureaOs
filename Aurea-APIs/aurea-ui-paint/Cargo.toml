@@ -1,0 +1,22 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# AureaOS — UI Paint
+# Copyright (C) 2026 Alessandro Ceccarelli
+
+[package]
+name = "aurea-ui-paint"
+version = "0.1.0"
+edition = "2024"
+rust-version.workspace = true
+description = "Software painting shared by every AureaOS application: shapes with anti-aliased rounded corners and shaped text"
+license = "GPL-3.0-or-later"
+
+[dependencies]
+aurea-font-services = { path = "../aurea-font-services" }
+harfrust = "=0.16.2"
+skrifa = "=0.50.0"
+swash = { version = "=0.2.11", default-features = false, features = ["std", "scale", "render"] }
+
+[[test]]
+name = "paint"
+path = "tests/paint/main.rs"
