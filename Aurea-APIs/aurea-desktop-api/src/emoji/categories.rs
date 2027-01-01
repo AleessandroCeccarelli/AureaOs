@@ -163,6 +163,3 @@ pub fn category_label(category_id: &str, language_tag: &str) -> &'static str {
     };
     LABELS[locale_index][index]
 }
-
-/// Builds the exact visible picker order: matching search results, or recent
-/// emoji followed by the remaining catalog when the query is empty.
