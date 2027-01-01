@@ -78,7 +78,7 @@ impl FontCatalogBusSession {
             .spawn(move || {
                 forward_changes(
                     font_changes, appearance_changes, typography_changes,
-                    stopped, signal_connection,
+                    appearance, typography_provider, stopped, signal_connection,
                 )
             })
             .map_err(|error| format!("desktop signal worker failed: {error}"))?;
@@ -109,6 +109,8 @@ fn forward_changes(
     font_changes: Receiver<FontCatalogChange>,
     appearance_changes: Receiver<aurea_desktop_api::appearance::AppearanceSnapshot>,
     typography_changes: Receiver<aurea_desktop_api::appearance::typography::TypographySnapshot>,
+    appearance: AppearanceController,
+    typography_provider: Arc<dyn TypographyProvider>,
     stopped: Receiver<()>,
     connection: zbus::blocking::Connection,
 ) {
@@ -132,9 +134,25 @@ fn forward_changes(
         if appearance_changed || typography_changed {
             // The interfaces publish the latest combined state, not intermediate
             // values that may have been coalesced during one dispatch interval.
-            let snapshot = read_appearance_snapshot(&connection);
-            if let Err(error) = snapshot {
-                eprintln!("AureaOS: appearance snapshot signal failed: {error}");
+            let visual = appearance.snapshot();
+            let typography = typography_provider.snapshot();
+            let payload = (
+                theme_preference_wire_id(visual.preference),
+                color_scheme_wire_id(visual.color_scheme),
+                palette_wire_id(visual.palette),
+                form_profile_wire_id(visual.form),
+                visual.reduced_motion,
+                visual.reduced_transparency,
+                visual.high_contrast,
+                font_family_preference_kind_wire_id(&typography.preference),
+                typography.family_name,
+                typography.generation,
+            );
+            if let Err(error) = connection.emit_signal(
+                None::<&str>, OBJECT_PATH, "org.aureaos.Desktop1.Appearance1",
+                "AppearanceChanged", &payload,
+            ) {
+                eprintln!("AureaOS: appearance change signal failed: {error}");
             }
         }
 
@@ -145,11 +163,3 @@ fn forward_changes(
     }
 }
 
-fn read_appearance_snapshot(
-    _connection: &zbus::blocking::Connection,
-) -> zbus::Result<()> {
-    // Snapshot signal emission is delegated to the registered interface in the
-    // next integration step; keeping the single connection owner here prevents
-    // a second Desktop1 name claimant.
-    Ok(())
-}
