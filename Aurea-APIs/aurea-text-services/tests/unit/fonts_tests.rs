@@ -95,6 +95,10 @@ fn catalog_rejects_invalid_page_sizes_and_cursor_offsets() {
         services.list_faces(None, Some("4:not-a-number"), 2).unwrap_err(),
         FontCatalogError::InvalidRequest
     );
+    assert_eq!(
+        services.list_faces(None, Some("4:+1"), 2).unwrap_err(),
+        FontCatalogError::InvalidRequest
+    );
 }
 
 #[test]
