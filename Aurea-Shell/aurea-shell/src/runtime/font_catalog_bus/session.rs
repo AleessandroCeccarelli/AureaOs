@@ -5,7 +5,11 @@
 
 //! Owns the FontCatalog1 endpoint on the AureaOS user session bus.
 
-use std::{sync::Arc, thread};
+use std::{
+    sync::{Arc, mpsc::{self, Receiver, RecvTimeoutError, Sender}},
+    thread::{self, JoinHandle},
+    time::Duration,
+};
 
 use aurea_desktop_api::fonts::{FontCatalogChange, FontCatalogProvider};
 use aurea_security::LinuxSessionBusCallerResolver;
@@ -18,10 +22,13 @@ use super::interface::FontCatalogInterface;
 
 const BUS_NAME: &str = "org.aureaos.Desktop1";
 const OBJECT_PATH: &str = "/org/aureaos/Desktop1";
+const SIGNAL_POLL_INTERVAL: Duration = Duration::from_millis(200);
 
 /// Keeps the FontCatalog1 endpoint and its authenticated provider alive.
 pub(crate) struct FontCatalogBusSession {
-    _connection: zbus::blocking::Connection,
+    connection: Option<zbus::blocking::Connection>,
+    stop_signals: Sender<()>,
+    signal_worker: Option<JoinHandle<()>>,
 }
 
 impl FontCatalogBusSession {
@@ -42,22 +49,51 @@ impl FontCatalogBusSession {
             .map_err(|error| format!("font catalog interface rejected: {error}"))?
             .build()
             .map_err(|error| format!("font catalog bus name unavailable: {error}"))?;
+
+        let (stop_signals, stopped) = mpsc::channel();
         let signal_connection = connection.clone();
-        thread::Builder::new()
+        let signal_worker = thread::Builder::new()
             .name("aurea-font-catalog-signals".to_owned())
-            .spawn(move || forward_changes(changes, signal_connection))
+            .spawn(move || forward_changes(changes, stopped, signal_connection))
             .map_err(|error| format!("font catalog signal worker failed: {error}"))?;
+
         Ok(Self {
-            _connection: connection,
+            connection: Some(connection),
+            stop_signals,
+            signal_worker: Some(signal_worker),
         })
     }
 }
 
+impl Drop for FontCatalogBusSession {
+    fn drop(&mut self) {
+        let _ = self.stop_signals.send(());
+        if let Some(connection) = self.connection.take() {
+            let _ = connection.close();
+        }
+        if let Some(worker) = self.signal_worker.take()
+            && worker.join().is_err()
+        {
+            eprintln!("AureaOS: font catalog signal worker terminated unexpectedly");
+        }
+    }
+}
+
 fn forward_changes(
-    changes: std::sync::mpsc::Receiver<FontCatalogChange>,
+    changes: Receiver<FontCatalogChange>,
+    stopped: Receiver<()>,
     connection: zbus::blocking::Connection,
 ) {
-    while let Ok(change) = changes.recv() {
+    loop {
+        match stopped.try_recv() {
+            Ok(()) | Err(mpsc::TryRecvError::Disconnected) => break,
+            Err(mpsc::TryRecvError::Empty) => {}
+        }
+        let change = match changes.recv_timeout(SIGNAL_POLL_INTERVAL) {
+            Ok(change) => change,
+            Err(RecvTimeoutError::Timeout) => continue,
+            Err(RecvTimeoutError::Disconnected) => break,
+        };
         if let Err(error) = connection.emit_signal(
             None::<&str>,
             OBJECT_PATH,
