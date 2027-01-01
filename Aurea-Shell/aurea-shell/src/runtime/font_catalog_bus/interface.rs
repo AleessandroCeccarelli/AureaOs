@@ -92,7 +92,7 @@ impl FontCatalogInterface {
         #[zbus(header)] header: Header<'_>,
     ) -> fdo::Result<(
         u64,
-        Vec<(u64, String, String, u32, u16, u32, Vec<(String, i32, i32, i32)>, String, String)>,
+        Vec<(u64, String, String, u16, u32, u32, Vec<(String, i32, i32, i32)>, String, String)>,
         String,
         bool,
     )> {
@@ -130,8 +130,8 @@ impl FontCatalogInterface {
                     face.id.0,
                     face.family,
                     face.style_name,
-                    style,
                     face.weight,
+                    style,
                     face.face_index,
                     axes,
                     face.upstream_url.unwrap_or_default(),
