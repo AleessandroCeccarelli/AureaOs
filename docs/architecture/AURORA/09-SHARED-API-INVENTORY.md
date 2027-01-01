@@ -3043,3 +3043,201 @@ failed state.
 requirements are documented. No Rust code, manifest, dependency or lockfile
 was changed. No build, test, formatting, CI, ISO or hardware validation was
 performed.
+
+
+### Session quiescence — concrete Display and Input consumer trace
+
+This update reopens the participant boundary against the current `main`
+sources rather than relying on earlier inventory summaries. The relevant
+implementation files are:
+
+- `components/aurea-desktop/src/composition/worker_entry.rs`
+- `components/aurea-desktop/src/composition/display/owner.rs`
+- `components/aurea-desktop/src/composition/display/worker_lifecycle/manager.rs`
+- `components/aurea-desktop/src/composition/session/owner.rs`
+- `Aurea-Platform/aurea-input-linux/src/backend.rs`
+- `Aurea-Platform/aurea-input-linux/src/session_access.rs`
+
+#### Current production composition — exact distinction
+
+The current Desktop worker:
+- creates one `SessionOwner` and registers its readiness source on the
+  compositor Calloop loop;
+- discovers the seat's primary DRM candidate, admits it through that Session,
+  and constructs a `DisplayDeviceOwner`;
+- registers the DRM hotplug source and processes its observations in a
+  post-dispatch callback;
+- coordinates Display hotplug retirement and final Display teardown.
+
+However, the current worker does **not** call
+`SessionOwner::take_pending_transitions()`, create a Session participant
+registry/coordinator, register the live Display owner as a Session
+participant, or process Session Activate/Pause transitions. Its
+post-dispatch callback is currently the DRM hotplug/reconciliation path,
+not the Session lifecycle coordinator.
+
+The current worker also does not construct `LinuxInputBackend`,
+`AureaSessionInputAccess` or an authoritative Input inventory. Input is
+therefore not a live participant in this Desktop worker. Do not register an
+empty or placeholder Input participant.
+
+#### Display — actual quiescence and release path
+
+Display is a real, constructed consumer in this worker. The composition owner
+retains, per admitted DRM device:
+- the `DisplayDeviceRuntime` and its output/transition state;
+- the primary DRM descriptor wrapper;
+- the GBM manager and its descriptor duplicate;
+- the original `SessionDevice` token;
+- the DRM Calloop source registration;
+- explicit lifecycle leases for GBM and the event notifier;
+- scanout/framebuffer retirement obligations held by the topology and
+  lifecycle owners.
+
+The existing `DisplayWorkerLifecycleManager::teardown_owner` performs
+important work before `DisplayDeviceOwner::shutdown`:
+1. It determines the exact published outputs for the device.
+2. It validates and executes the batch scanout-disable operation.
+3. It records the detached-output retirement obligation before attempting
+   resource retirement, so a failed retirement does not replay the irreversible
+   scanout-disable operation.
+4. It retires detached outputs and refuses owner shutdown while any logical
+   output remains published.
+5. It invokes the per-device owner shutdown and removes the owner from the
+   registry only after shutdown succeeds.
+
+The per-device `DisplayDeviceOwner::shutdown` then:
+1. unregisters the DRM event source on the compositor owner thread;
+2. releases the KMS event-notifier lifecycle lease;
+3. recovers pending single-CRTC and multi-CRTC routes after event-stream
+   teardown;
+4. retries completed framebuffer retirement and lease release;
+5. retries published-resource recovery and aborted prepared KMS resource
+   retirement;
+6. removes/destroys the GBM device and releases its lifecycle lease;
+7. enters Display close only after dependent resources are gone;
+8. drops the primary DRM descriptor and completes Display close;
+9. returns the original `SessionDevice` token to the same Session owner.
+
+A recoverable Display-side failure retains progress in the owner for a later
+retry. A failed libseat close is different: Session consumes the underlying
+handle and records an unresolved registration; the Display owner records the
+token outcome as unresolved and cannot claim that the close can be retried.
+
+This is a substantial concrete teardown path, but it does not by itself
+complete Session quiescence. It currently serves hotplug and final worker
+shutdown. It must be invoked as a participant operation only after the
+Session transition has closed new admission, and its result must be returned
+to the Session coordinator without dropping a blocked owner.
+
+#### Input — actual shutdown and close semantics
+
+The existing `LinuxInputBackend` is a Calloop `EventSource` around a
+libinput context. It records its source token and refuses explicit shutdown
+while that token remains registered.
+
+After the Calloop source has been unregistered, `shutdown()`:
+1. destroys the libinput context;
+2. allows libinput's device close callbacks to run;
+3. asks the retained session adapter to `finish_close()`;
+4. reports failure if the adapter cannot account for every session device
+   registration.
+
+The adapter retains each original `SessionDevice` token separately from
+libinput's descriptor duplicate. Deferred close tokens are not keyed again by
+a raw descriptor number after that descriptor has been closed. A successful
+`finish_close()` is the adapter's evidence that its close callbacks and
+deferred registrations have been accounted for. A failure is not Quiesced;
+Aurea Session remains the final authority for unresolved registrations.
+
+The participant ordering must therefore be: stop Input admission/dispatch,
+unregister the Input Calloop source, destroy the libinput context, complete
+the adapter's close drain, and report the exact result. The composition owner
+must retain the Input backend until this result is collected. Calling
+`shutdown()` while the source remains registered is explicitly rejected.
+
+Input's shutdown operation is destructive: the libinput context is taken and
+dropped before `finish_close()` reports its result. If close accounting
+fails, the coordinator must retain the backend/adapter diagnostic state and
+Session unresolved-registration report; it must not pretend that the same
+libinput context can simply be restarted. Recovery requires constructing a
+fresh Input backend and reacquiring/revalidating devices after Session
+authority is restored.
+
+#### Correct participant order and owner-thread borrow boundary
+
+The source-backed composition sequence for a Session Pause/Disable must be:
+
+1. Session readiness callback dispatches the backend and queues typed
+   transitions only. It must not invoke Display/Input teardown from inside
+   the Session callback.
+2. The callback returns and the mutable `RefCell<AureaSession>` borrow is
+   released.
+3. The post-dispatch composition coordinator drains the pending Session
+   transitions and closes new session-device admission for the affected
+   generation.
+4. It invokes only participants that are actually registered and own
+   resources from that Session generation.
+5. Display stops new presentation work and completes its device-wide
+   scanout detach/retirement path, then its event-source, GBM, DRM descriptor
+   and Session token release path. Its owner remains retained on every
+   incomplete result.
+6. When Input is later composed, it stops ingress, unregisters its Calloop
+   source, destroys libinput and completes `finish_close()`; it must not
+   run while the Session RefCell dispatch borrow is held.
+7. The coordinator aggregates explicit participant outcomes. It may invoke
+   the backend-specific acknowledgement only when every required participant
+   has proved the exact quiescence required by that backend.
+8. Any failure or timeout leaves the affected Session generation and
+   participant unavailable. No acknowledgement may be fabricated, and no
+   old descriptor may be reused on reactivation.
+
+Display and Input may have independent domain teardown internals, but both
+must execute on the owner thread that owns their Calloop registrations and
+the non-Send Session. Do not move their `Rc`, `RefCell`, descriptors or
+resource owners to the logind I/O worker.
+
+#### Backend distinction and design consequence
+
+The present libseat Disable path is seat-wide and has a deferred
+`acknowledge_disable()` call. The future logind backend adds device-scoped
+`PauseDevice(major, minor, cause)` and `ResumeDevice(major, minor, fd)`
+events. The participant coordinator may share the owner-thread sequencing
+and outcome aggregation, but it must preserve the event scope and backend
+acknowledgement semantics. A logind `pause` event must identify the exact
+device participant(s); `force` and `gone` cannot be treated as a pending
+synchronous acknowledgement.
+
+Do not create a generic public pause/resume API in AURORA Runtime, a global
+event bus, a second Session owner, or a duplicate Input/Display access
+adapter. The participant coordination remains a composition-owned boundary.
+The domain owners keep their teardown and recovery policy.
+
+#### Immediate integration blockers
+
+The next implementation design must resolve these source-backed gaps before
+any Session participant code is added:
+
+- The worker's current post-dispatch callback handles hotplug only; define
+  how Session transition draining is composed into the same owner-thread
+  dispatch cycle without starving hotplug or re-entering source callbacks.
+- Display hotplug/final shutdown teardown is implemented, but its Session
+  Pause/Enable participation and restoration are not wired.
+- Input's backend/adapter shutdown path exists, but Input is not constructed
+  in this worker; no participant may be registered until its complete startup,
+  source registration, teardown and fresh-recovery path are composed.
+- A failed Display teardown must remain retained on the worker thread. The
+  current runtime source teardown and worker-return boundary must not destroy
+  a still-live Display/Session owner. The Shell recovery lifecycle must remain
+  able to communicate with that worker until terminal completion or an
+  explicitly approved fatal policy.
+- Participant completion must report more than a boolean: preserve stable
+  participant identity, Session controller generation, device registration
+  identity, completed release stages and unresolved diagnostic outcomes.
+
+**Status:** Display's concrete teardown stages and Input's concrete libinput
+shutdown stages are now traced against source. The live Desktop composition
+still has no Session transition coordinator, Display Session participant
+registration or Input participant. No Rust code, dependency or lockfile was
+changed. No build, test, formatting, CI, ISO or hardware validation was
+performed.
