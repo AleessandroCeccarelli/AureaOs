@@ -5,6 +5,7 @@
 
 //! Font catalog client manager and transport adapters.
 
+mod descriptor;
 mod listener;
 mod manager;
 
