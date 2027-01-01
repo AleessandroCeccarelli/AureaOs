@@ -55,6 +55,7 @@ fn search_requires_all_query_terms_and_matches_multiple_words() {
     assert!(search_emoji("grinning face").any(|entry| entry.glyph == "😀"));
     assert!(!search_emoji("grinning nonexistent").any(|entry| entry.glyph == "😀"));
     assert!(search_emoji("pizza italian").any(|entry| entry.glyph == "🍕"));
+    assert!(search_emoji("thumbs up medium skin tone").any(|entry| entry.glyph == "👍🏽"));
     let ranked: Vec<_> = search_emoji("grinning face").take(3).collect();
     assert_eq!(ranked.first().map(|entry| entry.glyph), Some("😀"));
 }
