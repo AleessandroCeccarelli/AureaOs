@@ -132,3 +132,4 @@ pub enum FontFaceIdentityError {
 
 /// Catalog-local generation. A new catalog snapshot receives a new value.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct CatalogGeneration(pub u64);
