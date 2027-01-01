@@ -15,6 +15,19 @@ if [[ ! -e "$DNF_CONFIG" ]]; then
 fi
 [[ -f "$DNF_CONFIG" && ! -L "$DNF_CONFIG" ]] || fail "DNF5 configuration is not a regular file"
 
+# The bootstrap transaction has already happened when KIWI invokes this hook.
+# Refuse to continue if any bootstrap dependency brought in a Fedora font payload:
+# such a package was downloaded too early for this policy to prevent it.
+command -v rpm >/dev/null 2>&1 || fail "RPM query tool is unavailable in the bootstrapped root"
+bootstrap_font_packages="$(rpm -qa --qf '%{NAME}\n' 'google-noto-*' '*-fonts' '*-font' '*-font-*' 2>&1)" || {
+    printf '%s\n' "$bootstrap_font_packages" >&2
+    fail "could not audit font packages installed during bootstrap"
+}
+if [[ -n "$bootstrap_font_packages" ]]; then
+    printf '%s\n' "$bootstrap_font_packages" >&2
+    fail "bootstrap installed Fedora font payloads before the DNF5 exclusion policy could run"
+fi
+
 # DNF5 global excludes remove matching RPMs from the available package set.
 # This runs after bootstrap and before KIWI installs the image package list.
 # Keep fontconfig/FreeType infrastructure available; exclude font payloads.
