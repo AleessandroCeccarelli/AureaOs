@@ -34,7 +34,8 @@ impl TextFace {
         }
         skrifa::FontRef::from_index(&data, index).map_err(|_| TextError::InvalidFont)?;
         swash::FontRef::from_index(&data, index as usize).ok_or(TextError::InvalidFont)?;
-        let shaper_font = harfrust::Font::new(data.clone(), index).ok_or(TextError::InvalidFont)?;
+        let shaper_font =
+            harfrust::Font::new(data.clone(), index).ok_or(TextError::InvalidFont)?;
         let units_per_em = f32::from(shaper_font.units_per_em()).max(1.0);
         Ok(Self {
             data: Arc::new(data),
@@ -82,7 +83,8 @@ impl TextFace {
         if self.measure(text) <= max_width {
             return text.to_owned();
         }
-        let mut graphemes: Vec<&str> = UnicodeSegmentation::graphemes(text, true).collect();
+        let mut graphemes: Vec<&str> =
+            UnicodeSegmentation::graphemes(text, true).collect();
         while graphemes.pop().is_some() {
             let candidate = graphemes.concat() + "…";
             if self.measure(&candidate) <= max_width {
@@ -93,7 +95,14 @@ impl TextFace {
     }
 
     /// Shapes and paints one line, preserving color glyph images when present.
-    pub fn draw(&mut self, canvas: &mut Canvas, x: f32, baseline_y: f32, text: &str, color: Color) {
+    pub fn draw(
+        &mut self,
+        canvas: &mut Canvas,
+        x: f32,
+        baseline_y: f32,
+        text: &str,
+        color: Color,
+    ) {
         self.set_scale(canvas.scale());
         let factor = self.size * self.scale as f32 / self.units_per_em;
         let baseline = (baseline_y * self.scale as f32).round() as i32;
