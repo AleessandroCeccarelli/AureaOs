@@ -83,24 +83,37 @@ for service identity, contract identity/version, runtime generation,
 correlation/cancellation, typed error metadata, event metadata, capability
 descriptors and readiness.
 
-The current crate root does not expose a coherent, dedicated foundation
-module for those concepts. Some concepts exist inside domain modules (for
-example application API versions and application identity), but their
-existence does not prove that the system-wide semantics have been defined.
+**Update — 1 January 2027:** the `aurea-desktop-api` crate now exposes
+`provider_lifecycle`, which defines stable provider identity, provider
+capability descriptors, contract-versioned immutable snapshots, monotonic
+provider generations, invalidation hints, explicit provider states and a
+client lifecycle coordinator. The `VersionedProvider` contract also defines
+atomic snapshot-and-subscribe semantics and bounded/coalescible invalidation
+delivery requirements. The system policy descriptor now includes typed
+ownership/rule groups for Appearance, Typography, Human Interfaces, Input,
+Display and Compositor, and the normative policy contract is version 2.0.0.
+
+The common IPC contract separately defines request correlation identifiers,
+protocol version compatibility, timeout limits, payload limits and stable
+error categories. These are complementary contracts, not a universal event
+bus.
+
+The foundation work is therefore **partially specified, not complete**.
+Remaining source-backed questions include:
+- whether service/process identity needs a distinct stable type beyond
+  `ProviderId`, and which owner can issue or authenticate it;
+- cancellation semantics for long-running operations, including ownership,
+  acknowledgement, races with completion and cleanup;
+- whether common event metadata is genuinely shared or remains domain-owned;
+- whether error categories can be mapped consistently without erasing
+  domain-specific recovery information;
+- which provider implementations actually conform to the lifecycle contract.
+
 Do not promote a domain-specific identifier or application API version into a
-universal primitive without checking scope, lifetime and authority.
-
-The next design task is to specify each foundation concept with:
-- authoritative owner and consumers;
-- whether it is in-process only or serialized across a trust boundary;
-- stability and generation scope;
-- concurrency, ordering and cancellation semantics;
-- security and privacy implications;
-- evolution and compatibility policy.
-
-Only concepts with genuinely identical semantics across independent domains
-belong in the foundation. Domain errors, entity IDs, state machines and
-capability policies remain domain-owned.
+universal primitive without checking scope, lifetime and authority. Only
+concepts with genuinely identical semantics across independent domains belong
+in the foundation. Domain errors, entity IDs, state machines and capability
+policies remain domain-owned.
 
 ## Known independent API and adapter crates
 
@@ -425,3 +438,38 @@ security boundary.
 No source implementation was changed by this analysis. The matrix is a
 reviewable ownership proposal, not an instruction to instantiate 19 services
 or to mechanically move 19 fields.
+
+## Current API block checkpoint — 1 January 2027
+
+The provider lifecycle and system policy contracts have advanced since the
+25 December source inventory. This checkpoint does not retroactively mark the
+whole API block complete.
+
+The following work remains mandatory before API closure:
+
+1. Re-inventory every current `Aurea-APIs` Cargo package and compare its
+   manifest, exported public surface and consumers. The 13-package manifest
+   snapshot above is historical and must not be used as the current package
+   count.
+2. Trace every public type in the transitional
+   `aurea-desktop-api` crate to its producer, consumers, authority, transport
+   representation and lifecycle. The 25 December source count and module
+   list are historical.
+3. Resolve the legacy root-level `CompositorService`,
+   `CompositorFactory`, `CompositorCreateInfo` and `ShutdownSignal`
+   composition boundary without replacing it with another dependency bundle.
+4. Trace the `aurea-capture` dependency and decide the correct ownership of
+   capture request/result types without introducing a reverse dependency.
+5. Define cancellation and completion semantics only where actual cross-domain
+   consumers require the same contract; retain domain-specific event/error
+   semantics where they differ.
+6. Connect the canonical policy and provider lifecycle to each owning service
+   adapter, including operation-time authorization and bounded subscriptions.
+7. Reconcile each crate README and architecture document with the actual
+   implementation; remove duplicated or contradictory status statements.
+8. Keep tests/builds outside this refactoring block as requested. API closure
+   requires a source-level audit and an explicit later conformance campaign,
+   not an unsupported claim of runtime validation.
+
+No Fonts/Emoji implementation work is authorized until this API block is
+explicitly closed.
