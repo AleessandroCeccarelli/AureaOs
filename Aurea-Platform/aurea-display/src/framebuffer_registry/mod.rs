@@ -8,7 +8,13 @@
 mod error;
 mod record;
 mod registry;
+mod observation;
 
 pub use error::{DisplayFramebufferRegistryError, DisplayFramebufferRetirementError};
 pub use record::DisplayFramebufferRecord;
 pub use registry::DisplayFramebufferRegistry;
+pub use observation::{
+    DisplayOwnedScanoutFramebufferEvidence, DisplayScanoutFramebufferObservation,
+    DisplayScanoutFramebufferObservationError, DisplayScanoutFramebufferObservationManager,
+    DisplayUnownedScanoutFramebufferObservation,
+};
