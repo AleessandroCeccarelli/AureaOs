@@ -52,7 +52,7 @@ def sha256(path: Path) -> str:
 
 
 def verify_source_manifest(
-    emoji_test: Path, cldr_sources: list[tuple[str, Path]]
+    emoji_test: Path, emoji_data: Path, cldr_sources: list[tuple[str, Path]]
 ) -> None:
     """Verify every retained Unicode/CLDR input against AureaOS's source pins."""
     repo_root = Path(__file__).resolve().parents[2]
@@ -127,7 +127,7 @@ def verify_source_manifest(
         if sha256(source_path) != expected_digest:
             raise ValueError(f"pinned emoji source SHA-256 mismatch: {relative_path}")
 
-    supplied_paths = [emoji_test, *(path for _, path in cldr_sources)]
+    supplied_paths = [emoji_test, emoji_data, *(path for _, path in cldr_sources)]
     for source_path in supplied_paths:
         try:
             relative_path = source_path.resolve().relative_to(repo_root).as_posix()
@@ -171,6 +171,33 @@ def read_cldr(path: Path) -> dict[str, tuple[str, tuple[str, ...]]]:
         for sequence in set(keywords) | set(names)
     }
 
+
+def read_emoji_presentation(path: Path) -> list[tuple[int, int]]:
+    """Read and merge Unicode Emoji_Presentation scalar ranges."""
+    ranges: list[tuple[int, int]] = []
+    for raw_line in path.read_text(encoding="utf-8").splitlines():
+        line = raw_line.strip()
+        if not line or line.startswith("#") or ";" not in line:
+            continue
+        codepoints, property_data = (part.strip() for part in line.split(";", 1))
+        property_name = property_data.split("#", 1)[0].strip()
+        if property_name != "Emoji_Presentation":
+            continue
+        if ".." in codepoints:
+            first_text, last_text = codepoints.split("..", 1)
+            first, last = int(first_text, 16), int(last_text, 16)
+        else:
+            first = last = int(codepoints, 16)
+        if first > last or last > 0x10FFFF:
+            raise ValueError("invalid Emoji_Presentation code point range")
+        if ranges and first <= ranges[-1][1] + 1:
+            previous_first, previous_last = ranges[-1]
+            ranges[-1] = (previous_first, max(previous_last, last))
+        else:
+            ranges.append((first, last))
+    if not ranges:
+        raise ValueError("emoji-data.txt contains no Emoji_Presentation ranges")
+    return ranges
 
 def read_unicode_emoji(path: Path) -> list[tuple[str, str, str]]:
     """Read fully-qualified entries, groups and official Unicode fallback names."""
@@ -222,8 +249,8 @@ def derive_skin_tone_variants(
 
 
 def generate(
-    emoji_test: Path, cldr_sources: list[tuple[str, Path]]
-) -> tuple[str, int, int, str, list[tuple[str, str]]]:
+    emoji_test: Path, emoji_data: Path, cldr_sources: list[tuple[str, Path]]
+) -> tuple[str, int, int, int, str, str, list[tuple[str, str]]]:
     if not cldr_sources:
         raise ValueError("at least one CLDR annotation source is required")
     annotations_by_locale = [
@@ -235,6 +262,7 @@ def generate(
     )
     unicode_entries = read_unicode_emoji(emoji_test)
     skin_tone_variants = derive_skin_tone_variants(unicode_entries)
+    emoji_presentation_ranges = read_emoji_presentation(emoji_data)
     generated: list[Emoji] = []
     missing_names: list[str] = []
 
@@ -280,6 +308,12 @@ def generate(
             + rust_string(variant_glyph)
             + ", kind: EmojiVariantKind::SkinTone },"
         )
+    lines.extend([
+        "];",
+        "pub const EMOJI_PRESENTATION_RANGES: &[(u32, u32)] = &[",
+    ])
+    for first, last in emoji_presentation_ranges:
+        lines.append(f"    (0x{first:04X}, 0x{last:04X}),")
     lines.append("];")
     if missing_names:
         print(
@@ -291,7 +325,9 @@ def generate(
         "\n".join(lines) + "\n",
         len(generated),
         len(skin_tone_variants),
+        len(emoji_presentation_ranges),
         sha256(emoji_test),
+        sha256(emoji_data),
         [(locale, sha256(path)) for locale, path in cldr_sources],
     )
 
@@ -299,6 +335,7 @@ def generate(
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--emoji-test", required=True, type=Path)
+    parser.add_argument("--emoji-data", required=True, type=Path)
     parser.add_argument(
         "--cldr-annotations",
         required=True,
@@ -330,9 +367,9 @@ def main() -> int:
                 raise ValueError(f"duplicate CLDR locale: {locale}")
             seen_locales.add(locale)
             cldr_sources.append((locale, Path(path.strip())))
-        verify_source_manifest(args.emoji_test, cldr_sources)
-        content, count, variant_count, unicode_hash, cldr_hashes = generate(
-            args.emoji_test, cldr_sources
+        verify_source_manifest(args.emoji_test, args.emoji_data, cldr_sources)
+        content, count, variant_count, range_count, unicode_hash, emoji_data_hash, cldr_hashes = generate(
+            args.emoji_test, args.emoji_data, cldr_sources
         )
     except (OSError, ET.ParseError, ValueError) as error:
         print(f"emoji catalog generation failed: {error}", file=sys.stderr)
@@ -347,12 +384,14 @@ def main() -> int:
         f'cldr_version = "{CLDR_VERSION}"\n'
         f'cldr_locales = [{", ".join(rust_string(locale) for locale, _ in cldr_sources)}]\n'
         f'emoji_test_sha256 = "{unicode_hash}"\n'
+        f'emoji_data_sha256 = "{emoji_data_hash}"\n'
         + "".join(
             f'cldr_{locale.replace("-", "_")}_sha256 = "{digest}"\n'
             for locale, digest in cldr_hashes
         )
         + f"fully_qualified_entry_count = {count}\n"
         + f"skin_tone_variant_count = {variant_count}\n"
+        + f"emoji_presentation_range_count = {range_count}\n"
         'unicode_source = "https://www.unicode.org/Public/emoji/18.0/emoji-test.txt"\n'
         'cldr_source = "https://github.com/unicode-org/cldr"\n'
     )
