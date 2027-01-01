@@ -85,5 +85,5 @@ impl FontCatalogQuota {
 }
 
 #[cfg(test)]
-#[path = "../../tests/unit/font_catalog_bus/quota_tests.rs"]
+#[path = "../../../tests/unit/font_catalog_bus/quota_tests.rs"]
 mod tests;
