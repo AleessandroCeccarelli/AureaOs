@@ -4,8 +4,9 @@
 
 These are the exact versions identified in the tracked font binaries' OpenType
 name tables. The release/source pins below describe the upstream source; the
-SHA-256 values in `SHA256SUMS` describe the exact byte-for-byte files retained
-in this repository.
+Git blob object IDs in `GIT-BLOBSUMS` identify the exact byte-for-byte files retained
+in this repository. They use Git's blob hashing format (SHA-1 over the blob header
+and file bytes), not standalone SHA-256 checksums.
 
 | Family / face | Embedded version | Official upstream pin | License |
 |---|---:|---|---|
