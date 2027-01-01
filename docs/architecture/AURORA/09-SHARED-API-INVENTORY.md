@@ -697,3 +697,42 @@ The following work remains mandatory before API closure:
 
 No Fonts/Emoji implementation work is authorized until this API block is
 explicitly closed.
+
+
+## Notifications authorization and producer binding — source-backed
+
+The notification path has three distinct responsibilities, and the current
+source confirms that they are not yet composed by a production transport:
+
+- `AuthenticatedCallerResolver` can construct an
+  `AuthenticatedApplication` only from trusted D-Bus sender credentials or
+  kernel-authenticated Unix peer credentials. Its verified-transport
+  constructor is crate-private, so application payloads cannot directly
+  manufacture this context through the public API.
+- `AuthorizedNotificationProvider` checks the current
+  `ApplicationCapability::Notifications` grant for each publish and dismiss.
+  It accepts an authenticated caller context but does not itself resolve the
+  transport peer or bind a producer identity to the delegated provider.
+- `aurea-notifications::ScopedNotifier` is the actual producer-bound service
+  handle. It delegates through a fixed `NotificationSource`; the manager
+  enforces per-producer rate limits and permits dismissal only by the owning
+  source (or the system principal).
+
+The security-critical composition requirement is therefore precise: the
+trusted transport must resolve the peer once per authenticated connection or
+request according to the transport lifecycle, check the broker grant, and
+obtain/delegate only the `ScopedNotifier` whose source is derived from that
+same resolved application identity. It must never accept an application ID,
+source, or caller context from request payloads, nor pair a valid caller with
+another application's scoped notifier. Revocation must be rechecked at each
+protected operation, as the current guard does.
+
+The service README explicitly lists D-Bus transport, caller authentication,
+Shell/OSD sink and durable history as not yet implemented. Consequently the
+current code provides useful security primitives and producer ownership
+inside the service core, but does not establish an end-to-end authenticated
+notification service. Do not mark Notifications runtime-conformant until the
+trusted transport/composition owner, session teardown, scoped-provider
+construction, and live Shell presentation sink are implemented and traced.
+This is an integration gap, not a reason to duplicate authorization logic in
+`aurea-notifications` or to move the notification manager into the shared API.
