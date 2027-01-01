@@ -6,7 +6,9 @@
 //! Concrete GBM/KMS framebuffer ownership for a prepared Display route.
 
 use aurea_drm::DrmFramebufferId;
-use aurea_kms::KmsOwnedGbmScanoutFramebuffer;
+use aurea_kms::{
+    KmsCpuFrame, KmsFrameUploadError, KmsFrameUploadManager, KmsOwnedGbmScanoutFramebuffer,
+};
 
 use crate::{
     DisplayDeviceError, DisplayDeviceRuntime, DisplayPreparedOutputResource,
@@ -92,6 +94,12 @@ impl DisplayPreparedKmsFramebuffer {
 
     pub fn guard(&self) -> &KmsOwnedGbmScanoutFramebuffer {
         &self.guard
+    }
+
+    /// Copies a CPU-rendered frame while this framebuffer is still a prepared
+    /// resource and has not been published to KMS for scanout.
+    pub fn upload_cpu_frame(&mut self, frame: KmsCpuFrame<'_>) -> Result<(), KmsFrameUploadError> {
+        KmsFrameUploadManager.upload_bgra8888(&mut self.guard, frame)
     }
 
     /// Returns allocation metadata captured when this GBM buffer was registered.

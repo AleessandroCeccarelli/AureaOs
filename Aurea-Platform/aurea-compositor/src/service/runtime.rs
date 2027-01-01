@@ -35,6 +35,7 @@ pub struct WaylandCompositorService {
     input: super::input_bridge::InputRouter,
     drag_overlay: super::drag_overlay::DragOverlayManager,
     renderer_input: super::renderer_input::RendererInputManager,
+    software_renderer: crate::renderer::SoftwareRendererManager,
     scene: crate::scene::SceneManager,
 }
 
@@ -63,29 +64,18 @@ impl WaylandCompositorService {
         basename: &str,
         suffixes: std::ops::RangeInclusive<usize>,
     ) -> io::Result<Self> {
-        const MAX_SOCKET_BIND_ATTEMPTS: usize = 32;
-
-        let start = *suffixes.start();
-        let end = *suffixes.end();
-        let attempts = end
-            .checked_sub(start)
-            .and_then(|distance| distance.checked_add(1))
-            .ok_or_else(|| {
-                io::Error::new(
-                    io::ErrorKind::InvalidInput,
-                    "invalid Wayland socket suffix range",
-                )
-            })?;
-
-        if attempts > MAX_SOCKET_BIND_ATTEMPTS {
-            return Err(io::Error::new(
-                io::ErrorKind::InvalidInput,
-                "Wayland socket suffix range exceeds the bounded allocation limit",
-            ));
-        }
-
-        let server = WaylandServer::bind_auto(basename, suffixes)?;
+        let server = bind_auto_server(basename, suffixes)?;
         Self::from_server(server)
+    }
+
+    /// Binds an automatically selected socket with explicit buffer-use budgets.
+    pub fn bind_auto_with_buffer_use_limits(
+        basename: &str,
+        suffixes: std::ops::RangeInclusive<usize>,
+        limits: BufferUseLimits,
+    ) -> io::Result<Self> {
+        let server = bind_auto_server(basename, suffixes)?;
+        Self::from_server_with_buffer_use_limits(server, limits)
     }
 
     fn from_server(server: WaylandServer<WaylandCoreState>) -> io::Result<Self> {
@@ -136,6 +126,7 @@ impl WaylandCompositorService {
             input: super::input_bridge::InputRouter::new(),
             drag_overlay: super::drag_overlay::DragOverlayManager,
             renderer_input: super::renderer_input::RendererInputManager,
+            software_renderer: crate::renderer::SoftwareRendererManager,
             scene: crate::scene::SceneManager::new(),
         })
     }
@@ -265,6 +256,61 @@ impl WaylandCompositorService {
         frame: super::renderer_input::RendererSurfaceFrame,
     ) -> Result<usize, aurea_wayland::BufferUseLeaseError> {
         self.renderer_input.complete(&mut self.state, frame)
+    }
+
+    /// Captures and composes the current mapped-window scene into an owned CPU frame.
+    ///
+    /// Supported SHM pixels are copied while their exact renderer leases are
+    /// held. This does not submit the result to Display/KMS or complete frame
+    /// callbacks; those require a real presentation path.
+    pub fn render_software_scene(
+        &mut self,
+        target: crate::renderer::RenderTarget,
+    ) -> Result<crate::renderer::RenderedFrame, crate::renderer::SoftwareRenderError> {
+        let scene = self
+            .refresh_window_scene()
+            .map_err(crate::renderer::SoftwareRenderError::Scene)?;
+        let nodes = scene.nodes().to_vec();
+        let mut surfaces = Vec::with_capacity(nodes.len());
+        for node in &nodes {
+            let frame = self
+                .renderer_input
+                .capture(&mut self.state, node)
+                .map_err(crate::renderer::SoftwareRenderError::SceneCapture)?;
+            let copied = crate::renderer::SoftwareSurface::copy_from(&frame);
+            self.renderer_input
+                .complete(&mut self.state, frame)
+                .map_err(crate::renderer::SoftwareRenderError::LeaseCompletion)?;
+            surfaces.push(copied?);
+        }
+        self.software_renderer.render(target, &surfaces)
+    }
+
+    /// Transfers committed `wl_surface.frame` work to the presentation scheduler.
+    /// A returned submission is work to schedule, not evidence of presentation.
+    pub fn take_frame_submissions(&mut self) -> Vec<aurea_wayland::FrameSubmission> {
+        self.state.take_frame_submissions()
+    }
+
+    /// Returns scheduler work invalidated by surface or client destruction.
+    pub fn take_frame_cancellations(&mut self) -> Vec<aurea_wayland::FrameSubmission> {
+        self.state.take_frame_cancellations()
+    }
+
+    /// Completes one exact frame submission after its matching presentation.
+    ///
+    /// `callback_data` should be the compositor-clock timestamp associated
+    /// with the real presentation event, not render submission time.
+    pub fn complete_frame(
+        &mut self,
+        submission: &aurea_wayland::FrameSubmission,
+        callback_data: u32,
+    ) -> Result<usize, aurea_wayland::FrameCompletionError> {
+        self.state
+            .complete_frame(aurea_wayland::FrameCompletion::from_submission(
+                submission,
+                callback_data,
+            ))
     }
 
     /// Publishes an immutable renderer-neutral scene description.
@@ -500,6 +546,33 @@ impl WaylandCompositorService {
             ))),
         }
     }
+}
+
+fn bind_auto_server(
+    basename: &str,
+    suffixes: std::ops::RangeInclusive<usize>,
+) -> io::Result<WaylandServer<WaylandCoreState>> {
+    const MAX_SOCKET_BIND_ATTEMPTS: usize = 32;
+
+    let start = *suffixes.start();
+    let end = *suffixes.end();
+    let attempts = end
+        .checked_sub(start)
+        .and_then(|distance| distance.checked_add(1))
+        .ok_or_else(|| {
+            io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "invalid Wayland socket suffix range",
+            )
+        })?;
+    if attempts > MAX_SOCKET_BIND_ATTEMPTS {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidInput,
+            "Wayland socket suffix range exceeds the bounded allocation limit",
+        ));
+    }
+
+    WaylandServer::bind_auto(basename, suffixes)
 }
 
 impl Drop for WaylandCompositorService {

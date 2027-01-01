@@ -124,6 +124,14 @@ where
             .expect("live owned framebuffer must own its backing buffer")
     }
 
+    /// Mutable access for a newly allocated buffer before presentation.
+    /// Callers must never write a buffer that KMS may currently scan out.
+    pub fn backing_mut(&mut self) -> &mut B {
+        self.backing
+            .as_mut()
+            .expect("live owned framebuffer must own its backing buffer")
+    }
+
     /// Removes the kernel registration before returning the GBM allocation.
     /// On failure, the error retains the complete guard and descriptor.
     pub fn try_destroy(mut self) -> Result<B, KmsFramebufferDestroyError<Self>> {

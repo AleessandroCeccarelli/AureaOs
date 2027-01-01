@@ -17,6 +17,7 @@ mod wayland_identity;
 pub mod wayland_outputs;
 pub mod window_bridge;
 
+pub use aurea_wayland::BufferUseLimits;
 pub use native_factory::{SocketBindingPolicy, WaylandCompositorFactory};
 pub use runtime::WaylandCompositorService;
 pub use source_registry::{

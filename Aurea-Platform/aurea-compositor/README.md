@@ -21,7 +21,17 @@ Current Rust modules provide:
   scene publication state.
 - `service/renderer_input`: exact-generation surface capture with an explicit
   renderer-use lease. The caller must complete the frame on the compositor
-  owner thread after GPU reads finish; this module does not import or draw it.
+  owner thread after reads finish. Leased `wl_shm` buffers can be copied into
+  owned pixel frames.
+- `renderer`: bounded CPU composition of owned SHM snapshots into a BGRA frame.
+  It is an initial/reference backend; EGL/GLES, DMA-BUF and KMS presentation
+  are not connected.
+- `WaylandCompositorService::render_software_scene`: refreshes mapped window
+  scene input, leases and copies each SHM surface, releases its lease and
+  returns a composed frame in memory.
+- `WaylandCompositorService` exposes exact `wl_surface.frame` submissions and
+  cancellations to the future scheduler. It completes callbacks only when the
+  matching presentation is reported.
 
 Domain adapters submit their concrete Calloop source and callback through
 `WaylandCompositorService::register_source`; they do not receive or retain a
@@ -51,8 +61,9 @@ session.
 
 Renderer and drag-overlay lease capture require the service to be created with
 explicit `BufferUseLimits`; the default binding deliberately invents no
-resource budgets, so capture reports the accounting-not-configured error until
-the composition root supplies policy.
+resource budgets. The Desktop composition root now supplies an explicit initial
+policy (512 uses and 64 active leases per client; 8,192 uses and 2,048 leases
+globally) through its resource policy module.
 
 See [Compositor Foundation and Module Map](../../docs/architecture/AUREA-COMPOSITOR-FOUNDATION.md)
 for the ownership map, implementation order and desktop-continuity goals.

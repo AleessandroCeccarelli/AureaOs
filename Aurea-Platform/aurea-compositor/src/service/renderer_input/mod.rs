@@ -8,7 +8,9 @@
 mod error;
 mod frame;
 mod manager;
+mod shm_read;
 
 pub use error::RendererInputError;
 pub use frame::RendererSurfaceFrame;
 pub use manager::RendererInputManager;
+pub use shm_read::RendererSurfaceReadError;

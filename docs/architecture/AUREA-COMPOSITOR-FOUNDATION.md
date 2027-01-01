@@ -80,9 +80,18 @@ from transformed, scale-divisible `wl_shm` dimensions. Scene nodes identify
 the committed Wayland generation, offset, scale and transform; they do not hold
 the buffer or claim that a renderer lease exists. `service/renderer_input`
 captures one node at a time, verifies its exact commit generation, and returns
-the immutable content with a renderer-use lease. Completion returns the
-single-use lease through the Wayland owner thread after renderer reads end.
-This is an ownership handoff contract; no GPU import or drawing path exists yet.
+the immutable content with a renderer-use lease. A leased `wl_shm` buffer can
+be copied through `copy_shm_pixels()` into owned pixel storage. Completion
+returns the single-use lease through the Wayland owner thread after reads end.
+This is not a drawing path; GPU import, DMA-BUF and EGL/GLES remain
+unimplemented. The separate `renderer/` module now has an initial bounded CPU
+compositor for owned SHM pixel snapshots. `render_software_scene()` refreshes
+the mapped-window scene, acquires and completes each SHM read lease, then
+produces an in-memory BGRA frame. It is not wired to a physical output.
+The service also exposes exact `wl_surface.frame` submissions and cancellation
+tokens to a future scheduler. A callback can be completed only by returning
+the corresponding submission after its actual presentation; render submission
+alone is insufficient.
 
 ## Ownership and module map
 
@@ -91,6 +100,7 @@ Aurea-Platform/aurea-compositor/src/
   event_loop.rs                 owner-thread event loop
   wayland.rs                    Wayland readiness adapter
   scene/                        neutral composition meaning and snapshots
+  renderer/                     CPU reference scene composition
   service/
     runtime.rs                  root assembly and lifecycle coordination
     source_registry/            bounded Calloop source ownership
@@ -103,6 +113,9 @@ Aurea-Platform/aurea-compositor/src/
     drag_overlay/               leased drag icon snapshot adapter
     renderer_input/             exact scene commit and renderer lease adapter
 ```
+
+`components/aurea-desktop/src/composition/resource_policy.rs` supplies explicit
+BufferUse counts to the desktop worker.
 
 Future modules are added only when they have real contracts and consumers:
 
@@ -144,7 +157,8 @@ and [Wayland Surface to KMS Handoff](AUREA-WAYLAND-SURFACE-TO-KMS-HANDOFF.md).
 1. Keep the scene model renderer-neutral and document its invariants.
 2. Add popup and Shell role inputs with their own committed ordering rules.
 3. Add frame request and scheduling contracts tied to scene changes and output
-   presentation deadlines.
+   presentation deadlines, consuming the service's exact frame submission and
+   cancellation tokens.
 4. Implement one focused EGL/GLES renderer path with explicit context and
    resource ownership, consuming `RendererSurfaceFrame` and completing it only
    after GPU reads finish.

@@ -6,6 +6,8 @@
 //! Concrete desktop runtime construction on the Shell-owned compositor worker.
 
 mod display;
+mod frame_pipeline;
+mod resource_policy;
 mod session;
 mod worker_entry;
 

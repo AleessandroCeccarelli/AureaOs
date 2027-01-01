@@ -55,11 +55,12 @@ pub use events::{
 };
 pub use generation::{KmsActiveOutputGeneration, KmsGenerationAuthority, KmsGenerationError};
 pub use memory::{
-    GbmDeviceManager, GbmDeviceManagerError, GbmScanoutCompatibility, KmsFramebuffer,
-    KmsFramebufferAllocationMetadata, KmsFramebufferDestroyError, KmsGbmScanoutFramebuffer,
-    KmsModeBlob, KmsModeBlobDestroyError, KmsOwnedGbmScanoutFramebuffer, KmsOwnedPlanarFramebuffer,
-    KmsPlanarFramebuffer, KmsScanoutFramebufferAllocator, KmsScanoutFramebufferError,
-    KmsScanoutLayout, KmsScanoutModifier, KmsScanoutUsage, select_gbm_scanout_candidate,
+    GbmDeviceManager, GbmDeviceManagerError, GbmScanoutCompatibility, KmsCpuFrame,
+    KmsFrameUploadError, KmsFrameUploadManager, KmsFramebuffer, KmsFramebufferAllocationMetadata,
+    KmsFramebufferDestroyError, KmsGbmScanoutFramebuffer, KmsModeBlob, KmsModeBlobDestroyError,
+    KmsOwnedGbmScanoutFramebuffer, KmsOwnedPlanarFramebuffer, KmsPlanarFramebuffer,
+    KmsScanoutFramebufferAllocator, KmsScanoutFramebufferError, KmsScanoutLayout,
+    KmsScanoutModifier, KmsScanoutUsage, select_gbm_scanout_candidate,
 };
 pub use resources::{
     DrmConnectorEdidError, DrmConnectorPropertyCatalog, DrmConnectorRoutingObservation,

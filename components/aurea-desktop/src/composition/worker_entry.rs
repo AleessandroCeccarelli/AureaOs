@@ -18,6 +18,7 @@ use super::{
         DisplayTopologyOwner, DisplayWorkerLifecycleManager, DisplayWorkerLifecycleState,
         DrmHotplugOwner, admit_drm_candidate,
     },
+    resource_policy::BUFFER_USE_LIMITS,
     session::SessionOwner,
 };
 
@@ -34,7 +35,11 @@ pub fn run_native_compositor(
     mut context: CompositorWorkerContext,
 ) -> io::Result<()> {
     let _dependencies = dependencies;
-    let mut runtime = WaylandCompositorService::bind_auto("aurea-wayland", 0..=31)?;
+    let mut runtime = WaylandCompositorService::bind_auto_with_buffer_use_limits(
+        "aurea-wayland",
+        0..=31,
+        BUFFER_USE_LIMITS,
+    )?;
 
     let display_name = runtime
         .socket_name()
