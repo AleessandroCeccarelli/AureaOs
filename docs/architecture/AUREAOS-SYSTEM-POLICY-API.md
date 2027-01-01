@@ -53,12 +53,13 @@ No consumer may become an alternate owner by scanning files, reading host
 configuration directly, maintaining a shadow catalog or caching an old value
 as if it were authoritative.
 
-The canonical descriptor also publishes typed immutable rule groups for the
-Input Service, Display Service and Compositor. These rules make the authority
-boundaries explicit: input owns device discovery and normalized delivery;
-display owns identity and observed capabilities; the compositor owns surface
-lifecycle, focus and window state. Consumers request operations through the
-owning contracts and cannot replace those authorities.
+The canonical descriptor also publishes typed immutable rule groups for
+Aurea Human Interfaces, the Input Service, Display Service and Compositor.
+Human Interfaces owns the semantic token vocabulary; Input owns device
+discovery and normalized delivery; Display owns identity and observed
+capabilities; the Compositor owns surface lifecycle, focus and window state.
+Consumers request operations through the owning contracts and cannot replace
+those authorities.
 
 ## 3. Appearance and visual identity
 
@@ -86,10 +87,6 @@ publication, and are broadcast through the existing AppearanceChanged stream.
 Palette and form profile are currently system-owned read-only identifiers;
 there is only one shipped value for each, so no artificial user selector is
 exposed.
-- canonical palette and form profile;
-- high contrast, reduced motion and reduced transparency;
-- semantic typography preference and its resolved family;
-- a monotonic generation for coherent updates.
 
 Actual colors, radii, shadows, materials and motion curves are resolved from
 the canonical Aurea Human Interfaces token set. Public API consumers use
@@ -144,7 +141,13 @@ Typed API contracts are canonical; D-Bus, Unix sockets and in-process channels
 are adapters. Transport choice must not change the meaning or security of an
 API. The shared `aurea_desktop_api::provider_lifecycle` contract supplies
 stable provider identity, contract-versioned snapshots, generation invalidation
-hints and an explicit client lifecycle coordinator. It does not own transport
+hints, explicit access outcomes and a shared `VersionedProvider` boundary. Its
+`snapshot_and_subscribe` operation must be atomic with publication: the initial
+snapshot is coherent and every later generation is represented by an
+invalidation. Invalidation queues are bounded and may coalesce updates; a
+consumer must reload the full snapshot. The lifecycle coordinator rejects
+wrong-provider and incompatible snapshots, marks invalidated state stale, and
+requires a fresh snapshot after reconnect. It does not own transport
 connections or service processes.
 
 Every cross-process provider must define:
