@@ -62,7 +62,7 @@ Aurea-APIs/aurea-ui-paint/src/
 
 | Module | Single responsibility |
 | --- | --- |
-| `text.rs` | Declares the text-engine modules and exports the public face type. |
+| `text.rs` | Declares the text-engine modules and exports `TextFace` and `TextRunManager`. |
 | `text/manager.rs` | Coordinates one face, its size/scale, measurements, fitting and draw lifecycle. |
 | `text/run/manager.rs` | Coordinates per-face renderers for complete text runs using one catalog snapshot. |
 | `text/run/resolver.rs` | Resolves every extended grapheme through the shared catalog and emoji presentation classifier. |
