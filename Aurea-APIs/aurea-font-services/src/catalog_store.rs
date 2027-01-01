@@ -5,6 +5,8 @@
 
 //! Atomic publication of immutable font catalog generations.
 
+const MAX_CATALOG_SUBSCRIBERS: usize = 256;
+
 use std::sync::{
     Arc, Mutex, RwLock,
     mpsc::{self, Receiver, SyncSender, TrySendError},
@@ -126,6 +128,9 @@ impl FontCatalogStore {
             .subscribers
             .lock()
             .map_err(|_| FontServiceError::CatalogLockUnavailable)?;
+        if subscribers.len() >= MAX_CATALOG_SUBSCRIBERS {
+            return Err(FontServiceError::ResourceLimit);
+        }
         sender
             .send(map(generation))
             .map_err(|_| FontServiceError::CatalogUnavailable)?;
