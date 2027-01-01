@@ -116,6 +116,16 @@ fn shared_text_run_manager_measures_and_draws_from_the_catalog() {
 }
 
 #[test]
+fn shared_run_manager_fit_never_splits_emoji_graphemes() {
+    let Some(mut manager) = run_manager(14.0) else { return };
+    let fitted = manager.fit("A👩‍💻B", 20.0).unwrap();
+    assert!(
+        !fitted.contains("👩") || fitted.contains("👩‍💻"),
+        "fitted output must not retain only part of the emoji cluster: {fitted}"
+    );
+}
+
+#[test]
 fn drawn_text_puts_ink_on_the_canvas_above_the_baseline() {
     let Some(mut face) = face(20.0) else { return };
     let mut buffer = blank(120, 40);
