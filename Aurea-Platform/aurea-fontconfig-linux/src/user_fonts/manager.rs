@@ -6,21 +6,36 @@
 use std::{
     env,
     path::{Path, PathBuf},
+    sync::RwLock,
 };
 
 use crate::FontconfigDiscoveryError;
 
 /// Restricts external font ingestion to explicit per-user font directories.
 ///
-/// Canonicalization prevents symlinks from escaping an approved user root.
-/// System font directories are never admitted, and no distribution package
-/// manager or host repository is consulted to establish user-font provenance.
+/// Roots are rediscovered on each inventory pass. This allows a font directory
+/// created after the Shell session starts to become eligible without restarting
+/// the session. Canonicalization prevents symlinks from escaping an approved
+/// user root; system font directories are never admitted.
 pub struct UserFontManager {
-    roots: Vec<PathBuf>,
+    roots: RwLock<Vec<PathBuf>>,
 }
 
 impl UserFontManager {
     pub fn new() -> Result<Self, FontconfigDiscoveryError> {
+        let manager = Self {
+            roots: RwLock::new(Vec::new()),
+        };
+        manager.refresh_roots()?;
+        Ok(manager)
+    }
+
+    /// Rebuilds the approved roots from the current user environment.
+    ///
+    /// Missing directories are normal: users may create them later. Other
+    /// filesystem errors are surfaced and the previously valid snapshot stays
+    /// intact.
+    pub fn refresh_roots(&self) -> Result<(), FontconfigDiscoveryError> {
         let mut candidates = Vec::new();
 
         if let Some(data_home) = env::var_os("XDG_DATA_HOME").filter(|value| !value.is_empty()) {
@@ -33,12 +48,17 @@ impl UserFontManager {
             candidates.push(PathBuf::from(home).join(".fonts"));
         }
 
-        Self::from_candidates(candidates)
+        let roots = Self::canonical_roots(candidates)?;
+        let mut current = self.roots.write().map_err(|_| {
+            FontconfigDiscoveryError::InvalidMetadata("user font root lock poisoned")
+        })?;
+        *current = roots;
+        Ok(())
     }
 
-    fn from_candidates(
+    fn canonical_roots(
         candidates: impl IntoIterator<Item = PathBuf>,
-    ) -> Result<Self, FontconfigDiscoveryError> {
+    ) -> Result<Vec<PathBuf>, FontconfigDiscoveryError> {
         let mut roots = Vec::new();
         for candidate in candidates {
             match std::fs::symlink_metadata(&candidate) {
@@ -58,32 +78,30 @@ impl UserFontManager {
                     source,
                 }
             })?;
-            if !canonical.is_dir() {
-                continue;
-            }
-            if !roots.contains(&canonical) {
+            if canonical.is_dir() && !roots.contains(&canonical) {
                 roots.push(canonical);
             }
         }
 
         roots.sort();
-        Ok(Self { roots })
+        Ok(roots)
     }
 
     /// Returns true only for files whose canonical path remains below an
     /// explicitly approved per-user font root.
-    ///
-    /// System directories and symlinks resolving outside those roots are
-    /// rejected. This policy is distribution-independent and does not invoke
-    /// RPM, dpkg or another host package manager.
     pub fn is_eligible(&self, path: &Path) -> Result<bool, FontconfigDiscoveryError> {
         let canonical = std::fs::canonicalize(path)
             .map_err(|_| FontconfigDiscoveryError::InvalidPath(path.to_path_buf()))?;
-        Ok(self.roots.iter().any(|root| canonical.starts_with(root)))
+        let roots = self.roots()?;
+        Ok(roots.iter().any(|root| canonical.starts_with(root)))
     }
 
-    pub fn roots(&self) -> &[PathBuf] {
-        &self.roots
+    /// Returns an owned, consistent root snapshot for bounded discovery.
+    pub fn roots(&self) -> Result<Vec<PathBuf>, FontconfigDiscoveryError> {
+        self.roots
+            .read()
+            .map(|roots| roots.clone())
+            .map_err(|_| FontconfigDiscoveryError::InvalidMetadata("user font root lock poisoned"))
     }
 }
 
