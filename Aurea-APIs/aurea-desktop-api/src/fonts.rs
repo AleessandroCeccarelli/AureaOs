@@ -90,8 +90,11 @@ pub struct FontCatalogChange {
 /// Read-only catalog contract for first-party and third-party applications.
 ///
 /// Implementations must cap page size at 64, keep every page tied to one
-/// immutable generation, and reject stale generation/face pairs. subscribe
-/// must immediately deliver the current generation before later changes.
+/// immutable generation, and reject stale generation/face pairs. Continuation
+/// cursors must be bounded and generation-scoped; a cursor from an older
+/// generation must return StaleGeneration rather than being applied to the
+/// current inventory. subscribe must immediately deliver the current
+/// generation before later changes.
 pub trait FontCatalogProvider: Send + Sync {
     fn list_faces(
         &self,
