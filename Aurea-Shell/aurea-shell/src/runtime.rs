@@ -11,6 +11,7 @@ mod clipboard_panel;
 mod consent;
 mod hardware_keys;
 pub(crate) mod font_catalog;
+mod font_catalog_bus;
 mod interaction;
 mod lifecycle;
 mod network;
