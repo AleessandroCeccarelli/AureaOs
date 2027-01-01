@@ -13,6 +13,7 @@ pub enum FontconfigDiscoveryError {
     EmptyFontFile(PathBuf),
     NonRegularFile(PathBuf),
     FileTooLarge(PathBuf),
+    OwnershipUnknown(PathBuf),
     ResourceLimit,
     Io { path: PathBuf, source: io::Error },
 }
@@ -32,6 +33,11 @@ impl fmt::Display for FontconfigDiscoveryError {
             Self::FileTooLarge(path) => write!(
                 f,
                 "Font source exceeds the per-file limit: {}",
+                path.display()
+            ),
+            Self::OwnershipUnknown(path) => write!(
+                f,
+                "Unable to establish RPM ownership for user font candidate: {}",
                 path.display()
             ),
             Self::ResourceLimit => {
