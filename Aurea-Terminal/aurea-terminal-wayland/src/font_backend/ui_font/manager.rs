@@ -6,7 +6,7 @@
 use std::sync::Mutex;
 
 use aurea_desktop_api::fonts::FontCatalogProvider;
-use aurea_font_client::FontCatalogClient;
+use aurea_font_client::{FontCatalogClient, FontCatalogSnapshot};
 use aurea_ui_paint::TextRunManager;
 
 use super::{draw, measure};
@@ -49,6 +49,31 @@ impl UiFont {
         let text = match family_name {
             Some(name) => TextRunManager::from_provider_with_family(provider, name, size_px),
             None => TextRunManager::from_provider(provider, size_px),
+        }
+        .map_err(|_| FontBackendError::NoUiFont)?;
+        let (ascent, line_height) = text
+            .primary_metrics()
+            .map_err(|_| FontBackendError::NoUiFont)?;
+        Ok(Self {
+            text: Mutex::new(text),
+            scale,
+            ascent,
+            line_height,
+        })
+    }
+
+    /// Builds chrome typography from an already validated immutable snapshot.
+    pub fn with_snapshot(
+        size_px: f32,
+        scale: u32,
+        family_name: Option<&str>,
+        snapshot: &FontCatalogSnapshot,
+    ) -> Result<Self, FontBackendError> {
+        let size_px = validate_size(size_px)?;
+        let scale = scale.max(1);
+        let text = match family_name {
+            Some(name) => TextRunManager::from_snapshot_with_family(snapshot, name, size_px),
+            None => TextRunManager::from_snapshot(snapshot, size_px),
         }
         .map_err(|_| FontBackendError::NoUiFont)?;
         let (ascent, line_height) = text
