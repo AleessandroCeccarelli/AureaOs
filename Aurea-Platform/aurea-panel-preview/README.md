@@ -17,10 +17,9 @@ during development.
 Real: the toast, OSD, notification-center and Quick Settings builders
 (`components/aurea-panel-raster`), plus the shared layout and token crates.
 Font inventory and immutable font bytes come from `aurea-font-services`;
-Rustybuzz shaping and Fontdue glyph rasterization are isolated in this
-developer tool. The current adapter handles left-to-right preview copy; full
-paragraph bidi itemization and multi-face grapheme fallback remain future
-shared text-rendering work.
+shaping, complete-grapheme face fallback and glyph rasterization use the
+shared `aurea-ui-paint` text engine. The preview adapter only converts between
+the panel's premultiplied RGBA8 target and UI Paint's premultiplied BGRA8 canvas.
 
 Recomposed here: the panel material, the wallpaper and Fluent glyph placement.
 There is no GPU presenter, shadow or backdrop blur. The output is a faithful
