@@ -2328,3 +2328,95 @@ session ID, not those convenience paths.
 against locked 5.15.3 source, verify the exact zbus 5.19.3 signal decoding
 surface, and settle Calloop executor task lifetime/cancellation. No code,
 dependency or lockfile changes were made.
+
+
+### Calloop executor source audit — bounded scheduling and cancellation
+
+A direct source inspection of Calloop 0.14.5's `sources/futures.rs` adds
+constraints that materially change the integration choice.
+
+- `Scheduler::schedule` sends runnables into an internal standard-library
+  MPSC channel. That channel is not bounded by the API.
+- Scheduled futures are detached immediately. The caller does not receive a
+  per-task cancellation handle.
+- The executor stores active task wakers/results in a slab. Dropping the
+  executor wakes and drops remaining runnables, thereby destroying pending
+  futures as a group rather than providing individually coordinated
+  cancellation.
+- Each executor event callback runs at most 1,024 runnables before yielding
+  back to Calloop. Remaining work is re-pinged for a later dispatch.
+- The executor itself is not I/O-aware. Futures need an independent wake
+  mechanism, e.g. Calloop-adapted I/O or another runtime driver.
+
+These are not merely performance details. They affect protocol event
+backpressure, in-flight method cancellation and shutdown ordering.
+
+#### Consequence for the proposed single-thread async design
+
+Do not schedule one future per incoming logind signal or per device command
+without a strict admission bound. The scheduler's internal task queue is
+unbounded and cannot serve as the protocol's resource limit.
+
+Do not drop the Calloop executor as a shortcut to cancel one timed-out
+D-Bus operation: that destroys all active futures associated with it,
+including signal listeners and unrelated control operations. A pending
+`TakeControl`, `PauseDeviceComplete` or `ReleaseControl` future must have
+an explicit operation state and timeout policy; dropping a Rust future is
+not proof that the remote method did not execute.
+
+A single long-lived stream future also creates a tradeoff: if it only returns
+to the owner callback after receiving an event, then owner-side quiescence
+inside that callback delays the next poll of the stream. This can be unsafe
+when logind is waiting for `PauseDeviceComplete` and further device signals
+must still be consumed. A design that hands events to the owner must continue
+polling the stream independently of slow owner-side resource work.
+
+#### Updated backend integration decision
+
+The preferred implementation candidate returns to a **dedicated private
+logind I/O worker**, but with stricter separation and a concrete bounded
+handoff. The worker owns the one zbus connection and continuously polls its
+signal streams. The Session owner thread remains the only owner of Session
+state and all device/Display/Input lifecycle decisions.
+
+The worker must:
+- have exactly one connection and one controller generation;
+- continuously poll logind device signals independently of owner callbacks;
+- use bounded, non-blocking delivery to the Session owner;
+- reserve an out-of-band terminal-failure path that cannot be blocked by a
+  full ordinary event queue;
+- stop accepting new control commands on event overflow or connection loss;
+- preserve per-device signal order and never coalesce lifecycle events;
+- execute `PauseDeviceComplete` only after a typed authorization from the
+  Session owner, on the same connection;
+- correlate every method result to controller generation and operation ID;
+- never own or mutate SessionDevice, Display, KMS, GBM or Input resources.
+
+The handoff must not block the I/O worker while it is receiving logind
+signals. If the bounded owner queue is full, the worker marks the controller
+generation failed, stops further admissions and closes the connection rather
+than silently dropping a signal or blocking indefinitely. The reserved
+failure notification must be delivered through an independent wake/failure
+mechanism, not through the already-full ordinary queue.
+
+This preserves the single-authority rule: zbus worker owns protocol I/O only;
+Session owner owns state and resource lifecycle only. It also avoids putting
+long-running Display/Input quiescence inside a signal-stream polling future.
+
+#### Remaining proof obligations
+
+Before implementation, define and source-verify:
+1. the bounded queue primitive and non-blocking send semantics;
+2. the independent failure/wakeup path under ordinary-queue saturation;
+3. a worker stop protocol that cannot deadlock on a full result queue;
+4. method cancellation/timeouts where a dropped reply does not imply a
+   cancelled remote operation;
+5. exact zbus 5.19.3 stream and FD decode APIs;
+6. how the Session owner processes events while the compositor is shutting
+   down and while Display/Input owners are blocked in teardown.
+
+**Decision:** Calloop's futures executor remains useful for small, bounded
+async work elsewhere, but is rejected as the primary logind signal pump.
+The dedicated I/O worker is again the preferred candidate. No code or
+dependency was changed. No build, test, formatting, CI, ISO or hardware
+validation was performed.
