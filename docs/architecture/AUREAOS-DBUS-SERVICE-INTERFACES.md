@@ -58,10 +58,15 @@ The checked-in introspection mapping is
 Typography is carried in this existing interface: preference kind
 (`system_default` or `family`), canonical resolved family name and a
 monotonically increasing typography generation. Family names are not paths.
-The D-Bus adapter translates this wire state into the shared
-`TypographySnapshot` / `TypographyProvider` contract. The XML is an
-interface definition, not a running service; transport implementation and
-durable preference ownership remain pending.
+`SetUserPreference` uses three input strings: `preference_key`,
+`preference_kind` and `family_name`. For the `typography_preference` key,
+the adapter must decode the latter two fields with the shared
+`font_family_preference_from_wire` mapping; `system_default` requires an
+empty family name and `family` requires a non-empty family name. Unknown
+keys or malformed combinations are rejected. The D-Bus adapter translates
+this wire state into the shared `TypographySnapshot` / `TypographyProvider`
+contract. The XML is an interface definition, not a running service; runtime
+transport implementation and durable preference ownership remain pending.
 
 The installed font inventory is deliberately separate from Appearance.
 `org.aureaos.Desktop1.FontCatalog1` is defined in
