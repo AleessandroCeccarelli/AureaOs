@@ -6,5 +6,10 @@
 //! Session-owned font catalog invalidation and refresh lifecycle.
 
 mod manager;
+mod memfd;
+
+#[cfg(test)]
+#[path = "../../tests/unit/font_catalog/memfd_tests.rs"]
+mod memfd_tests;
 
 pub(crate) use manager::FontCatalogMonitor;
