@@ -134,10 +134,7 @@ impl ShellRuntime {
             .expect("canonical AureaOS entrance motion must resolve");
         let exit = resolve_motion(MotionRole::Exit, scheme, self.reduced_motion)
             .expect("canonical AureaOS exit motion must resolve");
-        let _ = self.dock_presentation.set_motion_policy(entrance, exit);
-        if let Some(previews) = self.dock_previews.as_ref() {
-            let _ = previews.set_motion_policy(entrance, exit);
-        }
+        self.dock_presentation.set_motion_policy(entrance, exit);
     }
 
     /// Replaces the favorite under a completed application drag-and-drop operation.
@@ -276,8 +273,8 @@ impl ShellRuntime {
             return false;
         }
         self.desktop.dock.set_window_previews_enabled(enabled);
-        if !enabled && let Some(controller) = self.dock_previews.as_ref() {
-            let _ = controller.publish(None);
+        if !enabled {
+            self.dock_presentation.clear_preview();
         }
         true
     }
