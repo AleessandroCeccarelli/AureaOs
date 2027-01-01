@@ -72,6 +72,10 @@ impl TerminalView {
     }
 
     pub(super) fn poll_appearance(&mut self) {
+        if self.painter.refresh_font_catalog() {
+            self.apply_geometry();
+            self.dirty = true;
+        }
         if let Some(scheme) = self
             .appearance
             .as_ref()
