@@ -286,7 +286,17 @@ impl FontCatalog {
         }
 
         let mut candidates = self.faces.values().collect::<Vec<_>>();
-        candidates.sort_by_key(|face| face.info().id);
+        candidates.sort_by_key(|face| {
+            let emoji_priority = match (request.emoji_presentation, face.info().emoji_support) {
+                (true, crate::face::FontEmojiSupport::Color) => 0_u8,
+                (true, crate::face::FontEmojiSupport::Monochrome) => 1,
+                (true, crate::face::FontEmojiSupport::Unspecified) => 2,
+                (false, crate::face::FontEmojiSupport::Unspecified) => 0,
+                (false, crate::face::FontEmojiSupport::Monochrome) => 1,
+                (false, crate::face::FontEmojiSupport::Color) => 2,
+            };
+            (emoji_priority, face.info().id)
+        });
 
         let mut saw_unverified = false;
         for face in candidates {
