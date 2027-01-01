@@ -1,0 +1,219 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+
+# AureaOS System Policy API
+
+- Status: normative API contract foundation; provider integrations are implemented incrementally.
+- Canonical Rust contract: `Aurea-APIs/aurea-desktop-api/src/system_policy/`.
+- Canonical descriptor: `aurea_desktop_api::system_policy::AUREAOS_SYSTEM_POLICY`.
+- Current contract version: 1.0.0.
+
+## 1. Purpose and authority
+
+AureaOS has one system-wide policy contract. It defines ownership, shared state,
+resource distribution, security boundaries, transport behavior and application
+consumption rules. It is not a second settings database, compositor API or
+service implementation.
+
+The contract is immutable at runtime. There is no public constructor, mutable
+rule map, per-application override of system authority, or service-local policy
+replacement. A change to a normative rule requires an explicit API contract
+version change and corresponding implementation migration.
+
+The API crate remains technology-independent. It must not depend on the Shell,
+compositor, D-Bus implementation, renderer, toolkit, host distribution or
+platform resource discovery.
+
+The authority model is:
+
+1. **API contract** defines the rules and typed provider boundaries.
+2. **Owning system service** stores, resolves and publishes authoritative state.
+3. **Transport adapter** exposes the provider across a process boundary while
+   preserving identity, version, quotas and lifecycle guarantees.
+4. **Application SDK/client** consumes the provider and exposes typed values to
+   the app. It does not create another system authority.
+5. **Application** controls only its own content and behavior within the
+   system-provided constraints.
+
+## 2. Domain ownership
+
+| Domain | Authority | Application rule |
+|---|---|---|
+| System policy | Desktop API contract | Read-only normative rules |
+| Theme, palette, color scheme, contrast, motion and transparency | Appearance Service | Consume the resolved system snapshot |
+| Semantic colors, radii, materials and motion tokens | Aurea Human Interfaces | Resolve canonical semantic tokens |
+| Font catalog, family/style/weight resolution, glyph fallback and emoji resources | AureaOS Font Service | Consume catalog and typography providers |
+| Input devices and input policy | Input Service | Consume typed device capabilities and settings |
+| Display topology, modes, color capabilities and resource identity | Display Service | Consume stable IDs and capability snapshots |
+| Surfaces, focus, stacking and window ownership | Compositor | Request operations through its contract |
+| Application grants and consent | Permission Broker | Request capabilities; never self-authorize |
+| IPC endpoint and peer authentication | Transport adapter plus trusted security resolver | Use SDK/provider contracts, never trust payload identity |
+| Application content and app-private resources | Application | May style its own content within system rules |
+
+No consumer may become an alternate owner by scanning files, reading host
+configuration directly, maintaining a shadow catalog or caching an old value
+as if it were authoritative.
+
+## 3. Appearance and visual identity
+
+The Appearance Service is authoritative for the effective system appearance.
+Its shared snapshot covers:
+
+- requested theme preference and resolved light/dark color scheme;
+- canonical palette and form profile;
+- high contrast, reduced motion and reduced transparency;
+- semantic typography preference and its resolved family;
+- a monotonic generation for coherent updates.
+
+Actual colors, radii, shadows, materials and motion curves are resolved from
+the canonical Aurea Human Interfaces token set. Public API consumers use
+semantic roles, not copied RGBA literals or private token tables.
+
+Applications must:
+- use system snapshots for application chrome and system-integrated controls;
+- resolve semantic color, geometry, material and motion roles through Human
+  Interfaces;
+- respect accessibility overrides even when app content has its own styling;
+- scope custom colors and visual treatments to app-owned content;
+- never silently substitute a private global theme or palette.
+
+A snapshot is a read-only value, not a settings write capability. Changing a
+system preference requires the authorized Appearance API and permission flow.
+
+## 4. Typography, fonts and emoji
+
+The AureaOS Font Service is the sole authority for system font resources.
+The canonical catalog includes installed AureaOS-owned faces, stable face IDs,
+family/style/weight metadata, variation axes, license metadata, immutable
+resource bytes and a catalog generation.
+
+The service resolves:
+- semantic font roles such as interface, document, monospace and compact UI;
+- user-selected family and requested face attributes;
+- missing family/face fallback;
+- missing glyph and grapheme fallback;
+- emoji source, color/monochrome presentation and fallback.
+
+Applications must not use host Fontconfig, scan host font directories, invoke
+distribution font repositories, or build their own system-wide font/emoji
+catalog. Fedora or another host distribution is not an authoritative resource
+source, even if it happens to contain byte-identical fonts.
+
+An application may bundle explicitly declared private fonts for its own
+branding or content. Those resources do not enter or override the system
+catalog. Missing app-private resources fall back through the AureaOS service.
+
+Applications request semantic typography roles or an explicit family through
+the shared provider. They do not choose a private global default. The system
+decides which face and fallback resources satisfy the request; the app decides
+how to lay out and render its text.
+
+The font inventory and resolved typography preference are separate data
+planes: a preference snapshot does not replace catalog enumeration or face
+resource access.
+
+## 5. Transport and IPC
+
+Typed API contracts are canonical; D-Bus, Unix sockets and in-process channels
+are adapters. Transport choice must not change the meaning or security of an
+API.
+
+Every cross-process provider must define:
+- stable bus/interface/object identity and explicit contract version;
+- typed request, response, error and signal schemas;
+- trusted peer identity derived from transport metadata and installed app data;
+- operation-time authorization for every protected action;
+- bounded payloads, descriptors, subscriptions, concurrency and execution time;
+- coherent initial snapshot before update notifications;
+- generation-aware invalidation and stale-handle rejection;
+- owner-loss, disconnect, cancellation, session-end and shutdown cleanup;
+- reconnect and snapshot resynchronization behavior.
+
+Large immutable resources use bounded read-only descriptors, not unbounded
+byte arrays in ordinary IPC messages. A descriptor or cached response is not
+an authorization token. D-Bus is not itself an identity proof; the receiving
+adapter must resolve the sender through the trusted OS identity chain.
+
+Unknown required fields, unsupported major versions, malformed requests and
+unavailable identity/policy/storage fail closed. Optional future fields may be
+ignored only where the versioned schema explicitly permits it.
+
+## 6. Security and permission rules
+
+The permission broker is the single authority for application grants.
+Capability declaration in an installed manifest is necessary but never
+sufficient to authorize an operation.
+
+All providers follow these invariants:
+- deny by default when identity, policy, storage or provider state is unknown;
+- authenticate identity from trusted OS metadata, not caller-supplied IDs;
+- evaluate policy and active grant at the receiving service boundary;
+- obtain explicit AureaOS consent where the capability rule requires it;
+- bind grants to application, capability, scope and lifetime;
+- make revocation and session expiry authoritative;
+- validate and bound all input before allocating or delegating resources;
+- never treat a UI state, previous decision or client cache as authorization.
+
+A provider must not invent a local policy to bypass or weaken the canonical
+permission broker. Capability-specific rules are defined in the shared API
+policy and applied by the shared broker. Per-service composition may supply
+storage and platform adapters, but cannot redefine policy semantics.
+
+## 7. Resource and lifecycle rules
+
+System services own discovery and stable resource identity. Public IDs are
+opaque and must not expose host paths, transient object paths, raw device
+addresses or implementation pointers.
+
+Resources with mutable backing state use generation-bound handles. Consumers
+must release descriptors, subscriptions and handles on completion, disconnect
+and shutdown. Every provider defines explicit quotas for bytes, items,
+subscriptions, time, memory and concurrent operations.
+
+## 8. Application consumption contract
+
+Applications should receive a small number of canonical providers through the
+AureaOS SDK. They should not need to know which backend, bus or host library
+implements the provider.
+
+An application:
+- reads snapshots and subscribes to changes through the SDK;
+- asks services to perform typed operations;
+- requests permissions through the permission broker;
+- handles unavailable, stale, denied and incompatible states explicitly;
+- caches only as a performance optimization and refreshes after invalidation;
+- does not duplicate catalogs, policy engines, fallback chains or service
+  discovery;
+- may own app-specific content and resources only within declared scope.
+
+The system must expose a provider capability/version description so apps can
+distinguish unsupported, unavailable and denied states without probing
+implementation details.
+
+## 9. Implementation sequence
+
+1. Publish this immutable system policy descriptor and make it part of the
+   canonical Desktop API crate.
+2. Replace mutable service-local capability policy construction with one
+   immutable, versioned capability rule set consumed by the shared broker.
+3. Align Appearance, Typography, Font Catalog and Human Interfaces providers
+   with the ownership and consumption rules above.
+4. Define a common provider lifecycle/version envelope for snapshots,
+   subscriptions, invalidation, reconnect and errors.
+5. Apply the same rules to input, display, compositor, clipboard, notifications,
+   device services and other shared system domains.
+6. Connect application SDKs and first-party applications to the providers;
+   remove duplicate discovery, catalog and fallback implementations.
+7. Add conformance checks only after the relevant implementation block is
+   complete. No provider is considered ready merely because its API is declared.
+
+## 10. Current implementation boundary
+
+The immutable policy descriptor and domain rule groups are now exported from
+`aurea-desktop-api`. Existing appearance, typography, font catalog and
+permission contracts remain in place and are the integration targets.
+
+This descriptor does not by itself enforce policy at runtime. The shared
+broker still needs to consume the canonical immutable capability rule set,
+and existing service adapters must be migrated to the shared provider,
+identity, authorization and lifecycle rules. A documented rule is not claimed
+as implemented enforcement until its owning service is connected.
