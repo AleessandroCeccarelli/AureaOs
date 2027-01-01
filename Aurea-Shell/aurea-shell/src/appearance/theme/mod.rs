@@ -10,3 +10,4 @@ mod resolver;
 mod store;
 
 pub(crate) use manager::ThemeManager;
+pub(crate) use store::ThemePreferenceStore;
