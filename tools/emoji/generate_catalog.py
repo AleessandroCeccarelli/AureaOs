@@ -189,7 +189,7 @@ def read_unicode_emoji(path: Path) -> list[tuple[str, str, str]]:
         if status.strip() != "fully-qualified" or current_group not in GROUP_IDS:
             continue
         glyph = "".join(chr(int(value, 16)) for value in codepoints.split())
-        match = re.match(r"E[0-9]+(?:\.[0-9]+)?\s+(?:\[\d+\]\s*)?(.*)$", comment.strip())
+        match = re.search(r"E[0-9]+(?:\.[0-9]+)?\s+(?:\[\d+\]\s*)?(.*)$", comment.strip())
         unicode_name = match.group(1).strip() if match else ""
         if glyph not in seen:
             entries.append((glyph, GROUP_IDS[current_group], unicode_name))
@@ -245,7 +245,7 @@ def generate(
             primary_name = primary_terms[0] if primary_terms else unicode_name
         if not primary_name:
             primary_name = "emoji"
-        all_terms: list[str] = [unicode_name] if unicode_name else []
+        all_terms: list[str] = [unicode_name.casefold()] if unicode_name else []
         for _, annotations in annotations_by_locale:
             name, terms = annotations.get(annotation_key(glyph), ("", ()))
             all_terms.extend(term.casefold() for term in (name, *terms) if term.strip())
