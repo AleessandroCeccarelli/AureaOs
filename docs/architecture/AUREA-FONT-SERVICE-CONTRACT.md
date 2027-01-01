@@ -58,7 +58,7 @@ Exact Rust signatures are intentionally deferred until the first backend prototy
 - Match by explicit request attributes first, then deterministic manifest priority.
 - Resolve fallback for a complete extended grapheme cluster, not individual Unicode scalar values. Combining marks, variation selectors, keycaps, regional-indicator pairs, modifiers and ZWJ sequences must remain intact.
 - Use script and language hints to rank candidates, but verify actual glyph coverage for the whole cluster before selecting a face.
-- Emoji/text presentation is an explicit hint. VS15 requests text presentation; VS16 requests emoji presentation where the font supports it.
+- Emoji/text presentation is an explicit hint. VS15 requests text presentation; VS16 requests emoji presentation where the font supports it. Curated face metadata declares semantic emoji capability (unspecified, monochrome or color); emoji presentation ranks the AureaOS-owned color face first, while text presentation ranks non-color faces first. Coverage still must be verified for the complete grapheme.
 - If no face covers the complete cluster, return a structured missing-coverage result. The renderer may draw the primary face's missing-glyph symbol, but must not split the cluster into unrelated faces without an explicit, tested policy.
 - Bidi resolution belongs to the text-layout layer over the complete logical paragraph/terminal row, before visual shaping runs are split by style or font. The font service supplies face selection; it does not reorder terminal cells.
 
