@@ -3,7 +3,7 @@
 use super::*;
 use crate::{
     FontCatalogBuilder,
-    face::{FontFaceInfo, FontFaceStyle, FontWeight},
+    face::{FontEmojiSupport, FontFaceInfo, FontFaceStyle, FontWeight},
 };
 use std::sync::atomic::{AtomicUsize, Ordering};
 
