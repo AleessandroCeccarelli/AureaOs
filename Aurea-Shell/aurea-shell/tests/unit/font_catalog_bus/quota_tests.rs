@@ -15,7 +15,7 @@ fn list_and_open_requests_have_independent_window_limits() {
     }
     assert_eq!(quota.allow_list(":1.42", now), Err(QuotaError::RateLimited));
 
-    for _ in 0..512 {
+    for _ in 0..2048 {
         quota.allow_open(":1.42", now).unwrap();
     }
     assert_eq!(quota.allow_open(":1.42", now), Err(QuotaError::RateLimited));
