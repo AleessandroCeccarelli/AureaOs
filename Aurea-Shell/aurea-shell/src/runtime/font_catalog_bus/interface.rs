@@ -136,8 +136,9 @@ impl FontCatalogInterface {
         String,
         bool,
     )> {
-        let sender = self.authenticate(&header)?;
+        let (sender, caller) = self.authenticate(&header)?;
         self.allow_list(&sender)?;
+        self.authorize_catalog_read(&caller)?;
         let generation = (requested_generation != 0)
             .then_some(FontCatalogGeneration(requested_generation));
         let cursor = (!cursor.is_empty()).then_some(cursor.as_str());
