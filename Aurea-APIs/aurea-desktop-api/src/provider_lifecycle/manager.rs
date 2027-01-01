@@ -9,13 +9,12 @@ use super::{
     ProviderGeneration, ProviderId, ProviderInvalidation, ProviderLifecycleError,
     ProviderSnapshot, ProviderState,
 };
-use crate::system_policy::ContractVersion;
 
 /// Tracks one provider's version and snapshot freshness without owning transport.
 #[derive(Debug, Clone)]
 pub struct ProviderLifecycleManager {
     provider_id: ProviderId,
-    required_version: ContractVersion,
+    required_version: ProviderContractVersion,
     state: ProviderState,
     snapshot_generation: Option<ProviderGeneration>,
     announced_generation: Option<ProviderGeneration>,
