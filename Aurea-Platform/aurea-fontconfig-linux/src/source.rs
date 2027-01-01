@@ -20,6 +20,7 @@ use aurea_font_services::{
 use crate::{
     FontconfigDiscovery, FontconfigDiscoveryError,
     identity_store::{FontIdentityStore, FontIdentityStoreError},
+    user_fonts::UserFontManager,
 };
 
 const MAX_FILE_BYTES: u64 = 64 * 1024 * 1024;
@@ -31,6 +32,7 @@ pub struct FontconfigCatalogSource {
     curated_root: PathBuf,
     identity_store: FontIdentityStore,
     identities: Mutex<FontFaceIdRegistry>,
+    user_fonts: UserFontManager,
 }
 
 impl FontconfigCatalogSource {
@@ -49,7 +51,9 @@ impl FontconfigCatalogSource {
         let mut entries = Vec::with_capacity(descriptors.len());
 
         for descriptor in descriptors {
-            if curated.contains(&descriptor.canonical_path) {
+            if curated.contains(&descriptor.canonical_path)
+                || !self.user_fonts.is_eligible(&descriptor.canonical_path)?
+            {
                 continue;
             }
             let metadata = fs::metadata(&descriptor.canonical_path).map_err(|source| {
@@ -110,6 +114,7 @@ impl FontconfigCatalogSource {
             curated_root: curated_root.into(),
             identity_store,
             identities: Mutex::new(identities),
+            user_fonts: UserFontManager::new()?,
         })
     }
 
@@ -219,7 +224,10 @@ impl FontCatalogSource for FontconfigCatalogSource {
         let mut added = 0_usize;
 
         for descriptor in descriptors {
-            if curated.contains(&descriptor.canonical_path) {
+            if curated.contains(&descriptor.canonical_path)
+                || !self.user_fonts.is_eligible(&descriptor.canonical_path)
+                    .map_err(|_| FontServiceError::FontSourceUnavailable)?
+            {
                 continue;
             }
             if added >= MAX_FACES {
