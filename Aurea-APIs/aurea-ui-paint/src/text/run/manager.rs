@@ -9,13 +9,14 @@ use aurea_font_services::{FontCatalog, FontFaceId};
 
 use crate::{Canvas, Color, TextError};
 
-use super::resolver;
+use super::{coverage::HarfRustCoverage, resolver};
 
 /// Coordinates per-face renderers for one immutable shared catalog generation.
 pub struct TextRunManager {
     catalog: Arc<FontCatalog>,
     size: f32,
     primary_face: FontFaceId,
+    coverage: HarfRustCoverage,
     faces: BTreeMap<FontFaceId, super::super::TextFace>,
 }
 
@@ -24,19 +25,21 @@ impl TextRunManager {
     pub fn new(catalog: Arc<FontCatalog>, size: f32) -> Result<Self, TextError> {
         let primary = catalog.primary_face().ok_or(TextError::NoSystemFont)?;
         let primary_renderer = super::super::TextFace::from_handle(&primary, size)?;
+        let coverage = HarfRustCoverage::new(&catalog);
         let mut faces = BTreeMap::new();
         faces.insert(primary.info().id, primary_renderer);
         Ok(Self {
             catalog,
             size,
             primary_face: primary.info().id,
+            coverage,
             faces,
         })
     }
 
     /// Measures a line using the same whole-grapheme face resolution as draw.
     pub fn measure(&mut self, text: &str) -> Result<f32, TextError> {
-        let runs = resolver::resolve_runs(&self.catalog, text)
+        let runs = resolver::resolve_runs(&self.catalog, text, &self.coverage)
             .map_err(|_| TextError::FontResolutionFailed)?;
         let mut width = 0.0;
         for run in runs {
