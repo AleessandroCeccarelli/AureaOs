@@ -142,7 +142,10 @@ resource access.
 
 Typed API contracts are canonical; D-Bus, Unix sockets and in-process channels
 are adapters. Transport choice must not change the meaning or security of an
-API.
+API. The shared `aurea_desktop_api::provider_lifecycle` contract supplies
+stable provider identity, contract-versioned snapshots, generation invalidation
+hints and an explicit client lifecycle coordinator. It does not own transport
+connections or service processes.
 
 Every cross-process provider must define:
 - stable bus/interface/object identity and explicit contract version;
@@ -179,6 +182,13 @@ All providers follow these invariants:
 - make revocation and session expiry authoritative;
 - validate and bound all input before allocating or delegating resources;
 - never treat a UI state, previous decision or client cache as authorization.
+
+The provider lifecycle coordinator accepts snapshots only from the expected
+provider and a compatible contract version. An invalidation marks cached state
+stale; reconnect never restores readiness by itself. Consumers must fetch a
+complete snapshot whose generation covers the latest observed invalidation
+before treating state as current. Invalidation messages are coalescible refresh
+hints, not a replayable event log or authorization token.
 
 A provider must not invent a local policy to bypass or weaken the canonical
 permission broker. Capability-specific rules are defined in the shared API
@@ -227,8 +237,8 @@ implementation details.
    protected services must migrate to that broker.
 3. Align Appearance, Typography, Font Catalog and Human Interfaces providers
    with the ownership and consumption rules above.
-4. Define and adopt a common provider lifecycle/version envelope for
-   snapshots, subscriptions, invalidation, reconnect and errors.
+4. Adopt the shared provider lifecycle/version envelope for snapshots,
+   subscriptions, invalidation, reconnect and errors at each provider boundary.
 5. Apply canonical policy and operation-time authorization to input, display,
    compositor, clipboard, notifications, device services and other protected
    system domains.
@@ -241,8 +251,9 @@ implementation details.
 
 The immutable policy descriptor and domain rule groups for appearance,
 typography, input, display, compositor, transport, security, application
-consumption and resources are exported from `aurea-desktop-api`. The current
-contract version is 1.1.0. The capability policy now has a builder-only mutation
+consumption and resources are exported from `aurea-desktop-api`. The shared
+provider lifecycle contract is also exported from the crate root. The current
+system policy contract version is 1.1.0. The capability policy now has a builder-only mutation
 phase, rejects duplicate and empty rule sets, and exposes no mutation API after
 construction. The canonical capability rules are initialized once and exposed
 through the root system policy. Clipboard and the Appearance D-Bus adapter now receive the same session-owned
