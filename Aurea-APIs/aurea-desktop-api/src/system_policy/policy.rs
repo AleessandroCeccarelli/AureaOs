@@ -7,8 +7,8 @@
 
 use super::{
     ApplicationConsumptionPolicy, AppearancePolicy, CompositorPolicy, ContractVersion,
-    DisplayPolicy, HumanInterfacesPolicy, InputPolicy, ResourcePolicy, SecurityPolicy, TransportPolicy,
-    TypographyPolicy, SYSTEM_POLICY_API_VERSION,
+    DisplayPolicy, HumanInterfacesPolicy, InputPolicy, ResourcePolicy, SecurityPolicy,
+    TransportPolicy, TypographyPolicy, SYSTEM_POLICY_API_VERSION,
 };
 use crate::application::{CapabilityPolicy, AUREAOS_CAPABILITY_POLICY};
 
