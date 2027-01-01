@@ -7,7 +7,7 @@ use std::{
     collections::{BTreeMap, BTreeSet},
     fs::{self, File, OpenOptions},
     io::Read,
-    os::unix::fs::OpenOptionsExt,
+    os::unix::fs::{MetadataExt, OpenOptionsExt},
     path::{Path, PathBuf},
     sync::{Arc, Mutex},
 };
@@ -89,6 +89,10 @@ impl FontconfigCatalogSource {
                 file_size: metadata.len(),
                 modified_seconds: duration.as_secs(),
                 modified_nanoseconds: duration.subsec_nanos(),
+                device_id: metadata.dev(),
+                inode: metadata.ino(),
+                changed_seconds: metadata.ctime() as u64,
+                changed_nanoseconds: metadata.ctime_nsec() as u32,
             });
         }
 
@@ -206,6 +210,10 @@ struct FontconfigInventoryEntry {
     file_size: u64,
     modified_seconds: u64,
     modified_nanoseconds: u32,
+    device_id: u64,
+    inode: u64,
+    changed_seconds: u64,
+    changed_nanoseconds: u32,
 }
 
 impl FontconfigInventorySnapshot {
