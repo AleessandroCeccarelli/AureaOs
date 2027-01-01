@@ -92,7 +92,7 @@ class CatalogGeneratorTests(unittest.TestCase):
             emoji_test = Path(temporary) / "emoji-test.txt"
             emoji_test.write_text("# group: Component\n", encoding="utf-8")
             with self.assertRaises(ValueError):
-                MODULE.generate(emoji_test, [])
+                MODULE.generate(emoji_test, emoji_data, [])
 
 
 if __name__ == "__main__":
