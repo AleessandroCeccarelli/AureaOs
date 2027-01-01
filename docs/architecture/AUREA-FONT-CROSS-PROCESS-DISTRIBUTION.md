@@ -25,6 +25,11 @@ There must be one logical owner of the persistent face-ID registry. Do not insta
 
 ## 3. Typography preference transport
 
+The effective AureaOS system family is the default family for every application process, first-party and third-party. Applications do not need to opt in: their toolkit/renderer adapter obtains the initial resolved typography snapshot during startup and follows subsequent generations. An application-specific family selection is an explicit local override; it affects only that application and must never mutate the user's global preference. If the application has no explicit override, it follows the system family again.
+
+The default applies to ordinary application text and UI text. Semantic roles may retain their own metrics and purpose (for example, Terminal's cell grid and monospace role), but the chosen family must be resolved from the system catalog. A renderer may select the appropriate face/weight/style within that family; it may not silently replace the family with a private bundled default. When a role genuinely requires a distinct family, the application must declare that as an explicit role-level choice and keep it local.
+
+
 Extend the existing `org.aureaos.Appearance1` snapshot instead of creating a parallel preference service. Its typed typography section maps the fields of `TypographySnapshot`:
 
 - preference kind: system default or explicit family;
