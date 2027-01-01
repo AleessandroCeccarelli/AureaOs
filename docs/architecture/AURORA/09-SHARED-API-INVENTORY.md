@@ -199,6 +199,35 @@ consumers should eventually import capture types from the Capture domain
 contract directly, not through `application`. No source moves or consumer
 breakage are made in this inventory phase.
 
+## Application permission authority — implementation and consumer trace
+
+The current source confirms that the permission broker is more than a type
+declaration, but its integration is not yet uniform across domains.
+
+| Consumer / boundary | Current source-backed integration | Remaining boundary |
+|---|---|---|
+| Session-wide broker | Shell `SystemPermissionManager::start` opens `StorageGrantRepository` on `LocalStorageBackend`, creates one `PermissionBrokerService` and exposes one shared `Arc<dyn PermissionBroker>`. | Session lifecycle must reliably end session-scoped grants; confirm the real logind/session-end hook and failure behavior. |
+| Appearance D-Bus | Shell's `DesktopBusSession` injects the shared broker and `LinuxSessionBusCallerResolver` into `AppearanceInterface`; operation checks re-resolve and check current grants. | Adopt the generic provider lifecycle contract only after preserving the existing snapshot and preference mutation semantics. |
+| Font Catalog D-Bus | The same `DesktopBusSession` injects the shared broker and caller resolver into `FontCatalogInterface`; the interface checks `FontCatalogRead` for operations. | FontCatalog currently exposes its domain-specific `FontCatalogProvider`, not `VersionedProvider`; verify quotas and owner-loss/reconnect behavior at the service boundary. |
+| Clipboard IPC | `aurea-clipboard` accepts the shared `PermissionBroker` and `AuthenticatedUnixCallerResolver`; `BrokerClipboardAuthorizer` checks the current grant for each protected operation. | Clipboard uses a Unix-socket adapter and has its own lifecycle/transfer semantics; do not assume the D-Bus lifecycle is automatically satisfied. |
+| Shield/ClamAV scan | `aurea-security` provides `PermissionBrokerScanAuthorizer` and checks the current `SecurityScan` grant after trusted peer resolution. | Confirm its broker handle is the same session authority in production composition and that process/session teardown invalidates the resolver state. |
+| Notification and Window Management wrappers | `AuthorizedNotificationProvider` and `AuthorizedWindowManagementProvider` exist in the shared API crate. | Repository search did not establish complete production composition of these wrappers with their owning services; their existence is not proof of enforcement. |
+| Capture authorization | `AuthorizedCaptureProvider` and `BrokerCaptureBatchAuthorizer` exist and fail closed against broker errors. | Architecture documentation still records the concrete compositor/PipeWire source controller and active worker integration as outstanding. |
+| Other protected services | The common D-Bus permission gate and broker contract are available. | Every protected provider must authenticate at its receiving boundary and check the active grant at operation time; no blanket compliance claim is justified. |
+
+The broker implementation binds itself to
+`AUREAOS_SYSTEM_POLICY.capability_policy()`; its constructor does not accept a
+service-local replacement policy. The Shell manager supplies the durable
+repository, clock, ID generator and consent adapter. This is the correct
+single-authority direction. The remaining work is not to invent another
+broker, but to finish wiring each protected service to this authority and to
+prove session cleanup and provider lifecycle behavior.
+
+Do not expose a locally constructed `AuthenticatedApplication` or cache a
+previous `has_active_grant` result as a reusable authorization token. The
+trusted caller resolver derives identity from OS/transport metadata, and the
+receiving service must re-check the grant for each protected operation.
+
 ## Runtime conformance gap — system policy and provider lifecycle
 
 A source search on the current `main` branch found the following concrete
