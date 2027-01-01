@@ -67,6 +67,10 @@ impl FontCatalogQuota {
     }
 
     fn quota_for(&mut self, sender: &str, now: Instant) -> Result<&mut SenderQuota, QuotaError> {
+        // Disconnected senders are reclaimed after one idle quota window,
+        // preventing a bounded registry from being permanently exhausted.
+        self.senders
+            .retain(|_, quota| now.saturating_duration_since(quota.window_started) < WINDOW);
         if !self.senders.contains_key(sender) && self.senders.len() >= MAX_SENDERS {
             return Err(QuotaError::SenderLimit);
         }
