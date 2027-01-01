@@ -8,7 +8,7 @@
 use std::{
     collections::HashMap,
     sync::{
-        Arc, Mutex, PoisonError,
+        Arc, Mutex, PoisonError, atomic::{AtomicU64, Ordering},
         mpsc::{self, Receiver, SyncSender, TrySendError},
     },
     thread::{self, JoinHandle},
@@ -42,6 +42,7 @@ pub(crate) struct FontDescriptorPreparer {
     cache: Arc<Mutex<PreparedFontCache>>,
     waiters: Waiters,
     worker: Option<JoinHandle<()>>,
+    active_generation: Arc<AtomicU64>,
 }
 
 impl FontDescriptorPreparer {
@@ -49,12 +50,14 @@ impl FontDescriptorPreparer {
         let (requests, receiver) = mpsc::sync_channel(PREPARATION_QUEUE_CAPACITY);
         let cache = Arc::new(Mutex::new(PreparedFontCache::new()));
         let waiters = Arc::new(Mutex::new(HashMap::new()));
+        let active_generation = Arc::new(AtomicU64::new(0));
+        let worker_generation = Arc::clone(&active_generation);
         let worker_cache = Arc::clone(&cache);
         let worker_waiters = Arc::clone(&waiters);
         let worker = thread::Builder::new()
             .name("aurea-font-memfd".to_owned())
             .spawn(move || {
-                run_worker(fonts, receiver, worker_cache, worker_waiters);
+                run_worker(fonts, receiver, worker_cache, worker_waiters, worker_generation);
             })?;
 
         Ok(Self {
@@ -62,6 +65,7 @@ impl FontDescriptorPreparer {
             cache,
             waiters,
             worker: Some(worker),
+            active_generation,
         })
     }
 
@@ -133,6 +137,7 @@ impl FontDescriptorPreparer {
 
     /// Invalidates cached descriptors from older catalog generations.
     pub(crate) fn retain_generation(&self, generation: FontCatalogGeneration) {
+        self.active_generation.store(generation.0, Ordering::Release);
         self.cache
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
@@ -158,9 +163,10 @@ fn run_worker(
     requests: Receiver<PreparedFontKey>,
     cache: Arc<Mutex<PreparedFontCache>>,
     waiters: Waiters,
+    active_generation: Arc<AtomicU64>,
 ) {
     while let Ok(key) = requests.recv() {
-        let result = prepare_one(&fonts, key, &cache);
+        let result = prepare_one(&fonts, key, &cache, &active_generation);
         let pending = waiters
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
@@ -176,7 +182,12 @@ fn prepare_one(
     fonts: &FontServices,
     key: PreparedFontKey,
     cache: &Arc<Mutex<PreparedFontCache>>,
+    active_generation: &Arc<AtomicU64>,
 ) -> Result<(), FontPreparationError> {
+    let current = active_generation.load(Ordering::Acquire);
+    if current != 0 && current != key.generation {
+        return Err(FontPreparationError::StaleGeneration);
+    }
     let generation = FontCatalogGeneration(key.generation);
     let face_id = FontFaceId(key.face_id);
     let face = fonts
@@ -196,6 +207,9 @@ fn prepare_one(
 
     let descriptor = create_sealed_font_memfd(&face.bytes)
         .map_err(|_| FontPreparationError::PreparationFailed)?;
+    if active_generation.load(Ordering::Acquire) != key.generation {
+        return Err(FontPreparationError::StaleGeneration);
+    }
     cache
         .lock()
         .unwrap_or_else(PoisonError::into_inner)
