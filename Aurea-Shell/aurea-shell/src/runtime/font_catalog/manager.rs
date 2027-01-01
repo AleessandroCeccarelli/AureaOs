@@ -67,12 +67,12 @@ fn run_worker(
     stopped: Receiver<()>,
 ) {
     let coordinator = FontCatalogRefreshCoordinator::new(INVENTORY_DEBOUNCE);
-    let mut last_inventory_error = None::<String>;
-    let mut previous = match source.inventory_snapshot() {
-        Ok(snapshot) => Some(snapshot),
+    let (mut previous, mut last_inventory_error) = match source.inventory_snapshot() {
+        Ok(snapshot) => (Some(snapshot), None),
         Err(error) => {
-            eprintln!("AureaOS: initial user font inventory unavailable: {error}");
-            None
+            let message = error.to_string();
+            eprintln!("AureaOS: initial user font inventory unavailable: {message}");
+            (None, Some(message))
         }
     };
 
