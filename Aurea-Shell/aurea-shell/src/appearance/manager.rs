@@ -54,6 +54,15 @@ impl AppearanceManager {
         &self,
         preference: FontFamilyPreference,
     ) -> Result<bool, String> {
+        if let FontFamilyPreference::Family(requested) = &preference {
+            let catalog = self.fonts.snapshot()
+                .map_err(|error| format!("AureaOS font catalog unavailable: {error:?}"))?;
+            let exists = catalog.families().iter()
+                .any(|family| family.eq_ignore_ascii_case(requested.trim()));
+            if !exists {
+                return Err("requested font family is not installed in the AureaOS catalog".to_owned());
+            }
+        }
         let current = self.typography.snapshot();
         let next = resolve_snapshot(
             &self.fonts,
