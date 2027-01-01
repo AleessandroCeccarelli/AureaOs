@@ -41,6 +41,7 @@ pub mod menus;
 pub mod notes;
 pub mod notifications;
 pub mod power;
+pub mod provider_lifecycle;
 pub mod quaero;
 pub mod security;
 pub mod system_policy;
