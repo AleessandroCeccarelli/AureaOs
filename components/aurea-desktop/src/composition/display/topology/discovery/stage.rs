@@ -44,16 +44,17 @@ impl DisplayStageScanoutFramebufferObservation {
         discovery_revision: u64,
         observation: aurea_display::DisplayScanoutFramebufferObservation,
     ) -> Self {
-        Self { discovery_revision, observation }
+        Self {
+            discovery_revision,
+            observation,
+        }
     }
 
     pub(crate) const fn discovery_revision(&self) -> u64 {
         self.discovery_revision
     }
 
-    pub(crate) fn observation(
-        &self,
-    ) -> &aurea_display::DisplayScanoutFramebufferObservation {
+    pub(crate) fn observation(&self) -> &aurea_display::DisplayScanoutFramebufferObservation {
         &self.observation
     }
 }

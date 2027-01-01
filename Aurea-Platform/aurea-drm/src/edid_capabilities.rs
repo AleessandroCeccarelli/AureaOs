@@ -58,8 +58,12 @@ pub struct EdidHdrStaticMetadata {
 }
 
 impl EdidHdrStaticMetadata {
-    pub const fn pq_supported(self) -> bool { self.eotf_flags & (1 << 2) != 0 }
-    pub const fn hlg_supported(self) -> bool { self.eotf_flags & (1 << 3) != 0 }
+    pub const fn pq_supported(self) -> bool {
+        self.eotf_flags & (1 << 2) != 0
+    }
+    pub const fn hlg_supported(self) -> bool {
+        self.eotf_flags & (1 << 3) != 0
+    }
     pub const fn static_metadata_type_1_supported(self) -> bool {
         self.descriptor_flags & 1 != 0
     }
@@ -99,29 +103,35 @@ fn merge_hdr(target: &mut Option<EdidHdrStaticMetadata>, value: EdidHdrStaticMet
             existing.eotf_flags |= value.eotf_flags;
             existing.descriptor_flags |= value.descriptor_flags;
             if existing.luminance.desired_max_luminance_code.is_none() {
-                existing.luminance.desired_max_luminance_code = value.luminance.desired_max_luminance_code;
+                existing.luminance.desired_max_luminance_code =
+                    value.luminance.desired_max_luminance_code;
             }
-            if existing.luminance.desired_max_frame_average_luminance_code.is_none() {
-                existing.luminance.desired_max_frame_average_luminance_code = value.luminance.desired_max_frame_average_luminance_code;
+            if existing
+                .luminance
+                .desired_max_frame_average_luminance_code
+                .is_none()
+            {
+                existing.luminance.desired_max_frame_average_luminance_code =
+                    value.luminance.desired_max_frame_average_luminance_code;
             }
             if existing.luminance.desired_min_luminance_code.is_none() {
-                existing.luminance.desired_min_luminance_code = value.luminance.desired_min_luminance_code;
+                existing.luminance.desired_min_luminance_code =
+                    value.luminance.desired_min_luminance_code;
             }
         }
         None => *target = Some(value),
     }
 }
 
-fn parse_cta_block(
-    block: &[u8],
-    block_index: u8,
-    capabilities: &mut EdidCapabilities,
-) {
+fn parse_cta_block(block: &[u8], block_index: u8, capabilities: &mut EdidCapabilities) {
     let revision = block[1];
     if !(3..=4).contains(&revision) {
-        capabilities.diagnostics.push(
-            EdidExtensionDiagnostic::UnsupportedCtaRevision { block_index, revision }
-        );
+        capabilities
+            .diagnostics
+            .push(EdidExtensionDiagnostic::UnsupportedCtaRevision {
+                block_index,
+                revision,
+            });
         return;
     }
 
@@ -129,9 +139,9 @@ fn parse_cta_block(
         0 => 4,
         offset if (4..=127).contains(&offset) => usize::from(offset),
         _ => {
-            capabilities.diagnostics.push(
-                EdidExtensionDiagnostic::MalformedCtaDataBlockCollection { block_index }
-            );
+            capabilities
+                .diagnostics
+                .push(EdidExtensionDiagnostic::MalformedCtaDataBlockCollection { block_index });
             return;
         }
     };
@@ -144,9 +154,9 @@ fn parse_cta_block(
         let end = match cursor.checked_add(1 + length) {
             Some(end) if end <= data_end => end,
             _ => {
-                capabilities.diagnostics.push(
-                    EdidExtensionDiagnostic::MalformedCtaDataBlock { block_index }
-                );
+                capabilities
+                    .diagnostics
+                    .push(EdidExtensionDiagnostic::MalformedCtaDataBlock { block_index });
                 return;
             }
         };
@@ -155,13 +165,12 @@ fn parse_cta_block(
         // Extended Data Block, extended tag 0x06: HDR Static Metadata.
         if tag == 7 && payload.first() == Some(&0x06) {
             if payload.len() < 3 {
-                capabilities.diagnostics.push(
-                    EdidExtensionDiagnostic::MalformedCtaDataBlock { block_index }
-                );
+                capabilities
+                    .diagnostics
+                    .push(EdidExtensionDiagnostic::MalformedCtaDataBlock { block_index });
             } else {
-                let optional = |index: usize| {
-                    payload.get(index).copied().filter(|value| *value != 0)
-                };
+                let optional =
+                    |index: usize| payload.get(index).copied().filter(|value| *value != 0);
                 merge_hdr(
                     &mut capabilities.hdr_static_metadata,
                     EdidHdrStaticMetadata {
@@ -232,9 +241,9 @@ pub fn parse_edid_capabilities(bytes: &[u8]) -> Result<EdidCapabilities, EdidCap
         let start = usize::from(index) * BLOCK_SIZE;
         let block = &bytes[start..start + BLOCK_SIZE];
         if !checksum_valid(block) {
-            capabilities.diagnostics.push(
-                EdidExtensionDiagnostic::InvalidChecksum { block_index: index }
-            );
+            capabilities
+                .diagnostics
+                .push(EdidExtensionDiagnostic::InvalidChecksum { block_index: index });
             continue;
         }
 
@@ -248,16 +257,16 @@ pub fn parse_edid_capabilities(bytes: &[u8]) -> Result<EdidCapabilities, EdidCap
                     EdidExtensionDiagnostic::DisplayIdPayloadNotDecoded {
                         block_index: index,
                         revision: block[1],
-                    }
+                    },
                 );
             }
             tag => {
-                capabilities.diagnostics.push(
-                    EdidExtensionDiagnostic::UnsupportedExtension {
+                capabilities
+                    .diagnostics
+                    .push(EdidExtensionDiagnostic::UnsupportedExtension {
                         block_index: index,
                         tag,
-                    }
-                );
+                    });
             }
         }
         if block[0] == 0x02 {

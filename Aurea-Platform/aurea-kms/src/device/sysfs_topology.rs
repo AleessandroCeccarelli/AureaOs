@@ -11,7 +11,10 @@
 //! traverses that path. Correlation belongs to a later topology owner and
 //! must be backed by explicit kernel evidence.
 
-use std::{collections::HashSet, path::{Path, PathBuf}};
+use std::{
+    collections::HashSet,
+    path::{Path, PathBuf},
+};
 
 /// One sysfs attribute read without converting missing or malformed data into
 /// an assumed capability.
@@ -34,12 +37,14 @@ fn read_attribute(directory: &Path, name: &str) -> SysfsAttributeObservation {
     }
 }
 
-fn read_entries(root: &Path) -> Result<(Vec<PathBuf>, SysfsTopologyRootState), SysfsTopologyScanError> {
+fn read_entries(
+    root: &Path,
+) -> Result<(Vec<PathBuf>, SysfsTopologyRootState), SysfsTopologyScanError> {
     let entries = match std::fs::read_dir(root) {
         Ok(entries) => entries,
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
             return Ok((Vec::new(), SysfsTopologyRootState::Unavailable));
-        },
+        }
         Err(source) => {
             return Err(SysfsTopologyScanError::Directory {
                 path: root.to_path_buf(),
@@ -114,7 +119,10 @@ const MAX_NESTED_ENTRIES: usize = 512;
 
 fn scan_nested_entries(
     root: &Path,
-) -> (Vec<SysfsNestedEntryObservation>, Vec<SysfsNestedScanDiagnostic>) {
+) -> (
+    Vec<SysfsNestedEntryObservation>,
+    Vec<SysfsNestedScanDiagnostic>,
+) {
     fn walk(
         root: &Path,
         directory: &Path,
@@ -125,14 +133,20 @@ fn scan_nested_entries(
     ) {
         if depth >= MAX_NESTED_DEPTH {
             diagnostics.push(SysfsNestedScanDiagnostic {
-                relative_path: directory.strip_prefix(root).unwrap_or(directory).to_path_buf(),
+                relative_path: directory
+                    .strip_prefix(root)
+                    .unwrap_or(directory)
+                    .to_path_buf(),
                 message: format!("nested traversal depth limit ({MAX_NESTED_DEPTH}) reached"),
             });
             return;
         }
         if output.len() >= MAX_NESTED_ENTRIES {
             diagnostics.push(SysfsNestedScanDiagnostic {
-                relative_path: directory.strip_prefix(root).unwrap_or(directory).to_path_buf(),
+                relative_path: directory
+                    .strip_prefix(root)
+                    .unwrap_or(directory)
+                    .to_path_buf(),
                 message: format!("nested entry limit ({MAX_NESTED_ENTRIES}) reached"),
             });
             return;
@@ -141,7 +155,10 @@ fn scan_nested_entries(
             Ok(entries) => entries,
             Err(error) => {
                 diagnostics.push(SysfsNestedScanDiagnostic {
-                    relative_path: directory.strip_prefix(root).unwrap_or(directory).to_path_buf(),
+                    relative_path: directory
+                        .strip_prefix(root)
+                        .unwrap_or(directory)
+                        .to_path_buf(),
                     message: error.to_string(),
                 });
                 return;
@@ -152,7 +169,10 @@ fn scan_nested_entries(
             match entry {
                 Ok(entry) => paths.push(entry.path()),
                 Err(error) => diagnostics.push(SysfsNestedScanDiagnostic {
-                    relative_path: directory.strip_prefix(root).unwrap_or(directory).to_path_buf(),
+                    relative_path: directory
+                        .strip_prefix(root)
+                        .unwrap_or(directory)
+                        .to_path_buf(),
                     message: error.to_string(),
                 }),
             }
@@ -162,25 +182,23 @@ fn scan_nested_entries(
         for path in paths {
             if output.len() >= MAX_NESTED_ENTRIES {
                 diagnostics.push(SysfsNestedScanDiagnostic {
-                    relative_path: directory.strip_prefix(root).unwrap_or(directory).to_path_buf(),
+                    relative_path: directory
+                        .strip_prefix(root)
+                        .unwrap_or(directory)
+                        .to_path_buf(),
                     message: format!("nested entry limit ({MAX_NESTED_ENTRIES}) reached"),
                 });
                 break;
             }
             let canonical_path = path.canonicalize().map_err(|error| error.to_string());
-            let link_target = std::fs::read_link(&path)
-                .map(Some)
-                .or_else(|error| {
-                    if error.kind() == std::io::ErrorKind::InvalidInput {
-                        Ok(None)
-                    } else {
-                        Err(error.to_string())
-                    }
-                });
-            let relative_path = path
-                .strip_prefix(root)
-                .unwrap_or(&path)
-                .to_path_buf();
+            let link_target = std::fs::read_link(&path).map(Some).or_else(|error| {
+                if error.kind() == std::io::ErrorKind::InvalidInput {
+                    Ok(None)
+                } else {
+                    Err(error.to_string())
+                }
+            });
+            let relative_path = path.strip_prefix(root).unwrap_or(&path).to_path_buf();
             let mut attributes = Vec::new();
             let mut child_directories = Vec::new();
 
@@ -238,10 +256,16 @@ fn scan_nested_entries(
                     break;
                 }
                 if let Ok(canonical_child) = child.canonicalize() {
-                    if canonical_child.starts_with(root)
-                        && visited.insert(canonical_child.clone())
+                    if canonical_child.starts_with(root) && visited.insert(canonical_child.clone())
                     {
-                        walk(root, &canonical_child, depth + 1, visited, output, diagnostics);
+                        walk(
+                            root,
+                            &canonical_child,
+                            depth + 1,
+                            visited,
+                            output,
+                            diagnostics,
+                        );
                     }
                 }
             }
@@ -309,9 +333,7 @@ pub fn scan_typec_sysfs_topology() -> Result<TypecSysfsTopology, SysfsTopologySc
     scan_typec_sysfs_topology_at(Path::new("/sys/class/typec"))
 }
 
-fn scan_typec_sysfs_topology_at(
-    root: &Path,
-) -> Result<TypecSysfsTopology, SysfsTopologyScanError> {
+fn scan_typec_sysfs_topology_at(root: &Path) -> Result<TypecSysfsTopology, SysfsTopologyScanError> {
     const ATTRIBUTES: &[&str] = &[
         "port_type",
         "type",
@@ -344,15 +366,13 @@ fn scan_typec_sysfs_topology_at(
             .iter()
             .map(|attribute| read_attribute(&class_path, attribute))
             .collect();
-        let link_target = std::fs::read_link(&class_path)
-            .map(Some)
-            .or_else(|error| {
-                if error.kind() == std::io::ErrorKind::InvalidInput {
-                    Ok(None)
-                } else {
-                    Err(error.to_string())
-                }
-            });
+        let link_target = std::fs::read_link(&class_path).map(Some).or_else(|error| {
+            if error.kind() == std::io::ErrorKind::InvalidInput {
+                Ok(None)
+            } else {
+                Err(error.to_string())
+            }
+        });
         let (nested_entries, nested_scan_diagnostics) = canonical_path
             .as_ref()
             .map(|path| scan_nested_entries(path))
@@ -379,7 +399,10 @@ fn scan_typec_sysfs_topology_at(
             nested_scan_diagnostics,
         });
     }
-    Ok(TypecSysfsTopology { root_state, entries })
+    Ok(TypecSysfsTopology {
+        root_state,
+        entries,
+    })
 }
 
 /// One observed Thunderbolt/USB4 device or router sysfs entry.
@@ -414,8 +437,8 @@ pub struct ThunderboltSysfsTopology {
 /// Scans the Thunderbolt bus topology. A missing bus root is distinct from
 /// an available bus with no entries; no claim is made that an observed router
 /// carries a display.
-pub fn scan_thunderbolt_sysfs_topology(
-) -> Result<ThunderboltSysfsTopology, SysfsTopologyScanError> {
+pub fn scan_thunderbolt_sysfs_topology() -> Result<ThunderboltSysfsTopology, SysfsTopologyScanError>
+{
     scan_thunderbolt_sysfs_topology_at(Path::new("/sys/bus/thunderbolt/devices"))
 }
 
@@ -452,17 +475,18 @@ fn scan_thunderbolt_sysfs_topology_at(
             .map(|attribute| read_attribute(&class_path, attribute))
             .collect();
         let connector_path = class_path.join("connector");
-        let connector_link_target = std::fs::read_link(&connector_path)
-            .map(Some)
-            .or_else(|error| {
-                if error.kind() == std::io::ErrorKind::NotFound
-                    || error.kind() == std::io::ErrorKind::InvalidInput
-                {
-                    Ok(None)
-                } else {
-                    Err(error.to_string())
-                }
-            });
+        let connector_link_target =
+            std::fs::read_link(&connector_path)
+                .map(Some)
+                .or_else(|error| {
+                    if error.kind() == std::io::ErrorKind::NotFound
+                        || error.kind() == std::io::ErrorKind::InvalidInput
+                    {
+                        Ok(None)
+                    } else {
+                        Err(error.to_string())
+                    }
+                });
         let connector_canonical_path = match &connector_link_target {
             Ok(Some(_)) => connector_path
                 .canonicalize()
@@ -471,15 +495,13 @@ fn scan_thunderbolt_sysfs_topology_at(
             Ok(None) => Ok(None),
             Err(error) => Err(error.clone()),
         };
-        let link_target = std::fs::read_link(&class_path)
-            .map(Some)
-            .or_else(|error| {
-                if error.kind() == std::io::ErrorKind::InvalidInput {
-                    Ok(None)
-                } else {
-                    Err(error.to_string())
-                }
-            });
+        let link_target = std::fs::read_link(&class_path).map(Some).or_else(|error| {
+            if error.kind() == std::io::ErrorKind::InvalidInput {
+                Ok(None)
+            } else {
+                Err(error.to_string())
+            }
+        });
         let (nested_entries, nested_scan_diagnostics) = canonical_path
             .as_ref()
             .map(|path| scan_nested_entries(path))
@@ -500,6 +522,8 @@ fn scan_thunderbolt_sysfs_topology_at(
             nested_scan_diagnostics,
         });
     }
-    Ok(ThunderboltSysfsTopology { root_state, entries })
+    Ok(ThunderboltSysfsTopology {
+        root_state,
+        entries,
+    })
 }
-

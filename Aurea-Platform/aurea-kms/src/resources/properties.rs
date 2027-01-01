@@ -29,7 +29,9 @@ impl std::fmt::Display for DrmConnectorEdidError {
             }
             Self::BlobRead(message) => write!(f, "DRM connector EDID blob read failed: {message}"),
             Self::InvalidEdid(error) => write!(f, "DRM connector EDID is invalid: {error:?}"),
-            Self::InvalidCapabilities(error) => write!(f, "DRM connector EDID capabilities are invalid: {error:?}"),
+            Self::InvalidCapabilities(error) => {
+                write!(f, "DRM connector EDID capabilities are invalid: {error:?}")
+            }
         }
     }
 }
@@ -135,9 +137,17 @@ pub struct DrmPropertyEnumValue {
 pub enum DrmPropertyValueType {
     Unknown,
     Boolean,
-    UnsignedRange { minimum: u64, maximum: u64 },
-    SignedRange { minimum: i64, maximum: i64 },
-    Enum { values: Vec<DrmPropertyEnumValue> },
+    UnsignedRange {
+        minimum: u64,
+        maximum: u64,
+    },
+    SignedRange {
+        minimum: i64,
+        maximum: i64,
+    },
+    Enum {
+        values: Vec<DrmPropertyEnumValue>,
+    },
     /// drm-rs 0.14.1 exposes the current bitmask but not its named bit entries.
     Bitmask,
     Blob,
@@ -155,17 +165,22 @@ fn property_value_type(value_type: drm::control::property::ValueType) -> DrmProp
     match value_type {
         ValueType::Unknown => DrmPropertyValueType::Unknown,
         ValueType::Boolean => DrmPropertyValueType::Boolean,
-        ValueType::UnsignedRange(minimum, maximum) =>
-            DrmPropertyValueType::UnsignedRange { minimum, maximum },
-        ValueType::SignedRange(minimum, maximum) =>
-            DrmPropertyValueType::SignedRange { minimum, maximum },
+        ValueType::UnsignedRange(minimum, maximum) => {
+            DrmPropertyValueType::UnsignedRange { minimum, maximum }
+        }
+        ValueType::SignedRange(minimum, maximum) => {
+            DrmPropertyValueType::SignedRange { minimum, maximum }
+        }
         ValueType::Enum(values) => {
             let (_, entries) = values.values();
             DrmPropertyValueType::Enum {
-                values: entries.iter().map(|entry| DrmPropertyEnumValue {
-                    value: entry.value(),
-                    name: entry.name().to_string_lossy().into_owned(),
-                }).collect(),
+                values: entries
+                    .iter()
+                    .map(|entry| DrmPropertyEnumValue {
+                        value: entry.value(),
+                        name: entry.name().to_string_lossy().into_owned(),
+                    })
+                    .collect(),
             }
         }
         ValueType::Bitmask => DrmPropertyValueType::Bitmask,

@@ -5,8 +5,7 @@
 
 use aurea_drm::{
     DrmConnectorId, DrmConnectorInterface, DrmConnectorResources, DrmConnectorStatus, DrmCrtcId,
-    DrmDisplayMode,
-    DrmNativeModeTiming, DrmPlaneId, DrmResourceSnapshot,
+    DrmDisplayMode, DrmNativeModeTiming, DrmPlaneId, DrmResourceSnapshot,
 };
 use drm::control::{self, Device as ControlDevice, Mode, ModeFlags};
 /// Errors returned while reading a kernel DRM resource snapshot.

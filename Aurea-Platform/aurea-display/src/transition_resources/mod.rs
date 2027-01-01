@@ -18,25 +18,21 @@ mod set;
 
 pub use error::DisplayPreparedResourcesError;
 pub use kms_framebuffer::DisplayPreparedKmsFramebuffer;
-pub use kms_scanout_group::{
-    DisplayPreparedKmsScanoutGroup, DisplayPreparedKmsScanoutGroupError,
+pub use kms_route::{
+    DisplayNativeRoutePreparationError, DisplayPreparedKmsRouteError,
+    DisplayPreparedKmsRouteResources,
 };
+pub use kms_scanout_group::{DisplayPreparedKmsScanoutGroup, DisplayPreparedKmsScanoutGroupError};
 pub use kms_scanout_group_set::{
     DisplayPreparedKmsScanoutGroupSet, DisplayPreparedKmsScanoutGroupSetError,
-};
-pub use physical_scanout_group::{
-    DisplayPhysicalScanoutGroupBatchBindingError, DisplayPhysicalScanoutGroupBindingError,
-    DisplayPhysicalScanoutGroupSetPreparationFailure,
-    DisplayPhysicalScanoutGroupManager,
-    DisplayPreparedPhysicalScanoutGroup,
-    DisplayPreparedPhysicalScanoutGroupError,
 };
 pub use kms_scanout_transition::{
     DisplayPreparedKmsScanoutTransition, DisplayPreparedKmsScanoutTransitionError,
 };
-pub use kms_route::{
-    DisplayNativeRoutePreparationError, DisplayPreparedKmsRouteError,
-    DisplayPreparedKmsRouteResources,
+pub use physical_scanout_group::{
+    DisplayPhysicalScanoutGroupBatchBindingError, DisplayPhysicalScanoutGroupBindingError,
+    DisplayPhysicalScanoutGroupManager, DisplayPhysicalScanoutGroupSetPreparationFailure,
+    DisplayPreparedPhysicalScanoutGroup, DisplayPreparedPhysicalScanoutGroupError,
 };
 pub use resource::DisplayPreparedOutputResource;
 pub use set::DisplayPreparedResources;

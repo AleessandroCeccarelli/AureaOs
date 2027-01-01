@@ -112,12 +112,12 @@ impl fmt::Display for DisplayNativeResourcePreparationError {
             Self::GroupTransitionPlanMismatch => f.write_str(
                 "prepared scanout-group transition does not match the admitted route plan",
             ),
-            Self::ScanoutGroupRegistryUnavailable => f.write_str(
-                "per-device scanout-group membership registry is unavailable",
-            ),
+            Self::ScanoutGroupRegistryUnavailable => {
+                f.write_str("per-device scanout-group membership registry is unavailable")
+            }
             Self::ScanoutGroupTransition(error) => {
                 write!(f, "unable to derive scanout-group transition: {error}")
-            },
+            }
             Self::Runtime(error) => write!(
                 f,
                 "Display runtime rejected prepared transition resources: {error}"
@@ -142,7 +142,10 @@ impl Error for DisplayNativeResourcePreparationError {
 pub(crate) enum DisplayTopologyObservationError {
     RuntimeBorrowed,
     DeviceNotActive,
-    StaleDeviceGeneration { expected: u64, actual: u64 },
+    StaleDeviceGeneration {
+        expected: u64,
+        actual: u64,
+    },
     MissingDrmDescriptor,
     Discovery {
         device: DrmDeviceIdentity,
@@ -181,9 +184,16 @@ impl fmt::Display for DisplayTopologyObservationError {
                     "DRM snapshot identity mismatch: expected {expected}, got {actual}"
                 )
             }
-            Self::ScanoutStateUnavailable(error) => write!(f, "physical scanout state is unavailable: {error}"),
-            Self::ScanoutTopologyUnavailable(error) => write!(f, "physical scanout topology is unavailable: {error}"),
-            Self::FramebufferOwnership(error) => write!(f, "scanout framebuffer ownership correlation failed: {error}"),
+            Self::ScanoutStateUnavailable(error) => {
+                write!(f, "physical scanout state is unavailable: {error}")
+            }
+            Self::ScanoutTopologyUnavailable(error) => {
+                write!(f, "physical scanout topology is unavailable: {error}")
+            }
+            Self::FramebufferOwnership(error) => write!(
+                f,
+                "scanout framebuffer ownership correlation failed: {error}"
+            ),
             Self::CapabilityProjection(error) => write!(f, "capability projection failed: {error}"),
             Self::ModeSelection(error) => write!(f, "mode selection failed: {error}"),
             Self::Allocation(error) => write!(f, "route allocation failed: {error}"),

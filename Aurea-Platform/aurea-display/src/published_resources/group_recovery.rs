@@ -24,9 +24,7 @@ pub struct DisplayPublishedScanoutGroupRecovery {
 impl DisplayPublishedScanoutGroupRecovery {
     /// Reserves every recovery destination before a group commit can extract
     /// any physical resource.
-    pub fn try_new(
-        capacity: usize,
-    ) -> Result<Self, std::collections::TryReserveError> {
+    pub fn try_new(capacity: usize) -> Result<Self, std::collections::TryReserveError> {
         let mut framebuffers = Vec::new();
         framebuffers.try_reserve_exact(capacity)?;
         let mut mode_blobs = Vec::new();
@@ -62,7 +60,13 @@ impl DisplayPublishedScanoutGroupRecovery {
     pub fn try_from_staging(
         staging: DisplayPublishedScanoutGroupStaging,
         pending_framebuffer_leases: usize,
-    ) -> Result<Self, (std::collections::TryReserveError, DisplayPublishedScanoutGroupStaging)> {
+    ) -> Result<
+        Self,
+        (
+            std::collections::TryReserveError,
+            DisplayPublishedScanoutGroupStaging,
+        ),
+    > {
         let mut recovery = match Self::try_new(staging.groups().len()) {
             Ok(recovery) => recovery,
             Err(error) => return Err((error, staging)),
@@ -111,19 +115,25 @@ impl DisplayPublishedScanoutGroupRecovery {
         }
         self.mode_blobs.reverse();
 
-        if !framebuffer_error && self.framebuffers.is_empty() && self.pending_framebuffer_leases > 0 {
+        if !framebuffer_error && self.framebuffers.is_empty() && self.pending_framebuffer_leases > 0
+        {
             lifecycle
-                .release_many(DrmDeviceResource::Framebuffer, self.pending_framebuffer_leases)
+                .release_many(
+                    DrmDeviceResource::Framebuffer,
+                    self.pending_framebuffer_leases,
+                )
                 .map_err(DisplayPublishedScanoutGroupRecoveryError::LeaseRelease)?;
             self.pending_framebuffer_leases = 0;
         }
 
         if framebuffer_error || mode_error || !self.is_empty() {
-            return Err(DisplayPublishedScanoutGroupRecoveryError::ResourcesPending {
-                framebuffers: self.framebuffers.len(),
-                mode_blobs: self.mode_blobs.len(),
-                framebuffer_leases: self.pending_framebuffer_leases,
-            });
+            return Err(
+                DisplayPublishedScanoutGroupRecoveryError::ResourcesPending {
+                    framebuffers: self.framebuffers.len(),
+                    mode_blobs: self.mode_blobs.len(),
+                    framebuffer_leases: self.pending_framebuffer_leases,
+                },
+            );
         }
         Ok(())
     }
@@ -142,7 +152,11 @@ pub enum DisplayPublishedScanoutGroupRecoveryError {
 impl std::fmt::Display for DisplayPublishedScanoutGroupRecoveryError {
     fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            Self::ResourcesPending { framebuffers, mode_blobs, framebuffer_leases } => write!(
+            Self::ResourcesPending {
+                framebuffers,
+                mode_blobs,
+                framebuffer_leases,
+            } => write!(
                 formatter,
                 "group publication recovery remains pending: {framebuffers} framebuffer(s), {mode_blobs} mode blob(s), {framebuffer_leases} framebuffer lease(s)"
             ),

@@ -3,12 +3,12 @@
 // AureaOS — Desktop composition
 // Copyright (C) 2026 Alessandro Ceccarelli
 
-use aurea_drm::DrmDeviceIdentity;
 use aurea_display::DisplayDeviceState;
+use aurea_drm::DrmDeviceIdentity;
 
+use super::super::owner::DisplayDeviceOwner;
 use super::batch::DisplayActiveOwnerSet;
 use super::entry::DisplayActiveOwnerEntry;
-use super::super::owner::DisplayDeviceOwner;
 
 #[derive(Debug)]
 pub(crate) enum DisplayOwnerCollectionError {
@@ -33,9 +33,10 @@ impl DisplayOwnerCollectionManager {
         let mut entries = Vec::with_capacity(owners.len());
         for owner in owners {
             let identity = owner.identity();
-            if entries.iter().any(|entry: &DisplayActiveOwnerEntry<'_>| {
-                entry.identity == identity
-            }) {
+            if entries
+                .iter()
+                .any(|entry: &DisplayActiveOwnerEntry<'_>| entry.identity == identity)
+            {
                 return Err(DisplayOwnerCollectionError::DuplicateOwner(identity));
             }
 

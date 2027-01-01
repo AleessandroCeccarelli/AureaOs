@@ -77,7 +77,11 @@ impl DisplayTopologyInput {
         let mut registrations = Vec::new();
         let mut seen = HashSet::new();
 
-        for addition in plan.additions.iter().filter(|item| item.route.device == device) {
+        for addition in plan
+            .additions
+            .iter()
+            .filter(|item| item.route.device == device)
+        {
             let route = addition.route;
             if !seen.insert(route.connector) {
                 return Err(DisplayTopologyError::DuplicateKmsConnectorAssignment {

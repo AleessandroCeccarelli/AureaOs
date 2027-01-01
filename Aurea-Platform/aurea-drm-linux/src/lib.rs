@@ -12,8 +12,8 @@
 //! owner-thread consumer and does not mutate Display or KMS state.
 
 mod discovery;
-mod inventory_reconciliation;
 mod error;
+mod inventory_reconciliation;
 mod manager;
 mod monitor;
 mod seat_filter;

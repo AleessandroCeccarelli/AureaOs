@@ -57,24 +57,22 @@ pub use mode_catalog::{
     DisplayBoundNativeMode, DisplayModeCatalogError, DisplayModeCatalogIdentity,
     DisplayNativeModeCatalog,
 };
-pub use preferences::{
-    DisplayPreferenceApplicationCoordinator, DisplayPreferenceApplicationError,
-    DisplayPreferenceApplicationPlan, DisplayPreferenceCommitError,
-    DisplayPreferenceApplicationPlanner,
-    DisplayMonitorPreference, DisplayPhysicalUnitKey, DisplayPreferenceIdentity,
-    DisplayPreferencesError, DisplayPreferencesManager, DisplayPreferencesSnapshot,
-    DisplayPreferenceResolution, DisplayPreferenceResolutionState, DisplayPreferenceResolver,
-    DisplayConnectorPreferenceResolution, DisplayConnectorPreferenceResolutionState,
-    PersistedDisplayMode, PersistedRefreshPolicy,
-    DisplayPersistentCloneGroup, DisplayPersistentLayout,
-    DisplayPersistentCloneGroupResolution, DisplayPersistentCloneGroupState,
-    DisplayPersistentLayoutResolution, DisplayPersistentLayoutResolver,
-    DisplayPersistentUnitResolution, DisplayPersistentUnitState,
-};
 pub use output::{
     DisplayOutput, DisplayOutputError, DisplayOutputId, DisplayOutputIdAllocator,
     DisplayOutputRegistration, DisplayOutputRegistry, DisplayOutputRoute,
     DisplayPreparedOutputBatch,
+};
+pub use preferences::{
+    DisplayConnectorPreferenceResolution, DisplayConnectorPreferenceResolutionState,
+    DisplayMonitorPreference, DisplayPersistentCloneGroup, DisplayPersistentCloneGroupResolution,
+    DisplayPersistentCloneGroupState, DisplayPersistentLayout, DisplayPersistentLayoutResolution,
+    DisplayPersistentLayoutResolver, DisplayPersistentUnitResolution, DisplayPersistentUnitState,
+    DisplayPhysicalUnitKey, DisplayPreferenceApplicationCoordinator,
+    DisplayPreferenceApplicationError, DisplayPreferenceApplicationPlan,
+    DisplayPreferenceApplicationPlanner, DisplayPreferenceCommitError, DisplayPreferenceIdentity,
+    DisplayPreferenceResolution, DisplayPreferenceResolutionState, DisplayPreferenceResolver,
+    DisplayPreferencesError, DisplayPreferencesManager, DisplayPreferencesSnapshot,
+    PersistedDisplayMode, PersistedRefreshPolicy,
 };
 pub use scanout_group_identity::{DisplayScanoutGroupIdentity, DisplayScanoutGroupIdentityError};
 pub use scanout_group_registry::{
@@ -94,19 +92,18 @@ pub use scanout_membership::{
 };
 
 pub use published_resources::{
-    DisplayPublishedScanoutGroupRecovery, DisplayPublishedScanoutGroupRecoveryError,
-    DisplayPublishedScanoutGroupCommitError, DisplayPublishedScanoutGroupCommitFailure,
-    commit_published_scanout_groups,
-    DisplayPublishedScanoutGroupTransactionError,
-    DisplayPublishedScanoutGroupStaging, DisplayPublishedScanoutGroupStagingError,
-    DisplayPublishedScanoutGroupStagingFailure, DisplayStagedPublishedScanoutGroup,
     DisplayPublishedResourceCommitError, DisplayPublishedResourceCommitFailure,
     DisplayPublishedResourcePreflight, DisplayPublishedResourcePreflightError,
+    DisplayPublishedResourceRecovery, DisplayPublishedResourceRecoveryError,
     DisplayPublishedResourceRoute, DisplayPublishedResourceStaging,
     DisplayPublishedResourceStagingError, DisplayPublishedResourceStagingFailure,
-    DisplayPublishedResourceRecovery, DisplayPublishedResourceRecoveryError,
-    DisplayPublishedResourceTransactionError, DisplayStagedPublishedRoute,
-    commit_published_resources,
+    DisplayPublishedResourceTransactionError, DisplayPublishedScanoutGroupCommitError,
+    DisplayPublishedScanoutGroupCommitFailure, DisplayPublishedScanoutGroupRecovery,
+    DisplayPublishedScanoutGroupRecoveryError, DisplayPublishedScanoutGroupStaging,
+    DisplayPublishedScanoutGroupStagingError, DisplayPublishedScanoutGroupStagingFailure,
+    DisplayPublishedScanoutGroupTransactionError, DisplayStagedPublishedRoute,
+    DisplayStagedPublishedScanoutGroup, commit_published_resources,
+    commit_published_scanout_groups,
 };
 
 pub use topology::{
@@ -117,15 +114,14 @@ pub use topology::{
 };
 
 pub use transition_resources::{
-    DisplayNativeRoutePreparationError, DisplayPreparedKmsFramebuffer,
-    DisplayPreparedKmsRouteError, DisplayPreparedKmsRouteResources,
-    DisplayPhysicalScanoutGroupBatchBindingError, DisplayPhysicalScanoutGroupBindingError,
-    DisplayPhysicalScanoutGroupManager, DisplayPhysicalScanoutGroupSetPreparationFailure,
+    DisplayNativeRoutePreparationError, DisplayPhysicalScanoutGroupBatchBindingError,
+    DisplayPhysicalScanoutGroupBindingError, DisplayPhysicalScanoutGroupManager,
+    DisplayPhysicalScanoutGroupSetPreparationFailure, DisplayPreparedKmsFramebuffer,
+    DisplayPreparedKmsRouteError, DisplayPreparedKmsRouteResources, DisplayPreparedKmsScanoutGroup,
+    DisplayPreparedKmsScanoutGroupError, DisplayPreparedKmsScanoutGroupSet,
+    DisplayPreparedKmsScanoutGroupSetError, DisplayPreparedKmsScanoutTransition,
+    DisplayPreparedKmsScanoutTransitionError, DisplayPreparedOutputResource,
     DisplayPreparedPhysicalScanoutGroup, DisplayPreparedPhysicalScanoutGroupError,
-    DisplayPreparedKmsScanoutGroup, DisplayPreparedKmsScanoutGroupError,
-    DisplayPreparedKmsScanoutGroupSet, DisplayPreparedKmsScanoutGroupSetError,
-    DisplayPreparedKmsScanoutTransition, DisplayPreparedKmsScanoutTransitionError,
-    DisplayPreparedOutputResource,
     DisplayPreparedResources, DisplayPreparedResourcesError,
 };
 

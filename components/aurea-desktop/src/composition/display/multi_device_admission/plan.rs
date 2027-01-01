@@ -20,7 +20,10 @@ impl DisplayDeviceAdmissionPlan {
         primary: Option<DrmDeviceIdentity>,
         candidates: Vec<DrmCardCandidate>,
     ) -> Self {
-        Self { primary, candidates }
+        Self {
+            primary,
+            candidates,
+        }
     }
 
     pub(crate) const fn primary(&self) -> Option<DrmDeviceIdentity> {

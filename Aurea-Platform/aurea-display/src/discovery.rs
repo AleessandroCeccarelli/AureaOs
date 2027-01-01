@@ -11,20 +11,19 @@
 
 use aurea_desktop_api::display::DisplayIdentityEvidence;
 use aurea_drm::{
-    DrmConnectorId, DrmConnectorInterface, DrmConnectorStatus, DrmDeviceIdentity,
-    DrmDisplayMode, DrmResourceSnapshot,
-    EdidCapabilities, EdidIdentity,
+    DrmConnectorId, DrmConnectorInterface, DrmConnectorStatus, DrmDeviceIdentity, DrmDisplayMode,
+    DrmResourceSnapshot, EdidCapabilities, EdidIdentity,
 };
 use aurea_kms::{
     DrmConnectorEdidError, DrmConnectorRoutingObservation, DrmConnectorRoutingScanError,
     DrmConnectorSysfsError, DrmConnectorSysfsPath, DrmPlaneCapabilityScanError,
-    DrmResourceScanError, DrmResourcePropertyCatalogError, DrmResourcePropertyCatalogs,
-    KmsConnectorRouteCandidate, LinuxDrmDevice, PlaneScanoutCapabilities,
-    scan_connector_edid_observation, scan_connector_routing_with_crtcs,
-    scan_connector_routing_with_resources, scan_connector_sysfs_path,
+    DrmResourcePropertyCatalogError, DrmResourcePropertyCatalogs, DrmResourceScanError,
+    DrmScanoutStateScanError, DrmScanoutStateSnapshot, DrmScanoutTopologyError,
+    DrmScanoutTopologyManager, DrmScanoutTopologySnapshot, KmsConnectorRouteCandidate,
+    LinuxDrmDevice, PlaneScanoutCapabilities, scan_connector_edid_observation,
+    scan_connector_routing_with_crtcs, scan_connector_routing_with_resources,
+    scan_connector_sysfs_path, scan_physical_scanout_state_for_handles,
     scan_plane_capabilities_for_handles_with_resources, scan_resource_property_catalogs,
-    scan_physical_scanout_state_for_handles, DrmScanoutStateSnapshot, DrmScanoutStateScanError,
-    DrmScanoutTopologyError, DrmScanoutTopologyManager, DrmScanoutTopologySnapshot,
     scan_resources_with_connector_handles,
 };
 use std::{
@@ -200,12 +199,9 @@ pub fn discover_display_device<F: AsFd>(
     let scan = scan_resources_with_connector_handles(device)
         .map_err(DisplayDeviceDiscoveryError::ResourceScan)?;
 
-    let property_catalogs = scan_resource_property_catalogs(
-        device,
-        &scan.resource_handles,
-        &scan.plane_handles,
-    )
-    .map_err(DisplayDeviceDiscoveryError::PropertyCatalogScan)?;
+    let property_catalogs =
+        scan_resource_property_catalogs(device, &scan.resource_handles, &scan.plane_handles)
+            .map_err(DisplayDeviceDiscoveryError::PropertyCatalogScan)?;
 
     let plane_capabilities = scan_plane_capabilities_for_handles_with_resources(
         device,
@@ -253,8 +249,12 @@ pub fn discover_display_device<F: AsFd>(
             .map_err(|error: DrmConnectorEdidError| error.to_string());
         let (edid, edid_capabilities) = match edid_observation {
             Ok(observation) => (
-                observation.identity.map_err(|error| format!("EDID identity: {error:?}")),
-                observation.capabilities.map_err(|error| format!("EDID capabilities: {error:?}")),
+                observation
+                    .identity
+                    .map_err(|error| format!("EDID identity: {error:?}")),
+                observation
+                    .capabilities
+                    .map_err(|error| format!("EDID capabilities: {error:?}")),
             ),
             Err(error) => {
                 let message = error.to_string();

@@ -55,7 +55,11 @@ impl fmt::Display for DisplayDiscoveryBatchError {
                 f,
                 "Display discovery stage for {expected} contains connector evidence from {actual}"
             ),
-            Self::ConnectorRevisionMismatch { device, expected, actual } => write!(
+            Self::ConnectorRevisionMismatch {
+                device,
+                expected,
+                actual,
+            } => write!(
                 f,
                 "Display connector evidence for {device} belongs to revision {actual}, expected {expected}"
             ),
@@ -66,11 +70,21 @@ impl fmt::Display for DisplayDiscoveryBatchError {
             Self::OwnerCollection(reason) => {
                 write!(f, "unable to collect active Display owners: {reason}")
             }
-            Self::GenerationChanged { identity, expected, actual } => {
-                write!(f, "Display owner {identity} changed generation during discovery (expected {expected}, observed {actual})")
+            Self::GenerationChanged {
+                identity,
+                expected,
+                actual,
+            } => {
+                write!(
+                    f,
+                    "Display owner {identity} changed generation during discovery (expected {expected}, observed {actual})"
+                )
             }
             Self::Device { identity, source } => {
-                write!(f, "unable to capture discovery stage for {identity}: {source}")
+                write!(
+                    f,
+                    "unable to capture discovery stage for {identity}: {source}"
+                )
             }
         }
     }
@@ -115,13 +129,14 @@ impl DisplayTopologyDiscoveryBatch {
                 });
             }
             let revision = stage.snapshot.discovery_revision();
-            let expected_connectors = stage.snapshot.connectors
+            let expected_connectors = stage
+                .snapshot
+                .connectors
                 .iter()
                 .map(|connector| connector.connector)
                 .collect::<std::collections::HashSet<_>>();
-            let mut observed_connectors = std::collections::HashSet::with_capacity(
-                stage.capabilities.len(),
-            );
+            let mut observed_connectors =
+                std::collections::HashSet::with_capacity(stage.capabilities.len());
             for connector in &stage.capabilities {
                 if connector.device != *identity {
                     return Err(DisplayDiscoveryBatchError::ConnectorDeviceMismatch {

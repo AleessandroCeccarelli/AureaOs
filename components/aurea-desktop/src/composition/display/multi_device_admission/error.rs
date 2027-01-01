@@ -12,7 +12,5 @@ pub(crate) enum DisplayMultiDeviceAdmissionError {
     PrimaryRequestedAsSecondary(DrmDeviceIdentity),
     RequestedDeviceNotInInventory(DrmDeviceIdentity),
     PrimaryIdentityUnavailable(DrmDeviceIdentity),
-    CandidateSeatMismatch {
-        identity: DrmDeviceIdentity,
-    },
+    CandidateSeatMismatch { identity: DrmDeviceIdentity },
 }

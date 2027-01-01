@@ -12,8 +12,7 @@ mod outcome;
 pub use layout::{
     DisplayPersistentCloneGroupResolution, DisplayPersistentCloneGroupState,
     DisplayPersistentLayoutResolution, DisplayPersistentLayoutResolutionError,
-    DisplayPersistentLayoutResolver,
-    DisplayPersistentUnitResolution, DisplayPersistentUnitState,
+    DisplayPersistentLayoutResolver, DisplayPersistentUnitResolution, DisplayPersistentUnitState,
 };
 pub use manager::DisplayPreferenceResolver;
 pub use outcome::{

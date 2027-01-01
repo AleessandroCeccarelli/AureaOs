@@ -140,7 +140,6 @@ pub fn validate_native_mode_selection(
     Ok(())
 }
 
-
 /// One kernel mode blob backed by the complete validated native selection set
 /// for a physical clone group. The blob is created once from the first
 /// selection only after every connector selection has passed KMS validation.
@@ -153,8 +152,14 @@ impl std::fmt::Debug for KmsValidatedModeBlobGroup {
     fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         formatter
             .debug_struct("KmsValidatedModeBlobGroup")
-            .field("device", &self.blob.as_ref().map(KmsModeBlob::device_identity))
-            .field("device_generation", &self.blob.as_ref().map(KmsModeBlob::device_generation))
+            .field(
+                "device",
+                &self.blob.as_ref().map(KmsModeBlob::device_identity),
+            )
+            .field(
+                "device_generation",
+                &self.blob.as_ref().map(KmsModeBlob::device_generation),
+            )
             .field("member_count", &self.selections.len())
             .finish()
     }
@@ -238,11 +243,22 @@ pub enum KmsNativeModeBlobGroupCreateError {
 impl std::fmt::Display for KmsNativeModeBlobGroupCreateError {
     fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            Self::EmptySelectionSet => formatter.write_str("clone group has no native mode selections"),
-            Self::DuplicateConnector => formatter.write_str("clone group repeats a connector selection"),
-            Self::NativeTimingMismatch => formatter.write_str("clone group native selections do not share identical timing"),
-            Self::Validation(error) => write!(formatter, "clone group native selection rejected: {error:?}"),
-            Self::Blob(error) => write!(formatter, "clone group mode blob creation failed: {error}"),
+            Self::EmptySelectionSet => {
+                formatter.write_str("clone group has no native mode selections")
+            }
+            Self::DuplicateConnector => {
+                formatter.write_str("clone group repeats a connector selection")
+            }
+            Self::NativeTimingMismatch => {
+                formatter.write_str("clone group native selections do not share identical timing")
+            }
+            Self::Validation(error) => write!(
+                formatter,
+                "clone group native selection rejected: {error:?}"
+            ),
+            Self::Blob(error) => {
+                write!(formatter, "clone group mode blob creation failed: {error}")
+            }
         }
     }
 }

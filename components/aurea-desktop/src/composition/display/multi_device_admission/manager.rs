@@ -8,7 +8,9 @@ use std::collections::HashSet;
 use aurea_drm::DrmDeviceIdentity;
 use aurea_drm_linux::DrmCardInventory;
 
-use super::super::gpu_policy::{DisplayGpuPolicyError, DisplayGpuPolicyManager, DisplayGpuRolePolicy};
+use super::super::gpu_policy::{
+    DisplayGpuPolicyError, DisplayGpuPolicyManager, DisplayGpuRolePolicy,
+};
 
 use super::error::DisplayMultiDeviceAdmissionError;
 use super::plan::DisplayDeviceAdmissionPlan;
@@ -32,9 +34,7 @@ impl DisplayMultiDeviceAdmissionManager {
         control: &aurea_compositor::service::CompositorSourceControl<State>,
         session: &super::super::super::session::SessionOwner,
     ) -> super::outcome::DisplayMultiDeviceAdmissionOutcome {
-        super::executor::DisplayMultiDeviceAdmissionExecutor::execute(
-            plan, control, session,
-        )
+        super::executor::DisplayMultiDeviceAdmissionExecutor::execute(plan, control, session)
     }
 
     /// Resolves an explicit GPU role policy, then builds the ordinary
@@ -47,8 +47,7 @@ impl DisplayMultiDeviceAdmissionManager {
         let selection = DisplayGpuPolicyManager::resolve(inventory, policy)
             .map_err(DisplayGpuAdmissionPlanError::Policy)?;
         let secondary = selection.secondary_identities();
-        Self::prepare(inventory, &secondary)
-            .map_err(DisplayGpuAdmissionPlanError::Admission)
+        Self::prepare(inventory, &secondary).map_err(DisplayGpuAdmissionPlanError::Admission)
     }
 
     /// Includes the inventory primary and only the explicitly selected
@@ -62,9 +61,9 @@ impl DisplayMultiDeviceAdmissionManager {
 
         for identity in requested_secondary {
             if !requested.insert(*identity) {
-                return Err(
-                    DisplayMultiDeviceAdmissionError::DuplicateRequestedDevice(*identity),
-                );
+                return Err(DisplayMultiDeviceAdmissionError::DuplicateRequestedDevice(
+                    *identity,
+                ));
             }
             if Some(*identity) == primary {
                 return Err(
@@ -85,16 +84,15 @@ impl DisplayMultiDeviceAdmissionManager {
 
         if let Some(identity) = primary {
             let Some(candidate) = inventory.candidate(identity) else {
-                return Err(
-                    DisplayMultiDeviceAdmissionError::PrimaryIdentityUnavailable(identity),
-                );
+                return Err(DisplayMultiDeviceAdmissionError::PrimaryIdentityUnavailable(identity));
             };
             if candidate.seat() != inventory.seat() {
                 return Err(DisplayMultiDeviceAdmissionError::CandidateSeatMismatch { identity });
             }
         }
 
-        let mut candidates = Vec::with_capacity((if primary.is_some() { 1 } else { 0 }) + requested.len());
+        let mut candidates =
+            Vec::with_capacity((if primary.is_some() { 1 } else { 0 }) + requested.len());
         if let Some(candidate) = inventory.primary() {
             candidates.push(candidate.clone());
         }

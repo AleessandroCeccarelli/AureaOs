@@ -11,16 +11,16 @@ use aurea_display::{DisplayTopologyError, DisplayTopologyInput};
 use aurea_drm::DrmDeviceIdentity;
 use aurea_drm_linux::DrmCardInventory;
 use aurea_kms::{
-    TransportTopologyDeltaAvailability, TransportTopologyGraphDelta,
-    TransportTopologyTrackerError, TransportTopologyUpdate,
+    TransportTopologyDeltaAvailability, TransportTopologyGraphDelta, TransportTopologyTrackerError,
+    TransportTopologyUpdate,
 };
 
-use super::allocation::DisplayConnectorModeChoice;
 use super::super::gpu_policy::{
-    DisplayGpuLifecycleCoordinator, DisplayGpuLifecycleObservation,
-    DisplayGpuPolicyManager, DisplayGpuThunderboltEvidence,
-    DisplayGpuTransportLifecycleError, DisplayGpuTransportLifecycleState,
+    DisplayGpuLifecycleCoordinator, DisplayGpuLifecycleObservation, DisplayGpuPolicyManager,
+    DisplayGpuThunderboltEvidence, DisplayGpuTransportLifecycleError,
+    DisplayGpuTransportLifecycleState,
 };
+use super::allocation::DisplayConnectorModeChoice;
 use super::capabilities::DisplayConnectorCapabilitySnapshot;
 use super::transport::{
     DisplayDrmTypecConnectorJoin, DisplayDrmUsb4PortJoin, DisplayTransportTopologyObservation,
@@ -93,14 +93,16 @@ impl fmt::Display for DisplayTopologyCollectionError {
                 f.write_str("Display transport observation revision space is exhausted")
             }
             Self::TransportTracker(error) => {
-                write!(f, "unable to advance Display transport topology tracker: {error}")
+                write!(
+                    f,
+                    "unable to advance Display transport topology tracker: {error}"
+                )
             }
         }
     }
 }
 
 impl Error for DisplayTopologyCollectionError {}
-
 
 /// Failure to bind GPU lifecycle evaluation to the exact active-owner set
 /// captured by this complete topology batch.
@@ -117,7 +119,9 @@ impl fmt::Display for DisplayTopologyGpuLifecycleError {
                 f,
                 "active Display device {identity} is absent from the supplied seat inventory"
             ),
-            Self::Lifecycle(error) => write!(f, "GPU transport lifecycle rejected the batch: {error:?}"),
+            Self::Lifecycle(error) => {
+                write!(f, "GPU transport lifecycle rejected the batch: {error:?}")
+            }
         }
     }
 }
@@ -169,7 +173,7 @@ impl DisplayTopologyObservationBatch {
         for identity in &self.active_devices {
             if inventory.candidate(*identity).is_none() {
                 return Err(
-                    DisplayTopologyGpuLifecycleError::ActiveDeviceMissingFromInventory(*identity)
+                    DisplayTopologyGpuLifecycleError::ActiveDeviceMissingFromInventory(*identity),
                 );
             }
         }

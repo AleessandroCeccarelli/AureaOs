@@ -9,6 +9,4 @@ mod manager;
 mod outcome;
 
 pub(crate) use manager::publish_complete_topology_additions;
-pub(crate) use outcome::{
-    DisplayTopologyPublicationCommit, DisplayTopologyPublicationError,
-};
+pub(crate) use outcome::{DisplayTopologyPublicationCommit, DisplayTopologyPublicationError};

@@ -5,12 +5,12 @@
 
 use aurea_drm::DrmDeviceIdentity;
 
-use super::registry::DisplayDeviceOwnerRegistry;
-use super::manager::{DisplayOwnerCollectionError, DisplayOwnerCollectionManager};
-use super::batch::DisplayActiveOwnerSet;
-use super::registry_error::DisplayOwnerRegistryDuplicate;
-use super::super::owner::DisplayDeviceOwner;
 use super::super::super::session::SessionOwner;
+use super::super::owner::DisplayDeviceOwner;
+use super::batch::DisplayActiveOwnerSet;
+use super::manager::{DisplayOwnerCollectionError, DisplayOwnerCollectionManager};
+use super::registry::DisplayDeviceOwnerRegistry;
+use super::registry_error::DisplayOwnerRegistryDuplicate;
 use aurea_compositor::service::CompositorSourceControl;
 use std::io;
 
@@ -42,9 +42,7 @@ impl DisplayOwnerRegistryManager {
     }
 
     /// Returns reverse admission order, not identity sort order.
-    pub(crate) fn shutdown_order(
-        registry: &DisplayDeviceOwnerRegistry,
-    ) -> Vec<DrmDeviceIdentity> {
+    pub(crate) fn shutdown_order(registry: &DisplayDeviceOwnerRegistry) -> Vec<DrmDeviceIdentity> {
         registry.shutdown_order()
     }
 
@@ -94,9 +92,9 @@ impl DisplayOwnerRegistryManager {
         registry: &'a DisplayDeviceOwnerRegistry,
         identity: DrmDeviceIdentity,
     ) -> io::Result<&'a DisplayDeviceOwner> {
-        registry.get(identity).ok_or_else(|| {
-            io::Error::other(format!("Display owner {identity} is not registered"))
-        })
+        registry
+            .get(identity)
+            .ok_or_else(|| io::Error::other(format!("Display owner {identity} is not registered")))
     }
 
     pub(crate) fn active_identities(

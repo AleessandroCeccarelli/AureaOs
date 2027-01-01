@@ -5,13 +5,11 @@
 
 //! Coordinator for membership-independent physical scanout resource ownership.
 
-use super::resources::{
-    DisplayPreparedPhysicalScanoutGroup,
-    DisplayPreparedPhysicalScanoutGroupError,
-};
 use super::errors::{
-    DisplayPhysicalScanoutGroupBatchBindingError,
-    DisplayPhysicalScanoutGroupBindingError,
+    DisplayPhysicalScanoutGroupBatchBindingError, DisplayPhysicalScanoutGroupBindingError,
+};
+use super::resources::{
+    DisplayPreparedPhysicalScanoutGroup, DisplayPreparedPhysicalScanoutGroupError,
 };
 use crate::{
     DisplayPreparedKmsFramebuffer, DisplayScanoutGroupIdentity, DisplayTransitionIdentity,
@@ -70,10 +68,14 @@ impl DisplayPhysicalScanoutGroupManager {
             ));
         }
 
-        Self::bind_published_membership(physical, replacement.next().clone())
-            .map_err(|(error, physical)| {
-                (DisplayPhysicalScanoutGroupBindingError::Physical(error), physical)
-            })
+        Self::bind_published_membership(physical, replacement.next().clone()).map_err(
+            |(error, physical)| {
+                (
+                    DisplayPhysicalScanoutGroupBindingError::Physical(error),
+                    physical,
+                )
+            },
+        )
     }
 
     /// Binds every newly prepared physical owner to its unique published
@@ -99,15 +101,13 @@ impl DisplayPhysicalScanoutGroupManager {
         let mut validation_error = None;
         for physical in &physical_groups {
             if physical.transition() != transition {
-                validation_error = Some(
-                    DisplayPhysicalScanoutGroupBatchBindingError::TransitionMismatch,
-                );
+                validation_error =
+                    Some(DisplayPhysicalScanoutGroupBatchBindingError::TransitionMismatch);
                 break;
             }
             if !seen.insert(physical.group()) {
-                validation_error = Some(
-                    DisplayPhysicalScanoutGroupBatchBindingError::DuplicatePhysicalGroup,
-                );
+                validation_error =
+                    Some(DisplayPhysicalScanoutGroupBatchBindingError::DuplicatePhysicalGroup);
                 break;
             }
         }
@@ -161,11 +161,7 @@ impl DisplayPhysicalScanoutGroupManager {
             }
         };
 
-        match crate::DisplayPreparedKmsScanoutGroupSet::new(
-            transition,
-            bound,
-            memberships,
-        ) {
+        match crate::DisplayPreparedKmsScanoutGroupSet::new(transition, bound, memberships) {
             Ok(set) => Ok(set),
             Err((source, groups, memberships)) => {
                 Err(DisplayPhysicalScanoutGroupSetPreparationFailure::Set {
@@ -206,4 +202,3 @@ impl DisplayPhysicalScanoutGroupManager {
         )
     }
 }
-

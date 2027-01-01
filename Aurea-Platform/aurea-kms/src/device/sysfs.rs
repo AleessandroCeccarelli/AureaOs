@@ -170,15 +170,13 @@ fn scan_connector_sysfs_path_at(
             }
         })?;
         if parsed_id == connector.raw() {
-            let link_target = std::fs::read_link(&candidate)
-                .map(Some)
-                .or_else(|error| {
-                    if error.kind() == std::io::ErrorKind::InvalidInput {
-                        Ok(None)
-                    } else {
-                        Err(error.to_string())
-                    }
-                });
+            let link_target = std::fs::read_link(&candidate).map(Some).or_else(|error| {
+                if error.kind() == std::io::ErrorKind::InvalidInput {
+                    Ok(None)
+                } else {
+                    Err(error.to_string())
+                }
+            });
             let typec_connector_path = canonical_candidate.join("typec_connector");
             let typec_connector_link_target = std::fs::read_link(&typec_connector_path)
                 .map(Some)

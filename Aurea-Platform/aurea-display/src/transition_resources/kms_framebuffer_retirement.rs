@@ -152,13 +152,14 @@ impl DisplayDeviceRuntime<DisplayPreparedKmsRouteResources, KmsOwnedGbmScanoutFr
                         || entry.resource().mode_blob().is_some()
                 })
             });
-            let group_resources_remain = record
-                .prepared_scanout_transition()
-                .is_some_and(|prepared| {
-                    prepared.resources().groups().iter().any(|group| {
-                        group.framebuffer().is_some() || group.mode_blob().is_some()
-                    })
-                });
+            let group_resources_remain =
+                record
+                    .prepared_scanout_transition()
+                    .is_some_and(|prepared| {
+                        prepared.resources().groups().iter().any(|group| {
+                            group.framebuffer().is_some() || group.mode_blob().is_some()
+                        })
+                    });
             route_resources_remain || group_resources_remain
         });
         if pending.is_empty() {

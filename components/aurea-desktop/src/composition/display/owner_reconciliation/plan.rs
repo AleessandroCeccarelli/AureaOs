@@ -6,7 +6,6 @@
 use aurea_drm::DrmDeviceIdentity;
 use aurea_drm_linux::DrmCardCandidate;
 
-
 /// Pure reconciliation result. It never opens a device or mutates ownership.
 pub(crate) struct DisplayOwnerReconciliationPlan {
     pub(crate) primary: Option<DrmDeviceIdentity>,

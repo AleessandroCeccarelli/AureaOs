@@ -24,11 +24,11 @@ use aurea_drm::{DrmConnectorId, DrmCrtcId};
 use aurea_kms::{
     DrmDeviceLifecycle, DrmDeviceLifecycleError, KmsFrameBatchEntry, KmsGenerationAuthority,
     KmsGenerationError, KmsKernelEvent, KmsManager, KmsNativeModeBlobCreateError,
-    KmsNativeModeBlobGroupCreateError,
-    KmsPageFlipDispatch, KmsPendingSubmission, KmsPresentationError, KmsPresentationTargetId,
-    KmsScanoutDisableCompletion, KmsSubmissionToken, KmsValidatedScanoutDisableBatchLifecycle,
-    KmsValidatedModeBlobGroup, LinuxDrmDevice, ValidatedAtomicRequest, ValidatedScanoutDisableBatchRequest,
-    ValidatedScanoutDisableRequest, create_validated_native_mode_blob,
+    KmsNativeModeBlobGroupCreateError, KmsPageFlipDispatch, KmsPendingSubmission,
+    KmsPresentationError, KmsPresentationTargetId, KmsScanoutDisableCompletion, KmsSubmissionToken,
+    KmsValidatedModeBlobGroup, KmsValidatedScanoutDisableBatchLifecycle, LinuxDrmDevice,
+    ValidatedAtomicRequest, ValidatedScanoutDisableBatchRequest, ValidatedScanoutDisableRequest,
+    create_validated_native_mode_blob,
 };
 use std::{collections::HashMap, error::Error, fmt, os::fd::AsFd};
 
@@ -538,9 +538,7 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
         self.pending_aborted_prepared.push(record);
         Ok(())
     }
-    pub(crate) fn pending_aborted_prepared_mut(
-        &mut self,
-    ) -> &mut Vec<DisplayTransitionRecord<R>> {
+    pub(crate) fn pending_aborted_prepared_mut(&mut self) -> &mut Vec<DisplayTransitionRecord<R>> {
         &mut self.pending_aborted_prepared
     }
     pub fn mark_transition_submitted(
@@ -997,10 +995,12 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
     ) -> Result<(), (DisplayFramebufferRegistryError, Vec<G>)> {
         let device_generation = match self.state {
             DisplayDeviceState::Active { generation } => generation,
-            _ => return Err((
-                DisplayFramebufferRegistryError::DeviceNotActive,
-                entries.into_iter().map(|(_, _, _, guard)| guard).collect(),
-            )),
+            _ => {
+                return Err((
+                    DisplayFramebufferRegistryError::DeviceNotActive,
+                    entries.into_iter().map(|(_, _, _, guard)| guard).collect(),
+                ));
+            }
         };
         let lease_count = entries.len();
         let mut admitted = 0usize;
@@ -1062,20 +1062,18 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
             })
             .and_then(|total| total.checked_add(self.pending_framebuffer_lease_releases))
             .and_then(|total| {
-                self.pending_published_recovery.iter().try_fold(
-                    total,
-                    |total, recovery| {
+                self.pending_published_recovery
+                    .iter()
+                    .try_fold(total, |total, recovery| {
                         total.checked_add(recovery.pending_framebuffer_lease_count())
-                    },
-                )
+                    })
             })
             .and_then(|total| {
-                self.pending_published_group_recovery.iter().try_fold(
-                    total,
-                    |total, recovery| {
+                self.pending_published_group_recovery
+                    .iter()
+                    .try_fold(total, |total, recovery| {
                         total.checked_add(recovery.pending_framebuffer_lease_count())
-                    },
-                )
+                    })
             })
             .unwrap_or(usize::MAX);
         let lifecycle_leases = self
@@ -1317,7 +1315,10 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
         if !matches!(self.state, DisplayDeviceState::Active { .. }) {
             return Err(DisplayDeviceError::NotActive);
         }
-        if plan.device_scope().is_some_and(|scope| scope != self.identity) {
+        if plan
+            .device_scope()
+            .is_some_and(|scope| scope != self.identity)
+        {
             return Err(DisplayDeviceError::WrongDevice {
                 expected: self.identity,
                 actual: plan.device_scope().expect("scope checked above"),
@@ -1753,9 +1754,7 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
                         crtc: group.crtc(),
                     },
                     output: output.clone(),
-                    framebuffers: result_framebuffers
-                        .take()
-                        .unwrap_or_default(),
+                    framebuffers: result_framebuffers.take().unwrap_or_default(),
                 });
             }
         }
@@ -2244,8 +2243,7 @@ impl<R, G> DisplayDeviceRuntime<R, G> {
             || !self.pending_published_group_recovery.is_empty()
         {
             return Err(DisplayDeviceError::PublishedRecoveryPending(
-                self.pending_published_recovery.len()
-                    + self.pending_published_group_recovery.len(),
+                self.pending_published_recovery.len() + self.pending_published_group_recovery.len(),
             ));
         }
         if !self.pending_completed_framebuffers.is_empty() {
@@ -2386,7 +2384,8 @@ impl
         }
         let mut group_index = 0;
         while group_index < self.pending_published_group_recovery.len() {
-            let result = self.pending_published_group_recovery[group_index].retry(&mut self.lifecycle);
+            let result =
+                self.pending_published_group_recovery[group_index].retry(&mut self.lifecycle);
             if self.pending_published_group_recovery[group_index].is_empty() {
                 self.pending_published_group_recovery.remove(group_index);
             } else {
@@ -2405,8 +2404,7 @@ impl
             Ok(())
         } else {
             Err(DisplayDeviceError::PublishedRecoveryPending(
-                self.pending_published_recovery.len()
-                    + self.pending_published_group_recovery.len(),
+                self.pending_published_recovery.len() + self.pending_published_group_recovery.len(),
             ))
         }
     }
@@ -2441,17 +2439,21 @@ impl
             ),
         )?;
         if record.identity() != identity {
-            return Err(crate::DisplayPublishedScanoutGroupTransactionError::TransitionSlot(
-                DisplayTransitionSlotError::StaleIdentity,
-            ));
+            return Err(
+                crate::DisplayPublishedScanoutGroupTransactionError::TransitionSlot(
+                    DisplayTransitionSlotError::StaleIdentity,
+                ),
+            );
         }
         if record.state() != crate::DisplayTransitionState::Published {
-            return Err(crate::DisplayPublishedScanoutGroupTransactionError::TransitionSlot(
-                DisplayTransitionSlotError::InvalidState {
-                    current: record.state(),
-                    requested: crate::DisplayTransitionState::ResourcesCommitted,
-                },
-            ));
+            return Err(
+                crate::DisplayPublishedScanoutGroupTransactionError::TransitionSlot(
+                    DisplayTransitionSlotError::InvalidState {
+                        current: record.state(),
+                        requested: crate::DisplayTransitionState::ResourcesCommitted,
+                    },
+                ),
+            );
         }
         let prepared = record.prepared_scanout_transition().ok_or(
             crate::DisplayPublishedScanoutGroupTransactionError::GroupPreparedResourcesMissing,
@@ -2471,7 +2473,8 @@ impl
         // target against the active KMS generation authority before staging.
         for replacement in prepared.resources().memberships() {
             for member in replacement.next().members() {
-                let Some(active_output) = self.generations.active_output(member.output().raw()) else {
+                let Some(active_output) = self.generations.active_output(member.output().raw())
+                else {
                     return Err(
                         crate::DisplayPublishedScanoutGroupTransactionError::GenerationAuthorityMismatch,
                     );
@@ -2503,14 +2506,18 @@ impl
 
         self.pending_published_group_recovery
             .try_reserve(1)
-            .map_err(|_| crate::DisplayPublishedScanoutGroupTransactionError::RecoveryCapacityUnavailable)?;
-        self.pending_aborted_prepared
-            .try_reserve(1)
-            .map_err(|_| crate::DisplayPublishedScanoutGroupTransactionError::RecoveryCapacityUnavailable)?;
+            .map_err(|_| {
+                crate::DisplayPublishedScanoutGroupTransactionError::RecoveryCapacityUnavailable
+            })?;
+        self.pending_aborted_prepared.try_reserve(1).map_err(|_| {
+            crate::DisplayPublishedScanoutGroupTransactionError::RecoveryCapacityUnavailable
+        })?;
         let mut recovery = crate::DisplayPublishedScanoutGroupRecovery::try_new(
             prepared.resources().groups().len(),
         )
-        .map_err(|_| crate::DisplayPublishedScanoutGroupTransactionError::RecoveryCapacityUnavailable)?;
+        .map_err(|_| {
+            crate::DisplayPublishedScanoutGroupTransactionError::RecoveryCapacityUnavailable
+        })?;
 
         let staging_result = {
             let prepared = self
@@ -2520,11 +2527,7 @@ impl
                 .ok_or(
                     crate::DisplayPublishedScanoutGroupTransactionError::GroupPreparedResourcesMissing,
                 )?;
-            crate::DisplayPublishedScanoutGroupStaging::stage(
-                prepared,
-                outputs,
-                &self.framebuffers,
-            )
+            crate::DisplayPublishedScanoutGroupStaging::stage(prepared, outputs, &self.framebuffers)
         };
         let staging = staging_result.map_err(|error| {
             crate::DisplayPublishedScanoutGroupTransactionError::Staging(error.failure())
@@ -2553,18 +2556,18 @@ impl
                     self.pending_aborted_prepared.push(record);
                 }
             }
-            return Err(crate::DisplayPublishedScanoutGroupTransactionError::Commit {
-                failure,
-                pending_framebuffer_leases,
-                slot_error,
-            });
+            return Err(
+                crate::DisplayPublishedScanoutGroupTransactionError::Commit {
+                    failure,
+                    pending_framebuffer_leases,
+                    slot_error,
+                },
+            );
         }
 
         if let Err(error) = self.transition_slot.mark_resources_committed(identity) {
             let _ = self.transition_slot.mark_unresolved(identity);
-            return Err(
-                crate::DisplayPublishedScanoutGroupTransactionError::TransitionSlot(error),
-            );
+            return Err(crate::DisplayPublishedScanoutGroupTransactionError::TransitionSlot(error));
         }
         Ok(())
     }
@@ -2678,14 +2681,16 @@ impl
         // either reservation fails, the Published transition remains untouched.
         self.pending_published_recovery
             .try_reserve(1)
-            .map_err(|_| crate::DisplayPublishedResourceTransactionError::RecoveryCapacityUnavailable)?;
-        self.pending_aborted_prepared
-            .try_reserve(1)
-            .map_err(|_| crate::DisplayPublishedResourceTransactionError::RecoveryCapacityUnavailable)?;
-        let mut recovery = crate::DisplayPublishedResourceRecovery::try_new(
-            preflight.routes().len(),
-        )
-        .map_err(|_| crate::DisplayPublishedResourceTransactionError::RecoveryCapacityUnavailable)?;
+            .map_err(|_| {
+                crate::DisplayPublishedResourceTransactionError::RecoveryCapacityUnavailable
+            })?;
+        self.pending_aborted_prepared.try_reserve(1).map_err(|_| {
+            crate::DisplayPublishedResourceTransactionError::RecoveryCapacityUnavailable
+        })?;
+        let mut recovery =
+            crate::DisplayPublishedResourceRecovery::try_new(preflight.routes().len()).map_err(
+                |_| crate::DisplayPublishedResourceTransactionError::RecoveryCapacityUnavailable,
+            )?;
 
         let staging_result = {
             let prepared = self
@@ -3201,7 +3206,6 @@ impl
     }
 }
 
-
 impl<R> DisplayDeviceRuntime<R, aurea_kms::KmsOwnedGbmScanoutFramebuffer> {
     /// Correlates one captured physical scanout state with this owner's
     /// retained framebuffer guards. The runtime supplies its own device
@@ -3214,9 +3218,9 @@ impl<R> DisplayDeviceRuntime<R, aurea_kms::KmsOwnedGbmScanoutFramebuffer> {
         crate::DisplayScanoutFramebufferObservation,
         crate::DisplayScanoutFramebufferObservationError,
     > {
-        let generation = self.active_generation().ok_or(
-            crate::DisplayScanoutFramebufferObservationError::DeviceNotActive,
-        )?;
+        let generation = self
+            .active_generation()
+            .ok_or(crate::DisplayScanoutFramebufferObservationError::DeviceNotActive)?;
         crate::DisplayScanoutFramebufferObservationManager.resolve(
             self.identity,
             generation,

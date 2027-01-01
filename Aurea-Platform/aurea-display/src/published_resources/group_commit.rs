@@ -108,7 +108,10 @@ impl std::fmt::Debug for DisplayPublishedScanoutGroupCommitError {
         formatter
             .debug_struct("DisplayPublishedScanoutGroupCommitError")
             .field("failure", &self.failure)
-            .field("pending_framebuffer_leases", &self.pending_framebuffer_leases)
+            .field(
+                "pending_framebuffer_leases",
+                &self.pending_framebuffer_leases,
+            )
             .finish_non_exhaustive()
     }
 }
@@ -150,7 +153,9 @@ pub fn commit(
         }
         if framebuffers.get(identity.device(), framebuffer).is_some() {
             return Err(DisplayPublishedScanoutGroupCommitError::new(
-                DisplayPublishedScanoutGroupCommitFailure::FramebufferAlreadyRegistered(framebuffer),
+                DisplayPublishedScanoutGroupCommitFailure::FramebufferAlreadyRegistered(
+                    framebuffer,
+                ),
                 staging,
             ));
         }
@@ -181,7 +186,10 @@ pub fn commit(
     }
 
     let mut replacements = Vec::new();
-    if replacements.try_reserve_exact(staging.memberships().len()).is_err() {
+    if replacements
+        .try_reserve_exact(staging.memberships().len())
+        .is_err()
+    {
         return Err(DisplayPublishedScanoutGroupCommitError::new(
             DisplayPublishedScanoutGroupCommitFailure::CommitBufferCapacityReservation,
             staging,
@@ -192,14 +200,14 @@ pub fn commit(
         Ok(prepared) => prepared,
         Err(error) => {
             return Err(DisplayPublishedScanoutGroupCommitError::new(
-                DisplayPublishedScanoutGroupCommitFailure::MembershipBatchPreparation(error.failure()),
+                DisplayPublishedScanoutGroupCommitFailure::MembershipBatchPreparation(
+                    error.failure(),
+                ),
                 staging,
             ));
         }
     };
-    if let Err(error) =
-        scanout_groups.validate_prepared_memberships_batch(&prepared_memberships)
-    {
+    if let Err(error) = scanout_groups.validate_prepared_memberships_batch(&prepared_memberships) {
         return Err(DisplayPublishedScanoutGroupCommitError::new(
             DisplayPublishedScanoutGroupCommitFailure::MembershipBatchStale(error),
             staging,
@@ -237,11 +245,13 @@ pub fn commit(
                 .release_many(DrmDeviceResource::Framebuffer, admitted_leases)
                 .is_err()
             {
-                return Err(DisplayPublishedScanoutGroupCommitError::with_pending_leases(
-                    DisplayPublishedScanoutGroupCommitFailure::FramebufferLeaseRollback,
-                    staging,
-                    admitted_leases,
-                ));
+                return Err(
+                    DisplayPublishedScanoutGroupCommitError::with_pending_leases(
+                        DisplayPublishedScanoutGroupCommitFailure::FramebufferLeaseRollback,
+                        staging,
+                        admitted_leases,
+                    ),
+                );
             }
             return Err(DisplayPublishedScanoutGroupCommitError::new(
                 DisplayPublishedScanoutGroupCommitFailure::FramebufferLeaseAdmission,
@@ -253,8 +263,15 @@ pub fn commit(
 
     let (_, groups, _) = staging.into_parts();
     for group in groups {
-        let (membership, target, target_generation, output, output_generation, framebuffer, mut mode_blob_group) =
-            group.into_parts();
+        let (
+            membership,
+            target,
+            target_generation,
+            output,
+            output_generation,
+            framebuffer,
+            mut mode_blob_group,
+        ) = group.into_parts();
         let (plane, framebuffer_id, guard) = framebuffer.into_parts();
         let blob = mode_blob_group
             .take_blob()

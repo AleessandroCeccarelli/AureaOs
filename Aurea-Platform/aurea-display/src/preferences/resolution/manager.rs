@@ -47,49 +47,48 @@ impl DisplayPreferenceResolver {
                 .push(*preference);
         }
 
-        current.iter().enumerate().map(|(index, evidence)| {
-            let identity = evidence
-                .as_ref()
-                .and_then(DisplayPhysicalUnitKey::from_evidence);
-            let Some(key) = identity.as_ref() else {
-                return DisplayConnectorPreferenceResolution {
-                    connector_index: index,
-                    identity: None,
-                    preference: None,
-                    state: DisplayConnectorPreferenceResolutionState::IdentityUnavailable,
+        current
+            .iter()
+            .enumerate()
+            .map(|(index, evidence)| {
+                let identity = evidence
+                    .as_ref()
+                    .and_then(DisplayPhysicalUnitKey::from_evidence);
+                let Some(key) = identity.as_ref() else {
+                    return DisplayConnectorPreferenceResolution {
+                        connector_index: index,
+                        identity: None,
+                        preference: None,
+                        state: DisplayConnectorPreferenceResolutionState::IdentityUnavailable,
+                    };
                 };
-            };
 
-            let live_count = current_by_key.get(key).map_or(0, Vec::len);
-            let saved_records = saved_by_key.get(key).map(Vec::as_slice);
-            let (preference, state) = if live_count != 1
-                || saved_records.is_some_and(|records| records.len() != 1)
-            {
-                (None, DisplayConnectorPreferenceResolutionState::Ambiguous)
-            } else {
-                match saved_records {
-                    Some([preference]) => (
-                        Some(*preference),
-                        DisplayConnectorPreferenceResolutionState::Matched,
-                    ),
-                    None | Some([]) => (
-                        None,
-                        DisplayConnectorPreferenceResolutionState::Missing,
-                    ),
-                    Some(_) => (
-                        None,
-                        DisplayConnectorPreferenceResolutionState::Ambiguous,
-                    ),
+                let live_count = current_by_key.get(key).map_or(0, Vec::len);
+                let saved_records = saved_by_key.get(key).map(Vec::as_slice);
+                let (preference, state) =
+                    if live_count != 1 || saved_records.is_some_and(|records| records.len() != 1) {
+                        (None, DisplayConnectorPreferenceResolutionState::Ambiguous)
+                    } else {
+                        match saved_records {
+                            Some([preference]) => (
+                                Some(*preference),
+                                DisplayConnectorPreferenceResolutionState::Matched,
+                            ),
+                            None | Some([]) => {
+                                (None, DisplayConnectorPreferenceResolutionState::Missing)
+                            }
+                            Some(_) => (None, DisplayConnectorPreferenceResolutionState::Ambiguous),
+                        }
+                    };
+
+                DisplayConnectorPreferenceResolution {
+                    connector_index: index,
+                    identity,
+                    preference,
+                    state,
                 }
-            };
-
-            DisplayConnectorPreferenceResolution {
-                connector_index: index,
-                identity,
-                preference,
-                state,
-            }
-        }).collect()
+            })
+            .collect()
     }
 
     /// Resolves each stored preference against the supplied current outputs.
@@ -108,17 +107,21 @@ impl DisplayPreferenceResolver {
             }
         }
 
-        saved.monitors.iter().map(|(identity, preference)| {
-            let state = match current_by_key.get(identity).map(Vec::as_slice) {
-                None | Some([]) => DisplayPreferenceResolutionState::Missing,
-                Some([display_id]) => DisplayPreferenceResolutionState::Matched(*display_id),
-                Some(_) => DisplayPreferenceResolutionState::Ambiguous,
-            };
-            DisplayPreferenceResolution {
-                identity: identity.clone(),
-                preference: *preference,
-                state,
-            }
-        }).collect()
+        saved
+            .monitors
+            .iter()
+            .map(|(identity, preference)| {
+                let state = match current_by_key.get(identity).map(Vec::as_slice) {
+                    None | Some([]) => DisplayPreferenceResolutionState::Missing,
+                    Some([display_id]) => DisplayPreferenceResolutionState::Matched(*display_id),
+                    Some(_) => DisplayPreferenceResolutionState::Ambiguous,
+                };
+                DisplayPreferenceResolution {
+                    identity: identity.clone(),
+                    preference: *preference,
+                    state,
+                }
+            })
+            .collect()
     }
 }

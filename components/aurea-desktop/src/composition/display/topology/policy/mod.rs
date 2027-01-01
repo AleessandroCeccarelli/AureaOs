@@ -11,13 +11,13 @@ mod manager;
 mod outcome;
 
 pub(crate) use coordinator::{
-    DisplayConnectorPolicyEvidence, DisplayTopologyPolicyBatch,
-    DisplayTopologyPolicyCoordinator, DisplayTopologyPolicyDecision, DisplayTopologyPolicyError,
+    DisplayConnectorPolicyEvidence, DisplayTopologyPolicyBatch, DisplayTopologyPolicyCoordinator,
+    DisplayTopologyPolicyDecision, DisplayTopologyPolicyError,
 };
 pub(crate) use execution::{
     DisplayConnectorDeferredPolicy, DisplayConnectorDisableIntent,
-    DisplayTopologyDisableOwnerPreflight, DisplayTopologyDisableOwnerPreflightError,
     DisplayTopologyDisableDeviceOutcome, DisplayTopologyDisableExecutionReport,
+    DisplayTopologyDisableOwnerPreflight, DisplayTopologyDisableOwnerPreflightError,
     DisplayTopologyDisableResolutionBatch, DisplayTopologyDisableResolutionError,
     DisplayTopologyPolicyExecutionBatch,
 };

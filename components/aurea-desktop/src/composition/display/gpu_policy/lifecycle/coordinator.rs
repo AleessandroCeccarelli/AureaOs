@@ -13,9 +13,7 @@ use super::manager::{
     DisplayGpuTransportLifecycleChange, DisplayGpuTransportLifecycleError,
     DisplayGpuTransportLifecycleManager,
 };
-use super::policy::{
-    DisplayGpuTransportPolicyDecision, DisplayGpuTransportPolicyManager,
-};
+use super::policy::{DisplayGpuTransportPolicyDecision, DisplayGpuTransportPolicyManager};
 use super::state::DisplayGpuTransportLifecycleState;
 
 /// One coordinated GPU transport observation, bound to a single inventory

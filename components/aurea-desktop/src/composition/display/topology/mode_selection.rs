@@ -85,12 +85,20 @@ impl fmt::Display for DisplayDeviceModeSelectionError {
                 "display policy references disconnected connector {}",
                 id.raw()
             ),
-            Self::DeviceGenerationMismatch { connector, expected, actual } => write!(
+            Self::DeviceGenerationMismatch {
+                connector,
+                expected,
+                actual,
+            } => write!(
                 f,
                 "connector {} policy belongs to device generation {actual}, expected {expected}",
                 connector.raw()
             ),
-            Self::DiscoveryRevisionMismatch { connector, expected, actual } => write!(
+            Self::DiscoveryRevisionMismatch {
+                connector,
+                expected,
+                actual,
+            } => write!(
                 f,
                 "connector {} policy belongs to discovery revision {actual}, expected {expected}",
                 connector.raw()

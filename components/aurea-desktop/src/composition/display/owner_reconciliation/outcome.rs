@@ -42,6 +42,9 @@ impl DisplayOwnerReconciliationOutcome {
     }
 
     pub(crate) fn retained_owner_identities(&self) -> Vec<DrmDeviceIdentity> {
-        self.unregistered_owners.iter().map(DisplayDeviceOwner::identity).collect()
+        self.unregistered_owners
+            .iter()
+            .map(DisplayDeviceOwner::identity)
+            .collect()
     }
 }

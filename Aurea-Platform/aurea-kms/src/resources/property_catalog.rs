@@ -51,8 +51,10 @@ pub enum DrmResourcePropertyCatalogError {
 impl std::fmt::Display for DrmResourcePropertyCatalogError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            Self::DuplicateObject { kind, object_id } =>
-                write!(f, "duplicate DRM {kind} object {object_id} in captured handles"),
+            Self::DuplicateObject { kind, object_id } => write!(
+                f,
+                "duplicate DRM {kind} object {object_id} in captured handles"
+            ),
             Self::Connector(error) | Self::Crtc(error) | Self::Plane(error) => write!(f, "{error}"),
         }
     }
@@ -74,32 +76,62 @@ pub fn scan_resource_property_catalogs<D: ControlDevice>(
 
     for handle in resources.connectors() {
         let object_id = u32::from(*handle);
-        if result.connectors.iter().any(|entry: &DrmConnectorPropertyCatalog| entry.object_id == object_id) {
-            return Err(DrmResourcePropertyCatalogError::DuplicateObject { kind: "connector", object_id });
+        if result
+            .connectors
+            .iter()
+            .any(|entry: &DrmConnectorPropertyCatalog| entry.object_id == object_id)
+        {
+            return Err(DrmResourcePropertyCatalogError::DuplicateObject {
+                kind: "connector",
+                object_id,
+            });
         }
         let properties = scan_object_properties(device, *handle, object_id)
             .map_err(DrmResourcePropertyCatalogError::Connector)?;
-        result.connectors.push(DrmConnectorPropertyCatalog { object_id, properties });
+        result.connectors.push(DrmConnectorPropertyCatalog {
+            object_id,
+            properties,
+        });
     }
 
     for handle in resources.crtcs() {
         let object_id = u32::from(*handle);
-        if result.crtcs.iter().any(|entry: &DrmCrtcPropertyCatalog| entry.object_id == object_id) {
-            return Err(DrmResourcePropertyCatalogError::DuplicateObject { kind: "CRTC", object_id });
+        if result
+            .crtcs
+            .iter()
+            .any(|entry: &DrmCrtcPropertyCatalog| entry.object_id == object_id)
+        {
+            return Err(DrmResourcePropertyCatalogError::DuplicateObject {
+                kind: "CRTC",
+                object_id,
+            });
         }
         let properties = scan_object_properties(device, *handle, object_id)
             .map_err(DrmResourcePropertyCatalogError::Crtc)?;
-        result.crtcs.push(DrmCrtcPropertyCatalog { object_id, properties });
+        result.crtcs.push(DrmCrtcPropertyCatalog {
+            object_id,
+            properties,
+        });
     }
 
     for handle in plane_handles.iter().copied() {
         let object_id = u32::from(handle);
-        if result.planes.iter().any(|entry: &DrmPlanePropertyCatalog| entry.object_id == object_id) {
-            return Err(DrmResourcePropertyCatalogError::DuplicateObject { kind: "plane", object_id });
+        if result
+            .planes
+            .iter()
+            .any(|entry: &DrmPlanePropertyCatalog| entry.object_id == object_id)
+        {
+            return Err(DrmResourcePropertyCatalogError::DuplicateObject {
+                kind: "plane",
+                object_id,
+            });
         }
         let properties = scan_object_properties(device, handle, object_id)
             .map_err(DrmResourcePropertyCatalogError::Plane)?;
-        result.planes.push(DrmPlanePropertyCatalog { object_id, properties });
+        result.planes.push(DrmPlanePropertyCatalog {
+            object_id,
+            properties,
+        });
     }
 
     result.connectors.sort_by_key(|entry| entry.object_id);

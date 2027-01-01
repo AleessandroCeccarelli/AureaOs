@@ -15,7 +15,7 @@ pub use edid_capabilities::{
 };
 pub use mode_transition::{EmptyFrameAction, ModeTransitionState, StagedFrameProgress};
 pub use resources::{
-    DrmConnectorId, DrmConnectorInterface, DrmConnectorResources, DrmConnectorStatus, DrmCrtcId, DrmDisplayMode,
-    DrmFramebufferId, DrmModeCatalogIdentity, DrmNativeModeSelection, DrmNativeModeTiming,
-    DrmPlaneId, DrmResourceSnapshot,
+    DrmConnectorId, DrmConnectorInterface, DrmConnectorResources, DrmConnectorStatus, DrmCrtcId,
+    DrmDisplayMode, DrmFramebufferId, DrmModeCatalogIdentity, DrmNativeModeSelection,
+    DrmNativeModeTiming, DrmPlaneId, DrmResourceSnapshot,
 };

@@ -6,12 +6,11 @@
 //! Coordinates value-only group transition planning and exact membership binding.
 
 use aurea_display::{
-    DisplayOutput, DisplayPreparedKmsScanoutGroupSet, DisplayPreparedPhysicalScanoutGroup,
-    DisplayPhysicalScanoutGroupManager, DisplayPhysicalScanoutGroupSetPreparationFailure,
-    DisplayRouteTransitionPlan,
-    DisplayScanoutGroupMembershipReplacement,
-    DisplayScanoutGroupRegistry, DisplayScanoutGroupTransition,
-    DisplayScanoutGroupTransitionError, DisplayTransitionIdentity,
+    DisplayOutput, DisplayPhysicalScanoutGroupManager,
+    DisplayPhysicalScanoutGroupSetPreparationFailure, DisplayPreparedKmsScanoutGroupSet,
+    DisplayPreparedPhysicalScanoutGroup, DisplayRouteTransitionPlan,
+    DisplayScanoutGroupMembershipReplacement, DisplayScanoutGroupRegistry,
+    DisplayScanoutGroupTransition, DisplayScanoutGroupTransitionError, DisplayTransitionIdentity,
 };
 
 use super::{
@@ -42,10 +41,8 @@ impl DisplayScanoutGroupCoordinator {
     pub(crate) fn prepare_published_memberships(
         transition: &DisplayScanoutGroupTransition,
         outputs: &[DisplayOutput],
-    ) -> Result<
-        Vec<DisplayScanoutGroupMembershipReplacement>,
-        DisplayScanoutGroupTransitionError,
-    > {
+    ) -> Result<Vec<DisplayScanoutGroupMembershipReplacement>, DisplayScanoutGroupTransitionError>
+    {
         prepare_membership_replacements_from_outputs(transition, outputs)
     }
 
@@ -57,7 +54,8 @@ impl DisplayScanoutGroupCoordinator {
         transition: &DisplayScanoutGroupTransition,
         physical_groups: Vec<DisplayPreparedPhysicalScanoutGroup>,
         memberships: Vec<DisplayScanoutGroupMembershipReplacement>,
-    ) -> Result<DisplayPreparedKmsScanoutGroupSet, DisplayPhysicalScanoutGroupSetPreparationFailure> {
+    ) -> Result<DisplayPreparedKmsScanoutGroupSet, DisplayPhysicalScanoutGroupSetPreparationFailure>
+    {
         DisplayPhysicalScanoutGroupManager::prepare_published_group_set(
             transition,
             physical_groups,
@@ -69,11 +67,13 @@ impl DisplayScanoutGroupCoordinator {
     /// bindings returned by the exact output-registration transaction.
     pub(crate) fn prepare_memberships(
         transition: &DisplayScanoutGroupTransition,
-        bindings: &[(aurea_display::DisplayTargetRoute, aurea_display::DisplayOutputId, u64)],
-    ) -> Result<
-        Vec<DisplayScanoutGroupMembershipReplacement>,
-        DisplayScanoutGroupTransitionError,
-    > {
+        bindings: &[(
+            aurea_display::DisplayTargetRoute,
+            aurea_display::DisplayOutputId,
+            u64,
+        )],
+    ) -> Result<Vec<DisplayScanoutGroupMembershipReplacement>, DisplayScanoutGroupTransitionError>
+    {
         prepare_membership_replacements(transition, bindings)
     }
 }

@@ -6,15 +6,15 @@
 //! Display-owned strong references to registered KMS framebuffer guards.
 
 mod error;
+mod observation;
 mod record;
 mod registry;
-mod observation;
 
 pub use error::{DisplayFramebufferRegistryError, DisplayFramebufferRetirementError};
-pub use record::DisplayFramebufferRecord;
-pub use registry::DisplayFramebufferRegistry;
 pub use observation::{
     DisplayOwnedScanoutFramebufferEvidence, DisplayScanoutFramebufferObservation,
     DisplayScanoutFramebufferObservationError, DisplayScanoutFramebufferObservationManager,
     DisplayUnownedScanoutFramebufferObservation,
 };
+pub use record::DisplayFramebufferRecord;
+pub use registry::DisplayFramebufferRegistry;

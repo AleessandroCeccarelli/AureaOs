@@ -8,7 +8,9 @@
 use std::collections::HashSet;
 
 use aurea_drm::{DrmFramebufferId, DrmPlaneId};
-use aurea_kms::{KmsOwnedGbmScanoutFramebuffer, KmsPresentationTargetId, KmsValidatedModeBlobGroup};
+use aurea_kms::{
+    KmsOwnedGbmScanoutFramebuffer, KmsPresentationTargetId, KmsValidatedModeBlobGroup,
+};
 
 use crate::{
     DisplayFramebufferRegistry, DisplayOutputId, DisplayOutputRegistry,
@@ -165,7 +167,9 @@ impl DisplayPublishedScanoutGroupStaging {
             })?;
             if !seen_targets.insert(target.0) {
                 return Err(DisplayPublishedScanoutGroupStagingError::new(
-                    DisplayPublishedScanoutGroupStagingFailure::DuplicatePresentationTarget(target.0),
+                    DisplayPublishedScanoutGroupStagingFailure::DuplicatePresentationTarget(
+                        target.0,
+                    ),
                 ));
             }
         }
@@ -173,9 +177,11 @@ impl DisplayPublishedScanoutGroupStaging {
         let mut bindings = Vec::new();
         bindings
             .try_reserve_exact(resources.groups().len())
-            .map_err(|_| DisplayPublishedScanoutGroupStagingError::new(
-                DisplayPublishedScanoutGroupStagingFailure::CapacityReservation,
-            ))?;
+            .map_err(|_| {
+                DisplayPublishedScanoutGroupStagingError::new(
+                    DisplayPublishedScanoutGroupStagingFailure::CapacityReservation,
+                )
+            })?;
 
         for group in resources.groups() {
             validate_group_identity(identity, group)?;
@@ -238,12 +244,19 @@ impl DisplayPublishedScanoutGroupStaging {
             }
             if !seen_framebuffers.insert(framebuffer_id) {
                 return Err(DisplayPublishedScanoutGroupStagingError::new(
-                    DisplayPublishedScanoutGroupStagingFailure::DuplicateFramebuffer(framebuffer_id),
+                    DisplayPublishedScanoutGroupStagingFailure::DuplicateFramebuffer(
+                        framebuffer_id,
+                    ),
                 ));
             }
-            if framebuffers.get(identity.device(), framebuffer_id).is_some() {
+            if framebuffers
+                .get(identity.device(), framebuffer_id)
+                .is_some()
+            {
                 return Err(DisplayPublishedScanoutGroupStagingError::new(
-                    DisplayPublishedScanoutGroupStagingFailure::FramebufferAlreadyRegistered(framebuffer_id),
+                    DisplayPublishedScanoutGroupStagingFailure::FramebufferAlreadyRegistered(
+                        framebuffer_id,
+                    ),
                 ));
             }
 
@@ -279,23 +292,27 @@ impl DisplayPublishedScanoutGroupStaging {
         }
 
         let mut staged = Vec::new();
-        staged
-            .try_reserve_exact(bindings.len())
-            .map_err(|_| DisplayPublishedScanoutGroupStagingError::new(
+        staged.try_reserve_exact(bindings.len()).map_err(|_| {
+            DisplayPublishedScanoutGroupStagingError::new(
                 DisplayPublishedScanoutGroupStagingFailure::CapacityReservation,
-            ))?;
+            )
+        })?;
         let mut memberships = Vec::new();
         memberships
             .try_reserve_exact(resources.memberships().len())
-            .map_err(|_| DisplayPublishedScanoutGroupStagingError::new(
-                DisplayPublishedScanoutGroupStagingFailure::CapacityReservation,
-            ))?;
+            .map_err(|_| {
+                DisplayPublishedScanoutGroupStagingError::new(
+                    DisplayPublishedScanoutGroupStagingFailure::CapacityReservation,
+                )
+            })?;
         memberships.extend(resources.memberships().iter().cloned());
 
         // All fallible validation and capacity reservation is complete. The
         // mutable borrow is exclusive, so the following takes cannot race.
-        for (index, (membership, target, target_generation, allocation_output, allocation_generation))
-            in bindings.into_iter().enumerate()
+        for (
+            index,
+            (membership, target, target_generation, allocation_output, allocation_generation),
+        ) in bindings.into_iter().enumerate()
         {
             let group = &mut resources.groups_mut()[index];
             let framebuffer = group
@@ -396,7 +413,11 @@ impl DisplayPublishedScanoutGroupStagingError {
 
 impl std::fmt::Display for DisplayPublishedScanoutGroupStagingError {
     fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(formatter, "group-aware published-resource staging failed: {:?}", self.failure)
+        write!(
+            formatter,
+            "group-aware published-resource staging failed: {:?}",
+            self.failure
+        )
     }
 }
 

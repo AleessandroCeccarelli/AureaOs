@@ -84,7 +84,10 @@ impl<R> std::fmt::Debug for DisplayTransitionRecord<R> {
             .field("plan", &self.plan)
             .field("state", &self.state)
             .field("has_prepared_resources", &self.prepared_resources.is_some())
-            .field("has_prepared_scanout_transition", &self.prepared_scanout_transition.is_some())
+            .field(
+                "has_prepared_scanout_transition",
+                &self.prepared_scanout_transition.is_some(),
+            )
             .finish()
     }
 }

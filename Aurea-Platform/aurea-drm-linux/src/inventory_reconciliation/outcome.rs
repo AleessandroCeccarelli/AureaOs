@@ -43,7 +43,9 @@ impl DrmCardInventoryDelta {
     }
 
     pub fn contains(&self, identity: DrmDeviceIdentity) -> bool {
-        self.added.iter().any(|candidate| candidate.identity() == identity)
+        self.added
+            .iter()
+            .any(|candidate| candidate.identity() == identity)
             || self.retained.contains(&identity)
     }
 }

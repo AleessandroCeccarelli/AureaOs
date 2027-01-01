@@ -7,8 +7,8 @@
 
 mod discovery;
 mod plane;
-mod property_catalog;
 mod properties;
+mod property_catalog;
 mod property_semantics;
 mod routing;
 mod scanout_state;
@@ -23,15 +23,15 @@ pub use plane::{
     parse_in_formats_blob, scan_plane_capabilities, scan_plane_capabilities_for_handles,
     scan_plane_capabilities_for_handles_with_resources, scan_plane_formats, scan_plane_modifiers,
 };
+pub use properties::{
+    DrmConnectorEdidError, DrmConnectorEdidObservation, DrmObjectKind, DrmPropertyDescriptor,
+    DrmPropertyEnumValue, DrmPropertyScanError, DrmPropertyValueType,
+    scan_connector_edid_capabilities, scan_connector_edid_identity,
+    scan_connector_edid_observation, scan_object_properties,
+};
 pub use property_catalog::{
     DrmConnectorPropertyCatalog, DrmCrtcPropertyCatalog, DrmPlanePropertyCatalog,
-    DrmResourcePropertyCatalogError, DrmResourcePropertyCatalogs,
-    scan_resource_property_catalogs,
-};
-pub use properties::{
-    DrmConnectorEdidError, DrmConnectorEdidObservation, DrmObjectKind, DrmPropertyDescriptor, DrmPropertyEnumValue,
-    DrmPropertyScanError, DrmPropertyValueType,
-    scan_connector_edid_capabilities, scan_connector_edid_identity, scan_connector_edid_observation, scan_object_properties,
+    DrmResourcePropertyCatalogError, DrmResourcePropertyCatalogs, scan_resource_property_catalogs,
 };
 pub use property_semantics::{
     DrmPropertyLookupError, DrmPropertyObservation, observe_property, observe_property_by_id,
@@ -43,8 +43,7 @@ pub use routing::{
 };
 pub use scanout_state::{
     DrmConnectorScanoutState, DrmCrtcScanoutState, DrmPlaneScanoutState, DrmScanoutStateScanError,
-    DrmScanoutStateSnapshot, scan_physical_scanout_state,
-    scan_physical_scanout_state_for_handles,
+    DrmScanoutStateSnapshot, scan_physical_scanout_state, scan_physical_scanout_state_for_handles,
 };
 
 pub use scanout_topology::{

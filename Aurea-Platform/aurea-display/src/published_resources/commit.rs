@@ -244,11 +244,13 @@ pub fn commit(
                 .release_many(DrmDeviceResource::Framebuffer, admitted_leases)
                 .is_err()
             {
-                return Err(DisplayPublishedResourceCommitError::with_pending_framebuffer_leases(
-                    DisplayPublishedResourceCommitFailure::FramebufferLeaseRollback,
-                    staging,
-                    admitted_leases,
-                ));
+                return Err(
+                    DisplayPublishedResourceCommitError::with_pending_framebuffer_leases(
+                        DisplayPublishedResourceCommitFailure::FramebufferLeaseRollback,
+                        staging,
+                        admitted_leases,
+                    ),
+                );
             }
             return Err(DisplayPublishedResourceCommitError::new(
                 DisplayPublishedResourceCommitFailure::FramebufferLeaseAdmission,

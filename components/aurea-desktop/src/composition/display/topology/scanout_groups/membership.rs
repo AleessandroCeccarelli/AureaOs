@@ -19,10 +19,7 @@ use aurea_display::{
 pub(crate) fn prepare_membership_replacements(
     transition: &DisplayScanoutGroupTransition,
     bindings: &[(DisplayTargetRoute, DisplayOutputId, u64)],
-) -> Result<
-    Vec<DisplayScanoutGroupMembershipReplacement>,
-    DisplayScanoutGroupTransitionError,
-> {
+) -> Result<Vec<DisplayScanoutGroupMembershipReplacement>, DisplayScanoutGroupTransitionError> {
     transition.prepare_membership_replacements_from_bindings(bindings)
 }
 
@@ -32,10 +29,7 @@ pub(crate) fn prepare_membership_replacements(
 pub(crate) fn prepare_membership_replacements_from_outputs(
     transition: &DisplayScanoutGroupTransition,
     outputs: &[DisplayOutput],
-) -> Result<
-    Vec<DisplayScanoutGroupMembershipReplacement>,
-    DisplayScanoutGroupTransitionError,
-> {
+) -> Result<Vec<DisplayScanoutGroupMembershipReplacement>, DisplayScanoutGroupTransitionError> {
     let mut bindings = Vec::new();
     for delta in transition.deltas() {
         let target = match delta {

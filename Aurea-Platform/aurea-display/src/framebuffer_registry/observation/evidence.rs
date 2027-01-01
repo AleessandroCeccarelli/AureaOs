@@ -47,10 +47,20 @@ impl DisplayScanoutFramebufferObservation {
         owned: Vec<DisplayOwnedScanoutFramebufferEvidence>,
         unowned: Vec<DisplayUnownedScanoutFramebufferObservation>,
     ) -> Self {
-        Self { device_generation, owned, unowned }
+        Self {
+            device_generation,
+            owned,
+            unowned,
+        }
     }
 
-    pub const fn device_generation(&self) -> u64 { self.device_generation }
-    pub fn owned(&self) -> &[DisplayOwnedScanoutFramebufferEvidence] { &self.owned }
-    pub fn unowned(&self) -> &[DisplayUnownedScanoutFramebufferObservation] { &self.unowned }
+    pub const fn device_generation(&self) -> u64 {
+        self.device_generation
+    }
+    pub fn owned(&self) -> &[DisplayOwnedScanoutFramebufferEvidence] {
+        &self.owned
+    }
+    pub fn unowned(&self) -> &[DisplayUnownedScanoutFramebufferObservation] {
+        &self.unowned
+    }
 }

@@ -6,16 +6,18 @@
 use aurea_compositor::service::CompositorSourceControl;
 use aurea_drm::DrmDeviceIdentity;
 
-use super::outcome::DisplayOwnerReconciliationOutcome;
-use super::plan::DisplayOwnerReconciliationPlan;
-use super::super::multi_device_admission::{DisplayDeviceAdmissionPlan, DisplayMultiDeviceAdmissionManager};
-use super::super::ownership::{DisplayDeviceOwnerRegistry, DisplayOwnerRegistryManager};
-use super::super::topology::{
-    DisplayTopologyDisableDeviceOutcome,
-    DisplayTopologyDisableResolutionBatch, DisplayTopologyOwner,
+use super::super::super::session::SessionOwner;
+use super::super::multi_device_admission::{
+    DisplayDeviceAdmissionPlan, DisplayMultiDeviceAdmissionManager,
 };
 use super::super::owner::DisplayDeviceOwner;
-use super::super::super::session::SessionOwner;
+use super::super::ownership::{DisplayDeviceOwnerRegistry, DisplayOwnerRegistryManager};
+use super::super::topology::{
+    DisplayTopologyDisableDeviceOutcome, DisplayTopologyDisableResolutionBatch,
+    DisplayTopologyOwner,
+};
+use super::outcome::DisplayOwnerReconciliationOutcome;
+use super::plan::DisplayOwnerReconciliationPlan;
 
 /// Executes only the admission phase of a prepared reconciliation.
 /// Teardown identities are a hard barrier: no new device is opened until the
@@ -55,15 +57,10 @@ impl DisplayOwnerReconciliationExecutor {
                 .first()
                 .is_some_and(|candidate| candidate.identity() == *identity)
         });
-        let admission_plan = DisplayDeviceAdmissionPlan::new(
-            primary,
-            plan.candidates_to_admit.clone(),
-        );
-        let mut admission = DisplayMultiDeviceAdmissionManager::execute(
-            &admission_plan,
-            control,
-            session,
-        );
+        let admission_plan =
+            DisplayDeviceAdmissionPlan::new(primary, plan.candidates_to_admit.clone());
+        let mut admission =
+            DisplayMultiDeviceAdmissionManager::execute(&admission_plan, control, session);
 
         let mut registered_owners = Vec::new();
         let mut unregistered_owners = Vec::new();
@@ -101,7 +98,8 @@ impl DisplayOwnerReconciliationExecutor {
     ) -> DisplayOwnerReconciliationOutcome {
         let mut outputs_by_device = Vec::new();
         for identity in &plan.owners_to_teardown {
-            let outputs = topology.outputs_for_device(*identity)
+            let outputs = topology
+                .outputs_for_device(*identity)
                 .into_iter()
                 .map(|output| (output.id(), output.generation()))
                 .collect::<Vec<_>>();
@@ -113,7 +111,10 @@ impl DisplayOwnerReconciliationExecutor {
         let owner_refs = DisplayOwnerRegistryManager::owner_refs(registry);
         let mut source_discovery = Vec::with_capacity(plan.owners_to_teardown.len());
         for identity in &plan.owners_to_teardown {
-            let Some(owner) = owner_refs.iter().find(|owner| owner.identity() == *identity) else {
+            let Some(owner) = owner_refs
+                .iter()
+                .find(|owner| owner.identity() == *identity)
+            else {
                 return DisplayOwnerReconciliationOutcome {
                     blocked_by_teardown: plan.owners_to_teardown.clone(),
                     teardown_targets: plan.owners_to_teardown.clone(),
@@ -124,7 +125,9 @@ impl DisplayOwnerReconciliationExecutor {
                     teardown_report: None,
                     shutdown_failures: Vec::new(),
                     shutdown_completed: Vec::new(),
-                    teardown_error: Some(format!("Display owner {identity} is missing during teardown provenance capture")),
+                    teardown_error: Some(format!(
+                        "Display owner {identity} is missing during teardown provenance capture"
+                    )),
                 };
             };
             let stage = match owner.discover_topology_stage() {
@@ -140,7 +143,9 @@ impl DisplayOwnerReconciliationExecutor {
                         teardown_report: None,
                         shutdown_failures: Vec::new(),
                         shutdown_completed: Vec::new(),
-                        teardown_error: Some(format!("unable to capture teardown discovery provenance for {identity}: {error}")),
+                        teardown_error: Some(format!(
+                            "unable to capture teardown discovery provenance for {identity}: {error}"
+                        )),
                     };
                 }
             };
@@ -157,29 +162,30 @@ impl DisplayOwnerReconciliationExecutor {
             source_discovery,
             already_unpublished: Vec::new(),
         };
-        let teardown_report = match topology.execute_disable_resolution_batch(
-            &owner_refs,
-            &resolution,
-        ) {
-            Ok(report) => report,
-            Err(error) => {
-                return DisplayOwnerReconciliationOutcome {
-                    blocked_by_teardown: plan.owners_to_teardown.clone(),
-                    teardown_targets: plan.owners_to_teardown.clone(),
-                    registered_owners: Vec::new(),
-                    admission_failure: None,
-                    rollback_failures: Vec::new(),
-                    unregistered_owners: Vec::new(),
-                    teardown_report: None,
-                    shutdown_failures: Vec::new(),
-                    shutdown_completed: Vec::new(),
-                    teardown_error: Some(error.to_string()),
-                };
-            }
-        };
+        let teardown_report =
+            match topology.execute_disable_resolution_batch(&owner_refs, &resolution) {
+                Ok(report) => report,
+                Err(error) => {
+                    return DisplayOwnerReconciliationOutcome {
+                        blocked_by_teardown: plan.owners_to_teardown.clone(),
+                        teardown_targets: plan.owners_to_teardown.clone(),
+                        registered_owners: Vec::new(),
+                        admission_failure: None,
+                        rollback_failures: Vec::new(),
+                        unregistered_owners: Vec::new(),
+                        teardown_report: None,
+                        shutdown_failures: Vec::new(),
+                        shutdown_completed: Vec::new(),
+                        teardown_error: Some(error.to_string()),
+                    };
+                }
+            };
 
         let teardown_blocked = teardown_report.outcomes.iter().any(|(_, outcome)| {
-            !matches!(outcome, DisplayTopologyDisableDeviceOutcome::Completed { .. })
+            !matches!(
+                outcome,
+                DisplayTopologyDisableDeviceOutcome::Completed { .. }
+            )
         });
         if teardown_blocked {
             return DisplayOwnerReconciliationOutcome {
@@ -202,7 +208,8 @@ impl DisplayOwnerReconciliationExecutor {
             let shutdown_result = match registry.get_mut(*identity) {
                 Some(owner) => owner.shutdown(control, session),
                 None => {
-                    shutdown_failures.push((*identity, "owner disappeared before shutdown".to_owned()));
+                    shutdown_failures
+                        .push((*identity, "owner disappeared before shutdown".to_owned()));
                     continue;
                 }
             };
@@ -215,7 +222,9 @@ impl DisplayOwnerReconciliationExecutor {
             }
         }
 
-        let remaining = plan.owners_to_teardown.iter()
+        let remaining = plan
+            .owners_to_teardown
+            .iter()
             .copied()
             .filter(|identity| registry.contains(*identity))
             .collect::<Vec<_>>();
@@ -232,7 +241,6 @@ impl DisplayOwnerReconciliationExecutor {
             teardown_error: None,
         }
     }
-
 
     /// Resumes only detached-resource retirement recorded as pending by a
     /// previous teardown attempt. Completed device groups are never replayed.
@@ -267,8 +275,8 @@ impl DisplayOwnerReconciliationExecutor {
         let report_matches_plan = previous_targets == plan.owners_to_teardown
             && previous_report
                 .outcomes
-            .iter()
-            .all(|(identity, _)| plan.owners_to_teardown.contains(identity))
+                .iter()
+                .all(|(identity, _)| plan.owners_to_teardown.contains(identity))
             && shutdown_completed
                 .iter()
                 .all(|identity| plan.owners_to_teardown.contains(identity));
@@ -292,26 +300,30 @@ impl DisplayOwnerReconciliationExecutor {
 
         let retry_fallback = previous_report.clone();
         let owner_refs = DisplayOwnerRegistryManager::owner_refs(registry);
-        let report = match topology.retry_disable_resolution_retirements(&owner_refs, previous_report) {
-            Ok(report) => report,
-            Err(error) => {
-                return DisplayOwnerReconciliationOutcome {
-                    blocked_by_teardown: plan.owners_to_teardown.clone(),
-                    teardown_targets: plan.owners_to_teardown.clone(),
-                    registered_owners: Vec::new(),
-                    admission_failure: None,
-                    rollback_failures: Vec::new(),
-                    unregistered_owners: Vec::new(),
-                    teardown_report: Some(retry_fallback),
-                    shutdown_failures: Vec::new(),
-                    shutdown_completed,
-                    teardown_error: Some(error.to_string()),
-                };
-            }
-        };
+        let report =
+            match topology.retry_disable_resolution_retirements(&owner_refs, previous_report) {
+                Ok(report) => report,
+                Err(error) => {
+                    return DisplayOwnerReconciliationOutcome {
+                        blocked_by_teardown: plan.owners_to_teardown.clone(),
+                        teardown_targets: plan.owners_to_teardown.clone(),
+                        registered_owners: Vec::new(),
+                        admission_failure: None,
+                        rollback_failures: Vec::new(),
+                        unregistered_owners: Vec::new(),
+                        teardown_report: Some(retry_fallback),
+                        shutdown_failures: Vec::new(),
+                        shutdown_completed,
+                        teardown_error: Some(error.to_string()),
+                    };
+                }
+            };
 
         let blocked = report.outcomes.iter().any(|(_, outcome)| {
-            !matches!(outcome, DisplayTopologyDisableDeviceOutcome::Completed { .. })
+            !matches!(
+                outcome,
+                DisplayTopologyDisableDeviceOutcome::Completed { .. }
+            )
         });
         if blocked {
             return DisplayOwnerReconciliationOutcome {
@@ -336,7 +348,8 @@ impl DisplayOwnerReconciliationExecutor {
             let result = match registry.get_mut(*identity) {
                 Some(owner) => owner.shutdown(control, session),
                 None => {
-                    shutdown_failures.push((*identity, "owner disappeared before shutdown".to_owned()));
+                    shutdown_failures
+                        .push((*identity, "owner disappeared before shutdown".to_owned()));
                     continue;
                 }
             };
@@ -348,7 +361,9 @@ impl DisplayOwnerReconciliationExecutor {
                 Err(error) => shutdown_failures.push((*identity, error.to_string())),
             }
         }
-        let remaining = plan.owners_to_teardown.iter()
+        let remaining = plan
+            .owners_to_teardown
+            .iter()
             .copied()
             .filter(|identity| registry.contains(*identity))
             .collect::<Vec<_>>();

@@ -16,9 +16,7 @@ use aurea_display::{
 use aurea_drm::{DrmConnectorId, DrmConnectorStatus, DrmDeviceIdentity};
 
 use super::super::capabilities::DisplayConnectorCapabilitySnapshot;
-use super::outcome::{
-    DisplayConnectorPolicyDecision, DisplayConnectorPolicyState,
-};
+use super::outcome::{DisplayConnectorPolicyDecision, DisplayConnectorPolicyState};
 
 /// Pure policy projection. Storage ownership and capability/context collection
 /// remain outside this manager and are supplied explicitly by composition.
@@ -36,9 +34,7 @@ impl DisplayPolicyProvider {
         effective_capabilities: &[Option<DisplayCapabilities>],
         contexts: &[Option<DisplayPolicyContext>],
     ) -> Result<Vec<DisplayConnectorPolicyDecision>, DisplayPolicyProviderError> {
-        if effective_capabilities.len() != connectors.len()
-            || contexts.len() != connectors.len()
-        {
+        if effective_capabilities.len() != connectors.len() || contexts.len() != connectors.len() {
             return Err(DisplayPolicyProviderError::InputLengthMismatch);
         }
         validate_saved_preferences(saved)?;
@@ -119,11 +115,9 @@ impl DisplayPolicyProvider {
 
             let requested_mode = match preference.mode {
                 Some(mode) => {
-                    let Some(mode) = DisplayMode::new(
-                        mode.width,
-                        mode.height,
-                        mode.refresh_millihz,
-                    ) else {
+                    let Some(mode) =
+                        DisplayMode::new(mode.width, mode.height, mode.refresh_millihz)
+                    else {
                         decision.state = DisplayConnectorPolicyState::InvalidPersistedMode;
                         decisions.push(decision);
                         continue;
@@ -154,8 +148,7 @@ impl DisplayPolicyProvider {
             let capabilities = match effective_capabilities[index] {
                 Some(capabilities) => capabilities,
                 None => {
-                    decision.state =
-                        DisplayConnectorPolicyState::EffectiveCapabilitiesUnavailable;
+                    decision.state = DisplayConnectorPolicyState::EffectiveCapabilitiesUnavailable;
                     decisions.push(decision);
                     continue;
                 }
@@ -184,9 +177,10 @@ impl DisplayPolicyProvider {
                     .find(|(_, group)| group.members().contains(identity))
                 {
                     let complete = group.members().iter().all(|member| {
-                        let mut matches = resolutions.iter().enumerate().filter(|(_, item)| {
-                            item.identity.as_ref() == Some(member)
-                        });
+                        let mut matches = resolutions
+                            .iter()
+                            .enumerate()
+                            .filter(|(_, item)| item.identity.as_ref() == Some(member));
                         matches.next().is_some_and(|(member_index, item)| {
                             connectors[member_index].status == DrmConnectorStatus::Connected
                                 && item.state == DisplayConnectorPreferenceResolutionState::Matched
@@ -226,10 +220,14 @@ pub(crate) enum DisplayPolicyProviderError {
     InvalidPersistentLayout,
     PrimaryLayoutMismatch,
     MissingLayoutPreference,
-    DuplicateConnector { device: DrmDeviceIdentity, connector: DrmConnectorId },
-    MixedDiscoveryRevision { device: DrmDeviceIdentity },
+    DuplicateConnector {
+        device: DrmDeviceIdentity,
+        connector: DrmConnectorId,
+    },
+    MixedDiscoveryRevision {
+        device: DrmDeviceIdentity,
+    },
 }
-
 
 /// Rejects snapshots that could not have been produced by the durable
 /// preferences manager. Public snapshot fields make this boundary validation
@@ -245,9 +243,17 @@ fn validate_saved_preferences(
     }
 
     for identity in saved.layout.primary.iter().chain(
-        saved.layout.clone_groups.iter().flat_map(|group| group.members()),
+        saved
+            .layout
+            .clone_groups
+            .iter()
+            .flat_map(|group| group.members()),
     ) {
-        if !saved.monitors.iter().any(|(saved_identity, _)| saved_identity == identity) {
+        if !saved
+            .monitors
+            .iter()
+            .any(|(saved_identity, _)| saved_identity == identity)
+        {
             return Err(DisplayPolicyProviderError::MissingLayoutPreference);
         }
     }

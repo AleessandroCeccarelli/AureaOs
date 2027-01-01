@@ -15,6 +15,5 @@ pub use errors::{
 };
 pub use manager::DisplayPhysicalScanoutGroupManager;
 pub use resources::{
-    DisplayPreparedPhysicalScanoutGroup,
-    DisplayPreparedPhysicalScanoutGroupError,
+    DisplayPreparedPhysicalScanoutGroup, DisplayPreparedPhysicalScanoutGroupError,
 };

@@ -30,7 +30,8 @@ impl DisplayScanoutFramebufferObservationManager {
         expected_generation: u64,
         state: &aurea_kms::DrmScanoutStateSnapshot,
         registry: &DisplayFramebufferRegistry<KmsOwnedGbmScanoutFramebuffer>,
-    ) -> Result<DisplayScanoutFramebufferObservation, DisplayScanoutFramebufferObservationError> {
+    ) -> Result<DisplayScanoutFramebufferObservation, DisplayScanoutFramebufferObservationError>
+    {
         if state.device_identity() != expected_device {
             return Err(DisplayScanoutFramebufferObservationError::DeviceMismatch {
                 expected: expected_device,
@@ -38,10 +39,12 @@ impl DisplayScanoutFramebufferObservationManager {
             });
         }
         if expected_generation == 0 || state.device_generation() != expected_generation {
-            return Err(DisplayScanoutFramebufferObservationError::GenerationMismatch {
-                expected: expected_generation,
-                actual: state.device_generation(),
-            });
+            return Err(
+                DisplayScanoutFramebufferObservationError::GenerationMismatch {
+                    expected: expected_generation,
+                    actual: state.device_generation(),
+                },
+            );
         }
 
         let mut seen = HashSet::with_capacity(state.planes().len());
@@ -51,17 +54,21 @@ impl DisplayScanoutFramebufferObservationManager {
         for item in state.planes() {
             let plane = DrmPlaneId::new(item.object_id);
             if !seen.insert(plane) {
-                return Err(DisplayScanoutFramebufferObservationError::DuplicatePlane(plane));
+                return Err(DisplayScanoutFramebufferObservationError::DuplicatePlane(
+                    plane,
+                ));
             }
             if item.framebuffer_id == 0 && item.crtc_id == 0 {
                 continue;
             }
             if item.framebuffer_id == 0 || item.crtc_id == 0 {
-                return Err(DisplayScanoutFramebufferObservationError::PartialPlaneBinding {
-                    plane,
-                    framebuffer_id: item.framebuffer_id,
-                    crtc_id: item.crtc_id,
-                });
+                return Err(
+                    DisplayScanoutFramebufferObservationError::PartialPlaneBinding {
+                        plane,
+                        framebuffer_id: item.framebuffer_id,
+                        crtc_id: item.crtc_id,
+                    },
+                );
             }
 
             let raw_framebuffer = u32::try_from(item.framebuffer_id).map_err(|_| {
@@ -103,6 +110,10 @@ impl DisplayScanoutFramebufferObservationManager {
 
         owned.sort_by_key(|item| item.plane);
         unowned.sort_by_key(|item| item.plane);
-        Ok(DisplayScanoutFramebufferObservation::new(expected_generation, owned, unowned))
+        Ok(DisplayScanoutFramebufferObservation::new(
+            expected_generation,
+            owned,
+            unowned,
+        ))
     }
 }

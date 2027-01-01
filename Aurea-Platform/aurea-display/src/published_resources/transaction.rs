@@ -59,18 +59,24 @@ impl fmt::Display for DisplayPublishedResourceTransactionError {
             Self::GroupPreparedResourcesRequireGroupCommit => formatter.write_str(
                 "group-prepared scanout resources require the group-aware publication transaction",
             ),
-            Self::RoutePreparedResourcesMissing => formatter.write_str(
-                "active transition has no route-centric prepared resource bundle",
-            ),
-            Self::RecoveryCapacityUnavailable => {
-                formatter.write_str("unable to reserve Display ownership for published-resource recovery")
-            }
+            Self::RoutePreparedResourcesMissing => formatter
+                .write_str("active transition has no route-centric prepared resource bundle"),
+            Self::RecoveryCapacityUnavailable => formatter
+                .write_str("unable to reserve Display ownership for published-resource recovery"),
             Self::ScanoutGroupRegistryBatch(error) => write!(
                 formatter,
                 "scanout-group membership batch rejected: {error}"
             ),
-            Self::Staging { failure, unresolved_framebuffers, unresolved_mode_blobs, slot_error } => {
-                write!(formatter, "published-resource staging failed ({failure:?}); {unresolved_framebuffers} framebuffer guard(s) and {unresolved_mode_blobs} mode blob(s) transferred to recovery")?;
+            Self::Staging {
+                failure,
+                unresolved_framebuffers,
+                unresolved_mode_blobs,
+                slot_error,
+            } => {
+                write!(
+                    formatter,
+                    "published-resource staging failed ({failure:?}); {unresolved_framebuffers} framebuffer guard(s) and {unresolved_mode_blobs} mode blob(s) transferred to recovery"
+                )?;
                 if let Some(slot_error) = slot_error {
                     write!(
                         formatter,
@@ -79,7 +85,11 @@ impl fmt::Display for DisplayPublishedResourceTransactionError {
                 }
                 Ok(())
             }
-            Self::Commit { failure, pending_framebuffer_leases, slot_error } => {
+            Self::Commit {
+                failure,
+                pending_framebuffer_leases,
+                slot_error,
+            } => {
                 write!(
                     formatter,
                     "published-resource commit failed: {failure:?}; {pending_framebuffer_leases} framebuffer lease(s) require reconciliation",

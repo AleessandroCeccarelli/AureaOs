@@ -10,8 +10,8 @@ use std::{collections::HashSet, io};
 use aurea_display::{DisplayOutputRegistry, DisplayTopologyInput};
 use aurea_drm::DrmDeviceIdentity;
 
-use super::outcome::{DisplayTopologyPublicationCommit, DisplayTopologyPublicationError};
 use super::super::super::owner::DisplayDeviceOwner;
+use super::outcome::{DisplayTopologyPublicationCommit, DisplayTopologyPublicationError};
 
 use super::super::manager::DisplayTopologyDevicePlans;
 

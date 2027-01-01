@@ -149,7 +149,12 @@ impl<'device, F: AsFd> KmsScanoutFramebufferAllocator<'device, F> {
                 usage,
             )
             .map_err(KmsScanoutFramebufferError::Allocation)?;
-        let use_modifiers = !matches!(backing.modifier().unwrap_or(drm::buffer::DrmModifier::Invalid), drm::buffer::DrmModifier::Invalid);
+        let use_modifiers = !matches!(
+            backing
+                .modifier()
+                .unwrap_or(drm::buffer::DrmModifier::Invalid),
+            drm::buffer::DrmModifier::Invalid
+        );
         KmsPlanarFramebuffer::create(self.drm, backing, use_modifiers)
             .map_err(KmsScanoutFramebufferError::FramebufferRegistration)
     }
@@ -222,11 +227,15 @@ impl<'device, F: AsFd> KmsScanoutFramebufferAllocator<'device, F> {
             width,
             height,
             format,
-            backing.modifier().unwrap_or(drm::buffer::DrmModifier::Invalid),
+            backing
+                .modifier()
+                .unwrap_or(drm::buffer::DrmModifier::Invalid),
         )
-        .ok_or_else(|| KmsScanoutFramebufferError::FramebufferRegistration(
-            "GBM allocation metadata contains zero dimensions".into(),
-        ))?;
+        .ok_or_else(|| {
+            KmsScanoutFramebufferError::FramebufferRegistration(
+                "GBM allocation metadata contains zero dimensions".into(),
+            )
+        })?;
         KmsOwnedPlanarFramebuffer::create(device, backing, false, allocation)
             .map_err(KmsScanoutFramebufferError::FramebufferRegistration)
     }
@@ -251,7 +260,12 @@ impl<'device, F: AsFd> KmsScanoutFramebufferAllocator<'device, F> {
                 usage,
             )
             .map_err(KmsScanoutFramebufferError::Allocation)?;
-        let use_modifiers = !matches!(backing.modifier().unwrap_or(drm::buffer::DrmModifier::Invalid), drm::buffer::DrmModifier::Invalid);
+        let use_modifiers = !matches!(
+            backing
+                .modifier()
+                .unwrap_or(drm::buffer::DrmModifier::Invalid),
+            drm::buffer::DrmModifier::Invalid
+        );
         let device = self
             .drm
             .try_clone_owned()
@@ -260,11 +274,15 @@ impl<'device, F: AsFd> KmsScanoutFramebufferAllocator<'device, F> {
             width,
             height,
             format,
-            backing.modifier().unwrap_or(drm::buffer::DrmModifier::Invalid),
+            backing
+                .modifier()
+                .unwrap_or(drm::buffer::DrmModifier::Invalid),
         )
-        .ok_or_else(|| KmsScanoutFramebufferError::FramebufferRegistration(
-            "GBM allocation metadata contains zero dimensions".into(),
-        ))?;
+        .ok_or_else(|| {
+            KmsScanoutFramebufferError::FramebufferRegistration(
+                "GBM allocation metadata contains zero dimensions".into(),
+            )
+        })?;
         KmsOwnedPlanarFramebuffer::create(device, backing, use_modifiers, allocation)
             .map_err(KmsScanoutFramebufferError::FramebufferRegistration)
     }

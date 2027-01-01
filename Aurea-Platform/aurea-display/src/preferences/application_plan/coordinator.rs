@@ -6,13 +6,11 @@
 //! Serialized hand-off from a prepared preference plan to Display.
 
 use aurea_desktop_api::display::{
-    DisplayDescriptor, DisplayIdentityEvidence, DisplayInventoryExpectation,
-    DisplayManager, DisplayManagerError,
+    DisplayDescriptor, DisplayIdentityEvidence, DisplayInventoryExpectation, DisplayManager,
+    DisplayManagerError,
 };
 
-use super::outcome::{
-    DisplayPreferenceApplicationError, DisplayPreferenceApplicationPlan,
-};
+use super::outcome::{DisplayPreferenceApplicationError, DisplayPreferenceApplicationPlan};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DisplayPreferenceCommitError {
@@ -37,9 +35,8 @@ impl DisplayPreferenceApplicationCoordinator {
             .map_err(DisplayPreferenceCommitError::Plan)?;
 
         let expected: Vec<DisplayInventoryExpectation> = plan.expected_inventory();
-        manager.apply_configuration_if_inventory_matches(
-            &expected,
-            plan.configuration().clone(),
-        ).map_err(DisplayPreferenceCommitError::Service)
+        manager
+            .apply_configuration_if_inventory_matches(&expected, plan.configuration().clone())
+            .map_err(DisplayPreferenceCommitError::Service)
     }
 }

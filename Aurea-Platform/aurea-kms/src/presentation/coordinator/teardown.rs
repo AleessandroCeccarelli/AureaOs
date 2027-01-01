@@ -370,8 +370,7 @@ impl KmsPresentationCoordinator {
 
         let mut proof_outputs = outputs.to_vec();
         proof_outputs.sort_unstable_by_key(|(id, _)| *id);
-        let mut authority_targets_with_crtcs =
-            Vec::with_capacity(authority_targets.len());
+        let mut authority_targets_with_crtcs = Vec::with_capacity(authority_targets.len());
         let mut detached_targets = Vec::with_capacity(authority_targets.len());
         for (target_id, target_generation) in authority_targets {
             let target = self
@@ -433,7 +432,11 @@ impl KmsPresentationCoordinator {
             }
         }
         for crtc in &proof.crtcs {
-            if !completion.crtcs().iter().any(|completed| completed.raw() == *crtc) {
+            if !completion
+                .crtcs()
+                .iter()
+                .any(|completed| completed.raw() == *crtc)
+            {
                 return Err(KmsPresentationError::ScanoutDisableBatchMismatch);
             }
         }
@@ -459,10 +462,12 @@ impl KmsPresentationCoordinator {
         // Revalidate the exact preflighted output and target identities without
         // constructing any temporary collections after the DRM commit.
         for (output_id, generation, crtc_id) in &proof.authority_outputs {
-            let output = self
-                .outputs
-                .get(output_id)
-                .ok_or(KmsPresentationError::UnknownOutput { output_id: *output_id })?;
+            let output =
+                self.outputs
+                    .get(output_id)
+                    .ok_or(KmsPresentationError::UnknownOutput {
+                        output_id: *output_id,
+                    })?;
             if output.generation != *generation {
                 return Err(KmsPresentationError::OutputGenerationMismatch {
                     expected: output.generation,
@@ -479,7 +484,9 @@ impl KmsPresentationCoordinator {
                 generations
                     .active_output(*output_id)
                     .ok_or(KmsPresentationError::Generation(
-                        KmsGenerationError::OutputNotActive { output_id: *output_id },
+                        KmsGenerationError::OutputNotActive {
+                            output_id: *output_id,
+                        },
                     ))?;
             if active_output.generation != *generation {
                 return Err(KmsPresentationError::Generation(
@@ -496,7 +503,10 @@ impl KmsPresentationCoordinator {
                     actual: *crtc_id,
                 });
             }
-            if !proof.outputs.iter().any(|candidate| *candidate == (*output_id, *generation))
+            if !proof
+                .outputs
+                .iter()
+                .any(|candidate| *candidate == (*output_id, *generation))
                 || !proof.authority_targets.iter().any(
                     |(target_id, target_generation, target_crtc)| {
                         *target_id == output.presentation_target
@@ -509,9 +519,14 @@ impl KmsPresentationCoordinator {
             }
             if self.outputs.iter().any(|(other_id, other)| {
                 other.presentation_target == output.presentation_target
-                    && !proof.outputs.iter().any(|(selected_id, _)| selected_id == other_id)
+                    && !proof
+                        .outputs
+                        .iter()
+                        .any(|(selected_id, _)| selected_id == other_id)
             }) {
-                return Err(KmsPresentationError::Frame(KmsFrameError::FrameAlreadyPending));
+                return Err(KmsPresentationError::Frame(
+                    KmsFrameError::FrameAlreadyPending,
+                ));
             }
         }
 
@@ -526,34 +541,29 @@ impl KmsPresentationCoordinator {
                 || (target.lifecycle.pending().is_some() && !self.event_stream_detached)
                 || target.lifecycle.is_disconnected()
             {
-                return Err(KmsPresentationError::Frame(KmsFrameError::FrameAlreadyPending));
+                return Err(KmsPresentationError::Frame(
+                    KmsFrameError::FrameAlreadyPending,
+                ));
             }
             let prepared = proof
                 .detached_targets
                 .iter()
                 .find(|detached| detached.presentation_target == *target_id)
                 .ok_or(KmsPresentationError::ScanoutDisableBatchMismatch)?;
-            let pending_framebuffer = target
-                .lifecycle
-                .pending()
-                .map(|frame| frame.framebuffer());
+            let pending_framebuffer = target.lifecycle.pending().map(|frame| frame.framebuffer());
             let current_framebuffer = target
                 .lifecycle
                 .current_framebuffer()
                 .filter(|current| pending_framebuffer != Some(*current));
-            let live_framebuffers = pending_framebuffer
-                .into_iter()
-                .chain(current_framebuffer);
+            let live_framebuffers = pending_framebuffer.into_iter().chain(current_framebuffer);
             if live_framebuffers.ne(prepared.framebuffers.iter().copied()) {
                 return Err(KmsPresentationError::ScanoutDisableBatchMismatch);
             }
-            let active_target = generations
-                .active_presentation_target(*target_id)
-                .ok_or(KmsPresentationError::Generation(
-                    KmsGenerationError::PresentationTargetNotActive {
-                        target_id: target_id.raw(),
-                    },
-                ))?;
+            let active_target = generations.active_presentation_target(*target_id).ok_or(
+                KmsPresentationError::Generation(KmsGenerationError::PresentationTargetNotActive {
+                    target_id: target_id.raw(),
+                }),
+            )?;
             if active_target.generation != *target_generation {
                 return Err(KmsPresentationError::Generation(
                     KmsGenerationError::PresentationTargetGenerationMismatch {
@@ -589,8 +599,7 @@ impl KmsPresentationCoordinator {
             // captured before the DRM commit. Consume the lifecycle's
             // preallocated detach vector and verify it without replacing the
             // preflight storage.
-            let detached_framebuffers =
-                target_record.lifecycle.disconnect_after_scanout_disabled();
+            let detached_framebuffers = target_record.lifecycle.disconnect_after_scanout_disabled();
             if detached_framebuffers.as_slice() != detached.framebuffers.as_slice() {
                 return Err(KmsPresentationError::ScanoutDisableBatchMismatch);
             }

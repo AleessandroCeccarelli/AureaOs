@@ -5,8 +5,8 @@
 
 //! Explicit outcomes for persisted preference resolution.
 
-use aurea_desktop_api::display::DisplayId;
 use super::super::{DisplayMonitorPreference, DisplayPhysicalUnitKey};
+use aurea_desktop_api::display::DisplayId;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DisplayPreferenceResolutionState {
@@ -21,7 +21,6 @@ pub struct DisplayPreferenceResolution {
     pub preference: DisplayMonitorPreference,
     pub state: DisplayPreferenceResolutionState,
 }
-
 
 /// Preference resolution for a connector before a public DisplayId exists.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

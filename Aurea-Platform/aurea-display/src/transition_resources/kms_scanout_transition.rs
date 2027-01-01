@@ -6,8 +6,8 @@
 //! Atomic ownership bundle for one group-aware Display/KMS transition.
 
 use crate::{
-    DisplayPreparedKmsScanoutGroupSet, DisplayScanoutGroupTransition,
-    DisplayTransitionIdentity, DisplayTargetScanoutGroup,
+    DisplayPreparedKmsScanoutGroupSet, DisplayScanoutGroupTransition, DisplayTargetScanoutGroup,
+    DisplayTransitionIdentity,
 };
 
 /// Keeps the immutable group transition and its complete prepared resource set
@@ -25,7 +25,13 @@ impl DisplayPreparedKmsScanoutTransition {
     pub fn new(
         transition: DisplayScanoutGroupTransition,
         resources: DisplayPreparedKmsScanoutGroupSet,
-    ) -> Result<Self, (DisplayPreparedKmsScanoutTransitionError, DisplayPreparedKmsScanoutGroupSet)> {
+    ) -> Result<
+        Self,
+        (
+            DisplayPreparedKmsScanoutTransitionError,
+            DisplayPreparedKmsScanoutGroupSet,
+        ),
+    > {
         if transition.identity() != resources.identity() {
             return Err((
                 DisplayPreparedKmsScanoutTransitionError::TransitionIdentityMismatch,
@@ -79,7 +85,9 @@ impl DisplayPreparedKmsScanoutTransition {
                 crate::DisplayScanoutGroupDelta::Addition { target }
                 | crate::DisplayScanoutGroupDelta::Retained { target, .. }
                 | crate::DisplayScanoutGroupDelta::MembershipUpdate { target, .. }
-                | crate::DisplayScanoutGroupDelta::Reconfiguration { target, .. } => Some(target.clone()),
+                | crate::DisplayScanoutGroupDelta::Reconfiguration { target, .. } => {
+                    Some(target.clone())
+                }
                 crate::DisplayScanoutGroupDelta::RetirementCandidate { .. } => None,
             })
             .collect::<Vec<DisplayTargetScanoutGroup>>();
@@ -89,7 +97,10 @@ impl DisplayPreparedKmsScanoutTransition {
 
     pub fn into_parts(
         self,
-    ) -> (DisplayScanoutGroupTransition, DisplayPreparedKmsScanoutGroupSet) {
+    ) -> (
+        DisplayScanoutGroupTransition,
+        DisplayPreparedKmsScanoutGroupSet,
+    ) {
         (self.transition, self.resources)
     }
 }
@@ -102,9 +113,9 @@ pub enum DisplayPreparedKmsScanoutTransitionError {
 impl std::fmt::Display for DisplayPreparedKmsScanoutTransitionError {
     fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            Self::TransitionIdentityMismatch => formatter.write_str(
-                "prepared scanout resources belong to another group transition",
-            ),
+            Self::TransitionIdentityMismatch => {
+                formatter.write_str("prepared scanout resources belong to another group transition")
+            }
         }
     }
 }

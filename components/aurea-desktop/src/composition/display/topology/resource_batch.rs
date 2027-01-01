@@ -168,10 +168,17 @@ impl fmt::Display for DisplayTopologyResourceBatchError {
                 }
                 Ok(())
             }
-            Self::Rollback { source, rollback_failures } => {
+            Self::Rollback {
+                source,
+                rollback_failures,
+            } => {
                 write!(f, "{source}")?;
                 if !rollback_failures.is_empty() {
-                    write!(f, "; {} transition rollback(s) failed", rollback_failures.len())?;
+                    write!(
+                        f,
+                        "; {} transition rollback(s) failed",
+                        rollback_failures.len()
+                    )?;
                 }
                 Ok(())
             }

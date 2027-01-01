@@ -93,8 +93,14 @@ impl DisplayPublishedResourceStaging {
             DisplayPublishedResourceStagingFailure::CapacityReservation,
         );
         if staged.try_reserve_exact(route_capacity).is_err()
-            || error.unresolved_framebuffers.try_reserve_exact(route_capacity).is_err()
-            || error.unresolved_mode_blobs.try_reserve_exact(route_capacity).is_err()
+            || error
+                .unresolved_framebuffers
+                .try_reserve_exact(route_capacity)
+                .is_err()
+            || error
+                .unresolved_mode_blobs
+                .try_reserve_exact(route_capacity)
+                .is_err()
         {
             return Err(error);
         }

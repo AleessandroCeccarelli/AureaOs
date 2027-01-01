@@ -54,9 +54,8 @@ impl fmt::Display for DisplayTransitionSlotError {
             Self::PreparedResources(error) => {
                 write!(formatter, "prepared transition resources rejected: {error}")
             }
-            Self::GroupPreparedResourcesMismatch => formatter.write_str(
-                "prepared group scanout transition does not match the slot route plan",
-            ),
+            Self::GroupPreparedResourcesMismatch => formatter
+                .write_str("prepared group scanout transition does not match the slot route plan"),
             Self::StaleIdentity => {
                 formatter.write_str("transition identity does not match the active slot")
             }

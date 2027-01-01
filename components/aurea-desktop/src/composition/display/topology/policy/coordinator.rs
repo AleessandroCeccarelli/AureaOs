@@ -13,8 +13,8 @@ use aurea_drm::{DrmConnectorId, DrmDeviceIdentity};
 
 use super::manager::{DisplayPolicyProvider, DisplayPolicyProviderError};
 use super::outcome::DisplayConnectorPolicyDecision;
-use crate::composition::display::topology::discovery::DisplayTopologyDiscoveryBatch;
 use crate::composition::display::topology::capabilities::DisplayConnectorCapabilitySnapshot;
+use crate::composition::display::topology::discovery::DisplayTopologyDiscoveryBatch;
 
 /// Effective pipeline evidence and workload context for one exact discovered
 /// connector. Both generation fields must be copied from the exact discovery
@@ -91,12 +91,22 @@ impl fmt::Display for DisplayTopologyPolicyError {
                 "policy evidence is missing for device {device}, connector {}",
                 connector.raw()
             ),
-            Self::DeviceGenerationMismatch { device, connector, expected, actual } => write!(
+            Self::DeviceGenerationMismatch {
+                device,
+                connector,
+                expected,
+                actual,
+            } => write!(
                 f,
                 "policy evidence for device {device}, connector {} belongs to device generation {actual}, expected {expected}",
                 connector.raw()
             ),
-            Self::DiscoveryRevisionMismatch { device, connector, expected, actual } => write!(
+            Self::DiscoveryRevisionMismatch {
+                device,
+                connector,
+                expected,
+                actual,
+            } => write!(
                 f,
                 "policy evidence for device {device}, connector {} belongs to discovery revision {actual}, expected {expected}",
                 connector.raw()
@@ -106,7 +116,9 @@ impl fmt::Display for DisplayTopologyPolicyError {
                 "policy evidence references undiscovered device {device}, connector {}",
                 connector.raw()
             ),
-            Self::Provider(error) => write!(f, "Display policy provider rejected its input: {error:?}"),
+            Self::Provider(error) => {
+                write!(f, "Display policy provider rejected its input: {error:?}")
+            }
         }
     }
 }
@@ -175,7 +187,11 @@ impl DisplayTopologyPolicyCoordinator {
             }
         }
 
-        if let Some((index, item)) = evidence.iter().enumerate().find(|(index, _)| !consumed[*index]) {
+        if let Some((index, item)) = evidence
+            .iter()
+            .enumerate()
+            .find(|(index, _)| !consumed[*index])
+        {
             let _ = index;
             return Err(DisplayTopologyPolicyError::UnexpectedEvidence {
                 device: item.device,
@@ -183,18 +199,12 @@ impl DisplayTopologyPolicyCoordinator {
             });
         }
 
-        let resolved = DisplayPolicyProvider::resolve(
-            saved,
-            &connectors,
-            &effective_capabilities,
-            &contexts,
-        )
-        .map_err(DisplayTopologyPolicyError::Provider)?;
+        let resolved =
+            DisplayPolicyProvider::resolve(saved, &connectors, &effective_capabilities, &contexts)
+                .map_err(DisplayTopologyPolicyError::Provider)?;
 
-        for ((connector, device_generation), decision) in connectors
-            .iter()
-            .zip(connector_generations)
-            .zip(resolved)
+        for ((connector, device_generation), decision) in
+            connectors.iter().zip(connector_generations).zip(resolved)
         {
             decisions.push(DisplayTopologyPolicyDecision {
                 device: connector.device,

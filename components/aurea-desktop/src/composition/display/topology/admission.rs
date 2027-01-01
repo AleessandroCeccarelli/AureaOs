@@ -49,7 +49,10 @@ pub(crate) struct AdmittedDisplayDeviceTransition {
 #[derive(Debug)]
 pub(crate) enum DisplayTopologyAdmissionBatchError {
     MismatchedTopologyInput,
-    StaleRegistryRevision { expected: u64, actual: u64 },
+    StaleRegistryRevision {
+        expected: u64,
+        actual: u64,
+    },
     DuplicateOwner(DrmDeviceIdentity),
     DuplicatePlan(DrmDeviceIdentity),
     WrongPlanScope {

@@ -5,12 +5,8 @@
 
 use aurea_drm::DrmDeviceIdentity;
 
-use super::super::transport_evidence::{
-    DisplayGpuThunderboltEvidence, DisplayGpuThunderboltState,
-};
-use super::state::{
-    DisplayGpuTransportLifecycleEntry, DisplayGpuTransportLifecycleState,
-};
+use super::super::transport_evidence::{DisplayGpuThunderboltEvidence, DisplayGpuThunderboltState};
+use super::state::{DisplayGpuTransportLifecycleEntry, DisplayGpuTransportLifecycleState};
 
 /// Change in observed GPU transport evidence. These are observations only:
 /// callers must resolve policy separately before changing an active owner.
@@ -68,7 +64,9 @@ impl DisplayGpuTransportLifecycleManager {
         for item in evidence {
             let identity = item.identity();
             if identities.contains(&identity) {
-                return Err(DisplayGpuTransportLifecycleError::DuplicateIdentity(identity));
+                return Err(DisplayGpuTransportLifecycleError::DuplicateIdentity(
+                    identity,
+                ));
             }
             identities.push(identity);
 
@@ -153,9 +151,8 @@ impl DisplayGpuTransportLifecycleManager {
             // An unavailable transport scan has no comparable revision.
             // Preserve the last accepted revision so a later stale snapshot
             // cannot be mistaken for a fresh baseline.
-            let last_accepted_revision = current_revision.or_else(|| {
-                previous.and_then(|entry| entry.transport_revision())
-            });
+            let last_accepted_revision =
+                current_revision.or_else(|| previous.and_then(|entry| entry.transport_revision()));
             next.push(DisplayGpuTransportLifecycleEntry {
                 identity,
                 state: current_state,

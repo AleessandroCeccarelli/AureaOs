@@ -245,7 +245,10 @@ impl<R> DisplayTransitionSlot<R> {
         &mut self,
         identity: DisplayTransitionIdentity,
     ) -> Result<DisplayTransitionRecord<R>, DisplayTransitionSlotError> {
-        let active = self.active.as_ref().ok_or(DisplayTransitionSlotError::NoActiveTransition)?;
+        let active = self
+            .active
+            .as_ref()
+            .ok_or(DisplayTransitionSlotError::NoActiveTransition)?;
         Self::validate_identity(active, identity)?;
         if active.state() != DisplayTransitionState::Unresolved {
             return Err(DisplayTransitionSlotError::InvalidState {
@@ -253,7 +256,9 @@ impl<R> DisplayTransitionSlot<R> {
                 requested: DisplayTransitionState::Unresolved,
             });
         }
-        self.active.take().ok_or(DisplayTransitionSlotError::NoActiveTransition)
+        self.active
+            .take()
+            .ok_or(DisplayTransitionSlotError::NoActiveTransition)
     }
 
     /// Releases the slot only after every retirement boundary has completed.

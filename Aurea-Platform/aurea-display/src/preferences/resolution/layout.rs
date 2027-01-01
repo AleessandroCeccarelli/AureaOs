@@ -72,9 +72,19 @@ impl DisplayPersistentLayoutResolver {
                 return Err(DisplayPersistentLayoutResolutionError::DuplicateSavedIdentity);
             }
         }
-        if saved.layout.primary.iter().chain(
-            saved.layout.clone_groups.iter().flat_map(|group| group.members()),
-        ).any(|identity| !saved_keys.contains(identity)) {
+        if saved
+            .layout
+            .primary
+            .iter()
+            .chain(
+                saved
+                    .layout
+                    .clone_groups
+                    .iter()
+                    .flat_map(|group| group.members()),
+            )
+            .any(|identity| !saved_keys.contains(identity))
+        {
             return Err(DisplayPersistentLayoutResolutionError::MissingLayoutPreference);
         }
 
@@ -89,7 +99,9 @@ impl DisplayPersistentLayoutResolver {
             let state = match by_key.get(identity).map(Vec::as_slice) {
                 None | Some([]) => DisplayPersistentUnitState::Missing,
                 Some([display]) => {
-                    let enabled = saved.monitors.iter()
+                    let enabled = saved
+                        .monitors
+                        .iter()
                         .find(|(saved_identity, _)| saved_identity == identity)
                         .is_some_and(|(_, preference)| preference.enabled);
                     if enabled {
@@ -100,23 +112,38 @@ impl DisplayPersistentLayoutResolver {
                 }
                 Some(_) => DisplayPersistentUnitState::Ambiguous,
             };
-            DisplayPersistentUnitResolution { identity: identity.clone(), state }
+            DisplayPersistentUnitResolution {
+                identity: identity.clone(),
+                state,
+            }
         };
 
         let layout = &saved.layout;
         let primary = layout.primary.as_ref().map(resolve_key);
-        let clone_groups = layout.clone_groups.iter().map(|group| {
-            let members = group.members().iter().map(|identity| resolve_key(identity)).collect::<Vec<_>>();
-            let state = if members.iter().all(|member| {
-                matches!(member.state, DisplayPersistentUnitState::Matched(_))
-            }) {
-                DisplayPersistentCloneGroupState::Complete
-            } else {
-                DisplayPersistentCloneGroupState::Incomplete
-            };
-            DisplayPersistentCloneGroupResolution { members, state }
-        }).collect();
+        let clone_groups = layout
+            .clone_groups
+            .iter()
+            .map(|group| {
+                let members = group
+                    .members()
+                    .iter()
+                    .map(|identity| resolve_key(identity))
+                    .collect::<Vec<_>>();
+                let state = if members
+                    .iter()
+                    .all(|member| matches!(member.state, DisplayPersistentUnitState::Matched(_)))
+                {
+                    DisplayPersistentCloneGroupState::Complete
+                } else {
+                    DisplayPersistentCloneGroupState::Incomplete
+                };
+                DisplayPersistentCloneGroupResolution { members, state }
+            })
+            .collect();
 
-        Ok(DisplayPersistentLayoutResolution { primary, clone_groups })
+        Ok(DisplayPersistentLayoutResolution {
+            primary,
+            clone_groups,
+        })
     }
 }

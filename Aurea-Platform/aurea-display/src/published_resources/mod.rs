@@ -21,7 +21,6 @@ pub use commit::{
     commit as commit_published_resources,
 };
 pub use error::DisplayPublishedResourcePreflightError;
-pub use preflight::{DisplayPublishedResourcePreflight, DisplayPublishedResourceRoute};
 pub use group_commit::{
     DisplayPublishedScanoutGroupCommitError, DisplayPublishedScanoutGroupCommitFailure,
     commit as commit_published_scanout_groups,
@@ -29,11 +28,12 @@ pub use group_commit::{
 pub use group_recovery::{
     DisplayPublishedScanoutGroupRecovery, DisplayPublishedScanoutGroupRecoveryError,
 };
-pub use group_transaction::DisplayPublishedScanoutGroupTransactionError;
 pub use group_staging::{
     DisplayPublishedScanoutGroupStaging, DisplayPublishedScanoutGroupStagingError,
     DisplayPublishedScanoutGroupStagingFailure, DisplayStagedPublishedScanoutGroup,
 };
+pub use group_transaction::DisplayPublishedScanoutGroupTransactionError;
+pub use preflight::{DisplayPublishedResourcePreflight, DisplayPublishedResourceRoute};
 pub use recovery::{DisplayPublishedResourceRecovery, DisplayPublishedResourceRecoveryError};
 pub use staging::{
     DisplayPublishedResourceStaging, DisplayPublishedResourceStagingError,

@@ -9,11 +9,13 @@
 //! sysfs capture. It deliberately does not infer protocol roles or correlate
 //! transport nodes with DRM connectors.
 
-use std::{collections::HashSet, path::{Path, PathBuf}};
+use std::{
+    collections::HashSet,
+    path::{Path, PathBuf},
+};
 
 use super::sysfs_topology::{
-    SysfsAttributeObservation, SysfsTopologyRootState, ThunderboltSysfsTopology,
-    TypecSysfsTopology,
+    SysfsAttributeObservation, SysfsTopologyRootState, ThunderboltSysfsTopology, TypecSysfsTopology,
 };
 
 /// The sysfs subsystem that owns an observed transport node.
@@ -426,31 +428,51 @@ fn stable_domain_nodes(
     thunderbolt: &ThunderboltSysfsTopology,
 ) -> HashSet<TransportTopologyNodeKey> {
     let entries = match domain {
-        TransportSysfsDomain::Typec => typec.entries.iter().map(|entry| {
-            (
-                entry.canonical_path.as_ref().ok().cloned(),
-                entry.nested_entries.iter().filter_map(|nested| {
-                    nested.canonical_path.as_ref().ok().cloned()
-                }).collect::<Vec<_>>(),
-            )
-        }).collect::<Vec<_>>(),
-        TransportSysfsDomain::Thunderbolt => thunderbolt.entries.iter().map(|entry| {
-            (
-                entry.canonical_path.as_ref().ok().cloned(),
-                entry.nested_entries.iter().filter_map(|nested| {
-                    nested.canonical_path.as_ref().ok().cloned()
-                }).collect::<Vec<_>>(),
-            )
-        }).collect::<Vec<_>>(),
+        TransportSysfsDomain::Typec => typec
+            .entries
+            .iter()
+            .map(|entry| {
+                (
+                    entry.canonical_path.as_ref().ok().cloned(),
+                    entry
+                        .nested_entries
+                        .iter()
+                        .filter_map(|nested| nested.canonical_path.as_ref().ok().cloned())
+                        .collect::<Vec<_>>(),
+                )
+            })
+            .collect::<Vec<_>>(),
+        TransportSysfsDomain::Thunderbolt => thunderbolt
+            .entries
+            .iter()
+            .map(|entry| {
+                (
+                    entry.canonical_path.as_ref().ok().cloned(),
+                    entry
+                        .nested_entries
+                        .iter()
+                        .filter_map(|nested| nested.canonical_path.as_ref().ok().cloned())
+                        .collect::<Vec<_>>(),
+                )
+            })
+            .collect::<Vec<_>>(),
     };
     let mut nodes = HashSet::new();
     for (root, nested) in entries {
         if let Some(canonical_path) = root {
-            nodes.insert(TransportTopologyNodeKey { domain, canonical_path });
+            nodes.insert(TransportTopologyNodeKey {
+                domain,
+                canonical_path,
+            });
         }
-        nodes.extend(nested.into_iter().map(|canonical_path| {
-            TransportTopologyNodeKey { domain, canonical_path }
-        }));
+        nodes.extend(
+            nested
+                .into_iter()
+                .map(|canonical_path| TransportTopologyNodeKey {
+                    domain,
+                    canonical_path,
+                }),
+        );
     }
     nodes
 }
@@ -482,24 +504,40 @@ fn transport_domain_is_complete(
     thunderbolt: &ThunderboltSysfsTopology,
 ) -> bool {
     let entries = match domain {
-        TransportSysfsDomain::Typec => typec.entries.iter().map(|entry| {
-            (
-                entry.canonical_path.is_ok(),
-                entry.nested_scan_diagnostics.is_empty(),
-                entry.nested_entries.iter().all(|nested| nested.canonical_path.is_ok()),
-            )
-        }).collect::<Vec<_>>(),
-        TransportSysfsDomain::Thunderbolt => thunderbolt.entries.iter().map(|entry| {
-            (
-                entry.canonical_path.is_ok(),
-                entry.nested_scan_diagnostics.is_empty(),
-                entry.nested_entries.iter().all(|nested| nested.canonical_path.is_ok()),
-            )
-        }).collect::<Vec<_>>(),
+        TransportSysfsDomain::Typec => typec
+            .entries
+            .iter()
+            .map(|entry| {
+                (
+                    entry.canonical_path.is_ok(),
+                    entry.nested_scan_diagnostics.is_empty(),
+                    entry
+                        .nested_entries
+                        .iter()
+                        .all(|nested| nested.canonical_path.is_ok()),
+                )
+            })
+            .collect::<Vec<_>>(),
+        TransportSysfsDomain::Thunderbolt => thunderbolt
+            .entries
+            .iter()
+            .map(|entry| {
+                (
+                    entry.canonical_path.is_ok(),
+                    entry.nested_scan_diagnostics.is_empty(),
+                    entry
+                        .nested_entries
+                        .iter()
+                        .all(|nested| nested.canonical_path.is_ok()),
+                )
+            })
+            .collect::<Vec<_>>(),
     };
-    entries.iter().all(|(root_resolved, nested_scan_clean, nested_resolved)| {
-        *root_resolved && *nested_scan_clean && *nested_resolved
-    })
+    entries
+        .iter()
+        .all(|(root_resolved, nested_scan_clean, nested_resolved)| {
+            *root_resolved && *nested_scan_clean && *nested_resolved
+        })
 }
 
 fn compare_transport_domain(
@@ -513,9 +551,10 @@ fn compare_transport_domain(
 ) -> TransportTopologyDomainDelta {
     let (previous_state, current_state) = match domain {
         TransportSysfsDomain::Typec => (previous_typec.root_state, current_typec.root_state),
-        TransportSysfsDomain::Thunderbolt => {
-            (previous_thunderbolt.root_state, current_thunderbolt.root_state)
-        }
+        TransportSysfsDomain::Thunderbolt => (
+            previous_thunderbolt.root_state,
+            current_thunderbolt.root_state,
+        ),
     };
     let availability = match (previous_state, current_state) {
         (SysfsTopologyRootState::Unavailable, SysfsTopologyRootState::Unavailable) => {
@@ -552,8 +591,14 @@ fn compare_transport_domain(
 
     let previous_nodes = stable_domain_nodes(domain, previous_typec, previous_thunderbolt);
     let current_nodes = stable_domain_nodes(domain, current_typec, current_thunderbolt);
-    let mut nodes_added = current_nodes.difference(&previous_nodes).cloned().collect::<Vec<_>>();
-    let mut nodes_removed = previous_nodes.difference(&current_nodes).cloned().collect::<Vec<_>>();
+    let mut nodes_added = current_nodes
+        .difference(&previous_nodes)
+        .cloned()
+        .collect::<Vec<_>>();
+    let mut nodes_removed = previous_nodes
+        .difference(&current_nodes)
+        .cloned()
+        .collect::<Vec<_>>();
     nodes_added.sort();
     nodes_removed.sort();
 
@@ -567,21 +612,19 @@ fn compare_transport_domain(
         .all(|diagnostic| diagnostic.domain != domain);
     let relations_comparable = previous_graph_complete && current_graph_complete;
     let (mut relations_added, mut relations_removed) = if relations_comparable {
-        let previous_relations = stable_domain_relations(
-            previous_graph,
-            domain,
-            previous_typec,
-            previous_thunderbolt,
-        );
-        let current_relations = stable_domain_relations(
-            current_graph,
-            domain,
-            current_typec,
-            current_thunderbolt,
-        );
+        let previous_relations =
+            stable_domain_relations(previous_graph, domain, previous_typec, previous_thunderbolt);
+        let current_relations =
+            stable_domain_relations(current_graph, domain, current_typec, current_thunderbolt);
         (
-            current_relations.difference(&previous_relations).cloned().collect::<Vec<_>>(),
-            previous_relations.difference(&current_relations).cloned().collect::<Vec<_>>(),
+            current_relations
+                .difference(&previous_relations)
+                .cloned()
+                .collect::<Vec<_>>(),
+            previous_relations
+                .difference(&current_relations)
+                .cloned()
+                .collect::<Vec<_>>(),
         )
     } else {
         (Vec::new(), Vec::new())
@@ -746,9 +789,7 @@ fn append_hierarchy_relations(
     output: &mut Vec<TransportTopologyRelation>,
 ) {
     let kind = match domain {
-        TransportSysfsDomain::Typec => {
-            TransportTopologyRelationKind::TypecSysfsDirectoryContains
-        }
+        TransportSysfsDomain::Typec => TransportTopologyRelationKind::TypecSysfsDirectoryContains,
         TransportSysfsDomain::Thunderbolt => {
             TransportTopologyRelationKind::ThunderboltSysfsDirectoryContains
         }
@@ -758,7 +799,9 @@ fn append_hierarchy_relations(
     paths.sort();
     let observed_paths = paths.iter().cloned().collect::<HashSet<_>>();
     for path in paths {
-        let parent = path.parent().filter(|parent| !parent.as_os_str().is_empty());
+        let parent = path
+            .parent()
+            .filter(|parent| !parent.as_os_str().is_empty());
         let parent_path = parent.map(Path::to_path_buf);
         if parent_path
             .as_ref()
@@ -805,7 +848,10 @@ fn classify_typec_attributes(
     };
 
     if has_attribute(attributes, "port_type") {
-        add(TypecSysfsNodeRole::Port, TypecSysfsRoleEvidence::PortTypeAttribute);
+        add(
+            TypecSysfsNodeRole::Port,
+            TypecSysfsRoleEvidence::PortTypeAttribute,
+        );
     }
     if has_attribute(attributes, "plug_type") {
         add(
@@ -821,10 +867,7 @@ fn classify_typec_attributes(
     }
 }
 
-fn attribute_value<'a>(
-    attributes: &'a [SysfsAttributeObservation],
-    name: &str,
-) -> Option<&'a str> {
+fn attribute_value<'a>(attributes: &'a [SysfsAttributeObservation], name: &str) -> Option<&'a str> {
     attributes.iter().find_map(|attribute| {
         if attribute.name != name {
             return None;
@@ -863,21 +906,21 @@ fn collect_alternate_mode_states(
                 .nested_entries
                 .iter()
                 .filter(|candidate| {
-                    candidate.relative_path.parent()
-                        == Some(alternate_mode.relative_path.as_path())
+                    candidate.relative_path.parent() == Some(alternate_mode.relative_path.as_path())
                 })
                 .filter(|candidate| {
-                    candidate.relative_path.file_name()
+                    candidate
+                        .relative_path
+                        .file_name()
                         .and_then(|name| name.to_str())
                         .is_some_and(|name| {
-                            name.strip_prefix("mode")
-                                .is_some_and(|index| !index.is_empty() && index.bytes().all(|byte| byte.is_ascii_digit()))
+                            name.strip_prefix("mode").is_some_and(|index| {
+                                !index.is_empty() && index.bytes().all(|byte| byte.is_ascii_digit())
+                            })
                         })
                 })
                 .collect::<Vec<_>>();
-            mode_groups.sort_by(|left, right| {
-                left.relative_path.cmp(&right.relative_path)
-            });
+            mode_groups.sort_by(|left, right| left.relative_path.cmp(&right.relative_path));
 
             if mode_groups.is_empty() {
                 output.push(TypecAlternateModeStateObservation {
@@ -922,7 +965,12 @@ fn collect_displayport_observations(
 ) {
     for (entry_index, entry) in topology.entries.iter().enumerate() {
         for item in &entry.nested_entries {
-            if item.relative_path.file_name().and_then(|name| name.to_str()) != Some("displayport") {
+            if item
+                .relative_path
+                .file_name()
+                .and_then(|name| name.to_str())
+                != Some("displayport")
+            {
                 continue;
             }
             let node = TransportTopologyNodeRef {
@@ -952,8 +1000,9 @@ fn collect_displayport_observations(
                     (Some("source"), false) => TypecDisplayPortConfiguration::Source,
                     (Some("sink"), false) => TypecDisplayPortConfiguration::Sink,
                     (Some(_), false) => TypecDisplayPortConfiguration::InvalidValue,
-                    (None, false) if raw_value.as_deref().is_some_and(|raw| !raw.is_empty()) =>
-                        TypecDisplayPortConfiguration::InvalidValue,
+                    (None, false) if raw_value.as_deref().is_some_and(|raw| !raw.is_empty()) => {
+                        TypecDisplayPortConfiguration::InvalidValue
+                    }
                     _ => TypecDisplayPortConfiguration::Unknown,
                 };
                 configurations.push(TypecDisplayPortConfigurationObservation {
@@ -990,9 +1039,7 @@ fn collect_displayport_observations(
                 if let Some(raw) = raw_value.as_deref() {
                     for token in raw.split_ascii_whitespace() {
                         let normalized = token.trim_matches(['[', ']']);
-                        if normalized.len() == 1
-                            && normalized.as_bytes()[0].is_ascii_uppercase()
-                        {
+                        if normalized.len() == 1 && normalized.as_bytes()[0].is_ascii_uppercase() {
                             supported_assignments.push(normalized.to_owned());
                         }
                         if token.starts_with('[') && token.ends_with(']') {
@@ -1013,7 +1060,9 @@ fn collect_displayport_observations(
                 let raw_value = attribute_value_owned(&item.attributes, "irq_hpd");
                 let read_error = attribute_read_error(&item.attributes, "irq_hpd");
                 let event_count = if read_error.is_none() {
-                    raw_value.as_deref().and_then(|value| value.parse::<u64>().ok())
+                    raw_value
+                        .as_deref()
+                        .and_then(|value| value.parse::<u64>().ok())
                 } else {
                     None
                 };
@@ -1100,21 +1149,19 @@ fn attribute_observation<'a>(
     attributes: &'a [SysfsAttributeObservation],
     name: &str,
 ) -> Option<&'a Result<Option<String>, String>> {
-    attributes.iter().find(|attribute| attribute.name == name).map(|attribute| &attribute.value)
+    attributes
+        .iter()
+        .find(|attribute| attribute.name == name)
+        .map(|attribute| &attribute.value)
 }
 
-fn attribute_value_owned(
-    attributes: &[SysfsAttributeObservation],
-    name: &str,
-) -> Option<String> {
+fn attribute_value_owned(attributes: &[SysfsAttributeObservation], name: &str) -> Option<String> {
     attribute_value(attributes, name).map(str::to_owned)
 }
 
-fn attribute_read_error(
-    attributes: &[SysfsAttributeObservation],
-    name: &str,
-) -> Option<String> {
-    attribute_observation(attributes, name).and_then(|observation| observation.as_ref().err().cloned())
+fn attribute_read_error(attributes: &[SysfsAttributeObservation], name: &str) -> Option<String> {
+    attribute_observation(attributes, name)
+        .and_then(|observation| observation.as_ref().err().cloned())
 }
 
 fn attribute_was_observed(attributes: &[SysfsAttributeObservation], name: &str) -> bool {
@@ -1141,9 +1188,7 @@ fn classify_thunderbolt_attributes(
             role: ThunderboltSysfsNodeRole::Port,
             evidence: ThunderboltSysfsRoleEvidence::PortLinkAttributes,
         });
-    } else if has_attribute(attributes, "device_name")
-        && has_attribute(attributes, "vendor_name")
-    {
+    } else if has_attribute(attributes, "device_name") && has_attribute(attributes, "vendor_name") {
         output.push(ThunderboltSysfsNodeClassification {
             node,
             role: ThunderboltSysfsNodeRole::ConnectedDevice,
@@ -1191,7 +1236,8 @@ fn collect_thunderbolt_observations(
             });
         }
 
-        if entry.name.starts_with("usb4_port") && attribute_was_observed(&entry.attributes, "link") {
+        if entry.name.starts_with("usb4_port") && attribute_was_observed(&entry.attributes, "link")
+        {
             let raw_value = attribute_value_owned(&entry.attributes, "link");
             let read_error = attribute_read_error(&entry.attributes, "link");
             let mode = match (raw_value.as_deref(), read_error.is_some()) {
@@ -1209,7 +1255,9 @@ fn collect_thunderbolt_observations(
             });
         }
 
-        if entry.name.starts_with("usb4_port") && attribute_was_observed(&entry.attributes, "offline") {
+        if entry.name.starts_with("usb4_port")
+            && attribute_was_observed(&entry.attributes, "offline")
+        {
             let raw_value = attribute_value_owned(&entry.attributes, "offline");
             let read_error = attribute_read_error(&entry.attributes, "offline");
             let state = match (raw_value.as_deref(), read_error.is_some()) {
@@ -1272,10 +1320,15 @@ fn collect_thunderbolt_observations(
                 });
             }
 
-            let is_domain_node = nested.relative_path.file_name()
+            let is_domain_node = nested
+                .relative_path
+                .file_name()
                 .and_then(|name| name.to_str())
-                .is_some_and(|name| name.strip_prefix("domain")
-                    .is_some_and(|index| !index.is_empty() && index.bytes().all(|byte| byte.is_ascii_digit())));
+                .is_some_and(|name| {
+                    name.strip_prefix("domain").is_some_and(|index| {
+                        !index.is_empty() && index.bytes().all(|byte| byte.is_ascii_digit())
+                    })
+                });
             if is_domain_node && attribute_was_observed(&nested.attributes, "security") {
                 let raw_value = attribute_value_owned(&nested.attributes, "security");
                 let read_error = attribute_read_error(&nested.attributes, "security");
@@ -1361,9 +1414,18 @@ pub fn build_transport_sysfs_topology_graph(
 
     for (entry_index, entry) in typec.entries.iter().enumerate() {
         if let Ok(Some(parent_path)) = &entry.canonical_parent_path {
-            let matching_parents = typec.entries.iter().enumerate().filter(|(_, parent)| {
-                parent.canonical_path.as_ref().is_ok_and(|path| path == parent_path)
-            }).map(|(index, _)| index).collect::<Vec<_>>();
+            let matching_parents = typec
+                .entries
+                .iter()
+                .enumerate()
+                .filter(|(_, parent)| {
+                    parent
+                        .canonical_path
+                        .as_ref()
+                        .is_ok_and(|path| path == parent_path)
+                })
+                .map(|(index, _)| index)
+                .collect::<Vec<_>>();
             if let [parent_index] = matching_parents.as_slice() {
                 relations.push(TransportTopologyRelation {
                     from: TransportTopologyNodeRef {
@@ -1402,7 +1464,10 @@ pub fn build_transport_sysfs_topology_graph(
         append_hierarchy_relations(
             TransportSysfsDomain::Typec,
             entry_index,
-            entry.nested_entries.iter().map(|nested| nested.relative_path.clone()),
+            entry
+                .nested_entries
+                .iter()
+                .map(|nested| nested.relative_path.clone()),
             &mut relations,
         );
     }
@@ -1414,9 +1479,18 @@ pub fn build_transport_sysfs_topology_graph(
 
         match &thunderbolt_entry.connector_canonical_path {
             Ok(Some(target)) => {
-                let matching_typec = typec.entries.iter().enumerate().filter(|(_, entry)| {
-                    entry.canonical_path.as_ref().is_ok_and(|path| path == target)
-                }).map(|(index, _)| index).collect::<Vec<_>>();
+                let matching_typec = typec
+                    .entries
+                    .iter()
+                    .enumerate()
+                    .filter(|(_, entry)| {
+                        entry
+                            .canonical_path
+                            .as_ref()
+                            .is_ok_and(|path| path == target)
+                    })
+                    .map(|(index, _)| index)
+                    .collect::<Vec<_>>();
 
                 match matching_typec.as_slice() {
                     [typec_index] => relations.push(TransportTopologyRelation {
@@ -1462,9 +1536,18 @@ pub fn build_transport_sysfs_topology_graph(
 
     for (entry_index, entry) in thunderbolt.entries.iter().enumerate() {
         if let Ok(Some(parent_path)) = &entry.canonical_parent_path {
-            let matching_parents = thunderbolt.entries.iter().enumerate().filter(|(_, parent)| {
-                parent.canonical_path.as_ref().is_ok_and(|path| path == parent_path)
-            }).map(|(index, _)| index).collect::<Vec<_>>();
+            let matching_parents = thunderbolt
+                .entries
+                .iter()
+                .enumerate()
+                .filter(|(_, parent)| {
+                    parent
+                        .canonical_path
+                        .as_ref()
+                        .is_ok_and(|path| path == parent_path)
+                })
+                .map(|(index, _)| index)
+                .collect::<Vec<_>>();
             if let [parent_index] = matching_parents.as_slice() {
                 relations.push(TransportTopologyRelation {
                     from: TransportTopologyNodeRef {
@@ -1536,7 +1619,10 @@ pub fn build_transport_sysfs_topology_graph(
         append_hierarchy_relations(
             TransportSysfsDomain::Thunderbolt,
             entry_index,
-            entry.nested_entries.iter().map(|nested| nested.relative_path.clone()),
+            entry
+                .nested_entries
+                .iter()
+                .map(|nested| nested.relative_path.clone()),
             &mut relations,
         );
     }

@@ -7,8 +7,8 @@
 
 use aurea_drm::{DrmConnectorId, DrmDeviceIdentity};
 
-use super::outcome::{DisplayConnectorPolicyDecision, DisplayConnectorPolicyState};
 use super::coordinator::DisplayTopologyPolicyBatch;
+use super::outcome::{DisplayConnectorPolicyDecision, DisplayConnectorPolicyState};
 use crate::composition::display::topology::DisplayConnectorModePolicy;
 
 /// A connector explicitly disabled by persisted user preference. This is an
@@ -41,7 +41,6 @@ pub(crate) struct DisplayTopologyPolicyExecutionBatch {
     pub(crate) deferred: Vec<DisplayConnectorDeferredPolicy>,
 }
 
-
 /// Result of resolving one disable intent against the currently published
 /// logical output registry.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -58,8 +57,10 @@ pub(crate) enum DisplayConnectorDisableResolution {
 pub(crate) struct DisplayTopologyDisableResolutionBatch {
     /// Registry revision against which every connector-to-output mapping was resolved.
     pub(crate) source_registry_revision: u64,
-    pub(crate) outputs_by_device:
-        Vec<(DrmDeviceIdentity, Vec<(aurea_display::DisplayOutputId, u64)>)>,
+    pub(crate) outputs_by_device: Vec<(
+        DrmDeviceIdentity,
+        Vec<(aurea_display::DisplayOutputId, u64)>,
+    )>,
     /// Device generation and discovery revision captured for every intent owner.
     pub(crate) source_discovery: Vec<(DrmDeviceIdentity, u64, u64)>,
     pub(crate) already_unpublished: Vec<DisplayConnectorDisableIntent>,
@@ -113,8 +114,16 @@ pub(crate) enum DisplayTopologyDisableOwnerPreflightError {
     DuplicateOwner(DrmDeviceIdentity),
     MissingOwner(DrmDeviceIdentity),
     OwnerUnavailable(DrmDeviceIdentity),
-    StaleDeviceGeneration { device: DrmDeviceIdentity, expected: u64, actual: u64 },
-    StaleDiscoveryRevision { device: DrmDeviceIdentity, expected: u64, actual: u64 },
+    StaleDeviceGeneration {
+        device: DrmDeviceIdentity,
+        expected: u64,
+        actual: u64,
+    },
+    StaleDiscoveryRevision {
+        device: DrmDeviceIdentity,
+        expected: u64,
+        actual: u64,
+    },
     DuplicateProvenance(DrmDeviceIdentity),
     MissingProvenance(DrmDeviceIdentity),
     DuplicateOutputGroup(DrmDeviceIdentity),
@@ -127,20 +136,22 @@ impl DisplayTopologyDisableOwnerPreflight {
         resolution: &DisplayTopologyDisableResolutionBatch,
         owners: &[&super::super::super::DisplayDeviceOwner],
     ) -> Result<Self, DisplayTopologyDisableOwnerPreflightError> {
-        let mut provenance_devices = std::collections::HashSet::with_capacity(
-            resolution.source_discovery.len(),
-        );
+        let mut provenance_devices =
+            std::collections::HashSet::with_capacity(resolution.source_discovery.len());
         for (device, _, _) in &resolution.source_discovery {
             if !provenance_devices.insert(*device) {
-                return Err(DisplayTopologyDisableOwnerPreflightError::DuplicateProvenance(*device));
+                return Err(
+                    DisplayTopologyDisableOwnerPreflightError::DuplicateProvenance(*device),
+                );
             }
         }
-        let mut output_devices = std::collections::HashSet::with_capacity(
-            resolution.outputs_by_device.len(),
-        );
+        let mut output_devices =
+            std::collections::HashSet::with_capacity(resolution.outputs_by_device.len());
         for (device, _) in &resolution.outputs_by_device {
             if !output_devices.insert(*device) {
-                return Err(DisplayTopologyDisableOwnerPreflightError::DuplicateOutputGroup(*device));
+                return Err(
+                    DisplayTopologyDisableOwnerPreflightError::DuplicateOutputGroup(*device),
+                );
             }
             if !provenance_devices.contains(device) {
                 return Err(DisplayTopologyDisableOwnerPreflightError::MissingProvenance(*device));
@@ -151,38 +162,48 @@ impl DisplayTopologyDisableOwnerPreflight {
         for (index, owner) in owners.iter().enumerate() {
             let identity = owner.identity();
             if owner_indices.insert(identity, index).is_some() {
-                return Err(DisplayTopologyDisableOwnerPreflightError::DuplicateOwner(identity));
+                return Err(DisplayTopologyDisableOwnerPreflightError::DuplicateOwner(
+                    identity,
+                ));
             }
         }
 
         for (device, expected_generation, expected_revision) in &resolution.source_discovery {
             let Some(index) = owner_indices.get(device).copied() else {
-                return Err(DisplayTopologyDisableOwnerPreflightError::MissingOwner(*device));
+                return Err(DisplayTopologyDisableOwnerPreflightError::MissingOwner(
+                    *device,
+                ));
             };
             let stage = owners[index].discover_topology_stage().map_err(|_| {
                 DisplayTopologyDisableOwnerPreflightError::OwnerUnavailable(*device)
             })?;
             if stage.generation != *expected_generation {
-                return Err(DisplayTopologyDisableOwnerPreflightError::StaleDeviceGeneration {
-                    device: *device,
-                    expected: *expected_generation,
-                    actual: stage.generation,
-                });
+                return Err(
+                    DisplayTopologyDisableOwnerPreflightError::StaleDeviceGeneration {
+                        device: *device,
+                        expected: *expected_generation,
+                        actual: stage.generation,
+                    },
+                );
             }
             let actual_revision = stage.snapshot.discovery_revision();
             if actual_revision != *expected_revision {
-                return Err(DisplayTopologyDisableOwnerPreflightError::StaleDiscoveryRevision {
-                    device: *device,
-                    expected: *expected_revision,
-                    actual: actual_revision,
-                });
+                return Err(
+                    DisplayTopologyDisableOwnerPreflightError::StaleDiscoveryRevision {
+                        device: *device,
+                        expected: *expected_revision,
+                        actual: actual_revision,
+                    },
+                );
             }
         }
 
         let mut owners_by_device = Vec::with_capacity(resolution.outputs_by_device.len());
         for (device, _) in &resolution.outputs_by_device {
             let Some(index) = owner_indices.get(device).copied() else {
-                return Err(DisplayTopologyDisableOwnerPreflightError::MissingOwner(*device));
+                return Err(DisplayTopologyDisableOwnerPreflightError::MissingOwner(
+                    *device,
+                ));
             };
             owners_by_device.push((*device, index));
         }
@@ -218,21 +239,33 @@ impl DisplayTopologyDisableExecutionReport {
     pub(crate) fn completed_devices(&self) -> usize {
         self.outcomes
             .iter()
-            .filter(|(_, outcome)| matches!(outcome, DisplayTopologyDisableDeviceOutcome::Completed { .. }))
+            .filter(|(_, outcome)| {
+                matches!(
+                    outcome,
+                    DisplayTopologyDisableDeviceOutcome::Completed { .. }
+                )
+            })
             .count()
     }
 
     pub(crate) fn pending_retirements(&self) -> usize {
         self.outcomes
             .iter()
-            .filter(|(_, outcome)| matches!(outcome, DisplayTopologyDisableDeviceOutcome::RetirementPending { .. }))
+            .filter(|(_, outcome)| {
+                matches!(
+                    outcome,
+                    DisplayTopologyDisableDeviceOutcome::RetirementPending { .. }
+                )
+            })
             .count()
     }
 
     pub(crate) fn failed_devices(&self) -> usize {
         self.outcomes
             .iter()
-            .filter(|(_, outcome)| matches!(outcome, DisplayTopologyDisableDeviceOutcome::Failed { .. }))
+            .filter(|(_, outcome)| {
+                matches!(outcome, DisplayTopologyDisableDeviceOutcome::Failed { .. })
+            })
             .count()
     }
 }
@@ -253,7 +286,9 @@ impl DisplayTopologyDisableResolutionBatch {
         for (index, owner) in owners.iter().enumerate() {
             let identity = owner.identity();
             if owner_indices.insert(identity, index).is_some() {
-                return Err(DisplayTopologyDisableResolutionError::DuplicateOwner(identity));
+                return Err(DisplayTopologyDisableResolutionError::DuplicateOwner(
+                    identity,
+                ));
             }
         }
         let mut validated = std::collections::HashSet::with_capacity(intents.len());
@@ -280,12 +315,18 @@ impl DisplayTopologyDisableResolutionBatch {
                     connector: intent.connector,
                 }
             })?;
-            let connectors = stage.capabilities.iter()
+            let connectors = stage
+                .capabilities
+                .iter()
                 .map(|item| item.connector)
                 .collect::<std::collections::HashSet<_>>();
             current_stages.insert(
                 intent.device,
-                (stage.generation, stage.snapshot.discovery_revision(), connectors),
+                (
+                    stage.generation,
+                    stage.snapshot.discovery_revision(),
+                    connectors,
+                ),
             );
         }
 
@@ -294,20 +335,24 @@ impl DisplayTopologyDisableResolutionBatch {
                 .get(&intent.device)
                 .expect("every intent owner stage was captured");
             if *generation != intent.device_generation {
-                return Err(DisplayTopologyDisableResolutionError::StaleDeviceGeneration {
-                    device: intent.device,
-                    connector: intent.connector,
-                    expected: *generation,
-                    actual: intent.device_generation,
-                });
+                return Err(
+                    DisplayTopologyDisableResolutionError::StaleDeviceGeneration {
+                        device: intent.device,
+                        connector: intent.connector,
+                        expected: *generation,
+                        actual: intent.device_generation,
+                    },
+                );
             }
             if *revision != intent.discovery_revision {
-                return Err(DisplayTopologyDisableResolutionError::StaleDiscoveryRevision {
-                    device: intent.device,
-                    connector: intent.connector,
-                    expected: *revision,
-                    actual: intent.discovery_revision,
-                });
+                return Err(
+                    DisplayTopologyDisableResolutionError::StaleDiscoveryRevision {
+                        device: intent.device,
+                        connector: intent.connector,
+                        expected: *revision,
+                        actual: intent.discovery_revision,
+                    },
+                );
             }
             if !connectors.contains(&intent.connector) {
                 return Err(DisplayTopologyDisableResolutionError::OwnerUnavailable {
@@ -332,11 +377,9 @@ impl DisplayTopologyDisableResolutionBatch {
                 });
             }
 
-            let mut matches = registry
-                .iter()
-                .filter(|output| {
-                    output.device() == intent.device && output.connector() == intent.connector
-                });
+            let mut matches = registry.iter().filter(|output| {
+                output.device() == intent.device && output.connector() == intent.connector
+            });
             let Some(output) = matches.next() else {
                 already_unpublished.push(*intent);
                 continue;
@@ -401,12 +444,7 @@ impl DisplayTopologyPolicyExecutionBatch {
             let decision = item.decision;
             match decision.state {
                 DisplayConnectorPolicyState::Ready if decision.clone_group_index.is_none() => {
-                    if let (
-                        Some(capabilities),
-                        Some(management),
-                        Some(refresh),
-                        Some(context),
-                    ) = (
+                    if let (Some(capabilities), Some(management), Some(refresh), Some(context)) = (
                         decision.capabilities.clone(),
                         decision.management,
                         decision.refresh,

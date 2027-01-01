@@ -8,9 +8,9 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use aurea_desktop_api::display::{
-    DisplayConfiguration, DisplayDescriptor, DisplayLayout, DisplayManagementMode,
-    DisplayMode, DisplayOutputConfiguration, DisplayPlacement, DisplayPosition,
-    DisplayRefreshPolicy, DisplayScale, DisplayIdentityEvidence,
+    DisplayConfiguration, DisplayDescriptor, DisplayIdentityEvidence, DisplayLayout,
+    DisplayManagementMode, DisplayMode, DisplayOutputConfiguration, DisplayPlacement,
+    DisplayPosition, DisplayRefreshPolicy, DisplayScale,
 };
 
 use super::outcome::{
@@ -39,7 +39,11 @@ fn validate_saved_snapshot(saved: &DisplayPreferencesSnapshot) -> Result<(), Err
     }
 
     for identity in saved.layout.primary.iter().chain(
-        saved.layout.clone_groups.iter().flat_map(|group| group.members()),
+        saved
+            .layout
+            .clone_groups
+            .iter()
+            .flat_map(|group| group.members()),
     ) {
         if !identities.contains(identity) {
             return Err(Error::MissingLayoutPreference);
@@ -60,8 +64,7 @@ impl DisplayPreferenceApplicationPlanner {
         current: &[(DisplayDescriptor, DisplayIdentityEvidence)],
     ) -> Result<DisplayPreferenceApplicationPlan, Error> {
         validate_saved_snapshot(saved)?;
-        let mut current_by_key =
-            BTreeMap::<DisplayPhysicalUnitKey, Vec<&DisplayDescriptor>>::new();
+        let mut current_by_key = BTreeMap::<DisplayPhysicalUnitKey, Vec<&DisplayDescriptor>>::new();
         let mut current_ids = BTreeSet::new();
         let mut source_inventory = current.to_vec();
         source_inventory.sort_by_key(|(descriptor, _)| descriptor.id);
@@ -96,15 +99,15 @@ impl DisplayPreferenceApplicationPlanner {
                 _ => return Err(Error::AmbiguousIdentity),
             };
             let preference = preferences.get(key).ok_or(Error::MissingPreference)?;
-            let scale = DisplayScale::new(preference.scale_numerator)
-                .ok_or(Error::InvalidScale)?;
+            let scale = DisplayScale::new(preference.scale_numerator).ok_or(Error::InvalidScale)?;
             let mode = match preference.mode {
                 Some(saved_mode) => {
                     let requested = DisplayMode::new(
                         saved_mode.width,
                         saved_mode.height,
                         saved_mode.refresh_millihz,
-                    ).ok_or(Error::UnsupportedMode)?;
+                    )
+                    .ok_or(Error::UnsupportedMode)?;
                     if !descriptor.supported_modes.contains(&requested) {
                         return Err(Error::UnsupportedMode);
                     }
@@ -134,10 +137,7 @@ impl DisplayPreferenceApplicationPlanner {
             placements.push(DisplayPlacement {
                 display: descriptor.id,
                 enabled: preference.enabled,
-                position: DisplayPosition::new(
-                    preference.position_x,
-                    preference.position_y,
-                ),
+                position: DisplayPosition::new(preference.position_x, preference.position_y),
                 scale,
             });
             outputs.push(DisplayOutputConfiguration {
@@ -169,8 +169,13 @@ impl DisplayPreferenceApplicationPlanner {
             },
             outputs,
         };
-        configuration.validate().map_err(|_| Error::InvalidConfiguration)?;
+        configuration
+            .validate()
+            .map_err(|_| Error::InvalidConfiguration)?;
 
-        Ok(DisplayPreferenceApplicationPlan::new(configuration, source_inventory))
+        Ok(DisplayPreferenceApplicationPlan::new(
+            configuration,
+            source_inventory,
+        ))
     }
 }

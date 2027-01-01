@@ -6,7 +6,9 @@
 //! Explicit owner for resources rejected by published-resource commit.
 
 use aurea_drm::{DrmFramebufferId, DrmPlaneId};
-use aurea_kms::{DrmDeviceLifecycle, DrmDeviceResource, KmsModeBlob, KmsOwnedGbmScanoutFramebuffer};
+use aurea_kms::{
+    DrmDeviceLifecycle, DrmDeviceResource, KmsModeBlob, KmsOwnedGbmScanoutFramebuffer,
+};
 
 use crate::{DisplayPublishedResourceStaging, DisplayTargetRoute};
 
@@ -14,7 +16,12 @@ use crate::{DisplayPublishedResourceStaging, DisplayTargetRoute};
 /// lease debt means commit admitted framebuffer leases but its rollback failed.
 #[derive(Debug)]
 pub struct DisplayPublishedResourceRecovery {
-    framebuffers: Vec<(DisplayTargetRoute, DrmPlaneId, DrmFramebufferId, KmsOwnedGbmScanoutFramebuffer)>,
+    framebuffers: Vec<(
+        DisplayTargetRoute,
+        DrmPlaneId,
+        DrmFramebufferId,
+        KmsOwnedGbmScanoutFramebuffer,
+    )>,
     mode_blobs: Vec<(DisplayTargetRoute, KmsModeBlob)>,
     pending_framebuffer_leases: usize,
 }
@@ -26,13 +33,22 @@ impl DisplayPublishedResourceRecovery {
         framebuffers.try_reserve_exact(capacity)?;
         let mut mode_blobs = Vec::new();
         mode_blobs.try_reserve_exact(capacity)?;
-        Ok(Self { framebuffers, mode_blobs, pending_framebuffer_leases: 0 })
+        Ok(Self {
+            framebuffers,
+            mode_blobs,
+            pending_framebuffer_leases: 0,
+        })
     }
 
     /// Takes unresolved resources from a failed staging attempt without allocating.
     pub fn retain_unresolved(
         &mut self,
-        framebuffers: Vec<(DisplayTargetRoute, DrmPlaneId, DrmFramebufferId, KmsOwnedGbmScanoutFramebuffer)>,
+        framebuffers: Vec<(
+            DisplayTargetRoute,
+            DrmPlaneId,
+            DrmFramebufferId,
+            KmsOwnedGbmScanoutFramebuffer,
+        )>,
         mode_blobs: Vec<(DisplayTargetRoute, KmsModeBlob)>,
     ) {
         self.framebuffers = framebuffers;
@@ -47,7 +63,8 @@ impl DisplayPublishedResourceRecovery {
     ) {
         for route in staging.into_routes() {
             let (published, plane, framebuffer, guard, blob) = route.into_parts();
-            self.framebuffers.push((published.route(), plane, framebuffer, guard));
+            self.framebuffers
+                .push((published.route(), plane, framebuffer, guard));
             self.mode_blobs.push((published.route(), blob));
         }
         self.pending_framebuffer_leases = pending_framebuffer_leases;
@@ -64,14 +81,27 @@ impl DisplayPublishedResourceRecovery {
             framebuffers.push((published.route(), plane, framebuffer, guard));
             mode_blobs.push((published.route(), blob));
         }
-        Self { framebuffers, mode_blobs, pending_framebuffer_leases }
+        Self {
+            framebuffers,
+            mode_blobs,
+            pending_framebuffer_leases,
+        }
     }
 
     pub fn from_unresolved(
-        framebuffers: Vec<(DisplayTargetRoute, DrmPlaneId, DrmFramebufferId, KmsOwnedGbmScanoutFramebuffer)>,
+        framebuffers: Vec<(
+            DisplayTargetRoute,
+            DrmPlaneId,
+            DrmFramebufferId,
+            KmsOwnedGbmScanoutFramebuffer,
+        )>,
         mode_blobs: Vec<(DisplayTargetRoute, KmsModeBlob)>,
     ) -> Self {
-        Self { framebuffers, mode_blobs, pending_framebuffer_leases: 0 }
+        Self {
+            framebuffers,
+            mode_blobs,
+            pending_framebuffer_leases: 0,
+        }
     }
 
     pub fn is_empty(&self) -> bool {
@@ -87,7 +117,10 @@ impl DisplayPublishedResourceRecovery {
         self.pending_framebuffer_leases
     }
 
-    pub fn retry(&mut self, lifecycle: &mut DrmDeviceLifecycle) -> Result<(), DisplayPublishedResourceRecoveryError> {
+    pub fn retry(
+        &mut self,
+        lifecycle: &mut DrmDeviceLifecycle,
+    ) -> Result<(), DisplayPublishedResourceRecoveryError> {
         // Process only the entries present at the start of each pass. A failed
         // destroy is pushed back into the same allocation, so recovery itself
         // cannot lose guards if the allocator is exhausted during teardown.
@@ -96,7 +129,8 @@ impl DisplayPublishedResourceRecovery {
         for _ in 0..framebuffer_attempts {
             if let Some((route, plane, id, guard)) = self.framebuffers.pop() {
                 if let Err(error) = guard.try_destroy() {
-                    self.framebuffers.push((route, plane, id, error.into_guard()));
+                    self.framebuffers
+                        .push((route, plane, id, error.into_guard()));
                     framebuffer_error = true;
                 }
             }
@@ -115,8 +149,13 @@ impl DisplayPublishedResourceRecovery {
         }
         self.mode_blobs.reverse();
 
-        if !framebuffer_error && self.framebuffers.is_empty() && self.pending_framebuffer_leases > 0 {
-            lifecycle.release_many(DrmDeviceResource::Framebuffer, self.pending_framebuffer_leases)
+        if !framebuffer_error && self.framebuffers.is_empty() && self.pending_framebuffer_leases > 0
+        {
+            lifecycle
+                .release_many(
+                    DrmDeviceResource::Framebuffer,
+                    self.pending_framebuffer_leases,
+                )
                 .map_err(DisplayPublishedResourceRecoveryError::LeaseRelease)?;
             self.pending_framebuffer_leases = 0;
         }
@@ -135,19 +174,33 @@ impl DisplayPublishedResourceRecovery {
 #[derive(Debug)]
 pub enum DisplayPublishedResourceRecoveryError {
     CapacityUnavailable(std::collections::TryReserveError),
-    ResourcesPending { framebuffers: usize, mode_blobs: usize, framebuffer_leases: usize },
+    ResourcesPending {
+        framebuffers: usize,
+        mode_blobs: usize,
+        framebuffer_leases: usize,
+    },
     LeaseRelease(aurea_kms::DrmDeviceLifecycleError),
 }
 
 impl std::fmt::Display for DisplayPublishedResourceRecoveryError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            Self::CapacityUnavailable(error) => write!(f, "unable to reserve published-resource recovery retry storage: {error}"),
-            Self::ResourcesPending { framebuffers, mode_blobs, framebuffer_leases } => write!(
+            Self::CapacityUnavailable(error) => write!(
+                f,
+                "unable to reserve published-resource recovery retry storage: {error}"
+            ),
+            Self::ResourcesPending {
+                framebuffers,
+                mode_blobs,
+                framebuffer_leases,
+            } => write!(
                 f,
                 "published-resource recovery remains pending: {framebuffers} framebuffer(s), {mode_blobs} mode blob(s), {framebuffer_leases} framebuffer lease(s)"
             ),
-            Self::LeaseRelease(error) => write!(f, "published-resource framebuffer lease reconciliation failed: {error}"),
+            Self::LeaseRelease(error) => write!(
+                f,
+                "published-resource framebuffer lease reconciliation failed: {error}"
+            ),
         }
     }
 }

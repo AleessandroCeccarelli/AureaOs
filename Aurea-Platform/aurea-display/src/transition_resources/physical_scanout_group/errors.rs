@@ -24,7 +24,9 @@ impl std::fmt::Display for DisplayPhysicalScanoutGroupBindingError {
             Self::AmbiguousMembership => formatter.write_str(
                 "multiple published membership replacements match the prepared physical CRTC",
             ),
-            Self::Physical(error) => write!(formatter, "physical membership binding failed: {error}"),
+            Self::Physical(error) => {
+                write!(formatter, "physical membership binding failed: {error}")
+            }
         }
     }
 }
@@ -42,13 +44,14 @@ pub enum DisplayPhysicalScanoutGroupBatchBindingError {
 impl std::fmt::Display for DisplayPhysicalScanoutGroupBatchBindingError {
     fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            Self::TransitionMismatch => formatter.write_str(
-                "physical scanout batch contains a group from another transition",
-            ),
-            Self::DuplicatePhysicalGroup => formatter.write_str(
-                "physical scanout batch contains the same CRTC more than once",
-            ),
-            Self::Group(error) => write!(formatter, "physical scanout group binding failed: {error}"),
+            Self::TransitionMismatch => formatter
+                .write_str("physical scanout batch contains a group from another transition"),
+            Self::DuplicatePhysicalGroup => {
+                formatter.write_str("physical scanout batch contains the same CRTC more than once")
+            }
+            Self::Group(error) => {
+                write!(formatter, "physical scanout group binding failed: {error}")
+            }
         }
     }
 }
@@ -73,7 +76,12 @@ pub enum DisplayPhysicalScanoutGroupSetPreparationFailure {
 impl std::fmt::Display for DisplayPhysicalScanoutGroupSetPreparationFailure {
     fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            Self::Binding { source, bound, unbound, .. } => write!(
+            Self::Binding {
+                source,
+                bound,
+                unbound,
+                ..
+            } => write!(
                 formatter,
                 "published scanout group binding failed ({source}); {} groups bound and {} physical groups remain unbound",
                 bound.len(),

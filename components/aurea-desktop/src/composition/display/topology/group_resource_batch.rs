@@ -54,10 +54,16 @@ impl fmt::Display for DisplayTopologyGroupResourceBatchError {
                 write!(f, "Display owner {device} was supplied more than once")
             }
             Self::DuplicateTransition(device) => {
-                write!(f, "more than one admitted transition was supplied for {device}")
+                write!(
+                    f,
+                    "more than one admitted transition was supplied for {device}"
+                )
             }
             Self::DuplicateResourceSet(device) => {
-                write!(f, "more than one group resource set was supplied for {device}")
+                write!(
+                    f,
+                    "more than one group resource set was supplied for {device}"
+                )
             }
             Self::TransitionIdentityDeviceMismatch { expected, actual } => write!(
                 f,
@@ -67,17 +73,26 @@ impl fmt::Display for DisplayTopologyGroupResourceBatchError {
                 write!(f, "no Display owner exists for admitted device {device}")
             }
             Self::MissingResourceSet(device) => {
-                write!(f, "no group-aware prepared resource set was supplied for {device}")
+                write!(
+                    f,
+                    "no group-aware prepared resource set was supplied for {device}"
+                )
             }
             Self::UnexpectedResourceSet(device) => {
-                write!(f, "group-aware resources were supplied for unadmitted device {device}")
+                write!(
+                    f,
+                    "group-aware resources were supplied for unadmitted device {device}"
+                )
             }
             Self::Prevalidation {
                 device,
                 source,
                 rollback_failures,
             } => {
-                write!(f, "group transition prevalidation failed for {device}: {source}")?;
+                write!(
+                    f,
+                    "group transition prevalidation failed for {device}: {source}"
+                )?;
                 if !rollback_failures.is_empty() {
                     write!(
                         f,
@@ -92,7 +107,10 @@ impl fmt::Display for DisplayTopologyGroupResourceBatchError {
                 source,
                 rollback_failures,
             } => {
-                write!(f, "group transition installation failed for {device}: {source}")?;
+                write!(
+                    f,
+                    "group transition installation failed for {device}: {source}"
+                )?;
                 if !rollback_failures.is_empty() {
                     write!(
                         f,
@@ -102,10 +120,17 @@ impl fmt::Display for DisplayTopologyGroupResourceBatchError {
                 }
                 Ok(())
             }
-            Self::Rollback { source, rollback_failures } => {
+            Self::Rollback {
+                source,
+                rollback_failures,
+            } => {
                 write!(f, "{source}")?;
                 if !rollback_failures.is_empty() {
-                    write!(f, "; {} transition rollback(s) failed", rollback_failures.len())?;
+                    write!(
+                        f,
+                        "; {} transition rollback(s) failed",
+                        rollback_failures.len()
+                    )?;
                 }
                 Ok(())
             }
@@ -179,14 +204,10 @@ fn install_complete_device_scanout_groups_inner(
     let mut resource_ids = HashSet::with_capacity(resource_sets.len());
     for (device, prepared) in &resource_sets {
         if !resource_ids.insert(*device) {
-            return Err(DisplayTopologyGroupResourceBatchError::DuplicateResourceSet(
-                *device,
-            ));
+            return Err(DisplayTopologyGroupResourceBatchError::DuplicateResourceSet(*device));
         }
         if !transition_ids.contains(device) {
-            return Err(
-                DisplayTopologyGroupResourceBatchError::UnexpectedResourceSet(*device),
-            );
+            return Err(DisplayTopologyGroupResourceBatchError::UnexpectedResourceSet(*device));
         }
         if prepared.identity().device() != *device {
             return Err(

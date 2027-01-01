@@ -7,33 +7,32 @@
 
 use std::collections::HashSet;
 
-use aurea_display::{
-    DisplayDeviceDiscoverySnapshot, DisplayDeviceKmsAllocation, DisplayOutputRegistry,
-    DisplayPreferencesSnapshot,
-    DisplayRouteTransitionError, DisplayRouteTransitionPlan, DisplayTopologyInput,
-    DisplayTopologyObservation,
-};
-use aurea_drm::DrmDeviceIdentity;
-use aurea_drm_linux::DrmCardInventory;
-use super::discovery::{DisplayDiscoveryBatchError, DisplayDiscoveryCoordinator, DisplayTopologyDiscoveryBatch};
-use super::policy::{
-    DisplayConnectorPolicyEvidence, DisplayTopologyPolicyBatch,
-    DisplayTopologyPolicyCoordinator, DisplayTopologyPolicyError,
-    DisplayTopologyDisableResolutionBatch, DisplayTopologyDisableResolutionError,
-    DisplayTopologyPolicyExecutionBatch,
-};
 use super::batch::{
     DisplayTopologyBatchError, DisplayTopologyCollectionError, DisplayTopologyObservationBatch,
 };
+use super::discovery::{
+    DisplayDiscoveryBatchError, DisplayDiscoveryCoordinator, DisplayTopologyDiscoveryBatch,
+};
+use super::policy::{
+    DisplayConnectorPolicyEvidence, DisplayTopologyDisableResolutionBatch,
+    DisplayTopologyDisableResolutionError, DisplayTopologyPolicyBatch,
+    DisplayTopologyPolicyCoordinator, DisplayTopologyPolicyError,
+    DisplayTopologyPolicyExecutionBatch,
+};
+use aurea_display::{
+    DisplayDeviceDiscoverySnapshot, DisplayDeviceKmsAllocation, DisplayOutputRegistry,
+    DisplayPreferencesSnapshot, DisplayRouteTransitionError, DisplayRouteTransitionPlan,
+    DisplayTopologyInput, DisplayTopologyObservation,
+};
+use aurea_drm::DrmDeviceIdentity;
+use aurea_drm_linux::DrmCardInventory;
 
 use super::super::DisplayDeviceOwner;
 use super::allocation::DisplayConnectorModeChoice;
 use super::capabilities::DisplayConnectorCapabilitySnapshot;
 use super::mode_selection::DisplayConnectorModePolicy;
 use super::observation::DisplayTopologyObservationError;
-use super::transport::{
-    DisplayTransportTopologyManager, DisplayTransportTopologyManagerError,
-};
+use super::transport::{DisplayTransportTopologyManager, DisplayTransportTopologyManagerError};
 
 /// Immutable global plan and its exact per-device partitions.
 ///
@@ -321,16 +320,13 @@ impl DisplayTopologyOwner {
         if actual_revision != resolution.source_registry_revision {
             return Err(std::io::Error::other(format!(
                 "Display disable resolution is stale: registry revision changed from {} to {}",
-                resolution.source_registry_revision,
-                actual_revision
+                resolution.source_registry_revision, actual_revision
             )));
         }
 
-        let preflight = Self::preflight_disable_resolution_owners(resolution, owners)
-            .map_err(|error| {
-                std::io::Error::other(format!(
-                    "Display disable owner preflight failed: {error:?}"
-                ))
+        let preflight =
+            Self::preflight_disable_resolution_owners(resolution, owners).map_err(|error| {
+                std::io::Error::other(format!("Display disable owner preflight failed: {error:?}"))
             })?;
         let mut outcomes = Vec::with_capacity(preflight.owners_by_device.len());
 
@@ -350,10 +346,9 @@ impl DisplayTopologyOwner {
                 )));
             };
 
-            let outcome = match owner.disable_and_retire_published_outputs_classified(
-                &mut self.registry,
-                outputs,
-            ) {
+            let outcome = match owner
+                .disable_and_retire_published_outputs_classified(&mut self.registry, outputs)
+            {
                 super::super::owner::DisplayDeviceScanoutDisableOutcome::Completed {
                     retired_outputs,
                 } => super::policy::DisplayTopologyDisableDeviceOutcome::Completed {
@@ -409,15 +404,15 @@ impl DisplayTopologyOwner {
                             device,
                             super::policy::DisplayTopologyDisableDeviceOutcome::RetirementPending {
                                 outputs,
-                                error: "matching Display owner is unavailable for retirement retry".to_owned(),
+                                error: "matching Display owner is unavailable for retirement retry"
+                                    .to_owned(),
                             },
                         ));
                         continue;
                     };
-                    match owner.retry_detached_scanout_outputs_retirement(
-                        &mut self.registry,
-                        &outputs,
-                    ) {
+                    match owner
+                        .retry_detached_scanout_outputs_retirement(&mut self.registry, &outputs)
+                    {
                         Ok(retired) => {
                             super::policy::DisplayTopologyDisableDeviceOutcome::Completed {
                                 retired_outputs: retired.len(),
@@ -454,8 +449,7 @@ impl DisplayTopologyOwner {
         if actual_revision != resolution.source_registry_revision {
             return Err(std::io::Error::other(format!(
                 "Display disable resolution is stale: registry revision changed from {} to {}",
-                resolution.source_registry_revision,
-                actual_revision
+                resolution.source_registry_revision, actual_revision
             )));
         }
         let device = owner.identity();

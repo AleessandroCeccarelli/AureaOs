@@ -11,6 +11,4 @@ mod stage;
 
 pub(crate) use batch::{DisplayDiscoveryBatchError, DisplayTopologyDiscoveryBatch};
 pub(crate) use manager::DisplayDiscoveryCoordinator;
-pub(crate) use stage::{
-    DisplayDeviceDiscoveryStage, DisplayStageScanoutFramebufferObservation,
-};
+pub(crate) use stage::{DisplayDeviceDiscoveryStage, DisplayStageScanoutFramebufferObservation};

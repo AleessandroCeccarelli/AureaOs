@@ -12,11 +12,10 @@ use super::super::topology::{
 use super::DisplayDeviceOwner;
 use aurea_display::{
     DisplayBoundNativeMode, DisplayDeviceDiscoverySnapshot, DisplayDeviceState,
-    DisplayPreparedKmsFramebuffer, DisplayPreparedKmsRouteResources,
-    DisplayPhysicalScanoutGroupManager, DisplayPreparedPhysicalScanoutGroup,
-    DisplayPreparedPhysicalScanoutGroupError, DisplayScanoutGroupIdentity,
-    DisplayTargetRoute, DisplayTargetScanoutGroup,
-    DisplayTransitionIdentity, DisplayTransitionState,
+    DisplayPhysicalScanoutGroupManager, DisplayPreparedKmsFramebuffer,
+    DisplayPreparedKmsRouteResources, DisplayPreparedPhysicalScanoutGroup,
+    DisplayPreparedPhysicalScanoutGroupError, DisplayScanoutGroupIdentity, DisplayTargetRoute,
+    DisplayTargetScanoutGroup, DisplayTransitionIdentity, DisplayTransitionState,
 };
 
 impl DisplayDeviceOwner {
@@ -95,16 +94,28 @@ impl DisplayDeviceOwner {
             || snapshot.device != self.identity
             || target.device != self.identity
         {
-            return Err((DisplayScanoutGroupPreparationError::IdentityMismatch, None, None));
+            return Err((
+                DisplayScanoutGroupPreparationError::IdentityMismatch,
+                None,
+                None,
+            ));
         }
-        let group = DisplayScanoutGroupIdentity::new(
-            target.device,
-            expected_generation,
-            target.crtc,
-        ).map_err(|_| (DisplayScanoutGroupPreparationError::IdentityMismatch, None, None))?;
+        let group =
+            DisplayScanoutGroupIdentity::new(target.device, expected_generation, target.crtc)
+                .map_err(|_| {
+                    (
+                        DisplayScanoutGroupPreparationError::IdentityMismatch,
+                        None,
+                        None,
+                    )
+                })?;
 
         if members.is_empty() || members.len() != target.members.len() {
-            return Err((DisplayScanoutGroupPreparationError::MemberCoverageMismatch, None, None));
+            return Err((
+                DisplayScanoutGroupPreparationError::MemberCoverageMismatch,
+                None,
+                None,
+            ));
         }
 
         let mut seen = std::collections::HashSet::with_capacity(members.len());
@@ -121,12 +132,18 @@ impl DisplayDeviceOwner {
                 || catalog.device_generation() != expected_generation
                 || catalog.discovery_revision() != snapshot.discovery_revision()
                 || catalog.connector() != route.connector
-                || mode.native_timing() != route.mode.native_timing().ok_or(
-                    DisplayScanoutGroupPreparationError::NativeTimingMismatch,
-                )?
+                || mode.native_timing()
+                    != route
+                        .mode
+                        .native_timing()
+                        .ok_or(DisplayScanoutGroupPreparationError::NativeTimingMismatch)?
                 || !seen.insert(route.connector)
             {
-                return Err((DisplayScanoutGroupPreparationError::MemberCoverageMismatch, None, None));
+                return Err((
+                    DisplayScanoutGroupPreparationError::MemberCoverageMismatch,
+                    None,
+                    None,
+                ));
             }
             if representative.is_none() {
                 representative = Some((*route, *mode));
@@ -134,18 +151,35 @@ impl DisplayDeviceOwner {
             selections.push(mode.kms_selection());
         }
         if seen.len() != target.members.len()
-            || target.members.iter().any(|member| !seen.contains(&member.route.connector))
+            || target
+                .members
+                .iter()
+                .any(|member| !seen.contains(&member.route.connector))
         {
-            return Err((DisplayScanoutGroupPreparationError::MemberCoverageMismatch, None, None));
+            return Err((
+                DisplayScanoutGroupPreparationError::MemberCoverageMismatch,
+                None,
+                None,
+            ));
         }
 
         {
             let runtime = self.runtime.try_borrow().map_err(|_| {
-                (DisplayScanoutGroupPreparationError::RuntimeBorrowed, None, None)
+                (
+                    DisplayScanoutGroupPreparationError::RuntimeBorrowed,
+                    None,
+                    None,
+                )
             })?;
             match runtime.state() {
                 DisplayDeviceState::Active { generation } if generation == expected_generation => {}
-                _ => return Err((DisplayScanoutGroupPreparationError::StaleGeneration, None, None)),
+                _ => {
+                    return Err((
+                        DisplayScanoutGroupPreparationError::StaleGeneration,
+                        None,
+                        None,
+                    ));
+                }
             }
             let record = runtime.transition_slot().active().ok_or((
                 DisplayScanoutGroupPreparationError::NoActiveTransition,
@@ -153,10 +187,18 @@ impl DisplayDeviceOwner {
                 None,
             ))?;
             if record.identity() != identity {
-                return Err((DisplayScanoutGroupPreparationError::StaleTransition, None, None));
+                return Err((
+                    DisplayScanoutGroupPreparationError::StaleTransition,
+                    None,
+                    None,
+                ));
             }
             if record.state() != DisplayTransitionState::Planned {
-                return Err((DisplayScanoutGroupPreparationError::InvalidTransitionState, None, None));
+                return Err((
+                    DisplayScanoutGroupPreparationError::InvalidTransitionState,
+                    None,
+                    None,
+                ));
             }
             let planned_group_routes = record
                 .plan()
@@ -179,14 +221,32 @@ impl DisplayDeviceOwner {
             if supplied_group_routes.len() != members.len()
                 || supplied_group_routes != planned_group_routes
             {
-                return Err((DisplayScanoutGroupPreparationError::RouteNotInPlan, None, None));
+                return Err((
+                    DisplayScanoutGroupPreparationError::RouteNotInPlan,
+                    None,
+                    None,
+                ));
             }
         }
 
         let (route, mode) = representative.expect("non-empty member set was validated");
-        let framebuffer = self.prepare_scanout_framebuffer(
-            expected_generation, snapshot, allocation, route, mode, request, reserved_planes,
-        ).map_err(|error| (DisplayScanoutGroupPreparationError::Scanout(error), None, None))?;
+        let framebuffer = self
+            .prepare_scanout_framebuffer(
+                expected_generation,
+                snapshot,
+                allocation,
+                route,
+                mode,
+                request,
+                reserved_planes,
+            )
+            .map_err(|error| {
+                (
+                    DisplayScanoutGroupPreparationError::Scanout(error),
+                    None,
+                    None,
+                )
+            })?;
 
         let runtime = match self.runtime.try_borrow() {
             Ok(runtime) => runtime,
@@ -208,16 +268,17 @@ impl DisplayDeviceOwner {
                 ));
             }
         };
-        let mode_blob_group = match runtime.create_native_mode_blob_group(device, &selections, snapshot) {
-            Ok(group) => group,
-            Err(error) => {
-                return Err((
-                    DisplayScanoutGroupPreparationError::Kms(error),
-                    Some(framebuffer),
-                    None,
-                ));
-            }
-        };
+        let mode_blob_group =
+            match runtime.create_native_mode_blob_group(device, &selections, snapshot) {
+                Ok(group) => group,
+                Err(error) => {
+                    return Err((
+                        DisplayScanoutGroupPreparationError::Kms(error),
+                        Some(framebuffer),
+                        None,
+                    ));
+                }
+            };
         drop(runtime);
 
         let connectors = target.connectors().collect::<Vec<_>>();
@@ -231,11 +292,13 @@ impl DisplayDeviceOwner {
             mode_blob_group,
             &selections,
         )
-        .map_err(|(error, framebuffer, blob_group)| (
-            DisplayScanoutGroupPreparationError::PhysicalGroup(error),
-            Some(framebuffer),
-            Some(blob_group),
-        ))
+        .map_err(|(error, framebuffer, blob_group)| {
+            (
+                DisplayScanoutGroupPreparationError::PhysicalGroup(error),
+                Some(framebuffer),
+                Some(blob_group),
+            )
+        })
     }
 
     /// Prepares the complete native resource pair for one route in an
@@ -407,7 +470,10 @@ pub(crate) enum DisplayScanoutGroupPreparationError {
 
 impl std::fmt::Display for DisplayScanoutGroupPreparationError {
     fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(formatter, "physical clone-group scanout preparation failed: {self:?}")
+        write!(
+            formatter,
+            "physical clone-group scanout preparation failed: {self:?}"
+        )
     }
 }
 

@@ -7,13 +7,13 @@
 
 use aurea_display::DisplayDeviceDiscoverySnapshot;
 
-use super::batch::{DisplayDiscoveryBatchError, DisplayTopologyDiscoveryBatch};
 use super::super::super::DisplayDeviceOwner;
+use super::batch::{DisplayDiscoveryBatchError, DisplayTopologyDiscoveryBatch};
 
-use super::stage::DisplayDeviceDiscoveryStage;
 use super::super::capabilities::{
     DisplayCapabilityProjectionError, project_connector_capabilities,
 };
+use super::stage::DisplayDeviceDiscoveryStage;
 
 /// Stateless coordinator: it never opens devices or performs discovery itself.
 pub(crate) struct DisplayDiscoveryCoordinator;
@@ -42,13 +42,9 @@ impl DisplayDiscoveryCoordinator {
             let identity = owner.identity();
             let stage = owner
                 .discover_topology_stage()
-                .map_err(|source| DisplayDiscoveryBatchError::Device {
-                    identity,
-                    source,
-                })?;
+                .map_err(|source| DisplayDiscoveryBatchError::Device { identity, source })?;
             stages.push((identity, stage));
         }
         DisplayTopologyDiscoveryBatch::new(stages)
     }
-
 }

@@ -29,7 +29,10 @@ pub(crate) struct UnpublishedDisplayConnector {
 /// A descriptor inventory separated into published and not-yet-published data.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct DisplayDescriptorProjection {
-    pub(crate) displays: Vec<(DisplayDescriptor, aurea_desktop_api::display::DisplayIdentityEvidence)>,
+    pub(crate) displays: Vec<(
+        DisplayDescriptor,
+        aurea_desktop_api::display::DisplayIdentityEvidence,
+    )>,
     pub(crate) unpublished: Vec<UnpublishedDisplayConnector>,
 }
 
@@ -56,9 +59,17 @@ impl fmt::Display for DisplayDescriptorProjectionError {
                 write!(formatter, "published DisplayId {} is invalid", id.0)
             }
             Self::MissingPublishedOutput(id) => {
-                write!(formatter, "published output {} is absent from the registry", id.0)
+                write!(
+                    formatter,
+                    "published output {} is absent from the registry",
+                    id.0
+                )
             }
-            Self::PublishedGenerationMismatch { display, expected, actual } => write!(
+            Self::PublishedGenerationMismatch {
+                display,
+                expected,
+                actual,
+            } => write!(
                 formatter,
                 "published output {} generation changed from {expected} to {actual}",
                 display.0
@@ -109,24 +120,31 @@ pub(crate) fn project_display_descriptors(
         };
 
         if !ids.insert(display_id) {
-            return Err(DisplayDescriptorProjectionError::DuplicateDisplayId(display_id));
+            return Err(DisplayDescriptorProjectionError::DuplicateDisplayId(
+                display_id,
+            ));
         }
 
-        let output_id = DisplayOutputId::from_raw(display_id.0)
-            .ok_or(DisplayDescriptorProjectionError::InvalidPublishedOutputId(display_id))?;
-        let output = registry
-            .get(output_id)
-            .ok_or(DisplayDescriptorProjectionError::MissingPublishedOutput(display_id))?;
+        let output_id = DisplayOutputId::from_raw(display_id.0).ok_or(
+            DisplayDescriptorProjectionError::InvalidPublishedOutputId(display_id),
+        )?;
+        let output = registry.get(output_id).ok_or(
+            DisplayDescriptorProjectionError::MissingPublishedOutput(display_id),
+        )?;
 
         if output.device() != capability.device || output.connector() != capability.connector {
-            return Err(DisplayDescriptorProjectionError::MissingPublishedOutput(display_id));
+            return Err(DisplayDescriptorProjectionError::MissingPublishedOutput(
+                display_id,
+            ));
         }
         if output.generation() != expected_generation {
-            return Err(DisplayDescriptorProjectionError::PublishedGenerationMismatch {
-                display: display_id,
-                expected: expected_generation,
-                actual: output.generation(),
-            });
+            return Err(
+                DisplayDescriptorProjectionError::PublishedGenerationMismatch {
+                    display: display_id,
+                    expected: expected_generation,
+                    actual: output.generation(),
+                },
+            );
         }
 
         let identity = output.identity_evidence().clone();

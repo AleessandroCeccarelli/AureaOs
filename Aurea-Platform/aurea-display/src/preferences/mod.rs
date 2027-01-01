@@ -17,22 +17,21 @@ mod resolution;
 
 pub use application_plan::{
     DisplayPreferenceApplicationCoordinator, DisplayPreferenceApplicationError,
-    DisplayPreferenceApplicationPlan, DisplayPreferenceCommitError,
-    DisplayPreferenceApplicationPlanner,
+    DisplayPreferenceApplicationPlan, DisplayPreferenceApplicationPlanner,
+    DisplayPreferenceCommitError,
 };
 pub use errors::DisplayPreferencesError;
 pub use identity::{DisplayPhysicalUnitKey, DisplayPreferenceIdentity};
-pub use manager::DisplayPreferencesManager;
 pub use layout::{DisplayPersistentCloneGroup, DisplayPersistentLayout};
-pub use resolution::{
-    DisplayPersistentCloneGroupResolution, DisplayPersistentCloneGroupState,
-    DisplayPersistentLayoutResolution, DisplayPersistentLayoutResolutionError,
-    DisplayPersistentLayoutResolver,
-    DisplayPersistentUnitResolution, DisplayPersistentUnitState,
-    DisplayPreferenceResolution, DisplayPreferenceResolutionState, DisplayPreferenceResolver,
-    DisplayConnectorPreferenceResolution, DisplayConnectorPreferenceResolutionState,
-};
+pub use manager::DisplayPreferencesManager;
 pub use record::{
     DisplayMonitorPreference, DisplayPreferencesSnapshot, PersistedDisplayMode,
     PersistedRefreshPolicy,
+};
+pub use resolution::{
+    DisplayConnectorPreferenceResolution, DisplayConnectorPreferenceResolutionState,
+    DisplayPersistentCloneGroupResolution, DisplayPersistentCloneGroupState,
+    DisplayPersistentLayoutResolution, DisplayPersistentLayoutResolutionError,
+    DisplayPersistentLayoutResolver, DisplayPersistentUnitResolution, DisplayPersistentUnitState,
+    DisplayPreferenceResolution, DisplayPreferenceResolutionState, DisplayPreferenceResolver,
 };

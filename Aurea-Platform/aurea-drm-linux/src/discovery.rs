@@ -42,15 +42,31 @@ pub struct DrmPciDeviceInfo {
 }
 
 impl DrmPciDeviceInfo {
-    pub fn address(&self) -> Option<&str> { self.address.as_deref() }
+    pub fn address(&self) -> Option<&str> {
+        self.address.as_deref()
+    }
     /// Canonical sysfs location for evidence-based topology correlation only.
-    pub fn canonical_sysfs_path(&self) -> Option<&Path> { self.canonical_sysfs_path.as_deref() }
-    pub const fn vendor_id(&self) -> Option<u16> { self.vendor_id }
-    pub const fn device_id(&self) -> Option<u16> { self.device_id }
-    pub const fn class_code(&self) -> Option<u32> { self.class_code }
-    pub const fn revision(&self) -> Option<u8> { self.revision }
-    pub const fn subsystem_vendor_id(&self) -> Option<u16> { self.subsystem_vendor_id }
-    pub const fn subsystem_device_id(&self) -> Option<u16> { self.subsystem_device_id }
+    pub fn canonical_sysfs_path(&self) -> Option<&Path> {
+        self.canonical_sysfs_path.as_deref()
+    }
+    pub const fn vendor_id(&self) -> Option<u16> {
+        self.vendor_id
+    }
+    pub const fn device_id(&self) -> Option<u16> {
+        self.device_id
+    }
+    pub const fn class_code(&self) -> Option<u32> {
+        self.class_code
+    }
+    pub const fn revision(&self) -> Option<u8> {
+        self.revision
+    }
+    pub const fn subsystem_vendor_id(&self) -> Option<u16> {
+        self.subsystem_vendor_id
+    }
+    pub const fn subsystem_device_id(&self) -> Option<u16> {
+        self.subsystem_device_id
+    }
 }
 
 impl DrmCardCandidate {
@@ -144,7 +160,6 @@ fn is_boot_vga(device: &Device) -> bool {
 
     attribute.is_some_and(|value| value.to_string_lossy() == "1")
 }
-
 
 fn pci_device_info(device: &Device) -> Option<DrmPciDeviceInfo> {
     let parent = device.parent_with_subsystem("pci").ok().flatten()?;

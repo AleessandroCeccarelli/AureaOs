@@ -55,32 +55,30 @@ pub use events::{
 };
 pub use generation::{KmsActiveOutputGeneration, KmsGenerationAuthority, KmsGenerationError};
 pub use memory::{
-    GbmDeviceManager, GbmDeviceManagerError, GbmScanoutCompatibility,
-    KmsFramebuffer, KmsFramebufferAllocationMetadata,
-    KmsFramebufferDestroyError, KmsGbmScanoutFramebuffer, KmsModeBlob, KmsModeBlobDestroyError,
-    KmsOwnedGbmScanoutFramebuffer, KmsOwnedPlanarFramebuffer, KmsPlanarFramebuffer,
-    KmsScanoutFramebufferAllocator, KmsScanoutFramebufferError, KmsScanoutLayout,
-    KmsScanoutModifier, KmsScanoutUsage, select_gbm_scanout_candidate,
+    GbmDeviceManager, GbmDeviceManagerError, GbmScanoutCompatibility, KmsFramebuffer,
+    KmsFramebufferAllocationMetadata, KmsFramebufferDestroyError, KmsGbmScanoutFramebuffer,
+    KmsModeBlob, KmsModeBlobDestroyError, KmsOwnedGbmScanoutFramebuffer, KmsOwnedPlanarFramebuffer,
+    KmsPlanarFramebuffer, KmsScanoutFramebufferAllocator, KmsScanoutFramebufferError,
+    KmsScanoutLayout, KmsScanoutModifier, KmsScanoutUsage, select_gbm_scanout_candidate,
 };
 pub use resources::{
-    DrmConnectorEdidError, DrmConnectorRoutingObservation, DrmConnectorRoutingScanError,
-    DrmConnectorScanoutState, DrmCrtcScanoutState, DrmEncoderRoutingObservation, DrmObjectKind,
-    DrmConnectorPropertyCatalog, DrmCrtcPropertyCatalog, DrmPlanePropertyCatalog,
-    DrmResourcePropertyCatalogError, DrmResourcePropertyCatalogs,
-    DrmPlaneCapabilityScanError, DrmPlaneFormatModifier, DrmPlaneFormatScanError,
-    DrmPlaneFormatSupport, DrmPlaneModifierScanError, DrmPlaneModifierSupport,
-    DrmPlaneScanoutState, DrmPropertyDescriptor, DrmPropertyEnumValue, DrmPropertyScanError,
-    DrmPropertyValueType, DrmPropertyLookupError, DrmPropertyObservation, DrmResourceScan,
-    DrmResourceScanError, DrmScanoutStateScanError, DrmScanoutStateSnapshot, parse_in_formats_blob,
-    scan_connector_edid_capabilities, scan_connector_edid_identity, scan_connector_routing, scan_connector_routing_with_crtcs,
-    scan_connector_routing_with_resources, scan_object_properties, scan_physical_scanout_state,
-    scan_physical_scanout_state_for_handles,
-    scan_resource_property_catalogs,
+    DrmConnectorEdidError, DrmConnectorPropertyCatalog, DrmConnectorRoutingObservation,
+    DrmConnectorRoutingScanError, DrmConnectorScanoutState, DrmCrtcPropertyCatalog,
+    DrmCrtcScanoutState, DrmEncoderRoutingObservation, DrmObjectKind, DrmObservedScanoutPlane,
+    DrmObservedScanoutRoute, DrmPlaneCapabilityScanError, DrmPlaneFormatModifier,
+    DrmPlaneFormatScanError, DrmPlaneFormatSupport, DrmPlaneModifierScanError,
+    DrmPlaneModifierSupport, DrmPlanePropertyCatalog, DrmPlaneScanoutState, DrmPropertyDescriptor,
+    DrmPropertyEnumValue, DrmPropertyLookupError, DrmPropertyObservation, DrmPropertyScanError,
+    DrmPropertyValueType, DrmResourcePropertyCatalogError, DrmResourcePropertyCatalogs,
+    DrmResourceScan, DrmResourceScanError, DrmScanoutStateScanError, DrmScanoutStateSnapshot,
+    DrmScanoutTopologyError, DrmScanoutTopologyManager, DrmScanoutTopologySnapshot,
+    DrmUnboundScanoutConnector, observe_property, observe_property_by_id, parse_in_formats_blob,
+    scan_connector_edid_capabilities, scan_connector_edid_identity, scan_connector_routing,
+    scan_connector_routing_with_crtcs, scan_connector_routing_with_resources,
+    scan_object_properties, scan_physical_scanout_state, scan_physical_scanout_state_for_handles,
     scan_plane_capabilities, scan_plane_capabilities_for_handles,
     scan_plane_capabilities_for_handles_with_resources, scan_plane_formats, scan_plane_modifiers,
-    scan_resources, scan_resources_with_connector_handles, observe_property, observe_property_by_id,
-    DrmObservedScanoutPlane, DrmObservedScanoutRoute, DrmScanoutTopologyError, DrmScanoutTopologyManager,
-    DrmScanoutTopologySnapshot, DrmUnboundScanoutConnector,
+    scan_resource_property_catalogs, scan_resources, scan_resources_with_connector_handles,
 };
 pub use routing::{
     DrmPlaneType, KmsConnectorRouteAssignment, KmsConnectorRouteCandidate, KmsRouteAllocationError,
@@ -103,7 +101,6 @@ pub use presentation::{
 pub use transaction::{KmsModePhase, KmsModeTransaction, KmsTransactionError};
 
 pub use mode_selection::{
-    KmsNativeModeBlobCreateError, KmsNativeModeBlobGroupCreateError,
-    KmsNativeModeSelectionError, KmsValidatedModeBlobGroup,
-    create_validated_native_mode_blob, validate_native_mode_selection,
+    KmsNativeModeBlobCreateError, KmsNativeModeBlobGroupCreateError, KmsNativeModeSelectionError,
+    KmsValidatedModeBlobGroup, create_validated_native_mode_blob, validate_native_mode_selection,
 };

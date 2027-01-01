@@ -4,12 +4,10 @@
 // Copyright (C) 2026 Alessandro Ceccarelli
 
 use aurea_drm::DrmDeviceIdentity;
-use aurea_kms::{
-    ThunderboltAuthorizationState, ThunderboltSysfsNodeRole, TransportSysfsDomain,
-};
+use aurea_kms::{ThunderboltAuthorizationState, ThunderboltSysfsNodeRole, TransportSysfsDomain};
 
-use super::evidence::DisplayGpuHardwareEvidence;
 use super::super::topology::DisplayTransportTopologyObservation;
+use super::evidence::DisplayGpuHardwareEvidence;
 
 /// Result of correlating a PCI GPU path with the observed Thunderbolt tree.
 /// This is transport evidence, not an external-GPU role or graphics-readiness claim.
@@ -34,9 +32,15 @@ pub(crate) struct DisplayGpuThunderboltEvidence {
 }
 
 impl DisplayGpuThunderboltEvidence {
-    pub(crate) const fn identity(&self) -> DrmDeviceIdentity { self.identity }
-    pub(crate) const fn state(&self) -> DisplayGpuThunderboltState { self.state }
-    pub(crate) const fn transport_revision(&self) -> Option<u64> { self.transport_revision }
+    pub(crate) const fn identity(&self) -> DrmDeviceIdentity {
+        self.identity
+    }
+    pub(crate) const fn state(&self) -> DisplayGpuThunderboltState {
+        self.state
+    }
+    pub(crate) const fn transport_revision(&self) -> Option<u64> {
+        self.transport_revision
+    }
     pub(crate) const fn thunderbolt_entry_index(&self) -> Option<usize> {
         self.thunderbolt_entry_index
     }

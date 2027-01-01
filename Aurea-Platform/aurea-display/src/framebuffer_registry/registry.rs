@@ -70,7 +70,17 @@ impl<G> DisplayFramebufferRegistry<G> {
             G,
         )>,
     ) {
-        for (device, framebuffer, device_generation, target, target_generation, output, generation, guard) in entries {
+        for (
+            device,
+            framebuffer,
+            device_generation,
+            target,
+            target_generation,
+            output,
+            generation,
+            guard,
+        ) in entries
+        {
             let key = DisplayFramebufferKey {
                 device,
                 framebuffer,
@@ -107,7 +117,10 @@ impl<G> DisplayFramebufferRegistry<G> {
         guard: G,
     ) -> Result<(), (DisplayFramebufferRegistryError, G)> {
         if device_generation == 0 {
-            return Err((DisplayFramebufferRegistryError::InvalidDeviceGeneration, guard));
+            return Err((
+                DisplayFramebufferRegistryError::InvalidDeviceGeneration,
+                guard,
+            ));
         }
         let Some(active) = outputs.get(output) else {
             return Err((
@@ -174,7 +187,10 @@ impl<G> DisplayFramebufferRegistry<G> {
         entries: Vec<(DisplayOutputId, u64, DrmFramebufferId, G)>,
     ) -> Result<(), (DisplayFramebufferRegistryError, Vec<G>)> {
         if device_generation == 0 {
-            return Err((DisplayFramebufferRegistryError::InvalidDeviceGeneration, entries.into_iter().map(|(_, _, _, guard)| guard).collect()));
+            return Err((
+                DisplayFramebufferRegistryError::InvalidDeviceGeneration,
+                entries.into_iter().map(|(_, _, _, guard)| guard).collect(),
+            ));
         }
         let mut keys = HashSet::with_capacity(entries.len());
         let mut owners = Vec::with_capacity(entries.len());

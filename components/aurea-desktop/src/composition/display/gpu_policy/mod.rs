@@ -12,17 +12,15 @@ mod transport_evidence;
 
 pub(crate) use error::DisplayGpuPolicyError;
 pub(crate) use evidence::{DisplayGpuHardwareEvidence, DisplayGpuHardwareEvidenceManager};
-pub(crate) use manager::{DisplayGpuAdmissionSelection, DisplayGpuPolicyManager};
 pub(crate) use lifecycle::{
-    DisplayGpuLifecycleCoordinator, DisplayGpuLifecycleObservation,
-    DisplayGpuTransportLifecycleChange, DisplayGpuTransportLifecycleError,
-    DisplayGpuTransportLifecycleEntry,
-    DisplayGpuTransportLifecycleManager, DisplayGpuTransportLifecycleState,
-    DisplayGpuTransportDisposition, DisplayGpuTransportPolicyDecision,
+    DisplayGpuLifecycleCoordinator, DisplayGpuLifecycleObservation, DisplayGpuTransportDisposition,
+    DisplayGpuTransportLifecycleChange, DisplayGpuTransportLifecycleEntry,
+    DisplayGpuTransportLifecycleError, DisplayGpuTransportLifecycleManager,
+    DisplayGpuTransportLifecycleState, DisplayGpuTransportPolicyDecision,
     DisplayGpuTransportPolicyManager,
 };
+pub(crate) use manager::{DisplayGpuAdmissionSelection, DisplayGpuPolicyManager};
 pub(crate) use policy::{DisplayGpuRole, DisplayGpuRoleAssignment, DisplayGpuRolePolicy};
 pub(crate) use transport_evidence::{
-    DisplayGpuThunderboltEvidence, DisplayGpuThunderboltEvidenceManager,
-    DisplayGpuThunderboltState,
+    DisplayGpuThunderboltEvidence, DisplayGpuThunderboltEvidenceManager, DisplayGpuThunderboltState,
 };

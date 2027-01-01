@@ -9,15 +9,13 @@ use std::sync::atomic::{AtomicU64, Ordering};
 
 use aurea_display::DisplayDeviceDiscoverySnapshot;
 use aurea_kms::{
-    TransportTopologyTracker, TransportTopologyTrackerError,
-    build_transport_sysfs_topology_graph, scan_thunderbolt_sysfs_topology,
-    scan_typec_sysfs_topology,
+    TransportTopologyTracker, TransportTopologyTrackerError, build_transport_sysfs_topology_graph,
+    scan_thunderbolt_sysfs_topology, scan_typec_sysfs_topology,
 };
 
 use super::{
-    DisplayDrmTypecConnectorJoin, DisplayDrmUsb4PortJoin,
-    DisplayTransportTopologyObservation, collect_drm_typec_connector_joins,
-    extend_drm_typec_joins_to_usb4,
+    DisplayDrmTypecConnectorJoin, DisplayDrmUsb4PortJoin, DisplayTransportTopologyObservation,
+    collect_drm_typec_connector_joins, extend_drm_typec_joins_to_usb4,
 };
 
 static NEXT_TRANSPORT_OBSERVATION_REVISION: AtomicU64 = AtomicU64::new(1);
@@ -62,11 +60,14 @@ impl DisplayTransportTopologyManager {
 
         let typec = scan_typec_sysfs_topology();
         let thunderbolt = scan_thunderbolt_sysfs_topology();
-        let hierarchy_graph = typec.as_ref().ok().zip(thunderbolt.as_ref().ok()).map(
-            |(typec, thunderbolt)| {
-                build_transport_sysfs_topology_graph(revision, typec, thunderbolt)
-            },
-        );
+        let hierarchy_graph =
+            typec
+                .as_ref()
+                .ok()
+                .zip(thunderbolt.as_ref().ok())
+                .map(|(typec, thunderbolt)| {
+                    build_transport_sysfs_topology_graph(revision, typec, thunderbolt)
+                });
         let lifecycle_update = match (
             hierarchy_graph.as_ref(),
             typec.as_ref().ok(),

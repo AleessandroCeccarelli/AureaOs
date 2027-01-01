@@ -41,7 +41,8 @@ impl DisplayWorkerLifecycleState {
     }
 
     pub(crate) fn complete_teardown(&mut self, identity: DrmDeviceIdentity) {
-        self.pending_teardowns.retain(|candidate| *candidate != identity);
+        self.pending_teardowns
+            .retain(|candidate| *candidate != identity);
     }
 
     pub(crate) fn pending_retirement(
@@ -66,10 +67,11 @@ impl DisplayWorkerLifecycleState {
         {
             pending.outputs = outputs;
         } else {
-            self.pending_retirements.push(DisplayPendingScanoutRetirement {
-                device: identity,
-                outputs,
-            });
+            self.pending_retirements
+                .push(DisplayPendingScanoutRetirement {
+                    device: identity,
+                    outputs,
+                });
         }
     }
 

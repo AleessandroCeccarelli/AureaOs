@@ -6,8 +6,7 @@
 //! Typed outcomes for preparing a persisted display configuration.
 
 use aurea_desktop_api::display::{
-    DisplayConfiguration, DisplayDescriptor, DisplayIdentityEvidence,
-    DisplayInventoryExpectation,
+    DisplayConfiguration, DisplayDescriptor, DisplayIdentityEvidence, DisplayInventoryExpectation,
 };
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -68,11 +67,15 @@ impl DisplayPreferenceApplicationPlan {
         configuration: DisplayConfiguration,
         source_inventory: Vec<(DisplayDescriptor, DisplayIdentityEvidence)>,
     ) -> Self {
-        Self { configuration, source_inventory }
+        Self {
+            configuration,
+            source_inventory,
+        }
     }
 
     pub(super) fn expected_inventory(&self) -> Vec<DisplayInventoryExpectation> {
-        self.source_inventory.iter()
+        self.source_inventory
+            .iter()
             .map(|(descriptor, identity)| DisplayInventoryExpectation {
                 descriptor: descriptor.clone(),
                 identity: identity.clone(),

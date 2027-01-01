@@ -8,16 +8,15 @@
 use std::collections::BTreeMap;
 
 use aurea_storage::{
-    ArchiveConfig, ArchiveId, Durability, RecordKey, RecordValue, StorageArchive,
-    StorageBackend, StorageLimits,
+    ArchiveConfig, ArchiveId, Durability, RecordKey, RecordValue, StorageArchive, StorageBackend,
+    StorageLimits,
 };
 
 use super::{
+    DisplayMonitorPreference, DisplayPersistentLayout, DisplayPhysicalUnitKey,
+    DisplayPreferencesError, DisplayPreferencesSnapshot,
     codec::{self, KEY_PREFIX, MAX_RECORD_BYTES},
     layout_codec,
-    DisplayPersistentLayout,
-    DisplayMonitorPreference, DisplayPhysicalUnitKey, DisplayPreferencesError,
-    DisplayPreferencesSnapshot,
 };
 
 const ARCHIVE_ID: &str = "aurea-display-preferences";
@@ -58,7 +57,8 @@ impl DisplayPreferencesManager {
 
         for record in records {
             let key_bytes = record.key.as_bytes();
-            let identity_bytes = key_bytes.strip_prefix(KEY_PREFIX)
+            let identity_bytes = key_bytes
+                .strip_prefix(KEY_PREFIX)
                 .ok_or(DisplayPreferencesError::InvalidRecord)?;
             let identity = std::str::from_utf8(identity_bytes)
                 .map_err(|_| DisplayPreferencesError::InvalidRecord)?
@@ -79,19 +79,33 @@ impl DisplayPreferencesManager {
             None => DisplayPersistentLayout::default(),
         };
 
-        if layout.primary.as_ref().is_some_and(|identity| !monitors.contains_key(identity))
-            || layout.clone_groups.iter().flat_map(|group| group.members())
+        if layout
+            .primary
+            .as_ref()
+            .is_some_and(|identity| !monitors.contains_key(identity))
+            || layout
+                .clone_groups
+                .iter()
+                .flat_map(|group| group.members())
                 .any(|identity| !monitors.contains_key(identity))
         {
             return Err(DisplayPreferencesError::InvalidRecord);
         }
 
-        Ok(Self { archive, monitors, layout })
+        Ok(Self {
+            archive,
+            monitors,
+            layout,
+        })
     }
 
     pub fn snapshot(&self) -> DisplayPreferencesSnapshot {
         DisplayPreferencesSnapshot {
-            monitors: self.monitors.iter().map(|(key, value)| (key.clone(), *value)).collect(),
+            monitors: self
+                .monitors
+                .iter()
+                .map(|(key, value)| (key.clone(), *value))
+                .collect(),
             primary: self.layout.primary.clone(),
             layout: self.layout.clone(),
         }
@@ -111,21 +125,31 @@ impl DisplayPreferencesManager {
         &mut self,
         layout: DisplayPersistentLayout,
     ) -> Result<(), DisplayPreferencesError> {
-        if layout.primary.as_ref().is_some_and(|identity| !self.monitors.contains_key(identity))
-            || layout.clone_groups.iter().flat_map(|group| group.members())
+        if layout
+            .primary
+            .as_ref()
+            .is_some_and(|identity| !self.monitors.contains_key(identity))
+            || layout
+                .clone_groups
+                .iter()
+                .flat_map(|group| group.members())
                 .any(|identity| !self.monitors.contains_key(identity))
         {
             return Err(DisplayPreferencesError::InvalidIdentity);
         }
-        if layout.primary.iter().chain(
-            layout.clone_groups.iter().flat_map(|group| group.members()),
-        ).any(|identity| {
-            self.monitors.get(identity).is_some_and(|preference| !preference.enabled)
-        }) {
+        if layout
+            .primary
+            .iter()
+            .chain(layout.clone_groups.iter().flat_map(|group| group.members()))
+            .any(|identity| {
+                self.monitors
+                    .get(identity)
+                    .is_some_and(|preference| !preference.enabled)
+            })
+        {
             return Err(DisplayPreferencesError::LayoutConflict);
         }
-        let bytes = layout_codec::encode(&layout)
-            .ok_or(DisplayPreferencesError::InvalidRecord)?;
+        let bytes = layout_codec::encode(&layout).ok_or(DisplayPreferencesError::InvalidRecord)?;
         let key = RecordKey::new(layout_codec::KEY.to_vec())?;
         let value = RecordValue::new(bytes, layout_codec::MAX_BYTES)?;
         let mut transaction = self.archive.begin_write()?;
@@ -144,7 +168,11 @@ impl DisplayPreferencesManager {
     ) -> Result<(), DisplayPreferencesError> {
         if !preference.enabled
             && (self.layout.primary.as_ref() == Some(&identity)
-                || self.layout.clone_groups.iter().any(|group| group.members().contains(&identity)))
+                || self
+                    .layout
+                    .clone_groups
+                    .iter()
+                    .any(|group| group.members().contains(&identity)))
         {
             return Err(DisplayPreferencesError::LayoutConflict);
         }
@@ -176,11 +204,13 @@ impl DisplayPreferencesManager {
         if next_layout.primary.as_ref() == Some(identity) {
             next_layout.primary = None;
         }
-        next_layout.clone_groups.retain(|group| !group.members().contains(identity));
+        next_layout
+            .clone_groups
+            .retain(|group| !group.members().contains(identity));
 
         let layout_key = RecordKey::new(layout_codec::KEY.to_vec())?;
-        let layout_bytes = layout_codec::encode(&next_layout)
-            .ok_or(DisplayPreferencesError::InvalidRecord)?;
+        let layout_bytes =
+            layout_codec::encode(&next_layout).ok_or(DisplayPreferencesError::InvalidRecord)?;
         let layout_value = RecordValue::new(layout_bytes, layout_codec::MAX_BYTES)?;
 
         let mut transaction = self.archive.begin_write()?;

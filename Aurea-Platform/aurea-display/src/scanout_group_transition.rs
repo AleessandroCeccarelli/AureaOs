@@ -180,7 +180,13 @@ impl DisplayScanoutGroupTransition {
         let bindings = preflight
             .routes()
             .iter()
-            .map(|binding| (binding.route(), binding.output(), binding.output_generation()))
+            .map(|binding| {
+                (
+                    binding.route(),
+                    binding.output(),
+                    binding.output_generation(),
+                )
+            })
             .collect::<Vec<_>>();
         self.prepare_membership_replacements_from_bindings(&bindings)
     }
@@ -205,9 +211,11 @@ impl DisplayScanoutGroupTransition {
                 return Err(DisplayScanoutGroupTransitionError::InvalidPublishedRouteBinding);
             }
             if !seen_bindings.insert(*route) {
-                return Err(DisplayScanoutGroupTransitionError::DuplicatePublishedRouteBinding {
-                    connector: route.connector,
-                });
+                return Err(
+                    DisplayScanoutGroupTransitionError::DuplicatePublishedRouteBinding {
+                        connector: route.connector,
+                    },
+                );
             }
         }
 
@@ -325,16 +333,18 @@ impl DisplayScanoutGroupTransition {
             .flat_map(|delta| match delta {
                 DisplayScanoutGroupDelta::Addition { target }
                 | DisplayScanoutGroupDelta::MembershipUpdate { target, .. }
-                | DisplayScanoutGroupDelta::Reconfiguration { target, .. } => {
-                    target.members.iter().filter_map(|member| {
+                | DisplayScanoutGroupDelta::Reconfiguration { target, .. } => target
+                    .members
+                    .iter()
+                    .filter_map(|member| {
                         matches!(
                             member.change,
                             crate::DisplayScanoutMemberChange::Addition
                                 | crate::DisplayScanoutMemberChange::Reconfiguration { .. }
                         )
                         .then_some(member.route)
-                    }).collect::<Vec<_>>()
-                }
+                    })
+                    .collect::<Vec<_>>(),
                 _ => Vec::new(),
             })
             .collect::<HashSet<_>>();

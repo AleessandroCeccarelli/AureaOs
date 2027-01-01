@@ -8,8 +8,7 @@
 use crate::DisplayTransitionSlotError;
 
 use super::{
-    DisplayPublishedScanoutGroupCommitFailure,
-    DisplayPublishedScanoutGroupStagingFailure,
+    DisplayPublishedScanoutGroupCommitFailure, DisplayPublishedScanoutGroupStagingFailure,
 };
 
 #[derive(Debug)]
@@ -31,14 +30,31 @@ pub enum DisplayPublishedScanoutGroupTransactionError {
 impl std::fmt::Display for DisplayPublishedScanoutGroupTransactionError {
     fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            Self::TransitionSlot(error) => write!(formatter, "group publication transition slot error: {error}"),
-            Self::RuntimeBorrowed => formatter.write_str("Display runtime is already borrowed during group publication commit"),
-            Self::ScanoutGroupRegistryUnavailable => formatter.write_str("group publication has no active scanout membership registry"),
-            Self::GroupPreparedResourcesMissing => formatter.write_str("active transition has no group-aware prepared scanout bundle"),
-            Self::GenerationAuthorityMismatch => formatter.write_str("group publication output or presentation-target generation is no longer active"),
-            Self::RecoveryCapacityUnavailable => formatter.write_str("unable to reserve runtime ownership for group publication recovery"),
-            Self::Staging(error) => write!(formatter, "group publication staging failed: {error:?}"),
-            Self::Commit { failure, pending_framebuffer_leases, slot_error } => write!(
+            Self::TransitionSlot(error) => write!(
+                formatter,
+                "group publication transition slot error: {error}"
+            ),
+            Self::RuntimeBorrowed => formatter
+                .write_str("Display runtime is already borrowed during group publication commit"),
+            Self::ScanoutGroupRegistryUnavailable => {
+                formatter.write_str("group publication has no active scanout membership registry")
+            }
+            Self::GroupPreparedResourcesMissing => {
+                formatter.write_str("active transition has no group-aware prepared scanout bundle")
+            }
+            Self::GenerationAuthorityMismatch => formatter.write_str(
+                "group publication output or presentation-target generation is no longer active",
+            ),
+            Self::RecoveryCapacityUnavailable => formatter
+                .write_str("unable to reserve runtime ownership for group publication recovery"),
+            Self::Staging(error) => {
+                write!(formatter, "group publication staging failed: {error:?}")
+            }
+            Self::Commit {
+                failure,
+                pending_framebuffer_leases,
+                slot_error,
+            } => write!(
                 formatter,
                 "group publication commit failed ({failure}); {pending_framebuffer_leases} framebuffer lease(s) require reconciliation; transition slot recovery: {slot_error:?}"
             ),

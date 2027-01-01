@@ -8,13 +8,13 @@
 use std::{error::Error, fmt};
 
 use aurea_desktop_api::display::{
-    DisplayCapabilities, DisplayChromaticity, DisplayConnector, DisplayIdentityEvidence,
-    DisplayId, DisplayMode, DisplayPhysicalSize, DisplaySinkChromaticities,
+    DisplayCapabilities, DisplayChromaticity, DisplayConnector, DisplayId, DisplayIdentityEvidence,
+    DisplayMode, DisplayPhysicalSize, DisplaySinkChromaticities,
 };
 use aurea_display::DisplayDeviceDiscoverySnapshot;
 use aurea_drm::{
-    DrmConnectorId, DrmConnectorInterface, DrmConnectorStatus, DrmDeviceIdentity,
-    DrmDisplayMode, EdidCapabilities,
+    DrmConnectorId, DrmConnectorInterface, DrmConnectorStatus, DrmDeviceIdentity, DrmDisplayMode,
+    EdidCapabilities,
 };
 
 /// Hardware facts observed for one connector in one discovery revision.
@@ -123,9 +123,9 @@ fn logical_mode(
 fn public_connector_type(interface: DrmConnectorInterface) -> DisplayConnector {
     match interface {
         DrmConnectorInterface::Vga => DisplayConnector::Vga,
-        DrmConnectorInterface::DviI
-        | DrmConnectorInterface::DviD
-        | DrmConnectorInterface::DviA => DisplayConnector::Dvi,
+        DrmConnectorInterface::DviI | DrmConnectorInterface::DviD | DrmConnectorInterface::DviA => {
+            DisplayConnector::Dvi
+        }
         DrmConnectorInterface::DisplayPort => DisplayConnector::DisplayPort,
         DrmConnectorInterface::EmbeddedDisplayPort => DisplayConnector::EmbeddedDisplayPort,
         DrmConnectorInterface::HdmiA | DrmConnectorInterface::HdmiB => DisplayConnector::Hdmi,
@@ -194,12 +194,12 @@ pub(crate) fn project_connector_capabilities(
 
         let mut sink_capabilities = DisplayCapabilities::default();
         if let Ok(edid) = &discovery.edid_capabilities {
-            sink_capabilities.physical_size = edid.physical_size_mm.map(|(width_mm, height_mm)| {
-                DisplayPhysicalSize {
-                    width_mm: u32::from(width_mm),
-                    height_mm: u32::from(height_mm),
-                }
-            });
+            sink_capabilities.physical_size =
+                edid.physical_size_mm
+                    .map(|(width_mm, height_mm)| DisplayPhysicalSize {
+                        width_mm: u32::from(width_mm),
+                        height_mm: u32::from(height_mm),
+                    });
             sink_capabilities.maximum_bits_per_color = edid.maximum_bits_per_color;
             sink_capabilities.sink_chromaticities = edid.chromaticity.map(|value| {
                 let coordinate = |(x_1024, y_1024)| DisplayChromaticity { x_1024, y_1024 };

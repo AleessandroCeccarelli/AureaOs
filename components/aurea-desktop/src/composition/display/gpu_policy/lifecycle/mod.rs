@@ -17,6 +17,4 @@ pub(crate) use policy::{
     DisplayGpuTransportDisposition, DisplayGpuTransportPolicyDecision,
     DisplayGpuTransportPolicyManager,
 };
-pub(crate) use state::{
-    DisplayGpuTransportLifecycleEntry, DisplayGpuTransportLifecycleState,
-};
+pub(crate) use state::{DisplayGpuTransportLifecycleEntry, DisplayGpuTransportLifecycleState};

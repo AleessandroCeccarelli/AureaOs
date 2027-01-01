@@ -379,9 +379,12 @@ impl DisplayOutputRegistry {
         let mut staged_ids = self.ids;
         let mut staged_presentation_target = self.next_presentation_target;
         let mut target_by_crtc = HashMap::<DrmCrtcId, KmsPresentationTargetId>::new();
-        let mut existing_target_generations =
-            HashMap::<KmsPresentationTargetId, (u64, u32)>::new();
-        for output in self.outputs.values().filter(|output| output.device() == expected_device) {
+        let mut existing_target_generations = HashMap::<KmsPresentationTargetId, (u64, u32)>::new();
+        for output in self
+            .outputs
+            .values()
+            .filter(|output| output.device() == expected_device)
+        {
             match target_by_crtc.insert(output.crtc(), output.presentation_target()) {
                 Some(target) if target != output.presentation_target() => {
                     return Err(DisplayOutputError::PreparedBatchStale);
@@ -503,11 +506,12 @@ impl DisplayOutputRegistry {
                     .get(target)
                     .is_none_or(|(_, actual_crtc)| actual_crtc != crtc)
             })
-            || prepared.existing_target_generations.iter().any(
-                |(target, (generation, crtc))| {
+            || prepared
+                .existing_target_generations
+                .iter()
+                .any(|(target, (generation, crtc))| {
                     target_generations.get(target) != Some(&(*generation, *crtc))
-                },
-            )
+                })
         {
             return Err(DisplayOutputError::PreparedBatchStale);
         }

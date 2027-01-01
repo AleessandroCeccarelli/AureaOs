@@ -6,8 +6,8 @@
 //! DRM framebuffer guard that owns its session-derived control descriptor.
 
 use drm::buffer::{DrmModifier, PlanarBuffer};
-use gbm::Format;
 use drm::control::{Device as ControlDevice, FbCmd2Flags, framebuffer};
+use gbm::Format;
 
 use super::KmsFramebufferDestroyError;
 
@@ -21,17 +21,35 @@ pub struct KmsFramebufferAllocationMetadata {
 }
 
 impl KmsFramebufferAllocationMetadata {
-    pub const fn new(width: u32, height: u32, format: Format, modifier: DrmModifier) -> Option<Self> {
+    pub const fn new(
+        width: u32,
+        height: u32,
+        format: Format,
+        modifier: DrmModifier,
+    ) -> Option<Self> {
         if width == 0 || height == 0 {
             return None;
         }
-        Some(Self { width, height, format, modifier })
+        Some(Self {
+            width,
+            height,
+            format,
+            modifier,
+        })
     }
 
-    pub const fn width(self) -> u32 { self.width }
-    pub const fn height(self) -> u32 { self.height }
-    pub const fn format(self) -> Format { self.format }
-    pub const fn modifier(self) -> DrmModifier { self.modifier }
+    pub const fn width(self) -> u32 {
+        self.width
+    }
+    pub const fn height(self) -> u32 {
+        self.height
+    }
+    pub const fn format(self) -> Format {
+        self.format
+    }
+    pub const fn modifier(self) -> DrmModifier {
+        self.modifier
+    }
 }
 
 /// A planar framebuffer whose DRM control device is owned by the guard.
@@ -71,7 +89,9 @@ where
             .modifier()
             .unwrap_or(drm::buffer::DrmModifier::Invalid);
         if allocation.modifier() != actual_modifier {
-            return Err("DRM framebuffer allocation metadata does not match the GBM modifier".into());
+            return Err(
+                "DRM framebuffer allocation metadata does not match the GBM modifier".into(),
+            );
         }
         let flags = if use_modifiers {
             FbCmd2Flags::MODIFIERS

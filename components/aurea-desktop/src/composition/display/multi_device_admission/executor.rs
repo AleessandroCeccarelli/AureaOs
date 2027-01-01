@@ -6,10 +6,10 @@
 use aurea_compositor::service::CompositorSourceControl;
 use aurea_drm::DrmDeviceIdentity;
 
+use super::super::super::session::SessionOwner;
+use super::super::{DisplayDeviceOwner, admit_drm_candidate};
 use super::outcome::DisplayMultiDeviceAdmissionOutcome;
 use super::plan::DisplayDeviceAdmissionPlan;
-use super::super::super::session::SessionOwner;
-use super::super::{admit_drm_candidate, DisplayDeviceOwner};
 
 /// Executes a prevalidated admission plan sequentially and rolls back in
 /// reverse order after the first failure. Failed teardown owners are retained

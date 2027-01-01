@@ -10,11 +10,11 @@ use std::sync::mpsc::Receiver;
 use super::{
     capabilities::{DisplayDescriptor, DisplayId},
     events::DisplayEvent,
+    identity::DisplayIdentityEvidence,
     layout::DisplayLayout,
     limits::MAX_ACTIVE_DISPLAYS,
     modes::DisplayMode,
     policy::{DisplayManagementMode, DisplayRefreshPolicy},
-    identity::DisplayIdentityEvidence,
 };
 
 /// Configuration requested for one display.

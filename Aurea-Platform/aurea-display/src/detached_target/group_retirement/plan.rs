@@ -196,9 +196,10 @@ impl DisplayDetachedTargetRetirementPlan {
         // Pairwise checks avoid allocating HashSets or cloning framebuffer IDs
         // after the irreversible kernel disable has already completed.
         for (index, target) in detached.iter().enumerate() {
-            if detached[..index].iter().any(|previous| {
-                previous.presentation_target() == target.presentation_target()
-            }) {
+            if detached[..index]
+                .iter()
+                .any(|previous| previous.presentation_target() == target.presentation_target())
+            {
                 return Err(DisplayDetachedTargetRetirementKmsError::DuplicateTarget);
             }
             if !self.groups.iter().any(|group| {

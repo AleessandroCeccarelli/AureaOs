@@ -45,9 +45,7 @@ impl DisplayPreparedPhysicalScanoutGroup {
             KmsValidatedModeBlobGroup,
         ),
     > {
-        let fail = |error, framebuffer, mode_blob_group| {
-            Err((error, framebuffer, mode_blob_group))
-        };
+        let fail = |error, framebuffer, mode_blob_group| Err((error, framebuffer, mode_blob_group));
         if transition.device() != group.device()
             || transition.device_generation() != group.device_generation()
         {
@@ -99,7 +97,8 @@ impl DisplayPreparedPhysicalScanoutGroup {
             let catalog = selection.catalog();
             if catalog.device() != group.device()
                 || catalog.device_generation() != group.device_generation()
-                || discovery_revision.is_some_and(|revision| revision != catalog.discovery_revision())
+                || discovery_revision
+                    .is_some_and(|revision| revision != catalog.discovery_revision())
                 || selection.width() != mode.width()
                 || selection.height() != mode.height()
                 || selection.refresh_millihz() != mode.refresh_millihz()
@@ -243,7 +242,9 @@ impl DisplayPreparedPhysicalScanoutGroup {
     }
 
     pub fn mode_blob(&self) -> Option<&KmsModeBlob> {
-        self.mode_blob_group.as_ref().and_then(KmsValidatedModeBlobGroup::blob)
+        self.mode_blob_group
+            .as_ref()
+            .and_then(KmsValidatedModeBlobGroup::blob)
     }
 
     pub fn take_framebuffer(&mut self) -> Option<DisplayPreparedKmsFramebuffer> {
@@ -293,15 +294,30 @@ pub enum DisplayPreparedPhysicalScanoutGroupError {
 impl std::fmt::Display for DisplayPreparedPhysicalScanoutGroupError {
     fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            Self::IdentityMismatch => formatter.write_str("physical scanout group belongs to another device incarnation"),
-            Self::MissingModeBlob => formatter.write_str("physical scanout group has no live mode blob"),
-            Self::ModeBlobDeviceMismatch => formatter.write_str("physical scanout mode blob belongs to another DRM device"),
-            Self::ModeBlobGenerationMismatch => formatter.write_str("physical scanout mode blob belongs to another device generation"),
-            Self::SelectionCoverageMismatch => formatter.write_str("native selections do not cover the physical connector set exactly"),
-            Self::NativeTimingMismatch => formatter.write_str("physical scanout connectors do not share identical native timing"),
-            Self::MembershipMismatch => formatter.write_str("published logical membership does not match the prepared physical target"),
-            Self::MissingFramebuffer => formatter.write_str("physical scanout framebuffer guard is unavailable"),
-            Self::BoundGroupRejected(error) => write!(formatter, "logical membership binding rejected: {error}"),
+            Self::IdentityMismatch => {
+                formatter.write_str("physical scanout group belongs to another device incarnation")
+            }
+            Self::MissingModeBlob => {
+                formatter.write_str("physical scanout group has no live mode blob")
+            }
+            Self::ModeBlobDeviceMismatch => {
+                formatter.write_str("physical scanout mode blob belongs to another DRM device")
+            }
+            Self::ModeBlobGenerationMismatch => formatter
+                .write_str("physical scanout mode blob belongs to another device generation"),
+            Self::SelectionCoverageMismatch => formatter
+                .write_str("native selections do not cover the physical connector set exactly"),
+            Self::NativeTimingMismatch => formatter
+                .write_str("physical scanout connectors do not share identical native timing"),
+            Self::MembershipMismatch => formatter.write_str(
+                "published logical membership does not match the prepared physical target",
+            ),
+            Self::MissingFramebuffer => {
+                formatter.write_str("physical scanout framebuffer guard is unavailable")
+            }
+            Self::BoundGroupRejected(error) => {
+                write!(formatter, "logical membership binding rejected: {error}")
+            }
         }
     }
 }

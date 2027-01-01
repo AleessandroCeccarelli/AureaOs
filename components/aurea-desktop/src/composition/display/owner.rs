@@ -11,10 +11,10 @@ use aurea_compositor::service::{CompositorSourceControl, CompositorSourceId};
 use aurea_display::{
     DisplayBoundNativeMode, DisplayDeviceDiscoverySnapshot, DisplayDeviceRuntime,
     DisplayDeviceState, DisplayOutput, DisplayOutputRegistry, DisplayPreparedKmsFramebuffer,
-    DisplayPreparedKmsRouteResources, DisplayTopologyInput, DisplayTopologyPlan,
-    DisplayPreparedOutputResource, DisplayPreparedResources, DisplayPreparedResourcesError,
-    DisplayRouteTransitionPlan, DisplayTargetRoute, DisplayTransitionIdentity,
-    DisplayTransitionState, discover_display_device,
+    DisplayPreparedKmsRouteResources, DisplayPreparedOutputResource, DisplayPreparedResources,
+    DisplayPreparedResourcesError, DisplayRouteTransitionPlan, DisplayTargetRoute,
+    DisplayTopologyInput, DisplayTopologyPlan, DisplayTransitionIdentity, DisplayTransitionState,
+    discover_display_device,
 };
 use aurea_drm::DrmDeviceIdentity;
 use aurea_kms::{
@@ -27,9 +27,8 @@ use super::super::session::SessionOwner;
 use super::AdmittedDrmDevice;
 use super::topology::{
     DisplayConnectorModePolicy, DisplayDeviceDiscoveryStage, DisplayDiscoveryCoordinator,
-    DisplayNativeResourcePreparationError,
-    DisplayStageScanoutFramebufferObservation, DisplayTopologyAdmissionError,
-    DisplayTopologyObservationError, PreparedTopologyObservation,
+    DisplayNativeResourcePreparationError, DisplayStageScanoutFramebufferObservation,
+    DisplayTopologyAdmissionError, DisplayTopologyObservationError, PreparedTopologyObservation,
     allocate_device_routes, select_device_mode_choices,
 };
 
@@ -361,21 +360,13 @@ impl DisplayDeviceOwner {
             });
         }
 
-        stage
-            .snapshot
-            .scanout_topology
-            .as_ref()
-            .map_err(|error| {
-                DisplayTopologyObservationError::ScanoutTopologyUnavailable(error.to_string())
-            })?;
+        stage.snapshot.scanout_topology.as_ref().map_err(|error| {
+            DisplayTopologyObservationError::ScanoutTopologyUnavailable(error.to_string())
+        })?;
 
-        let scanout_state = stage
-            .snapshot
-            .scanout_state
-            .as_ref()
-            .map_err(|error| {
-                DisplayTopologyObservationError::ScanoutStateUnavailable(error.to_string())
-            })?;
+        let scanout_state = stage.snapshot.scanout_state.as_ref().map_err(|error| {
+            DisplayTopologyObservationError::ScanoutStateUnavailable(error.to_string())
+        })?;
 
         let runtime = self
             .runtime
@@ -421,8 +412,9 @@ impl DisplayDeviceOwner {
                 .try_borrow()
                 .map_err(|_| DisplayTopologyObservationError::RuntimeBorrowed)?;
             match runtime.state() {
-                DisplayDeviceState::Active { generation: current }
-                    if current == stage.generation => {}
+                DisplayDeviceState::Active {
+                    generation: current,
+                } if current == stage.generation => {}
                 DisplayDeviceState::Active { generation: actual } => {
                     return Err(DisplayTopologyObservationError::StaleDeviceGeneration {
                         expected: stage.generation,
@@ -482,16 +474,17 @@ impl DisplayDeviceOwner {
         topology: &DisplayTopologyInput,
         plan: &aurea_display::DisplayRouteTransitionPlan,
     ) -> io::Result<Vec<DisplayOutput>> {
-        let mut runtime = self
-            .runtime
-            .try_borrow_mut()
-            .map_err(|_| io::Error::other("Display runtime is already borrowed during output publication"))?;
+        let mut runtime = self.runtime.try_borrow_mut().map_err(|_| {
+            io::Error::other("Display runtime is already borrowed during output publication")
+        })?;
         runtime
             .register_transition_additions_batch(registry, topology, plan)
-            .map_err(|error| io::Error::other(format!(
-                "Display output publication failed for device {}: {error}",
-                self.identity
-            )))
+            .map_err(|error| {
+                io::Error::other(format!(
+                    "Display output publication failed for device {}: {error}",
+                    self.identity
+                ))
+            })
     }
 
     /// Admits only a plan explicitly scoped to this exact DRM device.
@@ -704,10 +697,8 @@ impl DisplayDeviceOwner {
     pub(crate) fn prepare_native_transition_scanout_groups(
         &self,
         identity: DisplayTransitionIdentity,
-    ) -> Result<
-        aurea_display::DisplayScanoutGroupTransition,
-        DisplayNativeResourcePreparationError,
-    > {
+    ) -> Result<aurea_display::DisplayScanoutGroupTransition, DisplayNativeResourcePreparationError>
+    {
         let runtime = self
             .runtime
             .try_borrow()
@@ -725,12 +716,8 @@ impl DisplayDeviceOwner {
         let registry = runtime
             .scanout_group_registry()
             .ok_or(DisplayNativeResourcePreparationError::ScanoutGroupRegistryUnavailable)?;
-        super::topology::DisplayScanoutGroupCoordinator::prepare(
-            identity,
-            record.plan(),
-            registry,
-        )
-        .map_err(DisplayNativeResourcePreparationError::ScanoutGroupTransition)
+        super::topology::DisplayScanoutGroupCoordinator::prepare(identity, record.plan(), registry)
+            .map_err(DisplayNativeResourcePreparationError::ScanoutGroupTransition)
     }
 
     /// Checks that a complete group-aware bundle matches the exact active

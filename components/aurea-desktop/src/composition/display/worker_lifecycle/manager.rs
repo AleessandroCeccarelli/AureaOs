@@ -8,10 +8,10 @@ use std::io;
 use aurea_compositor::service::CompositorSourceControl;
 use aurea_drm::DrmDeviceIdentity;
 
-use super::state::DisplayWorkerLifecycleState;
+use super::super::super::session::SessionOwner;
 use super::super::ownership::{DisplayDeviceOwnerRegistry, DisplayOwnerRegistryManager};
 use super::super::topology::DisplayTopologyOwner;
-use super::super::super::session::SessionOwner;
+use super::state::DisplayWorkerLifecycleState;
 
 /// Serializes per-device scanout retirement and owner shutdown for hotplug
 /// and final worker teardown. All recovery state remains on the owner thread.
@@ -35,10 +35,8 @@ impl DisplayWorkerLifecycleManager {
                 .pending_retirement(identity)
                 .map(|outputs| outputs.to_vec())
             {
-                owner.retry_detached_scanout_outputs_retirement(
-                    topology.registry_mut(),
-                    &outputs,
-                )?;
+                owner
+                    .retry_detached_scanout_outputs_retirement(topology.registry_mut(), &outputs)?;
                 state.complete_retirement(identity);
             } else {
                 let published = topology.outputs_for_device(identity);
@@ -47,10 +45,8 @@ impl DisplayWorkerLifecycleManager {
                         .iter()
                         .map(|output| (output.id(), output.generation()))
                         .collect::<Vec<_>>();
-                    let validated = owner.prepare_published_scanout_disable_batch(
-                        topology.registry(),
-                        &outputs,
-                    )?;
+                    let validated = owner
+                        .prepare_published_scanout_disable_batch(topology.registry(), &outputs)?;
                     let detached = owner.disable_outputs_scanout_batch(
                         topology.registry(),
                         &outputs,
@@ -59,10 +55,7 @@ impl DisplayWorkerLifecycleManager {
                     // Record the detach obligation before resource retirement.
                     // If retirement fails, the next pass cannot replay KMS disable.
                     state.retain_retirement(identity, outputs);
-                    owner.retire_detached_scanout_outputs(
-                        topology.registry_mut(),
-                        detached,
-                    )?;
+                    owner.retire_detached_scanout_outputs(topology.registry_mut(), detached)?;
                     state.complete_retirement(identity);
                 }
             }
@@ -77,10 +70,11 @@ impl DisplayWorkerLifecycleManager {
             owner.shutdown(control, session)?;
         }
 
-        DisplayOwnerRegistryManager::release_closed(registry, identity)
-            .ok_or_else(|| io::Error::other(format!(
+        DisplayOwnerRegistryManager::release_closed(registry, identity).ok_or_else(|| {
+            io::Error::other(format!(
                 "Display owner {identity} completed shutdown but could not be released"
-            )))?;
+            ))
+        })?;
         state.complete_teardown(identity);
         Ok(())
     }
@@ -99,18 +93,16 @@ impl DisplayWorkerLifecycleManager {
         let mut failures = Vec::new();
         for identity in order {
             state.request_teardown(identity);
-            if let Err(error) = Self::teardown_owner(
-                identity, registry, topology, state, control, session,
-            ) {
+            if let Err(error) =
+                Self::teardown_owner(identity, registry, topology, state, control, session)
+            {
                 failures.push((identity, error.to_string()));
             }
         }
         failures
     }
 
-    pub(crate) fn teardown_error(
-        failures: &[(DrmDeviceIdentity, String)],
-    ) -> io::Error {
+    pub(crate) fn teardown_error(failures: &[(DrmDeviceIdentity, String)]) -> io::Error {
         let message = failures
             .iter()
             .map(|(identity, error)| format!("{identity}: {error}"))

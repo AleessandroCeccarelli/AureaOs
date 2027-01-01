@@ -336,8 +336,6 @@ impl DisplayScanoutGroupRegistry {
         }
         prepared.previous
     }
-
-
 }
 
 /// Fully validated membership update with all map and return-buffer capacity

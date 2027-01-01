@@ -5,12 +5,12 @@
 
 use aurea_compositor::service::CompositorSourceControl;
 
+use super::super::super::session::SessionOwner;
+use super::super::ownership::DisplayDeviceOwnerRegistry;
+use super::super::topology::DisplayTopologyOwner;
 use super::executor::DisplayOwnerReconciliationExecutor;
 use super::outcome::DisplayOwnerReconciliationOutcome;
 use super::plan::DisplayOwnerReconciliationPlan;
-use super::super::ownership::DisplayDeviceOwnerRegistry;
-use super::super::topology::DisplayTopologyOwner;
-use super::super::super::session::SessionOwner;
 
 /// Worker-retainable, process-local recovery state for one exact Display
 /// reconciliation. The plan and latest outcome travel together so callers
@@ -97,7 +97,10 @@ impl DisplayOwnerReconciliationRecovery {
 
     pub(crate) fn into_parts(
         self,
-    ) -> (DisplayOwnerReconciliationPlan, DisplayOwnerReconciliationOutcome) {
+    ) -> (
+        DisplayOwnerReconciliationPlan,
+        DisplayOwnerReconciliationOutcome,
+    ) {
         (self.plan, self.outcome)
     }
 }

@@ -57,58 +57,76 @@ pub(crate) fn extend_drm_typec_joins_to_usb4(
     graph: Option<&TransportSysfsTopologyGraph>,
     transport_revision: u64,
 ) -> Vec<DisplayDrmUsb4PortJoin> {
-    joins.iter().map(|join| {
-        let typec_is_unique = join.state == DisplayDrmTypecConnectorJoinState::Matched
-            && join.matched_typec_entry_indices.len() == 1;
-        let mut usb4_port_entry_indices = Vec::new();
-        let mut displayport_node_refs = Vec::new();
-        let state = if !typec_is_unique {
-            DisplayTypecUsb4PortJoinState::TypecJoinNotUnique
-        } else if let Some(graph) = graph.filter(|graph| graph.observation_revision == transport_revision) {
-            let typec_index = join.matched_typec_entry_indices[0];
-            for relation in &graph.relations {
-                if relation.kind == TransportTopologyRelationKind::ThunderboltUsb4PortTypecConnector
-                    && relation.to.domain == TransportSysfsDomain::Typec
-                    && relation.to.entry_index == typec_index
-                    && relation.from.domain == TransportSysfsDomain::Thunderbolt
-                    && relation.from.relative_path.is_none()
-                {
-                    usb4_port_entry_indices.push(relation.from.entry_index);
+    joins
+        .iter()
+        .map(|join| {
+            let typec_is_unique = join.state == DisplayDrmTypecConnectorJoinState::Matched
+                && join.matched_typec_entry_indices.len() == 1;
+            let mut usb4_port_entry_indices = Vec::new();
+            let mut displayport_node_refs = Vec::new();
+            let state = if !typec_is_unique {
+                DisplayTypecUsb4PortJoinState::TypecJoinNotUnique
+            } else if let Some(graph) =
+                graph.filter(|graph| graph.observation_revision == transport_revision)
+            {
+                let typec_index = join.matched_typec_entry_indices[0];
+                for relation in &graph.relations {
+                    if relation.kind
+                        == TransportTopologyRelationKind::ThunderboltUsb4PortTypecConnector
+                        && relation.to.domain == TransportSysfsDomain::Typec
+                        && relation.to.entry_index == typec_index
+                        && relation.from.domain == TransportSysfsDomain::Thunderbolt
+                        && relation.from.relative_path.is_none()
+                    {
+                        usb4_port_entry_indices.push(relation.from.entry_index);
+                    }
                 }
+                usb4_port_entry_indices.sort_unstable();
+                usb4_port_entry_indices.dedup();
+                if let Some(typec_index) = join.matched_typec_entry_indices.first().copied() {
+                    let mut nodes = graph
+                        .typec_displayport_configurations
+                        .iter()
+                        .map(|item| &item.node)
+                        .chain(graph.typec_displayport_hpd.iter().map(|item| &item.node))
+                        .chain(
+                            graph
+                                .typec_displayport_pin_assignments
+                                .iter()
+                                .map(|item| &item.node),
+                        )
+                        .chain(
+                            graph
+                                .typec_displayport_irq_hpd
+                                .iter()
+                                .map(|item| &item.node),
+                        )
+                        .filter(|node| node.entry_index == typec_index)
+                        .cloned()
+                        .collect::<Vec<_>>();
+                    nodes.sort_by(|left, right| left.relative_path.cmp(&right.relative_path));
+                    nodes.dedup();
+                    displayport_node_refs = nodes;
+                }
+                match usb4_port_entry_indices.len() {
+                    0 => DisplayTypecUsb4PortJoinState::NoObservedUsb4PortRelation,
+                    1 => DisplayTypecUsb4PortJoinState::Matched,
+                    _ => DisplayTypecUsb4PortJoinState::AmbiguousUsb4PortRelation,
+                }
+            } else {
+                DisplayTypecUsb4PortJoinState::TransportGraphUnavailable
+            };
+            DisplayDrmUsb4PortJoin {
+                device: join.device,
+                connector: join.connector,
+                transport_revision,
+                state,
+                typec_entry_indices: join.matched_typec_entry_indices.clone(),
+                usb4_port_entry_indices,
+                displayport_node_refs,
             }
-            usb4_port_entry_indices.sort_unstable();
-            usb4_port_entry_indices.dedup();
-            if let Some(typec_index) = join.matched_typec_entry_indices.first().copied() {
-                let mut nodes = graph.typec_displayport_configurations.iter()
-                    .map(|item| &item.node)
-                    .chain(graph.typec_displayport_hpd.iter().map(|item| &item.node))
-                    .chain(graph.typec_displayport_pin_assignments.iter().map(|item| &item.node))
-                    .chain(graph.typec_displayport_irq_hpd.iter().map(|item| &item.node))
-                    .filter(|node| node.entry_index == typec_index)
-                    .cloned()
-                    .collect::<Vec<_>>();
-                nodes.sort_by(|left, right| left.relative_path.cmp(&right.relative_path));
-                nodes.dedup();
-                displayport_node_refs = nodes;
-            }
-            match usb4_port_entry_indices.len() {
-                0 => DisplayTypecUsb4PortJoinState::NoObservedUsb4PortRelation,
-                1 => DisplayTypecUsb4PortJoinState::Matched,
-                _ => DisplayTypecUsb4PortJoinState::AmbiguousUsb4PortRelation,
-            }
-        } else {
-            DisplayTypecUsb4PortJoinState::TransportGraphUnavailable
-        };
-        DisplayDrmUsb4PortJoin {
-            device: join.device,
-            connector: join.connector,
-            transport_revision,
-            state,
-            typec_entry_indices: join.matched_typec_entry_indices.clone(),
-            usb4_port_entry_indices,
-            displayport_node_refs,
-        }
-    }).collect()
+        })
+        .collect()
 }
 
 /// Evidence-preserving join from one DRM connector to the global Type-C scan.
@@ -161,9 +179,15 @@ pub(crate) fn collect_drm_typec_connector_joins(
                 (_, Err(_), _) => DisplayDrmTypecConnectorJoinState::TargetResolutionFailed,
                 (_, Ok(None), _) => DisplayDrmTypecConnectorJoinState::SymlinkUnavailable,
                 (_, Ok(Some(target)), Ok(topology)) => {
-                    let matches = topology.entries.iter().enumerate()
+                    let matches = topology
+                        .entries
+                        .iter()
+                        .enumerate()
                         .filter(|(_, entry)| {
-                            entry.canonical_path.as_ref().is_ok_and(|path| path == target)
+                            entry
+                                .canonical_path
+                                .as_ref()
+                                .is_ok_and(|path| path == target)
                         })
                         .map(|(index, _)| index)
                         .collect::<Vec<_>>();
@@ -178,9 +202,15 @@ pub(crate) fn collect_drm_typec_connector_joins(
                 (Ok(Some(target)), Ok(topology))
                     if topology.root_state == aurea_kms::SysfsTopologyRootState::Available =>
                 {
-                    topology.entries.iter().enumerate()
+                    topology
+                        .entries
+                        .iter()
+                        .enumerate()
                         .filter(|(_, entry)| {
-                            entry.canonical_path.as_ref().is_ok_and(|path| path == target)
+                            entry
+                                .canonical_path
+                                .as_ref()
+                                .is_ok_and(|path| path == target)
                         })
                         .map(|(index, _)| index)
                         .collect()

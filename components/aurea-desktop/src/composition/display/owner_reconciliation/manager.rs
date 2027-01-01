@@ -8,10 +8,10 @@ use std::collections::HashSet;
 use aurea_drm::DrmDeviceIdentity;
 use aurea_drm_linux::DrmCardInventory;
 
+use super::super::multi_device_admission::DisplayMultiDeviceAdmissionManager;
+use super::super::ownership::DisplayDeviceOwnerRegistry;
 use super::error::DisplayOwnerReconciliationError;
 use super::plan::DisplayOwnerReconciliationPlan;
-use super::super::ownership::DisplayDeviceOwnerRegistry;
-use super::super::multi_device_admission::DisplayMultiDeviceAdmissionManager;
 
 /// Reconciles the explicit desired device set with current inventory and
 /// worker-retained Display owners. Secondary devices are never inferred.
@@ -47,13 +47,17 @@ impl DisplayOwnerReconciliationManager {
         let owners_to_teardown = registry
             .shutdown_order()
             .into_iter()
-            .filter(|identity| !desired_set.contains(identity) || inventory.candidate(*identity).is_none())
+            .filter(|identity| {
+                !desired_set.contains(identity) || inventory.candidate(*identity).is_none()
+            })
             .collect::<Vec<_>>();
 
         let mut retained_owners = existing
             .iter()
             .copied()
-            .filter(|identity| desired_set.contains(identity) && inventory.candidate(*identity).is_some())
+            .filter(|identity| {
+                desired_set.contains(identity) && inventory.candidate(*identity).is_some()
+            })
             .collect::<Vec<_>>();
         retained_owners.sort_unstable();
 

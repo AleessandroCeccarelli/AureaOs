@@ -8,13 +8,13 @@ use std::collections::HashSet;
 use aurea_drm::DrmDeviceIdentity;
 use aurea_drm_linux::DrmCardInventory;
 
+use super::super::topology::DisplayTransportTopologyObservation;
 use super::error::DisplayGpuPolicyError;
 use super::evidence::{DisplayGpuHardwareEvidence, DisplayGpuHardwareEvidenceManager};
+use super::policy::{DisplayGpuRoleAssignment, DisplayGpuRolePolicy};
 use super::transport_evidence::{
     DisplayGpuThunderboltEvidence, DisplayGpuThunderboltEvidenceManager,
 };
-use super::super::topology::DisplayTransportTopologyObservation;
-use super::policy::{DisplayGpuRoleAssignment, DisplayGpuRolePolicy};
 
 /// Validated exact-identity selection for one complete seat inventory.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -33,7 +33,10 @@ impl DisplayGpuAdmissionSelection {
     }
 
     pub(crate) fn secondary_identities(&self) -> Vec<DrmDeviceIdentity> {
-        self.secondary.iter().map(|assignment| assignment.identity()).collect()
+        self.secondary
+            .iter()
+            .map(|assignment| assignment.identity())
+            .collect()
     }
 }
 
