@@ -1995,3 +1995,74 @@ detecting terminal closure; define bounded signal-queue overflow behavior;
 and specify how the session object's removal/identity change is observed.
 The architecture is selected, but no Rust implementation is authorized by
 this document alone.
+
+
+### zbus and Calloop integration gate — source-backed
+
+The current manifests and adapters establish the following facts:
+
+- `aurea-session/Cargo.toml` depends on `libseat = 0.2.4`,
+  `rustix` and `calloop = 0.14.5`; it does not depend on zbus.
+- The workspace lockfile already contains zbus 5.19.0, used by other
+  platform/service crates. Workspace availability does not make zbus a
+  dependency of Session and does not establish an event-loop integration.
+- The current private `LibseatBackend` exposes a pollable borrowed FD which
+  is duplicated into a Calloop `Generic<OwnedFd>` source. Its callback calls
+  `Seat::dispatch(0)` and translates callbacks into queued generic events.
+- Existing zbus blocking adapters perform synchronous method calls. They are
+  not a valid implementation pattern inside a latency-sensitive compositor
+  Calloop callback.
+
+**Decision:** do not call blocking zbus proxies from the compositor event
+callback. The future backend must have one explicit owner for the D-Bus
+connection and its protocol state, and integrate its readiness and signal
+delivery with the existing Session/Calloop owner thread. A helper thread or
+async executor is not automatically prohibited, but it must not become a
+second Session authority or mutate Session/device state independently; any
+cross-thread work must return typed, ordered results to the owner thread.
+
+Before selecting the concrete zbus integration, verify the pinned zbus 5.19
+APIs for: owning connection lifetime; signal subscription and ordering;
+connection terminal-error detection; integration of socket/executor readiness
+with Calloop 0.14.5; and clean cancellation/teardown. Do not assume the
+blocking connection's raw socket is a stable public integration contract,
+and do not add a custom polling loop around undocumented internals.
+
+### Signal backpressure and acknowledgement safety
+
+The logind protocol's device signals are not ordinary coalescible
+notifications. A bounded event path must preserve the order and identity of
+every `PauseDevice` and `ResumeDevice` signal for each controller
+generation.
+
+- Never silently drop, coalesce or reorder device lifecycle signals.
+- Queue capacity and overload behavior must be explicit and bounded.
+- If the owner cannot accept a signal without losing protocol state, enter
+  `AuthorityLost`/protocol-fault handling, stop new device admission and
+  retain diagnostics. Do not acknowledge graceful pause from a partial event
+  history.
+- A graceful `pause` request that cannot be safely processed must not be
+  falsely marked complete. logind may force the pause after its deadline;
+  AureaOS must treat that as forced revocation and invalidate the descriptor
+  generation.
+- `force` and `gone` remain distinct event kinds and must never be merged
+  into the graceful acknowledgement path.
+- Method replies must be correlated with the exact pending operation and
+  controller generation. A late reply after authority loss cannot restore
+  readiness or validate a stale descriptor.
+
+### Startup rollback conclusion
+
+If `TakeControl(false)` succeeds but event subscription, Calloop source
+registration or required Session initialization fails, startup must not
+publish `Ready`. It must stop admission, unwind successfully acquired
+resources in reverse order, attempt `ReleaseControl` on the same connection,
+and then close that connection. If either the method result or connection
+closure is uncertain, preserve an unresolved authority diagnostic and fail
+the desktop startup. Never create a replacement controller while the old
+connection's authority outcome is unknown.
+
+**Status:** protocol-level rollback and backpressure policy are now specified.
+The exact zbus/Calloop adapter remains a source/API verification task before
+implementation. No source code or dependency was changed; no build, test,
+CI, ISO or hardware validation was performed.
