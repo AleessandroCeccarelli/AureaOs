@@ -57,17 +57,18 @@ the selected CLDR annotation XML files for localized short names and search
 terms. CLDR's omission of U+FE0F from annotation keys is handled
 without modifying the original emoji graphemes. The matching
 `emoji-sequences.txt`, `emoji-zwj-sequences.txt`,
-`emoji-variation-sequences.txt` and `emoji-data.txt` remain pinned for
-complete sequence/property auditing and renderer/API integration.
+`emoji-variation-sequences.txt` remain pinned for complete sequence/property
+auditing and subsequent renderer/API integration.
 
 The generator writes:
 
 - `Aurea-APIs/aurea-desktop-api/src/emoji_catalog_generated.rs`
 - `assets/emoji/metadata/catalog-source.toml`
 
-The generated manifest records the Unicode input SHA-256, each locale's CLDR
-input SHA-256, locale list, Unicode version, CLDR version, generated
-fully-qualified entry count and generated skin-tone variant count. The source
+The generated manifest records the Unicode repertoire and emoji-property
+SHA-256 digests, each locale's CLDR input SHA-256, locale list, Unicode and
+CLDR versions, fully-qualified entry count, skin-tone variant count and
+merged emoji-presentation range count. The source
 manifest separately pins every retained input and its upstream provenance.
 The current committed catalog contains 3,963 fully-qualified entries,
 1,715 skin-tone variant relationships and 80 merged Emoji_Presentation ranges. Unicode fallback names ensure every
