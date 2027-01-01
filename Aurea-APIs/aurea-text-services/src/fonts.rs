@@ -106,15 +106,27 @@ impl FontCatalogProvider for FontServices {
             }
             None => 0,
         };
-        let faces = catalog.faces().collect::<Vec<_>>();
-        if start > faces.len() {
+        let face_count = catalog.face_count();
+        if cursor.is_some() && start >= face_count {
             return Err(FontCatalogError::InvalidRequest);
         }
-        let end = start
-            .saturating_add(usize::from(page_size))
-            .min(faces.len());
-        let page = faces[start..end]
-            .iter()
+        if start > face_count {
+            return Err(FontCatalogError::InvalidRequest);
+        }
+
+        // The ordered catalog iterator lets a page inspect at most 65 faces:
+        // 64 returned records plus one look-ahead to determine completion.
+        // Never clone the complete inventory just to serve a bounded page.
+        let selected = catalog
+            .faces()
+            .skip(start)
+            .take(usize::from(page_size) + 1)
+            .collect::<Vec<_>>();
+        let done = selected.len() <= usize::from(page_size);
+        let end = start.saturating_add(selected.len().min(usize::from(page_size)));
+        let page = selected
+            .into_iter()
+            .take(usize::from(page_size))
             .map(|face| FontFaceDescriptor {
                 id: FontFaceId(face.id.0),
                 family: face.family.clone(),
@@ -143,8 +155,8 @@ impl FontCatalogProvider for FontServices {
         Ok(FontCatalogPage {
             generation: current,
             faces: page,
-            next_cursor: (end < faces.len()).then(|| format!("{}:{end}", current.0)),
-            done: end == faces.len(),
+            next_cursor: (!done).then(|| format!("{}:{end}", current.0)),
+            done,
         })
     }
 
