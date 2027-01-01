@@ -13,7 +13,10 @@ use std::{
 const MAX_SENDERS: usize = 256;
 const WINDOW: Duration = Duration::from_secs(60);
 const MAX_LIST_REQUESTS_PER_WINDOW: u32 = 120;
-const MAX_OPEN_REQUESTS_PER_WINDOW: u32 = 32;
+// One complete maximum-size catalog snapshot contains at most 512 faces.
+// This permits one sequential snapshot per sender per quota window while
+// keeping repeated descriptor preparation bounded.
+const MAX_OPEN_REQUESTS_PER_WINDOW: u32 = 512;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum QuotaError {
