@@ -1,0 +1,16 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// AureaOS — Desktop API
+// Copyright (C) 2027 Alessandro Ceccarelli
+
+//! Shared, transport-independent provider lifecycle contract.
+
+mod identity;
+mod manager;
+mod snapshot;
+mod state;
+
+pub use identity::{ProviderGeneration, ProviderId};
+pub use manager::ProviderLifecycleManager;
+pub use snapshot::{ProviderInvalidation, ProviderSnapshot};
+pub use state::{ProviderLifecycleError, ProviderState};
