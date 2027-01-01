@@ -8,6 +8,7 @@
 mod interface;
 pub(crate) mod quota;
 mod session;
+mod signals;
 pub(crate) mod platform;
 
 pub(crate) use session::DesktopBusSession;
