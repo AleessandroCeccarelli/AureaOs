@@ -5,7 +5,7 @@
 
 //! Atomic publication of immutable font catalog generations.
 
-use std::sync::{Arc, Mutex, RwLock};
+use std::sync::{Arc, Mutex, RwLock, mpsc::{self, Receiver, Sender}};
 
 use crate::{
     catalog::FontCatalog,
@@ -19,6 +19,7 @@ use crate::{
 pub struct FontCatalogStore {
     current: RwLock<Arc<FontCatalog>>,
     refresh_gate: Mutex<()>,
+    subscribers: Mutex<Vec<Sender<CatalogGeneration>>>,
 }
 
 impl FontCatalogStore {
@@ -27,6 +28,7 @@ impl FontCatalogStore {
         Self {
             current: RwLock::new(Arc::new(initial)),
             refresh_gate: Mutex::new(()),
+            subscribers: Mutex::new(Vec::new()),
         }
     }
 
@@ -81,6 +83,17 @@ impl FontCatalogStore {
         self.refresh(|generation| FontCatalog::load_with_source(curated_root, generation, source))
     }
 
+    /// Subscribe to catalog invalidations; the current generation is sent first.
+    pub fn subscribe(&self) -> FontServiceResult<Receiver<CatalogGeneration>> {
+        let (sender, receiver) = mpsc::channel();
+        let generation = self.snapshot()?.generation();
+        sender.send(generation).map_err(|_| FontServiceError::CatalogUnavailable)?;
+        let mut subscribers = self.subscribers.lock().map_err(|_| FontServiceError::CatalogLockUnavailable)?;
+        subscribers.retain(|subscriber| !subscriber.is_disconnected());
+        subscribers.push(sender);
+        Ok(receiver)
+    }
+
     /// Publish only a strictly newer, fully built catalog generation.
     ///
     /// Callers must perform discovery, parsing and validation before calling
@@ -95,6 +108,9 @@ impl FontCatalogStore {
         }
         let generation = next.generation();
         *current = Arc::new(next);
+        if let Ok(mut subscribers) = self.subscribers.lock() {
+            subscribers.retain(|subscriber| subscriber.send(generation).is_ok());
+        }
         Ok(generation)
     }
 }
