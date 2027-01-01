@@ -158,6 +158,61 @@ fn fallback_never_claims_unverified_cluster_coverage() {
     assert_eq!(result.face.unwrap().info().id, FontFaceId(1));
 }
 
+struct EveryFaceCovered;
+
+impl FontCoverageProvider for EveryFaceCovered {
+    fn coverage(
+        &self,
+        _catalog: &FontCatalog,
+        _face_id: FontFaceId,
+        _grapheme: &str,
+    ) -> FontServiceResult<CoverageStatus> {
+        Ok(CoverageStatus::Covered)
+    }
+}
+
+#[test]
+fn emoji_presentation_prefers_curated_color_face_without_changing_text_order() {
+    let mut builder = FontCatalogBuilder::new(CatalogGeneration(3));
+    builder
+        .add_face(info(1, "Aurea Sans", 400), Arc::from([1_u8]), true)
+        .unwrap();
+    let mut color = info(5, "Aurea Color Emoji", 400);
+    color.emoji_support = FontEmojiSupport::Color;
+    builder
+        .add_face(color, Arc::from([5_u8]), false)
+        .unwrap();
+    let catalog = builder.build().unwrap();
+
+    let emoji_request = FallbackRequest {
+        grapheme: "😀",
+        language: Some("en"),
+        script: None,
+        emoji_presentation: true,
+    };
+    let emoji_result = catalog
+        .fallback_for_cluster_with(
+            &emoji_request,
+            MissingGlyphPolicy::ReportMissing,
+            &EveryFaceCovered,
+        )
+        .unwrap();
+    assert_eq!(emoji_result.face.unwrap().info().id, FontFaceId(5));
+
+    let text_request = FallbackRequest {
+        emoji_presentation: false,
+        ..emoji_request
+    };
+    let text_result = catalog
+        .fallback_for_cluster_with(
+            &text_request,
+            MissingGlyphPolicy::ReportMissing,
+            &EveryFaceCovered,
+        )
+        .unwrap();
+    assert_eq!(text_result.face.unwrap().info().id, FontFaceId(1));
+}
+
 struct TestCoverage {
     covered_face: FontFaceId,
 }
