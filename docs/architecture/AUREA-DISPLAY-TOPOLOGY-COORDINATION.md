@@ -3496,3 +3496,32 @@ discovery action. The caller must pass a scanout state captured for the same
 device incarnation; the manager validates its device and generation before
 joining. Worker/compositor orchestration and a fresh-state revalidation
 immediately before any physical mutation remain separate integration work.
+
+### Discovery-stage framebuffer ownership correlation
+
+The per-device Display owner now exposes
+`observe_stage_scanout_framebuffer_ownership(stage)`. It consumes the
+physical scanout state already captured in that exact
+`DisplayDeviceDiscoveryStage`; it does not issue a second DRM scan. Before
+joining plane bindings to retained framebuffer guards, it requires the stage
+to belong to the same DRM device, requires the strict physical scanout
+topology result to be valid, and rechecks that the owner's active device
+generation still matches the stage. Runtime borrow conflicts, unavailable
+scanout state/topology, stale generation and registry ownership errors remain
+typed failures.
+
+The returned desktop observation carries the discovery revision alongside
+the Display-owned/unowned framebuffer evidence, so downstream consumers can
+retain the revision that supplied the physical plane state. A matching
+registry record proves that Display retains the corresponding framebuffer
+guard for that device generation; an absent record remains explicitly
+unowned. The evidence does not establish that the framebuffer is currently
+the desired route, that its allocation output is still the active logical
+output, or that renderer, link, color, HDR or VRR state is valid. It is
+read-only observation, not reservation or commit proof.
+
+The plane binding validator now reports a dedicated partial-binding error
+when only one of FB_ID and CRTC_ID is zero. This avoids misclassifying a
+malformed pair as a framebuffer-ID range failure.
+
+No test, build, CI, ISO or hardware validation was performed.
