@@ -2066,3 +2066,132 @@ connection's authority outcome is unknown.
 The exact zbus/Calloop adapter remains a source/API verification task before
 implementation. No source code or dependency was changed; no build, test,
 CI, ISO or hardware validation was performed.
+
+
+### Concrete zbus 5.19 / Calloop 0.14.5 integration decision
+
+The exact pinned crate documentation and current workspace manifests were
+checked. This resolves the earlier uncertainty about using zbus directly as
+a Calloop file-descriptor source.
+
+#### Verified crate facts
+
+- The workspace currently resolves zbus 5.19.0. Its existing adapters
+  explicitly enable `async-io` and `blocking-api`; zbus 5.19.0's default
+  feature set also enables `async-io`.
+- zbus 5.19.0 is asynchronous-first. Its documented default async-io runtime
+  uses its own executor/driver machinery; the connection is not documented
+  as a Calloop `AsFd` event source.
+- `MessageStream` is a Stream and must be polled continuously. Its end
+  indicates connection closure after queued messages are drained; documented
+  causes include local close, remote peer disappearance, socket I/O error or
+  the runtime stopping the task that reads the connection.
+- zbus maintains bounded incoming queues (default capacity 64); the
+  connection documentation warns that if they fill, message reception stops
+  until capacity becomes available.
+- Calloop 0.14.5 supports callback event sources, FD-backed `Generic`
+  sources, custom `EventSource` implementations and an optional futures
+  executor feature. Its `Generic` source monitors an object that implements
+  `AsFd`; this does not establish that a zbus `Connection` itself exposes a
+  stable pollable descriptor.
+- The current AureaSession manifest has no zbus dependency. Other workspace
+  crates use zbus with `async-io` and `blocking-api`. The current power
+  adapter explicitly warns that synchronous D-Bus calls must run on a worker,
+  not on a compositor/Calloop thread.
+
+#### Selected integration shape
+
+Use a **private Session logind I/O worker** for the zbus connection, with the
+existing Session owner thread remaining the sole authority for Session state,
+device registrations, descriptor generations and participant coordination.
+
+This is not a second Session controller: there is exactly one logind
+connection and one backend instance. The worker owns that connection and
+serializes every logind method call and signal stream. The Session owner
+thread owns the state machine and makes all decisions about device admission,
+pause completion eligibility, resume publication and teardown.
+
+The boundary is a pair of bounded, typed command/event channels:
+
+- Session owner → I/O worker: startup/lookup/acquire, device operations,
+  `PauseDeviceComplete`, release and close commands. Each command carries a
+  controller generation and operation ID.
+- I/O worker → Session owner: verified startup result, typed device signals,
+  correlated method results, terminal stream/connection failure and worker
+  termination. Each event carries the controller generation; device events
+  also carry major/minor and per-device sequence/registration identity.
+
+The I/O worker must continuously poll the relevant zbus signal streams and
+must not wait synchronously for Session owner work. A graceful pause therefore
+works as a two-stage protocol: worker delivers the typed request; Session owner
+quiesces the exact device and participants; only after the owner authorizes
+completion does it enqueue `PauseDeviceComplete`; worker sends it on the same
+connection and returns the correlated result. The Session owner must not block
+waiting for that result inside a Calloop callback.
+
+The channels must wake Calloop immediately (for example through a supported
+Calloop channel source or an owned eventfd-backed source), not depend on a
+periodic polling interval. The concrete wake mechanism must be selected only
+after its bounded-queue, closure and wake-coalescing behavior is verified
+against the exact Calloop API. Wake notifications may coalesce; protocol
+events may not.
+
+#### Backpressure, stream lifetime and fail-closed behavior
+
+- Keep zbus signal streams continuously polled. Do not pause stream polling
+  while waiting for Session owner decisions.
+- Bound each application-level queue and define its capacity from a documented
+  maximum number of outstanding device registrations and in-flight control
+  operations.
+- If the worker cannot enqueue a protocol event, it must atomically mark the
+  controller generation failed, stop accepting new commands, close the
+  connection and publish a terminal failure through a reserved out-of-band
+  failure/wakeup path. It must not continue as if the missing event never
+  occurred.
+- A terminal `MessageStream` end or connection error invalidates the entire
+  controller generation. A clean stream end is still authority loss unless
+  the owner initiated and confirmed shutdown.
+- On generation failure, late command results are ignored for state mutation
+  and retained only as diagnostics. They cannot restore Ready or make a
+  stale descriptor current.
+- The worker must not block forever on a full result queue during shutdown.
+  Shutdown uses an out-of-band cancellation/stop signal and joins only after
+  the worker reports its terminal state; a timeout is diagnostic, not proof
+  of connection closure or release.
+- The worker must not perform consumer teardown. It reports events; the
+  Session owner coordinates Input/Display consumers and controls whether
+  graceful completion is authorized.
+
+#### Explicitly rejected approaches
+
+1. **Blocking zbus in Calloop callbacks:** rejected; it can stall compositor
+   dispatch and miss logind's pause deadline.
+2. **Polling a guessed/raw zbus socket FD:** rejected; no supported stable
+   public `AsFd` contract was established for `Connection`.
+3. **Two independent logind connections/controllers:** rejected; breaks
+   exclusive controller and device-registration ownership.
+4. **An unbounded MPSC event queue:** rejected; lifecycle signals and shutdown
+   work must have a finite resource bound.
+5. **A worker that mutates Session or Display directly:** rejected; breaks
+   owner-thread resource and state invariants.
+6. **A periodic timer as the only worker wakeup:** rejected; adds avoidable
+   pause latency and weakens event delivery guarantees.
+
+#### Remaining implementation gate
+
+Before code, verify the exact zbus 5.19.0 APIs for:
+- creating a system-bus connection on the dedicated worker runtime;
+- installing filtered streams for Session `PauseDevice`, `ResumeDevice`,
+  Session `PropertiesChanged` and controller/bus lifecycle signals;
+- obtaining and validating received Unix FDs from `ResumeDevice`;
+- setting explicit stream queue capacities and handling stream termination;
+- correlating method calls with command IDs and bounded timeouts;
+- closing the connection and awaiting worker termination without deadlock.
+
+Also inspect Calloop 0.14.5's exact channel/eventfd source behavior before
+choosing the wake transport. The integration shape is selected; exact API
+calls and Rust modules are not yet authorized.
+
+**Status:** source-backed architecture decision, not an implementation.
+No dependency or Rust source was changed. No build, test, formatting, CI, ISO
+or hardware validation was performed.
