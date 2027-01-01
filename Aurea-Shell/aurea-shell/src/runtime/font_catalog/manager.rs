@@ -1,0 +1,136 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// AureaOS — Aurea Shell
+// Copyright (C) 2026 Alessandro Ceccarelli
+
+//! Bounded background polling and serialized publication of user font changes.
+
+use std::{
+    path::PathBuf,
+    sync::{
+        Arc,
+        mpsc::{self, Receiver, RecvTimeoutError, Sender},
+    },
+    thread::{self, JoinHandle},
+    time::{Duration, Instant},
+};
+
+use aurea_font_services::FontCatalogRefreshCoordinator;
+use aurea_fontconfig_linux::FontconfigCatalogSource;
+use aurea_text_services::FontServices;
+
+const INVENTORY_POLL_INTERVAL: Duration = Duration::from_secs(2);
+const INVENTORY_DEBOUNCE: Duration = Duration::from_millis(450);
+
+/// Owns the worker that monitors user font inventory for one Shell session.
+///
+/// The worker never runs on the render/event thread. Dropping this owner
+/// requests cancellation and joins the worker before releasing its source.
+pub(super) struct FontCatalogMonitor {
+    stop: Sender<()>,
+    worker: Option<JoinHandle<()>>,
+}
+
+impl FontCatalogMonitor {
+    pub(super) fn start(
+        fonts: FontServices,
+        curated_root: PathBuf,
+        source: Arc<FontconfigCatalogSource>,
+    ) -> std::io::Result<Self> {
+        let (stop, stopped) = mpsc::channel();
+        let worker = thread::Builder::new()
+            .name("aurea-font-catalog".to_owned())
+            .spawn(move || run_worker(fonts, curated_root, source, stopped))?;
+
+        Ok(Self {
+            stop,
+            worker: Some(worker),
+        })
+    }
+}
+
+impl Drop for FontCatalogMonitor {
+    fn drop(&mut self) {
+        let _ = self.stop.send(());
+        if let Some(worker) = self.worker.take() {
+            if worker.join().is_err() {
+                eprintln!("AureaOS: font catalog monitor worker terminated unexpectedly");
+            }
+        }
+    }
+}
+
+fn run_worker(
+    fonts: FontServices,
+    curated_root: PathBuf,
+    source: Arc<FontconfigCatalogSource>,
+    stopped: Receiver<()>,
+) {
+    let coordinator = FontCatalogRefreshCoordinator::new(INVENTORY_DEBOUNCE);
+    let mut previous = match source.inventory_snapshot() {
+        Ok(snapshot) => Some(snapshot),
+        Err(error) => {
+            eprintln!("AureaOS: initial user font inventory unavailable: {error}");
+            None
+        }
+    };
+
+    loop {
+        let wait = coordinator
+            .next_deadline()
+            .ok()
+            .flatten()
+            .map(|deadline| deadline.saturating_duration_since(Instant::now()))
+            .unwrap_or(INVENTORY_POLL_INTERVAL)
+            .min(INVENTORY_POLL_INTERVAL);
+
+        match stopped.recv_timeout(wait) {
+            Ok(()) | Err(RecvTimeoutError::Disconnected) => break,
+            Err(RecvTimeoutError::Timeout) => {}
+        }
+
+        match source.inventory_snapshot() {
+            Ok(snapshot) => {
+                let changed = previous.as_ref().is_none_or(|old| *old != snapshot);
+                if changed {
+                    previous = Some(snapshot);
+                    if let Err(error) = coordinator.request_refresh(Instant::now()) {
+                        eprintln!("AureaOS: unable to queue font catalog refresh: {error}");
+                    }
+                }
+            }
+            Err(error) => {
+                // Keep the last successful baseline. A transient scan failure
+                // must never be interpreted as an empty or unchanged catalog.
+                eprintln!("AureaOS: user font inventory scan failed: {error}");
+            }
+        }
+
+        let now = Instant::now();
+        let ticket = match coordinator.begin_due_refresh(now) {
+            Ok(ticket) => ticket,
+            Err(error) => {
+                eprintln!("AureaOS: font catalog coordinator unavailable: {error}");
+                continue;
+            }
+        };
+        let Some(ticket) = ticket else {
+            continue;
+        };
+
+        let result = fonts.refresh_with_source(&curated_root, source.as_ref());
+        let succeeded = match result {
+            Ok(generation) => {
+                eprintln!("AureaOS: published font catalog generation {}", generation.0);
+                true
+            }
+            Err(error) => {
+                eprintln!("AureaOS: user font catalog refresh failed: {error}");
+                false
+            }
+        };
+        if let Err(error) = coordinator.complete_refresh(ticket, succeeded, Instant::now()) {
+            eprintln!("AureaOS: unable to complete font catalog refresh ticket: {error}");
+        }
+    }
+}
