@@ -127,10 +127,13 @@ The following work remains in this block:
 Panel Preview has been migrated to the shared UI Paint run manager. Its adapter
 keeps a bounded cache of size-specific managers and explicitly converts the
 panel's premultiplied RGBA8 surface to and from UI Paint's premultiplied BGRA8
-canvas. Focused source-level tests cover that channel bridge and the preview
-adapter; they have not yet been executed.
+canvas. Aurea Terminal's proportional window-chrome typography now also uses
+the shared run manager, including selected-family primary-face views and
+grapheme-safe fitting. The Terminal's monospace grid renderer remains a
+specialized cell-layout backend.
 
-The compositor, Shell, Terminal and application drawing paths remain
-unmigrated. No test, build, formatting, ISO generation or validation campaign
-has been run as part of this implementation sequence. The first targeted test
-pass is deferred until the initial Fonts & Emoji integration slice is ready.
+Focused source-level tests cover the panel channel bridge, preview drawing,
+shared text fitting and selected-primary catalog behavior; they have not yet
+been executed. The compositor, Shell and remaining application drawing paths
+remain unmigrated. No test, build, formatting, ISO generation or validation
+campaign has been run as part of this implementation sequence.
