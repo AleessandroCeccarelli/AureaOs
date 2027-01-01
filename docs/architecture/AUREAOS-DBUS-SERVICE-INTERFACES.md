@@ -7,7 +7,7 @@
 - Bus name: `org.aureaos.Desktop1`.
 - Object path: `/org/aureaos/Desktop1`.
 - API version: major 1.
-- Transport implementation: pending.
+- Transport implementation: partial; the Shell now composes FontCatalog1 and Appearance1 on one Desktop1 session-bus connection.
 
 ## 1. Why the session bus
 
@@ -249,7 +249,7 @@ Error messages must not disclose secrets, private credential metadata or another
 
 ## 10. Implementation sequence
 
-1. Implement a shared D-Bus service bootstrap and interface registration.
+1. Implement and harden the shared D-Bus service bootstrap and interface registration; the first Shell composition now hosts FontCatalog1 and Appearance1 on one connection.
 2. Implement trusted caller identity resolution from bus credentials and OS application metadata.
 3. Implement the permission broker before exposing privileged service methods.
 4. Implement Notifications and Appearance read APIs.
