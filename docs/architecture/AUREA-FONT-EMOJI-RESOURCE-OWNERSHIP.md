@@ -59,21 +59,27 @@ not mutate the system-wide preference.
 
 ## ISO package-resolution gate
 
-Removing RPM packages in `config.sh` after KIWI has installed them is only
-defense in depth; it does not meet the no-download requirement.
+Removing RPM packages in `config.sh` after KIWI has installed them is not
+prevention and does not meet the no-download requirement.
 
-The image factory must prevent Fedora font packages from entering the
-transaction before package download/resolution. A KIWI `<ignore>` entry alone
-is not sufficient for this guarantee: KIWI documents that package-manager
-hard dependencies may override an ignore request. The DNF5 exclusion must be
-applied at the package-sack/repository filtering stage used by the actual
-KIWI prepare transaction, and the effective configuration must be verified
-from the transaction result.
+The Fedora KIWI profile now uses `post_bootstrap.sh`, which runs after the
+bootstrap and before KIWI installs the image package set. It configures the
+bootstrapped root's DNF5 global `excludepkgs` filter for Fedora font-payload
+package patterns (`google-noto-*`, `*-fonts`, `*-font` and `*-font-*`).
+The hook then queries the available package set and fails closed if matching
+font packages remain visible. The bootstrap explicitly includes the core
+utilities and awk implementation required by this early policy manager.
 
-The final image must also be audited for RPM-owned font payloads. Any
-unexpected font package or RPM-owned font file is a release-blocking error.
-The existing post-install removal can remain as a defense-in-depth check, but
-must not be treated as the primary prevention mechanism.
+The final `config.sh` no longer removes Noto packages as a cleanup operation.
+It rejects an image if matching Fedora font payload RPMs are installed. This
+is a defense-in-depth audit, not the primary prevention mechanism. Fedora's
+Fontconfig/FreeType infrastructure remains available; those packages are not
+font payloads.
+
+The configuration change is now present in the repository. Its behavior in
+the actual Fedora 45 KIWI/DNF5 transaction, including proof that no matching
+font RPM is downloaded, remains an explicit release-validation gate. No ISO
+build or validation has been run during this implementation block.
 
 ## Emoji data and artwork
 
