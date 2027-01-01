@@ -2,10 +2,10 @@
 
 # AureaOS System Policy API
 
-- Status: normative API contract foundation; provider integrations are implemented incrementally.
+- Status: normative API contract; runtime provider conformance remains an explicit implementation requirement.
 - Canonical Rust contract: `Aurea-APIs/aurea-desktop-api/src/system_policy/`.
 - Canonical descriptor: `aurea_desktop_api::system_policy::AUREAOS_SYSTEM_POLICY`.
-- Current contract version: 1.0.0.
+- Current contract version: 1.1.0.
 
 ## 1. Purpose and authority
 
@@ -53,12 +53,21 @@ No consumer may become an alternate owner by scanning files, reading host
 configuration directly, maintaining a shadow catalog or caching an old value
 as if it were authoritative.
 
+The canonical descriptor also publishes typed immutable rule groups for the
+Input Service, Display Service and Compositor. These rules make the authority
+boundaries explicit: input owns device discovery and normalized delivery;
+display owns identity and observed capabilities; the compositor owns surface
+lifecycle, focus and window state. Consumers request operations through the
+owning contracts and cannot replace those authorities.
+
 ## 3. Appearance and visual identity
 
 The Appearance Service is authoritative for the effective system appearance.
-Its shared snapshot covers:
-
-- requested theme preference and resolved light/dark color scheme;
+Its shared snapshot covers the requested theme preference and resolved
+light/dark color scheme, canonical palette and form profile, high-contrast,
+reduced-motion and reduced-transparency preferences, semantic typography
+preference and resolved family, and a monotonic generation for coherent
+updates.
 
 The Shell appearance manager persists the requested theme in the strict
 per-user `aureaos/appearance.conf` store using the stable values
@@ -218,10 +227,11 @@ implementation details.
    protected services must migrate to that broker.
 3. Align Appearance, Typography, Font Catalog and Human Interfaces providers
    with the ownership and consumption rules above.
-4. Define a common provider lifecycle/version envelope for snapshots,
-   subscriptions, invalidation, reconnect and errors.
-5. Apply the same rules to input, display, compositor, clipboard, notifications,
-   device services and other shared system domains.
+4. Define and adopt a common provider lifecycle/version envelope for
+   snapshots, subscriptions, invalidation, reconnect and errors.
+5. Apply canonical policy and operation-time authorization to input, display,
+   compositor, clipboard, notifications, device services and other protected
+   system domains.
 6. Connect application SDKs and first-party applications to the providers;
    remove duplicate discovery, catalog and fallback implementations.
 7. Add conformance checks only after the relevant implementation block is
@@ -229,8 +239,10 @@ implementation details.
 
 ## 10. Current implementation boundary
 
-The immutable policy descriptor and domain rule groups are exported from
-`aurea-desktop-api`. The capability policy now has a builder-only mutation
+The immutable policy descriptor and domain rule groups for appearance,
+typography, input, display, compositor, transport, security, application
+consumption and resources are exported from `aurea-desktop-api`. The current
+contract version is 1.1.0. The capability policy now has a builder-only mutation
 phase, rejects duplicate and empty rule sets, and exposes no mutation API after
 construction. The canonical capability rules are initialized once and exposed
 through the root system policy. Clipboard and the Appearance D-Bus adapter now receive the same session-owned
