@@ -2,8 +2,9 @@
 
 The generated Rust catalog is derived from the exact Unicode Emoji 18.0
 `emoji-test.txt` file and one or more matching CLDR common annotations XML
-files. The script intentionally performs no network access: source acquisition,
-version review, license review and checksum recording remain explicit steps.
+files. The script intentionally performs no network access. The exact
+source revisions, licenses and SHA-256 digests are retained in the repository
+source manifest; updates require a reviewed manifest change.
 
 ## Pinned inputs
 
