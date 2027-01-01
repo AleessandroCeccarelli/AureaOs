@@ -1,21 +1,18 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
 // AureaOS — Aurea Shell
-// Copyright (C) 2026 Alessandro Ceccarelli
+// Copyright (C) 2027 Alessandro Ceccarelli
 
 //! Session wiring for the AureaOS clipboard service and its consumers.
 
 use std::sync::Arc;
 
-use crate::{permission_consent::ShellPermissionConsent, runtime::ShellRuntime};
+use crate::runtime::ShellRuntime;
 
 /// Creates the session clipboard owner and attaches its history and IPC consumers.
-///
-/// The returned shared service is also transferred to the compositor at startup;
-/// the Shell and compositor therefore use one authority.
+/// The IPC endpoint receives the already-created session-wide permission broker.
 pub(super) fn attach(
     runtime: &mut ShellRuntime,
-    permission_consent: ShellPermissionConsent,
 ) -> Arc<aurea_clipboard::ClipboardService> {
     let clipboard = Arc::new(aurea_clipboard::ClipboardService::new());
     runtime.attach_clipboard_service(Arc::clone(&clipboard));
@@ -30,13 +27,20 @@ pub(super) fn attach(
         Err(error) => eprintln!("AureaOS: Clipboard History unavailable: {error}"),
     }
 
-    match crate::clipboard_ipc::ClipboardIpcSession::start(
-        Arc::clone(&clipboard),
-        Arc::new(permission_consent),
-    ) {
-        Ok(session) => runtime.attach_clipboard_ipc(session),
-        Err(error) => {
-            eprintln!("AureaOS: Clipboard application endpoint unavailable: {error}");
+    match runtime.permission_broker() {
+        Some(broker) => match crate::clipboard_ipc::ClipboardIpcSession::start(
+            Arc::clone(&clipboard),
+            broker,
+        ) {
+            Ok(session) => runtime.attach_clipboard_ipc(session),
+            Err(error) => {
+                eprintln!("AureaOS: Clipboard application endpoint unavailable: {error}");
+            }
+        },
+        None => {
+            eprintln!(
+                "AureaOS: Clipboard application endpoint disabled because the                  session permission broker is unavailable"
+            );
         }
     }
 
