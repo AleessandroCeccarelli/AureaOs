@@ -11,5 +11,7 @@ mod manager;
 mod metrics;
 mod raster;
 mod shaping;
+mod run;
 
 pub use manager::TextFace;
+pub use run::TextRunManager;
