@@ -199,6 +199,39 @@ consumers should eventually import capture types from the Capture domain
 contract directly, not through `application`. No source moves or consumer
 breakage are made in this inventory phase.
 
+## Runtime conformance gap — system policy and provider lifecycle
+
+A source search on the current `main` branch found the following concrete
+implementation boundary:
+
+- `AUREAOS_SYSTEM_POLICY` is defined and exported by
+  `aurea-desktop-api`. Its capability-policy accessor is consumed by the
+  application permission-broker implementation. No other runtime service
+  consumer of the full system-policy descriptor was found.
+- `VersionedProvider` is declared, but the repository search found no
+  concrete `impl VersionedProvider` in service or adapter code.
+- `ProviderLifecycleManager` is defined, but no production construction or
+  consumer was found by searching for `ProviderLifecycleManager::new`.
+- Input already has a domain-specific atomic `snapshot_and_subscribe`
+  contract in `aurea-desktop-api::input` and an implementation in
+  `aurea-input::registry`; it is not yet an implementation of the generic
+  versioned provider envelope.
+
+Consequently, the system-policy and provider-lifecycle work is a published
+contract, not system-wide runtime conformance. Do not mark the policy block
+complete on the strength of declarations alone. The migration must identify
+each provider owner and adapt one domain at a time, preserving its domain
+snapshot/event semantics while adding provider identity, version, generation,
+bounded invalidation and reconnect behavior where appropriate.
+
+The first conformance candidates are Appearance, Font Catalog, Input, Display
+and Notifications because each already has an identifiable service or
+provider boundary. Before changing code, inspect the real service entry point,
+consumer adapter and authorization path for each; a wrapper that only renames
+an existing snapshot is not sufficient. Capture and Compositor require their
+own lifecycle and ownership decisions and must not be forced into the same
+shape without evidence.
+
 ## IPC cancellation and correlation gap — source-backed
 
 The current `ipc` module provides:
