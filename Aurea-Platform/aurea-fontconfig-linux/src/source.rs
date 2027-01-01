@@ -13,7 +13,7 @@ use std::{
 };
 
 use aurea_font_services::{
-    AUREA_FONT_MANIFEST, FontCatalogSource, FontFaceIdRegistry, FontFaceInfo, FontFaceSourceKey,
+    AUREA_FONT_MANIFEST, FontCatalogSource, FontEmojiSupport, FontFaceIdRegistry, FontFaceInfo, FontFaceSourceKey,
     FontServiceError, FontServiceResult, FontSourceFace,
 };
 
@@ -272,6 +272,7 @@ impl FontCatalogSource for FontconfigCatalogSource {
                 style_name: descriptor.style_name,
                 style: descriptor.style,
                 weight: descriptor.weight,
+                emoji_support: FontEmojiSupport::Unspecified,
                 source_id,
                 upstream_url: None,
                 license_id: None,
