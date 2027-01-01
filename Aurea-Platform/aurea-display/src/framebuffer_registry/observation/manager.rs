@@ -71,9 +71,9 @@ impl DisplayScanoutFramebufferObservationManager {
             })?;
             let framebuffer = DrmFramebufferId::new(raw_framebuffer);
             let raw_crtc = u32::try_from(item.crtc_id).map_err(|_| {
-                DisplayScanoutFramebufferObservationError::InvalidFramebufferId {
+                DisplayScanoutFramebufferObservationError::InvalidCrtcId {
                     plane,
-                    value: item.framebuffer_id,
+                    value: item.crtc_id,
                 }
             })?;
             let crtc = DrmCrtcId::new(raw_crtc);
