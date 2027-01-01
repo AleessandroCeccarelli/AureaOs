@@ -16,21 +16,6 @@ use aurea_security::{
 };
 use aurea_storage_local::LocalStorageBackend;
 
-/// Copying is allowed once an application declares it; reading what other
-/// applications copied needs the user's decision in the AureaOS consent UI.
-fn clipboard_policy() -> CapabilityPolicy {
-    let mut policy = CapabilityPolicy::new();
-    policy.set_rule(
-        ApplicationCapability::ClipboardWrite,
-        CapabilityRule::AllowWithoutConsent,
-    );
-    policy.set_rule(
-        ApplicationCapability::ClipboardRead,
-        CapabilityRule::RequireUserConsent,
-    );
-    policy
-}
-
 fn grants_root() -> io::Result<PathBuf> {
     let data_home = match std::env::var_os("XDG_DATA_HOME") {
         Some(path) if !path.is_empty() => PathBuf::from(path),
@@ -53,7 +38,7 @@ pub(super) fn broker(
     let repository = StorageGrantRepository::open(&backend)
         .map_err(|error| format!("permission grants unavailable: {error:?}"))?;
     Ok(Arc::new(PermissionBrokerService::new(
-        clipboard_policy(),
+        AUREAOS_CAPABILITY_POLICY.clone(),
         Arc::new(repository),
         Arc::new(SystemPermissionClock),
         Arc::new(RandomPermissionGrantIdGenerator),
