@@ -100,7 +100,8 @@ The font/emoji block is not complete until all of the following are true:
 1. ISO package resolution excludes Fedora font payloads before download, with
    transaction evidence and a final RPM/file ownership audit.
 2. The Fontconfig adapter rejects RPM-owned files and admits only approved
-   user-installed fonts from explicit user roots.
+   user-installed fonts from explicit user roots; unknown ownership fails
+   closed and global Fontconfig paths cannot enter as user fonts.
 3. Curated files are loaded only from the AureaOS manifest and their exact
    repository-pinned bytes are verified.
 4. The system default, semantic roles, application overrides and user fonts
