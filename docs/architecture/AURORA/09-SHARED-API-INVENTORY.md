@@ -784,3 +784,56 @@ Before implementing the adapter, inspect the other Input inventory owners
 provider boundary covers the authoritative combined inventory rather than
 only `PointingDeviceService`. No shared lifecycle implementation should be
 claimed complete until that owner and consumer graph is established.
+
+
+## Input ownership matrix — keyboard versus pointing inventory
+
+The complete source trace reveals an important ownership split that must be
+resolved before adding a versioned provider adapter:
+
+- `aurea-input-linux::discovery::describe` can produce descriptors for
+  keyboard-only devices, pointing devices and composite devices. It records
+  keyboard capability in the generic descriptor and distinguishes
+  `InputDeviceKind::Keyboard` and `Composite`.
+- `aurea-input::PointingDeviceService` explicitly accepts only Mouse,
+  Touchpad, Tablet, TabletPad and Touchscreen. Its own registry tests confirm
+  that a Keyboard descriptor is rejected. Therefore this service is not the
+  authoritative inventory for all discovered input hardware.
+- `aurea-input` has a separate `keyboard` module, but its current public
+  responsibilities are logical seat key ownership, keyboard identification
+  and keyboard layout selection. `KeyboardSeatManager` tracks pressed-key
+  ownership by `DeviceInstanceId`; it is not a physical keyboard discovery
+  registry and does not expose `KeyboardDeviceProfile` snapshots/events.
+- The API already defines `KeyboardDeviceProfile` (form factor, connection,
+  geometry and positively observed features), but the inspected Input service
+  exports do not show a production owner that associates these profiles with
+  discovered keyboard descriptors or publishes their lifecycle.
+
+This means the existing `InputDeviceProvider` name currently overstates the
+scope of its only production implementation: it is a pointing-device
+inventory. The Linux discovery layer recognizes keyboards, but the inspected
+registry drops keyboard-only descriptors and composite devices. Keyboard
+logical seat state is managed elsewhere, with no demonstrated bridge from
+physical discovery to the public keyboard profile contract.
+
+Do not simply broaden `PointingDeviceService::connect` to accept keyboards.
+That would mix a pointing-specific manager with keyboard profile enrichment,
+seat ownership and composite-device semantics. The next implementation design
+must establish one authoritative physical-device inventory owner (or an
+explicit parent coordinator with dedicated keyboard and pointing registries),
+then define how composite devices are represented without duplicating one
+physical device or losing per-capability ownership. The existing pointing
+service may remain a focused sub-manager.
+
+The inventory must preserve the existing generation-aware device identity,
+strict event sequencing and atomic snapshot/subscription guarantees. It must
+also define profile enrichment timing: a device may be discovered before its
+keyboard feature profile is known, so profile updates need a domain event and
+must not be misrepresented as a disconnect/reconnect. Provider generation
+must remain distinct from per-device connection generation.
+
+No production consumer should treat a keyboard layout preference as physical
+device discovery or infer features from vendor/product names. Until the
+physical owner and consumer graph are identified, the shared VersionedProvider
+adapter is intentionally deferred for Input; adding it now would version an
+incomplete inventory.
