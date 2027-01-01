@@ -6,6 +6,7 @@
 //! Creates immutable, bounded memfd objects for cross-process font transfer.
 
 use std::{
+    ffi::CString,
     fs::File,
     io::Write,
     os::fd::{AsRawFd, FromRawFd, OwnedFd},
@@ -82,9 +83,21 @@ pub(crate) fn create_sealed_font_memfd(bytes: &[u8]) -> std::io::Result<SealedFo
         return Err(std::io::Error::other("font memfd did not retain all required seals"));
     }
 
-    let descriptor: OwnedFd = file.into();
+    // Reopen the sealed object through procfs as O_RDONLY. Seals guarantee
+    // immutability; the read-only open-file description also prevents clients
+    // from obtaining a writable handle even if they ignore the seal contract.
+    let proc_path = CString::new(format!("/proc/self/fd/{}", file.as_raw_fd()))
+        .expect("numeric procfs descriptor path contains no NUL");
+    // SAFETY: proc_path is a valid NUL-terminated path to our still-open memfd.
+    let readonly_raw = unsafe { libc::open(proc_path.as_ptr(), libc::O_RDONLY | libc::O_CLOEXEC) };
+    if readonly_raw < 0 {
+        return Err(std::io::Error::last_os_error());
+    }
+    // SAFETY: open returned a new descriptor exclusively owned here.
+    let readonly_descriptor = unsafe { OwnedFd::from_raw_fd(readonly_raw) };
+    drop(file);
     Ok(SealedFontMemfd {
-        descriptor,
+        descriptor: readonly_descriptor,
         byte_length: bytes.len() as u64,
     })
 }
