@@ -20,6 +20,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 UNICODE_VERSION = "18.0"
+CLDR_VERSION = "49.1"
 GROUP_IDS = {
     "Smileys & Emotion": "smileys-emotion",
     "People & Body": "people-body",
@@ -49,9 +50,97 @@ def sha256(path: Path) -> str:
     return digest.hexdigest()
 
 
+def verify_source_manifest(
+    emoji_test: Path, cldr_sources: list[tuple[str, Path]]
+) -> None:
+    """Verify every retained Unicode/CLDR input against AureaOS's source pins."""
+    repo_root = Path(__file__).resolve().parents[2]
+    manifest_path = repo_root / "assets/emoji/metadata/source-manifest.toml"
+    if not manifest_path.is_file():
+        raise ValueError(f"pinned emoji source manifest is missing: {manifest_path}")
+
+    top_level: dict[str, object] = {}
+    pinned_files: dict[str, tuple[str, int]] = {}
+    current: dict[str, object] = {}
+
+    def store_current() -> None:
+        if not current:
+            return
+        relative_path = current.get("path")
+        digest = current.get("sha256")
+        byte_length = current.get("bytes")
+        if not isinstance(relative_path, str) or not isinstance(digest, str):
+            raise ValueError("invalid file entry in pinned emoji source manifest")
+        if not isinstance(byte_length, int):
+            raise ValueError(f"missing byte length for pinned source: {relative_path}")
+        if relative_path in pinned_files:
+            raise ValueError(f"duplicate pinned source path: {relative_path}")
+        pinned_files[relative_path] = (digest, byte_length)
+
+    for raw_line in manifest_path.read_text(encoding="utf-8").splitlines():
+        line = raw_line.strip()
+        if not line or line.startswith("#"):
+            continue
+        if line == "[[files]]":
+            store_current()
+            current = {}
+            continue
+        if "=" not in line:
+            continue
+        key, raw_value = (part.strip() for part in line.split("=", 1))
+        if key in {"unicode_emoji_version", "cldr_version", "cldr_locales"} and not current:
+            top_level[key] = json.loads(raw_value)
+        elif key == "path":
+            current["path"] = json.loads(raw_value)
+        elif key == "sha256":
+            current["sha256"] = json.loads(raw_value)
+        elif key == "bytes":
+            current["bytes"] = int(raw_value)
+    store_current()
+
+    if top_level.get("unicode_emoji_version") != UNICODE_VERSION:
+        raise ValueError("pinned Unicode version does not match the catalog generator")
+    if top_level.get("cldr_version") != CLDR_VERSION:
+        raise ValueError("pinned CLDR version does not match the catalog generator")
+    expected_locales = top_level.get("cldr_locales")
+    supplied_locales = [locale for locale, _ in cldr_sources]
+    if expected_locales != supplied_locales:
+        raise ValueError(
+            f"CLDR locales do not match the pinned source manifest: "
+            f"expected {expected_locales}, received {supplied_locales}"
+        )
+
+    for relative_path, (expected_digest, expected_bytes) in pinned_files.items():
+        relative = Path(relative_path)
+        if relative.is_absolute() or ".." in relative.parts:
+            raise ValueError(f"unsafe path in pinned emoji source manifest: {relative_path}")
+        source_path = repo_root / relative
+        if not source_path.is_file():
+            raise ValueError(f"pinned emoji source file is missing: {relative_path}")
+        actual_bytes = source_path.stat().st_size
+        if actual_bytes != expected_bytes:
+            raise ValueError(
+                f"pinned emoji source byte length mismatch: {relative_path} "
+                f"(expected {expected_bytes}, got {actual_bytes})"
+            )
+        if sha256(source_path) != expected_digest:
+            raise ValueError(f"pinned emoji source SHA-256 mismatch: {relative_path}")
+
+    supplied_paths = [emoji_test, *(path for _, path in cldr_sources)]
+    for source_path in supplied_paths:
+        try:
+            relative_path = source_path.resolve().relative_to(repo_root).as_posix()
+        except ValueError as error:
+            raise ValueError(
+                f"emoji generator input is outside the AureaOS repository: {source_path}"
+            ) from error
+        if relative_path not in pinned_files:
+            raise ValueError(f"emoji generator input is not pinned: {relative_path}")
+
+
 def annotation_key(sequence: str) -> str:
     """CLDR annotation keys omit U+FE0F by specification."""
-    return sequence.replace("\\ufe0f", "")
+    return sequence.replace("\ufe0f", "")
 
 
 def read_cldr(path: Path) -> dict[str, tuple[str, tuple[str, ...]]]:
@@ -241,6 +330,7 @@ def main() -> int:
                 raise ValueError(f"duplicate CLDR locale: {locale}")
             seen_locales.add(locale)
             cldr_sources.append((locale, Path(path.strip())))
+        verify_source_manifest(args.emoji_test, cldr_sources)
         content, count, variant_count, unicode_hash, cldr_hashes = generate(
             args.emoji_test, cldr_sources
         )
@@ -254,6 +344,7 @@ def main() -> int:
     manifest = (
         "# Generated by tools/emoji/generate_catalog.py.\n"
         f'unicode_emoji_version = "{UNICODE_VERSION}"\n'
+        f'cldr_version = "{CLDR_VERSION}"\n'
         f'cldr_locales = [{", ".join(rust_string(locale) for locale, _ in cldr_sources)}]\n'
         f'emoji_test_sha256 = "{unicode_hash}"\n'
         + "".join(
