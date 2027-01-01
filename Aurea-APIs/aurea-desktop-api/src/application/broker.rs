@@ -15,7 +15,7 @@ use super::{
     ApplicationCapability, AuthenticatedApplication, CapabilityPolicy, CapabilityRequest,
     GrantRepository, GrantRepositoryError, PermissionBroker, PermissionBrokerAdministration,
     PermissionBrokerError, PermissionDecision, PermissionGrantId, PermissionGrantRecord,
-    PermissionScope, PolicyEvaluationError, PolicyOutcome,
+    PermissionScope, PolicyEvaluationError, PolicyOutcome, AUREAOS_CAPABILITY_POLICY,
 };
 
 /// Trusted source of wall-clock timestamps used for grant metadata.
@@ -51,7 +51,7 @@ pub enum ConsentDecision {
 
 /// Coordinates capability policy, user consent and durable grant storage.
 pub struct PermissionBrokerService {
-    policy: CapabilityPolicy,
+    policy: &'static CapabilityPolicy,
     repository: Arc<dyn GrantRepository>,
     clock: Arc<dyn PermissionClock>,
     ids: Arc<dyn GrantIdGenerator>,
@@ -60,14 +60,13 @@ pub struct PermissionBrokerService {
 
 impl PermissionBrokerService {
     pub fn new(
-        policy: CapabilityPolicy,
         repository: Arc<dyn GrantRepository>,
         clock: Arc<dyn PermissionClock>,
         ids: Arc<dyn GrantIdGenerator>,
         consent: Arc<dyn PermissionConsent>,
     ) -> Self {
         Self {
-            policy,
+            policy: &AUREAOS_CAPABILITY_POLICY,
             repository,
             clock,
             ids,
