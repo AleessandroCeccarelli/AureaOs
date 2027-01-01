@@ -94,3 +94,31 @@ fn symlink_inside_user_root_cannot_import_a_file_from_outside() {
 
     assert!(!manager.is_eligible(&escape).unwrap());
 }
+
+#[test]
+fn refresh_roots_picks_up_a_directory_created_after_startup() {
+    let directory = TestDirectory::new();
+    let fonts = directory.path().join("home/.local/share/fonts");
+    let manager = UserFontManager::from_candidates([fonts.clone()]).unwrap();
+
+    assert!(manager.roots().unwrap().is_empty());
+
+    fs::create_dir_all(&fonts).unwrap();
+    manager.replace_roots([fonts.clone()]).unwrap();
+
+    assert_eq!(manager.roots().unwrap(), vec![fs::canonicalize(fonts).unwrap()]);
+}
+
+#[test]
+fn refresh_roots_removes_directories_that_no_longer_exist() {
+    let directory = TestDirectory::new();
+    let fonts = directory.path().join("fonts");
+    fs::create_dir_all(&fonts).unwrap();
+    let manager = UserFontManager::from_candidates([fonts.clone()]).unwrap();
+
+    assert_eq!(manager.roots().unwrap().len(), 1);
+    fs::remove_dir(&fonts).unwrap();
+    manager.replace_roots([fonts]).unwrap();
+
+    assert!(manager.roots().unwrap().is_empty());
+}
