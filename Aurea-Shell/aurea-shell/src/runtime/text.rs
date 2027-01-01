@@ -15,6 +15,13 @@ impl ShellRuntime {
         }
     }
 
+    pub(crate) fn attach_font_catalog_monitor(
+        &mut self,
+        monitor: super::font_catalog::FontCatalogMonitor,
+    ) {
+        self.font_catalog_monitor = Some(monitor);
+    }
+
     /// Attaches the compositor-owned text insertion capability.
     pub(crate) fn attach_text_insertion_controller(&mut self, controller: TextInsertionController) {
         self.text_insertion_controller = Some(controller);
