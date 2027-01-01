@@ -138,6 +138,37 @@ fn catalog_matches_family_and_nearest_weight_deterministically() {
 }
 
 #[test]
+fn catalog_primary_view_prefers_selected_face_for_text_without_mutating_snapshot() {
+    let mut builder = FontCatalogBuilder::new(CatalogGeneration(8));
+    builder
+        .add_face(info(1, "Aurea Sans", 400), Arc::from([1_u8]), true)
+        .unwrap();
+    builder
+        .add_face(info(2, "Aurea Serif", 400), Arc::from([2_u8]), false)
+        .unwrap();
+    let catalog = builder.build().unwrap();
+    let selected = catalog.with_primary_face(FontFaceId(2)).unwrap();
+
+    let request = FallbackRequest {
+        grapheme: "A",
+        language: None,
+        script: Some("Latn"),
+        emoji_presentation: false,
+    };
+    let result = selected
+        .fallback_for_cluster_with(
+            &request,
+            MissingGlyphPolicy::ReportMissing,
+            &EveryFaceCovered,
+        )
+        .unwrap();
+
+    assert_eq!(result.face.unwrap().info().id, FontFaceId(2));
+    assert_eq!(catalog.primary_face().unwrap().info().id, FontFaceId(1));
+    assert_eq!(selected.primary_face().unwrap().info().id, FontFaceId(2));
+}
+
+#[test]
 fn fallback_never_claims_unverified_cluster_coverage() {
     let mut builder = FontCatalogBuilder::new(CatalogGeneration(1));
     builder
