@@ -4,7 +4,7 @@
 
 # UI Paint — software painting shared by every application
 
-- Status (1 January 2027): `Aurea-APIs/aurea-ui-paint` written and tested in a development sandbox (20 tests, clippy clean). No application uses it yet. Aurea Terminal keeps its own copy of this code until it moves over. Nothing is verified on AureaOS or on hardware.
+- Status (1 January 2027): `Aurea-APIs/aurea-ui-paint` provides both single-face `TextFace` and catalog-backed `TextRunManager`. Panel Preview has been migrated to `TextRunManager` through an explicit RGBA8/BGRA8 adapter. This integration has not yet been compiled or tested. Aurea Terminal and the compositor/application drawing paths remain separate consumers. Nothing is verified on AureaOS or on hardware.
 - Decision: the drawing that every window needs (rounded shapes, text) is a shared API, like the window model, so first-party and third-party applications draw the same way. It follows [App Window](AUREA-APP-WINDOW.md): an application paints into the `Frame` that `aurea-app-window` takes.
 
 ## What it is
@@ -25,11 +25,11 @@
 ## Limits and open points
 
 - Text is one line, left to right in the reading direction the shaper guesses; no line breaking, no selection, no caret, no text input. Bidirectional lines are shaped but not reordered for display.
-- One face per `TextFace`: no font fallback, so a character the face lacks shows as the missing glyph. The shared fallback chain of `aurea-font-services` is the way to add it.
+- One face per `TextFace`: no font fallback, so a character the face lacks shows as the missing glyph. Catalog-backed `TextRunManager` resolves complete grapheme clusters through the shared fallback chain of `aurea-font-services`; script/language-aware segmentation and bidi visual ordering remain open.
 - No hinting, no sub-pixel (LCD) antialiasing, no synthetic bold or italic.
 - No shadows or blur, no gradients, no images. Drop shadows and acrylic belong to the compositor materials in the design tokens.
 - CPU only.
 
 ## Migration
 
-Conspectus is the first user. The Terminal's private `software_renderer`, `text_layout`, `font_backend` and chrome canvas can later be replaced by this crate; that is a change to Terminal code and is done only with the owner's agreement.
+Panel Preview is the first migrated renderer consumer. Conspectus and the Terminal's private `software_renderer`, `text_layout`, `font_backend` and chrome canvas remain future migrations; each is a separate integration slice and must preserve its own layout and interaction contracts.
