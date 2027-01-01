@@ -642,6 +642,7 @@ dependencies = [
  "aurea-desktop-api",
  "aurea-font-services",
  "aurea-human-interfaces",
+ "aurea-ui-paint",
  "aurea-notification-client",
  "aurea-terminal-app",
  "aurea-terminal-core",
