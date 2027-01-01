@@ -41,6 +41,16 @@ impl FontconfigDiscovery {
     }
 
     pub fn discover(&self) -> Result<Vec<FontconfigFaceDescriptor>, FontconfigDiscoveryError> {
+        self.discover_from_roots(&[])
+    }
+
+    /// Discovers only faces below the supplied canonical roots. Filtering is
+    /// performed before the accepted-record limit, so global distro fonts
+    /// cannot exhaust the user-font inventory budget.
+    pub fn discover_from_roots(
+        &self,
+        allowed_roots: &[PathBuf],
+    ) -> Result<Vec<FontconfigFaceDescriptor>, FontconfigDiscoveryError> {
         let config = Fontconfig::new()?;
         let pattern = Pattern::new(&config)?;
         let mut objects = ObjectSet::new(&config)?;
@@ -64,9 +74,6 @@ impl FontconfigDiscovery {
         let mut faces = Vec::new();
 
         for item in font_set.iter() {
-            if faces.len() >= MAX_FONTCONFIG_RECORDS {
-                return Err(FontconfigDiscoveryError::ResourceLimit);
-            }
             let family = match item.get_string(FC_FAMILY) {
                 Ok(value) if !value.trim().is_empty() => value.to_owned(),
                 _ => continue,
@@ -78,6 +85,14 @@ impl FontconfigDiscovery {
             let path = PathBuf::from(path_text);
             let canonical_path = fs::canonicalize(&path)
                 .map_err(|_| FontconfigDiscoveryError::InvalidPath(path.clone()))?;
+            if !allowed_roots.is_empty()
+                && !allowed_roots.iter().any(|root| canonical_path.starts_with(root))
+            {
+                continue;
+            }
+            if faces.len() >= MAX_FONTCONFIG_RECORDS {
+                return Err(FontconfigDiscoveryError::ResourceLimit);
+            }
             let face_index = u32::try_from(item.get_int(FC_INDEX)?)
                 .map_err(|_| FontconfigDiscoveryError::InvalidMetadata("face index"))?;
 
