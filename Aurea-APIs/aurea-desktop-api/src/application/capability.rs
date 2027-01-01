@@ -14,6 +14,8 @@ pub enum ApplicationCapability {
     Notifications,
     AppearanceRead,
     AppearanceControl,
+    /// Read system-owned font catalog metadata and immutable face resources.
+    FontCatalogRead,
     WindowManagement,
     WorkspaceRead,
     FileRead,
