@@ -5,7 +5,10 @@
 
 use std::sync::Arc;
 
-use super::{CatalogGeneration, FontEmojiSupport, FontFaceId, FontFaceStyle, FontVariationAxis, FontWeight};
+use super::{FontEmojiSupport, FontFaceId, FontFaceStyle, FontVariationAxis, FontWeight};
+
+/// Renderer-independent metadata for one face in the AureaOS catalog.
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct FontFaceInfo {
     pub id: FontFaceId,
     pub family: String,
