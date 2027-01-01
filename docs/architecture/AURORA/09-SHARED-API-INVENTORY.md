@@ -1631,3 +1631,118 @@ the semantics above are fixed.
 
 No implementation, dependency removal, build, test, CI, ISO or hardware
 validation was performed by this design update.
+
+
+## Session identity, logind authority and connection-loss audit
+
+**Scope:** source-backed audit of the existing identity resolver and the
+current Desktop Session owner. This extends the native logind replacement
+design above; it does not introduce a public API or authorize parallel
+controllers.
+
+### Existing trusted session identity resolver
+
+`aurea-security/src/linux/logind_session.rs` contains
+`LogindUnixPeerSessionProvider`, a trusted system-bus adapter used to resolve
+a Unix socket peer to a local login session:
+
+- It creates a system-bus connection inside the trusted Shield service.
+- It resolves the peer process using logind `Manager.GetSessionByPID`.
+- It reads the logind-owned session `Id`, `User`, `Active`, `Remote` and
+  `Class` properties.
+- It accepts only a non-empty bounded session ID for an active, local session
+  of class `user`, whose UID matches the kernel peer credentials.
+- It brackets the logind query with process-instance checks (PID start time,
+  UID and GID) to reject observed PID reuse.
+
+This is a useful existing trust pattern: session identity is obtained from
+logind and cross-checked against kernel-derived process credentials, rather
+than accepted from an IPC payload. It is **not** a Session controller:
+the provider resolves a peer's session for authorization and does not call
+`TakeControl`, `TakeDevice`, `PauseDeviceComplete` or
+`ReleaseControl`. Its connection is owned by Shield and must not be borrowed
+or repurposed as the future `AureaSession` controller connection.
+
+### Current Session identity and startup path
+
+The current `aurea-session` backend is still libseat-based:
+
+- `LibseatBackend::open()` opens `Seat`, records only `seat.name()`, and
+  dispatches the initial seat state.
+- The public `AureaSession` exposes that seat name and session-wide
+  Activate/Pause transitions. It does not expose a trusted logind session ID
+  or a logind session object path.
+- `SessionOwner::register()` calls `AureaSession::open()`, creates its
+  readiness source and registers it on the existing compositor Calloop loop.
+  Errors are returned to the caller; this path does not contain a retry or
+  reconnect controller.
+- The current Desktop composition source is still not the complete production
+  session composition described by the target protocol. The existing
+  owner-thread source registration must be preserved during migration.
+
+Consequently, `seat.name()` must not be treated as a logind session ID, and
+the existing `LogindUnixPeerSessionProvider` must not be treated as proof
+that the Desktop process owns the session it intends to control. The target
+Session backend needs a trusted, composition-provided session context or a
+private resolver with an explicit provenance contract. Environment variables
+such as `XDG_SESSION_ID` may be hints for lookup, but are not authority by
+themselves.
+
+### Connection loss and authority-loss requirements
+
+The current libseat adapter exposes dispatch errors as `SessionError`, but
+the inspected source does not define a recovery state machine for backend
+connection loss, seat-daemon restart, logind restart, or loss of exclusive
+controller authority. The future backend must not silently reconnect and
+resume using stale device registrations.
+
+Required behavior for the native backend:
+
+1. Treat loss of the controller D-Bus connection or confirmed loss of
+   exclusive control as immediate authority loss. Mark all descriptors from
+   that controller generation unavailable; do not admit new device work.
+2. Preserve logical registration IDs and diagnostics as unresolved state,
+   but invalidate every descriptor generation tied to the lost connection.
+   A dropped connection is not evidence that consumers quiesced or that
+   orderly release completed.
+3. Do not automatically replay `TakeDevice` or republish descriptors after
+   reconnect. Reacquire the trusted session identity, acquire exclusive
+   control, re-enumerate/revalidate device identities and create fresh
+   registration/descriptor generations through an explicit recovery
+   transaction.
+4. If the intended logind session no longer exists, is no longer the
+   intended session, or fails trust checks, fail closed. Do not fall back to
+   another active session, another user's session, or direct device-node
+   opens.
+5. Keep connection lifecycle, session authority lifecycle and per-device
+   pause/resume lifecycle distinct. A healthy D-Bus connection does not prove
+   that a device is active; a session Active property does not prove that an
+   individual device is usable.
+6. Make recovery an owner-thread operation coordinated with every affected
+   consumer. No second controller, hidden background reconnect loop or
+   speculative generic retry trait is permitted.
+
+### Decisions still required before implementation
+
+- Define how the Desktop composition obtains the intended logind session
+  identity and validates that it belongs to the current trusted login
+  context. The source audit does not yet identify a production session-ID
+  handoff into `AureaSession`.
+- Define how the controller connection reports terminal disconnect and
+  authority-loss events through the Session owner's existing event loop.
+- Define whether recovery is supported in-process or whether authority loss
+  requires terminating and restarting the desktop session. Choose only after
+  specifying consumer quiescence, stale-FD invalidation and user-visible
+  failure semantics.
+- Define bounded retry/backoff only for operations proven safe to retry.
+  `TakeControl` conflicts and uncertain device-release outcomes are not
+  generic transient errors.
+- Define startup rollback when session identity resolution succeeds but
+  exclusive control acquisition or initial device admission fails.
+
+**Current conclusion:** the identity/authentication primitive exists in
+`aurea-security`, while the Session controller identity handoff and
+connection-loss/recovery protocol are not implemented in `aurea-session`
+or Desktop composition. Keep `libseat` as the sole active controller until
+these contracts and the full migration are ready. No code, tests, builds, CI
+or ISO work was performed for this audit.
