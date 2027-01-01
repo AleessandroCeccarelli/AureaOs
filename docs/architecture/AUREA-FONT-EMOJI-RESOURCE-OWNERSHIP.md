@@ -139,10 +139,13 @@ grapheme clusters through the shared catalog, uses HarfRust-shaped output to
 check coverage, applies the pinned Unicode presentation classifier, and
 groups adjacent clusters by selected face before shaping each run. Its color
 bitmap rasterizer remains a separate rendering stage. Panel Preview now consumes this shared run manager through UI Paint, with an
-explicit pixel-format adapter for its premultiplied RGBA8 surface. The
-compositor, Shell, Terminal and all remaining application drawing paths still
-need migration; the presence of the manager and one preview integration do not
-establish end-to-end color emoji rendering across AureaOS. Missing coverage is
+explicit pixel-format adapter for its premultiplied RGBA8 surface. Aurea
+Terminal's proportional window-chrome text also uses UI Paint and the shared
+run manager; its monospace grid renderer remains a specialized cell-layout
+adapter and still needs alignment with the shared variation and resource
+contracts. The compositor, Shell and remaining application drawing paths still
+need migration; these integrations do not establish end-to-end color emoji
+rendering across AureaOS. Missing coverage is
 handled by the explicit primary-face missing-glyph policy, not by distro
 fallback.
 
