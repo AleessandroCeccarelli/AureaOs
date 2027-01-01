@@ -33,5 +33,12 @@ Source and destination transfers are streamed and bounded to eight concurrent wo
 application decides how large a representation it is willing to provide or
 consume.
 
+For local files, `aurea-desktop-api::drag_drop::FileUriList` is a validated
+`text/uri-list` provider. On the destination, pass
+`FileUriListReader::new()` to `receive_to`, then inspect
+`file_uri_list()` after the worker succeeds. The destination applies the
+negotiated Copy or Move operation through its filesystem service; receiving a
+URI list never changes the source files by itself.
+
 All protocol proxies remain on the host's event-loop thread. The adapter owns
 no socket, compositor, global selection, file manager or renderer.
