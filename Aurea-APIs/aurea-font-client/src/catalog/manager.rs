@@ -56,7 +56,7 @@ impl FontCatalogClient {
 }
 
 impl FontCatalogProvider for FontCatalogClient {
-    fn primary_face(&self) -> Result<FontFaceId, FontCatalogError> {
+    fn primary_face(&self) -> Result<(FontCatalogGeneration, FontFaceId), FontCatalogError> {
         let connection = self.manager.connection.lock().unwrap_or_else(PoisonError::into_inner);
         let message = connection.call_method(
             Some(BUS_NAME), OBJECT_PATH, Some(INTERFACE), "PrimaryFace", &(),
@@ -65,7 +65,7 @@ impl FontCatalogProvider for FontCatalogClient {
         if face_id == 0 {
             return Err(FontCatalogError::NotAvailable);
         }
-        Ok(FontFaceId(face_id))
+        Ok((FontCatalogGeneration(generation), FontFaceId(face_id)))
     }
 
     fn list_faces(
