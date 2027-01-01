@@ -5,11 +5,10 @@
 
 use std::{
     collections::BTreeMap,
-    sync::{Arc, Mutex},
+    sync::{Arc, Mutex, atomic::{AtomicU64, Ordering}},
 };
 
-use aurea_font_client::{FontCatalogClient, FontCatalogSnapshot};
-use aurea_font_services::FontCatalog;
+use aurea_font_client::{FontCatalogClient, FontCatalogWatch};
 use aurea_ui_paint::{Canvas, Color, TextRunManager};
 
 const MIN_PIXEL_SIZE: f32 = 1.0;
@@ -18,7 +17,8 @@ const MAX_CACHED_SIZES: usize = 16;
 
 /// Bounded, immutable AureaOS font resources and shared UI Paint text runs.
 pub(crate) struct PreviewFontBackend {
-    catalog: Arc<FontCatalog>,
+    watch: FontCatalogWatch,
+    generation: AtomicU64,
     managers: Mutex<BTreeMap<u32, TextRunManager>>,
 }
 
@@ -26,14 +26,12 @@ impl PreviewFontBackend {
     pub(crate) fn load() -> Result<Self, String> {
         let client = FontCatalogClient::session()
             .map_err(|error| format!("connect to AureaOS font catalog: {error:?}"))?;
-        let snapshot = FontCatalogSnapshot::load(&client)
-            .map_err(|error| format!("load shared AureaOS font catalog: {error:?}"))?;
-        let catalog = snapshot.catalog();
-        if catalog.primary_face().is_none() {
-            return Err("AureaOS font catalog has no primary face".to_owned());
-        }
+        let watch = FontCatalogWatch::start(Arc::new(client))
+            .map_err(|error| format!("start shared AureaOS font catalog watch: {error:?}"))?;
+        let generation = watch.snapshot().generation().0;
         Ok(Self {
-            catalog,
+            watch,
+            generation: AtomicU64::new(generation),
             managers: Mutex::new(BTreeMap::new()),
         })
     }
@@ -96,18 +94,24 @@ impl PreviewFontBackend {
         pixel_size: f32,
         operation: impl FnOnce(&mut TextRunManager) -> Result<T, String>,
     ) -> Result<T, String> {
-        let key = pixel_size.to_bits();
+        let snapshot = self.watch.snapshot();
+        let generation = snapshot.generation().0;
         let mut managers = self
             .managers
             .lock()
             .map_err(|_| "preview text manager lock is poisoned".to_owned())?;
+        if generation > self.generation.load(Ordering::Acquire) {
+            managers.clear();
+            self.generation.store(generation, Ordering::Release);
+        }
+        let key = pixel_size.to_bits();
         if !managers.contains_key(&key) {
             if managers.len() >= MAX_CACHED_SIZES {
                 if let Some(oldest_size) = managers.keys().next().copied() {
                     managers.remove(&oldest_size);
                 }
             }
-            let manager = TextRunManager::new(Arc::clone(&self.catalog), pixel_size)
+            let manager = TextRunManager::from_snapshot(snapshot.as_ref(), pixel_size)
                 .map_err(|error| format!("create shared text run manager: {error:?}"))?;
             managers.insert(key, manager);
         }
