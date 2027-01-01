@@ -5,43 +5,61 @@ The generated Rust catalog is derived from the exact Unicode Emoji 18.0
 files. The script intentionally performs no network access: source acquisition,
 version review, license review and checksum recording remain explicit steps.
 
-## Inputs
+## Pinned inputs
 
-- Unicode: https://www.unicode.org/Public/emoji/18.0/emoji-test.txt
-- CLDR: matching release locale files under `common/annotations/` from
-  https://github.com/unicode-org/cldr
+AureaOS retains the exact source data used by the catalog under
+`assets/emoji/data/`:
 
-Use the same CLDR release selected for the Unicode 18.0 data. Do not mix
-unreviewed releases or substitute unofficial mirrors.
+- Unicode Emoji 18.0: `assets/emoji/data/unicode-18.0/`
+- Unicode CLDR 49.1 annotations: `assets/emoji/data/cldr-49.1/annotations/`
+- English and Italian are the currently imported search locales.
+- The complete source, repository commits, byte lengths and SHA-256 digests
+  are recorded in `assets/emoji/metadata/source-manifest.toml`.
+- The Unicode License V3 notice is retained at
+  `assets/emoji/licenses/UNICODE-LICENSE.txt`.
+
+Unicode source repository commit:
+`243a758f24ad7d9a900235c580d3ac97de8668e8`.
+
+CLDR release tag and source commit:
+`release-49-1` /
+`1b98531561a28455c66522b7fdff24718433472a`.
+
+The selected CLDR 49.1 release includes annotations updated for Unicode 18.
+Do not replace these files with distro packages, unpinned downloads, or a
+different CLDR release without updating the source manifest and reviewing
+version alignment and licensing. Source files retain their upstream headers;
+the Unicode License V3 notice accompanies the complete data set.
 
 ## Generate
 
-From the repository root, provide one argument per searchable language:
+From the repository root, use only the retained inputs:
 
 ```bash
 python3 tools/emoji/generate_catalog.py \
-  --emoji-test /path/to/emoji-test.txt \
-  --cldr-annotations en=/path/to/cldr/common/annotations/en.xml \
-  --cldr-annotations it=/path/to/cldr/common/annotations/it.xml
+  --emoji-test assets/emoji/data/unicode-18.0/emoji-test.txt \
+  --cldr-annotations en=assets/emoji/data/cldr-49.1/annotations/en.xml \
+  --cldr-annotations it=assets/emoji/data/cldr-49.1/annotations/it.xml
 ```
 
-Add further supported CLDR locales by repeating `--cldr-annotations`.
-English is used as the preferred primary annotation when supplied; all
-provided locales contribute their short names and keywords to the shared
-search index. Thus users can search in any imported language without changing
-the active desktop language. The generated index intentionally does not claim
-to provide locale-specific display names yet.
+The generator performs no network access. It currently consumes
+`emoji-test.txt` for fully-qualified repertoire/order and the selected CLDR
+annotation XML files for short names and search terms. The matching
+`emoji-sequences.txt`, `emoji-zwj-sequences.txt`,
+`emoji-variation-sequences.txt` and `emoji-data.txt` are also retained and
+pinned for complete sequence/property auditing and subsequent renderer/API
+integration; their presence does not imply that the current generator parses
+all four files.
 
 The generator writes:
 
 - `Aurea-APIs/aurea-desktop-api/src/emoji_catalog_generated.rs`
 - `assets/emoji/metadata/catalog-source.toml`
 
-The manifest records the Unicode input SHA-256, each locale's CLDR input
-SHA-256, locale list, Unicode version, generated fully-qualified entry count
-and generated skin-tone variant count. Keep downloaded source files and their upstream release/commit
-provenance with the asset-import records; the generated manifest is not a
-substitute for source licenses.
+The generated manifest records the Unicode input SHA-256, each locale's CLDR
+input SHA-256, locale list, Unicode version, generated fully-qualified entry
+count and generated skin-tone variant count. The source manifest separately
+pins every retained input and its upstream provenance.
 
 ## Catalog policy
 
