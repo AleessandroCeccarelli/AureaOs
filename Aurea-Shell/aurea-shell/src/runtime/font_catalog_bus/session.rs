@@ -48,6 +48,9 @@ impl DesktopBusSession {
         resolver: Arc<LinuxSessionBusCallerResolver>,
         broker: Arc<dyn PermissionBroker>,
     ) -> Result<Self, String> {
+        // Apply the persisted theme before subscribers and the first D-Bus snapshot exist.
+        manager.initialize_appearance(&appearance);
+
         let font_provider: Arc<dyn FontCatalogProvider> = Arc::new(fonts);
         let font_changes = font_provider.subscribe();
         let typography_provider = manager.typography_provider();
