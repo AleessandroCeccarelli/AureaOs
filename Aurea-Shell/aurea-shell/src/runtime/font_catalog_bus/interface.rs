@@ -78,8 +78,8 @@ impl FontCatalogInterface {
 #[zbus::interface(name = "org.aureaos.Desktop1.FontCatalog1")]
 impl FontCatalogInterface {
     #[zbus(signal)]
-    fn catalog_changed(
-        signal_ctxt: &zbus::SignalContext<'_>,
+    async fn catalog_changed(
+        emitter: &zbus::object_server::SignalEmitter<'_>,
         generation: u64,
         change_kind: &str,
     ) -> zbus::Result<()>;
