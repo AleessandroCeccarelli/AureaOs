@@ -23,5 +23,5 @@ mod text_face;
 pub use canvas::Canvas;
 pub use color::Color;
 pub use rect::{Radii, Rect};
-pub use text::TextFace;
+pub use text::{TextFace, TextRunManager};
 pub use text_error::TextError;
