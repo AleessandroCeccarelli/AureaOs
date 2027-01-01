@@ -9,7 +9,6 @@ fail() {
 }
 
 DNF_CONFIG=/etc/dnf/dnf.conf
-[[ -d /etc/dnf ]] || fail "DNF5 configuration directory is missing"
 install -d -m 0755 /etc/dnf
 if [[ ! -e "$DNF_CONFIG" ]]; then
     printf '[main]\n' > "$DNF_CONFIG"
@@ -44,7 +43,15 @@ awk '
     }
     in_main && /^[[:space:]]*excludepkgs[[:space:]]*=/ {
         if (!wrote_excludes) {
-            print "excludepkgs=google-noto-*,*-fonts,*-font,*-font-*"
+            value = $0
+            sub(/^[^=]*=/, "", value)
+            gsub(/^[[:space:]]+|[[:space:]]+$/, "", value)
+            if (value == "") {
+                value = "google-noto-*,*-fonts,*-font,*-font-*"
+            } else {
+                value = value ",google-noto-*,*-fonts,*-font,*-font-*"
+            }
+            print "excludepkgs=" value
             wrote_excludes = 1
         }
         next
