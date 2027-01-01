@@ -651,6 +651,7 @@ version = "0.1.0"
 dependencies = [
  "aurea-appearance-client",
  "aurea-desktop-api",
+ "aurea-font-client",
  "aurea-font-services",
  "aurea-human-interfaces",
  "aurea-notification-client",
