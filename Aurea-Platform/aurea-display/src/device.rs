@@ -3200,3 +3200,31 @@ impl
             .map_err(|(error, blob)| (DisplayDeviceError::ActiveModeOwner(error), Some(blob)))
     }
 }
+
+
+impl<R> DisplayDeviceRuntime<R, aurea_kms::KmsOwnedGbmScanoutFramebuffer> {
+    /// Correlates one captured physical scanout state with this owner's
+    /// retained framebuffer guards. The runtime supplies its own device
+    /// identity and active generation; callers cannot select another owner's
+    /// registry or substitute a generation token.
+    pub fn observe_scanout_framebuffer_ownership(
+        &self,
+        state: &aurea_kms::DrmScanoutStateSnapshot,
+    ) -> Result<
+        crate::DisplayScanoutFramebufferObservation,
+        crate::DisplayScanoutFramebufferObservationError,
+    > {
+        let generation = self.active_generation().ok_or(
+            crate::DisplayScanoutFramebufferObservationError::GenerationMismatch {
+                expected: 0,
+                actual: state.device_generation(),
+            },
+        )?;
+        crate::DisplayScanoutFramebufferObservationManager.resolve(
+            self.identity,
+            generation,
+            state,
+            &self.framebuffers,
+        )
+    }
+}
