@@ -6,12 +6,12 @@
 //! Font backend manager: composes discovery, family choice, shaping,
 //! rasterization and caching behind the Aurea-owned [`TextShaper`] contract.
 
-use std::{path::Path, path::PathBuf};
+use std::path::PathBuf;
 
 use aurea_desktop_api::emoji::prefers_emoji_presentation;
+use aurea_font_client::{FontCatalogClient, FontCatalogSnapshot};
 use aurea_font_services::{
-    CachedFontCoverage, CatalogGeneration, FallbackRequest, FontCatalog, FontCoverageProvider,
-    MissingGlyphPolicy,
+    CachedFontCoverage, FallbackRequest, FontCatalog, FontCoverageProvider, MissingGlyphPolicy,
 };
 
 use super::cache::{GlyphCache, GlyphKey};
@@ -54,7 +54,7 @@ pub struct FontBackend {
     cache: GlyphCache,
     size_px: f32,
     metrics: CellMetrics,
-    catalog: Option<FontCatalog>,
+    catalog: Option<std::sync::Arc<FontCatalog>>,
     coverage: Option<CachedFontCoverage<HarfRustCoverageParser>>,
 }
 
@@ -73,11 +73,11 @@ impl FontBackend {
             return Self::from_candidates(&candidates, config.family.as_deref(), size_px);
         }
 
-        let root = std::env::var_os("AUREA_FONT_ROOT")
-            .map(PathBuf::from)
-            .unwrap_or_else(|| Path::new("/usr/share/fonts/aureaos").to_path_buf());
-        let catalog = FontCatalog::load_curated(&root, CatalogGeneration(1))
+        let client = FontCatalogClient::session()
             .map_err(|_| FontBackendError::NoMonospaceFont)?;
+        let snapshot = FontCatalogSnapshot::load(&client)
+            .map_err(|_| FontBackendError::NoMonospaceFont)?;
+        let catalog = snapshot.catalog();
         let family = FontFamily::from_catalog(&catalog, config.family.as_deref())?;
         let coverage = CachedFontCoverage::new(HarfRustCoverageParser, 16, 128 * 1024 * 1024)
             .map_err(|_| FontBackendError::NoMonospaceFont)?;
