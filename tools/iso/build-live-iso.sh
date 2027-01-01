@@ -116,8 +116,8 @@ fi
 
 
 [[ -d "$PROFILE_SOURCE" ]] || { echo "Fedora KIWI profile is missing: $PROFILE_SOURCE" >&2; exit 1; }
-[[ -s "$PROFILE_SOURCE/config.xml" && -s "$PROFILE_SOURCE/config.sh" ]] || {
-    echo "Fedora KIWI profile is incomplete." >&2
+[[ -s "$PROFILE_SOURCE/config.xml" && -s "$PROFILE_SOURCE/config.sh" && -s "$PROFILE_SOURCE/post_bootstrap.sh" ]] || {
+    echo "Fedora KIWI profile is incomplete: config.xml, config.sh and the mandatory post_bootstrap.sh policy hook are required." >&2
     exit 1
 }
 [[ -f "$SCRIPT_DIR/../build/bootstrap-fedora.sh" ]] || {
