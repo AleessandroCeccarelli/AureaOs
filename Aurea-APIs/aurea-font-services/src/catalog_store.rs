@@ -18,7 +18,6 @@ use crate::{
 
 /// Shared catalog pointer for consumers that need to observe live inventory
 /// refreshes without seeing a partially built catalog.
-#[derive(Debug)]
 pub struct FontCatalogStore {
     current: RwLock<Arc<FontCatalog>>,
     refresh_gate: Mutex<()>,
