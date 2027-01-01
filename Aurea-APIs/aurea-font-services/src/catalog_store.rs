@@ -97,7 +97,6 @@ impl FontCatalogStore {
             .subscribers
             .lock()
             .map_err(|_| FontServiceError::CatalogLockUnavailable)?;
-        subscribers.retain(|subscriber| !subscriber.is_disconnected());
         sender
             .send(generation)
             .map_err(|_| FontServiceError::CatalogUnavailable)?;
