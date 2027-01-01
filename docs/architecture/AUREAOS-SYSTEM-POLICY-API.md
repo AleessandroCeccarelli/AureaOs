@@ -5,7 +5,7 @@
 - Status: normative API contract; runtime provider conformance remains an explicit implementation requirement.
 - Canonical Rust contract: `Aurea-APIs/aurea-desktop-api/src/system_policy/`.
 - Canonical descriptor: `aurea_desktop_api::system_policy::AUREAOS_SYSTEM_POLICY`.
-- Current contract version: 1.1.0.
+- Current contract version: 2.0.0.
 
 ## 1. Purpose and authority
 
@@ -238,9 +238,9 @@ implementation details.
 1. Publish this immutable system policy descriptor and make it part of the
    canonical Desktop API crate.
 2. Replace mutable service-local capability policy construction with the
-   immutable, versioned capability rule set exposed by
-   `AUREAOS_SYSTEM_POLICY.capability_policy()`. Clipboard and Appearance now
-   consume the same canonical policy through one session broker; all remaining
+   immutable, versioned capability rule set. The broker itself is bound to the
+   canonical policy and cannot be configured with a service-local replacement.
+   Clipboard and Appearance consume the shared session broker; remaining
    protected services must migrate to that broker.
 3. Align Appearance, Typography, Font Catalog and Human Interfaces providers
    with the ownership and consumption rules above.
@@ -260,12 +260,12 @@ The immutable policy descriptor and domain rule groups for appearance,
 typography, Human Interfaces, input, display, compositor, transport, security,
 application consumption and resources are exported from `aurea-desktop-api`. The shared
 provider lifecycle contract is also exported from the crate root. The current
-system policy contract version is 1.1.0.
+system policy contract version is 2.0.0.
 
-The capability policy has a builder-only mutation phase, rejects duplicate
-and incomplete rule sets, and exposes no mutation API after construction. The
-canonical capability rules are initialized once and exposed through the root
-system policy. Clipboard and the Appearance D-Bus adapter receive the same
+The capability policy is assembled only inside the canonical API crate,
+rejects duplicate and incomplete rule sets, and exposes no mutation API after
+construction. The public broker constructor cannot accept a service-local
+policy: every broker instance evaluates the one canonical capability policy. Clipboard and the Appearance D-Bus adapter receive the same
 session-owned broker. The Shell creates the broker once, opens the existing durable grant
 repository once, and injects shared handles into each protected endpoint.
 Appearance reads require the `AppearanceRead` capability; changing the system
