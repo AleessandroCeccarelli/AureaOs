@@ -19,6 +19,14 @@ pub struct FontCatalogGeneration(pub u64);
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct FontFaceId(pub u64);
 
+/// Backend-neutral emoji presentation role declared by the AureaOS catalog.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum FontEmojiSupport {
+    Unspecified,
+    Monochrome,
+    Color,
+}
+
 /// Backend-neutral style classification.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum FontStyle {
@@ -45,6 +53,7 @@ pub struct FontFaceDescriptor {
     pub style_name: String,
     pub style: FontStyle,
     pub weight: u16,
+    pub emoji_support: FontEmojiSupport,
     pub face_index: u32,
     pub variation_axes: Vec<FontVariationAxis>,
     pub upstream_url: Option<String>,
