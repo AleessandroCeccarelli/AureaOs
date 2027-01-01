@@ -62,3 +62,27 @@ fn replacing_same_key_does_not_double_count_retained_bytes() {
     assert_eq!(metadata.face_index, 2);
     assert_eq!(metadata.byte_length, 14);
 }
+
+#[test]
+fn entry_limit_evicts_the_least_recently_used_descriptor() {
+    let mut cache = PreparedFontCache::new();
+    for face_id in 0..64 {
+        cache
+            .insert(
+                key(9, face_id),
+                create_sealed_font_memfd(b"x").unwrap(),
+                face_id as u32,
+            )
+            .unwrap();
+    }
+    // Refresh face zero so face one becomes the least recently used entry.
+    assert!(cache.get(key(9, 0)).unwrap().is_some());
+    cache
+        .insert(key(9, 64), create_sealed_font_memfd(b"y").unwrap(), 64)
+        .unwrap();
+
+    assert_eq!(cache.len(), 64);
+    assert!(cache.get(key(9, 1)).unwrap().is_none());
+    assert!(cache.get(key(9, 0)).unwrap().is_some());
+    assert!(cache.get(key(9, 64)).unwrap().is_some());
+}
