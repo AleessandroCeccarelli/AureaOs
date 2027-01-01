@@ -8,8 +8,8 @@
 
 use std::{io, path::PathBuf, sync::Arc};
 
-use aurea_desktop_api::{
-    application::{PermissionBroker, PermissionBrokerService, PermissionConsent},
+use aurea_desktop_api::application::{
+    PermissionBroker, PermissionBrokerService, PermissionConsent,
 };
 use aurea_security::{
     RandomPermissionGrantIdGenerator, StorageGrantRepository, SystemPermissionClock,
