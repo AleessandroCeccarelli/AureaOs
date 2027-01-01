@@ -7,7 +7,7 @@
 
 use std::collections::BTreeSet;
 
-use super::ProviderId;
+use super::{ProviderContractVersion, ProviderId};
 
 /// Maximum number of advertised capabilities in one provider descriptor.
 pub const MAX_PROVIDER_CAPABILITIES: usize = 256;
