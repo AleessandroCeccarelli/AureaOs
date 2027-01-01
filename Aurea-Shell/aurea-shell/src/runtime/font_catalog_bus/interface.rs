@@ -10,10 +10,13 @@ use std::{
     time::Duration,
 };
 
-use aurea_desktop_api::fonts::{
+use aurea_desktop_api::{
+    application::{ApplicationCapability, CapabilityRequest, PermissionBroker, PermissionDecision, PermissionScope},
+    fonts::{
     FontCatalogError, FontCatalogGeneration, FontCatalogProvider, FontFaceId,
+    },
 };
-use aurea_security::LinuxSessionBusCallerResolver;
+use aurea_security::{LinuxSessionBusCallerResolver, ResolvedSessionBusCaller};
 use zbus::{fdo, message::Header, zvariant};
 
 use crate::runtime::font_catalog::FontDescriptorPreparer;
@@ -26,6 +29,7 @@ pub(crate) struct FontCatalogInterface {
     provider: Arc<dyn FontCatalogProvider>,
     preparer: Arc<FontDescriptorPreparer>,
     resolver: Arc<LinuxSessionBusCallerResolver>,
+    broker: Arc<dyn PermissionBroker>,
     quota: Mutex<FontCatalogQuota>,
 }
 
@@ -34,16 +38,21 @@ impl FontCatalogInterface {
         provider: Arc<dyn FontCatalogProvider>,
         preparer: Arc<FontDescriptorPreparer>,
         resolver: Arc<LinuxSessionBusCallerResolver>,
+        broker: Arc<dyn PermissionBroker>,
     ) -> Self {
         Self {
             provider,
             preparer,
             resolver,
+            broker,
             quota: Mutex::new(FontCatalogQuota::new()),
         }
     }
 
-    fn authenticate(&self, header: &Header<'_>) -> fdo::Result<String> {
+    fn authenticate(
+        &self,
+        header: &Header<'_>,
+    ) -> fdo::Result<(String, ResolvedSessionBusCaller)> {
         let sender = header
             .sender()
             .map(|value| value.as_str().to_owned())
@@ -51,10 +60,34 @@ impl FontCatalogInterface {
         if !is_unique_sender(&sender) {
             return Err(fdo::Error::AccessDenied("invalid D-Bus sender".to_owned()));
         }
-        self.resolver
+        let caller = self.resolver
             .resolve_with_peer(&sender)
             .map_err(|_| fdo::Error::AccessDenied("caller identity could not be verified".to_owned()))?;
-        Ok(sender)
+        caller.ensure_process_alive()
+            .map_err(|_| fdo::Error::AccessDenied("caller process is no longer alive".to_owned()))?;
+        Ok((sender, caller))
+    }
+
+    fn authorize_catalog_read(&self, caller: &ResolvedSessionBusCaller) -> fdo::Result<()> {
+        let application = caller.application();
+        let request = CapabilityRequest {
+            capability: ApplicationCapability::FontCatalogRead,
+            scope: PermissionScope::Session,
+            purpose: "Read the AureaOS system font catalog and font resources".to_owned(),
+        };
+        match self.broker.request_capability(application, request)
+            .map_err(|_| fdo::Error::Failed("permission broker unavailable".to_owned()))? {
+            PermissionDecision::Granted => {}
+            PermissionDecision::Denied | PermissionDecision::RequiresUserConsent => {
+                return Err(fdo::Error::AccessDenied("font catalog access denied".to_owned()));
+            }
+        }
+        if !self.broker.has_active_grant(application, ApplicationCapability::FontCatalogRead)
+            .map_err(|_| fdo::Error::Failed("permission grant state unavailable".to_owned()))? {
+            return Err(fdo::Error::AccessDenied("font catalog capability is not currently granted".to_owned()));
+        }
+        caller.ensure_process_alive()
+            .map_err(|_| fdo::Error::AccessDenied("caller process is no longer alive".to_owned()))
     }
 
     fn allow_list(&self, sender: &str) -> fdo::Result<()> {
@@ -78,8 +111,9 @@ impl FontCatalogInterface {
 impl FontCatalogInterface {
     /// Returns the canonical interface face for the current catalog generation.
     fn primary_face(&self, #[zbus(header)] header: Header<'_>) -> fdo::Result<(u64, u64)> {
-        let sender = self.authenticate(&header)?;
+        let (sender, caller) = self.authenticate(&header)?;
         self.allow_list(&sender)?;
+        self.authorize_catalog_read(&caller)?;
         self.provider.primary_face().map(|(generation, face)| (generation.0, face.0)).map_err(catalog_error)
     }
 
@@ -166,8 +200,9 @@ impl FontCatalogInterface {
         face_id: u64,
         #[zbus(header)] header: Header<'_>,
     ) -> fdo::Result<(zvariant::OwnedFd, u64, u32)> {
-        let sender = self.authenticate(&header)?;
+        let (sender, caller) = self.authenticate(&header)?;
         self.allow_open(&sender)?;
+        self.authorize_catalog_read(&caller)?;
         let generation = FontCatalogGeneration(generation);
         let face_id = FontFaceId(face_id);
         let completion = self
