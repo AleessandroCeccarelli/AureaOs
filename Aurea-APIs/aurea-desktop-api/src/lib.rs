@@ -29,6 +29,7 @@ pub mod desktop_interaction;
 pub mod display;
 pub mod drag_drop;
 pub mod emoji;
+pub mod fonts;
 pub mod hardware_monitor;
 pub mod icons;
 pub mod input;
