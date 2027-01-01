@@ -109,9 +109,14 @@ Fedora or from the network.
 
 The deterministic generator currently consumes `emoji-test.txt` for the
 fully-qualified repertoire and ordering, and CLDR annotation XML for short
-names and search terms. The other pinned Unicode files are retained for
-sequence/property audit and subsequent renderer/API integration; their
-presence does not imply the current generator parses them.
+names and search terms. Before generation it validates every retained source
+file against the manifest's byte length and SHA-256 digest, checks the pinned
+versions/locales, and rejects unpinned or out-of-repository inputs. CLDR lookup
+normalizes U+FE0F because the official annotation keys omit that selector,
+while preserving the fully-qualified Unicode glyph in the catalog. The other
+pinned Unicode files are retained for sequence/property audit and subsequent
+renderer/API integration; their presence does not imply the current generator
+parses them.
 
 The generated catalog must cover the selected official fully-qualified
 Unicode sequences, including flags, keycaps, skin-tone variants and ZWJ
