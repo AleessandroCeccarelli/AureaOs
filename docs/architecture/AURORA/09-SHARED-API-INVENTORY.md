@@ -736,3 +736,51 @@ trusted transport/composition owner, session teardown, scoped-provider
 construction, and live Shell presentation sink are implemented and traced.
 This is an integration gap, not a reason to duplicate authorization logic in
 `aurea-notifications` or to move the notification manager into the shared API.
+
+
+## Provider lifecycle conformance — Input registry trace
+
+A direct source search on 1 January 2027 finds the shared
+`VersionedProvider` trait and `ProviderLifecycleManager` definition, but no
+production `impl VersionedProvider` and no production construction/use of
+`ProviderLifecycleManager`. The common lifecycle layer is therefore a
+contract and client-side state machine, not yet a runtime-wide provider
+implementation framework.
+
+Input already has its own domain contract:
+`InputDeviceProvider::snapshot_and_subscribe`. The
+`PointingDeviceService` implementation captures the device inventory and
+registers the event sender while holding the same registry mutex used for
+mutations. This correctly closes the snapshot/subscribe lost-event race and
+must be preserved; replacing it with separate `devices()` and `subscribe()`
+calls would regress correctness.
+
+However, this Input implementation is not equivalent to the shared lifecycle
+contract:
+
+- it returns an unversioned `Vec<InputDeviceDescriptor>` and domain events,
+  not a `ProviderSnapshot` with provider identity, contract version and
+  monotonic provider generation;
+- it uses an unbounded standard-library MPSC channel and has no active
+  subscription cap or `ResourceLimit` result;
+- the trait returns an empty snapshot and a receiver if the registry mutex is
+  poisoned, which does not distinguish an unavailable provider from a valid
+  empty device inventory;
+- its subscriber list is cleaned when a publication observes a closed
+  receiver, but there is no explicit subscription lifecycle or capacity
+  policy.
+
+These are concrete differences, not proof that the Input domain is unsafe in
+its current in-process use. The correct migration is to retain Input's
+atomic snapshot/event semantics and device-specific event types, then add a
+bounded/versioned adapter at the provider boundary. The adapter must define
+what happens on lock poisoning, subscription exhaustion, generation overflow,
+reconnect and authorization changes. Do not force backend device-instance
+generations to become provider generations: they describe different scopes
+(device connection versus provider snapshot revision).
+
+Before implementing the adapter, inspect the other Input inventory owners
+(keyboard and pointing services) and the actual consumer subscriptions so the
+provider boundary covers the authoritative combined inventory rather than
+only `PointingDeviceService`. No shared lifecycle implementation should be
+claimed complete until that owner and consumer graph is established.
