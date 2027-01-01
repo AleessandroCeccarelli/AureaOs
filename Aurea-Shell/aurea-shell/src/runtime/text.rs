@@ -22,6 +22,18 @@ impl ShellRuntime {
         self.font_catalog_monitor = Some(monitor);
     }
 
+    /// Returns the session-owned font descriptor preparation capability.
+    ///
+    /// The D-Bus transport uses this handle to enqueue preparation work and
+    /// retrieve only sealed descriptors; it never creates font memfds itself.
+    pub(crate) fn font_descriptor_preparer(
+        &self,
+    ) -> Option<Arc<super::font_catalog::FontDescriptorPreparer>> {
+        self.font_catalog_monitor
+            .as_ref()
+            .map(super::font_catalog::FontCatalogMonitor::preparer)
+    }
+
     /// Attaches the compositor-owned text insertion capability.
     pub(crate) fn attach_text_insertion_controller(&mut self, controller: TextInsertionController) {
         self.text_insertion_controller = Some(controller);
