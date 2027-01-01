@@ -8,8 +8,9 @@
 use std::{io, path::PathBuf, sync::Arc};
 
 use aurea_desktop_api::application::{
-    AUREAOS_CAPABILITY_POLICY, PermissionBroker, PermissionBrokerService, PermissionConsent,
+    PermissionBroker, PermissionBrokerService, PermissionConsent,
 };
+use aurea_desktop_api::system_policy::AUREAOS_SYSTEM_POLICY;
 use aurea_security::{
     RandomPermissionGrantIdGenerator, StorageGrantRepository, SystemPermissionClock,
 };
@@ -38,7 +39,7 @@ pub(super) fn broker(
     let repository = StorageGrantRepository::open(&backend)
         .map_err(|error| format!("permission grants unavailable: {error:?}"))?;
     Ok(Arc::new(PermissionBrokerService::new(
-        AUREAOS_CAPABILITY_POLICY.clone(),
+        AUREAOS_SYSTEM_POLICY.capability_policy().clone(),
         Arc::new(repository),
         Arc::new(SystemPermissionClock),
         Arc::new(RandomPermissionGrantIdGenerator),
