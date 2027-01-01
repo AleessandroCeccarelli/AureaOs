@@ -49,15 +49,20 @@ def sha256(path: Path) -> str:
     return digest.hexdigest()
 
 
+def annotation_key(sequence: str) -> str:
+    """CLDR annotation keys omit U+FE0F by specification."""
+    return sequence.replace("\\ufe0f", "")
+
+
 def read_cldr(path: Path) -> dict[str, tuple[str, tuple[str, ...]]]:
-    """Return codepoint-sequence -> (short name, keywords) from CLDR XML."""
+    """Return normalized codepoint-sequence -> (short name, keywords) from CLDR XML."""
     root = ET.parse(path).getroot()
     names: dict[str, str] = {}
     keywords: dict[str, list[str]] = {}
     for node in root.iter():
         if node.tag.rsplit("}", 1)[-1] != "annotation":
             continue
-        sequence = node.attrib.get("cp", "")
+        sequence = annotation_key(node.attrib.get("cp", ""))
         if not sequence:
             continue
         value = (node.text or "").strip()
@@ -143,7 +148,7 @@ def generate(
     missing_names: list[str] = []
 
     for glyph, category in unicode_entries:
-        primary_name, primary_terms = primary_annotations.get(glyph, ("", ()))
+        primary_name, primary_terms = primary_annotations.get(annotation_key(glyph), ("", ()))
         if not primary_name:
             missing_names.append(" ".join(f"{ord(char):04X}" for char in glyph))
             primary_name = primary_terms[0] if primary_terms else ""
@@ -153,7 +158,7 @@ def generate(
             primary_name = "emoji"
         all_terms: list[str] = []
         for _, annotations in annotations_by_locale:
-            name, terms = annotations.get(glyph, ("", ()))
+            name, terms = annotations.get(annotation_key(glyph), ("", ()))
             all_terms.extend(term.casefold() for term in (name, *terms) if term.strip())
         search_terms = tuple(dict.fromkeys(all_terms))
         generated.append(Emoji(glyph, category, primary_name, search_terms))
