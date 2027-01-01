@@ -5,4 +5,4 @@
 
 //! Compatibility module for the former appearance preference store path.
 
-pub(crate) use super::theme::store::ThemePreferenceStore as AppearancePreferencesStore;
+pub(crate) use super::theme::ThemePreferenceStore as AppearancePreferencesStore;
