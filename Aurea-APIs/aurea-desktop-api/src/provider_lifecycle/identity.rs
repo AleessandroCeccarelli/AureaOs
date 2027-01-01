@@ -50,3 +50,28 @@ impl ProviderGeneration {
         self.0.get()
     }
 }
+
+/// Semantic version of one provider's public contract.
+///
+/// This is intentionally independent from the system-policy contract version:
+/// providers evolve on their own compatibility schedule.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct ProviderContractVersion {
+    major: u16,
+    minor: u16,
+    patch: u16,
+}
+
+impl ProviderContractVersion {
+    pub const fn new(major: u16, minor: u16, patch: u16) -> Self {
+        Self { major, minor, patch }
+    }
+
+    pub const fn major(self) -> u16 { self.major }
+    pub const fn minor(self) -> u16 { self.minor }
+    pub const fn patch(self) -> u16 { self.patch }
+
+    pub const fn is_major_compatible_with(self, required: Self) -> bool {
+        self.major == required.major
+    }
+}
