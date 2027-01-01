@@ -13,6 +13,7 @@ license = "GPL-3.0-or-later"
 
 [dependencies]
 aurea-font-services = { path = "../aurea-font-services" }
+aurea-font-client = { path = "../aurea-font-client" }
 aurea-desktop-api = { path = "../aurea-desktop-api" }
 harfrust = "=0.16.2"
 skrifa = "=0.50.0"
