@@ -48,6 +48,13 @@ impl UserFontManager {
             candidates.push(PathBuf::from(home).join(".fonts"));
         }
 
+        self.replace_roots(candidates)
+    }
+
+    fn replace_roots(
+        &self,
+        candidates: impl IntoIterator<Item = PathBuf>,
+    ) -> Result<(), FontconfigDiscoveryError> {
         let roots = Self::canonical_roots(candidates)?;
         let mut current = self.roots.write().map_err(|_| {
             FontconfigDiscoveryError::InvalidMetadata("user font root lock poisoned")
