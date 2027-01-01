@@ -19,6 +19,7 @@ use zbus::{
 };
 
 use super::{BUS_NAME, INTERFACE, OBJECT_PATH, FontCatalogManager};
+use super::manager::BusTarget;
 
 const RECONNECT_DELAY: Duration = Duration::from_secs(2);
 const SIGNAL_QUEUE_CAPACITY: usize = 1;
@@ -31,8 +32,11 @@ pub(crate) fn start_listener(manager: Arc<FontCatalogManager>) -> Receiver<FontC
     receiver
 }
 
-fn subscribe() -> Option<(Connection, MessageIterator)> {
-    let connection = Connection::session().ok()?;
+fn subscribe(target: &BusTarget) -> Option<(Connection, MessageIterator)> {
+    let connection = match target {
+        BusTarget::Session => Connection::session().ok()?,
+        BusTarget::Address(address) => zbus::blocking::connection::Builder::address(address.as_str()).ok()?.build().ok()?,
+    };
     let rule = MatchRule::builder()
         .msg_type(Type::Signal)
         .sender(BUS_NAME).ok()?
@@ -46,7 +50,7 @@ fn subscribe() -> Option<(Connection, MessageIterator)> {
 fn run(manager: Arc<FontCatalogManager>, sender: SyncSender<FontCatalogChange>) {
     let mut last_generation = 0;
     loop {
-        let Some((_connection, messages)) = subscribe() else {
+        let Some((_connection, messages)) = subscribe(&manager.target) else {
             thread::sleep(RECONNECT_DELAY);
             continue;
         };
