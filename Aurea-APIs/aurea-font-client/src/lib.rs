@@ -10,7 +10,7 @@
 
 mod catalog;
 
-pub use catalog::{FontCatalogClient, FontCatalogSnapshot};
+pub use catalog::{FontCatalogClient, FontCatalogSnapshot, FontCatalogWatch};
 
 /// Maximum accepted face payload. The service applies its own stricter
 /// catalog budgets; the client independently bounds descriptor reads.
