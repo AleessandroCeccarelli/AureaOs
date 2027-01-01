@@ -10,8 +10,11 @@
 //! private system-wide policy, discovery or fallback implementations.
 
 mod application;
+mod compositor;
+mod display;
 mod appearance;
 mod ownership;
+mod input;
 mod policy;
 mod resources;
 mod security;
@@ -20,8 +23,11 @@ mod typography;
 mod version;
 
 pub use application::{ApplicationConsumptionPolicy, ApplicationRule};
+pub use compositor::{CompositorPolicy, CompositorRule};
+pub use display::{DisplayPolicy, DisplayRule};
 pub use appearance::{AppearancePolicy, AppearanceRule};
 pub use ownership::{DomainOwner, OwnershipRule};
+pub use input::{InputPolicy, InputRule};
 pub use policy::{AUREAOS_SYSTEM_POLICY, SystemPolicy};
 pub use resources::{ResourcePolicy, ResourceRule};
 pub use security::{SecurityPolicy, SecurityRule};
