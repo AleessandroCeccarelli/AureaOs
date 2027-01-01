@@ -218,3 +218,8 @@ fn map_catalog_error(error: aurea_font_services::FontServiceError) -> FontCatalo
         _ => FontCatalogError::InvalidRequest,
     }
 }
+
+
+#[cfg(test)]
+#[path = "../tests/unit/fonts_tests.rs"]
+mod tests;
