@@ -59,6 +59,13 @@ fn text_that_is_too_long_is_shortened_with_an_ellipsis() {
 }
 
 #[test]
+fn fitting_text_never_splits_an_emoji_grapheme_cluster() {
+    let Some(face) = face(14.0) else { return };
+    let text = "A👩‍💻B";
+    let fitted = face.fit(text, face.measure("A") + 0.1);
+    assert!(!fitted.contains("👩") || fitted.contains("👩‍💻"));
+}
+#[test]
 fn drawn_text_puts_ink_on_the_canvas_above_the_baseline() {
     let Some(mut face) = face(20.0) else { return };
     let mut buffer = blank(120, 40);
