@@ -51,8 +51,9 @@ python3 tools/emoji/generate_catalog.py \
 
 The generator performs no network access. It consumes `emoji-test.txt` for
 the fully-qualified repertoire, official order, groups and Unicode fallback
-names, and the selected CLDR annotation XML files for localized short names
-and search terms. CLDR's omission of U+FE0F from annotation keys is handled
+names, `emoji-data.txt` for the default Emoji_Presentation scalar ranges, and
+the selected CLDR annotation XML files for localized short names and search
+terms. CLDR's omission of U+FE0F from annotation keys is handled
 without modifying the original emoji graphemes. The matching
 `emoji-sequences.txt`, `emoji-zwj-sequences.txt`,
 `emoji-variation-sequences.txt` and `emoji-data.txt` remain pinned for
@@ -67,8 +68,8 @@ The generated manifest records the Unicode input SHA-256, each locale's CLDR
 input SHA-256, locale list, Unicode version, CLDR version, generated
 fully-qualified entry count and generated skin-tone variant count. The source
 manifest separately pins every retained input and its upstream provenance.
-The current committed catalog contains 3,963 fully-qualified entries and
-1,715 skin-tone variant relationships. Unicode fallback names ensure every
+The current committed catalog contains 3,963 fully-qualified entries,
+1,715 skin-tone variant relationships and 80 merged Emoji_Presentation ranges. Unicode fallback names ensure every
 entry has at least one search term even when CLDR has no annotation for that
 sequence.
 
