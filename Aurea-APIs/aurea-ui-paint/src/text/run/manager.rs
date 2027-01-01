@@ -15,6 +15,7 @@ use super::resolver;
 pub struct TextRunManager {
     catalog: Arc<FontCatalog>,
     size: f32,
+    primary_face: FontFaceId,
     faces: BTreeMap<FontFaceId, super::super::TextFace>,
 }
 
@@ -28,6 +29,7 @@ impl TextRunManager {
         Ok(Self {
             catalog,
             size,
+            primary_face: primary.info().id,
             faces,
         })
     }
@@ -39,7 +41,10 @@ impl TextRunManager {
         let mut width = 0.0;
         for run in runs {
             self.ensure_face(run.face_id)?;
-            let face = self.faces.get(&run.face_id).ok_or(TextError::NoSystemFont)?;
+            let face = self
+                .faces
+                .get(&run.face_id)
+                .ok_or(TextError::NoSystemFont)?;
             width += face.measure(&run.text);
         }
         Ok(width)
@@ -59,7 +64,10 @@ impl TextRunManager {
         let mut pen = x;
         for run in runs {
             self.ensure_face(run.face_id)?;
-            let face = self.faces.get_mut(&run.face_id).ok_or(TextError::NoSystemFont)?;
+            let face = self
+                .faces
+                .get_mut(&run.face_id)
+                .ok_or(TextError::NoSystemFont)?;
             let advance = face.measure(&run.text);
             face.draw(canvas, pen, baseline_y, &run.text, color);
             pen += advance;
@@ -69,7 +77,10 @@ impl TextRunManager {
 
     /// Returns the logical line metrics of the curated primary face.
     pub fn primary_metrics(&self) -> Result<(f32, f32), TextError> {
-        let face = self.faces.values().next().ok_or(TextError::NoSystemFont)?;
+        let face = self
+            .faces
+            .get(&self.primary_face)
+            .ok_or(TextError::NoSystemFont)?;
         Ok((face.ascent(), face.line_height()))
     }
 
