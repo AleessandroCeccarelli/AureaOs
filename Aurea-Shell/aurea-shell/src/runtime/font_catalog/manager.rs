@@ -67,6 +67,7 @@ fn run_worker(
     stopped: Receiver<()>,
 ) {
     let coordinator = FontCatalogRefreshCoordinator::new(INVENTORY_DEBOUNCE);
+    let mut last_inventory_error = None::<String>;
     let mut previous = match source.inventory_snapshot() {
         Ok(snapshot) => Some(snapshot),
         Err(error) => {
@@ -91,6 +92,7 @@ fn run_worker(
 
         match source.inventory_snapshot() {
             Ok(snapshot) => {
+                last_inventory_error = None;
                 let changed = previous.as_ref().is_none_or(|old| *old != snapshot);
                 if changed {
                     previous = Some(snapshot);
@@ -102,7 +104,12 @@ fn run_worker(
             Err(error) => {
                 // Keep the last successful baseline. A transient scan failure
                 // must never be interpreted as an empty or unchanged catalog.
-                eprintln!("AureaOS: user font inventory scan failed: {error}");
+                // Emit only on transition to a new error to avoid log flooding.
+                let message = error.to_string();
+                if last_inventory_error.as_deref() != Some(message.as_str()) {
+                    eprintln!("AureaOS: user font inventory scan failed: {message}");
+                    last_inventory_error = Some(message);
+                }
             }
         }
 
