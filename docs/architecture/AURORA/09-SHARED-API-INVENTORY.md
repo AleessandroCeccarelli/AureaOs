@@ -261,6 +261,37 @@ an existing snapshot is not sufficient. Capture and Compositor require their
 own lifecycle and ownership decisions and must not be forced into the same
 shape without evidence.
 
+## Compositor composition contract — live consumer trace
+
+The legacy compositor boundary remains actively referenced and must not be
+removed as a cleanup-only change:
+
+- `Aurea-Shell/aurea-shell/src/app.rs` creates the Dock, Display, Input,
+  application-menu, text-insertion and Clipboard controllers/channels, packs
+  them into `CompositorCreateInfo`, and transfers the bundle to the worker
+  entry closure.
+- `components/aurea-desktop/src/composition/worker_entry.rs` currently
+  accepts the bundle but does not consume individual domain fields; it keeps
+  the aggregate alive while it constructs and runs the native runtime.
+- `aurea-compositor::service::WaylandCompositorFactory` stores the bundle in
+  `NativeCompositorService::_dependencies` to prevent premature receiver and
+  provider disconnection. Its current Wayland runtime does not thereby
+  implement Dock, Input, Clipboard, Display policy, application-menu or text
+  insertion consumers.
+- `CompositorWorkerContext` has already been narrowed to lifecycle
+  synchronization and deliberately carries no domain controllers or
+  constructor options. Its `ShutdownSignal` reference is explicitly a
+  compatibility path.
+
+This confirms that `CompositorCreateInfo` is currently a lifetime-retention
+aggregate, not a working integration API for the fields it contains. The
+existing field ownership matrix above remains the migration checklist. For
+each field, the owning service must first receive a real contract and
+composition path, and the old Shell-to-compositor transfer must be removed
+only after the consumer is live and the producer/teardown lifecycle is
+verified. Do not silently drop fields, keep dummy receivers, or replace the
+bundle with a second generic constructor object.
+
 ## IPC cancellation and correlation gap — source-backed
 
 The current `ipc` module provides:
