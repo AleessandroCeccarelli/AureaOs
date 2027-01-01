@@ -1140,3 +1140,101 @@ click-to-focus and keyboard-focus mapping are implemented in the compositor
 router. They are not yet proven end-to-end with live Linux hardware because
 the Linux backend-to-runtime event consumer remains unconnected. The API block
 must not be declared complete on the strength of the router alone.
+
+
+
+## Linux Input event-consumer and seat-capability composition — source trace
+
+**Update — 1 January 2027:** the upstream native event lifecycle and the
+desktop worker were compared directly. This pass confirms that the
+compositor-side router is callable, but the production composition still
+does not construct or register the Linux Input backend.
+
+### What the native backend guarantees
+
+`LinuxInputBackend` is a Calloop `EventSource` whose event type is
+`InputEventEnvelope<LinuxInputMessage>`. Its ingress assigns a backend
+instance identity, a per-device connection generation and ordered event
+sequence before dispatch. DeviceAdded is emitted after activating its
+generation; DeviceRemoved is emitted before retiring that generation; stale
+samples without an active generation are rejected.
+
+The source owns the libinput context and Session handle. Its shutdown refuses
+to proceed while its Calloop token remains registered. After unregistration,
+it drops libinput and asks the Session adapter to account for all close
+callbacks. A failed close accounting result is not successful quiescence.
+These lifecycle rules must be preserved by the future owner-thread
+composition.
+
+### Keyboard processor is a separate semantic stage
+
+`LinuxKeyboardEventProcessor` consumes ordered Linux envelopes serially.
+It tracks active device generations, delegates physical key ownership to the
+shared `KeyboardSeatManager`, updates one seat XKB state, and produces
+semantic `InputEventEnvelope<KeyboardEvent>` values. On DeviceRemoved it
+retires the device through the keyboard router and generates final-owner key
+releases. It also has explicit suspend/resume and guarded keymap replacement
+semantics.
+
+This processor is not the compositor event callback: it handles keyboard
+messages and returns semantic keyboard envelopes to its caller. Non-keyboard
+payloads are deliberately left for other consumers. The caller must therefore
+coordinate one ordered stream across keyboard, pointer, touch, gesture and
+tablet processing, while preserving the original device lineage and ensuring
+that removal cleanup is not skipped.
+
+The keyboard aggregate contract independently confirms that this processor
+and the keyboard layout runtime have no production composition owner yet.
+Do not collapse the native source, keyboard processor, device inventory and
+Wayland router into one manager; their ownership and sequencing are distinct.
+
+### Desktop worker and seat initialization findings
+
+The current `components/aurea-desktop/src/composition/worker_entry.rs`
+creates the Wayland runtime, registers Session and Display owners, installs
+the DRM hotplug source, and runs the owner-thread dispatch/teardown loop.
+The inspected worker does not construct `LinuxInputBackend`,
+`LinuxKeyboardEventProcessor`, or an authoritative Input inventory, and
+does not register an Input source. Its retained `CompositorCreateInfo`
+does not supply a live Input event consumer.
+
+A repository-wide source search for production calls to
+`set_keyboard_keymap` and `set_seat_capabilities` found only the Wayland
+seat implementation, its documentation and tests. No production composition
+currently initializes the keymap or advertises pointer/keyboard
+capabilities. The seat's guard correctly refuses keyboard capability without
+a keymap, but the existence of that guard is not a production initialization
+path.
+
+### Required composition contract — no implementation guessed
+
+The next implementation must identify a single owner-thread composition
+boundary that:
+1. creates the Session-backed LinuxInputBackend only after Session is ready;
+2. registers the source on the compositor's existing Calloop registry;
+3. consumes envelopes serially, preserving backend/device generations and
+   event sequence through every domain processor;
+4. routes keyboard messages through the keyboard processor and its shared
+   KeyboardSeatManager, and routes non-keyboard messages through their
+   authoritative Input managers;
+5. translates semantic events into the existing compositor
+   `handle_input`/seat path without feeding keyboard events twice or
+   bypassing XKB state;
+6. initializes and publishes the selected keymap before advertising keyboard
+   capability, and advertises pointer capability only when its event path is
+   active; unsupported touch/tablet capabilities remain unavailable;
+7. on device removal, suspend, Session Disable and shutdown, clears focus and
+   reconciles held buttons/keys before source removal and backend shutdown;
+8. unregisters the Input source before backend shutdown, then completes
+   Session device-close accounting before Session itself is closed.
+
+The exact semantic handoff type and owner must be derived from the existing
+Input/Keyboard contracts and the worker's lifecycle. Do not invent a generic
+event bus, a second device-generation counter, or a new aggregate facade to
+paper over the missing production owner.
+
+**Status:** native ingress ordering, keyboard release reconciliation, backend
+shutdown constraints, and compositor routing primitives exist. The production
+worker still has no Input backend registration or event consumer, and no
+production seat keymap/capability initialization was found. Input-to-Wayland
+is therefore not runtime-conformant; the shared API block remains open.
