@@ -17,6 +17,10 @@ fn entry(
         file_size,
         modified_seconds,
         modified_nanoseconds: 0,
+        device_id: 1,
+        inode: 10,
+        changed_seconds: 100,
+        changed_nanoseconds: 0,
     }
 }
 
@@ -60,7 +64,22 @@ fn inventory_snapshot_detects_file_replacement_and_collection_changes() {
     let changed_face = FontconfigInventorySnapshot {
         entries: vec![entry("/usr/share/fonts/a.ttc", 1, 1024, 100)],
     };
+    let replaced_inode = FontconfigInventorySnapshot {
+        entries: vec![FontconfigInventoryEntry {
+            device_id: 1,
+            inode: 11,
+            ..entry("/usr/share/fonts/a.ttc", 0, 1024, 100)
+        }],
+    };
+    let changed_in_place = FontconfigInventorySnapshot {
+        entries: vec![FontconfigInventoryEntry {
+            changed_seconds: 101,
+            ..entry("/usr/share/fonts/a.ttc", 0, 1024, 100)
+        }],
+    };
 
     assert_ne!(original, replaced);
     assert_ne!(original, changed_face);
+    assert_ne!(original, replaced_inode);
+    assert_ne!(original, changed_in_place);
 }
