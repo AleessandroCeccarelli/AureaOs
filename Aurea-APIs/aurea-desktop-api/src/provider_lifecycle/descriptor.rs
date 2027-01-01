@@ -9,9 +9,16 @@ use std::collections::BTreeSet;
 
 use crate::system_policy::ContractVersion;
 
-/// Maximum number of advertised capabilities in one provider descriptor.\npub const MAX_PROVIDER_CAPABILITIES: usize = 256;\n\n#[derive(Debug, Clone, Copy, PartialEq, Eq)]\npub enum ProviderDescriptorError {\n    TooManyCapabilities,\n    DuplicateCapability,\n}\n
-
 use super::ProviderId;
+
+/// Maximum number of advertised capabilities in one provider descriptor.
+pub const MAX_PROVIDER_CAPABILITIES: usize = 256;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ProviderDescriptorError {
+    TooManyCapabilities,
+    DuplicateCapability,
+}
 
 /// Stable identifier for one optional capability exposed by a provider.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
