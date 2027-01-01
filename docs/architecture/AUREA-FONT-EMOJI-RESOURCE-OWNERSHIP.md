@@ -93,16 +93,32 @@ build or validation has been run during this implementation block.
 
 ## Emoji data and artwork
 
-The emoji catalog is generated from version-matched, official Unicode Emoji
-and CLDR inputs retained in the AureaOS repository. The exact source files,
-upstream release/commit, licenses, SHA-256 digests, locale set and generator
-version are recorded. Generation is deterministic and offline. Runtime
-catalog access never fetches upstream data.
+The repository now retains a pinned Unicode Emoji 18.0 / CLDR 49.1 input set
+under `assets/emoji/data/`: the qualification test, RGI sequence and ZWJ
+sequence data, emoji variation sequences, emoji properties, and English and
+Italian CLDR annotations. The immutable upstream commits, byte lengths,
+SHA-256 digests and Unicode License V3 notice are recorded in
+`assets/emoji/metadata/source-manifest.toml` and
+`assets/emoji/licenses/UNICODE-LICENSE.txt`.
+
+The selected Unicode source repository commit is
+`243a758f24ad7d9a900235c580d3ac97de8668e8`; the selected CLDR 49.1 source
+commit is `1b98531561a28455c66522b7fdff24718433472a`. The inputs are retained
+in AureaOS itself; neither the runtime nor the generator fetches them from
+Fedora or from the network.
+
+The deterministic generator currently consumes `emoji-test.txt` for the
+fully-qualified repertoire and ordering, and CLDR annotation XML for short
+names and search terms. The other pinned Unicode files are retained for
+sequence/property audit and subsequent renderer/API integration; their
+presence does not imply the current generator parses them.
 
 The generated catalog must cover the selected official fully-qualified
 Unicode sequences, including flags, keycaps, skin-tone variants and ZWJ
 sequences. The current 25-entry bootstrap sample is not complete coverage and
-must not be presented as such.
+must not be presented as such. Regeneration of the complete catalog from the
+retained inputs and verification of its sequence/category/search coverage
+remain pending.
 
 Emoji artwork/font payloads are separately pinned AureaOS assets. The
 renderer must explicitly select the AureaOS-owned emoji face; a distro font
