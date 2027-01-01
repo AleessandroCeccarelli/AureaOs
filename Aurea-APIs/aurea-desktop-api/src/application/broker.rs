@@ -118,6 +118,9 @@ impl PermissionBroker for PermissionBrokerService {
             .evaluate(caller, &request)
             .map_err(|error| match error {
                 PolicyEvaluationError::InvalidRequest(_) => PermissionBrokerError::InvalidRequest,
+                PolicyEvaluationError::MissingCapabilityRule(_) => {
+                    PermissionBrokerError::PolicyUnavailable
+                }
             })?;
 
         if outcome == PolicyOutcome::Denied {
