@@ -7,9 +7,16 @@ use std::{collections::BTreeMap, sync::Arc};
 
 use crate::{
     error::{FontServiceError, FontServiceResult},
-    face::{CatalogGeneration, FontFaceHandle, FontFaceId, FontFaceInfo, FontFaceStyle, FontVariationCoordinate},
-    fallback::{CoverageStatus, FallbackRequest, FallbackResult, FontCoverageProvider, FontRequest, MissingGlyphPolicy},
+    face::{
+        CatalogGeneration, FontFaceHandle, FontFaceId, FontFaceInfo, FontFaceStyle,
+        FontVariationCoordinate,
+    },
+    fallback::{
+        CoverageStatus, FallbackRequest, FallbackResult, FontCoverageProvider, FontRequest,
+        MissingGlyphPolicy,
+    },
 };
+
 /// One selectable family and all of its available style/weight faces.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct FontFamilyInfo {
@@ -20,13 +27,12 @@ pub struct FontFamilyInfo {
 /// Immutable catalog snapshot shared by compositor, shell and applications.
 #[derive(Debug, Clone)]
 pub struct FontCatalog {
-    generation: CatalogGeneration,
-    faces: Arc<BTreeMap<FontFaceId, FontFaceHandle>>,
-    primary: Option<FontFaceId>,
+    pub(super) generation: CatalogGeneration,
+    pub(super) faces: Arc<BTreeMap<FontFaceId, FontFaceHandle>>,
+    pub(super) primary: Option<FontFaceId>,
 }
 
 impl FontCatalog {
-
     pub fn generation(&self) -> CatalogGeneration {
         self.generation
     }
