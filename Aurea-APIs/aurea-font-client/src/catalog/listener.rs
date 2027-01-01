@@ -64,7 +64,7 @@ fn run(manager: Arc<FontCatalogManager>, sender: SyncSender<FontCatalogChange>) 
                 &(0u64, "", 1u16),
             ) {
                 if let Ok((generation, _, _, _)) = message.body().deserialize::<(
-                    u64, Vec<(u64, String, String, u16, u32, u32, Vec<(String, i32, i32, i32)>, String, String)>, String, bool
+                    u64, Vec<(u64, String, String, u16, u32, u32, u32, Vec<(String, i32, i32, i32)>, String, String)>, String, bool
                 )>() {
                     if generation > last_generation {
                         last_generation = generation;
