@@ -5,6 +5,8 @@
 
 use std::sync::Arc;
 
+use unicode_segmentation::UnicodeSegmentation;
+
 use crate::{Canvas, Color, TextError};
 
 use super::{cache::GlyphCache, metrics, raster, shaping};
@@ -80,9 +82,9 @@ impl TextFace {
         if self.measure(text) <= max_width {
             return text.to_owned();
         }
-        let mut chars: Vec<char> = text.chars().collect();
-        while chars.pop().is_some() {
-            let candidate = chars.iter().collect::<String>() + "…";
+        let mut graphemes: Vec<&str> = UnicodeSegmentation::graphemes(text, true).collect();
+        while graphemes.pop().is_some() {
+            let candidate = graphemes.concat() + "…";
             if self.measure(&candidate) <= max_width {
                 return candidate;
             }
