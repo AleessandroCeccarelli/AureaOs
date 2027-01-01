@@ -8,7 +8,7 @@
 use std::{
     fs::File,
     io::Write,
-    os::fd::{AsRawFd, OwnedFd},
+    os::fd::{AsRawFd, FromRawFd, OwnedFd},
 };
 
 const MAX_FONT_MEMFD_BYTES: usize = 64 * 1024 * 1024;
@@ -19,6 +19,7 @@ const REQUIRED_SEALS: libc::c_int =
 ///
 /// The descriptor is owned and closed with this value. Callers must clone the
 /// descriptor for each D-Bus transfer and must not cache unbounded instances.
+#[derive(Debug)]
 pub(crate) struct SealedFontMemfd {
     descriptor: OwnedFd,
     byte_length: u64,
