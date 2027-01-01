@@ -19,6 +19,8 @@ use aurea_font_services::FontCatalogRefreshCoordinator;
 use aurea_fontconfig_linux::FontconfigCatalogSource;
 use aurea_text_services::FontServices;
 
+use super::memfd::FontDescriptorPreparer;
+
 const INVENTORY_POLL_INTERVAL: Duration = Duration::from_secs(2);
 const INVENTORY_DEBOUNCE: Duration = Duration::from_millis(450);
 
@@ -29,6 +31,7 @@ const INVENTORY_DEBOUNCE: Duration = Duration::from_millis(450);
 pub(crate) struct FontCatalogMonitor {
     stop: Sender<()>,
     worker: Option<JoinHandle<()>>,
+    preparer: Arc<FontDescriptorPreparer>,
 }
 
 impl FontCatalogMonitor {
@@ -37,15 +40,29 @@ impl FontCatalogMonitor {
         curated_root: PathBuf,
         source: Arc<FontconfigCatalogSource>,
     ) -> std::io::Result<Self> {
+        let generation = fonts
+            .snapshot()
+            .map_err(std::io::Error::other)?
+            .generation();
+        let preparer = Arc::new(FontDescriptorPreparer::start(fonts.clone())?);
+        preparer.retain_generation(aurea_desktop_api::fonts::FontCatalogGeneration(generation.0));
+
         let (stop, stopped) = mpsc::channel();
+        let worker_preparer = Arc::clone(&preparer);
         let worker = thread::Builder::new()
             .name("aurea-font-catalog".to_owned())
-            .spawn(move || run_worker(fonts, curated_root, source, stopped))?;
+            .spawn(move || run_worker(fonts, curated_root, source, stopped, worker_preparer))?;
 
         Ok(Self {
             stop,
             worker: Some(worker),
+            preparer,
         })
+    }
+
+    /// Shared preparation capability for the session's font transport.
+    pub(crate) fn preparer(&self) -> Arc<FontDescriptorPreparer> {
+        Arc::clone(&self.preparer)
     }
 }
 
@@ -65,6 +82,7 @@ fn run_worker(
     curated_root: PathBuf,
     source: Arc<FontconfigCatalogSource>,
     stopped: Receiver<()>,
+    preparer: Arc<FontDescriptorPreparer>,
 ) {
     let coordinator = FontCatalogRefreshCoordinator::new(INVENTORY_DEBOUNCE);
     let (mut previous, mut last_inventory_error) = match source.inventory_snapshot() {
@@ -138,6 +156,7 @@ fn run_worker(
         let result = fonts.refresh_with_source(&curated_root, source.as_ref());
         let succeeded = match result {
             Ok(generation) => {
+                preparer.retain_generation(aurea_desktop_api::fonts::FontCatalogGeneration(generation.0));
                 eprintln!("AureaOS: published font catalog generation {}", generation.0);
                 true
             }
