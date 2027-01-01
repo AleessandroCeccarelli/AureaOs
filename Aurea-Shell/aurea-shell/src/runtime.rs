@@ -342,9 +342,7 @@ impl ShellRuntime {
 
     /// Publishes stable favorite identities in their current five-slot order.
     pub fn publish_dock_favorites(&self) -> bool {
-        self.dock_favorites.as_ref().is_some_and(|controller| {
-            controller.publish(self.desktop.dock.quick_launch().desktop_entry_ids())
-        })
+        dock::DockFavoritesManager.publish(&self.desktop.dock, self.dock_favorites.as_ref())
     }
 
     /// Attaches the shared Shell-to-compositor System Area status channel.
