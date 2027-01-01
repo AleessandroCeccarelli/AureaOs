@@ -83,9 +83,27 @@ impl FontCatalogProvider for FontServices {
             return Err(FontCatalogError::StaleGeneration);
         }
         let start = match cursor {
-            Some(value) => value
-                .parse::<usize>()
-                .map_err(|_| FontCatalogError::InvalidRequest)?,
+            Some(value) => {
+                if value.len() > 32 {
+                    return Err(FontCatalogError::InvalidRequest);
+                }
+                let (cursor_generation, offset) = value
+                    .split_once(':')
+                    .ok_or(FontCatalogError::InvalidRequest)?;
+                let cursor_generation = cursor_generation
+                    .parse::<u64>()
+                    .map_err(|_| FontCatalogError::InvalidRequest)?;
+                if cursor_generation != current.0 {
+                    return Err(FontCatalogError::StaleGeneration);
+                }
+                let offset = offset
+                    .parse::<usize>()
+                    .map_err(|_| FontCatalogError::InvalidRequest)?;
+                if offset == 0 {
+                    return Err(FontCatalogError::InvalidRequest);
+                }
+                offset
+            }
             None => 0,
         };
         let faces = catalog.faces().collect::<Vec<_>>();
@@ -125,7 +143,7 @@ impl FontCatalogProvider for FontServices {
         Ok(FontCatalogPage {
             generation: current,
             faces: page,
-            next_cursor: (end < faces.len()).then(|| end.to_string()),
+            next_cursor: (end < faces.len()).then(|| format!("{}:{end}", current.0)),
             done: end == faces.len(),
         })
     }
