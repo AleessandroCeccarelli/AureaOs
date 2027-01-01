@@ -12,6 +12,7 @@ use std::{
 };
 
 use aurea_desktop_api::{
+    application::PermissionBroker,
     appearance::{AppearanceController, AppearanceProvider, typography::TypographyProvider, wire::{
         color_scheme_wire_id, font_family_preference_kind_wire_id, form_profile_wire_id,
         palette_wire_id, theme_preference_wire_id,
@@ -45,6 +46,7 @@ impl DesktopBusSession {
         appearance: AppearanceController,
         manager: Arc<AppearanceManager>,
         resolver: Arc<LinuxSessionBusCallerResolver>,
+        broker: Arc<dyn PermissionBroker>,
     ) -> Result<Self, String> {
         let font_provider: Arc<dyn FontCatalogProvider> = Arc::new(fonts);
         let font_changes = font_provider.subscribe();
@@ -56,7 +58,7 @@ impl DesktopBusSession {
             Arc::clone(&font_provider), preparer, Arc::clone(&resolver),
         );
         let appearance_interface = AppearanceInterface::new(
-            appearance.clone(), manager, resolver,
+            appearance.clone(), manager, resolver, broker,
         );
 
         let builder = Builder::session()
