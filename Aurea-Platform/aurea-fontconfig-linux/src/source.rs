@@ -174,6 +174,10 @@ impl FontconfigCatalogSource {
             || opened.dev() != metadata.dev()
             || opened.ino() != metadata.ino()
             || opened.len() != size
+            || opened.ctime() != metadata.ctime()
+            || opened.ctime_nsec() != metadata.ctime_nsec()
+            || opened.mtime() != metadata.mtime()
+            || opened.mtime_nsec() != metadata.mtime_nsec()
         {
             return Err(Self::changed_during_read(canonical));
         }
