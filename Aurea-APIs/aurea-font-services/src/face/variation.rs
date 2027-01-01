@@ -1,3 +1,10 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// AureaOS — Shared Font Services
+// Copyright (C) 2026 Alessandro Ceccarelli
+
+/// Catalog-local generation. A new catalog snapshot receives a new value.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct CatalogGeneration(pub u64);
 
 /// Normalized style classification independent of any font backend.
