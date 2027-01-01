@@ -1,0 +1,123 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+
+# AureaOS Font and Emoji Resource Ownership
+
+## Status
+
+Architecture contract for the font and emoji block. This document defines
+resource provenance and the release gates; it does not claim that every gate
+is already implemented.
+
+## Non-negotiable ownership rules
+
+1. AureaOS-shipped fonts, emoji artwork, emoji metadata and generated catalogs
+   are owned and versioned by the AureaOS repository.
+2. The Fedora package repositories are not a source, mirror, fallback or
+   acquisition channel for any AureaOS font or emoji resource. This remains
+   true even when a Fedora package contains byte-identical upstream data.
+3. Fedora may provide platform mechanisms required to consume resources,
+   including Fontconfig, FreeType, system libraries and hardware drivers. It
+   must not provide the font or emoji payloads consumed as AureaOS resources.
+4. A resource's upstream origin and license must be recorded, but its runtime
+   bytes and selected version must be retained and pinned in the AureaOS
+   repository before distribution.
+5. The running system must not download font or emoji payloads from Fedora,
+   other distro repositories, or upstream sources. Updates to bundled
+   resources arrive only through a reviewed AureaOS release.
+6. User-installed fonts are a separate user-data source. They may be indexed
+   only when they are genuinely user-provided and are not owned by an RPM
+   package. They must never be conflated with the curated AureaOS inventory.
+7. RPM-owned fonts are excluded from the AureaOS catalog, even if Fontconfig
+   makes them visible. No implicit distro-font fallback may satisfy an
+   AureaOS-managed family or emoji role.
+
+## Resource classes and catalog policy
+
+The shared catalog distinguishes these provenance classes:
+
+- **AureaOS curated**: exact repository-pinned files listed by the AureaOS
+  manifest. Stable IDs, license metadata, face indexes and selection priority
+  come from that manifest.
+- **User installed**: fonts installed by the user in approved per-user font
+  locations. They are discovered through a dedicated user-font source and
+  remain distinguishable from curated resources.
+- **Distro/RPM owned**: files owned by any RPM package. They are not imported
+  into the AureaOS catalog, irrespective of path, family name, version or
+  content hash.
+
+The catalog authority remains the shared AureaOS font service. Platform
+discovery is an adapter, not an authority: Fontconfig may help enumerate
+candidate metadata, but it cannot decide resource ownership. The platform
+adapter must establish provenance before a candidate can enter the catalog.
+If ownership cannot be established safely, the candidate is rejected rather
+than assumed to be user-installed.
+
+The curated manifest is authoritative for the system default and shipped
+semantic roles. User-installed fonts can be selected explicitly by the user.
+An application-local font override remains local to that application and must
+not mutate the system-wide preference.
+
+## ISO package-resolution gate
+
+Removing RPM packages in `config.sh` after KIWI has installed them is only
+defense in depth; it does not meet the no-download requirement.
+
+The image factory must prevent Fedora font packages from entering the
+transaction before package download/resolution. A KIWI `<ignore>` entry alone
+is not sufficient for this guarantee: KIWI documents that package-manager
+hard dependencies may override an ignore request. The DNF5 exclusion must be
+applied at the package-sack/repository filtering stage used by the actual
+KIWI prepare transaction, and the effective configuration must be verified
+from the transaction result.
+
+The final image must also be audited for RPM-owned font payloads. Any
+unexpected font package or RPM-owned font file is a release-blocking error.
+The existing post-install removal can remain as a defense-in-depth check, but
+must not be treated as the primary prevention mechanism.
+
+## Emoji data and artwork
+
+The emoji catalog is generated from version-matched, official Unicode Emoji
+and CLDR inputs retained in the AureaOS repository. The exact source files,
+upstream release/commit, licenses, SHA-256 digests, locale set and generator
+version are recorded. Generation is deterministic and offline. Runtime
+catalog access never fetches upstream data.
+
+The generated catalog must cover the selected official fully-qualified
+Unicode sequences, including flags, keycaps, skin-tone variants and ZWJ
+sequences. The current 25-entry bootstrap sample is not complete coverage and
+must not be presented as such.
+
+Emoji artwork/font payloads are separately pinned AureaOS assets. The
+renderer must explicitly select the AureaOS-owned emoji face; a distro font
+must not silently replace it when a glyph is missing. Missing coverage must
+be handled by an explicit AureaOS fallback policy and surfaced as such.
+
+## Implementation and release gates
+
+The font/emoji block is not complete until all of the following are true:
+
+1. ISO package resolution excludes Fedora font payloads before download, with
+   transaction evidence and a final RPM/file ownership audit.
+2. The Fontconfig adapter rejects RPM-owned files and admits only approved
+   user-installed fonts from explicit user roots.
+3. Curated files are loaded only from the AureaOS manifest and their exact
+   repository-pinned bytes are verified.
+4. The system default, semantic roles, application overrides and user fonts
+   resolve through the single shared catalog authority.
+5. The cross-process FontCatalog1 transport and client expose face metadata
+   and immutable face bytes without leaking filesystem paths.
+6. Shell, compositor, UI Paint and Terminal consume the shared catalog rather
+   than privately constructing independent font inventories.
+7. Variable-font coordinates are consistently applied to shaping, metrics,
+   rasterization and cache identity.
+8. The full Unicode/CLDR input set is retained, licensed, pinned and used to
+   regenerate the complete catalog deterministically.
+9. Color emoji rendering explicitly uses the AureaOS-owned color font and
+   correctly handles variation selectors, modifiers, flags and ZWJ clusters.
+10. Documentation, asset register and provenance records agree with the
+    shipped files and actual runtime behavior.
+
+No build, test, formatting, ISO generation or validation campaign is part of
+this implementation sequence. Those activities remain deferred until the
+whole block is complete and explicitly authorized.
