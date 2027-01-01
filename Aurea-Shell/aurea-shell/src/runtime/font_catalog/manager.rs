@@ -42,7 +42,7 @@ impl FontCatalogMonitor {
     ) -> std::io::Result<Self> {
         let generation = fonts
             .snapshot()
-            .map_err(std::io::Error::other)?
+            .map_err(|error| std::io::Error::new(std::io::ErrorKind::Other, error.to_string()))?
             .generation();
         let preparer = Arc::new(FontDescriptorPreparer::start(fonts.clone())?);
         preparer.retain_generation(aurea_desktop_api::fonts::FontCatalogGeneration(generation.0));
