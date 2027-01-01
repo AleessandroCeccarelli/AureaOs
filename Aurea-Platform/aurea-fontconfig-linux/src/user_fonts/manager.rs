@@ -68,6 +68,7 @@ impl UserFontManager {
         }
 
         let output = Command::new("rpm")
+            .env("LC_ALL", "C")
             .arg("-qf")
             .arg("--qf")
             .arg("%{NAME}\\n")
