@@ -250,7 +250,7 @@ fn run_with_shutdown_handler_and_keyboard_manager_and_entry(
     platform_services::attach_power_service(&mut runtime);
     text_services::attach(&mut runtime);
     let clipboard_service =
-        clipboard_services::attach(&mut runtime, permission_consent_adapter.clone());
+        clipboard_services::attach(&mut runtime);
     let (text_insertion_controller, text_insertion_receiver) = text_insertion_channel();
     runtime.attach_text_insertion_controller(text_insertion_controller);
     let (interaction_sender, interaction_receiver) = desktop_interaction_channel();
