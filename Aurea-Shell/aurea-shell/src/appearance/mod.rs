@@ -6,6 +6,7 @@
 //! Central appearance policy domain.
 
 mod manager;
+mod preferences_store;
 mod store;
 
 pub use manager::AppearanceManager;
