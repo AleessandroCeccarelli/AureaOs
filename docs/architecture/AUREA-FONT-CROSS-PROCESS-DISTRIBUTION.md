@@ -100,7 +100,7 @@ A temporarily disconnected client may continue using its last valid immutable sn
 4. The initial catalog authority is attached to the Shell session runtime through `TextServices`; curated and Fontconfig-discovered faces are merged through one serialized catalog refresh. Keep this as the only in-process owner. Do not add a generic singleton or daemon by default.
 5. Implement the Settings catalog picker over generation-consistent pages, showing every available family and face.
 6. Migrate first-party consumers from independent curated-only runtime catalog loading to the session catalog authority; Terminal still has a private curated-only load and remains to be migrated. Its typography feed currently receives only the family name; it must also resolve and open the selected face through the shared catalog provider.
-7. Add bounded Fontconfig/filesystem invalidation and refresh scheduling to the single catalog authority; current integration performs discovery during session startup and does not yet monitor changes.
+7. The Shell session now runs a bounded background inventory poll (2-second interval) with a 450 ms debounce and serializes refreshes through the single catalog authority. The worker re-discovers approved user roots, compares metadata snapshots, retains the last successful baseline on scan failure, and publishes only complete catalog generations. Native filesystem notifications and independent Fontconfig-configuration invalidation are not yet implemented; same-size/same-timestamp replacement detection remains a known limitation.
 8. Only after this integration is complete, run a separately authorized build, test, packaging and hardware validation campaign.
 
 ## 9. Non-goals
