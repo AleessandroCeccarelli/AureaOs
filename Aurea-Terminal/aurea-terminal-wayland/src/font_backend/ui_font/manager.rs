@@ -5,6 +5,7 @@
 
 use std::sync::Mutex;
 
+use aurea_desktop_api::fonts::FontCatalogProvider;
 use aurea_font_client::FontCatalogClient;
 use aurea_ui_paint::TextRunManager;
 
@@ -31,13 +32,23 @@ impl UiFont {
         scale: u32,
         family_name: Option<&str>,
     ) -> Result<Self, FontBackendError> {
-        let size_px = validate_size(size_px)?;
-        let scale = scale.max(1);
         let client = FontCatalogClient::session()
             .map_err(|_| FontBackendError::NoUiFont)?;
+        Self::with_provider(size_px, scale, family_name, &client)
+    }
+
+    /// Builds chrome typography from the application's shared catalog client.
+    pub fn with_provider(
+        size_px: f32,
+        scale: u32,
+        family_name: Option<&str>,
+        provider: &dyn FontCatalogProvider,
+    ) -> Result<Self, FontBackendError> {
+        let size_px = validate_size(size_px)?;
+        let scale = scale.max(1);
         let text = match family_name {
-            Some(name) => TextRunManager::from_provider_with_family(&client, name, size_px),
-            None => TextRunManager::from_provider(&client, size_px),
+            Some(name) => TextRunManager::from_provider_with_family(provider, name, size_px),
+            None => TextRunManager::from_provider(provider, size_px),
         }
         .map_err(|_| FontBackendError::NoUiFont)?;
         let (ascent, line_height) = text
