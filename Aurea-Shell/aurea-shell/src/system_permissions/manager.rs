@@ -10,7 +10,6 @@ use std::{io, path::PathBuf, sync::Arc};
 
 use aurea_desktop_api::{
     application::{PermissionBroker, PermissionBrokerService, PermissionConsent},
-    system_policy::AUREAOS_SYSTEM_POLICY,
 };
 use aurea_security::{
     RandomPermissionGrantIdGenerator, StorageGrantRepository, SystemPermissionClock,
@@ -33,7 +32,6 @@ impl SystemPermissionManager {
             .map_err(|error| format!("permission grants unavailable: {error:?}"))?;
 
         let broker = PermissionBrokerService::new(
-            AUREAOS_SYSTEM_POLICY.capability_policy().clone(),
             Arc::new(repository),
             Arc::new(SystemPermissionClock),
             Arc::new(RandomPermissionGrantIdGenerator),
