@@ -62,13 +62,23 @@ not mutate the system-wide preference.
 Removing RPM packages in `config.sh` after KIWI has installed them is not
 prevention and does not meet the no-download requirement.
 
-The Fedora KIWI profile now uses `post_bootstrap.sh`, which runs after the
-bootstrap and before KIWI installs the image package set. It configures the
-bootstrapped root's DNF5 global `excludepkgs` filter for Fedora font-payload
-package patterns (`google-noto-*`, `*-fonts`, `*-font` and `*-font-*`).
-The hook then queries the available package set and fails closed if matching
-font packages remain visible. The bootstrap explicitly includes the core
-utilities and awk implementation required by this early policy manager.
+The Fedora KIWI profile carries a mandatory `post_bootstrap.sh` hook in
+the same image-description directory. KIWI executes this conventional hook
+after bootstrap and before installing the image package set. The ISO build
+preflight refuses a profile missing the hook.
+
+The bootstrap package set is deliberately minimal: GRUB packages are installed
+only in the image transaction, after the exclusion policy is active. The
+bootstrap explicitly includes `coreutils`, `gawk` and the RPM query tool
+required by the hook. Because bootstrap has already downloaded its own
+dependencies before the hook runs, the hook first audits the installed RPM
+database and fails closed if any Fedora font-payload package was pulled in
+during bootstrap. It then configures the bootstrapped root's DNF5 global
+`excludepkgs` filter for Fedora font-payload package patterns
+(`google-noto-*`, `*-fonts`, `*-font` and `*-font-*`). Finally, it queries
+the available package set and fails closed if matching font packages remain
+visible. This makes the bootstrap boundary explicit rather than claiming that
+a post-bootstrap hook can retroactively prevent bootstrap downloads.
 
 The final `config.sh` no longer removes Noto packages as a cleanup operation.
 It rejects an image if matching Fedora font payload RPMs are installed. This
