@@ -4,6 +4,8 @@
 // Copyright (C) 2026 Alessandro Ceccarelli
 //! Unicode default emoji presentation and variation-selector policy.
 
+use super::catalog::EMOJI_PRESENTATION_RANGES;
+
 /// Returns whether a complete grapheme should use emoji presentation by default.
 ///
 /// Explicit VS15 requests text presentation for the preceding scalar; VS16
