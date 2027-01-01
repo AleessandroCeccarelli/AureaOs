@@ -14,6 +14,7 @@
 | `Canvas` | Drawing over premultiplied BGRA bytes (the frame format of `aurea-app-window`). Positions and sizes are logical `f32` pixels; the canvas multiplies by the whole-number device scale. `clear`, `fill_rect`, `fill_rounded_rect` (each corner its own radius, so tab and title-bar shapes exist), `stroke_rounded_rect`, `blend`, `set_clip`. Edges are anti-aliased from the distance to the shape's edge at any scale; translucent colours blend over what is there and over nothing (premultiplied). |
 | `Color`, `Rect`, `Radii` | Plain values. Colours are straight alpha. |
 | `TextFace` | One font face at one size: `measure`, `fit` (ellipsis), `draw` (HarfRust shaping, Swash glyphs cached per scale, coloured emoji glyphs drawn in their own colours). `TextFace::system` takes the primary face of the shared font catalog (`aurea-font-services`), or a named family. |
+| `TextRunManager` | Whole-grapheme face resolution against one immutable shared catalog generation. It applies Unicode emoji/text presentation, verifies shaped coverage with HarfRust, groups adjacent same-face graphemes, and shapes/rasterizes each resulting run through the modular text engine. |
 
 ## What it is not
 
