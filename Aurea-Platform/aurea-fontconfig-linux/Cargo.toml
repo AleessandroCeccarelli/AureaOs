@@ -14,5 +14,5 @@ license = "GPL-3.0-or-later"
 [dependencies]
 aurea-font-services = { path = "../../Aurea-APIs/aurea-font-services" }
 fontconfig = "=0.11.0"
-yeslogic-fontconfig-sys = "=6.0.2"
+yeslogic-fontconfig-sys = { version = "=6.0.2", features = ["dlopen"] }
 libc = "0.2"
