@@ -13,3 +13,4 @@ mod memfd;
 mod memfd_tests;
 
 pub(crate) use manager::FontCatalogMonitor;
+pub(crate) use memfd::FontDescriptorPreparer;
