@@ -392,6 +392,7 @@ dependencies = [
  "aurea-font-services",
  "fontconfig",
  "libc",
+ "yeslogic-fontconfig-sys",
 ]
 
 [[package]]
