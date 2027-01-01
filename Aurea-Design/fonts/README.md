@@ -48,7 +48,7 @@ paths as font preferences.
 
 ## Image integration
 
-`tools/iso/fedora/config.sh` removes any installed Fedora `google-noto-*` RPM payloads, verifies the seven repository font binaries against their Git blob object IDs recorded in `GIT-BLOBSUMS`, then installs those exact files into `/usr/share/fonts/aureaos`, installs their upstream notices, registers AureaOS Fontconfig preferences and refreshes the font cache. Fedora supplies fontconfig/FreeType infrastructure only; it must not supply a competing Google Noto font payload.
+`tools/iso/fedora/post_bootstrap.sh` excludes Fedora font-payload RPMs before KIWI resolves the image package set and refuses to continue if bootstrap already installed a matching font package. `tools/iso/fedora/config.sh` repeats the installed-package audit as a final fail-closed check, verifies the seven repository font binaries against their Git blob object IDs recorded in `GIT-BLOBSUMS`, then installs those exact files into `/usr/share/fonts/aureaos`, installs their upstream notices, registers AureaOS Fontconfig preferences and refreshes the font cache. No Fedora font RPM is removed as a cleanup strategy. Fedora supplies fontconfig/FreeType infrastructure only; it must not supply a competing Google Noto font payload.
 
 ## Structure
 
