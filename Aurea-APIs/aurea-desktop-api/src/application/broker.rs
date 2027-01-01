@@ -11,11 +11,13 @@
 
 use std::sync::Arc;
 
+use crate::system_policy::AUREAOS_SYSTEM_POLICY;
+
 use super::{
     ApplicationCapability, AuthenticatedApplication, CapabilityPolicy, CapabilityRequest,
     GrantRepository, GrantRepositoryError, PermissionBroker, PermissionBrokerAdministration,
     PermissionBrokerError, PermissionDecision, PermissionGrantId, PermissionGrantRecord,
-    PermissionScope, PolicyEvaluationError, PolicyOutcome, AUREAOS_CAPABILITY_POLICY,
+    PermissionScope, PolicyEvaluationError, PolicyOutcome,
 };
 
 /// Trusted source of wall-clock timestamps used for grant metadata.
@@ -66,7 +68,7 @@ impl PermissionBrokerService {
         consent: Arc<dyn PermissionConsent>,
     ) -> Self {
         Self {
-            policy: &AUREAOS_CAPABILITY_POLICY,
+            policy: AUREAOS_SYSTEM_POLICY.capability_policy(),
             repository,
             clock,
             ids,
