@@ -145,5 +145,5 @@ impl PreparedFontCache {
 }
 
 #[cfg(test)]
-#[path = "../../../tests/unit/font_catalog/prepared_font_cache_tests.rs"]
+#[path = "../../../../tests/unit/font_catalog/prepared_font_cache_tests.rs"]
 mod tests;
