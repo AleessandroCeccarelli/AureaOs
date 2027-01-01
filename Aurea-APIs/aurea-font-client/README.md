@@ -18,13 +18,15 @@ use aurea_ui_paint::TextRunManager;
 
 let client = Arc::new(FontCatalogClient::session()?);
 let watch = FontCatalogWatch::start(Arc::clone(&client))?;
-let initial = watch.snapshot();
-let text = TextRunManager::from_provider(client.as_ref(), 14.0)?;
+let mut snapshot = watch.snapshot();
+let mut text = TextRunManager::from_snapshot(snapshot.as_ref(), 14.0)?;
 
 // At a safe UI boundary, rebuild renderer state after a catalog replacement.
 if watch.try_changed().is_some() {
     let latest = watch.snapshot();
-    // Construct replacement renderers from `latest`; swap them atomically.
+    let replacement = TextRunManager::from_snapshot(latest.as_ref(), 14.0)?;
+    text = replacement;
+    snapshot = latest;
 }
 ```
 
