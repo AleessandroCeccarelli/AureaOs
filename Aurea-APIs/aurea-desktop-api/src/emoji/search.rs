@@ -219,5 +219,3 @@ pub fn search_emoji(query: &str) -> impl Iterator<Item = &'static EmojiEntry> {
         .into_iter()
         .map(|(_, entry_index)| &EMOJI_CATALOG[entry_index])
 }
-
-/// Returns Unicode-defined variants belonging to a base emoji.
