@@ -192,9 +192,7 @@ fn text_outside_the_surface_or_empty_is_harmless() {
 
 #[test]
 fn without_installed_system_fonts_the_error_says_so() {
-    // The sandbox has no AureaOS font directory.
-    // SAFETY: the only test of this binary that touches the environment.
-    unsafe { std::env::set_var("AUREA_FONT_ROOT", "/nonexistent/aurea-fonts") };
+    // The isolated test environment has no AureaOS session font service.
     assert_eq!(
         TextFace::system(14.0, None).err(),
         Some(TextError::NoSystemFont)
