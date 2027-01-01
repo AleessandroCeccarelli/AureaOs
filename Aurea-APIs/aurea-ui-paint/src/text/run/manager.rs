@@ -26,14 +26,30 @@ impl TextRunManager {
     /// Creates a renderer manager from the shared AureaOS font catalog.
     pub fn new(catalog: Arc<FontCatalog>, size: f32) -> Result<Self, TextError> {
         let primary = catalog.primary_face().ok_or(TextError::NoSystemFont)?;
+        Self::new_with_primary_face(catalog, primary.info().id, size)
+    }
+
+    /// Creates a renderer using a caller-selected catalog face as the
+    /// preferred text face while preserving the original immutable snapshot.
+    pub fn new_with_primary_face(
+        catalog: Arc<FontCatalog>,
+        primary_face: FontFaceId,
+        size: f32,
+    ) -> Result<Self, TextError> {
+        let catalog = Arc::new(
+            catalog
+                .with_primary_face(primary_face)
+                .map_err(|_| TextError::NoSystemFont)?,
+        );
+        let primary = catalog.face(primary_face).ok_or(TextError::NoSystemFont)?;
         let primary_renderer = super::super::TextFace::from_handle(&primary, size)?;
         let coverage = HarfRustCoverage::new(&catalog);
         let mut faces = BTreeMap::new();
-        faces.insert(primary.info().id, primary_renderer);
+        faces.insert(primary_face, primary_renderer);
         Ok(Self {
             catalog,
             size,
-            primary_face: primary.info().id,
+            primary_face,
             coverage,
             faces,
         })
