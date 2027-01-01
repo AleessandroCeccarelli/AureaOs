@@ -47,7 +47,7 @@ pub enum PolicyEvaluationError {
 
 /// Errors while assembling a trusted immutable policy.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum PolicyBuildError {
+pub(crate) enum PolicyBuildError {
     DuplicateCapability,
     EmptyPolicy,
     MissingCapabilityRule,
@@ -56,7 +56,7 @@ pub enum PolicyBuildError {
 /// Mutable only during trusted policy assembly. A builder is consumed by
 /// build(), so it cannot mutate a policy already handed to a broker.
 #[derive(Debug, Clone, Default)]
-pub struct CapabilityPolicyBuilder {
+pub(crate) struct CapabilityPolicyBuilder {
     rules: HashMap<ApplicationCapability, CapabilityRule>,
 }
 
