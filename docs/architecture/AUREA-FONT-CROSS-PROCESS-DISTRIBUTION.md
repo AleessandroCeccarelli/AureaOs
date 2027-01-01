@@ -2,20 +2,20 @@
 
 # AureaOS Font and Typography Cross-Process Distribution
 
-- Status: in-process catalog authority, authenticated Shell D-Bus service adapter and shared application-side `aurea-font-client` provider are implemented in source; private-bus wire verification, Panel Preview now also owns a `FontCatalogWatch` and invalidates its bounded text-manager cache when a newer generation arrives. Settings integration and compositor migration remain pending.
+- Status: in-process catalog authority, authenticated Shell `FontCatalog1` adapter, shared application-side font client, and the first Shell-owned Appearance typography manager/store are implemented in source. `Appearance1` D-Bus transport, durable wire-level preference operations, private-bus verification, Settings integration and compositor migration remain pending.
 - Transport baseline: the existing AureaOS session-bus desktop service.
 - Related: `AUREAOS-DBUS-SERVICE-INTERFACES.md`, `AUREA-FONT-SERVICE-CONTRACT.md`, `APPLICATION-APPEARANCE-CONTRACT.md`.
 
 ## 1. Current boundary
 
-`TypographySnapshot` and `TypographyProvider` are renderer-neutral in-process contracts. `TypographyController` publishes only inside one process. The `org.aureaos.Appearance1` introspection contract now includes typed typography fields; the service and client transport remain pending. The current appearance client follows the XDG portal for color scheme and contrast; it does not publish AureaOS typography.
+`TypographySnapshot` and `TypographyProvider` are renderer-neutral in-process contracts. `TypographyController` publishes inside one process. The Shell now has an `AppearanceManager` that loads the user's semantic family preference, resolves it against the current AureaOS catalog and exposes a shared in-process typography provider. Its `TypographyPreferencesStore` persists only `system_default` or a family name using a private atomic configuration file; it never stores font paths or face IDs. An unavailable saved family falls back to the catalog primary family at startup, while an explicit new selection is rejected unless it exists in the current AureaOS catalog. The `org.aureaos.Appearance1` introspection contract includes typed typography fields, but its service and client D-Bus transport remain pending. The current appearance client follows the XDG portal for color scheme and contrast; it does not publish AureaOS typography.
 
 The font catalog is a different data set: grouped family inventory, stable face identities, metadata, immutable font bytes and a catalog generation. A resolved family preference is not a catalog and is not sufficient for Settings or a renderer to enumerate and load faces. Keep these data planes separate.
 
 ## 2. Ownership
 
 - **Human Interfaces** owns the system default family and semantic typography roles.
-- **Appearance/Settings authority** owns persisted user preference, validates family selection against the installed catalog and publishes the resolved effective family.
+- **Appearance authority** owns persisted user preference, validates family selection against the installed AureaOS catalog and publishes the resolved effective family. The initial Shell `AppearanceManager` and atomic preference store are now implemented in-process; the D-Bus adapter and Settings UI remain pending.
 - **Font catalog authority** owns platform discovery, curated/platform merge, the persistent `FontFaceIdRegistry`, immutable catalog generations, refresh and safe face-data access. The initial in-process authority is hosted by the Shell session composition root through `aurea_text_services::FontServices`; this is one shared session owner, not one registry per consumer. The Shell composition root injects `aurea-fontconfig-linux::FontconfigCatalogSource` into the same catalog refresh, using an AureaOS-owned per-user state path for persistent face identities. Fontconfig contributes discovery only; curated manifest entries, stable catalog identities, validation, budgets and publication remain AureaOS-owned.
 - **Desktop API** owns transport-neutral contracts; no Fontconfig, FreeType, renderer or D-Bus types escape into it.
 - **Applications** consume resolved preference and catalog data; they do not independently choose the global family.
@@ -69,13 +69,13 @@ A catalog-changed signal carries only the new generation and a bounded change ki
 
 The current runtime has one owner for `org.aureaos.Desktop1`: the Shell's
 `FontCatalogBusSession`, which registers `FontCatalog1` at the shared desktop
-object path. No second runtime service currently claims this well-known name.
+object path. The new in-process `AppearanceManager` does not claim a bus name.
 Do not start another independent connection with the same name when adding
-Appearance, menus or other Desktop1 interfaces. Before the next interface is
-registered, consolidate registration into one Shell-owned desktop bus session
-composition root that serves multiple interface objects on the same connection.
-Keep each interface implementation, authorization policy and quota manager in
-its own domain module; only name ownership and connection lifecycle are shared.
+Appearance, menus or other Desktop1 interfaces. The next transport step must
+consolidate registration into one Shell-owned desktop bus session composition
+root that serves multiple interface objects on the same connection. Keep each
+interface implementation, authorization policy and quota manager in its own
+domain module; only name ownership and connection lifecycle are shared.
 
 ## 5. Consistency and failure behavior
 
