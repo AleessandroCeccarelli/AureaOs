@@ -52,6 +52,7 @@ impl FontconfigCatalogSource {
                 entries: Vec::new(),
             });
         }
+        crate::fontconfig_refresh::bring_inventory_upto_date()?;
         let curated = self.curated_paths();
         let descriptors = FontconfigDiscovery::new().discover_from_roots(&roots)?;
         let mut entries = Vec::with_capacity(descriptors.len());
@@ -228,6 +229,8 @@ impl FontCatalogSource for FontconfigCatalogSource {
         if roots.is_empty() {
             return Ok(0);
         }
+        crate::fontconfig_refresh::bring_inventory_upto_date()
+            .map_err(|_| FontServiceError::FontSourceUnavailable)?;
         let descriptors = FontconfigDiscovery::new()
             .discover_from_roots(&roots)
             .map_err(|_| FontServiceError::FontSourceUnavailable)?;
