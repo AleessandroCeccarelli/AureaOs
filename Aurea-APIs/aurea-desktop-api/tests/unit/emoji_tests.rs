@@ -13,6 +13,16 @@ fn emoji_selection_accepts_only_catalog_entries_and_defined_variants() {
 }
 
 #[test]
+fn emoji_catalog_manager_coordinates_shared_picker_operations() {
+    let manager = super::EmojiCatalogManager;
+    assert_eq!(manager.categories().len(), 10);
+    assert!(manager.search("pizza italian").iter().any(|entry| entry.glyph == "🍕"));
+    assert!(manager.variants("👍").any(|variant| variant.glyph == "👍🏽"));
+    assert!(manager.prefers_emoji_presentation("😀"));
+    assert_eq!(manager.category_label("all", "it-IT"), "Tutte");
+}
+
+#[test]
 fn category_labels_follow_the_active_interface_language() {
     assert_eq!(category_label("all", "it-IT"), "Tutte");
     assert_eq!(category_label("flags", "it-IT"), "Bandiere");
