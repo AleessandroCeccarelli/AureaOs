@@ -8,6 +8,7 @@
 mod appearance;
 mod bluetooth;
 mod clipboard;
+mod dock_presentation;
 mod clipboard_panel;
 mod consent;
 mod hardware_keys;
@@ -97,7 +98,7 @@ pub struct ShellRuntime {
     touchscreen: Option<TouchscreenController>,
     touchpad_gesture_profiles: Option<TouchpadGestureProfileController>,
     desktop_pointer_behavior: DesktopPointerBehaviorController,
-    dock_presentation: DockPresentationController,
+    dock_presentation: dock_presentation::DockPresentationManager,
     application_menus: Option<aurea_desktop_api::desktop::ApplicationMenuBarController>,
     dock_system_status: Option<aurea_desktop_api::desktop::DockSystemStatusController>,
     dock_favorites: Option<aurea_desktop_api::desktop::DockFavoritesController>,
@@ -112,7 +113,6 @@ pub struct ShellRuntime {
         Option<aurea_system_status::BluetoothServicePermissionController>,
     bluetooth_pairing_agent: Option<aurea_system_status::BluetoothPairingAgentService>,
     dock_windows: Option<aurea_desktop_api::desktop::DockWindowsController>,
-    dock_previews: Option<aurea_desktop_api::desktop::DockPreviewController>,
     tiling_settings: TilingSettingsController,
     reduced_motion: bool,
     reduced_transparency: bool,
@@ -447,7 +447,7 @@ impl ShellRuntime {
         &mut self,
         controller: aurea_desktop_api::desktop::DockPreviewController,
     ) {
-        self.dock_previews = Some(controller);
+        self.dock_presentation.attach_previews(controller);
         self.publish_motion_policy();
     }
 
@@ -584,6 +584,7 @@ impl ShellRuntime {
                 .quick_launch_mut()
                 .replace_from_desktop_entry_ids(preferences.favorite_desktop_entry_ids);
         }
+        let dock_presentation = dock_presentation::DockPresentationManager::new(dock_presentation);
         let _ = dock_presentation.set_style(DockPresentationStyle {
             quick_launch_count: desktop.dock.quick_launch().entries().len(),
             ..DockPresentationStyle::default()
@@ -618,7 +619,6 @@ impl ShellRuntime {
             bluetooth_service_permissions: None,
             bluetooth_pairing_agent: None,
             dock_windows: None,
-            dock_previews: None,
             tiling_settings,
             reduced_motion: false,
             reduced_transparency: false,
