@@ -6,7 +6,6 @@
 //! Authenticated D-Bus methods for the session-owned font catalog.
 
 use std::{
-    os::fd::OwnedFd,
     sync::{Arc, Mutex, PoisonError},
     time::Duration,
 };
