@@ -5,10 +5,14 @@
 
 use std::sync::Arc;
 
-use crate::face::FontFaceInfo;
+use crate::{
+    error::FontServiceResult,
+    face::FontFaceInfo,
+};
 
 /// One validated face emitted by a platform font inventory adapter.
 #[derive(Debug, Clone)]
+pub struct FontSourceFace {
     pub info: FontFaceInfo,
     pub bytes: Arc<[u8]>,
     pub primary: bool,
@@ -24,4 +28,3 @@ pub trait FontCatalogSource {
         visit: &mut dyn FnMut(FontSourceFace) -> FontServiceResult<()>,
     ) -> FontServiceResult<usize>;
 }
-
