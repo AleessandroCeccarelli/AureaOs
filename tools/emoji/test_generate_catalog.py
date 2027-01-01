@@ -34,7 +34,7 @@ class CatalogGeneratorTests(unittest.TestCase):
                 "# group: Component",
                 "1F3FB ; component # 🏻 E1.0 light skin tone",
             ]), encoding="utf-8")
-            emoji_data.write_text("1F600 ; Emoji_Presentation\\n1F44D ; Emoji_Presentation\\n", encoding="utf-8")
+            emoji_data.write_text("1F600 ; Emoji_Presentation\n1F44D ; Emoji_Presentation\n", encoding="utf-8")
             english.write_text(
                 '<ldml><annotations>'
                 '<annotation cp="😀" type="tts">grinning face</annotation>'
@@ -82,7 +82,7 @@ class CatalogGeneratorTests(unittest.TestCase):
             emoji_data = root / "emoji-data.txt"
             annotations = root / "en.xml"
             emoji_test.write_text("# group: Component\n", encoding="utf-8")
-            emoji_data.write_text("1F600 ; Emoji_Presentation\\n", encoding="utf-8")
+            emoji_data.write_text("1F600 ; Emoji_Presentation\n", encoding="utf-8")
             annotations.write_text("<ldml/>", encoding="utf-8")
             with self.assertRaises(ValueError):
                 MODULE.generate(emoji_test, emoji_data, [("en", annotations)])
