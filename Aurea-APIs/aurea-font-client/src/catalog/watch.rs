@@ -7,7 +7,7 @@
 
 use std::{
     sync::{
-        Arc, RwLock, mpsc::{self, Receiver, RecvTimeoutError, Sender, TryRecvError},
+        Arc, RwLock, atomic::{AtomicU64, Ordering}, mpsc::{self, RecvTimeoutError, Sender},
     },
     thread::{self, JoinHandle},
     time::Duration,
@@ -18,7 +18,6 @@ use aurea_desktop_api::fonts::FontCatalogGeneration;
 use super::{FontCatalogClient, FontCatalogSnapshot};
 
 const WATCH_POLL_INTERVAL: Duration = Duration::from_millis(100);
-const UPDATE_QUEUE_CAPACITY: usize = 1;
 
 /// Owns the current immutable catalog snapshot for one application process.
 ///
@@ -27,7 +26,8 @@ const UPDATE_QUEUE_CAPACITY: usize = 1;
 /// current work without observing partially updated catalog state.
 pub struct FontCatalogWatch {
     current: Arc<RwLock<Arc<FontCatalogSnapshot>>>,
-    updates: Receiver<FontCatalogGeneration>,
+    latest_generation: AtomicU64,
+    observed_generation: AtomicU64,
     stop: Sender<()>,
     worker: Option<JoinHandle<()>>,
 }
@@ -37,9 +37,11 @@ impl FontCatalogWatch {
     pub fn start(client: Arc<FontCatalogClient>) -> Result<Self, aurea_desktop_api::fonts::FontCatalogError> {
         let initial = Arc::new(FontCatalogSnapshot::load(client.as_ref())?);
         let changes = client.subscribe_changes();
+        let initial_generation = initial.generation().0;
         let current = Arc::new(RwLock::new(initial));
         let worker_current = Arc::clone(&current);
-        let (updates_tx, updates) = mpsc::sync_channel(UPDATE_QUEUE_CAPACITY);
+        let worker_generation = Arc::new(AtomicU64::new(initial_generation));
+        let worker_latest = Arc::clone(&worker_generation);
         let (stop, stopped) = mpsc::channel();
 
         let worker = thread::Builder::new()
@@ -66,29 +68,36 @@ impl FontCatalogWatch {
 
                     // Keep the old snapshot on transient errors. A later
                     // invalidation can retry; consumers never see half a load.
-                    let Ok(replacement) = FontCatalogSnapshot::load(client.as_ref()) else {
+                    let mut replacement = None;
+                    for attempt in 0..5 {
+                        if let Ok(snapshot) = FontCatalogSnapshot::load(client.as_ref()) {
+                            if snapshot.generation() > known_generation {
+                                replacement = Some(snapshot);
+                                break;
+                            }
+                        }
+                        if attempt < 4 {
+                            thread::sleep(Duration::from_millis(150));
+                        }
+                    }
+                    let Some(replacement) = replacement else {
                         continue;
                     };
-                    if replacement.generation() <= known_generation {
-                        continue;
-                    }
 
                     let generation = replacement.generation();
                     *worker_current
                         .write()
                         .unwrap_or_else(std::sync::PoisonError::into_inner) =
                         Arc::new(replacement);
-                    match updates_tx.try_send(generation) {
-                        Ok(()) | Err(mpsc::TrySendError::Full(_)) => {}
-                        Err(mpsc::TrySendError::Disconnected(_)) => break,
-                    }
+                    worker_latest.store(generation.0, Ordering::Release);
                 }
             })
             .map_err(|_| aurea_desktop_api::fonts::FontCatalogError::NotAvailable)?;
 
         Ok(Self {
             current,
-            updates,
+            latest_generation: worker_generation,
+            observed_generation: AtomicU64::new(initial_generation),
             stop,
             worker: Some(worker),
         })
@@ -108,13 +117,9 @@ impl FontCatalogWatch {
     /// Notifications are hints. Always call `snapshot` to obtain the current
     /// generation; intermediate updates may be coalesced.
     pub fn try_changed(&self) -> Option<FontCatalogGeneration> {
-        let mut latest = None;
-        loop {
-            match self.updates.try_recv() {
-                Ok(generation) => latest = Some(generation),
-                Err(TryRecvError::Empty | TryRecvError::Disconnected) => return latest,
-            }
-        }
+        let latest = self.latest_generation.load(Ordering::Acquire);
+        let previous = self.observed_generation.swap(latest, Ordering::AcqRel);
+        (latest > previous).then_some(FontCatalogGeneration(latest))
     }
 }
 
