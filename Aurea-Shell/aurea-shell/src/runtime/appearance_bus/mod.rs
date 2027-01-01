@@ -5,6 +5,7 @@
 
 //! Authenticated D-Bus adapter for the session appearance authority.
 
+mod access;
 mod interface;
 mod quota;
 
