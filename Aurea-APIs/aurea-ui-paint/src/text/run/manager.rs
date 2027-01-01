@@ -27,20 +27,67 @@ pub struct TextRunManager {
 }
 
 impl TextRunManager {
-    /// Creates a renderer snapshot from the session's shared catalog provider.
-    ///
-    /// All metadata pages and face bytes are fetched at one immutable
-    /// generation before any renderer state is created. The selected primary
-    /// face must be present in that generation.
+    /// Creates a renderer snapshot using the catalog's canonical primary face.
     pub fn from_provider(
         provider: &dyn FontCatalogProvider,
         size: f32,
     ) -> Result<Self, TextError> {
-        let primary_face = provider.primary_face().map_err(|_| TextError::NoSystemFont)?;
+        let (generation, primary_face) = provider.primary_face().map_err(|_| TextError::NoSystemFont)?;
+        Self::from_provider_at_generation(provider, generation, primary_face, size)
+    }
+
+    /// Creates a renderer snapshot with a named family as its preferred face.
+    /// The catalog authority still supplies every fallback face and its role.
+    pub fn from_provider_with_family(
+        provider: &dyn FontCatalogProvider,
+        family: &str,
+        size: f32,
+    ) -> Result<Self, TextError> {
+        let (generation, canonical_primary) =
+            provider.primary_face().map_err(|_| TextError::NoSystemFont)?;
+        let mut cursor = None;
+        let mut selected: Option<(u16, aurea_desktop_api::fonts::FontFaceId)> = None;
+        for _ in 0..8 {
+            let page = provider
+                .list_faces(Some(generation), cursor.as_deref(), 64)
+                .map_err(|_| TextError::NoSystemFont)?;
+            if page.generation != generation || page.faces.len() > 64 {
+                return Err(TextError::NoSystemFont);
+            }
+            for face in page.faces {
+                if face.family.eq_ignore_ascii_case(family)
+                    && face.style == aurea_desktop_api::fonts::FontStyle::Normal
+                {
+                    let score = face.weight.abs_diff(400);
+                    if selected.is_none_or(|(best, _)| score < best) {
+                        selected = Some((score, face.id));
+                    }
+                }
+            }
+            if page.done {
+                break;
+            }
+            cursor = page.next_cursor;
+            if cursor.as_deref().is_none_or(str::is_empty) {
+                return Err(TextError::NoSystemFont);
+            }
+        }
+        let primary = selected.map_or(canonical_primary, |(_, id)| id);
+        Self::from_provider_at_generation(provider, generation, primary, size)
+    }
+
+    fn from_provider_at_generation(
+        provider: &dyn FontCatalogProvider,
+        generation: aurea_desktop_api::fonts::FontCatalogGeneration,
+        primary_face: aurea_desktop_api::fonts::FontFaceId,
+        size: f32,
+    ) -> Result<Self, TextError> {
         let first = provider
-            .list_faces(None, None, 64)
+            .list_faces(Some(generation), None, 64)
             .map_err(|_| TextError::NoSystemFont)?;
-        let generation = first.generation;
+        if first.generation != generation {
+            return Err(TextError::NoSystemFont);
+        }
         let mut builder = FontCatalogBuilder::new(CatalogGeneration(generation.0));
         let mut cursor = first.next_cursor.clone();
         let mut page = first;
@@ -118,6 +165,7 @@ impl TextRunManager {
         let catalog = builder.build().map_err(|_| TextError::NoSystemFont)?;
         Self::new_with_primary_face(Arc::new(catalog), FontFaceId(primary_face.0), size)
     }
+
     /// Creates a renderer manager from the shared AureaOS font catalog.
     pub fn new(catalog: Arc<FontCatalog>, size: f32) -> Result<Self, TextError> {
         let primary = catalog.primary_face().ok_or(TextError::NoSystemFont)?;
