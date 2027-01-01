@@ -193,8 +193,10 @@ implementation details.
 
 1. Publish this immutable system policy descriptor and make it part of the
    canonical Desktop API crate.
-2. Replace mutable service-local capability policy construction with one
-   immutable, versioned capability rule set consumed by the shared broker.
+2. Replace mutable service-local capability policy construction with the
+   immutable, versioned capability rule set exposed by
+   `AUREAOS_SYSTEM_POLICY.capability_policy()`. Clipboard now consumes this
+   canonical policy; other protected services must migrate to the same value.
 3. Align Appearance, Typography, Font Catalog and Human Interfaces providers
    with the ownership and consumption rules above.
 4. Define a common provider lifecycle/version envelope for snapshots,
@@ -208,9 +210,13 @@ implementation details.
 
 ## 10. Current implementation boundary
 
-The immutable policy descriptor and domain rule groups are now exported from
-`aurea-desktop-api`. Existing appearance, typography, font catalog and
-permission contracts remain in place and are the integration targets.
+The immutable policy descriptor and domain rule groups are exported from
+`aurea-desktop-api`. The capability policy now has a builder-only mutation
+phase, rejects duplicate and empty rule sets, and exposes no mutation API after
+construction. The canonical capability rules are initialized once and exposed
+through the root system policy. Clipboard has been migrated to consume that
+canonical policy. Existing appearance, typography and font catalog contracts
+remain the integration targets.
 
 This descriptor does not by itself enforce policy at runtime. The shared
 broker still needs to consume the canonical immutable capability rule set,
