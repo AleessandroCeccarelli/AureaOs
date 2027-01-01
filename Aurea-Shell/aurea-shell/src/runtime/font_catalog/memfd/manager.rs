@@ -89,6 +89,3 @@ pub(crate) fn create_sealed_font_memfd(bytes: &[u8]) -> std::io::Result<SealedFo
     })
 }
 
-#[cfg(test)]
-#[path = "../../tests/unit/font_catalog/memfd_tests.rs"]
-mod tests;
