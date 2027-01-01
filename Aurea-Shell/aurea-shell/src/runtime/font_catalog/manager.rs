@@ -9,7 +9,7 @@ use std::{
     path::PathBuf,
     sync::{
         Arc,
-        mpsc::{self, Receiver, RecvTimeoutError, Sender},
+        mpsc::{self, Receiver, RecvTimeoutError, Sender, TryRecvError},
     },
     thread::{self, JoinHandle},
     time::{Duration, Instant},
@@ -90,6 +90,10 @@ fn run_worker(
             Err(RecvTimeoutError::Timeout) => {}
         }
 
+        if stop_requested(&stopped) {
+            break;
+        }
+
         match source.inventory_snapshot() {
             Ok(snapshot) => {
                 last_inventory_error = None;
@@ -111,6 +115,12 @@ fn run_worker(
                     last_inventory_error = Some(message);
                 }
             }
+        }
+
+        // Do not begin a potentially expensive catalog rebuild after session
+        // shutdown has already been requested during the inventory scan.
+        if stop_requested(&stopped) {
+            break;
         }
 
         let now = Instant::now();
@@ -140,4 +150,11 @@ fn run_worker(
             eprintln!("AureaOS: unable to complete font catalog refresh ticket: {error}");
         }
     }
+}
+
+fn stop_requested(stopped: &Receiver<()>) -> bool {
+    matches!(
+        stopped.try_recv(),
+        Ok(()) | Err(TryRecvError::Disconnected)
+    )
 }
