@@ -10,6 +10,7 @@ mod clipboard;
 mod clipboard_panel;
 mod consent;
 mod hardware_keys;
+mod font_catalog;
 mod interaction;
 mod lifecycle;
 mod network;
@@ -130,6 +131,7 @@ pub struct ShellRuntime {
     text_insertion_controller: Option<TextInsertionController>,
     pending_text_insertions: VecDeque<(String, Instant, TextInsertionResponse)>,
     text_services: TextServices,
+    font_catalog_monitor: Option<font_catalog::FontCatalogMonitor>,
     clipboard_service: Option<Arc<ClipboardService>>,
     clipboard_ipc: Option<crate::clipboard_ipc::ClipboardIpcSession>,
     notifications: Option<Arc<aurea_notifications::NotificationManager>>,
@@ -630,6 +632,7 @@ impl ShellRuntime {
             text_insertion_controller: None,
             pending_text_insertions: VecDeque::new(),
             text_services: TextServices::new(),
+            font_catalog_monitor: None,
             clipboard_service: None,
             clipboard_ipc: None,
             notifications: None,
