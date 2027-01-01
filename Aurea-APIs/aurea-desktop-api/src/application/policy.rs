@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
 // AureaOS — permission policy evaluation
-// Copyright (C) 2026 Alessandro Ceccarelli
+// Copyright (C) 2027 Alessandro Ceccarelli
 
-//! Deterministic, storage-independent permission policy evaluation.
+//! Immutable, deterministic and storage-independent capability policy.
 //!
-//! This module does not authenticate D-Bus peers, display consent UI, create
-//! grants or authorize privileged operations. It only classifies a request
-//! against trusted installed-manifest metadata and explicit policy rules.
+//! The builder is mutable only while a trusted system process assembles the
+//! policy. Once built, the policy exposes no mutation API. Grant storage and
+//! consent decisions remain separate, mutable runtime state.
 
 use std::collections::HashMap;
 
@@ -23,7 +23,7 @@ pub enum CapabilityRule {
     Deny,
     /// Require an explicit decision in an AureaOS-owned consent surface.
     RequireUserConsent,
-    /// Eligible for automatic grant creation by a trusted broker.
+    /// Eligible for automatic session-grant creation by a trusted broker.
     ///
     /// Persistent requests still require explicit user consent. This rule
     /// alone never creates a grant.
@@ -44,31 +44,57 @@ pub enum PolicyEvaluationError {
     InvalidRequest(CapabilityRequestError),
 }
 
-/// Capability policy with deny-by-default behavior.
-///
-/// Unconfigured capabilities require user consent. An application must also
-/// declare the requested capability in its trusted installed manifest.
+/// Errors while assembling a trusted immutable policy.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PolicyBuildError {
+    DuplicateCapability,
+    EmptyPolicy,
+}
+
+/// Mutable only during trusted policy assembly. A builder is consumed by
+/// build(), so it cannot mutate a policy already handed to a broker.
 #[derive(Debug, Clone, Default)]
+pub struct CapabilityPolicyBuilder {
+    rules: HashMap<ApplicationCapability, CapabilityRule>,
+}
+
+impl CapabilityPolicyBuilder {
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// Adds exactly one rule for a capability. Duplicate definitions are
+    /// rejected rather than silently using whichever service initialized last.
+    pub fn add_rule(
+        &mut self,
+        capability: ApplicationCapability,
+        rule: CapabilityRule,
+    ) -> Result<&mut Self, PolicyBuildError> {
+        if self.rules.contains_key(&capability) {
+            return Err(PolicyBuildError::DuplicateCapability);
+        }
+        self.rules.insert(capability, rule);
+        Ok(self)
+    }
+
+    /// Freezes the assembled rules into a read-only policy value.
+    pub fn build(self) -> Result<CapabilityPolicy, PolicyBuildError> {
+        if self.rules.is_empty() {
+            return Err(PolicyBuildError::EmptyPolicy);
+        }
+        Ok(CapabilityPolicy { rules: self.rules })
+    }
+}
+
+/// Immutable capability policy with consent-required behavior for every
+/// capability not explicitly listed. Its internal map is private and no
+/// mutation methods or mutable references are exposed.
+#[derive(Debug, Clone)]
 pub struct CapabilityPolicy {
     rules: HashMap<ApplicationCapability, CapabilityRule>,
 }
 
 impl CapabilityPolicy {
-    /// Creates a policy with no automatic grants and no explicit denials.
-    pub fn new() -> Self {
-        Self::default()
-    }
-
-    /// Sets the platform administrator's rule for a capability.
-    pub fn set_rule(&mut self, capability: ApplicationCapability, rule: CapabilityRule) {
-        self.rules.insert(capability, rule);
-    }
-
-    /// Removes an explicit rule, returning the capability to consent-required.
-    pub fn remove_rule(&mut self, capability: ApplicationCapability) {
-        self.rules.remove(&capability);
-    }
-
     /// Returns whether an already-issued grant remains eligible under the
     /// current policy and trusted installed-manifest metadata.
     ///
@@ -79,7 +105,8 @@ impl CapabilityPolicy {
         caller: &AuthenticatedApplication,
         capability: ApplicationCapability,
     ) -> bool {
-        caller.declares(capability) && self.rules.get(&capability) != Some(&CapabilityRule::Deny)
+        caller.declares(capability)
+            && self.rules.get(&capability) != Some(&CapabilityRule::Deny)
     }
 
     /// Classifies a request using only trusted caller metadata and policy.
@@ -100,8 +127,7 @@ impl CapabilityPolicy {
             return Ok(PolicyOutcome::Denied);
         }
 
-        let rule = self
-            .rules
+        let rule = self.rules
             .get(&request.capability)
             .copied()
             .unwrap_or(CapabilityRule::RequireUserConsent);
@@ -109,7 +135,9 @@ impl CapabilityPolicy {
         let outcome = match rule {
             CapabilityRule::Deny => PolicyOutcome::Denied,
             CapabilityRule::RequireUserConsent => PolicyOutcome::RequiresUserConsent,
-            CapabilityRule::AllowWithoutConsent if request.scope == PermissionScope::Persistent => {
+            CapabilityRule::AllowWithoutConsent
+                if request.scope == PermissionScope::Persistent =>
+            {
                 PolicyOutcome::RequiresUserConsent
             }
             CapabilityRule::AllowWithoutConsent => PolicyOutcome::AutoGrantEligible,
@@ -118,3 +146,26 @@ impl CapabilityPolicy {
         Ok(outcome)
     }
 }
+
+/// Canonical policy used by every AureaOS permission broker. Unlisted
+/// capabilities require explicit user consent; they are never implicitly
+/// auto-granted. The static is initialized once and then shared read-only.
+pub static AUREAOS_CAPABILITY_POLICY: std::sync::LazyLock<CapabilityPolicy> =
+    std::sync::LazyLock::new(|| {
+        let mut builder = CapabilityPolicyBuilder::new();
+        builder
+            .add_rule(
+                ApplicationCapability::ClipboardWrite,
+                CapabilityRule::AllowWithoutConsent,
+            )
+            .expect("canonical capability policy has unique rules");
+        builder
+            .add_rule(
+                ApplicationCapability::ClipboardRead,
+                CapabilityRule::RequireUserConsent,
+            )
+            .expect("canonical capability policy has unique rules");
+        builder
+            .build()
+            .expect("canonical capability policy is not empty")
+    });
