@@ -15,7 +15,8 @@ pub struct FontFaceInfo {
     pub style_name: String,
     pub style: FontFaceStyle,
     pub weight: FontWeight,
-    /// Curated emoji presentation role; platform-discovered faces default to Unspecified.
+    /// Curated emoji presentation role; platform-discovered faces default
+    /// to Unspecified.
     pub emoji_support: FontEmojiSupport,
     pub source_id: String,
     /// Upstream project URL, when the face is repository-managed.
