@@ -160,13 +160,25 @@ impl FontconfigCatalogSource {
         options
             .read(true)
             .custom_flags(libc::O_CLOEXEC | libc::O_NOFOLLOW);
-        let file = options
+        let mut file = options
             .open(&canonical)
             .map_err(|source| FontconfigDiscoveryError::Io {
                 path: canonical.clone(),
                 source,
             })?;
-        let mut bounded = file.take(MAX_FILE_BYTES + 1);
+        let opened = file.metadata().map_err(|source| FontconfigDiscoveryError::Io {
+            path: canonical.clone(),
+            source,
+        })?;
+        if !opened.is_file()
+            || opened.dev() != metadata.dev()
+            || opened.ino() != metadata.ino()
+            || opened.len() != size
+        {
+            return Err(Self::changed_during_read(canonical));
+        }
+
+        let mut bounded = (&mut file).take(MAX_FILE_BYTES + 1);
         let mut bytes = Vec::with_capacity(size as usize);
         bounded
             .read_to_end(&mut bytes)
@@ -174,16 +186,33 @@ impl FontconfigCatalogSource {
                 path: canonical.clone(),
                 source,
             })?;
-        if bytes.len() as u64 != size || bytes.len() as u64 > MAX_FILE_BYTES {
-            return Err(FontconfigDiscoveryError::Io {
-                path: canonical,
-                source: std::io::Error::new(
-                    std::io::ErrorKind::InvalidData,
-                    "font file changed while being read",
-                ),
-            });
+        let after = file.metadata().map_err(|source| FontconfigDiscoveryError::Io {
+            path: canonical.clone(),
+            source,
+        })?;
+        if bytes.len() as u64 != size
+            || bytes.len() as u64 > MAX_FILE_BYTES
+            || after.dev() != opened.dev()
+            || after.ino() != opened.ino()
+            || after.len() != opened.len()
+            || after.ctime() != opened.ctime()
+            || after.ctime_nsec() != opened.ctime_nsec()
+            || after.mtime() != opened.mtime()
+            || after.mtime_nsec() != opened.mtime_nsec()
+        {
+            return Err(Self::changed_during_read(canonical));
         }
         Ok(Arc::<[u8]>::from(bytes))
+    }
+
+    fn changed_during_read(path: PathBuf) -> FontconfigDiscoveryError {
+        FontconfigDiscoveryError::Io {
+            path,
+            source: std::io::Error::new(
+                std::io::ErrorKind::InvalidData,
+                "font file changed while being read",
+            ),
+        }
     }
 
     fn source_id(path: &Path) -> Result<String, FontconfigDiscoveryError> {
