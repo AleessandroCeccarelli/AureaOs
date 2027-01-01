@@ -2,7 +2,7 @@
 
 # AureaOS Font and Typography Cross-Process Distribution
 
-- Status: architecture contract; initial in-process curated-plus-platform catalog is now attached to Shell session startup. Cross-process transport remains pending.
+- Status: architecture contract; the Shell session owns one curated-plus-platform catalog. The transport-neutral public `FontCatalogProvider` contract is now implemented by `aurea_text_services::FontServices`, including generation-consistent pagination, immutable face-data access and catalog invalidation. Cross-process D-Bus service/client transport remains pending.
 - Transport baseline: the existing AureaOS session-bus desktop service.
 - Related: `AUREAOS-DBUS-SERVICE-INTERFACES.md`, `AUREA-FONT-SERVICE-CONTRACT.md`, `APPLICATION-APPEARANCE-CONTRACT.md`.
 
@@ -41,6 +41,9 @@ A family preference is a name, never a path, URI, Fontconfig pattern or app-loca
 Clients subscribe and obtain the initial snapshot without a lost-update window. They detect service-owner changes, reconnect and refresh. Generation comparisons prevent stale signals overwriting newer state. The D-Bus adapter translates wire snapshots into the existing in-process `TypographyProvider`; applications need not know D-Bus signatures.
 
 ## 4. Separate catalog transport
+
+The shared Rust application contract is now present at `aurea_desktop_api::fonts`. `FontServices` implements it directly over the session's single `FontCatalogStore`: face pages are bounded to 64 records, every request is generation-checked, `OpenFace` returns immutable shared bytes with the collection index, and subscribers receive the initial generation plus later invalidations. The catalog store publishes invalidations only after an entire immutable generation is swapped in; subscription registration is synchronized with publication to avoid losing the first update. This is an in-process provider contract, not yet a third-party cross-process endpoint.
+
 
 Expose a versioned `org.aureaos.FontCatalog1` interface on the existing `org.aureaos.Desktop1` bus name and object path. It has three conceptual operations.
 
@@ -92,11 +95,11 @@ A temporarily disconnected client may continue using its last valid immutable sn
 ## 8. Implementation gates
 
 1. Review shared typography and face metadata types; add only missing transport-neutral values.
-2. Introspection XML is checked in for Appearance1 typography fields and FontCatalog1 bounded methods, signals and Unix-FD semantics. Canonical appearance enum/preference wire identifiers are now exposed by `aurea_desktop_api::appearance::wire`; the remaining adapter work must use these mappings and define typed error mapping plus service-side quotas.
+2. Introspection XML is checked in for Appearance1 typography fields and FontCatalog1 bounded methods, signals and Unix-FD semantics. The transport-neutral `aurea_desktop_api::fonts::FontCatalogProvider` is implemented by the session `FontServices`; the D-Bus adapter must map this provider to the checked-in XML, use sealed read-only memfd descriptors for `OpenFace`, enforce service-side quotas and translate typed errors.
 3. Implement D-Bus and Linux FD adapters outside `aurea-font-services`.
 4. The initial catalog authority is attached to the Shell session runtime through `TextServices`; curated and Fontconfig-discovered faces are merged through one serialized catalog refresh. Keep this as the only in-process owner. Do not add a generic singleton or daemon by default.
 5. Implement the Settings catalog picker over generation-consistent pages, showing every available family and face.
-6. Migrate first-party consumers from independent curated-only runtime catalog loading to the session catalog authority; Terminal still has a private curated-only load and remains to be migrated.
+6. Migrate first-party consumers from independent curated-only runtime catalog loading to the session catalog authority; Terminal still has a private curated-only load and remains to be migrated. Its typography feed currently receives only the family name; it must also resolve and open the selected face through the shared catalog provider.
 7. Add bounded Fontconfig/filesystem invalidation and refresh scheduling to the single catalog authority; current integration performs discovery during session startup and does not yet monitor changes.
 8. Only after this integration is complete, run a separately authorized build, test, packaging and hardware validation campaign.
 
