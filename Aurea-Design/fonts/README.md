@@ -48,7 +48,7 @@ paths as font preferences.
 
 ## Image integration
 
-`tools/iso/fedora/config.sh` removes any installed Fedora `google-noto-*` RPM payloads, verifies the seven repository font binaries against `SHA256SUMS`, then installs those exact files into `/usr/share/fonts/aureaos`, installs their upstream notices, registers AureaOS Fontconfig preferences and refreshes the font cache. Fedora supplies fontconfig/FreeType infrastructure only; it must not supply a competing Google Noto font payload.
+`tools/iso/fedora/config.sh` removes any installed Fedora `google-noto-*` RPM payloads, verifies the seven repository font binaries against their Git blob object IDs recorded in `GIT-BLOBSUMS`, then installs those exact files into `/usr/share/fonts/aureaos`, installs their upstream notices, registers AureaOS Fontconfig preferences and refreshes the font cache. Fedora supplies fontconfig/FreeType infrastructure only; it must not supply a competing Google Noto font payload.
 
 ## Structure
 
@@ -59,7 +59,7 @@ paths as font preferences.
 ## Design and maintenance rules
 
 - Keep source font binaries and their upstream licenses together and unchanged.
-- Pin upstream release/source revision and SHA-256 for every shipped binary in `SOURCES.md` and `GIT-BLOBSUMS`.
+- Pin the upstream release/source revision in `SOURCES.md` and record each exact binary's Git blob object ID in `GIT-BLOBSUMS`.
 - Do not silently substitute Fedora RPM font payloads for the repository-managed files.
 - Update the repository source assets and this documentation together when the selected stack changes.
 - Keep the current sans-serif candidate and monospaced family aligned with typography tokens, while treating the final system font decision as open.
