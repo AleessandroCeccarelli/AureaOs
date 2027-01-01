@@ -58,6 +58,8 @@ Aurea Human Interfaces, the Input Service, Display Service and Compositor.
 Human Interfaces owns the semantic token vocabulary; Input owns device
 discovery and normalized delivery; Display owns identity and observed
 capabilities; the Compositor owns surface lifecycle, focus and window state.
+The provider descriptor exposes stable feature identifiers so clients can
+distinguish an unsupported feature from an unavailable or denied provider.
 Consumers request operations through the owning contracts and cannot replace
 those authorities.
 
@@ -140,8 +142,10 @@ resource access.
 Typed API contracts are canonical; D-Bus, Unix sockets and in-process channels
 are adapters. Transport choice must not change the meaning or security of an
 API. The shared `aurea_desktop_api::provider_lifecycle` contract supplies
-stable provider identity, contract-versioned snapshots, generation invalidation
-hints, explicit access outcomes and a shared `VersionedProvider` boundary. Its
+stable provider identity, bounded and validated feature descriptors,
+contract-versioned snapshots, generation invalidation hints, explicit access
+outcomes (unavailable, denied, incompatible, resource-limited and unsupported)
+and a shared `VersionedProvider` boundary. Its
 `snapshot_and_subscribe` operation must be atomic with publication: the initial
 snapshot is coherent and every later generation is represented by an
 invalidation. Invalidation queues are bounded and may coalesce updates; a
@@ -253,8 +257,8 @@ implementation details.
 ## 10. Current implementation boundary
 
 The immutable policy descriptor and domain rule groups for appearance,
-typography, input, display, compositor, transport, security, application
-consumption and resources are exported from `aurea-desktop-api`. The shared
+typography, Human Interfaces, input, display, compositor, transport, security,
+application consumption and resources are exported from `aurea-desktop-api`. The shared
 provider lifecycle contract is also exported from the crate root. The current
 system policy contract version is 1.1.0. The capability policy now has a builder-only mutation
 phase, rejects duplicate and empty rule sets, and exposes no mutation API after
