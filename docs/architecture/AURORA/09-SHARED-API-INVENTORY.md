@@ -1746,3 +1746,41 @@ connection-loss/recovery protocol are not implemented in `aurea-session`
 or Desktop composition. Keep `libseat` as the sole active controller until
 these contracts and the full migration are ready. No code, tests, builds, CI
 or ISO work was performed for this audit.
+
+
+### Desktop PAM context and resolver consumer boundary
+
+A follow-up repository search found the deployment-side session setup:
+
+- `tools/iso/systemd/aurea-desktop.service` starts the dedicated
+  `aurea-live-session` launcher as user `aurea`, sets
+  `PAMName=aurea-desktop`, attaches the service to `tty1`, and configures
+  `XDG_SESSION_TYPE`, `XDG_SESSION_CLASS`, desktop identifiers, seat and
+  VT metadata. It also sets `LIBSEAT_BACKEND=logind` for the current libseat
+  backend.
+- The inspected `components/aurea-desktop/src/main.rs` does not read a
+  session ID or pass a verified logind session context into the compositor
+  composition. It invokes the Shell/compositor entry path.
+- Search results show `LogindUnixPeerSessionProvider` is used by Shell
+  caller-resolution adapters for clipboard, notifications and font-catalog
+  IPC. Those are peer-authentication consumers, not the Session controller.
+- No repository search result establishes a production handoff from the
+  PAM-created Desktop login session to `AureaSession`.
+
+The service's `XDG_SEAT=seat0`, `XDG_VTNR=1` and
+`XDG_SESSION_CLASS=user` are deployment metadata. They are not a verified
+logind session ID and must not be used as a substitute for
+`GetSessionByPID`/trusted session-object resolution. The configured
+`PAMName` establishes the intended PAM/logind integration at deployment
+level, but the inspected Rust composition does not yet consume its resulting
+session identity.
+
+**Boundary decision:** do not make `aurea-session` depend on Shell's peer
+authentication resolver or accept a session ID copied from an environment
+variable. The composition root must obtain a trusted session context for its
+own process and pass it through a narrow private construction boundary, or
+Session must own a private resolver that verifies the process and logind
+session itself. The chosen design must prove the session belongs to the
+current process, user and intended seat/VT, and must bind that identity to the
+same connection that acquires exclusive control. This decision remains open;
+no new API or dependency is approved by this audit.
