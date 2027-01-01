@@ -64,6 +64,10 @@ Aurea-APIs/aurea-ui-paint/src/
 | --- | --- |
 | `text.rs` | Declares the text-engine modules and exports the public face type. |
 | `text/manager.rs` | Coordinates one face, its size/scale, measurements, fitting and draw lifecycle. |
+| `text/run/manager.rs` | Coordinates per-face renderers for complete text runs using one catalog snapshot. |
+| `text/run/resolver.rs` | Resolves every extended grapheme through the shared catalog and emoji presentation classifier. |
+| `text/run/coverage.rs` | Implements shaping-aware coverage using HarfRust and rejects `.notdef` output. |
+| `text/run/segment.rs` | Groups adjacent graphemes with the same resolved face before shaping. |
 | `text/shaping.rs` | Converts a text run into positioned glyph records using HarfRust. |
 | `text/metrics.rs` | Reads typographic ascent and line-height metrics through Skrifa. |
 | `text/glyph.rs` | Defines the renderer-neutral in-memory glyph image record. |
@@ -90,23 +94,29 @@ shaping, metrics, cache policy, rasterization or font provenance.
 
 ## Current implementation boundary
 
-The text engine has been split into the modules above. Text fitting now uses
-extended grapheme boundaries so truncation does not cut apart combining,
-modifier, flag, keycap or ZWJ sequences.
+The text engine and shared font authority have been split into the modules
+above. Text fitting uses extended grapheme boundaries. `TextRunManager`
+resolves complete graphemes through the shared catalog, asks HarfRust to
+verify shaped output, applies the pinned Unicode emoji-presentation
+classifier, and groups adjacent clusters with the same selected face before
+shaping each run. The catalog manager, bounded builder, curated loader,
+source contract, face identity, face metadata and fallback contracts now
+have separate files and explicit module boundaries.
 
 The following work remains in this block:
 
-1. Add a dedicated whole-grapheme face resolver adapter over the shared
-   `FontCoverageProvider` contract.
-2. Group adjacent graphemes by resolved face before shaping, so contextual
-   shaping is retained within each same-face run.
-3. Apply Unicode VS15/VS16 and default emoji presentation to the resolver.
-4. Keep color glyph source selection and alpha/premultiplication behavior
-   explicit and verified.
-5. Connect the shared text engine to compositor, shell, panel preview and
-   application drawing paths without private font inventories.
-6. Extend the font catalog client/service boundary so selected user fonts are
+1. Validate HarfRust whole-grapheme coverage against the complete Unicode
+   sequence corpus, especially VS15/VS16, modifiers, keycaps, flags and ZWJ.
+2. Add script/language-aware run segmentation and bidirectional text ordering
+   without splitting grapheme clusters or losing contextual shaping.
+3. Verify color bitmap pixel format, alpha premultiplication, strike selection
+   and scaling against the retained AureaOS color emoji font.
+4. Connect the shared text engine to compositor, shell, panel preview and all
+   application drawing paths; remove their private font inventory decisions.
+5. Extend the font catalog client/service boundary so selected user fonts are
    available without leaking filesystem paths or importing RPM-owned fonts.
+6. Apply OpenType variation coordinates consistently to shaping, metrics,
+   rasterization and cache identity.
 
 No test, build, formatting, ISO generation or validation campaign is performed
 as part of this implementation sequence. Those activities remain deferred
