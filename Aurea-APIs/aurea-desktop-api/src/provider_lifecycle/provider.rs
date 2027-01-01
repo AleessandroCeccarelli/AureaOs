@@ -8,7 +8,8 @@
 use std::sync::mpsc::Receiver;
 
 use super::{
-    ProviderDescriptor, ProviderId, ProviderInvalidation, ProviderLifecycleError, ProviderSnapshot,
+    ProviderContractVersion, ProviderDescriptor, ProviderId, ProviderInvalidation,
+    ProviderLifecycleError, ProviderSnapshot,
 };
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
