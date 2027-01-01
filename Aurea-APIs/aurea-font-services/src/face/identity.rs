@@ -1,3 +1,7 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// AureaOS — Shared Font Services
+// Copyright (C) 2026 Alessandro Ceccarelli
 
 /// Stable identity assigned by the curated AureaOS font manifest.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
