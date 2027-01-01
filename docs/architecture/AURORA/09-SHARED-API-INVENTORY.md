@@ -1049,3 +1049,94 @@ Before this boundary can be considered complete, the design must prove:
 primitives, but there is no production event consumer connecting them in the
 current desktop worker. Input-to-Wayland remains an integration blocker; the
 API block cannot yet be declared complete.
+
+
+
+## Input focus and coordinate ownership — compositor router source trace
+
+**Update — 1 January 2027:** the compositor source contains a more complete
+Input-to-seat routing layer than the earlier seat-only trace established. The
+previous statement that focus hit testing and pointer coordinate ownership
+were wholly absent is too broad and is corrected here. The implementation
+exists inside `aurea-compositor`; this does not establish that the Linux
+backend is connected to it in production.
+
+### Existing compositor ownership
+
+- `InputRouter` owns the global pointer position and modifier tracker. It
+  accepts neutral `InputEvent` values and a `WindowBridge` plus a `SeatPort`.
+- `PointerPosition` tracks compositor-global coordinates across the logical
+  rectangles published from enabled Wayland outputs. `publish_displays`
+  converts each output through `aurea_wayland::logical_rect` and updates the
+  router's allowed pointer areas after output publication succeeds. Negative
+  output origins and gaps are represented; when the pointer falls in a gap,
+  the current policy clamps it to the nearest display edge.
+- `window_at` reads the WindowingService snapshot in stacking order, ignores
+  minimized windows, and maps the global point to window-local coordinates.
+  It resolves the associated Wayland surface through `WindowBridge`.
+- `InputRouter` sets pointer focus and sends surface-local pointer motion,
+  performs trusted click-to-focus, synchronizes keyboard focus from the
+  WindowingService focused window, and forwards button, axis, key and modifier
+  events through `SeatPort`. The WaylandCoreState implementation of that port
+  is the protocol delivery adapter.
+- The router is owned by `WaylandCompositorService`; `handle_input` is the
+  runtime entry point. The runtime therefore has a concrete owner and a
+  callable route from normalized InputEvent to seat delivery.
+
+### Coordinate and focus limits still visible in source
+
+The current hit test subtracts the window geometry origin directly and treats
+the resulting values as surface-local coordinates. The inspected path does
+not demonstrate translation through a client-side subsurface tree, a
+decoration/content inset, or any separate surface-origin transform. The
+surface-tree snapshot API exists, but this router's hit-test path does not
+consume it. Before extending the contract, the scene/window geometry invariant
+must be checked against the actual mapped root-surface origin and any
+server-side decorations; do not assume the window rectangle and root surface
+coordinate space are interchangeable in every window state.
+
+Output rectangles are already converted to logical compositor coordinates by
+the Wayland output adapter. The pointer router uses those rectangles directly;
+it does not independently apply output scale or transform a second time. This
+avoids an obvious duplicate scaling step, but the source trace does not yet
+prove every output rotation, fractional scale, mixed-scale boundary and
+surface-local conversion end to end. Preserve the existing single conversion
+owner and verify those cases in the later conformance campaign.
+
+Keyboard focus has a concrete owner: WindowingService's focused WindowId is
+mapped to a WaylandSurfaceId by WindowBridge and sent through
+`set_keyboard_focus`. The runtime documentation requires synchronization
+after map/close and other focus-changing operations. The source search in this
+pass did not establish that every lifecycle mutation invokes that
+synchronization hook; this must be traced at each map, unmap, destroy,
+workspace switch and activation transition.
+
+### Actual integration boundary and completion status
+
+The compositor router is not the missing Input backend consumer. It is the
+downstream consumer for already-normalized `InputEvent` values. The remaining
+production gap is upstream: the repository's `AUREA-INPUT-BRIDGE.md` still
+states that `aurea-input-linux` is not connected to `handle_input`, and the
+desktop worker trace does not show registration of LinuxInputBackend or
+delivery of its envelopes to this runtime entry point.
+
+The next source-level trace must therefore focus on:
+- who owns and registers the LinuxInputBackend EventSource on the compositor
+  Calloop thread;
+- how ordered InputEventEnvelope values are validated and converted into the
+  InputEvent passed to handle_input, without dropping generation/sequence
+  checks or device-removal releases;
+- where the runtime publishes the initial keyboard keymap and seat
+  capabilities, and how capability state follows successful backend lifecycle;
+- whether every WindowingService focus/lifecycle transition calls
+  sync_keyboard_focus;
+- whether root-surface, subsurface and decoration geometry match the
+  window-local to surface-local conversion currently used by hit testing;
+- how output rotation, fractional scale and mixed-output transitions are
+  validated without duplicating logical-coordinate transforms.
+
+**Status:** pointer position, output-area ownership, window hit testing,
+click-to-focus and keyboard-focus mapping are implemented in the compositor
+router. They are not yet proven end-to-end with live Linux hardware because
+the Linux backend-to-runtime event consumer remains unconnected. The API block
+must not be declared complete on the strength of the router alone.
