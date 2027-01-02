@@ -22,8 +22,8 @@ use aurea_desktop_api::security::ShieldProtectionSettings;
 use crate::{
     BrokerEventRecorder, ClamdClient, PermissionBrokerScanAuthorizer, ScanCoordinator,
     ScanCoordinatorConfig, ScanEventRecorder, ScanPeerApplicationResolver, ScanTriggerAuthorizer,
-    ShieldAuditJournal, ShieldBrokerPolicy, ShieldIpcServer, ShieldRuntime, ShieldScanBroker,
-    ScanObjectRegistry, SystemdShieldRuntime,
+    ShieldAuditJournal, ShieldBrokerPolicy, ShieldDependencyHealthMonitor, ShieldIpcServer,
+    ShieldRuntime, ShieldScanBroker, ScanObjectRegistry, SystemdShieldRuntime,
 };
 
 /// Owns the fully composed Shield IPC and scanner lifecycle.
@@ -84,7 +84,11 @@ impl ShieldService {
         ));
         let server = ShieldIpcServer::bind(socket_path, broker)
             .map_err(|error| io::Error::other(format!("Shield IPC socket bind failed: {error}")))?;
-        let runtime = SystemdShieldRuntime::connect(coordinator)
+        // Dependency-health transitions must use the same durable journal
+        // as scan and broker events. Without this monitor, the runtime could
+        // observe failures without recording the corresponding security state.
+        let health = Arc::new(ShieldDependencyHealthMonitor::new(journal.clone()));
+        let runtime = SystemdShieldRuntime::connect_with_health_monitor(coordinator, health)
             .map_err(|error| io::Error::other(format!("Shield runtime connection failed: {error:?}")))?;
 
         Ok(Self { server, runtime })
