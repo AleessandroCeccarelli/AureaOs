@@ -13,6 +13,7 @@ use std::{
     io::{self, Read, Write},
     os::fd::{AsFd, AsRawFd, BorrowedFd, FromRawFd, OwnedFd},
     os::unix::{fs::FileExt, net::UnixStream},
+    os::unix::ffi::OsStrExt,
     path::{Path, PathBuf},
     sync::{Arc, atomic::{AtomicBool, Ordering}},
     time::{Duration, Instant},
@@ -39,6 +40,7 @@ const INSTREAM_CHUNK_BYTES: usize = 64 * 1024;
 // Keep this ceiling aligned with Fedora's explicit StreamMaxLength setting.
 const MAX_CLAMD_STREAM_BYTES: u64 = 100 * 1024 * 1024;
 const IO_POLL_INTERVAL: Duration = Duration::from_millis(100);
+const CLAMD_CONNECT_TIMEOUT: Duration = Duration::from_secs(2);
 
 /// Private ClamD transport failure. A transport error is never a clean verdict.
 #[derive(Debug)]
@@ -246,8 +248,8 @@ impl ClamdClient {
 
     /// Verifies that the local daemon answers the ClamD protocol health probe.
     pub fn ping(&self) -> Result<(), ClamdClientError> {
-        let mut stream = UnixStream::connect(&self.socket_path)?;
-        let timeout = Duration::from_secs(2);
+        let mut stream = connect_unix_stream(&self.socket_path, CLAMD_CONNECT_TIMEOUT)?;
+        let timeout = CLAMD_CONNECT_TIMEOUT;
         stream.set_read_timeout(Some(timeout))?;
         stream.set_write_timeout(Some(timeout))?;
         stream.write_all(PING_COMMAND)?;
@@ -370,7 +372,11 @@ impl ClamdClient {
             File::from(dup(file).map_err(|error| {
                 ClamdClientError::Io(io::Error::from_raw_os_error(error as i32))
             })?);
-        let mut stream = UnixStream::connect(&self.socket_path)?;
+        let connect_timeout = deadline
+            .checked_duration_since(Instant::now())
+            .ok_or(ClamdClientError::DeadlineExceeded)?
+            .min(CLAMD_CONNECT_TIMEOUT);
+        let mut stream = connect_unix_stream(&self.socket_path, connect_timeout)?;
         match send_instream(
             &mut stream,
             &read_file,
@@ -417,6 +423,120 @@ impl ClamdClient {
         }
         Ok(ScanResult::new(request.request_id(), verdict))
     }
+}
+
+
+/// Establishes a nonblocking AF_UNIX connection with an explicit deadline.
+///
+/// The descriptor is switched back to blocking mode only after the kernel
+/// reports successful connection and SO_ERROR is clear. This lets the normal
+/// read/write timeout and cancellation paths operate on the returned stream.
+fn connect_unix_stream(path: &Path, timeout: Duration) -> io::Result<UnixStream> {
+    use std::os::fd::AsRawFd;
+
+    let path_bytes = path.as_os_str().as_bytes();
+    let path_limit = unsafe { std::mem::zeroed::<libc::sockaddr_un>() }.sun_path.len();
+    if path_bytes.is_empty() || path_bytes.contains(&0) || path_bytes.len() >= path_limit {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidInput,
+            "ClamD Unix socket path is empty, contains NUL, or exceeds sun_path",
+        ));
+    }
+
+    // SAFETY: zero is a valid initial representation for sockaddr_un; fields
+    // are populated below and the structure remains alive through connect().
+    let mut address = unsafe { std::mem::zeroed::<libc::sockaddr_un>() };
+    address.sun_family = libc::AF_UNIX as libc::sa_family_t;
+    for (destination, source) in address.sun_path.iter_mut().zip(path_bytes.iter().copied()) {
+        *destination = source as libc::c_char;
+    }
+    let address_length = (std::mem::offset_of!(libc::sockaddr_un, sun_path)
+        + path_bytes.len()
+        + 1) as libc::socklen_t;
+
+    // SAFETY: socket returns a new descriptor; ownership is immediately
+    // transferred to OwnedFd, including all error paths below.
+    let raw_fd = unsafe {
+        libc::socket(
+            libc::AF_UNIX,
+            libc::SOCK_STREAM | libc::SOCK_CLOEXEC | libc::SOCK_NONBLOCK,
+            0,
+        )
+    };
+    if raw_fd < 0 {
+        return Err(io::Error::last_os_error());
+    }
+    let descriptor = unsafe { OwnedFd::from_raw_fd(raw_fd) };
+    // SAFETY: address and address_length describe the initialized sockaddr_un.
+    let connected = unsafe {
+        libc::connect(
+            descriptor.as_raw_fd(),
+            (&address as *const libc::sockaddr_un).cast(),
+            address_length,
+        )
+    };
+    if connected < 0 {
+        let error = io::Error::last_os_error();
+        if error.raw_os_error() != Some(libc::EINPROGRESS)
+            && error.raw_os_error() != Some(libc::EAGAIN)
+        {
+            return Err(error);
+        }
+
+        let deadline = Instant::now() + timeout;
+        loop {
+            let remaining = deadline
+                .checked_duration_since(Instant::now())
+                .ok_or_else(|| io::Error::new(io::ErrorKind::TimedOut, "ClamD connect timed out"))?;
+            let millis = remaining.as_millis().clamp(1, i32::MAX as u128) as i32;
+            let mut poll_descriptor = libc::pollfd {
+                fd: descriptor.as_raw_fd(),
+                events: libc::POLLOUT,
+                revents: 0,
+            };
+            // SAFETY: poll_descriptor is a valid single-element poll array.
+            let result = unsafe { libc::poll(&mut poll_descriptor, 1, millis) };
+            if result == 0 {
+                return Err(io::Error::new(io::ErrorKind::TimedOut, "ClamD connect timed out"));
+            }
+            if result < 0 {
+                let error = io::Error::last_os_error();
+                if error.kind() == io::ErrorKind::Interrupted {
+                    continue;
+                }
+                return Err(error);
+            }
+            let mut socket_error: libc::c_int = 0;
+            let mut length = std::mem::size_of_val(&socket_error) as libc::socklen_t;
+            // SAFETY: getsockopt writes one initialized c_int into socket_error.
+            let result = unsafe {
+                libc::getsockopt(
+                    descriptor.as_raw_fd(),
+                    libc::SOL_SOCKET,
+                    libc::SO_ERROR,
+                    (&mut socket_error as *mut libc::c_int).cast(),
+                    &mut length,
+                )
+            };
+            if result < 0 {
+                return Err(io::Error::last_os_error());
+            }
+            if socket_error != 0 {
+                return Err(io::Error::from_raw_os_error(socket_error));
+            }
+            break;
+        }
+    }
+
+    // SAFETY: fcntl operates on our owned descriptor; restore blocking mode
+    // before constructing the standard UnixStream used by timeout-aware I/O.
+    let flags = unsafe { libc::fcntl(descriptor.as_raw_fd(), libc::F_GETFL) };
+    if flags < 0 || unsafe {
+        libc::fcntl(descriptor.as_raw_fd(), libc::F_SETFL, flags & !libc::O_NONBLOCK)
+    } < 0 {
+        return Err(io::Error::last_os_error());
+    }
+    Ok(UnixStream::from(descriptor))
 }
 
 fn metadata_identity(metadata: &nix::sys::stat::FileStat) -> (u64, u64, i64, i64, i64, i64, i64) {
