@@ -150,17 +150,35 @@ impl ShieldProtectionController {
 
     fn degraded_dependency_state(&self) -> Option<ShieldProtectionState> {
         let health = self.health.as_ref()?;
+
+        // A failed transition write is itself a loss of the security audit
+        // guarantee. Do not let an unchanged dependency observation hide it:
+        // the monitor deliberately keeps its last journaled state after a
+        // failed write so a later changed observation can retry the record.
+        if !health.audit_recording_healthy() {
+            return Some(ShieldProtectionState::Degraded(
+                ShieldProtectionDegradation::AuditEventLoss,
+            ));
+        }
+
         match health.state(ShieldDependency::AuditPipeline) {
             None => {
-                let _ = health.observe(
-                    ShieldDependency::AuditPipeline,
-                    ShieldDependencyHealth::Unavailable,
-                );
+                if health
+                    .observe(
+                        ShieldDependency::AuditPipeline,
+                        ShieldDependencyHealth::Unavailable,
+                    )
+                    .is_err()
+                {
+                    return Some(ShieldProtectionState::Degraded(
+                        ShieldProtectionDegradation::AuditEventLoss,
+                    ));
+                }
                 return Some(ShieldProtectionState::Degraded(
                     ShieldProtectionDegradation::AuditSourceUnavailable,
                 ));
             }
-            Some(ShieldDependencyHealth::Unavailable) => {
+            Some(ShieldDependencyHealth::Unavailable | ShieldDependencyHealth::Stale) => {
                 return Some(ShieldProtectionState::Degraded(
                     ShieldProtectionDegradation::AuditSourceUnavailable,
                 ));
@@ -170,36 +188,57 @@ impl ShieldProtectionController {
                     ShieldProtectionDegradation::AuditEventLoss,
                 ));
             }
-            _ => {}
+            Some(ShieldDependencyHealth::Healthy) => {}
         }
+
         match health.state(ShieldDependency::Scanner) {
             None => {
-                let _ = health.observe(
-                    ShieldDependency::Scanner,
-                    ShieldDependencyHealth::Unavailable,
-                );
+                if health
+                    .observe(
+                        ShieldDependency::Scanner,
+                        ShieldDependencyHealth::Unavailable,
+                    )
+                    .is_err()
+                {
+                    return Some(ShieldProtectionState::Degraded(
+                        ShieldProtectionDegradation::AuditEventLoss,
+                    ));
+                }
                 return Some(ShieldProtectionState::Degraded(
                     ShieldProtectionDegradation::ScannerUnavailable,
                 ));
             }
-            Some(ShieldDependencyHealth::Unavailable) => {
+            Some(ShieldDependencyHealth::Healthy) => {}
+            Some(
+                ShieldDependencyHealth::Unavailable
+                | ShieldDependencyHealth::Stale
+                | ShieldDependencyHealth::EventLoss,
+            ) => {
                 return Some(ShieldProtectionState::Degraded(
                     ShieldProtectionDegradation::ScannerUnavailable,
                 ));
             }
-            _ => {}
         }
+
         match health.state(ShieldDependency::ThreatDatabase) {
             None => {
-                let _ = health.observe(
-                    ShieldDependency::ThreatDatabase,
-                    ShieldDependencyHealth::Unavailable,
-                );
+                if health
+                    .observe(
+                        ShieldDependency::ThreatDatabase,
+                        ShieldDependencyHealth::Unavailable,
+                    )
+                    .is_err()
+                {
+                    return Some(ShieldProtectionState::Degraded(
+                        ShieldProtectionDegradation::AuditEventLoss,
+                    ));
+                }
                 return Some(ShieldProtectionState::Degraded(
                     ShieldProtectionDegradation::ThreatDatabaseUnavailable,
                 ));
             }
-            Some(ShieldDependencyHealth::Unavailable) => {
+            Some(ShieldDependencyHealth::Healthy) => {}
+            Some(ShieldDependencyHealth::Unavailable | ShieldDependencyHealth::EventLoss) => {
                 return Some(ShieldProtectionState::Degraded(
                     ShieldProtectionDegradation::ThreatDatabaseUnavailable,
                 ));
@@ -209,8 +248,8 @@ impl ShieldProtectionController {
                     ShieldProtectionDegradation::ThreatDatabaseStale,
                 ));
             }
-            _ => {}
         }
+
         None
     }
 
@@ -243,6 +282,12 @@ impl ShieldProtectionController {
     }
 
     /// Re-applies the current preference after a dependency or health change.
+    ///
+    /// Transitional states are internal to this synchronous operation. Only
+    /// the final effective state is published to the durable transition log.
+    /// A successful runtime activation is not enough to report Active: every
+    /// dependency tracked by the shared health monitor must also be Healthy,
+    /// and the monitor's own audit path must still be trustworthy.
     pub fn reconcile(&mut self) -> ShieldProtectionState {
         let previous = self.state;
         if self.settings.settings().is_enabled() {
