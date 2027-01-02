@@ -18,9 +18,11 @@ path = "src/main.rs"
 [dependencies]
 aurea-conspectus-core = { path = "../aurea-conspectus-core" }
 aurea-conspectus-pdf = { path = "../aurea-conspectus-pdf" }
+aurea-conspectus-pages = { path = "../aurea-conspectus-pages" }
 aurea-conspectus-viewer = { path = "../aurea-conspectus-viewer" }
 aurea-conspectus-layout = { path = "../aurea-conspectus-layout" }
 aurea-conspectus-office = { path = "../aurea-conspectus-office" }
+aurea-print-client = { path = "../../Aurea-APIs/aurea-print-client" }
 aurea-font-services = { path = "../../Aurea-APIs/aurea-font-services" }
 aurea-app-window = { path = "../../Aurea-APIs/aurea-app-window" }
 aurea-app-window-wayland = { path = "../../Aurea-APIs/aurea-app-window-wayland" }

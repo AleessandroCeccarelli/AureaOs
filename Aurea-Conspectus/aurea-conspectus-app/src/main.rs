@@ -50,6 +50,7 @@ fn main() -> ExitCode {
         face,
         Some(Box::new(CatalogFeed::new(watch, TEXT_SIZE))),
         converter,
+        Box::new(aurea_print_client::PrintClient::system()),
         locale,
         Some(provider.subscribe()),
         file.as_deref(),

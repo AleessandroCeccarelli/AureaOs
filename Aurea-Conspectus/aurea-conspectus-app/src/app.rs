@@ -3,7 +3,11 @@
 // AureaOS — Conspectus
 // Copyright (C) 2026 Alessandro Ceccarelli
 
-use std::{path::Path, sync::mpsc::Receiver, time::Duration};
+use std::{
+    path::Path,
+    sync::{Arc, mpsc::Receiver},
+    time::{Duration, Instant},
+};
 
 use aurea_app_window::{
     App, ClickCount, ClickTracker, Context, Event, Frame, Modifiers, PaintInfo, PointerButton,
@@ -20,6 +24,8 @@ use crate::{
     command_for,
     document::{self, Opened, Outcome},
     palette::Palette,
+    print_card::{PrintAction, PrintCard},
+    printing::Printing,
     text::{FontFeed, Typography},
 };
 
@@ -27,9 +33,12 @@ use crate::{
 const WHEEL_STEP: f32 = 60.0;
 /// Width of the grab border when the window draws its own frame.
 const RESIZE_BORDER: f64 = 5.0;
+/// How long a passing message stays in the bar.
+const NOTICE_TIME: Duration = Duration::from_secs(4);
 
 struct Shown {
     name: String,
+    printable: Option<Arc<Vec<u8>>>,
     view: PageView,
     worker: RenderWorker,
 }
@@ -46,6 +55,9 @@ pub struct ConspectusApp {
     face: Typography,
     fonts: Option<Box<dyn FontFeed>>,
     converter: Converter,
+    printing: Box<dyn Printing>,
+    print: Option<PrintCard>,
+    notice: Option<(ConspectusText, Instant)>,
     locale: Locale,
     palette: Palette,
     appearance: Option<Receiver<AppearanceSnapshot>>,
@@ -67,6 +79,7 @@ impl ConspectusApp {
         face: Typography,
         fonts: Option<Box<dyn FontFeed>>,
         converter: Converter,
+        printing: Box<dyn Printing>,
         locale: Locale,
         appearance: Option<Receiver<AppearanceSnapshot>>,
         file: Option<&Path>,
@@ -75,6 +88,9 @@ impl ConspectusApp {
             face,
             fonts,
             converter,
+            printing,
+            print: None,
+            notice: None,
             locale,
             palette: Palette::for_scheme(ColorScheme::Light),
             appearance,
@@ -112,12 +128,14 @@ impl ConspectusApp {
                 name,
                 source,
                 sizes,
+                printable,
             }) => {
                 let mut view = PageView::new(sizes);
                 let (width, height) = self.content_device_size();
                 view.resize(width, height, self.scale);
                 Content::Document(Box::new(Shown {
                     name,
+                    printable,
                     view,
                     worker: RenderWorker::spawn(source),
                 }))
@@ -198,9 +216,65 @@ impl ConspectusApp {
             }
             Command::RotateRight => view.rotate(true),
             Command::RotateLeft => view.rotate(false),
+            Command::Print => {
+                self.open_print();
+                return;
+            }
             Command::Close => {}
         }
         self.dirty = true;
+    }
+
+    fn open_print(&mut self) {
+        let Content::Document(shown) = &self.content else {
+            return;
+        };
+        if shown.printable.is_none() {
+            self.notice = Some((ConspectusText::CannotPrintThis, Instant::now()));
+        } else {
+            self.print = Some(match self.printing.printers() {
+                Ok(printers) => PrintCard::new(&printers),
+                Err(_) => PrintCard::offline(),
+            });
+        }
+        self.dirty = true;
+    }
+
+    fn print_action(&mut self, action: PrintAction) {
+        match action {
+            PrintAction::Nothing => {}
+            PrintAction::Changed => self.dirty = true,
+            PrintAction::Cancel => {
+                self.print = None;
+                self.dirty = true;
+            }
+            PrintAction::Print => self.send_job(),
+        }
+    }
+
+    fn send_job(&mut self) {
+        let (Some(card), Content::Document(shown)) = (&mut self.print, &self.content) else {
+            return;
+        };
+        let Some(pdf) = shown.printable.clone() else {
+            return;
+        };
+        let pdf: &[u8] = &pdf;
+        self.dirty = true;
+        let request = match card.request(&shown.name, shown.view.page_count()) {
+            Ok(request) => request,
+            Err(text) => return card.show_error(text),
+        };
+        match self.printing.submit(&request, pdf) {
+            Ok(_) => {
+                self.print = None;
+                self.notice = Some((ConspectusText::PrintSent, Instant::now()));
+            }
+            Err(aurea_print_client::PrintClientError::Unavailable(_)) => {
+                card.show_error(ConspectusText::PrintUnavailable);
+            }
+            Err(_) => card.show_error(ConspectusText::PrintFailed),
+        }
     }
 
     fn password_action(&mut self, action: PasswordAction, context: &mut Context) {
@@ -247,6 +321,15 @@ impl ConspectusApp {
             }
             return;
         }
+        if self.print.is_some() {
+            let area = self.content_area();
+            let action = self
+                .print
+                .as_mut()
+                .map_or(PrintAction::Nothing, |card| card.click(area, x, y));
+            self.print_action(action);
+            return;
+        }
         if let Content::Password { card, .. } = &self.content {
             let action = card.click(self.content_area(), x, y);
             self.password_action(action, context);
@@ -254,6 +337,9 @@ impl ConspectusApp {
     }
 
     fn scroll(&mut self, delta: ScrollDelta) {
+        if self.print.is_some() {
+            return;
+        }
         let Content::Document(shown) = &mut self.content else {
             return;
         };
@@ -313,7 +399,10 @@ impl App for ConspectusApp {
             Event::Focus(_) => {}
             Event::Modifiers(modifiers) => self.modifiers = modifiers,
             Event::Key(key) => {
-                if let Content::Password { card, .. } = &mut self.content {
+                if let Some(card) = &mut self.print {
+                    let action = card.key(&key);
+                    self.print_action(action);
+                } else if let Content::Password { card, .. } = &mut self.content {
                     let action = card.key(&key);
                     self.password_action(action, context);
                 } else if let Some(command) = command_for(&key) {
@@ -365,6 +454,13 @@ impl App for ConspectusApp {
             if !wanted.is_empty() {
                 shown.worker.request(generation, &wanted);
             }
+        }
+        if self
+            .notice
+            .is_some_and(|(_, since)| since.elapsed() >= NOTICE_TIME)
+        {
+            self.notice = None;
+            self.dirty = true;
         }
         let title = self.title();
         if title != self.shown_title {
@@ -435,13 +531,27 @@ impl App for ConspectusApp {
             Content::Document(_) => {}
         }
 
+        if let Some(card) = &self.print {
+            card.paint(
+                &mut canvas,
+                &mut self.face,
+                &self.palette,
+                self.locale,
+                area,
+            );
+        }
+
         let title = self.title();
-        let position = match &self.content {
-            Content::Document(shown) => ConspectusText::PageOf
-                .resolve(self.locale)
-                .replace("{page}", &(shown.view.current_page() + 1).to_string())
-                .replace("{count}", &shown.view.page_count().to_string()),
-            _ => String::new(),
+        let position = if let Some((text, _)) = self.notice {
+            text.resolve(self.locale).to_owned()
+        } else {
+            match &self.content {
+                Content::Document(shown) => ConspectusText::PageOf
+                    .resolve(self.locale)
+                    .replace("{page}", &(shown.view.current_page() + 1).to_string())
+                    .replace("{count}", &shown.view.page_count().to_string()),
+                _ => String::new(),
+            }
         };
         bar::paint(
             &mut canvas,

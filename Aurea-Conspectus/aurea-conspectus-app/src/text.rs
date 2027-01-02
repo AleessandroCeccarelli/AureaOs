@@ -52,6 +52,30 @@ impl Typography {
             .unwrap_or_else(|_| String::new())
     }
 
+    /// `text` broken into lines no wider than `max_width`, at spaces; a
+    /// single word wider than the line is shortened with an ellipsis.
+    pub fn wrap(&mut self, text: &str, max_width: f32) -> Vec<String> {
+        let mut lines: Vec<String> = Vec::new();
+        let mut line = String::new();
+        for word in text.split_whitespace() {
+            let candidate = if line.is_empty() {
+                word.to_owned()
+            } else {
+                format!("{line} {word}")
+            };
+            if line.is_empty() || self.measure(&candidate) <= max_width {
+                line = candidate;
+            } else {
+                lines.push(std::mem::take(&mut line));
+                line = word.to_owned();
+            }
+        }
+        if !line.is_empty() {
+            lines.push(line);
+        }
+        lines.into_iter().map(|l| self.fit(&l, max_width)).collect()
+    }
+
     pub fn draw(&mut self, canvas: &mut Canvas, x: f32, baseline_y: f32, text: &str, color: Color) {
         let _ = self.manager.draw(canvas, x, baseline_y, text, color);
     }

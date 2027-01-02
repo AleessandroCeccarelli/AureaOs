@@ -67,6 +67,8 @@ fn control_combinations_zoom_rotate_and_close() {
     assert_eq!(press(Keysym::l, CTRL), Some(Command::RotateLeft));
     assert_eq!(press(Keysym::w, CTRL), Some(Command::Close));
     assert_eq!(press(Keysym::q, CTRL), Some(Command::Close));
+    assert_eq!(press(Keysym::p, CTRL), Some(Command::Print));
+    assert_eq!(press(Keysym::p, Modifiers::default()), None);
 }
 
 #[test]

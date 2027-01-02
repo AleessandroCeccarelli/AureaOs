@@ -12,6 +12,8 @@ mod document;
 mod office_support;
 mod page_view;
 mod pdf_support;
+mod print_card;
+mod print_window;
 mod support;
 mod window;
 mod worker;

@@ -1,0 +1,18 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# AureaOS — Print Client
+# Copyright (C) 2026 Alessandro Ceccarelli
+
+[package]
+name = "aurea-print-client"
+version = "0.1.0"
+edition = "2024"
+rust-version.workspace = true
+description = "Printing for every AureaOS application: printers and print jobs over the local CUPS socket (IPP)"
+license = "GPL-3.0-or-later"
+
+[dependencies]
+
+[[test]]
+name = "print"
+path = "tests/print/main.rs"

@@ -16,6 +16,8 @@ mod convert;
 mod document;
 mod page_view;
 mod palette;
+mod print_card;
+mod printing;
 mod text;
 mod worker;
 
@@ -26,5 +28,7 @@ pub use convert::{Conversion, Converter};
 pub use document::{Opened, Outcome, open, open_bytes, open_with_password, text_for};
 pub use page_view::PageView;
 pub use palette::Palette;
+pub use print_card::{Field, PrintAction, PrintCard};
+pub use printing::Printing;
 pub use text::{CatalogFeed, FontFeed, Typography};
 pub use worker::{RenderWorker, Rendered};

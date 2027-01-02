@@ -40,11 +40,37 @@ pub enum ConspectusText {
     LabelDrawing,
     /// A file that is password-protected Word or Excel: not readable yet.
     OfficeEncrypted,
+    /// Title of the print card and its button.
+    PrintTitle,
+    /// Label of the printer list.
+    PrintPrinter,
+    /// Label of the copies stepper.
+    PrintCopies,
+    /// Label of the page-range field; an empty field prints every page.
+    PrintRange,
+    /// Option: print on both sides of the paper.
+    PrintTwoSided,
+    /// Option: print sideways.
+    PrintLandscape,
+    /// No printer is set up.
+    PrintNoPrinters,
+    /// The print service is not running.
+    PrintUnavailable,
+    /// The service refused the job.
+    PrintFailed,
+    /// The page range cannot be read.
+    PrintBadRange,
+    /// No printer is chosen.
+    PrintChoosePrinter,
+    /// The job was handed to the printer.
+    PrintSent,
+    /// A file kind that has no PDF form yet.
+    CannotPrintThis,
 }
 
 impl ConspectusText {
     /// Every identifier, for catalog completeness checks.
-    pub const ALL: [Self; 18] = [
+    pub const ALL: [Self; 31] = [
         Self::AppName,
         Self::OpenHint,
         Self::PageOf,
@@ -63,6 +89,19 @@ impl ConspectusText {
         Self::LabelChart,
         Self::LabelDrawing,
         Self::OfficeEncrypted,
+        Self::PrintTitle,
+        Self::PrintPrinter,
+        Self::PrintCopies,
+        Self::PrintRange,
+        Self::PrintTwoSided,
+        Self::PrintLandscape,
+        Self::PrintNoPrinters,
+        Self::PrintUnavailable,
+        Self::PrintFailed,
+        Self::PrintBadRange,
+        Self::PrintChoosePrinter,
+        Self::PrintSent,
+        Self::CannotPrintThis,
     ];
 
     /// Resolves the text for `locale`. UK English shares US English wording;
@@ -212,6 +251,98 @@ impl ConspectusText {
                 "Ce document Office est protégé par mot de passe : la lecture des fichiers Office chiffrés n’est pas encore disponible",
                 "Este documento de Office está protegido con contraseña: todavía no se pueden leer archivos de Office cifrados",
                 "Este documento do Office está protegido por palavra-passe: a leitura de ficheiros Office cifrados ainda não está disponível",
+            ],
+            Self::PrintTitle => [
+                "Stampa", "Print", "Drucken", "Imprimer", "Imprimir", "Imprimir",
+            ],
+            Self::PrintPrinter => [
+                "Stampante",
+                "Printer",
+                "Drucker",
+                "Imprimante",
+                "Impresora",
+                "Impressora",
+            ],
+            Self::PrintCopies => ["Copie", "Copies", "Kopien", "Copies", "Copias", "Cópias"],
+            Self::PrintRange => [
+                "Pagine (vuoto = tutte)",
+                "Pages (empty = all)",
+                "Seiten (leer = alle)",
+                "Pages (vide = toutes)",
+                "Páginas (vacío = todas)",
+                "Páginas (vazio = todas)",
+            ],
+            Self::PrintTwoSided => [
+                "Fronte e retro",
+                "Two-sided",
+                "Beidseitig",
+                "Recto verso",
+                "Doble cara",
+                "Frente e verso",
+            ],
+            Self::PrintLandscape => [
+                "Orizzontale",
+                "Landscape",
+                "Querformat",
+                "Paysage",
+                "Horizontal",
+                "Horizontal",
+            ],
+            Self::PrintNoPrinters => [
+                "Nessuna stampante configurata: aggiungila in Impostazioni di Sistema",
+                "No printer is set up: add one in System Settings",
+                "Kein Drucker eingerichtet: in den Systemeinstellungen hinzufügen",
+                "Aucune imprimante configurée : ajoutez-en une dans Réglages Système",
+                "No hay ninguna impresora configurada: añade una en Ajustes del Sistema",
+                "Nenhuma impressora configurada: adicione uma nas Definições do Sistema",
+            ],
+            Self::PrintUnavailable => [
+                "Il servizio di stampa non è disponibile",
+                "The print service is not available",
+                "Der Druckdienst ist nicht verfügbar",
+                "Le service d’impression n’est pas disponible",
+                "El servicio de impresión no está disponible",
+                "O serviço de impressão não está disponível",
+            ],
+            Self::PrintFailed => [
+                "Stampa non riuscita",
+                "Printing failed",
+                "Drucken fehlgeschlagen",
+                "Échec de l’impression",
+                "No se pudo imprimir",
+                "Falha ao imprimir",
+            ],
+            Self::PrintBadRange => [
+                "L’intervallo di pagine non è valido",
+                "The page range is not valid",
+                "Der Seitenbereich ist ungültig",
+                "La plage de pages n’est pas valide",
+                "El intervalo de páginas no es válido",
+                "O intervalo de páginas não é válido",
+            ],
+            Self::PrintChoosePrinter => [
+                "Scegli una stampante",
+                "Choose a printer",
+                "Wählen Sie einen Drucker",
+                "Choisissez une imprimante",
+                "Elige una impresora",
+                "Escolha uma impressora",
+            ],
+            Self::PrintSent => [
+                "Inviato alla stampante",
+                "Sent to the printer",
+                "An den Drucker gesendet",
+                "Envoyé à l’imprimante",
+                "Enviado a la impresora",
+                "Enviado para a impressora",
+            ],
+            Self::CannotPrintThis => [
+                "Questo file non si può ancora stampare",
+                "This file cannot be printed yet",
+                "Diese Datei kann noch nicht gedruckt werden",
+                "Ce fichier ne peut pas encore être imprimé",
+                "Este archivo todavía no se puede imprimir",
+                "Este ficheiro ainda não pode ser impresso",
             ],
         }
     }

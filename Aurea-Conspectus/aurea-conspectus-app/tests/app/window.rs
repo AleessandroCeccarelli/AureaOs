@@ -45,6 +45,7 @@ fn app_for(file: Option<&std::path::Path>) -> Option<ConspectusApp> {
         typography()?,
         None,
         converter(),
+        Box::new(crate::print_window::NoPrinting),
         Locale::Italian,
         None,
         file,

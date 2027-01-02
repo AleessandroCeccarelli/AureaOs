@@ -8,6 +8,7 @@ use std::{fs, io::Read, path::Path, sync::Arc};
 use aurea_conspectus_core::{
     DocumentError, DocumentKind, ImageDocument, PageSize, PageSource, detect_kind,
 };
+use aurea_conspectus_pages::PageEditor;
 use aurea_conspectus_pdf::PdfDocument;
 use aurea_human_interfaces::localization::ConspectusText;
 
@@ -21,6 +22,9 @@ pub struct Opened {
     pub name: String,
     pub source: Arc<dyn PageSource + Send + Sync>,
     pub sizes: Vec<PageSize>,
+    /// The document as an unprotected PDF, the form a printer takes; `None`
+    /// for a kind that has no PDF form yet (images).
+    pub printable: Option<Arc<Vec<u8>>>,
 }
 
 /// What opening a file came to.
@@ -85,7 +89,7 @@ pub fn open_bytes(name: String, bytes: Vec<u8>, converter: &Converter) -> Outcom
     let head = &bytes[..bytes.len().min(512)];
     let failed = |name: String, text| Outcome::Failed { name, text };
     match detect_kind(&name, head) {
-        Some(DocumentKind::Pdf) => finish_pdf(name, PdfDocument::open(bytes.clone()), bytes),
+        Some(DocumentKind::Pdf) => finish_pdf(name, PdfDocument::open(bytes.clone()), bytes, None),
         Some(DocumentKind::Image(_)) => match ImageDocument::open(&bytes) {
             Ok(image) => {
                 let sizes = vec![ImageDocument::page_size(&image)];
@@ -93,6 +97,7 @@ pub fn open_bytes(name: String, bytes: Vec<u8>, converter: &Converter) -> Outcom
                     name,
                     source: Arc::new(image),
                     sizes,
+                    printable: None,
                 })
             }
             Err(error) => failed(name, text_for(&error)),
@@ -123,7 +128,7 @@ fn from_layout(
     match layout {
         Ok(layout) => {
             let pdf = layout.pdf;
-            finish_pdf(name, PdfDocument::open(pdf.clone()), pdf)
+            finish_pdf(name, PdfDocument::open(pdf.clone()), pdf, None)
         }
         Err(Conversion::NotShownYet) => Outcome::Failed {
             name,
@@ -143,10 +148,15 @@ fn from_layout(
 /// Tries `password` on a protected PDF.
 pub fn open_with_password(name: String, bytes: Vec<u8>, password: &str) -> Outcome {
     let result = PdfDocument::open_with_password(bytes.clone(), password);
-    finish_pdf(name, result, bytes)
+    finish_pdf(name, result, bytes, Some(password))
 }
 
-fn finish_pdf(name: String, result: Result<PdfDocument, DocumentError>, bytes: Vec<u8>) -> Outcome {
+fn finish_pdf(
+    name: String,
+    result: Result<PdfDocument, DocumentError>,
+    bytes: Vec<u8>,
+    password: Option<&str>,
+) -> Outcome {
     match result {
         Ok(document) => {
             let count = document.page_count();
@@ -157,10 +167,19 @@ fn finish_pdf(name: String, result: Result<PdfDocument, DocumentError>, bytes: V
                     text: ConspectusText::DamagedFile,
                 };
             }
+            // A printer cannot decrypt: a protected document is printed from
+            // an unprotected copy made in memory.
+            let printable = match password {
+                None => Some(bytes),
+                Some(password) => PageEditor::open_with_password(&bytes, password)
+                    .and_then(|mut editor| editor.to_bytes())
+                    .ok(),
+            };
             Outcome::Opened(Opened {
                 name,
                 source: Arc::new(document),
                 sizes,
+                printable: printable.map(Arc::new),
             })
         }
         Err(error @ (DocumentError::PasswordRequired | DocumentError::WrongPassword)) => {

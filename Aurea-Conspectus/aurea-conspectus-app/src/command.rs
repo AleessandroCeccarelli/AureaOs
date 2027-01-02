@@ -23,6 +23,7 @@ pub enum Command {
     ActualSize,
     RotateRight,
     RotateLeft,
+    Print,
     Close,
 }
 
@@ -43,6 +44,7 @@ pub fn command_for(key: &KeyEvent) -> Option<Command> {
             Keysym::_8 | Keysym::KP_8 => Some(Command::FitWidth),
             Keysym::r | Keysym::R => Some(Command::RotateRight),
             Keysym::l | Keysym::L => Some(Command::RotateLeft),
+            Keysym::p | Keysym::P => Some(Command::Print),
             Keysym::w | Keysym::W | Keysym::q | Keysym::Q => Some(Command::Close),
             _ => None,
         };

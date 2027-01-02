@@ -287,12 +287,14 @@ dependencies = [
  "aurea-conspectus-core",
  "aurea-conspectus-layout",
  "aurea-conspectus-office",
+ "aurea-conspectus-pages",
  "aurea-conspectus-pdf",
  "aurea-conspectus-viewer",
  "aurea-desktop-api",
  "aurea-font-client",
  "aurea-font-services",
  "aurea-human-interfaces",
+ "aurea-print-client",
  "aurea-ui-paint",
  "zip",
 ]
@@ -525,6 +527,10 @@ dependencies = [
  "aurea-desktop-api",
  "zbus",
 ]
+
+[[package]]
+name = "aurea-print-client"
+version = "0.1.0"
 
 [[package]]
 name = "aurea-push"
