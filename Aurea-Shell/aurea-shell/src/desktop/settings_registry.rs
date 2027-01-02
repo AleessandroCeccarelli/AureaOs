@@ -138,6 +138,14 @@ impl SettingsModuleRegistry {
                     Category::PrivacySecurity,
                     Availability::Planned,
                 ),
+                // Shield's effective-state API and system notifications are
+                // connected; interactive protection-profile controls and the
+                // dedicated Security Center presentation remain in progress.
+                module(
+                    "privacy-shield-protection",
+                    Category::PrivacySecurity,
+                    Availability::InProgress,
+                ),
                 module(
                     "privacy-app-permissions",
                     Category::PrivacySecurity,
