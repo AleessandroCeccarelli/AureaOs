@@ -8,7 +8,7 @@
 use std::sync::Arc;
 
 use aurea_desktop_api::{
-    application::{ApplicationCapability, PermissionBroker},
+    application::{ApplicationCapability, CapabilityRequest, PermissionBroker, PermissionDecision, PermissionScope},
     notifications::NotificationCategory,
 };
 use aurea_notifications::NotificationSource;
@@ -50,20 +50,31 @@ impl NotificationCallerResolver for PlatformCallerResolver {
             .ok_or_else(|| fdo::Error::AccessDenied("missing D-Bus sender".to_owned()))?;
         let caller = self
             .resolver
-            .resolve(sender.as_str())
+            .resolve_with_peer(sender.as_str())
             .map_err(|_| fdo::Error::AccessDenied("caller identity could not be verified".to_owned()))?;
-        if !caller.declares(ApplicationCapability::Notifications) {
+        caller.ensure_process_alive().map_err(|_| fdo::Error::AccessDenied("caller process is no longer alive".to_owned()))?;
+        let application = caller.application();
+        if !application.declares(ApplicationCapability::Notifications) {
             return Err(fdo::Error::AccessDenied("notifications capability is not declared".to_owned()));
         }
-        match self
-            .broker
-            .has_active_grant(&caller, ApplicationCapability::Notifications)
-        {
-            Ok(true) => {}
-            Ok(false) => return Err(fdo::Error::AccessDenied("notifications capability is not granted".to_owned())),
+        let request = CapabilityRequest {
+            capability: ApplicationCapability::Notifications,
+            scope: PermissionScope::Session,
+            purpose: "Allow this application to send notifications".to_owned(),
+        };
+        match self.broker.request_capability(application, request) {
+            Ok(PermissionDecision::Granted) => {}
+            Ok(PermissionDecision::Denied | PermissionDecision::RequiresUserConsent) =>
+                return Err(fdo::Error::AccessDenied("notifications permission was not granted".to_owned())),
             Err(_) => return Err(fdo::Error::Failed("permission broker unavailable".to_owned())),
         }
-        NotificationSource::application(caller.application_id().as_str(), category)
+        match self.broker.has_active_grant(application, ApplicationCapability::Notifications) {
+            Ok(true) => {}
+            Ok(false) => return Err(fdo::Error::AccessDenied("notifications capability is not currently granted".to_owned())),
+            Err(_) => return Err(fdo::Error::Failed("permission grant state unavailable".to_owned())),
+        }
+        caller.ensure_process_alive().map_err(|_| fdo::Error::AccessDenied("caller process is no longer alive".to_owned()))?;
+        NotificationSource::application(application.application_id().as_str(), category)
             .ok_or_else(|| fdo::Error::AccessDenied("invalid application identity".to_owned()))
     }
 }
