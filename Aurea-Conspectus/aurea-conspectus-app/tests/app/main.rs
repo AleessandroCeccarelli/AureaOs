@@ -11,6 +11,7 @@ mod command;
 mod document;
 mod office_support;
 mod page_view;
+mod palette;
 mod pdf_support;
 mod print_card;
 mod print_window;

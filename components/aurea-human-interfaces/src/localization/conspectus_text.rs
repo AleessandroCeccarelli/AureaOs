@@ -64,13 +64,17 @@ pub enum ConspectusText {
     PrintChoosePrinter,
     /// The job was handed to the printer.
     PrintSent,
+    /// Marks a printer reached over the network.
+    PrintNetwork,
+    /// Marks a printer that cannot be reached right now.
+    PrintOffline,
     /// A file kind that has no PDF form yet.
     CannotPrintThis,
 }
 
 impl ConspectusText {
     /// Every identifier, for catalog completeness checks.
-    pub const ALL: [Self; 31] = [
+    pub const ALL: [Self; 33] = [
         Self::AppName,
         Self::OpenHint,
         Self::PageOf,
@@ -101,6 +105,8 @@ impl ConspectusText {
         Self::PrintBadRange,
         Self::PrintChoosePrinter,
         Self::PrintSent,
+        Self::PrintNetwork,
+        Self::PrintOffline,
         Self::CannotPrintThis,
     ];
 
@@ -295,6 +301,17 @@ impl ConspectusText {
                 "Aucune imprimante configurée : ajoutez-en une dans Réglages Système",
                 "No hay ninguna impresora configurada: añade una en Ajustes del Sistema",
                 "Nenhuma impressora configurada: adicione uma nas Definições do Sistema",
+            ],
+            Self::PrintNetwork => [
+                "in rete", "network", "Netzwerk", "réseau", "en red", "em rede",
+            ],
+            Self::PrintOffline => [
+                "non raggiungibile",
+                "not reachable",
+                "nicht erreichbar",
+                "injoignable",
+                "no disponible",
+                "inacessível",
             ],
             Self::PrintUnavailable => [
                 "Il servizio di stampa non è disponibile",

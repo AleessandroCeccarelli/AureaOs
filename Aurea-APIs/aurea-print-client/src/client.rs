@@ -24,7 +24,7 @@ const MAX_DOCUMENT: usize = 512 * 1024 * 1024;
 /// IPP `client-error-not-found`: there is no default printer or no such job.
 const NOT_FOUND: u16 = 0x0406;
 
-const PRINTER_ATTRIBUTES: [&str; 8] = [
+const PRINTER_ATTRIBUTES: [&str; 11] = [
     "printer-name",
     "printer-info",
     "printer-location",
@@ -33,6 +33,9 @@ const PRINTER_ATTRIBUTES: [&str; 8] = [
     "sides-supported",
     "media-supported",
     "print-color-mode-supported",
+    "printer-type",
+    "device-uri",
+    "printer-state-reasons",
 ];
 
 /// A connection to the system print service.

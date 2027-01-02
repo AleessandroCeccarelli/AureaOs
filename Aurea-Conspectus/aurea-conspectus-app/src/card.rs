@@ -269,7 +269,7 @@ fn paint_card_surface(canvas: &mut Canvas, palette: &Palette, card: Rect) {
         y: card.y + 4.0,
         ..card
     };
-    canvas.fill_rounded_rect(shadow, Radii::all(12.0), Color::rgba(0, 0, 0, 40));
+    canvas.fill_rounded_rect(shadow, Radii::all(12.0), palette.shadow);
     canvas.fill_rounded_rect(card, Radii::all(12.0), palette.card);
     canvas.stroke_rounded_rect(card, Radii::all(12.0), 1.0, palette.border);
 }

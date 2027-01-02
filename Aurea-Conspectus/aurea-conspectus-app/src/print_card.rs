@@ -6,8 +6,8 @@
 use aurea_app_window::{KeyEvent, Keysym};
 use aurea_conspectus_core::{Orientation as CoreOrientation, PaperSize, PrintError, PrintSettings};
 use aurea_human_interfaces::localization::{ConspectusText, Locale};
-use aurea_print_client::{Orientation, PrintRequest, Printer, Scale, Sides};
-use aurea_ui_paint::{Canvas, Color, Radii, Rect};
+use aurea_print_client::{Connection, Orientation, PrintRequest, Printer, Scale, Sides};
+use aurea_ui_paint::{Canvas, Radii, Rect};
 
 use crate::{palette::Palette, text::Typography};
 
@@ -83,19 +83,33 @@ struct Layout {
 }
 
 impl PrintCard {
-    pub fn new(printers: &[Printer]) -> Self {
+    /// `locale` words the network and not-reachable marks in the list. A
+    /// printer that is not accepting jobs or cannot be reached is shown but
+    /// cannot be chosen.
+    pub fn new(printers: &[Printer], locale: Locale) -> Self {
+        let usable = |printer: &Printer| printer.accepting_jobs && !printer.offline;
         let rows: Vec<Row> = printers
             .iter()
-            .map(|printer| Row {
-                name: printer.name.clone(),
-                label: printer.display_name().to_owned(),
-                ready: printer.accepting_jobs,
+            .map(|printer| {
+                let mut label = printer.display_name().to_owned();
+                if printer.offline {
+                    label.push_str(" · ");
+                    label.push_str(ConspectusText::PrintOffline.resolve(locale));
+                } else if printer.connection == Connection::Network {
+                    label.push_str(" · ");
+                    label.push_str(ConspectusText::PrintNetwork.resolve(locale));
+                }
+                Row {
+                    name: printer.name.clone(),
+                    label,
+                    ready: usable(printer),
+                }
             })
             .collect();
         let selected = printers
             .iter()
-            .position(|printer| printer.is_default && printer.accepting_jobs)
-            .or_else(|| printers.iter().position(|printer| printer.accepting_jobs));
+            .position(|printer| printer.is_default && usable(printer))
+            .or_else(|| printers.iter().position(usable));
         let mut card = Self {
             rows,
             selected,
@@ -114,10 +128,15 @@ impl PrintCard {
 
     /// A card for when the print service cannot be reached.
     pub fn offline() -> Self {
-        let mut card = Self::new(&[]);
+        let mut card = Self::new(&[], Locale::default());
         card.offline = true;
         card.error = Some(ConspectusText::PrintUnavailable);
         card
+    }
+
+    /// The text of each printer row, in list order.
+    pub fn printer_labels(&self) -> Vec<&str> {
+        self.rows.iter().map(|row| row.label.as_str()).collect()
     }
 
     pub fn selected_name(&self) -> Option<&str> {
@@ -461,7 +480,7 @@ impl PrintCard {
         locale: Locale,
         area: Rect,
     ) {
-        canvas.fill_rect(area, Color::rgba(0, 0, 0, 90));
+        canvas.fill_rect(area, palette.scrim);
         let layout = self.layout(area);
         let card = layout.card;
         canvas.fill_rounded_rect(
@@ -470,7 +489,7 @@ impl PrintCard {
                 ..card
             },
             Radii::all(12.0),
-            Color::rgba(0, 0, 0, 40),
+            palette.shadow,
         );
         canvas.fill_rounded_rect(card, Radii::all(12.0), palette.card);
         canvas.stroke_rounded_rect(card, Radii::all(12.0), 1.0, palette.border);

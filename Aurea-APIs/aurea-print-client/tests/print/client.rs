@@ -4,8 +4,8 @@
 // Copyright (C) 2026 Alessandro Ceccarelli
 
 use aurea_print_client::{
-    JobId, JobState, Orientation, PrintClient, PrintClientError, PrintRequest, PrinterState, Scale,
-    Sides,
+    Connection, JobId, JobState, Orientation, PrintClient, PrintClientError, PrintRequest,
+    PrinterState, Scale, Sides,
     ipp::{GroupTag, parse_response},
 };
 
@@ -69,7 +69,7 @@ fn printers_are_listed_with_their_abilities_and_the_default_is_marked() {
     let asked = parse_response(&seen[0].body).unwrap();
     assert_eq!(asked.status, 0x4002);
     assert_eq!(asked.groups[0].text("requesting-user-name"), Some("ada"));
-    assert_eq!(asked.groups[0].texts("requested-attributes").len(), 8);
+    assert_eq!(asked.groups[0].texts("requested-attributes").len(), 11);
 }
 
 #[test]
@@ -219,4 +219,42 @@ fn bad_http_answers_are_protocol_errors() {
         );
         service.finish();
     }
+}
+
+fn network_printers() -> Vec<u8> {
+    Reply::new(0)
+        .group(0x04)
+        .text(0x42, "printer-name", "usb-one")
+        .text(0x45, "device-uri", "usb://Acme/One")
+        .group(0x04)
+        .text(0x42, "printer-name", "hall")
+        .text(0x45, "device-uri", "ipps://printer.local:631/ipp/print")
+        .text(0x44, "printer-state-reasons", "offline-report")
+        .group(0x04)
+        .text(0x42, "printer-name", "shared")
+        .text(0x45, "device-uri", "implicitclass://shared/")
+        .enumeration("printer-type", 0x2 | 0x4)
+        .text(0x44, "printer-state-reasons", "none")
+        .group(0x04)
+        .text(0x42, "printer-name", "plain")
+        .build()
+}
+
+#[test]
+fn network_printers_and_offline_ones_are_recognised() {
+    let service = Service::start(vec![
+        http_ok(&network_printers()),
+        http_ok(&default_is("hall")),
+    ]);
+    let printers = client(&service).printers().unwrap();
+    service.finish();
+
+    let by_name = |name: &str| printers.iter().find(|p| p.name == name).unwrap();
+    assert_eq!(by_name("usb-one").connection, Connection::Local);
+    assert!(!by_name("usb-one").offline);
+    assert_eq!(by_name("hall").connection, Connection::Network);
+    assert!(by_name("hall").offline);
+    assert_eq!(by_name("shared").connection, Connection::Network);
+    assert!(!by_name("shared").offline);
+    assert_eq!(by_name("plain").connection, Connection::Unknown);
 }

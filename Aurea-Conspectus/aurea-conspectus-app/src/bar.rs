@@ -135,7 +135,7 @@ pub fn paint(
                 canvas.fill_rounded_rect(rect, corner, fill);
             }
             let ink = if hovered == Some(which) && which == BarHit::Close {
-                Color::rgb(255, 255, 255)
+                palette.on_accent
             } else {
                 palette.text
             };

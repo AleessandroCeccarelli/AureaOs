@@ -5,8 +5,8 @@
 
 use aurea_app_window::{KeyEvent, Keysym, Modifiers};
 use aurea_conspectus_app::{Field, PrintAction, PrintCard};
-use aurea_human_interfaces::localization::ConspectusText;
-use aurea_print_client::{Orientation, Printer, PrinterState, Scale, Sides};
+use aurea_human_interfaces::localization::{ConspectusText, Locale};
+use aurea_print_client::{Connection, Orientation, Printer, PrinterState, Scale, Sides};
 use aurea_ui_paint::Rect;
 
 pub fn printer(name: &str, ready: bool, default: bool) -> Printer {
@@ -16,6 +16,8 @@ pub fn printer(name: &str, ready: bool, default: bool) -> Printer {
         location: String::new(),
         state: PrinterState::Idle,
         accepting_jobs: ready,
+        connection: Connection::Local,
+        offline: false,
         is_default: default,
         color: true,
         two_sided: true,
@@ -40,11 +42,14 @@ fn type_text(card: &mut PrintCard, text: &str) {
 }
 
 fn three() -> PrintCard {
-    PrintCard::new(&[
-        printer("a", true, false),
-        printer("b", false, false),
-        printer("c", true, true),
-    ])
+    PrintCard::new(
+        &[
+            printer("a", true, false),
+            printer("b", false, false),
+            printer("c", true, true),
+        ],
+        Locale::Italian,
+    )
 }
 
 #[test]
@@ -54,7 +59,10 @@ fn the_default_ready_printer_starts_selected() {
 
 #[test]
 fn without_a_default_the_first_ready_printer_is_chosen() {
-    let card = PrintCard::new(&[printer("x", false, false), printer("y", true, false)]);
+    let card = PrintCard::new(
+        &[printer("x", false, false), printer("y", true, false)],
+        Locale::Italian,
+    );
     assert_eq!(card.selected_name(), Some("y"));
 }
 
@@ -174,7 +182,7 @@ fn unordered_and_repeated_pages_are_sent_sorted_and_merged() {
 
 #[test]
 fn bad_choices_come_back_as_messages_not_requests() {
-    let none = PrintCard::new(&[]);
+    let none = PrintCard::new(&[], Locale::Italian);
     assert_eq!(
         none.request("d", 3).unwrap_err(),
         ConspectusText::PrintChoosePrinter
@@ -205,4 +213,35 @@ fn both_buttons_can_be_clicked_and_the_card_ignores_the_outside() {
         }
     }
     assert!(found.0 && found.1, "Print and Cancel are both reachable");
+}
+
+#[test]
+fn network_printers_are_marked_and_unreachable_ones_cannot_be_chosen() {
+    let mut network = printer("hall", true, false);
+    network.connection = Connection::Network;
+    let mut gone = printer("attic", true, true);
+    gone.connection = Connection::Network;
+    gone.offline = true;
+
+    let card = PrintCard::new(&[gone.clone(), network.clone()], Locale::Italian);
+    // The default printer is unreachable, so the reachable one is chosen.
+    assert_eq!(card.selected_name(), Some("hall"));
+    let labels = card.printer_labels();
+    assert_eq!(
+        labels[0],
+        format!(
+            "Stampante attic · {}",
+            ConspectusText::PrintOffline.resolve(Locale::Italian)
+        )
+    );
+    assert_eq!(
+        labels[1],
+        format!(
+            "Stampante hall · {}",
+            ConspectusText::PrintNetwork.resolve(Locale::Italian)
+        )
+    );
+
+    let english = PrintCard::new(&[network], Locale::EnglishUnitedStates);
+    assert!(english.printer_labels()[0].ends_with("network"));
 }

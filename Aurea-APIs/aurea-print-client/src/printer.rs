@@ -14,6 +14,58 @@ pub enum PrinterState {
     Unknown,
 }
 
+/// How a printer is reached, as far as the print service says.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Connection {
+    /// Attached to this computer (USB and the like).
+    Local,
+    /// Reached over the network (IPP, raw socket, LPD, SMB, or a queue
+    /// shared by another computer).
+    Network,
+    /// The service did not say.
+    Unknown,
+}
+
+/// CUPS `printer-type` bit: the queue belongs to a remote server.
+const TYPE_REMOTE: i32 = 0x2;
+
+/// URI schemes of printers reached over the network.
+const NETWORK_SCHEMES: [&str; 9] = [
+    "ipp",
+    "ipps",
+    "http",
+    "https",
+    "socket",
+    "lpd",
+    "dnssd",
+    "smb",
+    "ippusb-network",
+];
+
+/// URI schemes of printers attached to this computer.
+const LOCAL_SCHEMES: [&str; 7] = [
+    "usb",
+    "hp",
+    "hpfax",
+    "file",
+    "parallel",
+    "serial",
+    "bluetooth",
+];
+
+fn connection_of(kind: Option<i32>, device_uri: &str) -> Connection {
+    let scheme = device_uri.split(':').next().unwrap_or_default();
+    if NETWORK_SCHEMES.contains(&scheme) {
+        Connection::Network
+    } else if LOCAL_SCHEMES.contains(&scheme) {
+        Connection::Local
+    } else if kind.is_some_and(|bits| bits & TYPE_REMOTE != 0) {
+        Connection::Network
+    } else {
+        Connection::Unknown
+    }
+}
+
 /// A printer the system knows. Adding, removing and configuring printers is
 /// the business of System Settings, not of applications.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -25,6 +77,11 @@ pub struct Printer {
     pub location: String,
     pub state: PrinterState,
     pub accepting_jobs: bool,
+    /// How the printer is reached.
+    pub connection: Connection,
+    /// The service reports the printer cannot be reached right now (a network
+    /// printer that is switched off or on another network).
+    pub offline: bool,
     /// Whether the user's system default is this printer.
     pub is_default: bool,
     pub color: bool,
@@ -42,6 +99,17 @@ impl Printer {
             Some(5) => PrinterState::Stopped,
             _ => PrinterState::Unknown,
         };
+        let reasons = group.texts("printer-state-reasons");
+        let offline = reasons.iter().any(|reason| {
+            let reason = reason.as_str();
+            reason.starts_with("offline-report")
+                || reason.starts_with("connecting-to-device")
+                || reason.starts_with("shutdown")
+        });
+        let connection = connection_of(
+            group.integer("printer-type"),
+            group.text("device-uri").unwrap_or_default(),
+        );
         let sides = group.texts("sides-supported");
         let colour_modes = group.texts("print-color-mode-supported");
         Some(Self {
@@ -52,6 +120,8 @@ impl Printer {
                 .to_owned(),
             state,
             accepting_jobs: group.boolean("printer-is-accepting-jobs").unwrap_or(true),
+            connection,
+            offline,
             is_default: false,
             color: colour_modes.iter().any(|mode| mode == "color"),
             two_sided: sides.iter().any(|side| side.starts_with("two-sided")),

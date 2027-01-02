@@ -24,6 +24,7 @@ One shared API through which every AureaOS application — and third-party ones 
 ## How it talks
 
 - IPP 2.0 over HTTP on CUPS's **local Unix socket** (`/run/cups/cups.sock`) only. It never opens a network connection, and it does not read `CUPS_SERVER`.
+- **Network printers** reach applications as CUPS queues: CUPS talks to the printer (IPP, IPPS, raw socket, LPD, a queue shared by another computer), the client only talks to CUPS. Each `Printer` says how it is reached (`connection`: `Local`, `Network`, `Unknown`, from the queue's `device-uri` scheme, else the `printer-type` remote bit) and whether the service reports it unreachable (`offline`, from `printer-state-reasons`: `offline-report`, `connecting-to-device`, `shutdown`). Finding and adding network printers (DNS-SD, IPP Everywhere) belongs to System Settings.
 - Written in Rust with the standard library only: no libcups, no C code.
 - Queue names go into the request path, so they are restricted (no spaces, `/`, `#`, `?`, `%`, control characters); the document must start with `%PDF-`; answers are read with size limits, and a malformed or hostile answer is refused instead of followed.
 - It does not install, remove or configure printers, and it has no print dialog: the dialog belongs to each application's own window (Conspectus builds its own on this API).

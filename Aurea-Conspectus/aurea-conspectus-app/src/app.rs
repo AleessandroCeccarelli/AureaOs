@@ -176,7 +176,7 @@ impl ConspectusApp {
             latest = Some(snapshot);
         }
         if let Some(snapshot) = latest {
-            let palette = Palette::for_scheme(snapshot.color_scheme);
+            let palette = Palette::for_appearance(&snapshot);
             if palette != self.palette {
                 self.palette = palette;
                 self.dirty = true;
@@ -233,7 +233,7 @@ impl ConspectusApp {
             self.notice = Some((ConspectusText::CannotPrintThis, Instant::now()));
         } else {
             self.print = Some(match self.printing.printers() {
-                Ok(printers) => PrintCard::new(&printers),
+                Ok(printers) => PrintCard::new(&printers, self.locale),
                 Err(_) => PrintCard::offline(),
             });
         }

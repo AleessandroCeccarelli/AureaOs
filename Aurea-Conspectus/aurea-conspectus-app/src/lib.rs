@@ -27,7 +27,7 @@ pub use command::{Command, command_for};
 pub use convert::{Conversion, Converter};
 pub use document::{Opened, Outcome, open, open_bytes, open_with_password, text_for};
 pub use page_view::PageView;
-pub use palette::Palette;
+pub use palette::{MISSING as MISSING_COLOR, Palette};
 pub use print_card::{Field, PrintAction, PrintCard};
 pub use printing::Printing;
 pub use text::{CatalogFeed, FontFeed, Typography};
