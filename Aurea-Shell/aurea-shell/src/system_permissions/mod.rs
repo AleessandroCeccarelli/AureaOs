@@ -6,5 +6,6 @@
 //! Session-wide application permission authority.
 
 mod manager;
+mod session_lifecycle;
 
 pub use manager::SystemPermissionManager;
