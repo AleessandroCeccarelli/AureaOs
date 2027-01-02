@@ -202,10 +202,16 @@ impl GrantRepository for StorageGrantRepository {
             return Err(GrantRepositoryError::CorruptRecord);
         }
         let key = Self::key(&record.application_id, record.id)?;
-        if self.archive.get(&key).map_err(map_storage_error)?.is_some() {
+        let value = Self::encode_record(&record)?;
+        let mut transaction = self.archive.begin_write().map_err(map_storage_error)?;
+        if !transaction
+            .insert(key, value)
+            .map_err(map_storage_error)?
+        {
+            transaction.rollback().map_err(map_storage_error)?;
             return Err(GrantRepositoryError::TransactionFailed);
         }
-        self.persist(key, Self::encode_record(&record)?)
+        transaction.commit().map_err(map_storage_error)
     }
 
     fn revoke(
