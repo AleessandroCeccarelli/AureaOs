@@ -3819,7 +3819,11 @@ requires a concrete presentation-level label and treatment that clearly
 identifies the text as an application-declared statement; this is not yet
 claimed as completed UI work. Manifest-bound purpose declarations remain an
 open design decision rather than being silently inferred from arbitrary app
-strings. The broker now records grant creation time after the consent response,
-not before the user may spend up to 120 seconds reviewing it.
+strings. The authenticated identity contract currently carries the stable
+application ID and declared capabilities, but no trusted display name; the
+consent surface must therefore identify the caller by its verified application
+ID until the installed-application catalogs carry a validated display name.
+The broker now records grant creation time after the consent response, not
+before the user may spend up to 120 seconds reviewing it.
 
 No build, formatting, test, CI, ISO or hardware validation was performed.
