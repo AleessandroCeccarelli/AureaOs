@@ -268,14 +268,17 @@ fn run_with_shutdown_handler_and_keyboard_manager_and_entry(
         }
     });
     if let Some(services) = shield_services.as_ref() {
-        let status = services
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner)
-            .status_controller();
+        let (status, preferences) = {
+            let services = services
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            (services.status_controller(), services.preferences_controller())
+        };
         runtime.attach_shield_status_controller(status);
         runtime.attach_shield_settings(
             shield_settings_controller,
             shield_settings_receiver,
+            preferences,
             Arc::clone(services),
         );
     }
