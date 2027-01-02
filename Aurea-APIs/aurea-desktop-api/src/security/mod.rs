@@ -36,6 +36,8 @@ pub use shield::{
     MAX_SECURITY_EVENT_EVIDENCE, ResponsePlan, ResponseScope, ResponseStrategy, SecurityEvent,
     SecurityEventError, SecurityEventKind, SecurityEventSource, SecuritySeverity, SecuritySubject,
     ShieldProtectionDegradation, ShieldProtectionProfile, ShieldProtectionSettings,
+    ShieldSettingsCommandError, ShieldSettingsController, ShieldSettingsReceiver,
+    shield_settings_channel,
     ShieldProtectionState, SubjectIdentity, plan_response,
 };
 pub use threat_generation::{
