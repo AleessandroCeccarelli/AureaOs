@@ -384,6 +384,15 @@ impl ShellRuntime {
             }
         }
 
+        // Revoke session-scoped application grants before dropping the trusted
+        // lifecycle authority. Persistent grants are deliberately preserved.
+        let permission_cleanup = if self.permission_session_id.is_some() {
+            self.end_permission_session()
+        } else {
+            Ok(0)
+        };
+        self.permission_session_id = None;
+
         // Dropping pending responses cancels requests that have not yet been delivered.
         self.pending_text_insertions.clear();
         self.pending_history_pastes.clear();
@@ -397,7 +406,9 @@ impl ShellRuntime {
         self.permission_consent = None;
         self.permission_consent_presentation = None;
         self.permission_consent_adapter = None;
-        Ok(())
+        self.permission_administration = None;
+        permission_cleanup.map(|_| ())
+
     }
 
     /// Performs an immediate local stop for startup rollback paths that have
