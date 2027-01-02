@@ -16,7 +16,8 @@ use aurea_desktop_api::application::{
 use aurea_security::{LinuxSessionBusCallerResolver, ResolvedSessionBusCaller};
 use zbus::{fdo, message::Header};
 
-const MAX_GRANTS_PER_RESPONSE: usize = 256;
+// Matches the authoritative durable repository's global grant ceiling.
+const MAX_GRANTS_PER_RESPONSE: usize = 4096;
 
 pub(crate) struct PermissionBrokerInterface {
     resolver: Arc<LinuxSessionBusCallerResolver>,
