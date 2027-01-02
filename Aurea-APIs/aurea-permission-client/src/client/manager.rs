@@ -30,6 +30,7 @@ pub enum PermissionClientError {
     TransportFailure,
     InvalidRequest,
     InvalidResponse,
+    PermissionDenied,
     ServiceUnavailable,
 }
 
@@ -165,7 +166,14 @@ impl PermissionClient {
 fn map_transport_error(error: zbus::Error) -> PermissionClientError {
     match error {
         zbus::Error::MethodError(name, _, _) => {
-            if name.as_str().ends_with(".Failed") {
+            let name = name.as_str();
+            if name.ends_with(".AccessDenied") {
+                PermissionClientError::PermissionDenied
+            } else if name.ends_with(".InvalidArgs") {
+                PermissionClientError::InvalidRequest
+            } else if name.ends_with(".LimitsExceeded") {
+                PermissionClientError::InvalidResponse
+            } else if name.ends_with(".Failed") {
                 PermissionClientError::ServiceUnavailable
             } else {
                 PermissionClientError::TransportFailure
