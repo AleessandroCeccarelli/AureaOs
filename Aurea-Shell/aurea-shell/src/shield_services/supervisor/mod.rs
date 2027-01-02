@@ -7,4 +7,4 @@
 
 mod manager;
 
-pub(super) use manager::ShieldSupervisor;
+pub(super) use manager::ShieldSupervisorHandle;
