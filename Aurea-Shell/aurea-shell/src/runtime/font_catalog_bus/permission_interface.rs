@@ -11,8 +11,7 @@
 use std::sync::Arc;
 
 use aurea_desktop_api::application::{
-    wire, ApplicationCapability, CapabilityRequest, PermissionBroker, PermissionGrantId,
-    PermissionScope,
+    wire, CapabilityRequest, PermissionBroker, PermissionGrantId,
 };
 use aurea_security::{LinuxSessionBusCallerResolver, ResolvedSessionBusCaller};
 use zbus::{fdo, message::Header};
