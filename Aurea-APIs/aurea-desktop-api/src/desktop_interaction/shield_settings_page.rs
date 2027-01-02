@@ -34,6 +34,13 @@ pub enum ShieldSettingsPageError {
 }
 
 /// Immutable data required to render the Shield page.
+///
+/// Request lifecycle is represented without optimistic preference updates:
+/// submission acceptance is returned by submit_request; Applying means the
+/// Shell has started the asynchronous transition; preferences change only
+/// after the Shell publishes its confirmed persisted result; last_error
+/// describes a failed transition. A return to Idle with unchanged preferences
+/// is not evidence that a requested change succeeded.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct ShieldSettingsPageSnapshot {
     pub available: bool,
@@ -82,6 +89,10 @@ impl ShieldSettingsPageController {
     }
 
     /// Publishes one authoritative Shell snapshot.
+    ///
+    /// The revision advances only when visible authoritative state changes,
+    /// including operation and error transitions. A repeated identical
+    /// publication is ignored so consumers can use revision for invalidation.
     pub fn publish(&self, mut snapshot: ShieldSettingsPageSnapshot) -> bool {
         let mut state = self.lock();
         if state.snapshot.available == snapshot.available
