@@ -10,6 +10,7 @@
 //! in the usual system places and are skipped, with a message, when the
 //! machine has none.
 
+mod image;
 mod plain;
 mod sheet;
 mod support;

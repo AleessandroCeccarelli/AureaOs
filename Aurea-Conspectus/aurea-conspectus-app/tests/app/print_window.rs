@@ -271,7 +271,7 @@ fn a_protected_pdf_is_printed_from_an_unprotected_copy() {
 }
 
 #[test]
-fn an_image_cannot_be_printed_yet_and_says_so() {
+fn an_image_is_printed_as_one_page_made_from_it() {
     let mut bmp = Vec::new();
     bmp.extend_from_slice(b"BM");
     bmp.extend_from_slice(&(14u32 + 40 + 8).to_le_bytes());
@@ -289,9 +289,11 @@ fn an_image_cannot_be_printed_yet_and_says_so() {
     let Some(mut app) = window(printing, &file.0) else {
         return;
     };
-    let before = pixels(&mut app);
     key(&mut app, Keysym::p, Some("p"), true);
-    assert_ne!(before, pixels(&mut app), "the bar shows the message");
     key(&mut app, Keysym::Return, None, false);
-    assert!(sent.lock().unwrap().is_empty());
+    let sent = sent.lock().unwrap();
+    assert_eq!(sent.len(), 1);
+    let pdf = &sent[0].1;
+    assert!(pdf.starts_with(b"%PDF-"));
+    assert!(aurea_conspectus_pages::PageEditor::open(pdf).is_ok());
 }

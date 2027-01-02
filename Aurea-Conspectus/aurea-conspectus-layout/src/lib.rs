@@ -12,6 +12,7 @@
 
 mod canvas;
 mod font;
+mod image;
 mod labels;
 mod plain;
 mod sheet;
@@ -19,6 +20,7 @@ mod word;
 mod wrap;
 
 pub use font::{FontSet, Slot};
+pub use image::layout_image;
 pub use labels::Labels;
 pub use plain::layout_text;
 pub use sheet::layout_workbook;

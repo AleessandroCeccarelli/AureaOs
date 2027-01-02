@@ -8,6 +8,7 @@ use std::{fs, io::Read, path::Path, sync::Arc};
 use aurea_conspectus_core::{
     DocumentError, DocumentKind, ImageDocument, PageSize, PageSource, detect_kind,
 };
+use aurea_conspectus_layout::layout_image;
 use aurea_conspectus_pages::PageEditor;
 use aurea_conspectus_pdf::PdfDocument;
 use aurea_human_interfaces::localization::ConspectusText;
@@ -93,11 +94,13 @@ pub fn open_bytes(name: String, bytes: Vec<u8>, converter: &Converter) -> Outcom
         Some(DocumentKind::Image(_)) => match ImageDocument::open(&bytes) {
             Ok(image) => {
                 let sizes = vec![ImageDocument::page_size(&image)];
+                // An image prints as one A4 page made from it.
+                let printable = layout_image(&image, Some(&name)).pdf;
                 Outcome::Opened(Opened {
                     name,
                     source: Arc::new(image),
                     sizes,
-                    printable: None,
+                    printable: Some(Arc::new(printable)),
                 })
             }
             Err(error) => failed(name, text_for(&error)),
