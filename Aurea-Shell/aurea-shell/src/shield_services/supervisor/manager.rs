@@ -43,9 +43,10 @@ enum SupervisorCommand {
 }
 
 /// Thread-safe command endpoint; the supervisor remains the sole state owner.
-#[derive(Clone)]
+#[derive(Debug)]
 pub(super) struct ShieldSupervisorHandle {
     commands: mpsc::Sender<SupervisorCommand>,
+    worker: Option<JoinHandle<()>>,
 }
 
 impl ShieldSupervisorHandle {
@@ -58,7 +59,7 @@ impl ShieldSupervisorHandle {
     ) -> io::Result<Self> {
         let (commands, receiver) = mpsc::channel();
         let (ready_sender, ready_receiver) = mpsc::sync_channel(1);
-        thread::Builder::new()
+        let worker = thread::Builder::new()
             .name("aurea-shield-supervisor".to_owned())
             .spawn(move || {
                 let mut supervisor = match ShieldSupervisor::start(
@@ -89,7 +90,7 @@ impl ShieldSupervisorHandle {
             })?;
 
         match ready_receiver.recv() {
-            Ok(Ok(())) => Ok(Self { commands }),
+            Ok(Ok(())) => Ok(Self { commands, worker: Some(worker) }),
             Ok(Err(error)) => Err(io::Error::other(format!(
                 "Shield supervisor startup failed: {error}"
             ))),
@@ -109,14 +110,32 @@ impl ShieldSupervisorHandle {
             .map_err(|_| io::Error::other("Shield supervisor dropped the reconfiguration result"))?
     }
 
-    pub(super) fn stop(&self) -> io::Result<()> {
+    pub(super) fn stop(&mut self) -> io::Result<()> {
         let (reply, result) = mpsc::sync_channel(1);
-        self.commands
-            .send(SupervisorCommand::Shutdown { reply })
-            .map_err(|_| io::Error::other("Shield supervisor is unavailable"))?;
-        result
-            .recv()
-            .map_err(|_| io::Error::other("Shield supervisor dropped the shutdown result"))?
+        let send_result = self.commands.send(SupervisorCommand::Shutdown { reply });
+        let shutdown_result = match send_result {
+            Ok(()) => result
+                .recv()
+                .map_err(|_| io::Error::other("Shield supervisor dropped the shutdown result"))?,
+            Err(_) => Err(io::Error::other("Shield supervisor is unavailable")),
+        };
+        if let Some(worker) = self.worker.take() {
+            worker
+                .join()
+                .map_err(|_| io::Error::other("Shield supervisor worker panicked"))?;
+        }
+        shutdown_result
+    }
+}
+
+impl Drop for ShieldSupervisorHandle {
+    fn drop(&mut self) {
+        if let Some(worker) = self.worker.take() {
+            let _ = self.commands.send(SupervisorCommand::Shutdown {
+                reply: mpsc::sync_channel(1).0,
+            });
+            let _ = worker.join();
+        }
     }
 }
 
