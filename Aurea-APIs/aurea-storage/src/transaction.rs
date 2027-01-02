@@ -21,6 +21,16 @@ pub trait StorageWriteTransaction: Send {
     /// insertion must participate in the same atomic commit as other writes.
     fn insert(&mut self, key: RecordKey, value: RecordValue) -> StorageResult<bool>;
 
+    /// Replaces a record only when its current transaction-snapshot value
+    /// exactly matches the expected value. Returns false on mismatch or absence.
+    /// The comparison and replacement are committed atomically.
+    fn compare_and_put(
+        &mut self,
+        key: RecordKey,
+        expected: &RecordValue,
+        replacement: RecordValue,
+    ) -> StorageResult<bool>;
+
     fn delete(&mut self, key: &RecordKey) -> StorageResult<()>;
     fn commit(self: Box<Self>) -> StorageResult<()>;
     fn rollback(self: Box<Self>) -> StorageResult<()>;
