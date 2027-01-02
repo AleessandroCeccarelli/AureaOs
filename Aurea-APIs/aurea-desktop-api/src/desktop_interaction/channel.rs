@@ -435,6 +435,7 @@ pub struct DesktopInteractionReceiver {
     clipboard_history_panel: ClipboardHistoryPanelController,
     notification_toasts: NotificationToastController,
     notification_settings: NotificationSettingsController,
+    shield_settings_page: ShieldSettingsPageController,
     settings_text_field: SettingsTextFieldController,
     quick_tiles: QuickTilesController,
     quick_sliders: QuickSlidersController,
@@ -501,6 +502,11 @@ impl DesktopInteractionReceiver {
 
     pub fn notification_settings_controller(&self) -> NotificationSettingsController {
         self.notification_settings.clone()
+    }
+
+    /// Returns the shared Shield Settings snapshot and request controller.
+    pub fn shield_settings_page_controller(&self) -> ShieldSettingsPageController {
+        self.shield_settings_page.clone()
     }
 
     pub fn settings_text_field_controller(&self) -> SettingsTextFieldController {
