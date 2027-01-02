@@ -32,7 +32,10 @@ pub use permission::{
     PermissionBrokerError, PermissionDecision, PermissionGrantId, PermissionGrantRecord,
 };
 
-pub use wire::{capability_from_wire_id, capability_wire_id, permission_decision_from_wire_id, permission_decision_wire_id, permission_scope_from_wire_id, permission_scope_wire_id};
+pub use wire::{
+    capability_from_wire_id, capability_wire_id, permission_decision_from_wire_id,
+    permission_decision_wire_id, permission_scope_from_wire_id, permission_scope_wire_id,
+};
 
 pub use policy::{
     AUREAOS_CAPABILITY_POLICY, CapabilityPolicy, CapabilityRule, PolicyEvaluationError,
