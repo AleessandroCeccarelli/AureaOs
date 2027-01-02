@@ -27,6 +27,9 @@ const MAX_RECORD_BYTES: u64 = 4096;
 const MAX_ARCHIVE_BYTES: u64 = 4 * 1024 * 1024;
 const MAX_GRANTS: u32 = 4096;
 const GRANT_SCAN_LIMIT: u32 = MAX_GRANTS + 1;
+// Every encoded archive record needs at least 13 bytes (key/value lengths
+// plus a one-byte key). This bounds a complete scan by the 4 MiB archive cap.
+const ARCHIVE_SCAN_LIMIT: u32 = (MAX_ARCHIVE_BYTES / 13 + 1) as u32;
 
 /// Transactional persistent implementation of the application grant repository.
 ///
@@ -51,18 +54,58 @@ impl StorageGrantRepository {
                     limits: StorageLimits {
                         maximum_record_bytes: MAX_RECORD_BYTES,
                         maximum_archive_bytes: MAX_ARCHIVE_BYTES,
-                        maximum_scan_records: GRANT_SCAN_LIMIT,
+                        maximum_scan_records: ARCHIVE_SCAN_LIMIT,
                     },
                 },
             )
             .map_err(map_storage_error)?;
         archive.verify_integrity().map_err(map_storage_error)?;
         let boot_id = read_boot_id()?;
-        Ok(Self {
+        let repository = Self {
             archive,
             transaction_lock: Mutex::new(()),
             boot_id,
-        })
+        };
+        repository.prune_previous_boot_tombstones()?;
+        Ok(repository)
+    }
+
+    /// Reclaims tombstones from earlier kernel boots. Such markers can no
+    /// longer protect a live logind session: boot IDs are unique per boot,
+    /// and processes from an earlier boot cannot still be issuing grants.
+    ///
+    /// The scan is complete because its limit is derived from the archive's
+    /// maximum encoded size. Deletion is committed as one snapshot-checked
+    /// transaction; on conflict or durability failure repository startup
+    /// fails closed rather than continuing with ambiguous maintenance state.
+    fn prune_previous_boot_tombstones(&self) -> Result<(), GrantRepositoryError> {
+        let _guard = self
+            .transaction_lock
+            .lock()
+            .map_err(|_| GrantRepositoryError::Unavailable)?;
+        let current_prefix = format!(
+            "{}{}/",
+            std::str::from_utf8(ENDED_SESSION_PREFIX)
+                .map_err(|_| GrantRepositoryError::CorruptRecord)?,
+            self.boot_id
+        );
+        let records = self
+            .archive
+            .scan_prefix(ENDED_SESSION_PREFIX, ARCHIVE_SCAN_LIMIT)
+            .map_err(map_storage_error)?;
+        let stale_keys: Vec<_> = records
+            .into_iter()
+            .filter(|record| !record.key.as_bytes().starts_with(current_prefix.as_bytes()))
+            .map(|record| record.key)
+            .collect();
+        if stale_keys.is_empty() {
+            return Ok(());
+        }
+        let mut transaction = self.archive.begin_write().map_err(map_storage_error)?;
+        for key in stale_keys {
+            transaction.delete(&key).map_err(map_storage_error)?;
+        }
+        transaction.commit().map_err(map_storage_error)
     }
 
     fn prefix(application_id: &ApplicationId) -> Vec<u8> {
