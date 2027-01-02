@@ -14,7 +14,7 @@ use std::{
 };
 
 /// Owns the private directory containing the Shield IPC socket.
-#[derive(Debug, Clone)]
+#[derive(Debug)]
 pub(super) struct ShieldRuntimeDirectory {
     path: PathBuf,
     // Keep both validated directory inodes pinned for the service lifetime.
