@@ -13,7 +13,9 @@
 use std::{
     io,
     path::Path,
-    sync::{Arc, atomic::AtomicBool},
+    sync::{Arc, atomic::AtomicBool, mpsc},
+    thread,
+    time::Duration,
 };
 
 use aurea_desktop_api::application::PermissionBroker;
@@ -162,21 +164,35 @@ impl ShieldService {
         }
 
         ready(Ok(()));
-        // Revalidate the system-owned scanner and signature database while
-        // the IPC endpoint is live. A failed check closes scan admission via
-        // SystemdShieldRuntime::activate; subsequent ticks can reopen it only
-        // after every prerequisite is healthy again.
-        let serve_result = self.server.serve_until_with_tick(
-            shutdown,
-            Some(std::time::Duration::from_secs(5)),
-            || {
-                let _ = self.runtime.activate(settings);
-            },
-        );
+        // Revalidate scanner health away from the IPC accept loop. Systemd
+        // D-Bus and ClamD checks are synchronous and may block; keeping them on
+        // a dedicated, joined worker prevents a slow dependency from starving
+        // new local IPC accepts. Runtime lifecycle transitions are serialized
+        // by SystemdShieldRuntime.
+        let (health_stop, health_stopped) = mpsc::channel::<()>();
+        let runtime = &self.runtime;
+        let health_worker = thread::Builder::new()
+            .name("aurea-shield-health".to_owned())
+            .spawn(move || {
+                loop {
+                    match health_stopped.recv_timeout(Duration::from_secs(5)) {
+                        Err(mpsc::RecvTimeoutError::Timeout) => {
+                            let _ = runtime.activate(settings);
+                        }
+                        Ok(()) | Err(mpsc::RecvTimeoutError::Disconnected) => break,
+                    }
+                }
+            })?;
+
+        let serve_result = self.server.serve_until(shutdown);
+        let _ = health_stop.send(());
+        let health_join_result = health_worker.join().map_err(|_| {
+            io::Error::other("Shield dependency-health worker panicked")
+        });
         let deactivate_result = self.runtime.deactivate().map_err(|degradation| {
             io::Error::other(format!("Shield deactivation failed: {degradation:?}"))
         });
 
-        serve_result.and(deactivate_result)
+        serve_result.and(health_join_result).and(deactivate_result)
     }
 }
