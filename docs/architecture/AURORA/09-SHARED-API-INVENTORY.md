@@ -212,7 +212,7 @@ declaration, but its integration is not yet uniform across domains.
 |---|---|---|
 | Session-wide broker | Shell `SystemPermissionManager::start` opens `StorageGrantRepository` on `LocalStorageBackend`, creates one `PermissionBrokerService` and exposes one shared `Arc<dyn PermissionBroker>`. | Session lifecycle must reliably end session-scoped grants; confirm the real logind/session-end hook and failure behavior. |
 | Appearance D-Bus | Shell's `DesktopBusSession` injects the shared broker and `LinuxSessionBusCallerResolver` into `AppearanceInterface`; operation checks re-resolve and check current grants. | Adopt the generic provider lifecycle contract only after preserving the existing snapshot and preference mutation semantics. |
-| Font Catalog D-Bus | The same `DesktopBusSession` injects the shared broker and caller resolver into `FontCatalogInterface`; the interface checks `FontCatalogRead` for operations. | FontCatalog currently exposes its domain-specific `FontCatalogProvider`, not `VersionedProvider`; verify quotas and owner-loss/reconnect behavior at the service boundary. |
+| Font Catalog D-Bus | The same `DesktopBusSession` injects the shared broker and caller resolver into `FontCatalogInterface`; each primary-face, list and open operation authenticates the unique sender, requests `FontCatalogRead`, checks the active grant and applies per-sender quotas. | FontCatalog retains its domain-specific `FontCatalogProvider`, not `VersionedProvider`; provider lifecycle envelope, owner-loss/reconnect guarantees and private-bus wire verification remain open. |
 | Clipboard IPC | `aurea-clipboard` accepts the shared `PermissionBroker` and `AuthenticatedUnixCallerResolver`; `BrokerClipboardAuthorizer` checks the current grant for each protected operation. | Clipboard uses a Unix-socket adapter and has its own lifecycle/transfer semantics; do not assume the D-Bus lifecycle is automatically satisfied. |
 | Shield/ClamAV scan | `aurea-security` provides `PermissionBrokerScanAuthorizer` and checks the current `SecurityScan` grant after trusted peer resolution. | Confirm its broker handle is the same session authority in production composition and that process/session teardown invalidates the resolver state. |
 | Notification and Window Management wrappers | `AuthorizedNotificationProvider` and `AuthorizedWindowManagementProvider` exist in the shared API crate. | Repository search did not establish complete production composition of these wrappers with their owning services; their existence is not proof of enforcement. |
@@ -246,8 +246,11 @@ must be established at each owning service and consumer boundary.
 
 - `AUREAOS_SYSTEM_POLICY` is defined and exported by
   `aurea-desktop-api`. Its capability-policy accessor is consumed by the
-  application permission-broker implementation. No other runtime service
-  consumer of the full system-policy descriptor was found.
+  application permission-broker implementation. The full descriptor, including
+  `ProductIndependencePolicy`, has no other runtime service consumer in the
+  current source search. Product independence is therefore a normative shared
+  contract; enforcement against host assumptions and inherited conventions
+  still belongs at each owning service and application boundary.
 - `VersionedProvider` is declared, but the repository search found no
   concrete `impl VersionedProvider` in service or adapter code.
 - `ProviderLifecycleManager` is defined, but no production construction or
