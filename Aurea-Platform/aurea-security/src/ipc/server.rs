@@ -93,7 +93,26 @@ impl ShieldIpcServer {
 
     /// Serves until the trusted service requests shutdown.
     pub fn serve_until(&self, shutdown: &AtomicBool) -> io::Result<()> {
+        self.serve_until_with_tick(shutdown, None, || {})
+    }
+
+    /// Serves clients while periodically running a trusted maintenance task.
+    ///
+    /// The callback runs on the accept thread, so it must be bounded and must
+    /// not perform UI work. A health callback may close admission independently
+    /// of the IPC transport when a scanner dependency becomes unavailable.
+    pub fn serve_until_with_tick(
+        &self,
+        shutdown: &AtomicBool,
+        interval: Option<Duration>,
+        mut tick: impl FnMut(),
+    ) -> io::Result<()> {
+        let mut next_tick = interval.map(|period| std::time::Instant::now() + period);
         while !shutdown.load(Ordering::Acquire) {
+            if next_tick.is_some_and(|deadline| std::time::Instant::now() >= deadline) {
+                tick();
+                next_tick = interval.map(|period| std::time::Instant::now() + period);
+            }
             match self.listener.accept() {
                 Ok((stream, _)) => {
                     let shutdown_stream = match stream.try_clone() {
