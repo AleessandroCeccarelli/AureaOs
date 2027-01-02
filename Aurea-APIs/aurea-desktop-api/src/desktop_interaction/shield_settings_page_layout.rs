@@ -63,13 +63,72 @@ pub enum ShieldSettingsPageControl {
     AdvancedProfile,
 }
 
-/// Canonical tab order. Informational status and error panels are not controls.
-pub const FOCUS_ORDER: [ShieldSettingsPageControl; 4] = [
+/// Complete stable enumeration of page controls, in visual order.
+pub const CONTROL_ORDER: [ShieldSettingsPageControl; 4] = [
     ShieldSettingsPageControl::ProtectionSwitch,
     ShieldSettingsPageControl::EssentialProfile,
     ShieldSettingsPageControl::BalancedProfile,
     ShieldSettingsPageControl::AdvancedProfile,
 ];
+
+/// Keyboard navigation direction within the profile radio group.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum ShieldSettingsPageProfileDirection {
+    Previous,
+    Next,
+}
+
+/// Returns the two Tab stops: the protection switch and the selected radio.
+///
+/// The three profile options form one radio group and therefore contribute one
+/// Tab stop. Arrow keys move within that group using next_profile_control.
+pub const fn tab_order(
+    snapshot: ShieldSettingsPageSnapshot,
+) -> [ShieldSettingsPageControl; 2] {
+    [
+        ShieldSettingsPageControl::ProtectionSwitch,
+        profile_control(snapshot.preferences.profile()),
+    ]
+}
+
+/// Maps a profile to its corresponding focus target.
+pub const fn profile_control(
+    profile: ShieldProtectionProfile,
+) -> ShieldSettingsPageControl {
+    match profile {
+        ShieldProtectionProfile::Essential => ShieldSettingsPageControl::EssentialProfile,
+        ShieldProtectionProfile::Balanced => ShieldSettingsPageControl::BalancedProfile,
+        ShieldProtectionProfile::Advanced => ShieldSettingsPageControl::AdvancedProfile,
+    }
+}
+
+/// Returns the adjacent profile focus target, wrapping at either end.
+pub const fn next_profile_control(
+    current: ShieldProtectionProfile,
+    direction: ShieldSettingsPageProfileDirection,
+) -> ShieldSettingsPageControl {
+    let next = match (current, direction) {
+        (ShieldProtectionProfile::Essential, ShieldSettingsPageProfileDirection::Previous) => {
+            ShieldProtectionProfile::Advanced
+        }
+        (ShieldProtectionProfile::Essential, ShieldSettingsPageProfileDirection::Next) => {
+            ShieldProtectionProfile::Balanced
+        }
+        (ShieldProtectionProfile::Balanced, ShieldSettingsPageProfileDirection::Previous) => {
+            ShieldProtectionProfile::Essential
+        }
+        (ShieldProtectionProfile::Balanced, ShieldSettingsPageProfileDirection::Next) => {
+            ShieldProtectionProfile::Advanced
+        }
+        (ShieldProtectionProfile::Advanced, ShieldSettingsPageProfileDirection::Previous) => {
+            ShieldProtectionProfile::Balanced
+        }
+        (ShieldProtectionProfile::Advanced, ShieldSettingsPageProfileDirection::Next) => {
+            ShieldProtectionProfile::Essential
+        }
+    };
+    profile_control(next)
+}
 
 /// Returns the canonical hit rectangle for a focusable control.
 pub const fn control_bounds(
