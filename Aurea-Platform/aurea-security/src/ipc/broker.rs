@@ -163,7 +163,8 @@ impl ShieldScanBroker {
 
     /// Applies peer-level authorization before any descriptor is accepted.
     pub fn authorize_peer(&self, peer: ScanPeerIdentity) -> Result<(), ShieldBrokerError> {
-        self.coordinator.authorize_peer(peer).map_err(|error| {
+        peer.ensure_alive().map_err(ShieldBrokerError::Unauthorized)?;
+        self.coordinator.authorize_peer(peer.clone()).map_err(|error| {
             self.record_denial();
             ShieldBrokerError::Unauthorized(error)
         })
@@ -175,6 +176,7 @@ impl ShieldScanBroker {
         peer: ScanPeerIdentity,
         descriptor: OwnedFd,
     ) -> Result<[u8; 16], ShieldBrokerError> {
+        peer.ensure_alive().map_err(ShieldBrokerError::Unauthorized)?;
         let handle = self
             .registry
             .register_readonly(peer, descriptor)
@@ -203,7 +205,7 @@ impl ShieldScanBroker {
         if requires_authoritative_context {
             let authorized = self.trigger_authorizer.as_ref().is_some_and(|authorizer| {
                 authorizer
-                    .authorize_trigger(peer, command.object, command.trigger)
+                    .authorize_trigger(peer.clone(), command.object, command.trigger)
                     .is_ok()
             });
             if !authorized {
@@ -226,6 +228,7 @@ impl ShieldScanBroker {
             work_class_for_trigger(command.trigger),
             self.policy.budget,
         );
+        peer.ensure_alive().map_err(|error| ShieldBrokerError::Unauthorized(error))?;
         self.coordinator.submit(peer, request).map_err(|error| {
             if matches!(&error, ScanSubmissionError::Unauthorized(_)) {
                 self.record_denial();
@@ -240,6 +243,7 @@ impl ShieldScanBroker {
         peer: ScanPeerIdentity,
         payload: &[u8],
     ) -> Result<bool, ShieldBrokerError> {
+        peer.ensure_alive().map_err(ShieldBrokerError::Unauthorized)?;
         let handle =
             super::protocol::decode_handle_payload(payload).map_err(ShieldBrokerError::Protocol)?;
         self.registry
