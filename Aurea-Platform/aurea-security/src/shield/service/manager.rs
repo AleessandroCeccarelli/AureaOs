@@ -329,13 +329,21 @@ impl ShieldService {
         } else {
             ShieldProtectionState::Degraded(ShieldProtectionDegradation::ShutdownIncomplete)
         };
-        status.publish(final_state);
         let state_record_result = self
             .journal
             .record_protection_transition(previous_state, final_state)
             .map_err(|error| {
                 io::Error::other(format!("Shield final state could not be journaled: {error}"))
             });
+        if state_record_result.is_ok() {
+            status.publish(final_state);
+        } else {
+            // The final posture cannot be advertised as verified when its
+            // durable transition record is missing.
+            status.publish(ShieldProtectionState::Degraded(
+                ShieldProtectionDegradation::AuditEventLoss,
+            ));
+        }
 
         serve_result
             .and(health_join_result)
