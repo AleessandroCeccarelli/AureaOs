@@ -162,7 +162,17 @@ impl ShieldService {
         }
 
         ready(Ok(()));
-        let serve_result = self.server.serve_until(shutdown);
+        // Revalidate the system-owned scanner and signature database while
+        // the IPC endpoint is live. A failed check closes scan admission via
+        // SystemdShieldRuntime::activate; subsequent ticks can reopen it only
+        // after every prerequisite is healthy again.
+        let serve_result = self.server.serve_until_with_tick(
+            shutdown,
+            Some(std::time::Duration::from_secs(5)),
+            || {
+                let _ = self.runtime.activate(settings);
+            },
+        );
         let deactivate_result = self.runtime.deactivate().map_err(|degradation| {
             io::Error::other(format!("Shield deactivation failed: {degradation:?}"))
         });
