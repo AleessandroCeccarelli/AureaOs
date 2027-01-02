@@ -323,6 +323,14 @@ impl StorageWriteTransaction for LocalTransaction {
         Ok(())
     }
 
+    fn insert(&mut self, key: RecordKey, value: RecordValue) -> StorageResult<bool> {
+        if self.pending.contains_key(key.as_bytes()) {
+            return Ok(false);
+        }
+        self.put(key, value)?;
+        Ok(true)
+    }
+
     fn delete(&mut self, key: &RecordKey) -> StorageResult<()> {
         self.pending.remove(key.as_bytes());
         Ok(())
