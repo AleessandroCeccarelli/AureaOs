@@ -126,19 +126,37 @@ impl ShieldService {
         settings: ShieldProtectionSettings,
         shutdown: &AtomicBool,
     ) -> io::Result<()> {
+        self.run_until_with_ready(settings, shutdown, |_| {})
+    }
+
+    /// Activates Shield and reports the activation boundary before serving IPC.
+    ///
+    /// The readiness callback is invoked exactly once: with `Ok(())` only
+    /// after ClamD activation and health checks succeed, or with the startup
+    /// error after activation rollback has been attempted. It is intended for
+    /// an owning service manager that must not advertise startup prematurely.
+    pub fn run_until_with_ready(
+        &self,
+        settings: ShieldProtectionSettings,
+        shutdown: &AtomicBool,
+        ready: impl FnOnce(Result<(), String>),
+    ) -> io::Result<()> {
         if let Err(degradation) = self.runtime.activate(settings) {
             // Activation may have started ClamD before a later health check
             // failed. Roll back through the same drain/ownership-aware path.
-            return match self.runtime.deactivate() {
-                Ok(()) => Err(io::Error::other(format!(
+            let error = match self.runtime.deactivate() {
+                Ok(()) => io::Error::other(format!(
                     "Shield activation failed: {degradation:?}"
-                ))),
-                Err(rollback) => Err(io::Error::other(format!(
+                )),
+                Err(rollback) => io::Error::other(format!(
                     "Shield activation failed: {degradation:?}; rollback also failed: {rollback:?}"
-                ))),
+                )),
             };
+            ready(Err(error.to_string()));
+            return Err(error);
         }
 
+        ready(Ok(()));
         let serve_result = self.server.serve_until(shutdown);
         let deactivate_result = self.runtime.deactivate().map_err(|degradation| {
             io::Error::other(format!("Shield deactivation failed: {degradation:?}"))
