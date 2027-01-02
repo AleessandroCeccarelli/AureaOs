@@ -37,6 +37,7 @@ pub struct ShieldProtectionPageManager {
     operation: ShieldSettingsPageOperation,
     pending_preferences: Option<ShieldProtectionSettings>,
     last_error: Option<ShieldSettingsPageError>,
+    last_change_applied: bool,
 }
 
 impl ShieldProtectionPageManager {
@@ -52,6 +53,7 @@ impl ShieldProtectionPageManager {
             operation: ShieldSettingsPageOperation::Idle,
             pending_preferences: None,
             last_error: None,
+            last_change_applied: false,
         }
     }
 
@@ -91,6 +93,11 @@ impl ShieldProtectionPageManager {
         self.last_error
     }
 
+    /// Whether the most recently completed page request was confirmed successfully.
+    pub const fn last_change_applied(&self) -> bool {
+        self.last_change_applied
+    }
+
     /// Stages a preference update; callers dispatch it through the Shell capability.
     ///
     /// The page remains bound to the last persisted value until the service
@@ -108,6 +115,7 @@ impl ShieldProtectionPageManager {
         self.operation = ShieldSettingsPageOperation::Applying;
         self.pending_preferences = Some(next);
         self.last_error = None;
+        self.last_change_applied = false;
         Some(next)
     }
 
@@ -125,14 +133,17 @@ impl ShieldProtectionPageManager {
                 if let Some(preferences) = self.pending_preferences.take() {
                     self.preferences = preferences;
                 }
+                self.last_change_applied = true;
                 None
             }
             Err(ShieldSettingsCommandError::Unavailable) => {
                 self.pending_preferences = None;
+                self.last_change_applied = false;
                 Some(ShieldSettingsPageError::Unavailable)
             }
             Err(ShieldSettingsCommandError::TransitionFailed) => {
                 self.pending_preferences = None;
+                self.last_change_applied = false;
                 Some(ShieldSettingsPageError::TransitionFailed)
             }
         };
