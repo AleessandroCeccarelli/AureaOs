@@ -10,8 +10,8 @@
 //! preferences separate from the effective protection snapshot.
 
 use aurea_desktop_api::security::{
-    ShieldProtectionProfile, ShieldProtectionSettings, ShieldProtectionSnapshot,
-    ShieldProtectionState, ShieldSettingsCommandError,
+    ShieldProtectionPreferencesSnapshot, ShieldProtectionProfile, ShieldProtectionSettings,
+    ShieldProtectionSnapshot, ShieldProtectionState, ShieldSettingsCommandError,
 };
 
 /// User-visible state of a Shield preference transition.
@@ -32,6 +32,7 @@ pub enum ShieldSettingsPageError {
 #[derive(Clone, Debug)]
 pub struct ShieldProtectionPageManager {
     preferences: ShieldProtectionSettings,
+    preference_revision: u64,
     effective: ShieldProtectionSnapshot,
     operation: ShieldSettingsPageOperation,
     pending_preferences: Option<ShieldProtectionSettings>,
@@ -41,11 +42,12 @@ pub struct ShieldProtectionPageManager {
 impl ShieldProtectionPageManager {
     /// Creates a page model from authoritative persisted and effective state.
     pub const fn new(
-        preferences: ShieldProtectionSettings,
+        preferences: ShieldProtectionPreferencesSnapshot,
         effective: ShieldProtectionSnapshot,
     ) -> Self {
         Self {
-            preferences,
+            preferences: preferences.settings,
+            preference_revision: preferences.revision,
             effective,
             operation: ShieldSettingsPageOperation::Idle,
             pending_preferences: None,
@@ -56,6 +58,22 @@ impl ShieldProtectionPageManager {
     /// Returns the last confirmed persisted preferences.
     pub const fn preferences(&self) -> ShieldProtectionSettings {
         self.preferences
+    }
+
+    /// Returns the revision of the last confirmed persisted preference.
+    pub const fn preference_revision(&self) -> u64 {
+        self.preference_revision
+    }
+
+    /// Reconciles persisted preferences without accepting stale publications.
+    pub fn refresh_preferences(&mut self, snapshot: ShieldProtectionPreferencesSnapshot) {
+        if snapshot.revision > self.preference_revision
+            && self.operation == ShieldSettingsPageOperation::Idle
+        {
+            self.preferences = snapshot.settings;
+            self.preference_revision = snapshot.revision;
+            self.last_error = None;
+        }
     }
 
     /// Returns the latest confirmed effective runtime state.
