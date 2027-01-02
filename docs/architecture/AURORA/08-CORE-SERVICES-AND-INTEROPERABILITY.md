@@ -14,6 +14,22 @@ daemon. A process boundary is introduced only where privilege separation,
 fault isolation, lifecycle or deployment makes it useful. Rust crates and
 typed in-process APIs remain appropriate inside one trust and failure domain.
 
+## Product authority and technical foundation
+
+AureaOS follows its own product direction. Linux/Fedora is a pragmatic technical
+foundation chosen to reuse mature low-level mechanisms; it is not the product
+specification, UX authority, roadmap or source of mandatory desktop conventions.
+AureaOS is not required to follow Linux desktop trends or reproduce another
+operating system. Windows, macOS and other desktops may be studied as references,
+but their choices are never binding requirements. Product decisions are made
+against AureaOS goals, user outcomes, security, technical quality and long-term
+coherence. Feature parity is not a roadmap objective.
+
+AureaOS owns product behavior, system policy, service lifecycle, user experience
+and public contracts. Platform mechanisms are accessed through narrow AureaOS
+adapters and translated into AureaOS-owned types. The system may replace or
+extend those mechanisms without transferring product authority to the host.
+
 ## Layering and ownership
 
 1. **Linux/Fedora foundation** supplies the kernel, drivers, firmware, Mesa,
