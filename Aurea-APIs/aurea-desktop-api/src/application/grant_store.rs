@@ -34,7 +34,8 @@ pub trait GrantRepository: Send + Sync {
         grant_id: PermissionGrantId,
     ) -> Result<Option<PermissionGrantRecord>, GrantRepositoryError>;
 
-    /// Stores a newly issued grant or updates broker-owned grant metadata.
+    /// Stores a newly issued grant without replacing an existing grant ID.
+    /// Implementations must make the absence check and insertion atomic.
     fn store(&self, record: PermissionGrantRecord) -> Result<(), GrantRepositoryError>;
 
     /// Marks a grant revoked; implementations must preserve its audit record.
