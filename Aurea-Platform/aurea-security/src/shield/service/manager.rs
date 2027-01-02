@@ -262,10 +262,24 @@ impl ShieldService {
             Ok(worker) => worker,
             Err(error) => {
                 let rollback = self.runtime.deactivate();
-                let startup_error = match rollback {
-                    Ok(()) => error,
-                    Err(degradation) => io::Error::other(format!(
+                let final_state = if rollback.is_ok() {
+                    ShieldProtectionState::Disabled
+                } else {
+                    ShieldProtectionState::Degraded(ShieldProtectionDegradation::ShutdownIncomplete)
+                };
+                let state_record = self
+                    .journal
+                    .record_protection_transition(ShieldProtectionState::Active, final_state);
+                let startup_error = match (rollback, state_record) {
+                    (Ok(()), Ok(())) => error,
+                    (Err(degradation), Ok(())) => io::Error::other(format!(
                         "Shield health worker creation failed: {error}; activation rollback also failed: {degradation:?}"
+                    )),
+                    (Ok(()), Err(journal_error)) => io::Error::other(format!(
+                        "Shield health worker creation failed: {error}; shutdown state journal failed: {journal_error}"
+                    )),
+                    (Err(degradation), Err(journal_error)) => io::Error::other(format!(
+                        "Shield health worker creation failed: {error}; activation rollback also failed: {degradation:?}; shutdown state journal failed: {journal_error}"
                     )),
                 };
                 ready(Err(startup_error.to_string()));
