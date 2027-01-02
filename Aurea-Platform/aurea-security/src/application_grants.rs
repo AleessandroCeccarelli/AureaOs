@@ -111,15 +111,6 @@ impl StorageGrantRepository {
         Ok(records)
     }
 
-    fn persist(&self, key: RecordKey, value: RecordValue) -> Result<(), GrantRepositoryError> {
-        let mut transaction = self.archive.begin_write().map_err(map_storage_error)?;
-        transaction.put(key, value).map_err(map_storage_error)?;
-        // The archive is opened with Durability::Durable. The storage
-        // transaction contract therefore makes a successful commit the
-        // durability boundary; a second flush would introduce an ambiguous
-        // post-commit error after the grant is already committed.
-        transaction.commit().map_err(map_storage_error)
-    }
 }
 
 impl GrantRepository for StorageGrantRepository {
