@@ -100,14 +100,15 @@ impl ShieldSupervisorHandle {
         }
     }
 
-    pub(super) fn reconfigure(&self, settings: ShieldProtectionSettings) -> io::Result<()> {
+    pub(super) fn request_reconfigure(
+        &self,
+        settings: ShieldProtectionSettings,
+    ) -> io::Result<mpsc::Receiver<io::Result<()>>> {
         let (reply, result) = mpsc::sync_channel(1);
         self.commands
             .send(SupervisorCommand::Reconfigure { settings, reply })
             .map_err(|_| io::Error::other("Shield supervisor is unavailable"))?;
-        result
-            .recv()
-            .map_err(|_| io::Error::other("Shield supervisor dropped the reconfiguration result"))?
+        Ok(result)
     }
 
     pub(super) fn stop(&mut self) -> io::Result<()> {
