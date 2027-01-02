@@ -6,6 +6,7 @@
 //! Session D-Bus transport boundary for the shared font catalog.
 
 mod interface;
+mod permission_interface;
 pub(crate) mod quota;
 mod session;
 mod signals;
