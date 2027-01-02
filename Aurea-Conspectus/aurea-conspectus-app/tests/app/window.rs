@@ -12,7 +12,7 @@ use aurea_app_window::{
 use aurea_conspectus_app::ConspectusApp;
 use aurea_human_interfaces::localization::Locale;
 
-use crate::pdf_support::{red_left_half, typography};
+use crate::pdf_support::{converter, red_left_half, typography};
 
 const FRAME: WindowState = WindowState {
     maximized: false,
@@ -44,6 +44,7 @@ fn app_for(file: Option<&std::path::Path>) -> Option<ConspectusApp> {
     Some(ConspectusApp::new(
         typography()?,
         None,
+        converter(),
         Locale::Italian,
         None,
         file,
@@ -232,8 +233,8 @@ fn the_caption_buttons_and_the_bar_reach_the_window() {
 }
 
 #[test]
-fn a_file_that_is_not_shown_yet_says_so_in_the_window() {
-    let file = Scratch::with("notes.txt", b"hello");
+fn a_file_the_window_cannot_open_says_why_in_the_window() {
+    let file = Scratch::with("mystery.bin", &[0, 1, 2, 3, 4, 5]);
     let Some(mut app) = app_for(Some(&file.0)) else {
         return;
     };

@@ -13,6 +13,7 @@
 mod detect;
 mod error;
 mod image_document;
+mod image_page;
 mod kind;
 mod page_range;
 mod page_source;

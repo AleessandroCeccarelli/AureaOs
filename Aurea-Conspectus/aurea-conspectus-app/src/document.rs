@@ -5,9 +5,13 @@
 
 use std::{fs, io::Read, path::Path, sync::Arc};
 
-use aurea_conspectus_core::{DocumentError, DocumentKind, PageSize, PageSource, detect_kind};
+use aurea_conspectus_core::{
+    DocumentError, DocumentKind, ImageDocument, PageSize, PageSource, detect_kind,
+};
 use aurea_conspectus_pdf::PdfDocument;
 use aurea_human_interfaces::localization::ConspectusText;
+
+use crate::convert::{Conversion, Converter};
 
 /// The biggest file the window loads, in bytes.
 pub const MAX_FILE_BYTES: u64 = 512 * 1024 * 1024;
@@ -47,7 +51,7 @@ pub fn text_for(error: &DocumentError) -> ConspectusText {
 }
 
 /// Opens the file at `path`.
-pub fn open(path: &Path) -> Outcome {
+pub fn open(path: &Path, converter: &Converter) -> Outcome {
     let name = path
         .file_name()
         .map(|n| n.to_string_lossy().into_owned())
@@ -72,23 +76,66 @@ pub fn open(path: &Path) -> Outcome {
     if file.take(MAX_FILE_BYTES).read_to_end(&mut bytes).is_err() {
         return failed(ConspectusText::DamagedFile);
     }
-    open_bytes(name, bytes)
+    open_bytes(name, bytes, converter)
 }
 
-/// Opens a document already in memory.
-pub fn open_bytes(name: String, bytes: Vec<u8>) -> Outcome {
+/// Opens a document already in memory. PDF and images are shown as they
+/// are; text, Word and Excel files are laid out into PDF pages first.
+pub fn open_bytes(name: String, bytes: Vec<u8>, converter: &Converter) -> Outcome {
     let head = &bytes[..bytes.len().min(512)];
+    let failed = |name: String, text| Outcome::Failed { name, text };
     match detect_kind(&name, head) {
         Some(DocumentKind::Pdf) => finish_pdf(name, PdfDocument::open(bytes.clone()), bytes),
-        // Images, text and Office documents have readers of their own; the
-        // window does not show them yet.
-        Some(_) => Outcome::Failed {
+        Some(DocumentKind::Image(_)) => match ImageDocument::open(&bytes) {
+            Ok(image) => {
+                let sizes = vec![ImageDocument::page_size(&image)];
+                Outcome::Opened(Opened {
+                    name,
+                    source: Arc::new(image),
+                    sizes,
+                })
+            }
+            Err(error) => failed(name, text_for(&error)),
+        },
+        Some(DocumentKind::Text) => {
+            let lower = name.to_ascii_lowercase();
+            let laid_out = if lower.ends_with(".csv") || lower.ends_with(".tsv") {
+                converter.delimited(&bytes, &name)
+            } else {
+                converter.text(&bytes, &name)
+            };
+            from_layout(name, laid_out)
+        }
+        None => match converter.office(&bytes, &name) {
+            Ok(Some(layout)) => from_layout(name, Ok(layout)),
+            Ok(None) => failed(name, ConspectusText::UnsupportedFile),
+            Err(error) => from_layout(name, Err(error)),
+        },
+    }
+}
+
+/// Shows a laid-out document, which is a PDF made here and so never asks for
+/// a password.
+fn from_layout(
+    name: String,
+    layout: Result<aurea_conspectus_layout::Layout, Conversion>,
+) -> Outcome {
+    match layout {
+        Ok(layout) => {
+            let pdf = layout.pdf;
+            finish_pdf(name, PdfDocument::open(pdf.clone()), pdf)
+        }
+        Err(Conversion::NotShownYet) => Outcome::Failed {
             name,
             text: ConspectusText::NotShownYet,
         },
-        None => Outcome::Failed {
+        Err(Conversion::Encrypted) => Outcome::Failed {
             name,
-            text: ConspectusText::UnsupportedFile,
+            text: ConspectusText::OfficeEncrypted,
+        },
+        Err(Conversion::Failed(error)) => Outcome::Failed {
+            name,
+            text: text_for(&error),
         },
     }
 }

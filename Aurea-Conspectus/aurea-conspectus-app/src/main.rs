@@ -6,7 +6,7 @@
 use std::{path::PathBuf, process::ExitCode, sync::Arc};
 
 use aurea_appearance_client::PortalAppearanceProvider;
-use aurea_conspectus_app::{CatalogFeed, ConspectusApp, Typography};
+use aurea_conspectus_app::{CatalogFeed, ConspectusApp, Converter, Typography};
 use aurea_desktop_api::appearance::AppearanceProvider;
 use aurea_font_client::{FontCatalogClient, FontCatalogWatch};
 use aurea_human_interfaces::localization::Locale;
@@ -43,11 +43,14 @@ fn main() -> ExitCode {
         }
     };
 
+    let locale = Locale::from_environment();
+    let converter = Converter::from_catalog(watch.snapshot().catalog().as_ref(), locale);
     let provider = PortalAppearanceProvider::session();
     let app = ConspectusApp::new(
         face,
         Some(Box::new(CatalogFeed::new(watch, TEXT_SIZE))),
-        Locale::from_environment(),
+        converter,
+        locale,
         Some(provider.subscribe()),
         file.as_deref(),
     );

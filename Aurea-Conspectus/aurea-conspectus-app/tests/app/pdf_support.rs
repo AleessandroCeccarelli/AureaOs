@@ -48,6 +48,21 @@ pub fn red_left_half(pages: usize, width: u32, height: u32) -> Vec<u8> {
 /// test machine has, or `None` (the test skips). Tests build the catalog
 /// themselves; the application only ever receives one from the font service.
 pub fn typography() -> Option<aurea_conspectus_app::Typography> {
+    let manager = aurea_ui_paint::TextRunManager::new(test_catalog()?, 14.0).ok()?;
+    aurea_conspectus_app::Typography::new(manager).ok()
+}
+
+/// A converter that lays out with the same one-face test catalog.
+pub fn converter() -> aurea_conspectus_app::Converter {
+    use aurea_human_interfaces::localization::Locale;
+
+    match test_catalog() {
+        Some(catalog) => aurea_conspectus_app::Converter::from_catalog(&catalog, Locale::Italian),
+        None => aurea_conspectus_app::Converter::new(None, Locale::Italian),
+    }
+}
+
+fn test_catalog() -> Option<std::sync::Arc<aurea_font_services::FontCatalog>> {
     use std::sync::Arc;
 
     use aurea_font_services::{
@@ -79,7 +94,5 @@ pub fn typography() -> Option<aurea_conspectus_app::Typography> {
     builder
         .add_face(info, Arc::<[u8]>::from(bytes), true)
         .ok()?;
-    let catalog = Arc::new(builder.build().ok()?);
-    let manager = aurea_ui_paint::TextRunManager::new(catalog, 14.0).ok()?;
-    aurea_conspectus_app::Typography::new(manager).ok()
+    Some(Arc::new(builder.build().ok()?))
 }

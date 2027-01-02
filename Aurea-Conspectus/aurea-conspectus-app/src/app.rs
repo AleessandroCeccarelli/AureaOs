@@ -14,7 +14,7 @@ use aurea_human_interfaces::localization::{ConspectusText, Locale};
 use aurea_ui_paint::{Canvas, Rect};
 
 use crate::{
-    Command, PageView, RenderWorker,
+    Command, Converter, PageView, RenderWorker,
     bar::{self, BAR_HEIGHT, BarContent, BarHit},
     card::{self, PasswordAction, PasswordCard},
     command_for,
@@ -45,6 +45,7 @@ enum Content {
 pub struct ConspectusApp {
     face: Typography,
     fonts: Option<Box<dyn FontFeed>>,
+    converter: Converter,
     locale: Locale,
     palette: Palette,
     appearance: Option<Receiver<AppearanceSnapshot>>,
@@ -65,6 +66,7 @@ impl ConspectusApp {
     pub fn new(
         face: Typography,
         fonts: Option<Box<dyn FontFeed>>,
+        converter: Converter,
         locale: Locale,
         appearance: Option<Receiver<AppearanceSnapshot>>,
         file: Option<&Path>,
@@ -72,6 +74,7 @@ impl ConspectusApp {
         let mut app = Self {
             face,
             fonts,
+            converter,
             locale,
             palette: Palette::for_scheme(ColorScheme::Light),
             appearance,
@@ -88,7 +91,8 @@ impl ConspectusApp {
         };
         app.drain_appearance();
         if let Some(path) = file {
-            app.apply(document::open(path));
+            let outcome = document::open(path, &app.converter);
+            app.apply(outcome);
         }
         app
     }

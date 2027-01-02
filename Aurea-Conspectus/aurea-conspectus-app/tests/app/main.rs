@@ -9,6 +9,7 @@ mod bar;
 mod card;
 mod command;
 mod document;
+mod office_support;
 mod page_view;
 mod pdf_support;
 mod support;

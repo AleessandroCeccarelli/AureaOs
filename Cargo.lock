@@ -285,6 +285,8 @@ dependencies = [
  "aurea-app-window-wayland",
  "aurea-appearance-client",
  "aurea-conspectus-core",
+ "aurea-conspectus-layout",
+ "aurea-conspectus-office",
  "aurea-conspectus-pdf",
  "aurea-conspectus-viewer",
  "aurea-desktop-api",
@@ -292,6 +294,7 @@ dependencies = [
  "aurea-font-services",
  "aurea-human-interfaces",
  "aurea-ui-paint",
+ "zip",
 ]
 
 [[package]]

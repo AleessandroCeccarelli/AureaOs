@@ -32,11 +32,19 @@ pub enum ConspectusText {
     UnsupportedEncryption,
     /// A file kind the reader exists for but the window cannot show yet.
     NotShownYet,
+    /// Written on a page where a picture of a document cannot be drawn.
+    LabelImage,
+    /// Written on a page where a chart cannot be drawn.
+    LabelChart,
+    /// Written on a page where a drawing cannot be drawn.
+    LabelDrawing,
+    /// A file that is password-protected Word or Excel: not readable yet.
+    OfficeEncrypted,
 }
 
 impl ConspectusText {
     /// Every identifier, for catalog completeness checks.
-    pub const ALL: [Self; 14] = [
+    pub const ALL: [Self; 18] = [
         Self::AppName,
         Self::OpenHint,
         Self::PageOf,
@@ -51,6 +59,10 @@ impl ConspectusText {
         Self::DamagedFile,
         Self::UnsupportedEncryption,
         Self::NotShownYet,
+        Self::LabelImage,
+        Self::LabelChart,
+        Self::LabelDrawing,
+        Self::OfficeEncrypted,
     ];
 
     /// Resolves the text for `locale`. UK English shares US English wording;
@@ -175,6 +187,31 @@ impl ConspectusText {
                 "Ce fichier peut être lu, mais la fenêtre ne peut pas encore l’afficher",
                 "Este archivo se puede leer, pero la ventana todavía no lo muestra",
                 "Este ficheiro pode ser lido, mas a janela ainda não o mostra",
+            ],
+            Self::LabelImage => ["immagine", "image", "Bild", "image", "imagen", "imagem"],
+            Self::LabelChart => [
+                "grafico",
+                "chart",
+                "Diagramm",
+                "graphique",
+                "gráfico",
+                "gráfico",
+            ],
+            Self::LabelDrawing => [
+                "disegno",
+                "drawing",
+                "Zeichnung",
+                "dessin",
+                "dibujo",
+                "desenho",
+            ],
+            Self::OfficeEncrypted => [
+                "Questo documento Office è protetto da password: la lettura dei file Office cifrati non è ancora disponibile",
+                "This Office document is password-protected: reading encrypted Office files is not available yet",
+                "Dieses Office-Dokument ist passwortgeschützt: verschlüsselte Office-Dateien lassen sich noch nicht lesen",
+                "Ce document Office est protégé par mot de passe : la lecture des fichiers Office chiffrés n’est pas encore disponible",
+                "Este documento de Office está protegido con contraseña: todavía no se pueden leer archivos de Office cifrados",
+                "Este documento do Office está protegido por palavra-passe: a leitura de ficheiros Office cifrados ainda não está disponível",
             ],
         }
     }
