@@ -210,6 +210,9 @@ impl GrantRepository for StorageGrantRepository {
             .transaction_lock
             .lock()
             .map_err(|_| GrantRepositoryError::Unavailable)?;
+        if record.revoked_unix_seconds.is_some() {
+            return Err(GrantRepositoryError::CorruptRecord);
+        }
         let key = Self::key(&record.application_id, record.id)?;
         if self.archive.get(&key).map_err(map_storage_error)?.is_some() {
             return Err(GrantRepositoryError::TransactionFailed);
