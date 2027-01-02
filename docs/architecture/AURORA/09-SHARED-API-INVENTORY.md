@@ -89,9 +89,13 @@ capability descriptors, contract-versioned immutable snapshots, monotonic
 provider generations, invalidation hints, explicit provider states and a
 client lifecycle coordinator. The `VersionedProvider` contract also defines
 atomic snapshot-and-subscribe semantics and bounded/coalescible invalidation
-delivery requirements. The system policy descriptor now includes typed
-ownership/rule groups for Appearance, Typography, Human Interfaces, Input,
-Display and Compositor, and the normative policy contract is version 2.0.0.
+delivery requirements. The system policy descriptor now includes typed ownership/rule groups for
+Appearance, Typography, Human Interfaces, Input, Display, Compositor, shared
+resources and product independence. The normative policy contract is version
+2.1.0. The product-independence rules explicitly establish that Linux/Fedora
+is a technical foundation rather than product authority; external operating
+systems are optional research references, not roadmap or parity requirements;
+and AureaOS owns its product behavior, policy and user experience.
 
 The common IPC contract separately defines request correlation identifiers,
 protocol version compatibility, timeout limits, payload limits and stable
@@ -232,6 +236,13 @@ receiving service must re-check the grant for each protected operation.
 
 A source search on the current `main` branch found the following concrete
 implementation boundary:
+
+**Update — 2 January 2027:** the immutable `ProductIndependencePolicy` is now
+part of `AUREAOS_SYSTEM_POLICY` and exported by `aurea-desktop-api`. This is a
+normative contract addition, not runtime proof that every service has removed
+host-distribution assumptions or inherited product behavior. Such conformance
+must be established at each owning service and consumer boundary.
+
 
 - `AUREAOS_SYSTEM_POLICY` is defined and exported by
   `aurea-desktop-api`. Its capability-policy accessor is consumed by the
