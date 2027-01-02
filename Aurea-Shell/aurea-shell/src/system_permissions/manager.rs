@@ -38,8 +38,7 @@ impl SystemPermissionManager {
             Arc::new(RandomPermissionGrantIdGenerator),
             consent,
         ));
-        let administration: Arc<dyn PermissionBrokerAdministration> = Arc::clone(&broker)
-            as Arc<dyn PermissionBrokerAdministration>;
+        let administration: Arc<dyn PermissionBrokerAdministration> = broker.clone();
         let broker: Arc<dyn PermissionBroker> = broker;
 
         Ok(Self {
