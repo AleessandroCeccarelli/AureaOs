@@ -3864,3 +3864,32 @@ No build, formatting, test, CI, ISO or hardware validation was performed.
 The Shell retains the manager for its complete runtime lifetime, transfers the event receiver into `ShellRuntime`, and consumes events from the normal event loop. Only an event whose session ID exactly matches the verified startup session is accepted. The trusted administration capability then removes temporary grants for that session; cleanup failures are retried, and persistent grants remain untouched by the repository operation.
 
 **Validation status:** source integration and ownership are in place, but no build, formatting, unit test or live logind logout test has been run. Since the listener and broker are still hosted in the Shell process, this implementation does not claim cleanup after the Shell itself has already been forcibly terminated. A system-level broker would be required for that stronger guarantee.
+
+
+
+### Permission Broker — revocation semantics and durable commit boundary
+
+**Implementation update — 2 January 2027:** application-owned and privileged
+grant revocation now use idempotent semantics. If an ownership-scoped lookup
+finds the requested grant already revoked, the operation returns success;
+a missing grant remains `GrantNotFound`, and the administrative path still
+checks the expected capability before returning idempotent success. If a
+concurrent revocation wins between lookup and mutation, the broker re-reads
+the same ownership-scoped record and reconciles the result rather than
+misreporting the already-completed revocation as missing.
+
+The Storage transaction contract now explicitly requires a successful commit
+on an archive configured with `Durability::Durable` to have crossed the
+backend durability barrier before returning. The local backend's durable
+snapshot commit already performs file synchronization, atomic replacement
+and directory synchronization. The grant repository therefore no longer
+performs a second `flush` after a successful durable commit. This removes
+the previous ambiguous state in which a grant could be committed successfully
+but the repository return an error solely because a redundant post-commit
+flush failed. Explicit archive flush remains available for callers that need
+to synchronize state outside a durable transaction.
+
+**Validation status:** source changes and the contract are recorded, but no
+build, formatting, unit test, CI or runtime validation has been performed.
+The Permission Broker block remains open; schema migration/recovery policy
+and full error-path validation still require review.
