@@ -111,7 +111,8 @@ The future Aurea Shield broker systemd unit must include `SupplementaryGroups=vi
 2. Determine whether `clamd@scan.service` is already active.
 3. Start the unit if needed and wait for systemd to report it active.
 4. Send ClamD `PING`; only then reopen scan admission.
-5. On deactivation, pause admission and drain queued/active scans.
+5. When the persisted user preference is disabled, do not start ClamD and do not reopen scan admission; run the normal pause-and-drain path and stop only a daemon previously started by Shield.
+6. On deactivation, pause admission and drain queued/active scans.
 6. Stop ClamD only if Shield started it; leave a pre-existing administrator-started daemon running.
 7. Never start or stop `clamav-freshclam.service`.
 
