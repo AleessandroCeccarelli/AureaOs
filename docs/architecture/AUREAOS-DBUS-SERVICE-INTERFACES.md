@@ -118,13 +118,24 @@ This interface is callable only by trusted WebAuthn clients (initially the appro
 
 ## 7. Permission broker
 
-Interface: `org.aureaos.PermissionBroker1`.
+Interface: `org.aureaos.PermissionBroker1` on the existing
+`org.aureaos.Desktop1` session-bus name and `/org/aureaos/Desktop1`
+object path. The introspection contract is
+`Aurea-APIs/aurea-desktop-api/dbus/org.aureaos.PermissionBroker1.xml`.
 
-| Method | Input | Output | Capability |
+| Method | Input | Output | Authorization |
 |---|---|---|---|
-| `RequestCapability` | capability and requested scope | granted, denied or user-action-required | authenticated caller |
-| `ListOwnGrants` | none | grants belonging to authenticated caller | authenticated caller |
-| `RevokeGrant` | grant ID | revoked/not-found | own grant or user settings UI |
+| `RequestCapability` | canonical capability ID, `session` or `persistent` scope, bounded purpose | `granted`, `denied` or `requires_user_consent` | authenticated caller; installed manifest declaration and canonical policy |
+| `ListOwnGrants` | none | own grant records (opaque decimal ID, capability, scope, session binding and timestamps) | authenticated caller; records filtered by authenticated application ID |
+| `RevokeGrant` | opaque decimal grant ID | revoked/not-found | authenticated owner of the grant; user settings uses a separate privileged administration path |
+
+Canonical wire identifiers are provided by
+`aurea_desktop_api::application::wire`; unknown capability, scope or
+decision identifiers are rejected. A decision response is not an
+authorization token: every protected service must independently authenticate
+the actual D-Bus sender and re-check the current grant. The XML and mapping
+contract exist; the production D-Bus interface, caller-bound adapter and
+application SDK client are still implementation work.
 
 The permission broker is the only authority for grant creation and revocation. An authenticated notification adapter now demonstrates the intended enforcement pattern: it receives the opaque verified caller context, checks the current `notifications` grant at operation time, and only then delegates to the notification backend. The backend must still enforce notification ownership, producer scoping and rate limits. The same pattern is now represented for window management: the adapter checks the current `window-management` grant before delegation, while the compositor remains responsible for window ownership and focus policy. The shared Rust API now defines `CapabilityRequest`, `PermissionDecision`, `PermissionGrantRecord` and the `PermissionBroker` provider boundary, including an operation-time active-grant check that re-evaluates policy and authoritative storage. The caller context is represented by `AuthenticatedApplication`, whose constructor is restricted to the API crate so ordinary application code cannot manufacture an authenticated identity. This is a type-level boundary only: the OS-backed bus credential provider, process metadata resolver and D-Bus adapter have not yet been implemented. A caller cannot create a grant by constructing a `PermissionGrant` value locally or by editing its manifest. Persistent grants are bound to an application identity and user profile; session grants expire at logout. The broker contract now exposes an authenticated session-end cleanup operation that removes only the calling application's grants for its verified session; persistent grants are preserved. The real logind/systemd session lifecycle signal is not yet connected. Grant records carry creation, optional expiry and revocation timestamps. Session-scoped records are bound to their originating session; persistent records have no session binding. The shared API defines an application-scoped `GrantRepository` boundary for listing, finding, storing, revoking and checking grants, but no concrete durable store, clock/ID generator, user consent surface, D-Bus adapter or operation-time authorization hook is implemented. The orchestration service is not instantiated by a running system daemon. Sensitive grants require an AureaOS-owned consent surface.
 
