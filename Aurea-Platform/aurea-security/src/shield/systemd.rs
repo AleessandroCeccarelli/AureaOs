@@ -33,6 +33,7 @@ const SYSTEMD_UNIT_INTERFACE: &str = "org.freedesktop.systemd1.Unit";
 const CLAMD_UNIT: &str = "clamd@scan.service";
 
 const SCAN_DRAIN_TIMEOUT: Duration = Duration::from_secs(35);
+const SYSTEMD_METHOD_TIMEOUT: Duration = Duration::from_secs(2);
 const CLAMAV_DATABASE_DIRECTORY: &str = "/var/lib/clamav";
 
 /// Observes the system-managed ClamAV unit through systemd's native API.
@@ -62,8 +63,13 @@ impl SystemdShieldRuntime {
         scans: Arc<ScanCoordinator>,
         health: Option<Arc<ShieldDependencyHealthMonitor>>,
     ) -> Result<Self, ShieldRuntimeConnectionError> {
-        let connection =
-            Connection::system().map_err(|_| ShieldRuntimeConnectionError::SystemBusUnavailable)?;
+        // Apply a connection-wide deadline to every systemd method call.
+        // A missing/unresponsive system manager must degrade Shield rather
+        // than pinning the dedicated health worker indefinitely.
+        let connection = zbus::blocking::connection::Builder::system()
+            .method_timeout(SYSTEMD_METHOD_TIMEOUT)
+            .build()
+            .map_err(|_| ShieldRuntimeConnectionError::SystemBusUnavailable)?;
         Ok(Self {
             connection,
             scans,
