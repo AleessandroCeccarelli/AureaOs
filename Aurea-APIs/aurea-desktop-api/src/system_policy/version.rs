@@ -31,4 +31,4 @@ impl ContractVersion {
 }
 
 /// Current immutable policy contract version.
-pub const SYSTEM_POLICY_API_VERSION: ContractVersion = ContractVersion::new(2, 0, 0);
+pub const SYSTEM_POLICY_API_VERSION: ContractVersion = ContractVersion::new(2, 1, 0);
