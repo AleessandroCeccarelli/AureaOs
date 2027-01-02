@@ -144,10 +144,14 @@ impl GrantRepository for StorageGrantRepository {
             .lock()
             .map_err(|_| GrantRepositoryError::Unavailable)?;
         let records = self.scan_application(application_id)?;
-        let mut grants = records
-            .iter()
-            .map(|record| Self::decode_record(record.value.as_bytes(), application_id))
-            .collect::<Result<Vec<_>, _>>()?;
+        let mut grants = Vec::with_capacity(records.len());
+        for stored in records {
+            let record = Self::decode_record(stored.value.as_bytes(), application_id)?;
+            if Self::key(application_id, record.id)?.as_bytes() != stored.key.as_bytes() {
+                return Err(GrantRepositoryError::CorruptRecord);
+            }
+            grants.push(record);
+        }
         grants.sort_by_key(|record| (record.created_unix_seconds, record.id.as_u128()));
         Ok(grants)
     }
@@ -253,8 +257,11 @@ impl GrantRepository for StorageGrantRepository {
             .map_err(|_| GrantRepositoryError::Unavailable)?;
         let records = self
             .archive
-            .scan_prefix(&Self::prefix(application_id), MAX_GRANTS)
+            .scan_prefix(&Self::prefix(application_id), GRANT_SCAN_LIMIT)
             .map_err(map_storage_error)?;
+        if records.len() > MAX_GRANTS as usize {
+            return Err(GrantRepositoryError::Unavailable);
+        }
         let mut transaction = self.archive.begin_write().map_err(map_storage_error)?;
         let mut removed = 0_u64;
         for stored in records {
@@ -335,10 +342,16 @@ impl GrantRepository for StorageGrantRepository {
             .map_err(|_| GrantRepositoryError::Unavailable)?;
         let records = self
             .archive
-            .scan_prefix(&Self::prefix(application_id), MAX_GRANTS)
+            .scan_prefix(&Self::prefix(application_id), GRANT_SCAN_LIMIT)
             .map_err(map_storage_error)?;
+        if records.len() > MAX_GRANTS as usize {
+            return Err(GrantRepositoryError::Unavailable);
+        }
         for stored in records {
             let record = Self::decode_record(stored.value.as_bytes(), application_id)?;
+            if Self::key(application_id, record.id)?.as_bytes() != stored.key.as_bytes() {
+                return Err(GrantRepositoryError::CorruptRecord);
+            }
             if record.capability == capability
                 && record.is_within_time_window(now_unix_seconds)
                 && match record.scope {
