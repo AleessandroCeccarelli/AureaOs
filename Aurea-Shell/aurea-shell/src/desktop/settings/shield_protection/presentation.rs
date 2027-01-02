@@ -14,6 +14,15 @@ use super::manager::{
     ShieldProtectionPageManager, ShieldSettingsPageError, ShieldSettingsPageOperation,
 };
 
+/// Stable identity of a Shield request lifecycle announcement.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum ShieldProtectionAnnouncementKind {
+    Applying,
+    Unavailable,
+    TransitionFailed,
+    ChangeApplied,
+}
+
 /// Complete localized view data consumed by the Settings renderer.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct ShieldProtectionPagePresentation {
@@ -36,6 +45,10 @@ pub struct ShieldProtectionPagePresentation {
     pub applying_label: &'static str,
     /// Polite live-region text for the latest request lifecycle transition.
     pub announcement_message: Option<&'static str>,
+    /// Event identity; renderers announce only when this revision changes.
+    pub announcement_revision: u64,
+    /// Typed lifecycle identity, independent of localized wording.
+    pub announcement_kind: Option<ShieldProtectionAnnouncementKind>,
     pub error_message: Option<&'static str>,
     /// Cause-specific explanation when effective protection is degraded.
     pub degradation_message: Option<&'static str>,
@@ -84,17 +97,32 @@ impl ShieldProtectionPagePresentation {
             }
             _ => None,
         };
-        let announcement_message = if page.operation() == ShieldSettingsPageOperation::Applying {
-            Some(ShieldProtectionText::Applying.resolve(locale))
+        let announcement_kind = if page.operation() == ShieldSettingsPageOperation::Applying {
+            Some(ShieldProtectionAnnouncementKind::Applying)
         } else if let Some(error) = page.last_error() {
             Some(match error {
-                ShieldSettingsPageError::Unavailable => ShieldProtectionText::Unavailable.resolve(locale),
-                ShieldSettingsPageError::TransitionFailed => ShieldProtectionText::TransitionFailed.resolve(locale),
+                ShieldSettingsPageError::Unavailable => ShieldProtectionAnnouncementKind::Unavailable,
+                ShieldSettingsPageError::TransitionFailed => ShieldProtectionAnnouncementKind::TransitionFailed,
             })
         } else if page.last_change_applied() {
-            Some(ShieldProtectionText::ChangeApplied.resolve(locale))
+            Some(ShieldProtectionAnnouncementKind::ChangeApplied)
         } else {
             None
+        };
+        let announcement_message = match announcement_kind {
+            Some(ShieldProtectionAnnouncementKind::Applying) => {
+                Some(ShieldProtectionText::Applying.resolve(locale))
+            }
+            Some(ShieldProtectionAnnouncementKind::Unavailable) => {
+                Some(ShieldProtectionText::Unavailable.resolve(locale))
+            }
+            Some(ShieldProtectionAnnouncementKind::TransitionFailed) => {
+                Some(ShieldProtectionText::TransitionFailed.resolve(locale))
+            }
+            Some(ShieldProtectionAnnouncementKind::ChangeApplied) => {
+                Some(ShieldProtectionText::ChangeApplied.resolve(locale))
+            }
+            None => None,
         };
         let error_message = match page.last_error() {
             Some(ShieldSettingsPageError::Unavailable) => {
@@ -123,6 +151,8 @@ impl ShieldProtectionPagePresentation {
             status_label: status_label.resolve(locale),
             applying_label: ShieldProtectionText::Applying.resolve(locale),
             announcement_message,
+            announcement_revision: page.announcement_revision(),
+            announcement_kind,
             error_message,
             degradation_message,
             profile: preferences.profile(),
