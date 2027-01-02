@@ -23,12 +23,11 @@ use super::{
 };
 use crate::runtime::appearance_bus::AppearanceInterface;
 use crate::runtime::permission_bus::PermissionBusManager;
-use crate::runtime::permission_bus::PermissionBusManager;
 
 const BUS_NAME: &str = "org.aureaos.Desktop1";
 const OBJECT_PATH: &str = "/org/aureaos/Desktop1";
 
-/// Keeps both Desktop1 interfaces on one authenticated session-bus connection.
+/// Keeps the Desktop1 interfaces on one authenticated session-bus connection.
 pub(crate) struct DesktopBusSession {
     connection: Option<zbus::blocking::Connection>,
     signals: Option<DesktopSignalWorker>,
