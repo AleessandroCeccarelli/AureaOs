@@ -225,29 +225,16 @@ does not block ordinary desktop event dispatch. The supervisor remains the
 sole serializer of transitions and the original Settings caller receives
 the actual result.
 
-The transitional compositor dependency contract now carries both the
-trusted settings command capability and a clone of the effective-state
-controller. Settings consumers therefore have a paired command/read boundary:
-preference requests are submitted through the capability, while the displayed
-protection posture is read from the revisioned status snapshot. Both values
-are supplied only when the Shell successfully starts the Shield service; an
-unavailable service does not receive a pretend functional Settings binding.
-The current native worker still retains this transitional bundle without
-implementing the dedicated Settings page, so this is a completed dependency
-handoff, not a completed UI integration.
-
-The capability is currently retained in the legacy compositor dependency
-bundle, whose native adapter still retains the bundle without consuming the
-Settings capability. The dedicated Settings page and its accessible status
-surface do not yet exist as a connected consumer. Until that page is
-connected to the command capability and effective Shield snapshot, the
-module remains `InProgress`; profile changes are not available through a
-completed user-facing workflow. The supervisor transition and rollback
-paths have not yet been build- or runtime-validated.
-
-Systemd observation uses a dedicated zbus blocking connection configured with a two-second method-call timeout. The periodic health worker also emits session diagnostics only when the degradation state changes, and emits a recovery diagnostic when dependencies become healthy again; it continues revalidation so transient outages can recover without restarting Shell.  Both `GetUnit` and the subsequent `ActiveState` property read therefore have a finite response deadline; a timeout is treated as scanner unavailability and keeps scan admission closed. ClamD transport deadlines are bounded independently of the IPC accept loop. The Unix-socket connection uses a nonblocking connect followed by a bounded poll and checks `SO_ERROR` before returning a stream; it does not rely on an unbounded blocking `UnixStream::connect`. Health PING uses a two-second connection deadline and a separate absolute two-second response deadline, with short read polling so a peer that trickles bytes cannot extend the check indefinitely. Scan connections are bounded by the remaining request wall-time budget, capped at two seconds. These limits prevent a stalled local socket connection or a slow PING response from holding the health worker indefinitely.
-
-The Shell now acts as the in-process composition owner: `ShieldServicesManager` builds the service graph with the exact broker handle owned by `SystemPermissionManager`, starts a dedicated service worker and waits for the runtime readiness handshake. Readiness is published only after the periodic dependency-health worker has also started successfully; if that worker cannot be created, startup reports failure and attempts to roll back activation. The health worker is stopped and joined before final runtime deactivation, and the owning service worker is joined as part of Shell shutdown. This avoids forwarding an untrusted PID/UID/application/session tuple over ordinary D-Bus and preserves the socket-derived peer identity through the broker authorization adapter. A standalone daemon is still not implemented and must not be added by passing caller identity as ordinary D-Bus arguments. The remaining deployment work is to implement a narrowly scoped privileged system-service lifecycle owner for the scanner (or an equivalent administrator-managed activation contract), provision and verify the ClamD profile/database/socket group, supply the production trigger validator and complete installed-app provenance, and add/validate the corresponding SELinux and runtime policy. Until those gates are closed, do not describe scanning as operational.
+The trusted settings command capability and effective-state controller remain
+owned by the Shell runtime. They are deliberately not passed through the
+transitional compositor dependency bundle: the System Settings specification
+assigns service configuration to each service module and explicitly forbids
+the compositor from owning service configuration. The Shell retains the
+command endpoint and exposes the revisioned effective-state snapshot to its
+future Settings presentation adapter. The current Settings surface still has
+only its navigation scaffold; the dedicated Shield page, preference read model,
+profile controls and accessible status/error presentation remain unfinished.
+This is a dependency-boundary correction, not a completed UI integration.
 
 ## 5. ClamD INSTREAM transport
 
