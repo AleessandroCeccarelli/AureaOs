@@ -299,9 +299,11 @@ impl ClamdClient {
         if cancelled.load(Ordering::Acquire) {
             return Ok(incomplete_result(request, ScanIncompleteReason::Cancelled));
         }
+        peer.ensure_alive().map_err(ClamdClientError::Resolver)?;
         let file = resolver
             .resolve_readonly(request.object(), peer)
             .map_err(ClamdClientError::Resolver)?;
+        peer.ensure_alive().map_err(ClamdClientError::Resolver)?;
         self.scan_fd(request, file.as_fd(), cancelled, deadline)
     }
 
