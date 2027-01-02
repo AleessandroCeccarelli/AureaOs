@@ -59,7 +59,7 @@ impl ShieldServicesManager {
 
     /// Requests an orderly profile/preference transition through the supervisor.
     pub(crate) fn reconfigure(
-        &mut self,
+        &self,
         settings: ShieldProtectionSettings,
     ) -> io::Result<()> {
         self.supervisor.reconfigure(settings)
