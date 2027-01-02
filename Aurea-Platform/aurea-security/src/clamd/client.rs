@@ -11,10 +11,10 @@
 use std::{
     fs::File,
     io::{self, Read, Write},
-    os::fd::{AsFd, BorrowedFd, OwnedFd},
+    os::fd::{AsFd, AsRawFd, BorrowedFd, FromRawFd, OwnedFd},
     os::unix::{fs::FileExt, net::UnixStream},
     path::{Path, PathBuf},
-    sync::atomic::{AtomicBool, Ordering},
+    sync::{Arc, atomic::{AtomicBool, Ordering}},
     time::{Duration, Instant},
 };
 
@@ -88,7 +88,22 @@ impl From<io::Error> for ClamdClientError {
 }
 
 /// Kernel-authenticated identity of the peer on the trusted local IPC channel.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone)]
+pub struct ScanPeerIdentity {
+    pid: i32,
+    uid: u32,
+    gid: u32,
+    process_start_time: u64,
+    pidfd: Option<Arc<OwnedFd>>,
+}
+
+impl PartialEq for ScanPeerIdentity {
+    fn eq(&self, other: &Self) -> bool {
+        self.pid == other.pid && self.uid == other.uid && self.gid == other.gid
+            && self.process_start_time == other.process_start_time
+    }
+}
+impl Eq for ScanPeerIdentity {}
 pub struct ScanPeerIdentity {
     pid: i32,
     uid: u32,
@@ -101,6 +116,36 @@ pub struct ScanPeerIdentity {
 impl ScanPeerIdentity {
     /// Reads immutable peer credentials from the accepted Unix IPC connection.
     pub fn from_unix_stream(stream: &UnixStream) -> io::Result<Self> {
+        // Linux 6.5+ SO_PEERPIDFD binds this descriptor to the exact AF_UNIX
+        // peer captured by the kernel. Do not substitute pidfd_open(SO_PEERCRED.pid).
+        const SO_PEERPIDFD: libc::c_int = 77;
+        let mut raw_pidfd: libc::c_int = -1;
+        let mut length = std::mem::size_of::<libc::c_int>() as libc::socklen_t;
+        // SAFETY: stream is a connected Unix socket and both output pointers are valid.
+        let result = unsafe {
+            libc::getsockopt(stream.as_raw_fd(), libc::SOL_SOCKET, SO_PEERPIDFD,
+                (&mut raw_pidfd as *mut libc::c_int).cast(), &mut length)
+        };
+        if result != 0 {
+            return Err(io::Error::new(io::ErrorKind::PermissionDenied,
+                format!("kernel peer pidfd unavailable: {}", io::Error::last_os_error())));
+        }
+        if length as usize != std::mem::size_of::<libc::c_int>() || raw_pidfd < 0 {
+            if raw_pidfd >= 0 {
+                // SAFETY: successful getsockopt transferred ownership of this descriptor.
+                unsafe { drop(OwnedFd::from_raw_fd(raw_pidfd)); }
+            }
+            return Err(io::Error::new(io::ErrorKind::InvalidData, "invalid kernel peer pidfd"));
+        }
+        // SAFETY: SO_PEERPIDFD returns a newly allocated descriptor owned by this process.
+        let pidfd = unsafe { OwnedFd::from_raw_fd(raw_pidfd) };
+        let flags = unsafe { libc::fcntl(pidfd.as_raw_fd(), libc::F_GETFD) };
+        if flags < 0 || unsafe {
+            libc::fcntl(pidfd.as_raw_fd(), libc::F_SETFD, flags | libc::FD_CLOEXEC)
+        } < 0 {
+            return Err(io::Error::last_os_error());
+        }
+
         let credentials = getsockopt(stream, PeerCredentials)
             .map_err(|error| io::Error::from_raw_os_error(error as i32))?;
         let pid = u32::try_from(credentials.pid()).map_err(|_| {
@@ -125,19 +170,48 @@ impl ScanPeerIdentity {
             uid: credentials.uid(),
             gid: credentials.gid(),
             process_start_time: identity.process_start_time(),
+            pidfd: Some(Arc::new(pidfd)),
         })
     }
-    pub const fn pid(self) -> i32 {
+    pub const fn pid(&self) -> i32 {
         self.pid
     }
-    pub const fn uid(self) -> u32 {
+    pub const fn uid(&self) -> u32 {
         self.uid
     }
-    pub const fn gid(self) -> u32 {
+    pub const fn gid(&self) -> u32 {
         self.gid
     }
-    pub const fn process_start_time(self) -> u64 {
+    pub const fn process_start_time(&self) -> u64 {
         self.process_start_time
+    }
+
+    /// Rejects requests after the exact accepted peer process has exited.
+    pub fn ensure_alive(&self) -> io::Result<()> {
+        let Some(pidfd) = self.pidfd.as_ref() else {
+            #[cfg(test)]
+            { return Ok(()); }
+            #[cfg(not(test))]
+            { return Err(io::Error::new(io::ErrorKind::PermissionDenied, "peer pidfd missing")); }
+        };
+        let mut descriptor = libc::pollfd { fd: pidfd.as_raw_fd(), events: libc::POLLIN, revents: 0 };
+        loop {
+            // SAFETY: descriptor points to one initialized pollfd for this call.
+            let result = unsafe { libc::poll(&mut descriptor, 1, 0) };
+            if result == 0 { return Ok(()); }
+            if result < 0 {
+                let error = io::Error::last_os_error();
+                if error.kind() == io::ErrorKind::Interrupted { continue; }
+                return Err(error);
+            }
+            return Err(io::Error::new(io::ErrorKind::PermissionDenied,
+                "authenticated Unix peer process has exited"));
+        }
+    }
+
+    #[cfg(test)]
+    pub(crate) const fn for_test(pid: i32, uid: u32, gid: u32) -> Self {
+        Self { pid, uid, gid, process_start_time: 1, pidfd: None }
     }
 }
 
