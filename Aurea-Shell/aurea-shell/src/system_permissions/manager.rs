@@ -8,6 +8,8 @@
 
 use std::{io, path::PathBuf, sync::Arc};
 
+use super::session_lifecycle::SessionRemovedListener;
+
 use aurea_desktop_api::application::{
     PermissionBroker, PermissionBrokerAdministration, PermissionBrokerService, PermissionConsent,
 };
@@ -22,6 +24,8 @@ pub struct SystemPermissionManager {
     broker: Arc<dyn PermissionBroker>,
     administration: Arc<dyn PermissionBrokerAdministration>,
     session_id: String,
+    _session_removed_listener: SessionRemovedListener,
+    session_removed_events: Option<std::sync::mpsc::Receiver<String>>,
 }
 
 impl SystemPermissionManager {
@@ -46,10 +50,15 @@ impl SystemPermissionManager {
         let administration: Arc<dyn PermissionBrokerAdministration> = broker.clone();
         let broker: Arc<dyn PermissionBroker> = broker;
 
+        let (session_removed_listener, session_removed_events) =
+            SessionRemovedListener::start(&session_id)?;
+
         Ok(Self {
             broker,
             administration,
             session_id,
+            _session_removed_listener: session_removed_listener,
+            session_removed_events: Some(session_removed_events),
         })
     }
 
@@ -62,6 +71,11 @@ impl SystemPermissionManager {
     /// This handle is never passed to application-facing IPC adapters.
     pub fn administration(&self) -> Arc<dyn PermissionBrokerAdministration> {
         Arc::clone(&self.administration)
+    }
+
+    /// Transfers the bounded logind SessionRemoved event receiver to Shell.
+    pub fn take_session_removed_events(&mut self) -> Option<std::sync::mpsc::Receiver<String>> {
+        self.session_removed_events.take()
     }
 
     /// Returns the verified logind session identifier owned by this manager.
