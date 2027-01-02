@@ -18,7 +18,7 @@ use std::{
 
 use aurea_desktop_api::{
     application::PermissionBroker,
-    security::{ScanResourceBudget, ShieldProtectionSettings},
+    security::{ScanResourceBudget, ShieldProtectionProfile, ShieldProtectionSettings},
 };
 use aurea_security::{
     ClamdClient, DenyUnverifiedPreExecutionTriggers, ScanCoordinatorConfig,
@@ -45,16 +45,56 @@ impl ShieldServicesManager {
             .map_err(|error| io::Error::other(format!("Shield persistence unavailable: {error}")))?
             .into_parts();
 
-        let scan_config = ScanCoordinatorConfig::new(4, 8)
+        // Resource posture is derived from the persisted user profile. The
+        // profile changes only Shield-owned bounded work; it never changes
+        // baseline OS security controls or caller authorization.
+        let profile = settings.settings().profile();
+        let (workers, queue, cpu_ms, wall_ms, memory_bytes, io_bytes, file_bytes, depth, concurrency) =
+            match profile {
+                ShieldProtectionProfile::Essential => (
+                    1,
+                    4,
+                    2_000,
+                    15_000,
+                    16 * 1024 * 1024,
+                    32 * 1024 * 1024,
+                    32 * 1024 * 1024,
+                    4,
+                    1,
+                ),
+                ShieldProtectionProfile::Balanced => (
+                    2,
+                    8,
+                    5_000,
+                    30_000,
+                    32 * 1024 * 1024,
+                    100 * 1024 * 1024,
+                    100 * 1024 * 1024,
+                    8,
+                    2,
+                ),
+                ShieldProtectionProfile::Advanced => (
+                    4,
+                    12,
+                    10_000,
+                    45_000,
+                    64 * 1024 * 1024,
+                    200 * 1024 * 1024,
+                    200 * 1024 * 1024,
+                    12,
+                    4,
+                ),
+            };
+        let scan_config = ScanCoordinatorConfig::new(workers, queue)
             .map_err(|error| io::Error::other(format!("invalid Shield scan configuration: {error:?}")))?;
         let budget = ScanResourceBudget::new(
-            5_000,
-            30_000,
-            32 * 1024 * 1024,
-            100 * 1024 * 1024,
-            100 * 1024 * 1024,
-            8,
-            2,
+            cpu_ms,
+            wall_ms,
+            memory_bytes,
+            io_bytes,
+            file_bytes,
+            depth,
+            concurrency,
         )
         .map_err(|error| io::Error::other(format!("invalid Shield resource budget: {error:?}")))?;
         let service = ShieldService::bind_image_catalog(
