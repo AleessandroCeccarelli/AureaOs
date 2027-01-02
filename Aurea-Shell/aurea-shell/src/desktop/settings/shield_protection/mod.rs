@@ -6,7 +6,10 @@
 //! Shield protection preferences and effective-state presentation model.
 
 mod manager;
+mod session;
 
 pub use manager::{
     ShieldProtectionPageManager, ShieldSettingsPageError, ShieldSettingsPageOperation,
 };
+
+pub use session::ShieldProtectionPageSession;
