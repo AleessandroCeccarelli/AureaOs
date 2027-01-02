@@ -60,3 +60,17 @@ fn readiness_updates_do_not_create_unknown_modules() {
     assert!(!registry.set_availability("unknown-service", SettingsModuleAvailability::Ready));
     assert!(registry.set_availability("network", SettingsModuleAvailability::Ready));
 }
+
+
+#[test]
+fn shield_protection_is_registered_as_in_progress_not_fully_ready() {
+    let registry = SettingsModuleRegistry::default();
+    let shield = registry
+        .modules()
+        .iter()
+        .find(|module| module.id == "privacy-shield-protection")
+        .expect("Shield protection module must be registered");
+
+    assert_eq!(shield.category, SettingsCategory::PrivacySecurity);
+    assert_eq!(shield.availability, SettingsModuleAvailability::InProgress);
+}
