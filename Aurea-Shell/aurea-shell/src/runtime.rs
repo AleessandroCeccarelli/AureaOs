@@ -103,6 +103,7 @@ pub struct ShellRuntime {
     dock_preferences: Option<dock::DockPreferencesManager>,
     application_menus: Option<aurea_desktop_api::desktop::ApplicationMenuBarController>,
     dock_system_status: Option<aurea_desktop_api::desktop::DockSystemStatusController>,
+    shield_status: Option<aurea_desktop_api::security::ShieldProtectionStatusController>,
     dock_favorites: Option<aurea_desktop_api::desktop::DockFavoritesController>,
     applications: Option<aurea_desktop_api::desktop::DesktopApplicationsController>,
     network_monitor: Option<aurea_system_status::NetworkManagerMonitor>,
@@ -351,6 +352,24 @@ impl ShellRuntime {
     /// Publishes stable favorite identities in their current five-slot order.
     pub fn publish_dock_favorites(&self) -> bool {
         dock::DockFavoritesManager.publish(&self.desktop.dock, self.dock_favorites.as_ref())
+    }
+
+    /// Attaches the shared effective Shield status source.
+    ///
+    /// The Shield worker owns publication; Shell and Settings consume the
+    /// immutable revisioned snapshot without inferring health from preferences.
+    pub fn attach_shield_status_controller(
+        &mut self,
+        controller: aurea_desktop_api::security::ShieldProtectionStatusController,
+    ) {
+        self.shield_status = Some(controller);
+    }
+
+    /// Returns the latest confirmed effective Shield state, when Shield is available.
+    pub fn shield_protection_snapshot(
+        &self,
+    ) -> Option<aurea_desktop_api::security::ShieldProtectionSnapshot> {
+        self.shield_status.as_ref().map(|controller| controller.snapshot())
     }
 
     /// Attaches the shared Shell-to-compositor System Area status channel.
