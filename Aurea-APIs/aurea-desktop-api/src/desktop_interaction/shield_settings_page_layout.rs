@@ -161,6 +161,49 @@ pub const fn control_enabled(
         && snapshot.operation != super::ShieldSettingsPageOperation::Applying
 }
 
+/// Converts keyboard activation of a focused control into typed user intent.
+///
+/// This is deliberately separate from focus movement: arrow navigation changes
+/// the focused radio option, while Enter/Space activates it. Unavailable or
+/// applying snapshots reject activation just like pointer input.
+pub fn activate_control(
+    control: ShieldSettingsPageControl,
+    snapshot: ShieldSettingsPageSnapshot,
+) -> Option<super::ShieldSettingsPageRequest> {
+    if !control_enabled(control, snapshot) {
+        return None;
+    }
+
+    match control {
+        ShieldSettingsPageControl::ProtectionSwitch => {
+            Some(super::ShieldSettingsPageRequest::SetEnabled(
+                !snapshot.preferences.is_enabled(),
+            ))
+        }
+        ShieldSettingsPageControl::EssentialProfile => activate_profile(
+            ShieldProtectionProfile::Essential,
+            snapshot,
+        ),
+        ShieldSettingsPageControl::BalancedProfile => activate_profile(
+            ShieldProtectionProfile::Balanced,
+            snapshot,
+        ),
+        ShieldSettingsPageControl::AdvancedProfile => activate_profile(
+            ShieldProtectionProfile::Advanced,
+            snapshot,
+        ),
+    }
+}
+
+/// Avoids publishing a redundant request for the already-selected radio option.
+fn activate_profile(
+    profile: ShieldProtectionProfile,
+    snapshot: ShieldSettingsPageSnapshot,
+) -> Option<super::ShieldSettingsPageRequest> {
+    (profile != snapshot.preferences.profile())
+        .then_some(super::ShieldSettingsPageRequest::SetProfile(profile))
+}
+
 /// Returns the requested action only for enabled, non-busy controls.
 pub fn hit_test(
     point: (f32, f32),
