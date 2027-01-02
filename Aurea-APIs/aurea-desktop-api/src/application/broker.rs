@@ -104,7 +104,9 @@ impl PermissionBrokerService {
             return Err(PermissionBrokerError::InvalidRequest);
         }
 
-        self.repository.store(record).map_err(map_repository_error)
+        self.repository
+            .store(record, caller.session_id())
+            .map_err(map_repository_error)
     }
 }
 
