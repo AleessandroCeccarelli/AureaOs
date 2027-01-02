@@ -89,6 +89,20 @@ impl ShellRuntime {
                 (false, false)
             };
         self.permission_session_removed |= matching_session_removed;
+        if self.permission_session_removed {
+            // Stop admitting new prompts before cleanup. Cancel both requests
+            // already visible to the Shell and requests still waiting in the
+            // controller queue, so a late approval cannot outlive this session.
+            if let Some(controller) = self.permission_consent.as_ref() {
+                controller.close_session();
+            }
+            while let Some(request) = self.pending_permission_consents.pop_front() {
+                let _ = request.respond(
+                    aurea_desktop_api::application::ConsentDecision::Cancelled,
+                );
+            }
+            self.publish_permission_consent_presentation();
+        }
         if listener_disconnected {
             eprintln!("AureaOS: logind session lifecycle listener disconnected");
             self.permission_session_removed_events = None;
@@ -197,6 +211,11 @@ impl ShellRuntime {
     }
 
     pub(super) fn poll_permission_consents(&mut self) {
+        // Consent is permanently closed once the verified login session ends.
+        if self.permission_session_removed || self.permission_session_ended {
+            return;
+        }
+
         // The broker has its own bounded response wait. Expired requests must
         // disappear from the visible Shell queue as well; otherwise a stale
         // prompt can remain at the head and block later requests even though
