@@ -76,18 +76,6 @@ pub trait GrantRepository: Send + Sync {
     /// Checks whether an application currently has a usable grant for a
     /// capability. Implementations must account for expiry, revocation and
     /// exact session binding (persistent grants have no session binding).
-    fn is_session_active(&self, session_id: &str) -> Result<bool, GrantRepositoryError> {
-        if session_id.is_empty()
-            || session_id.len() > 128
-            || session_id.chars().any(char::is_control)
-        {
-            return Err(GrantRepositoryError::CorruptRecord);
-        }
-        let ended_sessions = self.ended_sessions.lock()
-            .map_err(|_| GrantRepositoryError::Unavailable)?;
-        Ok(!ended_sessions.contains(session_id))
-    }
-
     fn has_active_grant(
         &self,
         application_id: &ApplicationId,
@@ -257,6 +245,18 @@ impl GrantRepository for InMemoryGrantRepository {
                 || record.session_id.as_deref() != Some(session_id)
         });
         Ok((before - records.len()) as u64)
+    }
+
+    fn is_session_active(&self, session_id: &str) -> Result<bool, GrantRepositoryError> {
+        if session_id.is_empty()
+            || session_id.len() > 128
+            || session_id.chars().any(char::is_control)
+        {
+            return Err(GrantRepositoryError::CorruptRecord);
+        }
+        let ended_sessions = self.ended_sessions.lock()
+            .map_err(|_| GrantRepositoryError::Unavailable)?;
+        Ok(!ended_sessions.contains(session_id))
     }
 
     fn has_active_grant(
