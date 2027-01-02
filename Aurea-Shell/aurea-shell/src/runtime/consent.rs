@@ -127,6 +127,13 @@ impl ShellRuntime {
     }
 
     pub(super) fn poll_permission_consents(&mut self) {
+        // The broker has its own bounded response wait. Expired requests must
+        // disappear from the visible Shell queue as well; otherwise a stale
+        // prompt can remain at the head and block later requests even though
+        // its broker-side receiver has already timed out.
+        self.pending_permission_consents
+            .retain(|request| !request.is_expired());
+
         let Some(controller) = self.permission_consent.as_ref() else {
             return;
         };
@@ -137,6 +144,11 @@ impl ShellRuntime {
                 | Err(std::sync::mpsc::TryRecvError::Disconnected) => break,
             }
         }
+
+        // Requests can expire while waiting behind another visible prompt.
+        // Dropping their response senders makes late approvals impossible.
+        self.pending_permission_consents
+            .retain(|request| !request.is_expired());
     }
 }
 
