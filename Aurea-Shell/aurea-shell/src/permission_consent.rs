@@ -52,6 +52,9 @@ impl PendingPermissionConsent {
 struct ConsentQueue {
     sender: SyncSender<PendingPermissionConsent>,
     receiver: Mutex<Receiver<PendingPermissionConsent>>,
+    /// Serializes enqueue against session closure so no request can enter
+    /// after the controller has drained the queue.
+    session_open: Mutex<bool>,
 }
 
 /// Cloneable adapter injected into the authoritative PermissionBrokerService.
@@ -73,6 +76,7 @@ impl ShellPermissionConsent {
         let queue = Arc::new(ConsentQueue {
             sender,
             receiver: Mutex::new(receiver),
+            session_open: Mutex::new(true),
         });
         (
             Self {
@@ -85,6 +89,24 @@ impl ShellPermissionConsent {
 }
 
 impl PermissionConsentController {
+    /// Closes consent admission and cancels requests that have not yet been
+    /// presented. Requests already presented are cancelled by the Shell runtime.
+    pub fn close_session(&self) {
+        if let Ok(mut open) = self.queue.session_open.lock() {
+            *open = false;
+        } else {
+            // A poisoned gate must fail closed; no new request may be admitted.
+            return;
+        }
+        let receiver = self.queue.receiver.lock();
+        let Ok(receiver) = receiver else {
+            return;
+        };
+        while let Ok(request) = receiver.try_recv() {
+            let _ = request.respond(ConsentDecision::Cancelled);
+        }
+    }
+
     /// Retrieves one request without blocking the graphical event loop.
     pub fn try_recv(&self) -> Result<PendingPermissionConsent, TryRecvError> {
         self.queue
@@ -126,10 +148,15 @@ impl PermissionConsent for ShellPermissionConsent {
             response,
             expires_at: Instant::now() + CONSENT_RESPONSE_TIMEOUT,
         };
-        self.queue
-            .sender
-            .try_send(pending)
-            .map_err(|_| PermissionBrokerError::StorageUnavailable)?;
+        {
+            let open = self.queue.session_open.lock()
+                .map_err(|_| PermissionBrokerError::StorageUnavailable)?;
+            if !*open {
+                return Ok(ConsentDecision::Cancelled);
+            }
+            self.queue.sender.try_send(pending)
+                .map_err(|_| PermissionBrokerError::StorageUnavailable)?;
+        }
 
         match answer.recv_timeout(CONSENT_RESPONSE_TIMEOUT) {
             Ok(decision) => Ok(decision),
