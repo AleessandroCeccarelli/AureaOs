@@ -53,18 +53,19 @@ impl ShieldProtectionPageSession {
     ///
     /// This method never waits for the service worker or performs blocking I/O.
     pub fn poll(&mut self) {
-        if let Some(pending) = self.pending.as_ref() {
-            match pending.try_recv() {
-                Ok(result) => {
-                    self.pending = None;
-                    self.page.complete_update(result);
-                }
-                Err(TryRecvError::Disconnected) => {
-                    self.pending = None;
-                    self.page.complete_update(Err(ShieldSettingsCommandError::Unavailable));
-                }
-                Err(TryRecvError::Empty) => {}
-            }
+        let completed = match self.pending.as_ref() {
+            Some(pending) => match pending.try_recv() {
+                Ok(result) => Some(Some(result)),
+                Err(TryRecvError::Disconnected) => Some(None),
+                Err(TryRecvError::Empty) => None,
+            },
+            None => None,
+        };
+        if let Some(result) = completed {
+            self.pending = None;
+            self.page.complete_update(
+                result.unwrap_or(Err(ShieldSettingsCommandError::Unavailable)),
+            );
         }
 
         self.page.refresh_preferences(self.preferences.snapshot());
