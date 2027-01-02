@@ -25,7 +25,7 @@ use super::client::{ClamdClient, ClamdClientError, ScanObjectResolver, ScanPeerI
 
 /// Maximum queued plus active scan requests owned by one authenticated process.
 const MAX_OUTSTANDING_PER_PROCESS: usize = 8;
-type ProcessKey = (i32, u32, u32);
+type ProcessKey = (i32, u32, u32, u64);
 
 /// Authorization policy evaluated before a request can enter the queue.
 pub trait ScanAuthorizer: Send + Sync {
@@ -166,7 +166,7 @@ impl ScanScheduler {
 
     fn enqueue(&self, job: ScanJob) -> Result<(), Box<ScanJob>> {
         let class = priority_index(job.request.work_class());
-        let key = (job.peer.pid(), job.peer.uid(), job.peer.gid());
+        let key = process_key(&job.peer);
         let mut state = self
             .state
             .lock()
@@ -510,7 +510,12 @@ impl ScanCoordinator {
 }
 
 fn process_key(peer: &ScanPeerIdentity) -> ProcessKey {
-    (peer.pid(), peer.uid(), peer.gid())
+    (
+        peer.pid(),
+        peer.uid(),
+        peer.gid(),
+        peer.process_start_time(),
+    )
 }
 
 fn reserve_admission_slot(
