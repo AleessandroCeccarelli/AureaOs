@@ -7,7 +7,7 @@
 
 use super::{
     ApplicationConsumptionPolicy, AppearancePolicy, CompositorPolicy, ContractVersion,
-    DisplayPolicy, HumanInterfacesPolicy, InputPolicy, ResourcePolicy, SecurityPolicy,
+    DisplayPolicy, HumanInterfacesPolicy, InputPolicy, ProductIndependencePolicy, ResourcePolicy, SecurityPolicy,
     TransportPolicy, TypographyPolicy, SYSTEM_POLICY_API_VERSION,
 };
 use crate::application::{CapabilityPolicy, AUREAOS_CAPABILITY_POLICY};
@@ -28,6 +28,7 @@ pub struct SystemPolicy {
     security: SecurityPolicy,
     applications: ApplicationConsumptionPolicy,
     resources: ResourcePolicy,
+    product_independence: ProductIndependencePolicy,
 }
 
 impl SystemPolicy {
@@ -44,6 +45,7 @@ impl SystemPolicy {
             security: SecurityPolicy::aureaos(),
             applications: ApplicationConsumptionPolicy::aureaos(),
             resources: ResourcePolicy::aureaos(),
+            product_independence: ProductIndependencePolicy::aureaos(),
         }
     }
 
@@ -58,6 +60,7 @@ impl SystemPolicy {
     pub const fn security(&self) -> &SecurityPolicy { &self.security }
     pub const fn applications(&self) -> &ApplicationConsumptionPolicy { &self.applications }
     pub const fn resources(&self) -> &ResourcePolicy { &self.resources }
+    pub const fn product_independence(&self) -> &ProductIndependencePolicy { &self.product_independence }
 
     /// Returns the single immutable capability policy shared by all brokers.
     /// Grant records remain mutable runtime state in the authoritative store;
