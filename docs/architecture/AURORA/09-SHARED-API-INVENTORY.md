@@ -4058,6 +4058,10 @@ grant checks reject callers whose session has already been closed, including
 when the grant they would otherwise reuse is persistent. Both active-grant
 reuse paths recheck session activity after reading the grant, so a tombstone
 committed during the lookup cannot leave a stale positive authorization result.
+Application-facing grant listing and revocation also reject an authenticated
+context whose session has ended; stale transport contexts cannot inspect or
+mutate grants after the session barrier. The privileged administration surface
+remains available to trusted Shell lifecycle cleanup.
 
 The durable archive has a 4 MiB total-size limit. On repository
 startup, the storage adapter now scans the ended-session namespace using a
