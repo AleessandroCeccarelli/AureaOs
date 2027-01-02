@@ -33,6 +33,7 @@ mod quick_tiles;
 pub mod quick_tiles_layout;
 mod selection;
 mod shield_settings_page;
+pub mod shield_settings_page_layout;
 mod settings;
 pub mod settings_sidebar_layout;
 mod settings_text_field;
