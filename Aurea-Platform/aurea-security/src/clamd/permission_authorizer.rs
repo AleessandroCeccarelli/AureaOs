@@ -50,7 +50,9 @@ impl PermissionBrokerScanAuthorizer {
     }
 
     fn require_scan_grant(&self, peer: ScanPeerIdentity) -> io::Result<()> {
-        let caller = self.resolver.resolve(peer)?;
+        peer.ensure_alive()?;
+        let caller = self.resolver.resolve(peer.clone())?;
+        peer.ensure_alive()?;
         if !caller.declares(ApplicationCapability::SecurityScan) {
             return Err(io::Error::new(
                 io::ErrorKind::PermissionDenied,
@@ -62,7 +64,7 @@ impl PermissionBrokerScanAuthorizer {
             .permissions
             .has_active_grant(&caller, ApplicationCapability::SecurityScan)
         {
-            Ok(true) => Ok(()),
+            Ok(true) => peer.ensure_alive(),
             Ok(false) => Err(io::Error::new(
                 io::ErrorKind::PermissionDenied,
                 "application has no active SecurityScan grant",
