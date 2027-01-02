@@ -10,6 +10,68 @@ use aurea_desktop_api::security::ShieldProtectionProfile;
 use crate::desktop::settings::shield_protection::ShieldProtectionPagePresentation;
 
 impl ShellRuntime {
+    /// Attaches the shared compositor-facing Shield page projection.
+    pub(crate) fn attach_shield_settings_page(
+        &mut self,
+        controller: aurea_desktop_api::desktop_interaction::ShieldSettingsPageController,
+    ) {
+        self.shield_settings_page = Some(controller);
+        self.publish_shield_settings_page();
+    }
+
+    /// Applies queued UI intent on the Shell owner thread and publishes one snapshot.
+    pub(crate) fn sync_shield_settings_page(&mut self) {
+        let requests = self
+            .shield_settings_page
+            .as_ref()
+            .map(|controller| controller.take_requests())
+            .unwrap_or_default();
+        for request in requests {
+            match request {
+                aurea_desktop_api::desktop_interaction::ShieldSettingsPageRequest::SetEnabled(enabled) => {
+                    let _ = self.request_shield_enabled(enabled);
+                }
+                aurea_desktop_api::desktop_interaction::ShieldSettingsPageRequest::SetProfile(profile) => {
+                    let _ = self.request_shield_profile(profile);
+                }
+            }
+        }
+        self.publish_shield_settings_page();
+    }
+
+    fn publish_shield_settings_page(&self) {
+        let (Some(controller), Some(page)) =
+            (self.shield_settings_page.as_ref(), self.shield_page_session.as_ref())
+        else {
+            return;
+        };
+        let model = page.page();
+        let operation = match model.operation() {
+            crate::desktop::settings::shield_protection::ShieldSettingsPageOperation::Idle => {
+                aurea_desktop_api::desktop_interaction::ShieldSettingsPageOperation::Idle
+            }
+            crate::desktop::settings::shield_protection::ShieldSettingsPageOperation::Applying => {
+                aurea_desktop_api::desktop_interaction::ShieldSettingsPageOperation::Applying
+            }
+        };
+        let last_error = match model.last_error() {
+            Some(crate::desktop::settings::shield_protection::ShieldSettingsPageError::Unavailable) => {
+                Some(aurea_desktop_api::desktop_interaction::ShieldSettingsPageError::Unavailable)
+            }
+            Some(crate::desktop::settings::shield_protection::ShieldSettingsPageError::TransitionFailed) => {
+                Some(aurea_desktop_api::desktop_interaction::ShieldSettingsPageError::TransitionFailed)
+            }
+            None => None,
+        };
+        controller.publish(aurea_desktop_api::desktop_interaction::ShieldSettingsPageSnapshot {
+            preferences: model.preferences(),
+            effective: model.effective().state,
+            operation,
+            last_error,
+            revision: 0,
+        });
+    }
+
     /// Returns the latest localized Shield page view, when the service is attached.
     pub(crate) fn shield_settings_presentation(
         &self,
