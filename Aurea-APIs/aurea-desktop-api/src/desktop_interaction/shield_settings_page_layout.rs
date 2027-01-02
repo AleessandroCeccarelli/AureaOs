@@ -89,28 +89,17 @@ pub const fn control_bounds(
     }
 }
 
-/// Returns whether a control is currently operable from the published snapshot.
+/// Returns whether a control is enabled for keyboard and accessibility interaction.
+///
+/// The selected profile remains enabled and focusable: it is the checked radio
+/// option, not a disabled option. Pointer hit testing separately suppresses a
+/// no-op request when that profile is selected.
 pub const fn control_enabled(
-    control: ShieldSettingsPageControl,
+    _control: ShieldSettingsPageControl,
     snapshot: ShieldSettingsPageSnapshot,
 ) -> bool {
-    if !snapshot.available
-        || snapshot.operation == super::ShieldSettingsPageOperation::Applying
-    {
-        return false;
-    }
-    match control {
-        ShieldSettingsPageControl::ProtectionSwitch => true,
-        ShieldSettingsPageControl::EssentialProfile => {
-            snapshot.preferences.profile() != ShieldProtectionProfile::Essential
-        }
-        ShieldSettingsPageControl::BalancedProfile => {
-            snapshot.preferences.profile() != ShieldProtectionProfile::Balanced
-        }
-        ShieldSettingsPageControl::AdvancedProfile => {
-            snapshot.preferences.profile() != ShieldProtectionProfile::Advanced
-        }
-    }
+    snapshot.available
+        && snapshot.operation != super::ShieldSettingsPageOperation::Applying
 }
 
 /// Returns the requested action only for enabled, non-busy controls.
