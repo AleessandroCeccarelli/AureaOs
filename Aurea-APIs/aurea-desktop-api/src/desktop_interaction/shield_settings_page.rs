@@ -36,6 +36,7 @@ pub enum ShieldSettingsPageError {
 /// Immutable data required to render the Shield page.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct ShieldSettingsPageSnapshot {
+    pub available: bool,
     pub preferences: ShieldProtectionSettings,
     pub effective: ShieldProtectionState,
     pub operation: ShieldSettingsPageOperation,
@@ -70,7 +71,12 @@ impl ShieldSettingsPageController {
     /// Publishes one authoritative Shell snapshot.
     pub fn publish(&self, mut snapshot: ShieldSettingsPageSnapshot) -> bool {
         let mut state = self.lock();
-        if state.snapshot == snapshot {
+        if state.snapshot.available == snapshot.available
+            && state.snapshot.preferences == snapshot.preferences
+            && state.snapshot.effective == snapshot.effective
+            && state.snapshot.operation == snapshot.operation
+            && state.snapshot.last_error == snapshot.last_error
+        {
             return false;
         }
         let Some(revision) = state.snapshot.revision.checked_add(1) else {
@@ -105,6 +111,7 @@ impl ShieldSettingsPageController {
 impl Default for ShieldSettingsPageSnapshot {
     fn default() -> Self {
         Self {
+            available: false,
             preferences: ShieldProtectionSettings::default_enabled(),
             effective: ShieldProtectionState::Starting,
             operation: ShieldSettingsPageOperation::Idle,
