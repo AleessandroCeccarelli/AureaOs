@@ -59,6 +59,7 @@ impl ScanObjectRegistry {
         owner: ScanPeerIdentity,
         descriptor: OwnedFd,
     ) -> io::Result<ScanObjectHandle> {
+        owner.ensure_alive()?;
         let flags = fcntl(&descriptor, FcntlArg::F_GETFL).map_err(errno_to_io)?;
         if flags & 0b11 != 0 || OFlag::from_bits_truncate(flags).contains(OFlag::O_PATH) {
             return Err(io::Error::new(
@@ -116,6 +117,7 @@ impl ScanObjectRegistry {
                 "could not allocate a unique scan object handle",
             )
         })?;
+        owner.ensure_alive()?;
         objects.insert(handle, RegisteredObject { descriptor, owner });
         Ok(handle)
     }
