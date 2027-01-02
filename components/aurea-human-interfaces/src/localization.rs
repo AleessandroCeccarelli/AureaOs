@@ -153,6 +153,7 @@ mod notification_settings_text;
 mod notification_text;
 mod quick_tiles_text;
 mod settings_text;
+mod shield_protection_text;
 mod terminal_text;
 
 pub use clipboard_text::ClipboardHistoryText;
@@ -163,6 +164,7 @@ pub use notification_settings_text::NotificationSettingsText;
 pub use notification_text::NotificationText;
 pub use quick_tiles_text::QuickTilesText;
 pub use settings_text::SettingsText;
+pub use shield_protection_text::ShieldProtectionText;
 pub use terminal_text::TerminalText;
 
 #[cfg(test)]
