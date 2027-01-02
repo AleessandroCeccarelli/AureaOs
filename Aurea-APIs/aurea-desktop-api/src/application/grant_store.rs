@@ -36,7 +36,14 @@ pub trait GrantRepository: Send + Sync {
 
     /// Stores a newly issued grant without replacing an existing grant ID.
     /// Implementations must make the absence check and insertion atomic.
-    fn store(&self, record: PermissionGrantRecord) -> Result<(), GrantRepositoryError>;
+    /// Stores a newly issued grant only while the authenticated issuing session
+    /// remains active. The session check and insertion must be atomic, including
+    /// for persistent grants whose record itself has no session binding.
+    fn store(
+        &self,
+        record: PermissionGrantRecord,
+        issuing_session_id: &str,
+    ) -> Result<(), GrantRepositoryError>;
 
     /// Marks a grant revoked; implementations must preserve its audit record.
     fn revoke(
@@ -143,8 +150,17 @@ impl GrantRepository for InMemoryGrantRepository {
             .cloned())
     }
 
-    fn store(&self, record: PermissionGrantRecord) -> Result<(), GrantRepositoryError> {
-        if !record.has_valid_metadata() || record.revoked_unix_seconds.is_some() {
+    fn store(
+        &self,
+        record: PermissionGrantRecord,
+        issuing_session_id: &str,
+    ) -> Result<(), GrantRepositoryError> {
+        if !record.has_valid_metadata()
+            || record.revoked_unix_seconds.is_some()
+            || issuing_session_id.is_empty()
+            || issuing_session_id.len() > 128
+            || issuing_session_id.chars().any(char::is_control)
+        {
             return Err(GrantRepositoryError::CorruptRecord);
         }
 
@@ -152,9 +168,7 @@ impl GrantRepository for InMemoryGrantRepository {
         // takes the same lock order, making admission and closure atomic.
         let ended_sessions = self.ended_sessions.lock()
             .map_err(|_| GrantRepositoryError::Unavailable)?;
-        if record.scope == super::PermissionScope::Session
-            && record.session_id.as_ref().is_some_and(|id| ended_sessions.contains(id))
-        {
+        if ended_sessions.contains(issuing_session_id) {
             return Err(GrantRepositoryError::TransactionFailed);
         }
         let mut records = self.lock()?;
