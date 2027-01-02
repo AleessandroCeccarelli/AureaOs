@@ -32,26 +32,15 @@ pub(super) struct SessionRemovedListener {
 
 impl SessionRemovedListener {
     /// Subscribes to the authoritative logind session-removal signal.
-    pub(super) fn start(
-        expected_session_id: &str,
-    ) -> Result<(Self, Receiver<String>), String> {
-        if expected_session_id.is_empty()
-            || expected_session_id.len() > 128
-            || expected_session_id.chars().any(char::is_control)
-        {
-            return Err("verified logind session identifier is invalid".to_owned());
-        }
-
+    pub(super) fn start() -> Result<(Self, Receiver<String>), String> {
         let connection = Connection::system()
             .map_err(|error| format!("logind system bus unavailable: {error}"))?;
         let shutdown_connection = connection.clone();
         let (sender, receiver) = mpsc::sync_channel(SIGNAL_QUEUE_CAPACITY);
         let (ready_sender, ready_receiver) = mpsc::sync_channel(1);
-        let expected_session_id = expected_session_id.to_owned();
-
         let worker = thread::Builder::new()
             .name("aurea-logind-session-lifecycle".to_owned())
-            .spawn(move || run(connection, expected_session_id, sender, ready_sender))
+            .spawn(move || run(connection, sender, ready_sender))
             .map_err(|error| format!("logind session listener thread failed: {error}"))?;
 
         match ready_receiver.recv() {
@@ -93,7 +82,6 @@ impl Drop for SessionRemovedListener {
 
 fn run(
     connection: Connection,
-    expected_session_id: String,
     sender: SyncSender<String>,
     ready: SyncSender<Result<(), String>>,
 ) {
@@ -130,7 +118,7 @@ fn run(
         let Ok((session_id, _object_path)) = message.body().deserialize::<(String, zbus::zvariant::OwnedObjectPath)>() else {
             continue;
         };
-        if session_id != expected_session_id {
+        if session_id.is_empty() || session_id.len() > 128 || session_id.chars().any(char::is_control) {
             continue;
         }
         match sender.try_send(session_id) {
