@@ -57,6 +57,69 @@ impl ShellRuntime {
         self.notifications.as_ref().map(Arc::clone)
     }
 
+    /// Publishes one system notification for each confirmed Shield posture transition.
+    ///
+    /// The revision is consumed exactly once, including when notification
+    /// delivery fails, so a transient notification backend outage cannot turn
+    /// into a repeated alert storm on every Shell poll.
+    pub(super) fn poll_shield_protection_status(&mut self) {
+        let Some(snapshot) = self
+            .shield_status
+            .as_ref()
+            .map(|controller| controller.snapshot())
+        else {
+            return;
+        };
+        let previous = self.last_shield_status.replace(snapshot);
+        let Some(previous) = previous else {
+            return;
+        };
+        if previous.revision == snapshot.revision {
+            return;
+        }
+
+        let notification = match (previous.state, snapshot.state) {
+            (
+                _,
+                aurea_desktop_api::security::ShieldProtectionState::Degraded(reason),
+            ) => Some((
+                "Aurea Shield protection degraded",
+                format!(
+                    "Shield cannot currently provide its full protection posture ({reason:?}). The service is restricting scan admission where required."
+                ),
+                aurea_desktop_api::notifications::NotificationUrgency::Critical,
+            )),
+            (
+                aurea_desktop_api::security::ShieldProtectionState::Degraded(_),
+                aurea_desktop_api::security::ShieldProtectionState::Active,
+            ) => Some((
+                "Aurea Shield protection restored",
+                "Shield dependencies are healthy again and the full protection posture has been verified.".to_owned(),
+                aurea_desktop_api::notifications::NotificationUrgency::Normal,
+            )),
+            _ => None,
+        };
+
+        let (Some(manager), Some((title, body, urgency))) =
+            (self.notifications.as_ref(), notification)
+        else {
+            return;
+        };
+        let Some(request) = aurea_desktop_api::notifications::NotificationRequest::new(
+            title,
+            Some(body),
+            urgency,
+            Vec::new(),
+        ) else {
+            return;
+        };
+        if let Err(error) =
+            aurea_desktop_api::notifications::NotificationProvider::publish(manager.as_ref(), request)
+        {
+            eprintln!("AureaOS: could not publish Shield status notification: {error:?}");
+        }
+    }
+
     /// Retires notifications whose on-screen time is over.
     pub(super) fn expire_notifications(&self) {
         self.sync_hardware_keys();
