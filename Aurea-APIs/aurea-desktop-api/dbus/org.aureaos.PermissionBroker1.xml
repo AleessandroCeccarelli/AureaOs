@@ -1,0 +1,31 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<node name="/org/aureaos/Desktop1">
+  <interface name="org.aureaos.PermissionBroker1">
+    <!--
+      Capability IDs are the canonical lowercase snake_case identifiers
+      defined by aurea_desktop_api::application::wire.
+      Scope IDs: session, persistent.
+      Decision IDs: granted, denied, requires_user_consent.
+      A returned decision is not a reusable authorization token. Protected
+      services must authenticate the actual D-Bus sender and check the active
+      grant with the shared broker at each operation.
+      Grant records are (grant_id_decimal, capability, scope, session_id,
+      created_unix_seconds, expires_unix_seconds, revoked_unix_seconds).
+      Empty session_id and zero optional timestamps represent absence.
+      grant_id_decimal is an opaque decimal u128 identifier, not a bearer token.
+    -->
+    <method name="RequestCapability">
+      <arg name="capability" type="s" direction="in"/>
+      <arg name="scope" type="s" direction="in"/>
+      <arg name="purpose" type="s" direction="in"/>
+      <arg name="decision" type="s" direction="out"/>
+    </method>
+    <method name="ListOwnGrants">
+      <arg name="grants" type="a(ssssttt)" direction="out"/>
+    </method>
+    <method name="RevokeGrant">
+      <arg name="grant_id_decimal" type="s" direction="in"/>
+      <arg name="revoked" type="b" direction="out"/>
+    </method>
+  </interface>
+</node>
