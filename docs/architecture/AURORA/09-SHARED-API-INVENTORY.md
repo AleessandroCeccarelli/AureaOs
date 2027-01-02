@@ -121,16 +121,16 @@ policies remain domain-owned.
 
 ## Known independent API and adapter crates
 
-The live directory currently contains 20 packages: `aurea-app-window`,
+The live directory currently contains 21 packages: `aurea-app-window`,
 `aurea-app-window-wayland`, `aurea-appearance-client`, `aurea-capture`,
 `aurea-clipboard`, `aurea-color`, `aurea-desktop-api`,
 `aurea-device-lighting`, `aurea-font-client`, `aurea-font-services`,
 `aurea-notification-client`, `aurea-notifications`,
-`aurea-power-manager`, `aurea-push`, `aurea-quicklook`,
-`aurea-storage`, `aurea-text-services`, `aurea-ui-paint`,
-`aurea-wayland-clipboard` and `aurea-wayland-drag-drop`.
+`aurea-permission-client`, `aurea-power-manager`, `aurea-push`,
+`aurea-quicklook`, `aurea-storage`, `aurea-text-services`,
+`aurea-ui-paint`, `aurea-wayland-clipboard` and `aurea-wayland-drag-drop`.
 
-This count is a directory/manifest inventory, not a claim that all 20
+This count is a directory/manifest inventory, not a claim that all 21
 packages are domain API crates: the set includes shared contracts, service
 cores, application clients, protocol adapters and UI foundations. Their
 manifests, exported types and consumer graphs must be reviewed before
@@ -203,6 +203,20 @@ consumers should eventually import capture types from the Capture domain
 contract directly, not through `application`. No source moves or consumer
 breakage are made in this inventory phase.
 
+## Permission client SDK — source-backed status
+
+`Aurea-APIs/aurea-permission-client` is a workspace member with a dedicated
+`client/` module and `PermissionClient` coordinator. It exposes typed
+`request_capability`, `list_own_grants` and `revoke_grant` operations over
+`org.aureaos.PermissionBroker1`, maps only canonical wire identifiers and
+never accepts an application ID from the caller. Its default D-Bus method
+timeout is 135 seconds, exceeding the Shell consent queue's 120-second
+response wait. This avoids the known mismatch with zbus' much shorter default
+method timeout for clients using this SDK; it does not prevent a custom client
+from choosing a shorter timeout or abandoning the request. Transport error
+mapping, concurrent use, service restart behaviour and wire compatibility
+remain unvalidated until the post-block validation phase.
+
 ## Application permission authority — implementation and consumer trace
 
 The current source confirms that the permission broker is more than a type
@@ -215,7 +229,7 @@ declaration, but its integration is not yet uniform across domains.
 | Font Catalog D-Bus | The same `DesktopBusSession` injects the shared broker and caller resolver into `FontCatalogInterface`; each primary-face, list and open operation authenticates the unique sender, requests `FontCatalogRead`, checks the active grant and applies per-sender quotas. | FontCatalog retains its domain-specific `FontCatalogProvider`, not `VersionedProvider`; provider lifecycle envelope, owner-loss/reconnect guarantees and private-bus wire verification remain open. |
 | Clipboard IPC | `aurea-clipboard` accepts the shared `PermissionBroker` and `AuthenticatedUnixCallerResolver`; `BrokerClipboardAuthorizer` checks the current grant for each protected operation. | Clipboard uses a Unix-socket adapter and has its own lifecycle/transfer semantics; do not assume the D-Bus lifecycle is automatically satisfied. |
 | Shield/ClamAV scan | `aurea-security` provides `PermissionBrokerScanAuthorizer` and checks the current `SecurityScan` grant after trusted peer resolution. | Confirm its broker handle is the same session authority in production composition and that process/session teardown invalidates the resolver state. |
-| Notifications | `NotificationManager` and per-producer `ScopedNotifier` enforce producer scoping, ownership, rate limits and bounded history. The Shell D-Bus adapter resolves the actual message-header sender through `LinuxSessionBusCallerResolver::resolve_with_peer`, checks the installed manifest declaration and session broker grant before deriving the producer source; no shared unverified fallback remains. | The existing Shell consent queue is now used by the first `Notify` request to obtain the `Notifications` session grant. Replacement publishes the new record before dismissing the old one; policy suppression now returns `NotificationError::Suppressed` rather than a phantom ID. Still outstanding: a general-purpose `PermissionBroker1` D-Bus interface and app SDK, durable notification history, full close/lifecycle edge-case audit, and native Wayland presentation. No tests/builds have been run for this API-block change. |
+| Notifications | `NotificationManager` and per-producer `ScopedNotifier` enforce producer scoping, ownership, rate limits and bounded history. The Shell D-Bus adapter resolves the actual message-header sender through `LinuxSessionBusCallerResolver::resolve_with_peer`, checks the installed manifest declaration and session broker grant before deriving the producer source; no shared unverified fallback remains. | The existing Shell consent queue is now used by the first `Notify` request to obtain the `Notifications` session grant. Replacement publishes the new record before dismissing the old one; policy suppression now returns `NotificationError::Suppressed` rather than a phantom ID. Still outstanding: durable notification history, full close/lifecycle edge-case audit, and native Wayland presentation. The dedicated `aurea-permission-client` crate now provides a synchronous application SDK for `PermissionBroker1` request/list/revoke operations; its default 135-second method timeout exceeds the Shell's 120-second consent wait. It does not expose caller identity and relies on the service to authenticate the D-Bus peer. The SDK's transport/error behaviour and real service interoperability remain unvalidated because no tests or builds have been run. |
 | Window Management | `AuthorizedWindowManagementProvider` checks the current `WindowManagement` grant before delegating; `aurea-windowing` implements protocol-independent window/workspace lifecycle, focus and geometry policy. | Integration is structurally blocked, not merely unwired: the public API `WindowId` is an opaque string, while `aurea-windowing::WindowId` is a numeric identity; `WindowRecord` has no authenticated application-owner field. The compositor-owned protocol identity registry and production Wayland window adapter are explicitly not implemented (`docs/architecture/AUREA-WINDOWING.md`). Do not bridge these types with parsing or trust caller-supplied IDs. Define the authenticated owner-to-window binding at the compositor adapter boundary, then implement the typed provider and compose the permission wrapper there. |
 | Capture authorization | `AuthorizedCaptureProvider` and `BrokerCaptureBatchAuthorizer` exist and fail closed against broker errors. | Architecture documentation still records the concrete compositor/PipeWire source controller and active worker integration as outstanding. |
 | Display color configuration | `DesktopColorConfigurationManager` implements `DisplayColorConfigurationManager`, tracks connected displays/configurations and can persist assignments through `DisplayColorAssignmentStore`. | No authenticated cross-process adapter or generic versioned provider integration was established; assignment ownership and durable-store failure behavior must be retained in any future transport. |
