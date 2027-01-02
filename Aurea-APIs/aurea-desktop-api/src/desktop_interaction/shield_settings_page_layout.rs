@@ -148,6 +148,60 @@ pub const fn control_bounds(
     }
 }
 
+/// Semantic role exposed to accessibility clients.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum ShieldSettingsPageControlRole {
+    Switch,
+    Radio,
+}
+
+/// Accessibility state for one interactive Shield control.
+///
+/// The localized accessible name is supplied by the Shell presentation layer;
+/// geometry and semantic role remain locale-independent in the Desktop API.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct ShieldSettingsPageControlSemantics {
+    pub role: ShieldSettingsPageControlRole,
+    pub accessible_name: &'static str,
+    pub enabled: bool,
+    pub checked: bool,
+    pub busy: bool,
+}
+
+/// Builds the complete semantic state for a control from one authoritative snapshot.
+pub const fn control_semantics(
+    control: ShieldSettingsPageControl,
+    accessible_name: &'static str,
+    snapshot: ShieldSettingsPageSnapshot,
+) -> ShieldSettingsPageControlSemantics {
+    let busy = snapshot.operation == super::ShieldSettingsPageOperation::Applying;
+    let checked = match control {
+        ShieldSettingsPageControl::ProtectionSwitch => snapshot.preferences.is_enabled(),
+        ShieldSettingsPageControl::EssentialProfile => {
+            snapshot.preferences.profile() == ShieldProtectionProfile::Essential
+        }
+        ShieldSettingsPageControl::BalancedProfile => {
+            snapshot.preferences.profile() == ShieldProtectionProfile::Balanced
+        }
+        ShieldSettingsPageControl::AdvancedProfile => {
+            snapshot.preferences.profile() == ShieldProtectionProfile::Advanced
+        }
+    };
+    let role = match control {
+        ShieldSettingsPageControl::ProtectionSwitch => ShieldSettingsPageControlRole::Switch,
+        ShieldSettingsPageControl::EssentialProfile
+        | ShieldSettingsPageControl::BalancedProfile
+        | ShieldSettingsPageControl::AdvancedProfile => ShieldSettingsPageControlRole::Radio,
+    };
+    ShieldSettingsPageControlSemantics {
+        role,
+        accessible_name,
+        enabled: snapshot.available && !busy,
+        checked,
+        busy,
+    }
+}
+
 /// Returns whether a control is enabled for keyboard and accessibility interaction.
 ///
 /// The selected profile remains enabled and focusable: it is the checked radio
