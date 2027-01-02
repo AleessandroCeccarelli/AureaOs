@@ -705,6 +705,7 @@ impl ShellRuntime {
             shield_settings_controller: None,
             shield_preferences: None,
             shield_page_session: None,
+            shield_settings_page: None,
             shield_services: None,
             last_shield_status: None,
             dock_favorites: None,
