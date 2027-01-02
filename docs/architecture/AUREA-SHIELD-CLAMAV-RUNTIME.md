@@ -2,7 +2,7 @@
 
 # Aurea Shield — ClamAV runtime integration
 
-- Status (2027-01-02): Fedora 45 packaged ClamAV 1.4.7 remains the selected host engine; the private ClamAV 1.5.5 RPM and its private services are retired. The bounded Rust ClamD INSTREAM adapter, process-pinned Shield IPC transport, scan coordinator, object registry and broker facade are implemented. `ShieldService` is now composed inside the Aurea Shell process using the same session-wide `PermissionBroker`; the Shell owns its worker and waits for a one-shot readiness result emitted only after ClamD activation and health checks succeed. The worker is stopped and joined during orderly Shell shutdown. This closes the former separate-process broker identity mismatch for this in-process composition; it does not yet make Shield production-ready. Startup requires the system-managed `clamd@scan.service` to already be active; the unprivileged Shell only observes its state and never calls systemd StartUnit/StopUnit. The Fedora ClamD profile and signature database must be provisioned, and the Shell process must have the required ClamD socket access, the trusted installed-image application catalog being valid on the target image, and a production authoritative execution-intent `ScanTriggerAuthorizer` being supplied. RPM/Flatpak application provenance, SELinux policy, service privilege separation, and live runtime validation remain integration gates. Do not describe scanning as operational until those gates are closed. SCM_RIGHTS remains part of application-to-broker descriptor registration; it is no longer used for broker-to-ClamD transport.
+- Status (2027-01-02): Fedora 45 packaged ClamAV 1.4.7 remains the selected host engine; the private ClamAV 1.5.5 RPM and its private services are retired. The bounded Rust ClamD INSTREAM adapter, process-pinned Shield IPC transport, scan coordinator, object registry and broker facade are implemented. `ShieldService` is now composed inside the Aurea Shell process using the same session-wide `PermissionBroker`; the Shell owns its worker and waits for a one-shot readiness result emitted only after ClamD availability and health checks succeed. The worker is stopped and joined during orderly Shell shutdown. This closes the former separate-process broker identity mismatch for this in-process composition; it does not yet make Shield production-ready. Startup requires the system-managed `clamd@scan.service` to already be active; the unprivileged Shell only observes its state and never calls systemd StartUnit/StopUnit. The Fedora ClamD profile and signature database must be provisioned, and the Shell process must have the required ClamD socket access, the trusted installed-image application catalog being valid on the target image, and a production authoritative execution-intent `ScanTriggerAuthorizer` being supplied. RPM/Flatpak application provenance, SELinux policy, service privilege separation, and live runtime validation remain integration gates. Do not describe scanning as operational until those gates are closed. SCM_RIGHTS remains part of application-to-broker descriptor registration; it is no longer used for broker-to-ClamD transport.
 - Date: 2026-12-12.
 
 ## Live ISO packaging boundary
@@ -103,18 +103,29 @@ The future Aurea Shield broker systemd unit must include `SupplementaryGroups=vi
 
 ## 4. Runtime lifecycle
 
-`SystemdShieldRuntime` uses systemd's native D-Bus API; it does not invoke `systemctl` or a shell. Its current lifecycle contract is:
+`SystemdShieldRuntime` uses systemd's native D-Bus API; it does not invoke
+`systemctl` or a shell. Shell has no authority to start, stop, reconfigure or
+reschedule the system-managed ClamD/FreshClam units. Its current lifecycle
+contract is:
 
-1. Verify that usable signature database files exist in `/var/lib/clamav`.
-2. Determine whether `clamd@scan.service` is already active.
-3. Start the unit if needed and wait for systemd to report it active.
-4. Send ClamD `PING`; only then reopen scan admission.
-5. When the persisted user preference is disabled, do not start ClamD and do not reopen scan admission; run the normal pause-and-drain path and stop only a daemon previously started by Shield.
-6. On deactivation, pause admission and drain queued/active scans.
-6. Stop ClamD only if Shield started it; leave a pre-existing administrator-started daemon running.
-7. Never start or stop `clamav-freshclam.service`.
+1. Inspect `/var/lib/clamav` without following database-file symlinks. A
+   usable signature set requires regular `main.*.cvd`/`.cld` and
+   `daily.*.cvd`/`.cld` files; an unreadable directory or failed entry
+   inspection is treated as unavailable.
+2. Determine whether `clamd@scan.service` is already active through the
+   read-only systemd D-Bus API.
+3. Send ClamD `PING`; only after the unit is active and the protocol health
+   check succeeds may Shield reopen scan admission.
+4. When the persisted user preference is disabled, keep scan admission closed
+   and use the normal pause-and-drain path. The system-managed daemon is not
+   stopped by Shield.
+5. On deactivation, pause admission and drain queued/active scans. A drain
+   timeout leaves admission closed and reports incomplete shutdown.
+6. Never start or stop `clamav-freshclam.service`.
 
-If the drain deadline expires, the runtime must leave ClamD running and report incomplete shutdown. If the socket is missing, inaccessible or unresponsive, scanning remains unavailable; the broker must not fall back to a pathname-based scanner invocation.
+If the signature database is missing/unreadable, the unit is inactive, or the
+socket is missing, inaccessible or unresponsive, scanning remains unavailable;
+the broker must not fall back to a pathname-based scanner invocation.
 
 The Shell now acts as the in-process composition owner: `ShieldServicesManager` builds the service graph with the exact broker handle owned by `SystemPermissionManager`, starts a dedicated worker and waits for the runtime readiness handshake. The worker is stopped and joined as part of Shell shutdown. This avoids forwarding an untrusted PID/UID/application/session tuple over ordinary D-Bus and preserves the socket-derived peer identity through the broker authorization adapter. A standalone daemon is still not implemented and must not be added by passing caller identity as ordinary D-Bus arguments. The remaining deployment work is to implement a narrowly scoped privileged system-service lifecycle owner for the scanner (or an equivalent administrator-managed activation contract), provision and verify the ClamD profile/database/socket group, supply the production trigger validator and complete installed-app provenance, and add/validate the corresponding SELinux and runtime policy. Until those gates are closed, do not describe scanning as operational.
 
