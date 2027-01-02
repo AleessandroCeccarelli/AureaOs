@@ -87,19 +87,33 @@ impl SystemdShieldRuntime {
         Ok(())
     }
 
-    fn has_clamav_database(&self) -> bool {
-        fs::read_dir(CLAMAV_DATABASE_DIRECTORY)
-            .ok()
-            .into_iter()
-            .flatten()
-            .filter_map(Result::ok)
-            .any(|entry| {
-                let name = entry.file_name();
-                let name = name.to_string_lossy();
-                ["daily", "main", "bytecode"].iter().any(|database| {
-                    name.starts_with(database) && (name.ends_with(".cvd") || name.ends_with(".cld"))
-                })
-            })
+    fn has_clamav_database(&self) -> std::io::Result<bool> {
+        let entries = fs::read_dir(CLAMAV_DATABASE_DIRECTORY)?;
+        let mut has_main = false;
+        let mut has_daily = false;
+
+        for entry in entries {
+            let entry = entry?;
+            // Database candidates must be regular files. Do not follow a
+            // symlink placed in the system database directory.
+            if !entry.file_type()?.is_file() {
+                continue;
+            }
+
+            let name = entry.file_name();
+            let name = name.to_string_lossy();
+            let is_database_file = name.ends_with(".cvd") || name.ends_with(".cld");
+            if !is_database_file {
+                continue;
+            }
+
+            has_main |= name.starts_with("main.");
+            has_daily |= name.starts_with("daily.");
+        }
+
+        // A single arbitrary database file is not enough to establish a
+        // usable signature set. Main and daily databases are both required.
+        Ok(has_main && has_daily)
     }
 
     fn manager(&self) -> Result<Proxy<'_>, zbus::Error> {
@@ -144,17 +158,18 @@ impl ShieldRuntime for SystemdShieldRuntime {
 
         // Fedora owns FreshClam independently. Shield consumes the installed
         // database but never starts, stops or reschedules the updater.
-        if self.has_clamav_database() {
-            self.observe_health(
+        match self.has_clamav_database() {
+            Ok(true) => self.observe_health(
                 ShieldDependency::ThreatDatabase,
                 ShieldDependencyHealth::Healthy,
-            )?;
-        } else {
-            self.observe_health(
-                ShieldDependency::ThreatDatabase,
-                ShieldDependencyHealth::Unavailable,
-            )?;
-            return Err(ShieldProtectionDegradation::ThreatDatabaseUnavailable);
+            )?,
+            Ok(false) | Err(_) => {
+                self.observe_health(
+                    ShieldDependency::ThreatDatabase,
+                    ShieldDependencyHealth::Unavailable,
+                )?;
+                return Err(ShieldProtectionDegradation::ThreatDatabaseUnavailable);
+            }
         }
 
         // Shell runs as the desktop user and must not gain broad systemd
