@@ -65,7 +65,7 @@ impl PermissionClient {
     /// application expects to wait for an interactive user decision.
     pub fn with_timeout(timeout: Duration) -> Result<Self, PermissionClientError> {
         if timeout.is_zero() {
-            return Err(PermissionClientError::InvalidResponse);
+            return Err(PermissionClientError::InvalidRequest);
         }
         let connection = Builder::session()
             .map_err(|_| PermissionClientError::BusUnavailable)?
@@ -89,7 +89,7 @@ impl PermissionClient {
             || purpose.len() > aurea_desktop_api::application::MAX_PERMISSION_PURPOSE_BYTES
             || purpose.chars().any(char::is_control)
         {
-            return Err(PermissionClientError::InvalidResponse);
+            return Err(PermissionClientError::InvalidRequest);
         }
         let connection = self.connection.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
         let message = connection.call_method(
