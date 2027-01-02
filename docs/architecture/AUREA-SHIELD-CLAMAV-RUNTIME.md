@@ -125,7 +125,7 @@ contract is:
 
 If the signature database is missing/unreadable, the unit is inactive, or the
 socket is missing, inaccessible or unresponsive, scanning remains unavailable;
-the broker must not fall back to a pathname-based scanner invocation.
+the broker must not fall back to a pathname-based scanner invocation. This applies to revalidation as well as initial startup: if a later activation check fails after admission was previously open, the runtime closes admission and drains outstanding Shield work before returning the degradation. If draining cannot complete, it reports `ShutdownIncomplete` rather than leaving the previous admission state in place.
 
 The Shell now acts as the in-process composition owner: `ShieldServicesManager` builds the service graph with the exact broker handle owned by `SystemPermissionManager`, starts a dedicated worker and waits for the runtime readiness handshake. The worker is stopped and joined as part of Shell shutdown. This avoids forwarding an untrusted PID/UID/application/session tuple over ordinary D-Bus and preserves the socket-derived peer identity through the broker authorization adapter. A standalone daemon is still not implemented and must not be added by passing caller identity as ordinary D-Bus arguments. The remaining deployment work is to implement a narrowly scoped privileged system-service lifecycle owner for the scanner (or an equivalent administrator-managed activation contract), provision and verify the ClamD profile/database/socket group, supply the production trigger validator and complete installed-app provenance, and add/validate the corresponding SELinux and runtime policy. Until those gates are closed, do not describe scanning as operational.
 
