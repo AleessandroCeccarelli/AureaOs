@@ -5,5 +5,5 @@
 use super::ScanPeerIdentity;
 
 pub(crate) const fn for_test(pid: i32, uid: u32, gid: u32) -> ScanPeerIdentity {
-    ScanPeerIdentity { pid, uid, gid }
+    ScanPeerIdentity::for_test(pid, uid, gid)
 }
