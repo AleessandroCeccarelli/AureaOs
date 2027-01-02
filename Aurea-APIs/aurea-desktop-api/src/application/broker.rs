@@ -201,8 +201,15 @@ impl PermissionBroker for PermissionBrokerService {
             .find_for_application(caller.application_id(), grant_id)
             .map_err(map_repository_error)?;
 
-        if existing.is_none() {
+        let Some(existing) = existing else {
             return Err(PermissionBrokerError::GrantNotFound);
+        };
+
+        // Revocation is idempotent for a grant already owned by this caller.
+        // Ownership was established by find_for_application above; returning
+        // success here does not disclose another application's grant state.
+        if existing.revoked_unix_seconds.is_some() {
+            return Ok(());
         }
 
         let revoked = self
@@ -211,9 +218,19 @@ impl PermissionBroker for PermissionBrokerService {
             .map_err(map_repository_error)?;
 
         if revoked {
-            Ok(())
-        } else {
-            Err(PermissionBrokerError::GrantNotFound)
+            return Ok(());
+        }
+
+        // Another trusted broker operation may have revoked the same grant
+        // between the ownership lookup and the mutation. Reconcile that race
+        // against authoritative storage before deciding the result.
+        match self
+            .repository
+            .find_for_application(caller.application_id(), grant_id)
+            .map_err(map_repository_error)?
+        {
+            Some(record) if record.revoked_unix_seconds.is_some() => Ok(()),
+            Some(_) | None => Err(PermissionBrokerError::GrantNotFound),
         }
     }
 
@@ -255,8 +272,12 @@ impl PermissionBrokerAdministration for PermissionBrokerService {
             .find_for_application(application_id, grant_id)
             .map_err(map_repository_error)?
             .ok_or(PermissionBrokerError::GrantNotFound)?;
-        if record.capability != expected_capability || record.revoked_unix_seconds.is_some() {
+        if record.capability != expected_capability {
             return Err(PermissionBrokerError::PermissionDenied);
+        }
+        // A matching grant that is already revoked is an idempotent success.
+        if record.revoked_unix_seconds.is_some() {
+            return Ok(());
         }
         let now = self.clock.now_unix_seconds()?;
         if self
@@ -264,9 +285,24 @@ impl PermissionBrokerAdministration for PermissionBrokerService {
             .revoke(application_id, grant_id, now)
             .map_err(map_repository_error)?
         {
-            Ok(())
-        } else {
-            Err(PermissionBrokerError::GrantNotFound)
+            return Ok(());
+        }
+
+        // Reconcile concurrent revocation through the same ownership-scoped
+        // lookup used above. A missing or still-active record is not success.
+        match self
+            .repository
+            .find_for_application(application_id, grant_id)
+            .map_err(map_repository_error)?
+        {
+            Some(current)
+                if current.capability == expected_capability
+                    && current.revoked_unix_seconds.is_some() =>
+            {
+                Ok(())
+            }
+            Some(_) => Err(PermissionBrokerError::PermissionDenied),
+            None => Err(PermissionBrokerError::GrantNotFound),
         }
     }
 }
