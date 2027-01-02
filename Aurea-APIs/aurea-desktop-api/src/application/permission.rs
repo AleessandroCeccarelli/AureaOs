@@ -92,7 +92,11 @@ impl AuthenticatedApplication {
 pub struct CapabilityRequest {
     pub capability: ApplicationCapability,
     pub scope: PermissionScope,
-    /// Short explanation shown in the system consent interface.
+    /// Untrusted, application-supplied explanation shown in the system consent interface.
+    ///
+    /// This string is not a manifest declaration, proof of intent or system-verified
+    /// statement. Trusted consent surfaces must label it as text supplied by the
+    /// requesting application and keep the authenticated application identity distinct.
     pub purpose: String,
 }
 
