@@ -59,7 +59,7 @@ pub fn hit_test(
     point: (f32, f32),
     snapshot: ShieldSettingsPageSnapshot,
 ) -> Option<super::ShieldSettingsPageRequest> {
-    if snapshot.operation == super::ShieldSettingsPageOperation::Applying {
+    if !snapshot.available || snapshot.operation == super::ShieldSettingsPageOperation::Applying {
         return None;
     }
     if protection_switch().contains(point) {
