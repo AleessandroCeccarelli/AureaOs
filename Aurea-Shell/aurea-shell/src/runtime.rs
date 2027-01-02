@@ -104,6 +104,8 @@ pub struct ShellRuntime {
     application_menus: Option<aurea_desktop_api::desktop::ApplicationMenuBarController>,
     dock_system_status: Option<aurea_desktop_api::desktop::DockSystemStatusController>,
     shield_status: Option<aurea_desktop_api::security::ShieldProtectionStatusController>,
+    shield_settings_receiver: Option<aurea_desktop_api::security::ShieldSettingsReceiver>,
+    shield_services: Option<Arc<std::sync::Mutex<crate::shield_services::ShieldServicesManager>>>,
     last_shield_status: Option<aurea_desktop_api::security::ShieldProtectionSnapshot>,
     dock_favorites: Option<aurea_desktop_api::desktop::DockFavoritesController>,
     applications: Option<aurea_desktop_api::desktop::DesktopApplicationsController>,
@@ -201,6 +203,16 @@ impl ShellRuntime {
             command.env("WAYLAND_DISPLAY", display_name);
         }
         command.spawn()
+    }
+
+    /// Connects trusted Settings commands to the Shell-owned Shield supervisor.
+    pub(crate) fn attach_shield_settings(
+        &mut self,
+        receiver: aurea_desktop_api::security::ShieldSettingsReceiver,
+        services: Arc<std::sync::Mutex<crate::shield_services::ShieldServicesManager>>,
+    ) {
+        self.shield_settings_receiver = Some(receiver);
+        self.shield_services = Some(services);
     }
 
     /// Attaches the live Shell-to-compositor touchpad gesture profile channel.
