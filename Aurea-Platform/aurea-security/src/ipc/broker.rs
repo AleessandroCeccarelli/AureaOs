@@ -82,6 +82,34 @@ pub trait ScanTriggerAuthorizer: Send + Sync {
     ) -> io::Result<()>;
 }
 
+/// Fail-closed trigger policy for deployments that do not yet have an
+/// authoritative execution-intent event source.
+///
+/// The broker invokes this validator only for priority-elevating triggers
+/// (first execution, executable change, completed download and package
+/// installation). This implementation deliberately rejects all such claims.
+/// Explicit user requests and intelligence-generation revalidation do not
+/// pass through this validator and retain their ordinary broker authorization
+/// and resource-budget checks. Replace this policy only when a trusted
+/// platform event source can bind the trigger to the exact live peer and
+/// registered object identity.
+#[derive(Debug, Default)]
+pub struct DenyUnverifiedPreExecutionTriggers;
+
+impl ScanTriggerAuthorizer for DenyUnverifiedPreExecutionTriggers {
+    fn authorize_trigger(
+        &self,
+        _peer: ScanPeerIdentity,
+        _object: aurea_desktop_api::security::ScanObjectHandle,
+        _trigger: ScanTrigger,
+    ) -> io::Result<()> {
+        Err(io::Error::new(
+            io::ErrorKind::PermissionDenied,
+            "pre-execution scan trigger has no authoritative platform event",
+        ))
+    }
+}
+
 /// Trusted broker facade shared by bounded IPC connection workers.
 pub struct ShieldScanBroker {
     registry: Arc<ScanObjectRegistry>,
