@@ -141,6 +141,9 @@ impl ShellRuntime {
                     })
                 });
             }
+            if let Some(page) = self.shield_page_session() {
+                page.poll();
+            }
             self.poll_shield_protection_status();
             self.expire_notifications();
         }
