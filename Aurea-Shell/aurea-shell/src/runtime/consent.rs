@@ -64,23 +64,31 @@ impl ShellRuntime {
             return;
         }
 
-        let listener_disconnected =
+        let (listener_disconnected, matching_session_removed) =
             if let Some(events) = self.permission_session_removed_events.as_ref() {
-                match events.try_recv() {
-                    Ok(session_id) => {
-                        if self.permission_session_id.as_deref() == Some(session_id.as_str()) {
-                            self.permission_session_removed = true;
-                        } else {
-                            eprintln!("AureaOS: ignored SessionRemoved for an unrelated session");
+                let mut matching_session_removed = false;
+                let mut disconnected = false;
+                loop {
+                    match events.try_recv() {
+                        Ok(session_id) => {
+                            if self.permission_session_id.as_deref() == Some(session_id.as_str()) {
+                                matching_session_removed = true;
+                            } else {
+                                eprintln!("AureaOS: ignored SessionRemoved for an unrelated session");
+                            }
                         }
-                        false
+                        Err(std::sync::mpsc::TryRecvError::Empty) => break,
+                        Err(std::sync::mpsc::TryRecvError::Disconnected) => {
+                            disconnected = true;
+                            break;
+                        }
                     }
-                    Err(std::sync::mpsc::TryRecvError::Disconnected) => true,
-                    Err(std::sync::mpsc::TryRecvError::Empty) => false,
                 }
+                (disconnected, matching_session_removed)
             } else {
-                false
+                (false, false)
             };
+        self.permission_session_removed |= matching_session_removed;
         if listener_disconnected {
             self.permission_session_removed_events = None;
         }
