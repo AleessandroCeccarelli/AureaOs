@@ -78,27 +78,7 @@ impl ShellRuntime {
             return;
         }
 
-        let notification = match (previous.state, snapshot.state) {
-            (
-                _,
-                aurea_desktop_api::security::ShieldProtectionState::Degraded(reason),
-            ) => Some((
-                "Aurea Shield protection degraded",
-                format!(
-                    "Shield cannot currently provide its full protection posture ({reason:?}). The service is restricting scan admission where required."
-                ),
-                aurea_desktop_api::notifications::NotificationUrgency::Critical,
-            )),
-            (
-                aurea_desktop_api::security::ShieldProtectionState::Degraded(_),
-                aurea_desktop_api::security::ShieldProtectionState::Active,
-            ) => Some((
-                "Aurea Shield protection restored",
-                "Shield dependencies are healthy again and the full protection posture has been verified.".to_owned(),
-                aurea_desktop_api::notifications::NotificationUrgency::Normal,
-            )),
-            _ => None,
-        };
+        let notification = shield_status_notification(previous.state, snapshot.state);
 
         let (Some(manager), Some((title, body, urgency))) =
             (self.notifications.as_ref(), notification)
@@ -148,5 +128,90 @@ impl ShellRuntime {
                 push.map(|manager| manager.as_ref()),
             );
         }
+    }
+}
+
+
+fn shield_status_notification(
+    previous: aurea_desktop_api::security::ShieldProtectionState,
+    current: aurea_desktop_api::security::ShieldProtectionState,
+) -> Option<(
+    &'static str,
+    String,
+    aurea_desktop_api::notifications::NotificationUrgency,
+)> {
+    use aurea_desktop_api::security::ShieldProtectionState;
+
+    match (previous, current) {
+        (_, ShieldProtectionState::Degraded(reason)) => Some((
+            "Aurea Shield protection degraded",
+            format!(
+                "Shield cannot currently provide its full protection posture ({reason:?}). The service is restricting scan admission where required."
+            ),
+            aurea_desktop_api::notifications::NotificationUrgency::Critical,
+        )),
+        (ShieldProtectionState::Degraded(_), ShieldProtectionState::Active) => Some((
+            "Aurea Shield protection restored",
+            "Shield dependencies are healthy again and the full protection posture has been verified."
+                .to_owned(),
+            aurea_desktop_api::notifications::NotificationUrgency::Normal,
+        )),
+        _ => None,
+    }
+}
+
+#[cfg(test)]
+mod shield_status_notification_tests {
+    use super::*;
+    use aurea_desktop_api::security::{ShieldProtectionDegradation, ShieldProtectionState};
+
+    #[test]
+    fn degradation_produces_a_critical_security_notification() {
+        let notification = shield_status_notification(
+            ShieldProtectionState::Active,
+            ShieldProtectionState::Degraded(
+                ShieldProtectionDegradation::ScannerUnavailable,
+            ),
+        )
+        .expect("degradation must be announced");
+        assert_eq!(notification.0, "Aurea Shield protection degraded");
+        assert_eq!(
+            notification.2,
+            aurea_desktop_api::notifications::NotificationUrgency::Critical
+        );
+    }
+
+    #[test]
+    fn recovery_produces_one_normal_notification() {
+        let notification = shield_status_notification(
+            ShieldProtectionState::Degraded(
+                ShieldProtectionDegradation::ThreatDatabaseStale,
+            ),
+            ShieldProtectionState::Active,
+        )
+        .expect("verified recovery must be announced");
+        assert_eq!(notification.0, "Aurea Shield protection restored");
+        assert_eq!(
+            notification.2,
+            aurea_desktop_api::notifications::NotificationUrgency::Normal
+        );
+    }
+
+    #[test]
+    fn ordinary_startup_and_shutdown_transitions_are_silent() {
+        assert!(
+            shield_status_notification(
+                ShieldProtectionState::Starting,
+                ShieldProtectionState::Active,
+            )
+            .is_none()
+        );
+        assert!(
+            shield_status_notification(
+                ShieldProtectionState::Active,
+                ShieldProtectionState::Disabled,
+            )
+            .is_none()
+        );
     }
 }
