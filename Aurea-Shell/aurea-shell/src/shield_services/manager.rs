@@ -14,14 +14,14 @@ use aurea_desktop_api::{
 use aurea_security::ShieldPersistence;
 use aurea_storage_local::LocalStorageBackend;
 
-use super::{ShieldRuntimeDirectory, supervisor::ShieldSupervisor};
+use super::{ShieldRuntimeDirectory, supervisor::ShieldSupervisorHandle};
 
 /// Owns Shield's session-scoped runtime resources.
 pub(super) struct ShieldServicesManager {
     // Keep the validated private runtime directory alive for the full socket
     // service lifetime; the IPC server owns removal of the socket itself.
     _runtime_directory: ShieldRuntimeDirectory,
-    supervisor: ShieldSupervisor,
+    supervisor: ShieldSupervisorHandle,
     status: ShieldProtectionStatusController,
 }
 
@@ -37,7 +37,7 @@ impl ShieldServicesManager {
             .into_parts();
 
         let status = ShieldProtectionStatusController::new();
-        let supervisor = ShieldSupervisor::start(
+        let supervisor = ShieldSupervisorHandle::start(
             socket_path,
             settings,
             journal,
