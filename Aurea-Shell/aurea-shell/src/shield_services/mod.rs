@@ -5,6 +5,9 @@
 
 //! Shell-owned lifecycle and runtime resources for Aurea Shield.
 
+mod manager;
 mod runtime_directory;
+
+pub(super) use manager::ShieldServicesManager;
 
 pub(super) use runtime_directory::ShieldRuntimeDirectory;
