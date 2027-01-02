@@ -36,6 +36,7 @@ const GRANT_SCAN_LIMIT: u32 = MAX_GRANTS + 1;
 pub struct StorageGrantRepository {
     archive: Box<dyn StorageArchive>,
     transaction_lock: Mutex<()>,
+    boot_id: String,
 }
 
 impl StorageGrantRepository {
@@ -56,9 +57,11 @@ impl StorageGrantRepository {
             )
             .map_err(map_storage_error)?;
         archive.verify_integrity().map_err(map_storage_error)?;
+        let boot_id = read_boot_id()?;
         Ok(Self {
             archive,
             transaction_lock: Mutex::new(()),
+            boot_id,
         })
     }
 
@@ -78,8 +81,10 @@ impl StorageGrantRepository {
         RecordKey::new(key).map_err(map_storage_error)
     }
 
-    fn ended_session_key(session_id: &str) -> Result<RecordKey, GrantRepositoryError> {
+    fn ended_session_key(&self, session_id: &str) -> Result<RecordKey, GrantRepositoryError> {
         let mut key = ENDED_SESSION_PREFIX.to_vec();
+        key.extend_from_slice(self.boot_id.as_bytes());
+        key.push(b'/');
         key.extend_from_slice(session_id.as_bytes());
         RecordKey::new(key).map_err(map_storage_error)
     }
@@ -219,7 +224,7 @@ impl GrantRepository for StorageGrantRepository {
         // Bind every grant issuance, including persistent grants, to the
         // authenticated session that initiated the request. The transaction
         // snapshot makes this check atomic with session-end tombstone commit.
-        let ended_key = Self::ended_session_key(issuing_session_id)?;
+        let ended_key = self.ended_session_key(issuing_session_id)?;
         if self.archive.get(&ended_key).map_err(map_storage_error)?.is_some() {
             transaction.rollback().map_err(map_storage_error)?;
             return Err(GrantRepositoryError::TransactionFailed);
@@ -333,7 +338,7 @@ impl GrantRepository for StorageGrantRepository {
         // inserted between the snapshot and the scan makes commit conflict,
         // so the caller can retry rather than leaving a session grant behind.
         let mut transaction = self.archive.begin_write().map_err(map_storage_error)?;
-        let ended_key = Self::ended_session_key(session_id)?;
+        let ended_key = self.ended_session_key(session_id)?;
         // A durable tombstone and grant deletion share one atomic commit.
         // Session-grant stores check this key against their transaction snapshot.
         let _already_ended = !transaction
@@ -408,6 +413,24 @@ impl GrantRepository for StorageGrantRepository {
         }
         Ok(false)
     }
+}
+
+fn read_boot_id() -> Result<String, GrantRepositoryError> {
+    let value = std::fs::read_to_string("/proc/sys/kernel/random/boot_id")
+        .map_err(|_| GrantRepositoryError::Unavailable)?;
+    let value = value.trim();
+    let valid = value.len() == 36
+        && value.bytes().enumerate().all(|(index, byte)| {
+            if [8, 13, 18, 23].contains(&index) {
+                byte == b'-'
+            } else {
+                byte.is_ascii_hexdigit()
+            }
+        });
+    if !valid {
+        return Err(GrantRepositoryError::Unavailable);
+    }
+    Ok(value.to_ascii_lowercase())
 }
 
 fn map_storage_error(error: StorageError) -> GrantRepositoryError {
