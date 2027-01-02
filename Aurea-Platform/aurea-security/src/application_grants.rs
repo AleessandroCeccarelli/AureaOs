@@ -197,25 +197,32 @@ impl GrantRepository for StorageGrantRepository {
             .transpose()
     }
 
-    fn store(&self, record: PermissionGrantRecord) -> Result<(), GrantRepositoryError> {
+    fn store(
+        &self,
+        record: PermissionGrantRecord,
+        issuing_session_id: &str,
+    ) -> Result<(), GrantRepositoryError> {
         let _guard = self
             .transaction_lock
             .lock()
             .map_err(|_| GrantRepositoryError::Unavailable)?;
-        if record.revoked_unix_seconds.is_some() {
+        if record.revoked_unix_seconds.is_some()
+            || issuing_session_id.is_empty()
+            || issuing_session_id.len() > 128
+            || issuing_session_id.chars().any(char::is_control)
+        {
             return Err(GrantRepositoryError::CorruptRecord);
         }
         let key = Self::key(&record.application_id, record.id)?;
         let value = Self::encode_record(&record)?;
         let mut transaction = self.archive.begin_write().map_err(map_storage_error)?;
-        if record.scope == PermissionScope::Session {
-            let session_id = record.session_id.as_deref()
-                .ok_or(GrantRepositoryError::CorruptRecord)?;
-            let ended_key = Self::ended_session_key(session_id)?;
-            if self.archive.get(&ended_key).map_err(map_storage_error)?.is_some() {
-                transaction.rollback().map_err(map_storage_error)?;
-                return Err(GrantRepositoryError::TransactionFailed);
-            }
+        // Bind every grant issuance, including persistent grants, to the
+        // authenticated session that initiated the request. The transaction
+        // snapshot makes this check atomic with session-end tombstone commit.
+        let ended_key = Self::ended_session_key(issuing_session_id)?;
+        if self.archive.get(&ended_key).map_err(map_storage_error)?.is_some() {
+            transaction.rollback().map_err(map_storage_error)?;
+            return Err(GrantRepositoryError::TransactionFailed);
         }
         if !transaction
             .insert(key, value)
