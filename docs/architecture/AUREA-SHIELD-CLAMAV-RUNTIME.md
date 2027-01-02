@@ -205,6 +205,15 @@ to restore the previous running configuration. If rollback cannot be
 completed, the operation returns the combined failures and leaves no worker
 advertised as active.
 
+The supervisor now runs on its own named Shell-owned worker thread and
+accepts a bounded typed command protocol over an in-process channel.
+`Reconfigure` carries a `ShieldProtectionSettings` value and a one-shot
+reply channel; `Shutdown` also has an explicit completion reply. The worker
+alone owns `ShieldSettingsStore` and the active service, so concurrent
+callers cannot mutate persistence or race socket replacement. The manager
+waits for the initial readiness handshake, and shutdown joins the supervisor
+worker. Repeated shutdown is idempotent.
+
 This is lifecycle infrastructure, not yet a user-facing live-settings
 feature. The `reconfigure` method is currently an internal Shell manager
 entry point; no Settings control or trusted settings-command channel invokes
