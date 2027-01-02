@@ -7,9 +7,11 @@
 
 mod manager;
 mod session;
+pub mod presentation;
 
 pub use manager::{
     ShieldProtectionPageManager, ShieldSettingsPageError, ShieldSettingsPageOperation,
 };
 
 pub use session::ShieldProtectionPageSession;
+pub use presentation::ShieldProtectionPagePresentation;
