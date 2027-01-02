@@ -42,6 +42,19 @@ impl LogindUnixPeerSessionProvider {
         })
     }
 
+    /// Resolves the logind session containing the trusted calling process.
+    /// The PID and credentials are obtained locally from the kernel, never from IPC.
+    pub fn current_session_id(&self) -> Result<String, IdentityResolutionError> {
+        let process_id = std::process::id();
+        let user_id = unsafe { nix::libc::geteuid() };
+        let group_id = unsafe { nix::libc::getegid() };
+        let credentials = self
+            .processes
+            .capture_wayland_peer(process_id, user_id, group_id)
+            .map_err(|_| IdentityResolutionError::ProcessExited)?;
+        self.session_for_peer(credentials)
+    }
+
     fn verify_process_instance(
         &self,
         credentials: UnixPeerCredentials,
