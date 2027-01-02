@@ -164,10 +164,17 @@ service shutdown and closes scan admission rather than continuing with an
 unverifiable posture. Failure to record the initial active state prevents
 readiness; failure to create the health worker triggers activation rollback
 and a corresponding final-state journal attempt. Repeated identical effective
-states are deduplicated. This is durable lifecycle evidence, not yet a native
-desktop notification channel; UI presentation remains a separate integration
-contract and must consume confirmed service state rather than infer it from
-saved preferences or log text.
+states are deduplicated. The service also publishes those confirmed
+states through the technology-independent
+`ShieldProtectionStatusController` in `aurea-desktop-api`. Its immutable
+snapshot pairs the effective state with a monotonic revision; unchanged states
+do not advance the revision, and revision exhaustion fails closed without
+wrapping. The Shell retains the shared controller for the session and exposes
+the latest snapshot through its runtime boundary, so Settings and future
+presentation consumers can read service-confirmed posture rather than infer
+health from saved preferences or log text. This is the status data contract,
+not yet a native desktop notification channel: event-driven UI presentation,
+notification policy and accessible status surfaces remain separate work.
 
 Systemd observation uses a dedicated zbus blocking connection configured with a two-second method-call timeout. The periodic health worker also emits session diagnostics only when the degradation state changes, and emits a recovery diagnostic when dependencies become healthy again; it continues revalidation so transient outages can recover without restarting Shell.  Both `GetUnit` and the subsequent `ActiveState` property read therefore have a finite response deadline; a timeout is treated as scanner unavailability and keeps scan admission closed. ClamD transport deadlines are bounded independently of the IPC accept loop. The Unix-socket connection uses a nonblocking connect followed by a bounded poll and checks `SO_ERROR` before returning a stream; it does not rely on an unbounded blocking `UnixStream::connect`. Health PING uses a two-second connection deadline and a separate absolute two-second response deadline, with short read polling so a peer that trickles bytes cannot extend the check indefinitely. Scan connections are bounded by the remaining request wall-time budget, capped at two seconds. These limits prevent a stalled local socket connection or a slow PING response from holding the health worker indefinitely.
 
