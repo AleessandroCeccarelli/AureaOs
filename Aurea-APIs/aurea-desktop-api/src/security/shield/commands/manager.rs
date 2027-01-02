@@ -33,16 +33,19 @@ pub struct ShieldSettingsController {
 }
 
 impl ShieldSettingsController {
-    /// Requests a serialized preference update and waits for its real outcome.
-    pub fn update(
+    /// Queues a serialized preference update without blocking the caller.
+    ///
+    /// The returned receiver yields the authoritative transition result when
+    /// the Shell session processes the command.
+    pub fn request_update(
         &self,
         settings: ShieldProtectionSettings,
-    ) -> Result<(), ShieldSettingsCommandError> {
+    ) -> Result<Receiver<Result<(), ShieldSettingsCommandError>>, ShieldSettingsCommandError> {
         let (reply, result) = mpsc::sync_channel(1);
         self.sender
             .send(ShieldSettingsCommand::Update { settings, reply })
             .map_err(|_| ShieldSettingsCommandError::Unavailable)?;
-        result.recv().unwrap_or(Err(ShieldSettingsCommandError::Unavailable))
+        Ok(result)
     }
 }
 
