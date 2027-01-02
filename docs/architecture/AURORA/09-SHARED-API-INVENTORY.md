@@ -259,6 +259,13 @@ must be established at each owning service and consumer boundary.
   contract in `aurea-desktop-api::input` and an implementation in
   `aurea-input::registry`; it is not yet an implementation of the generic
   versioned provider envelope.
+  The current `PointingDeviceService` captures the snapshot and registers
+  the subscriber under the same registry mutex, closing the lost-event race.
+  Its subscriber uses an unbounded `std::sync::mpsc::channel`, however; this
+  does not satisfy the generic bounded-invalidation requirement. Do not replace
+  it with a lossy bounded queue without defining event-specific coalescing,
+  overflow recovery and a fresh-snapshot/resynchronization path. In particular,
+  disconnect and reconnect-generation changes must not be silently erased.
 
 Consequently, the system-policy and provider-lifecycle work is a published
 contract, not system-wide runtime conformance. Do not mark the policy block
@@ -274,6 +281,23 @@ consumer adapter and authorization path for each; a wrapper that only renames
 an existing snapshot is not sufficient. Capture and Compositor require their
 own lifecycle and ownership decisions and must not be forced into the same
 shape without evidence.
+
+**Further source audit — 2 January 2027:**
+- Input's pointing-device registry has an atomic domain snapshot/subscription
+  implementation, but its event delivery is unbounded and it does not yet
+  implement `VersionedProvider`.
+- The notification architecture explicitly separates the domain contract,
+  trusted service core and transport/presentation responsibilities. The
+  current inventory does not establish a production composition of the
+  authenticated notification wrapper with the service's receiving boundary;
+  the wrapper type alone is not enforcement.
+- The session broker exposes session-end cleanup, but the real logind/systemd
+  session lifecycle signal is still not connected. Session grant expiry must
+  therefore not be described as fully integrated at runtime.
+- Display's ICC profile provider has a domain snapshot/subscription boundary;
+  this audit has not established a generic provider lifecycle adapter or a
+  complete cross-process authenticated service path for it. The ICC manager's
+  mutation authority must remain separate from its read-only catalog provider.
 
 ## Compositor composition contract — live consumer trace
 
