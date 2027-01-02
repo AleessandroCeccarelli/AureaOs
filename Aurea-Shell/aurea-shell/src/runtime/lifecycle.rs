@@ -128,6 +128,7 @@ impl ShellRuntime {
             self.publish_dock_system_status();
             self.poll_text_insertion_results();
             self.poll_clipboard_history_panel();
+            self.poll_shield_protection_status();
             self.expire_notifications();
         }
 
