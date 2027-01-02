@@ -26,8 +26,14 @@ pub struct ShieldProtectionPagePresentation {
     pub profile_title: &'static str,
     pub profile_description: &'static str,
     pub profile_label: &'static str,
+    /// Stable localized choices for the profile selector.
+    pub essential_profile_label: &'static str,
+    pub balanced_profile_label: &'static str,
+    pub advanced_profile_label: &'static str,
     pub status_title: &'static str,
     pub status_label: &'static str,
+    /// Localized progress text shown while a preference is being applied.
+    pub applying_label: &'static str,
     pub error_message: Option<&'static str>,
     /// Cause-specific explanation when effective protection is degraded.
     pub degradation_message: Option<&'static str>,
@@ -96,8 +102,12 @@ impl ShieldProtectionPagePresentation {
             profile_title: ShieldProtectionText::ProfileTitle.resolve(locale),
             profile_description: ShieldProtectionText::ProfileDescription.resolve(locale),
             profile_label: profile_label.resolve(locale),
+            essential_profile_label: ShieldProtectionText::Essential.resolve(locale),
+            balanced_profile_label: ShieldProtectionText::Balanced.resolve(locale),
+            advanced_profile_label: ShieldProtectionText::Advanced.resolve(locale),
             status_title: ShieldProtectionText::StatusTitle.resolve(locale),
             status_label: status_label.resolve(locale),
+            applying_label: ShieldProtectionText::Applying.resolve(locale),
             error_message,
             degradation_message,
             profile: preferences.profile(),
