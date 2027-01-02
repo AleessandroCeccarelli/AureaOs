@@ -104,6 +104,7 @@ pub struct ShellRuntime {
     application_menus: Option<aurea_desktop_api::desktop::ApplicationMenuBarController>,
     dock_system_status: Option<aurea_desktop_api::desktop::DockSystemStatusController>,
     shield_status: Option<aurea_desktop_api::security::ShieldProtectionStatusController>,
+    last_shield_status: Option<aurea_desktop_api::security::ShieldProtectionSnapshot>,
     dock_favorites: Option<aurea_desktop_api::desktop::DockFavoritesController>,
     applications: Option<aurea_desktop_api::desktop::DesktopApplicationsController>,
     network_monitor: Option<aurea_system_status::NetworkManagerMonitor>,
@@ -362,6 +363,7 @@ impl ShellRuntime {
         &mut self,
         controller: aurea_desktop_api::security::ShieldProtectionStatusController,
     ) {
+        self.last_shield_status = Some(controller.snapshot());
         self.shield_status = Some(controller);
     }
 
@@ -634,6 +636,7 @@ impl ShellRuntime {
             application_menus: None,
             dock_system_status: None,
             shield_status: None,
+            last_shield_status: None,
             dock_favorites: None,
             applications: None,
             network_monitor: None,
