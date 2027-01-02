@@ -3764,3 +3764,37 @@ one-shot acknowledgement semantics and owner/binding separation are now
 defined. Input's stable-token/raw-FD boundary is identified as a concrete
 implementation gap. No Rust code, dependency or lockfile was changed. No
 build, test, formatting, CI, ISO or hardware validation was performed.
+
+
+### Permission Broker — application D-Bus adapter composition
+
+**Update — 2 January 2027:** the Shell now registers
+`org.aureaos.PermissionBroker1` on the existing
+`org.aureaos.Desktop1` session-bus connection at
+`/org/aureaos/Desktop1`. The adapter is a separate module under the
+existing Desktop1 transport folder and receives the same session-wide
+`PermissionBroker` and `LinuxSessionBusCallerResolver` instances already
+used by the other Desktop1 interfaces; it does not create a second broker
+or claim the privileged administration trait.
+
+The adapter derives the unique sender from the actual message header,
+resolves it through `resolve_with_peer`, checks process liveness around
+broker operations, and exposes only:
+- `RequestCapability`, using the canonical capability/scope wire mappings
+  and the shared bounded-purpose validator;
+- `ListOwnGrants`, passing only the resolver-produced authenticated
+  application to the broker;
+- `RevokeGrant`, parsing a canonical decimal u128 identifier and delegating
+  ownership verification to the broker.
+
+The grant identifier is explicitly documented as an opaque lookup key, not
+a bearer credential. A strict decimal parser and source-level unit coverage
+for canonical values, overflow and malformed input were added. Tests have
+not been run.
+
+**Boundary still open:** the application-facing SDK/client binding is not
+implemented. The existing session startup also depends on the trusted
+installed-application catalog and OS identity chain; this adapter does not
+turn an unavailable or non-authoritative identity source into authorization.
+The broker remains hosted by the Shell process, not a separate system daemon.
+No build, formatting, test, CI, ISO or hardware validation was performed.
