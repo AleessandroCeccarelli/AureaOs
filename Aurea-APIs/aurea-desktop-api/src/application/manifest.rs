@@ -9,9 +9,23 @@ use crate::ai::{AiApplicationDeclaration, validate_ai_declaration};
 pub const MAX_DECLARED_CAPABILITIES: usize = 32;
 
 /// Stable reverse-DNS-style identifier for an application.
-#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Serialize)]
 #[serde(transparent)]
 pub struct ApplicationId(String);
+
+impl<'de> serde::Deserialize<'de> for ApplicationId {
+    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
+    where
+        D: serde::Deserializer<'de>,
+    {
+        let value = <String as serde::Deserialize>::deserialize(deserializer)?;
+        Self::new(value).ok_or_else(|| {
+            <D::Error as serde::de::Error>::custom(
+                "invalid reverse-DNS-style application identifier",
+            )
+        })
+    }
+}
 
 impl ApplicationId {
     /// Creates an identifier containing lowercase ASCII letters, digits,
@@ -122,4 +136,37 @@ pub enum ManifestError {
     IncompatibleApiVersion,
     InvalidAiDeclaration,
     AiCapabilityMismatch,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::ApplicationId;
+
+    #[test]
+    fn application_id_deserialization_rejects_noncanonical_values() {
+        let invalid = [
+            "",
+            "Uppercase.App",
+            ".leading",
+            "double..dot",
+            "trailing.",
+            "trailing-",
+            "has space",
+            "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        ];
+        for value in invalid {
+            let encoded = serde_json::to_string(value).expect("string serializes");
+            assert!(serde_json::from_str::<ApplicationId>(&encoded).is_err(), "{value:?}");
+        }
+    }
+
+    #[test]
+    fn application_id_deserialization_accepts_valid_values() {
+        for value in ["org.aurea.shell", "app-1", "a1.b2"] {
+            let encoded = serde_json::to_string(value).expect("string serializes");
+            let decoded = serde_json::from_str::<ApplicationId>(&encoded)
+                .expect("valid application identifier deserializes");
+            assert_eq!(decoded.as_str(), value);
+        }
+    }
 }
