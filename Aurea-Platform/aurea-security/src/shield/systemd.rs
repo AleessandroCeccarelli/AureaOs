@@ -3,26 +3,22 @@
 // AureaOS — Shield systemd lifecycle adapter
 // Copyright (C) 2026 Alessandro Ceccarelli
 
-//! Native systemd D-Bus lifecycle adapter for the packaged ClamAV services.
+//! Read-only systemd observation adapter for the packaged ClamAV service.
 //!
-//! This adapter never invokes systemctl or a shell. All blocking D-Bus calls
-//! must run on a dedicated service worker, not a compositor/UI event loop.
+//! Shell has no authority to start or stop system units. All blocking D-Bus
+//! calls must run on a dedicated service worker, not a compositor/UI event loop.
 
 use std::{
     fs,
     sync::{
         Arc,
-        atomic::{AtomicBool, Ordering},
+        atomic::AtomicBool,
     },
-    thread,
-    time::{Duration, Instant},
+    time::Duration,
 };
 
 use aurea_desktop_api::security::{ShieldProtectionDegradation, ShieldProtectionSettings};
-use zbus::{
-    blocking::{Connection, Proxy},
-    zvariant::OwnedObjectPath,
-};
+use zbus::blocking::{Connection, Proxy};
 
 use crate::{
     ClamdClient, ScanCoordinator, ShieldDependency, ShieldDependencyHealth,
@@ -36,9 +32,7 @@ const SYSTEMD_UNIT_INTERFACE: &str = "org.freedesktop.systemd1.Unit";
 
 const CLAMD_UNIT: &str = "clamd@scan.service";
 
-const UNIT_TRANSITION_TIMEOUT: Duration = Duration::from_secs(45);
 const SCAN_DRAIN_TIMEOUT: Duration = Duration::from_secs(35);
-const POLL_INTERVAL: Duration = Duration::from_millis(250);
 const CLAMAV_DATABASE_DIRECTORY: &str = "/var/lib/clamav";
 
 /// Controls Aurea Shield's packaged ClamAV units through systemd's native API.
@@ -47,7 +41,6 @@ pub struct SystemdShieldRuntime {
     scans: Arc<ScanCoordinator>,
     clamd: ClamdClient,
     health: Option<Arc<ShieldDependencyHealthMonitor>>,
-    started_by_shield: AtomicBool,
 }
 
 impl SystemdShieldRuntime {
@@ -75,7 +68,6 @@ impl SystemdShieldRuntime {
             scans,
             clamd: ClamdClient::new(),
             health,
-            started_by_shield: AtomicBool::new(false),
         })
     }
 
@@ -109,18 +101,6 @@ impl SystemdShieldRuntime {
         )
     }
 
-    fn start_unit(&self, unit: &str) -> Result<(), zbus::Error> {
-        let manager = self.manager()?;
-        let _: OwnedObjectPath = manager.call("StartUnit", &(unit, "replace"))?;
-        Ok(())
-    }
-
-    fn stop_unit(&self, unit: &str) -> Result<(), zbus::Error> {
-        let manager = self.manager()?;
-        let _: OwnedObjectPath = manager.call("StopUnit", &(unit, "replace"))?;
-        Ok(())
-    }
-
     fn unit_property(&self, unit: &str, property: &str) -> Result<String, zbus::Error> {
         let manager = self.manager()?;
         let path: OwnedObjectPath = manager.call("GetUnit", &(unit,))?;
@@ -133,31 +113,6 @@ impl SystemdShieldRuntime {
         proxy.get_property(property)
     }
 
-    fn wait_for_state(&self, unit: &str, expected: &str) -> Result<(), zbus::Error> {
-        let deadline = Instant::now() + UNIT_TRANSITION_TIMEOUT;
-        loop {
-            if matches!(self.unit_property(unit, "ActiveState"), Ok(ref state) if state == expected)
-            {
-                return Ok(());
-            }
-            if Instant::now() >= deadline {
-                return Err(zbus::Error::Failure(format!(
-                    "systemd unit {unit} did not reach {expected}"
-                )));
-            }
-            thread::sleep(POLL_INTERVAL);
-        }
-    }
-
-    fn start_and_verify(&self, unit: &str) -> Result<(), zbus::Error> {
-        self.start_unit(unit)?;
-        self.wait_for_state(unit, "active")
-    }
-
-    fn stop_and_verify(&self, unit: &str) -> Result<(), zbus::Error> {
-        self.stop_unit(unit)?;
-        self.wait_for_state(unit, "inactive")
-    }
 }
 
 /// Failure to establish the trusted system-bus connection.
@@ -194,18 +149,18 @@ impl ShieldRuntime for SystemdShieldRuntime {
             return Err(ShieldProtectionDegradation::ThreatDatabaseUnavailable);
         }
 
-        let was_active = self
+        // Shell runs as the desktop user and must not gain broad systemd
+        // unit-management authority. ClamD is provisioned and lifecycle-managed
+        // by the trusted system service layer; Shield only observes it.
+        let active = self
             .unit_property(CLAMD_UNIT, "ActiveState")
             .is_ok_and(|state| state == "active");
-        self.start_and_verify(CLAMD_UNIT).map_err(|_| {
+        if !active {
             self.observe_health(
                 ShieldDependency::Scanner,
                 ShieldDependencyHealth::Unavailable,
             );
-            ShieldProtectionDegradation::ScannerUnavailable
-        })?;
-        if !was_active {
-            self.started_by_shield.store(true, Ordering::Release);
+            return Err(ShieldProtectionDegradation::ScannerUnavailable);
         }
         match self.clamd.ping() {
             Ok(()) => {
@@ -235,12 +190,8 @@ impl ShieldRuntime for SystemdShieldRuntime {
             return Err(ShieldProtectionDegradation::ShutdownIncomplete);
         }
 
-        // Do not stop a scanner that was already active before Shield used it.
-        if self.started_by_shield.load(Ordering::Acquire) {
-            self.stop_and_verify(CLAMD_UNIT)
-                .map_err(|_| ShieldProtectionDegradation::ShutdownIncomplete)?;
-            self.started_by_shield.store(false, Ordering::Release);
-        }
+        // ClamD lifecycle belongs to the system service manager, not the
+        // unprivileged Shell session. Shield only drains its own scan work.
 
         Ok(())
     }
