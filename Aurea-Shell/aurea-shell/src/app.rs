@@ -235,7 +235,10 @@ fn run_with_shutdown_handler_and_keyboard_manager_and_entry(
     match crate::system_permissions::SystemPermissionManager::start(Arc::new(
         permission_consent_adapter.clone(),
     )) {
-        Ok(manager) => runtime.attach_permission_broker(manager.broker()),
+        Ok(manager) => {
+            runtime.attach_permission_broker(manager.broker());
+            runtime.attach_permission_administration(manager.administration());
+        },
         Err(error) => {
             eprintln!("AureaOS: application permission broker unavailable: {error}");
         }
