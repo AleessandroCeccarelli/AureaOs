@@ -378,6 +378,21 @@ impl GrantRepository for StorageGrantRepository {
         Ok(removed)
     }
 
+    fn is_session_active(&self, session_id: &str) -> Result<bool, GrantRepositoryError> {
+        if session_id.is_empty()
+            || session_id.len() > 128
+            || session_id.chars().any(char::is_control)
+        {
+            return Err(GrantRepositoryError::CorruptRecord);
+        }
+        let _guard = self
+            .transaction_lock
+            .lock()
+            .map_err(|_| GrantRepositoryError::Unavailable)?;
+        let key = self.ended_session_key(session_id)?;
+        Ok(self.archive.get(&key).map_err(map_storage_error)?.is_none())
+    }
+
     fn has_active_grant(
         &self,
         application_id: &ApplicationId,
