@@ -6,9 +6,9 @@
 //! Localized, immutable view data for the Shield Settings page.
 
 use aurea_desktop_api::security::{
-    ShieldProtectionProfile, ShieldProtectionState,
+    ShieldProtectionDegradation, ShieldProtectionProfile, ShieldProtectionState,
 };
-use aurea_human_interfaces::localization::{Locale, ShieldProtectionText};
+use aurea_human_interfaces::localization::{Locale, ShieldDegradationText, ShieldProtectionText};
 
 use super::manager::{
     ShieldProtectionPageManager, ShieldSettingsPageError, ShieldSettingsPageOperation,
@@ -29,6 +29,8 @@ pub struct ShieldProtectionPagePresentation {
     pub status_title: &'static str,
     pub status_label: &'static str,
     pub error_message: Option<&'static str>,
+    /// Cause-specific explanation when effective protection is degraded.
+    pub degradation_message: Option<&'static str>,
     /// Stable profile identity for controls; the label is display-only.
     pub profile: ShieldProtectionProfile,
     /// Effective runtime state, including the precise degradation cause.
@@ -58,6 +60,22 @@ impl ShieldProtectionPagePresentation {
             ShieldProtectionProfile::Balanced => ShieldProtectionText::Balanced,
             ShieldProtectionProfile::Advanced => ShieldProtectionText::Advanced,
         };
+        let degradation_message = match effective.state {
+            ShieldProtectionState::Degraded(reason) => {
+                let text = match reason {
+                    ShieldProtectionDegradation::ScannerUnavailable => ShieldDegradationText::ScannerUnavailable,
+                    ShieldProtectionDegradation::ThreatDatabaseUnavailable => ShieldDegradationText::ThreatDatabaseUnavailable,
+                    ShieldProtectionDegradation::ThreatDatabaseStale => ShieldDegradationText::ThreatDatabaseStale,
+                    ShieldProtectionDegradation::AuditSourceUnavailable => ShieldDegradationText::AuditSourceUnavailable,
+                    ShieldProtectionDegradation::AuditEventLoss => ShieldDegradationText::AuditEventLoss,
+                    ShieldProtectionDegradation::PolicyUnavailable => ShieldDegradationText::PolicyUnavailable,
+                    ShieldProtectionDegradation::ResourcePressure => ShieldDegradationText::ResourcePressure,
+                    ShieldProtectionDegradation::ShutdownIncomplete => ShieldDegradationText::ShutdownIncomplete,
+                };
+                Some(text.resolve(locale))
+            }
+            _ => None,
+        };
         let error_message = match page.last_error() {
             Some(ShieldSettingsPageError::Unavailable) => {
                 Some(ShieldProtectionText::Unavailable.resolve(locale))
@@ -81,6 +99,7 @@ impl ShieldProtectionPagePresentation {
             status_title: ShieldProtectionText::StatusTitle.resolve(locale),
             status_label: status_label.resolve(locale),
             error_message,
+            degradation_message,
             profile: preferences.profile(),
             effective_state: effective.state,
             enabled: preferences.is_enabled(),
