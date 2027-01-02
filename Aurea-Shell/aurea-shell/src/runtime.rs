@@ -109,6 +109,7 @@ pub struct ShellRuntime {
     shield_settings_controller: Option<aurea_desktop_api::security::ShieldSettingsController>,
     shield_preferences: Option<aurea_desktop_api::security::ShieldProtectionPreferencesController>,
     shield_page_session: Option<crate::desktop::settings::shield_protection::ShieldProtectionPageSession>,
+    shield_settings_page: Option<aurea_desktop_api::desktop_interaction::ShieldSettingsPageController>,
     shield_services: Option<Arc<std::sync::Mutex<crate::shield_services::ShieldServicesManager>>>,
     last_shield_status: Option<aurea_desktop_api::security::ShieldProtectionSnapshot>,
     dock_favorites: Option<aurea_desktop_api::desktop::DockFavoritesController>,
