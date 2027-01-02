@@ -30,18 +30,19 @@ pub enum ShieldProtectionText {
     Applying,
     Unavailable,
     TransitionFailed,
+    ChangeApplied,
 }
 
 impl ShieldProtectionText {
     /// Every message identifier, for catalog completeness checks.
-    pub const ALL: [Self; 20] = [
+    pub const ALL: [Self; 21] = [
         Self::SectionTitle, Self::Description, Self::ProtectionTitle,
         Self::ProtectionDescription, Self::Enabled, Self::Disabled,
         Self::ProfileTitle, Self::ProfileDescription, Self::Essential,
         Self::Balanced, Self::Advanced, Self::StatusTitle, Self::StatusStarting,
         Self::StatusActive, Self::StatusDegraded, Self::StatusStopping,
         Self::StatusDisabled, Self::Applying, Self::Unavailable,
-        Self::TransitionFailed,
+        Self::TransitionFailed, Self::ChangeApplied,
     ];
 
     /// Resolves the selected message in one of AureaOS's supported locales.
@@ -67,6 +68,7 @@ impl ShieldProtectionText {
             Self::Applying => ["Applicazione delle modifiche…", "Applying changes…", "Änderungen werden angewendet…", "Application des modifications…", "Aplicando cambios…", "A aplicar alterações…"],
             Self::Unavailable => ["Il servizio Aurea Shield non è disponibile.", "Aurea Shield service is unavailable.", "Der Aurea-Shield-Dienst ist nicht verfügbar.", "Le service Aurea Shield n’est pas disponible.", "El servicio Aurea Shield no está disponible.", "O serviço Aurea Shield não está disponível."],
             Self::TransitionFailed => ["Impossibile applicare la modifica. Le preferenze precedenti sono state mantenute.", "The change could not be applied. Previous preferences were kept.", "Die Änderung konnte nicht angewendet werden. Die vorherigen Einstellungen bleiben erhalten.", "La modification n’a pas pu être appliquée. Les préférences précédentes ont été conservées.", "No se pudo aplicar el cambio. Se conservaron las preferencias anteriores.", "Não foi possível aplicar a alteração. As preferências anteriores foram mantidas."],
+            Self::ChangeApplied => ["Modifica delle preferenze applicata.", "Preference change applied.", "Einstellungsänderung angewendet.", "Modification des préférences appliquée.", "Cambio de preferencias aplicado.", "Alteração das preferências aplicada."],
         };
         let index = match locale {
             Locale::Italian => 0,
