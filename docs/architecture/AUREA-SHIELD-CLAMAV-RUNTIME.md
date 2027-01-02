@@ -192,6 +192,27 @@ connected. The registry must not advertise this module as Ready until those
 user-facing controls consume the service-owned effective state and their
 failure/unavailable paths are implemented.
 
+The Shell lifecycle is now split into a session manager and a dedicated
+`shield_services/supervisor` module. The supervisor retains the durable
+`ShieldSettingsStore`, shared audit journal, session permission authority,
+socket path and current service worker. Its internal `reconfigure` operation
+serializes transitions: it joins the old worker (thereby waiting for IPC
+server destruction and socket removal), commits the requested preference,
+rebuilds the profile-derived scanner/broker graph, and waits for readiness.
+If persistence or replacement startup fails, it attempts to restore and
+restart the previous preference. A shutdown error also triggers an attempt
+to restore the previous running configuration. If rollback cannot be
+completed, the operation returns the combined failures and leaves no worker
+advertised as active.
+
+This is lifecycle infrastructure, not yet a user-facing live-settings
+feature. The `reconfigure` method is currently an internal Shell manager
+entry point; no Settings control or trusted settings-command channel invokes
+it yet. The dedicated Settings page therefore remains `InProgress`, and
+profile changes must not be described as available during a running session.
+The supervisor transition and rollback paths have not yet been build- or
+runtime-validated.
+
 Systemd observation uses a dedicated zbus blocking connection configured with a two-second method-call timeout. The periodic health worker also emits session diagnostics only when the degradation state changes, and emits a recovery diagnostic when dependencies become healthy again; it continues revalidation so transient outages can recover without restarting Shell.  Both `GetUnit` and the subsequent `ActiveState` property read therefore have a finite response deadline; a timeout is treated as scanner unavailability and keeps scan admission closed. ClamD transport deadlines are bounded independently of the IPC accept loop. The Unix-socket connection uses a nonblocking connect followed by a bounded poll and checks `SO_ERROR` before returning a stream; it does not rely on an unbounded blocking `UnixStream::connect`. Health PING uses a two-second connection deadline and a separate absolute two-second response deadline, with short read polling so a peer that trickles bytes cannot extend the check indefinitely. Scan connections are bounded by the remaining request wall-time budget, capped at two seconds. These limits prevent a stalled local socket connection or a slow PING response from holding the health worker indefinitely.
 
 The Shell now acts as the in-process composition owner: `ShieldServicesManager` builds the service graph with the exact broker handle owned by `SystemPermissionManager`, starts a dedicated service worker and waits for the runtime readiness handshake. Readiness is published only after the periodic dependency-health worker has also started successfully; if that worker cannot be created, startup reports failure and attempts to roll back activation. The health worker is stopped and joined before final runtime deactivation, and the owning service worker is joined as part of Shell shutdown. This avoids forwarding an untrusted PID/UID/application/session tuple over ordinary D-Bus and preserves the socket-derived peer identity through the broker authorization adapter. A standalone daemon is still not implemented and must not be added by passing caller identity as ordinary D-Bus arguments. The remaining deployment work is to implement a narrowly scoped privileged system-service lifecycle owner for the scanner (or an equivalent administrator-managed activation contract), provision and verify the ClamD profile/database/socket group, supply the production trigger validator and complete installed-app provenance, and add/validate the corresponding SELinux and runtime policy. Until those gates are closed, do not describe scanning as operational.
