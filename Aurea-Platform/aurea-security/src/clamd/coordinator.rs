@@ -410,7 +410,9 @@ impl ScanCoordinator {
 
     /// Rejects untrusted peers before they can register file descriptors.
     pub fn authorize_peer(&self, peer: ScanPeerIdentity) -> io::Result<()> {
-        self.authorizer.authorize_peer(peer)
+        peer.ensure_alive()?;
+        self.authorizer.authorize_peer(peer.clone())?;
+        peer.ensure_alive()
     }
 
     /// Authorizes synchronously, then queues the request without blocking.
