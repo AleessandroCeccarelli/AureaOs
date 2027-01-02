@@ -180,6 +180,13 @@ impl ShieldRuntime for SystemdShieldRuntime {
 
 impl SystemdShieldRuntime {
     fn activate_enabled(&self) -> Result<(), ShieldProtectionDegradation> {
+        // A failed durable scan-finding write is a permanent loss of the
+        // audit guarantee for this coordinator lifetime. Do not keep or
+        // reopen admission merely because ClamD and its database are healthy.
+        if self.scans.audit_recording_healthy() == Some(false) {
+            return Err(ShieldProtectionDegradation::AuditEventLoss);
+        }
+
         // Fedora owns FreshClam independently. Shield consumes the installed
         // database but never starts, stops or reschedules the updater.
         match self.has_clamav_database() {
