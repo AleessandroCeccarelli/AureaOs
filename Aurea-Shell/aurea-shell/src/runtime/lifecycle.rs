@@ -144,6 +144,7 @@ impl ShellRuntime {
             if let Some(page) = self.shield_page_session() {
                 page.poll();
             }
+            self.sync_shield_settings_page();
             self.poll_shield_protection_status();
             self.expire_notifications();
         }
