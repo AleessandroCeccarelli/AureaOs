@@ -40,12 +40,6 @@ fn hints_from(map: &HashMap<String, OwnedValue>) -> NotifyHints {
     }
 }
 
-fn sender_of(header: &Header<'_>) -> fdo::Result<String> {
-    header
-        .sender()
-        .map(|sender| sender.as_str().to_owned())
-        .ok_or_else(|| fdo::Error::Failed("the caller has no bus identity".to_owned()))
-}
 
 fn failure(error: NotificationError) -> fdo::Error {
     match error {
@@ -82,7 +76,6 @@ impl NotificationsInterface {
         expire_timeout: i32,
         #[zbus(header)] header: Header<'_>,
     ) -> fdo::Result<u32> {
-        let sender = sender_of(&header)?;
         let mapped = map_notify(
             &summary,
             &body,
@@ -92,7 +85,7 @@ impl NotificationsInterface {
         )
         .ok_or_else(|| fdo::Error::InvalidArgs("the summary is empty".to_owned()))?;
         // The application's own `app_name` is never trusted for identity.
-        let source = self.resolver.source_for(&sender, mapped.category);
+        let source = self.resolver.source_for(&header, mapped.category)?;
         let owner = source.app_id().to_owned();
 
         let replaced = (replaces_id != 0)
@@ -120,11 +113,10 @@ impl NotificationsInterface {
     }
 
     fn close_notification(&self, id: u32, #[zbus(header)] header: Header<'_>) -> fdo::Result<()> {
-        let sender = sender_of(&header)?;
         let source = self.resolver.source_for(
-            &sender,
+            &header,
             aurea_desktop_api::notifications::NotificationCategory::General,
-        );
+        )?;
         let target = self
             .ids
             .lock()
