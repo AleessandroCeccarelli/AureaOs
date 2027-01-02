@@ -245,7 +245,16 @@ impl GrantRepository for StorageGrantRepository {
             return Err(GrantRepositoryError::CorruptRecord);
         }
         record.revoked_unix_seconds = Some(revoked_unix_seconds);
-        self.persist(key, Self::encode_record(&record)?)?;
+        let replacement = Self::encode_record(&record)?;
+        let mut transaction = self.archive.begin_write().map_err(map_storage_error)?;
+        if !transaction
+            .compare_and_put(key, &value, replacement)
+            .map_err(map_storage_error)?
+        {
+            transaction.rollback().map_err(map_storage_error)?;
+            return Ok(false);
+        }
+        transaction.commit().map_err(map_storage_error)?;
         Ok(true)
     }
 
