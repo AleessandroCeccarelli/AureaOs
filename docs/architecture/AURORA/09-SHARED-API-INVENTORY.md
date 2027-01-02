@@ -3948,3 +3948,18 @@ that race after snapshot creation remain protected by commit conflict detection.
 **Validation status:** the key-integrity and compare-and-put changes are
 committed, but no build, formatting, unit test, CI or runtime validation has
 been performed.
+
+### Permission Broker — canonical application identity deserialization
+
+**Implementation update — 2 January 2027:** `ApplicationId` no longer derives
+an unchecked transparent deserializer. Serde input now passes through the same
+constructor used for newly created identifiers, enforcing the canonical
+lowercase ASCII, length, separator and boundary rules before an identifier can
+enter a deserialized grant record. This closes a trust-boundary gap where a
+JSON grant payload could construct an invalid `ApplicationId` despite the
+normal constructor rejecting it. Focused acceptance/rejection unit cases were
+added alongside the type.
+
+**Validation status:** source and unit-test cases are committed; the test suite
+has not been executed. No build, formatting, CI or runtime validation is
+claimed.
