@@ -287,12 +287,11 @@ impl GrantRepository for StorageGrantRepository {
                     .ok_or(GrantRepositoryError::TransactionFailed)?;
             }
         }
-        if removed > 0 {
-            // Durable commit is the persistence boundary for this archive.
-            transaction.commit().map_err(map_storage_error)?;
-        } else {
-            transaction.rollback().map_err(map_storage_error)?;
-        }
+        // Commit even when no records matched: the backend must validate
+        // that the scan and transaction used the same archive snapshot.
+        // Otherwise a concurrent insertion after an empty scan could escape
+        // cleanup while this method incorrectly returned success.
+        transaction.commit().map_err(map_storage_error)?;
         Ok(removed)
     }
 
