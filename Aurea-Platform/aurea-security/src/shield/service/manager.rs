@@ -21,6 +21,7 @@ use std::{
 use aurea_desktop_api::application::PermissionBroker;
 use aurea_desktop_api::security::{
     ShieldProtectionDegradation, ShieldProtectionSettings, ShieldProtectionState,
+    ShieldProtectionStatusController,
 };
 
 use crate::{
@@ -154,6 +155,23 @@ impl ShieldService {
         shutdown: Arc<AtomicBool>,
         ready: impl FnOnce(Result<(), String>),
     ) -> io::Result<()> {
+        self.run_until_with_status_and_ready(
+            settings,
+            shutdown,
+            ShieldProtectionStatusController::new(),
+            ready,
+        )
+    }
+
+    /// Runs Shield while publishing only confirmed effective-state transitions.
+    pub fn run_until_with_status_and_ready(
+        &self,
+        settings: ShieldProtectionSettings,
+        shutdown: Arc<AtomicBool>,
+        status: ShieldProtectionStatusController,
+        ready: impl FnOnce(Result<(), String>),
+    ) -> io::Result<()> {
+        status.publish(ShieldProtectionState::Starting);
         if let Err(degradation) = self.runtime.activate(settings) {
             // ClamD is system-owned; rollback closes Shield admission and
             // drains only Shield-owned scan work.
@@ -165,6 +183,7 @@ impl ShieldService {
                     "Shield activation failed: {degradation:?}; rollback also failed: {rollback:?}"
                 )),
             };
+            status.publish(ShieldProtectionState::Degraded(degradation));
             ready(Err(error.to_string()));
             return Err(error);
         }
@@ -189,6 +208,7 @@ impl ShieldService {
             return Err(startup_error);
         }
 
+        status.publish(ShieldProtectionState::Active);
         let effective_state = Arc::new(std::sync::Mutex::new(ShieldProtectionState::Active));
 
         // Revalidate scanner health away from the IPC accept loop. Systemd
@@ -244,6 +264,7 @@ impl ShieldService {
                                     break;
                                 }
                                 *current_state = next_state;
+                                status.publish(next_state);
                                 match next_state {
                                     ShieldProtectionState::Active => {
                                         eprintln!("AureaOS: Shield protection recovered");
@@ -308,6 +329,7 @@ impl ShieldService {
         } else {
             ShieldProtectionState::Degraded(ShieldProtectionDegradation::ShutdownIncomplete)
         };
+        status.publish(final_state);
         let state_record_result = self
             .journal
             .record_protection_transition(previous_state, final_state)
