@@ -98,3 +98,59 @@ impl ShieldProtectionStatusController {
             .unwrap_or_else(std::sync::PoisonError::into_inner)
     }
 }
+
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn status_controller_starts_in_starting_state() {
+        let controller = ShieldProtectionStatusController::new();
+        assert_eq!(
+            controller.snapshot(),
+            ShieldProtectionSnapshot {
+                revision: 0,
+                state: ShieldProtectionState::Starting,
+            }
+        );
+    }
+
+    #[test]
+    fn status_controller_deduplicates_unchanged_state() {
+        let controller = ShieldProtectionStatusController::new();
+        assert!(!controller.publish(ShieldProtectionState::Starting));
+        assert_eq!(controller.snapshot().revision, 0);
+    }
+
+    #[test]
+    fn status_controller_advances_revision_on_effective_transitions() {
+        let controller = ShieldProtectionStatusController::new();
+        assert!(controller.publish(ShieldProtectionState::Active));
+        assert_eq!(
+            controller.snapshot(),
+            ShieldProtectionSnapshot {
+                revision: 1,
+                state: ShieldProtectionState::Active,
+            }
+        );
+
+        assert!(controller.publish(ShieldProtectionState::Degraded(
+            ShieldProtectionDegradation::ScannerUnavailable
+        )));
+        assert_eq!(controller.snapshot().revision, 2);
+
+        assert!(controller.publish(ShieldProtectionState::Active));
+        assert_eq!(controller.snapshot().revision, 3);
+    }
+
+    #[test]
+    fn cloned_controllers_share_one_snapshot() {
+        let first = ShieldProtectionStatusController::new();
+        let second = first.clone();
+
+        assert!(first.publish(ShieldProtectionState::Disabled));
+        assert_eq!(second.snapshot().state, ShieldProtectionState::Disabled);
+        assert_eq!(second.snapshot().revision, 1);
+    }
+}
