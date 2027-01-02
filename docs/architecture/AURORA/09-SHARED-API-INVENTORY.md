@@ -4059,17 +4059,23 @@ when the grant they would otherwise reuse is persistent. Both active-grant
 reuse paths recheck session activity after reading the grant, so a tombstone
 committed during the lookup cannot leave a stale positive authorization result.
 
-The durable archive currently has a 4 MiB total-size limit and retains
-ended-session tombstones across reboots. Old-boot tombstones do not block
-session IDs in a new boot, but they still consume archive capacity. If the
-archive reaches its limit, tombstone insertion or grant cleanup can fail; the
-broker must fail closed and Shell must keep retrying cleanup rather than
-pretending the session barrier was committed. No tombstone garbage collector
-is currently implemented. A future reclamation design must prove that it
-removes only markers from completed boots, operate within bounded scans and
-transactions, and preserve atomic grant-admission semantics. Until then,
-tombstone growth is a known storage-lifecycle limitation, not a solved
-maintenance feature.
+The durable archive has a 4 MiB total-size limit. On repository
+startup, the storage adapter now scans the ended-session namespace using a
+record limit derived from the archive's maximum encoded size, then removes
+tombstones whose boot-ID prefix differs from the current kernel boot ID in a
+single snapshot-checked durable transaction. Markers for the current boot are
+preserved. If that scan or transaction fails, repository startup fails closed
+rather than continuing with an uncertain cleanup state.
+
+This reclaims markers from completed boots, but markers for every ended
+session in the current boot remain necessary to reject delayed grant issuance.
+A very long-running boot with an unusually large number of login sessions can
+therefore still approach the 4 MiB archive limit. If the archive reaches its
+limit, tombstone insertion or grant cleanup can fail; the broker must fail
+closed and Shell must keep retrying cleanup rather than pretending the session
+barrier was committed. Current-boot tombstone compaction is intentionally not
+performed because deleting a marker while a delayed request from that session
+could still reach the repository would reopen the issuance race.
 
 This change closes the identified late-consent issuance path at the repository
 boundary; it does not replace the requirement that Shell retry a failed
