@@ -165,10 +165,9 @@ impl ShieldAuditJournal {
             state.write_state_uncertain = true;
             return Err(ShieldAuditJournalError::Storage(error));
         }
-        if let Err(error) = self.archive.flush() {
-            state.write_state_uncertain = true;
-            return Err(ShieldAuditJournalError::Storage(error));
-        }
+        // A successful durable transaction commit is the storage durability
+        // boundary. A second flush can fail after the record is already
+        // committed, leaving callers uncertain whether an event was recorded.
         state.next_sequence = next_sequence;
         Ok(sequence)
     }
