@@ -163,7 +163,6 @@ impl ShieldService {
             return Err(error);
         }
 
-        ready(Ok(()));
         // Revalidate scanner health away from the IPC accept loop. Systemd
         // D-Bus and ClamD checks are synchronous and may block; keeping them on
         // a dedicated, joined worker prevents a slow dependency from starving
@@ -186,15 +185,21 @@ impl ShieldService {
             Ok(worker) => worker,
             Err(error) => {
                 let rollback = self.runtime.deactivate();
-                return match rollback {
-                    Ok(()) => Err(error),
-                    Err(degradation) => Err(io::Error::other(format!(
+                let startup_error = match rollback {
+                    Ok(()) => error,
+                    Err(degradation) => io::Error::other(format!(
                         "Shield health worker creation failed: {error}; activation rollback also failed: {degradation:?}"
-                    ))),
+                    )),
                 };
+                ready(Err(startup_error.to_string()));
+                return Err(startup_error);
             }
         };
 
+        // Readiness is published only after every required service worker
+        // has started successfully; otherwise the owner could advertise a
+        // healthy service whose periodic protection monitor does not exist.
+        ready(Ok(()));
         let serve_result = self.server.serve_until(shutdown);
         let _ = health_stop.send(());
         let health_join_result = health_worker.join().map_err(|_| {
