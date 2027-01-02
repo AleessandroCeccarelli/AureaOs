@@ -90,9 +90,14 @@ impl ShieldService {
         settings: ShieldProtectionSettings,
         shutdown: &AtomicBool,
     ) -> io::Result<()> {
-        self.runtime.activate(settings).map_err(|degradation: ShieldProtectionDegradation| {
-            io::Error::other(format!("Shield activation failed: {degradation:?}"))
-        })?;
+        if let Err(degradation) = self.runtime.activate(settings) {
+            // Activation may have started ClamD before a later health check
+            // failed. Roll back through the same drain/ownership-aware path.
+            let _ = self.runtime.deactivate();
+            return Err(io::Error::other(format!(
+                "Shield activation failed: {degradation:?}"
+            )));
+        }
 
         let serve_result = self.server.serve_until(shutdown);
         let deactivate_result = self.runtime.deactivate().map_err(|degradation| {
