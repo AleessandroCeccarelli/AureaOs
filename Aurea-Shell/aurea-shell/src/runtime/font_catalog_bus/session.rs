@@ -19,10 +19,10 @@ use zbus::blocking::connection::Builder;
 use crate::{appearance::AppearanceManager, runtime::font_catalog::FontDescriptorPreparer};
 use super::{
     interface::FontCatalogInterface,
-    permission_interface::PermissionBrokerInterface,
     signals::DesktopSignalWorker,
 };
 use crate::runtime::appearance_bus::AppearanceInterface;
+use crate::runtime::permission_bus::PermissionBusManager;
 
 const BUS_NAME: &str = "org.aureaos.Desktop1";
 const OBJECT_PATH: &str = "/org/aureaos/Desktop1";
@@ -51,9 +51,8 @@ impl DesktopBusSession {
         let font_interface = FontCatalogInterface::new(
             Arc::clone(&font_provider), preparer, Arc::clone(&resolver), Arc::clone(&broker),
         );
-        let permission_interface = PermissionBrokerInterface::new(
-            Arc::clone(&resolver), Arc::clone(&broker),
-        );
+        let permission_bus = PermissionBusManager::new(Arc::clone(&resolver), Arc::clone(&broker));
+        let permission_interface = permission_bus.interface();
         let appearance_interface = AppearanceInterface::new(
             appearance.clone(), manager, resolver, broker,
         );
