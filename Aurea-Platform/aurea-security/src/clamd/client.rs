@@ -31,6 +31,7 @@ use nix::{
 };
 
 use super::protocol::{ClamdProtocolError, INSTREAM_COMMAND, MAX_REPLY_BYTES, parse_scan_reply};
+use crate::LinuxProcessIdentityResolver;
 
 const CLAMD_SOCKET_PATH: &str = "/run/clamd.scan/clamd.sock";
 const PING_COMMAND: &[u8] = b"zPING\0";
@@ -92,6 +93,9 @@ pub struct ScanPeerIdentity {
     pid: i32,
     uid: u32,
     gid: u32,
+    /// Process start time captured when the accepted socket is authenticated.
+    /// This prevents a later PID reuse from inheriting the connection identity.
+    process_start_time: u64,
 }
 
 impl ScanPeerIdentity {
@@ -99,10 +103,28 @@ impl ScanPeerIdentity {
     pub fn from_unix_stream(stream: &UnixStream) -> io::Result<Self> {
         let credentials = getsockopt(stream, PeerCredentials)
             .map_err(|error| io::Error::from_raw_os_error(error as i32))?;
+        let pid = u32::try_from(credentials.pid()).map_err(|_| {
+            io::Error::new(io::ErrorKind::PermissionDenied, "invalid Unix peer PID")
+        })?;
+        let identity = LinuxProcessIdentityResolver::new()
+            .resolve(pid)
+            .map_err(|_| {
+                io::Error::new(
+                    io::ErrorKind::PermissionDenied,
+                    "Unix peer process identity could not be pinned at connection acceptance",
+                )
+            })?;
+        if identity.uid() != credentials.uid() || identity.gid() != credentials.gid() {
+            return Err(io::Error::new(
+                io::ErrorKind::PermissionDenied,
+                "Unix peer credentials do not match the accepted process snapshot",
+            ));
+        }
         Ok(Self {
             pid: credentials.pid(),
             uid: credentials.uid(),
             gid: credentials.gid(),
+            process_start_time: identity.process_start_time(),
         })
     }
     pub const fn pid(self) -> i32 {
@@ -113,6 +135,9 @@ impl ScanPeerIdentity {
     }
     pub const fn gid(self) -> u32 {
         self.gid
+    }
+    pub const fn process_start_time(self) -> u64 {
+        self.process_start_time
     }
 }
 
