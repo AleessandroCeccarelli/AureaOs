@@ -215,7 +215,7 @@ declaration, but its integration is not yet uniform across domains.
 | Font Catalog D-Bus | The same `DesktopBusSession` injects the shared broker and caller resolver into `FontCatalogInterface`; each primary-face, list and open operation authenticates the unique sender, requests `FontCatalogRead`, checks the active grant and applies per-sender quotas. | FontCatalog retains its domain-specific `FontCatalogProvider`, not `VersionedProvider`; provider lifecycle envelope, owner-loss/reconnect guarantees and private-bus wire verification remain open. |
 | Clipboard IPC | `aurea-clipboard` accepts the shared `PermissionBroker` and `AuthenticatedUnixCallerResolver`; `BrokerClipboardAuthorizer` checks the current grant for each protected operation. | Clipboard uses a Unix-socket adapter and has its own lifecycle/transfer semantics; do not assume the D-Bus lifecycle is automatically satisfied. |
 | Shield/ClamAV scan | `aurea-security` provides `PermissionBrokerScanAuthorizer` and checks the current `SecurityScan` grant after trusted peer resolution. | Confirm its broker handle is the same session authority in production composition and that process/session teardown invalidates the resolver state. |
-| Notifications | `NotificationManager` and per-producer `ScopedNotifier` are implemented in `aurea-notifications`; producer scoping, ownership checks on dismiss, rate limits and bounded history are enforced by the domain service. The Shell D-Bus interface obtains the unique sender from the message header, resolves it through `LinuxSessionBusCallerResolver`, ignores client-supplied `app_name`, and scopes freedesktop notification IDs by producer. | **Authorization integration updated on 2 January 2027:** the Shell notification resolver now takes the actual incoming D-Bus `Header`, resolves its unique sender through `LinuxSessionBusCallerResolver`, verifies the installed manifest declares `Notifications`, and checks the current session-wide broker grant before deriving `NotificationSource`. Both `Notify` and `CloseNotification` pass through this boundary; client-supplied `app_name` remains untrusted. The previous shared `UnverifiedNotifier` fallback was removed. Production startup now requires both the session broker and trusted identity sources; if either is unavailable, the freedesktop notification bus endpoint is not started rather than accepting unauthenticated requests. The in-process notification manager and Shell presentation/center can still be attached. The test resolver is an explicit test seam, not a production fallback. Remaining work: verify that applications have a supported capability-request/consent path before relying on `Notifications` grants, audit the replacement/close race and notification lifecycle behavior, and integrate native Wayland presentation. No tests or builds have been run for this change. Native Wayland presentation remains outstanding. |
+| Notifications | `NotificationManager` and per-producer `ScopedNotifier` enforce producer scoping, ownership, rate limits and bounded history. The Shell D-Bus adapter resolves the actual message-header sender through `LinuxSessionBusCallerResolver::resolve_with_peer`, checks the installed manifest declaration and session broker grant before deriving the producer source; no shared unverified fallback remains. | The existing Shell consent queue is now used by the first `Notify` request to obtain the `Notifications` session grant. Replacement publishes the new record before dismissing the old one; policy suppression now returns `NotificationError::Suppressed` rather than a phantom ID. Still outstanding: a general-purpose `PermissionBroker1` D-Bus interface and app SDK, durable notification history, full close/lifecycle edge-case audit, and native Wayland presentation. No tests/builds have been run for this API-block change. |
 | Window Management | `AuthorizedWindowManagementProvider` checks the current `WindowManagement` grant before delegating; `aurea-windowing` implements protocol-independent window/workspace lifecycle, focus and geometry policy. | Integration is structurally blocked, not merely unwired: the public API `WindowId` is an opaque string, while `aurea-windowing::WindowId` is a numeric identity; `WindowRecord` has no authenticated application-owner field. The compositor-owned protocol identity registry and production Wayland window adapter are explicitly not implemented (`docs/architecture/AUREA-WINDOWING.md`). Do not bridge these types with parsing or trust caller-supplied IDs. Define the authenticated owner-to-window binding at the compositor adapter boundary, then implement the typed provider and compose the permission wrapper there. |
 | Capture authorization | `AuthorizedCaptureProvider` and `BrokerCaptureBatchAuthorizer` exist and fail closed against broker errors. | Architecture documentation still records the concrete compositor/PipeWire source controller and active worker integration as outstanding. |
 | Display color configuration | `DesktopColorConfigurationManager` implements `DisplayColorConfigurationManager`, tracks connected displays/configurations and can persist assignments through `DisplayColorAssignmentStore`. | No authenticated cross-process adapter or generic versioned provider integration was established; assignment ownership and durable-store failure behavior must be retained in any future transport. |
@@ -758,42 +758,42 @@ explicitly closed.
 
 ## Notifications authorization and producer binding — source-backed
 
-The notification path has three distinct responsibilities, and the current
-source confirms that they are not yet composed by a production transport:
+The notification transport now composes the existing identity and permission
+authorities at the actual D-Bus method boundary:
 
-- `AuthenticatedCallerResolver` can construct an
-  `AuthenticatedApplication` only from trusted D-Bus sender credentials or
-  kernel-authenticated Unix peer credentials. Its verified-transport
-  constructor is crate-private, so application payloads cannot directly
-  manufacture this context through the public API.
-- `AuthorizedNotificationProvider` checks the current
-  `ApplicationCapability::Notifications` grant for each publish and dismiss.
-  It accepts an authenticated caller context but does not itself resolve the
-  transport peer or bind a producer identity to the delegated provider.
-- `aurea-notifications::ScopedNotifier` is the actual producer-bound service
-  handle. It delegates through a fixed `NotificationSource`; the manager
-  enforces per-producer rate limits and permits dismissal only by the owning
-  source (or the system principal).
+- `NotificationsInterface` passes the incoming message header to its caller
+  resolver; caller identity is never accepted from the request payload.
+- `PlatformCallerResolver` resolves the unique sender through
+  `LinuxSessionBusCallerResolver::resolve_with_peer`, retains the pidfd-backed
+  caller context, checks that the installed manifest declares
+  `ApplicationCapability::Notifications`, and verifies that the process is
+  alive before and after broker work.
+- The resolver requests a session-scoped `Notifications` grant through the
+  session-wide `PermissionBroker`. The existing Shell consent adapter handles
+  the first request; a grant is not inferred from transport success.
+- Only after a current active grant is confirmed does the adapter derive
+  `NotificationSource` from the authenticated application ID. The manager
+  continues to enforce producer ownership, rate limits and policy.
+- Both `Notify` and `CloseNotification` pass through this authorization
+  boundary. Production startup fails closed if trusted identity sources or
+  the shared broker are unavailable; the former shared unverified identity
+  fallback is removed. The fixed resolver in the private-bus test is an
+  explicit test seam only.
 
-The security-critical composition requirement is therefore precise: the
-trusted transport must resolve the peer once per authenticated connection or
-request according to the transport lifecycle, check the broker grant, and
-obtain/delegate only the `ScopedNotifier` whose source is derived from that
-same resolved application identity. It must never accept an application ID,
-source, or caller context from request payloads, nor pair a valid caller with
-another application's scoped notifier. Revocation must be rechecked at each
-protected operation, as the current guard does.
+Replacement ordering was also corrected: the new notification is published
+before the old one is dismissed. If publishing fails or policy suppresses it,
+the old record remains. Suppression now returns `NotificationError::Suppressed`
+instead of returning an identifier for a record that was never stored.
+The old freedesktop numeric identifier is retained only if dismissal of the
+old record succeeds; otherwise the new notification receives a fresh ID.
 
-The service README explicitly lists D-Bus transport, caller authentication,
-Shell/OSD sink and durable history as not yet implemented. Consequently the
-current code provides useful security primitives and producer ownership
-inside the service core, but does not establish an end-to-end authenticated
-notification service. Do not mark Notifications runtime-conformant until the
-trusted transport/composition owner, session teardown, scoped-provider
-construction, and live Shell presentation sink are implemented and traced.
-This is an integration gap, not a reason to duplicate authorization logic in
-`aurea-notifications` or to move the notification manager into the shared API.
-
+This closes the previously documented missing authorization composition for
+the Shell notification transport, but does not make the entire notification
+product complete. The general-purpose `org.aureaos.PermissionBroker1`
+D-Bus interface and application SDK request/list/revoke client are still
+missing. Native Wayland presentation, durable history and end-to-end
+lifecycle validation remain outstanding. No test or build has been run for
+these source changes, in accordance with the current block-development rule.
 
 ## Provider lifecycle conformance — Input registry trace
 
