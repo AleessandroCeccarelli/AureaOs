@@ -248,8 +248,15 @@ pub fn handle_key_event(
                 snapshot.preferences.profile(),
                 ShieldSettingsPageProfileDirection::Next,
             );
-            ShieldSettingsPageKeyOutcome::Request(
-                super::ShieldSettingsPageRequest::SetProfile(profile_for_control(next)),
+            let profile = match next {
+                ShieldSettingsPageControl::EssentialProfile => ShieldProtectionProfile::Essential,
+                ShieldSettingsPageControl::BalancedProfile => ShieldProtectionProfile::Balanced,
+                ShieldSettingsPageControl::AdvancedProfile => ShieldProtectionProfile::Advanced,
+                ShieldSettingsPageControl::ProtectionSwitch => return ShieldSettingsPageKeyOutcome::Ignored,
+            };
+            ShieldSettingsPageKeyOutcome::FocusAndRequest(
+                next,
+                super::ShieldSettingsPageRequest::SetProfile(profile),
             )
         }
         (_, ShieldSettingsPageKey::Enter | ShieldSettingsPageKey::Space) => {
