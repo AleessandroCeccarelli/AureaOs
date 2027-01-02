@@ -78,4 +78,5 @@ pub(super) fn attach(
         display,
     );
     runtime.attach_notification_settings(interaction_receiver.notification_settings_controller());
+    runtime.attach_shield_settings_page(interaction_receiver.shield_settings_page_controller());
 }
