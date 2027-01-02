@@ -39,6 +39,9 @@ impl SystemPermissionManager {
         let session_id = LogindUnixPeerSessionProvider::connect()
             .and_then(|provider| provider.current_session_id())
             .map_err(|error| format!("authoritative logind session unavailable: {error:?}"))?;
+        session_removed_listener
+            .watch_session(&session_id)
+            .map_err(|error| format!("logind session reconciliation unavailable: {error}"))?;
         let root = grants_root().map_err(|error| error.to_string())?;
         let backend = LocalStorageBackend::new(root)
             .map_err(|error| format!("permission storage unavailable: {error:?}"))?;
