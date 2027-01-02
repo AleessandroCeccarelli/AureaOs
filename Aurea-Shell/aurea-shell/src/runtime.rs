@@ -163,6 +163,10 @@ pub struct ShellRuntime {
     permission_administration:
         Option<Arc<dyn aurea_desktop_api::application::PermissionBrokerAdministration>>,
     permission_session_id: Option<String>,
+    permission_session_removed_events: Option<Receiver<String>>,
+    permission_session_removed: bool,
+    permission_session_ended: bool,
+    permission_cleanup_retry_at: Option<Instant>,
     permission_consent: Option<crate::permission_consent::PermissionConsentController>,
     permission_consent_adapter: Option<crate::permission_consent::ShellPermissionConsent>,
     permission_consent_presentation:
@@ -661,6 +665,10 @@ impl ShellRuntime {
             permission_broker: None,
             permission_administration: None,
             permission_session_id: None,
+            permission_session_removed_events: None,
+            permission_session_removed: false,
+            permission_session_ended: false,
+            permission_cleanup_retry_at: None,
             permission_consent: None,
             permission_consent_adapter: None,
             permission_consent_presentation: None,
