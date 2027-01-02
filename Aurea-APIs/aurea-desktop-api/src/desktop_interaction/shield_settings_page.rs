@@ -34,7 +34,7 @@ pub enum ShieldSettingsPageError {
 }
 
 /// Immutable data required to render the Shield page.
-#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct ShieldSettingsPageSnapshot {
     pub preferences: ShieldProtectionSettings,
     pub effective: ShieldProtectionState,
