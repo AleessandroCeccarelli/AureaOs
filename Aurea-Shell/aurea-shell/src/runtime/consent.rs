@@ -90,6 +90,7 @@ impl ShellRuntime {
             };
         self.permission_session_removed |= matching_session_removed;
         if listener_disconnected {
+            eprintln!("AureaOS: logind session lifecycle listener disconnected");
             self.permission_session_removed_events = None;
         }
 
