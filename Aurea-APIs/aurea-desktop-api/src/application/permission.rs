@@ -32,6 +32,19 @@ impl PermissionGrantId {
     pub const fn as_u128(self) -> u128 {
         self.0
     }
+
+    /// Parses the canonical decimal wire representation of an opaque grant ID.
+    /// This identifier is never an authorization credential; broker operations
+    /// must still authenticate the caller and enforce grant ownership.
+    pub fn from_wire_decimal(value: &str) -> Option<Self> {
+        if value.is_empty() || (value.len() > 1 && value.starts_with('0')) {
+            return None;
+        }
+        if !value.bytes().all(|byte| byte.is_ascii_digit()) {
+            return None;
+        }
+        value.parse::<u128>().ok().map(Self)
+    }
 }
 
 /// Authenticated application context resolved by the trusted transport layer.
