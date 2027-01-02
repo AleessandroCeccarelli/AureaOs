@@ -635,3 +635,15 @@ application authentication.
 
 
 The canonical version-1 JSON installation manifest contract is now specified in [AureaOS Application Installation Manifest](AUREAOS-APPLICATION-INSTALL-MANIFEST.md). This is a format and trust-boundary decision only: the parser, installer integration, RPM native database adapter, signer verification and durable provenance ledger remain unimplemented. The manifest declares exact executable paths and capabilities, but declarations never grant permissions. Runtime identity remains fail-closed until package provenance and executable ownership are verified together.
+
+
+## Settings command completion boundary
+
+Shield preference updates are queued by the Shell runtime and executed by the
+session supervisor away from the session dispatch loop. The supervisor returns
+a completion receiver directly to the Desktop API command receiver. The API
+owns the single reply worker that waits for the transition and maps its result
+to the bounded Settings command error contract. The Shell no longer creates a
+second intermediary result thread. This keeps dispatch non-blocking while
+preserving one authoritative completion path; it does not imply that the
+Settings page or its controls are implemented.
