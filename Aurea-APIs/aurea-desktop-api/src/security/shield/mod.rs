@@ -13,6 +13,7 @@ mod confidence;
 mod event;
 mod incident;
 mod protection;
+mod preferences;
 mod response;
 mod severity;
 mod status;
@@ -25,6 +26,7 @@ pub use event::{
 };
 pub use incident::{IncidentId, IncidentLifecycleState};
 pub use protection::{ShieldProtectionProfile, ShieldProtectionSettings};
+pub use preferences::{ShieldProtectionPreferencesController, ShieldProtectionPreferencesSnapshot};
 pub use response::{ResponsePlan, ResponseScope, ResponseStrategy, plan_response};
 pub use severity::SecuritySeverity;
 pub use status::{
