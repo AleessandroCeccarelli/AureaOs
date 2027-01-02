@@ -658,6 +658,7 @@ impl ShellRuntime {
             clipboard_panel: None,
             pending_history_pastes: VecDeque::new(),
             permission_broker: None,
+            permission_administration: None,
             permission_consent: None,
             permission_consent_adapter: None,
             permission_consent_presentation: None,
