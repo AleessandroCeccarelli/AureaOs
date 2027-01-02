@@ -3963,3 +3963,26 @@ added alongside the type.
 **Validation status:** source and unit-test cases are committed; the test suite
 has not been executed. No build, formatting, CI or runtime validation is
 claimed.
+
+### Permission Broker — ambiguous durable-commit recovery semantics
+
+**Implementation update — 2 January 2027:** the local durable snapshot writer
+performs file synchronization before atomic rename and directory synchronization
+after rename. If the directory synchronization fails, the backend returns
+`StorageError::RecoveryRequired`: the new snapshot may already be visible to
+subsequent reads, but the durable-commit barrier has not been established.
+The grant repository maps this to an unavailable-storage result, and the
+Permission Broker does not report revocation success for that attempt.
+
+This is intentional fail-closed behavior. A caller may retry the revocation:
+if the replacement snapshot is visible, the ownership-scoped lookup observes
+the revoked record and the operation is idempotently successful; if the
+snapshot did not survive recovery, the grant remains active and a subsequent
+revocation attempt can commit it again. A read immediately after
+`RecoveryRequired` is not itself proof of crash durability and must not be
+used to convert the original failed commit into success. No automatic
+background retry or success inference is claimed.
+
+**Validation status:** this records the semantics of the current writer,
+repository and broker paths. No build, formatting, unit test, CI, crash-injection
+or power-loss validation has been performed.
