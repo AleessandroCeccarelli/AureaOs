@@ -47,6 +47,62 @@ impl ShellRuntime {
     }
 
 
+    /// Attaches the bounded receiver for authoritative logind session removal.
+    pub fn attach_permission_session_removed_events(
+        &mut self,
+        events: std::sync::mpsc::Receiver<String>,
+    ) {
+        self.permission_session_removed_events = Some(events);
+    }
+
+    /// Consumes logind SessionRemoved and retries temporary-grant cleanup.
+    ///
+    /// The signal is accepted only for the session identity verified at startup.
+    /// Cleanup is idempotent and persistent grants are preserved by the broker.
+    pub(super) fn poll_permission_session_removed(&mut self) {
+        if self.permission_session_ended {
+            return;
+        }
+
+        if let Some(events) = self.permission_session_removed_events.as_ref() {
+            match events.try_recv() {
+                Ok(session_id) => {
+                    if self.permission_session_id.as_deref() == Some(session_id.as_str()) {
+                        self.permission_session_removed = true;
+                    } else {
+                        eprintln!("AureaOS: ignored SessionRemoved for an unrelated session");
+                    }
+                }
+                Err(std::sync::mpsc::TryRecvError::Disconnected) => {
+                    self.permission_session_removed_events = None;
+                }
+                Err(std::sync::mpsc::TryRecvError::Empty) => {}
+            }
+        }
+
+        if !self.permission_session_removed {
+            return;
+        }
+        if self.permission_cleanup_retry_at.is_some_and(|retry_at| Instant::now() < retry_at) {
+            return;
+        }
+
+        match self.end_permission_session() {
+            Ok(removed) => {
+                self.permission_session_ended = true;
+                self.permission_cleanup_retry_at = None;
+                eprintln!(
+                    "AureaOS: removed {removed} temporary permission grants after logind session removal"
+                );
+            }
+            Err(error) => {
+                eprintln!("AureaOS: session permission cleanup failed; retrying: {error}");
+                self.permission_cleanup_retry_at =
+                    Some(Instant::now() + Duration::from_secs(2));
+            }
+        }
+    }
+
     /// Publishes the active permission request to the compositor-owned modal.
     pub fn attach_permission_consent_presentation_controller(
         &mut self,
