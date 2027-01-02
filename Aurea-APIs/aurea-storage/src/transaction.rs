@@ -15,6 +15,12 @@ use crate::{RecordKey, RecordValue, StorageResult};
 /// must not report a successful durable commit while writes remain only buffered.
 pub trait StorageWriteTransaction: Send {
     fn put(&mut self, key: RecordKey, value: RecordValue) -> StorageResult<()>;
+
+    /// Inserts a record only when its key is absent in the transaction's
+    /// snapshot. Returns false when the key already exists. The check and
+    /// insertion must participate in the same atomic commit as other writes.
+    fn insert(&mut self, key: RecordKey, value: RecordValue) -> StorageResult<bool>;
+
     fn delete(&mut self, key: &RecordKey) -> StorageResult<()>;
     fn commit(self: Box<Self>) -> StorageResult<()>;
     fn rollback(self: Box<Self>) -> StorageResult<()>;
