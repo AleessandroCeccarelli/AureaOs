@@ -30,14 +30,18 @@ impl ShellRuntime {
     pub fn attach_permission_administration(
         &mut self,
         administration: Arc<dyn aurea_desktop_api::application::PermissionBrokerAdministration>,
+        session_id: String,
     ) {
         self.permission_administration = Some(administration);
+        self.permission_session_id = Some(session_id);
     }
 
-    /// Removes session-scoped grants for one authoritative ended logind session.
-    pub fn end_permission_session(&self, session_id: &str) -> Result<u64, String> {
+    /// Removes temporary grants bound to this Shell's verified logind session.
+    pub fn end_permission_session(&self) -> Result<u64, String> {
         let administration = self.permission_administration.as_ref()
             .ok_or_else(|| "permission administration is unavailable".to_owned())?;
+        let session_id = self.permission_session_id.as_deref()
+            .ok_or_else(|| "verified permission session identity is unavailable".to_owned())?;
         administration.end_session(session_id)
             .map_err(|error| format!("permission session cleanup failed: {error:?}"))
     }
