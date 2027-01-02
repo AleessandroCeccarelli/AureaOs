@@ -118,7 +118,7 @@ impl ShieldServicesManager {
             .spawn(move || {
                 service.run_until_with_ready(
                     settings.settings(),
-                    &worker_shutdown,
+                    worker_shutdown,
                     |result| {
                         // The manager is waiting for this one-shot activation
                         // result. A disconnected receiver means startup owner
