@@ -63,7 +63,7 @@ impl ShieldSettingsReceiver {
         &self,
         mut apply: impl FnMut(
             ShieldProtectionSettings,
-        ) -> Result<Receiver<Result<(), ()>>, ()>,
+        ) -> Result<Receiver<std::io::Result<()>>, ()>,
     ) {
         while let Ok(command) = self.receiver.try_recv() {
             match command {
