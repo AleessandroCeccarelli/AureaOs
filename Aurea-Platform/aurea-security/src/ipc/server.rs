@@ -100,8 +100,12 @@ impl ShieldIpcServer {
                         Ok(stream) => stream,
                         Err(error) => {
                             drop(stream);
-                            let _ = self.shutdown_active_connections();
-                            return Err(error);
+                            return match self.shutdown_active_connections() {
+                                Ok(()) => Err(error),
+                                Err(drain_error) => Err(io::Error::other(format!(
+                                    "Shield IPC stream clone failed: {error}; active-connection shutdown also failed: {drain_error}"
+                                ))),
+                            };
                         }
                     };
                     let current = self.active_connections.fetch_add(1, Ordering::AcqRel);
@@ -134,8 +138,12 @@ impl ShieldIpcServer {
                             .unwrap_or_else(std::sync::PoisonError::into_inner)
                             .remove(&connection_id);
                         self.active_connections.fetch_sub(1, Ordering::AcqRel);
-                        let _ = self.shutdown_active_connections();
-                        return Err(error);
+                        return match self.shutdown_active_connections() {
+                            Ok(()) => Err(error),
+                            Err(drain_error) => Err(io::Error::other(format!(
+                                "Shield IPC client worker creation failed: {error}; active-connection shutdown also failed: {drain_error}"
+                            ))),
+                        };
                     }
                 }
                 Err(error) if error.kind() == io::ErrorKind::Interrupted => continue,
@@ -143,8 +151,12 @@ impl ShieldIpcServer {
                     thread::sleep(Duration::from_millis(25));
                 }
                 Err(error) => {
-                    let _ = self.shutdown_active_connections();
-                    return Err(error);
+                    return match self.shutdown_active_connections() {
+                        Ok(()) => Err(error),
+                        Err(drain_error) => Err(io::Error::other(format!(
+                            "Shield IPC accept failed: {error}; active-connection shutdown also failed: {drain_error}"
+                        ))),
+                    };
                 }
             }
         }
