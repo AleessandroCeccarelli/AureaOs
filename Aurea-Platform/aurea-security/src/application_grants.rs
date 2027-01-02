@@ -189,7 +189,13 @@ impl GrantRepository for StorageGrantRepository {
         self.archive
             .get(&key)
             .map_err(map_storage_error)?
-            .map(|value| Self::decode_record(value.as_bytes(), application_id))
+            .map(|value| {
+                let record = Self::decode_record(value.as_bytes(), application_id)?;
+                if record.id != grant_id {
+                    return Err(GrantRepositoryError::CorruptRecord);
+                }
+                Ok(record)
+            })
             .transpose()
     }
 
@@ -229,6 +235,9 @@ impl GrantRepository for StorageGrantRepository {
             return Ok(false);
         };
         let mut record = Self::decode_record(value.as_bytes(), application_id)?;
+        if record.id != grant_id {
+            return Err(GrantRepositoryError::CorruptRecord);
+        }
         if record.revoked_unix_seconds.is_some() {
             return Ok(false);
         }
