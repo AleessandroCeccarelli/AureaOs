@@ -7,7 +7,7 @@
 
 use std::sync::mpsc::{self, Receiver, Sender, SyncSender};
 
-use super::protection::ShieldProtectionSettings;
+use super::super::protection::ShieldProtectionSettings;
 
 /// Stable, bounded error categories returned to Settings clients.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
