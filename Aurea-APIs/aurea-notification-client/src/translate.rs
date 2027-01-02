@@ -33,6 +33,7 @@ pub(crate) fn error_for_name(name: &str) -> NotificationError {
         "org.freedesktop.DBus.Error.AccessDenied" => NotificationError::AccessDenied,
         "org.freedesktop.DBus.Error.InvalidArgs" => NotificationError::InvalidRequest,
         "org.freedesktop.DBus.Error.LimitsExceeded" => NotificationError::RateLimited,
+        "org.freedesktop.DBus.Error.AccessDenied" => NotificationError::AccessDenied,
         _ => NotificationError::Unavailable,
     }
 }
