@@ -294,9 +294,13 @@ session-owned broker. The Shell creates the broker once, opens the existing
 durable grant repository once, and injects shared handles into each protected
 endpoint. Appearance reads require the `AppearanceRead` capability; changing
 the system typography preference requires `AppearanceControl` and an explicit
-consent path. Existing typography and font catalog contracts remain
-integration targets, and FontCatalog operations still need to be migrated to
-broker checks.
+consent path. The FontCatalog1 Shell D-Bus adapter now resolves the unique sender through
+`LinuxSessionBusCallerResolver`, requests `FontCatalogRead` from the shared
+session broker, verifies the active grant, and applies per-sender quotas to
+primary-face, enumeration and face-open operations. Its client/service
+contract remains domain-specific rather than implementing `VersionedProvider`;
+provider lifecycle adoption, reconnect/owner-loss guarantees and wire-level
+verification remain separate integration work.
 
 The product-independence rules are normative API policy, not a claim that all
 platform dependencies have already been replaced or that every provider is
