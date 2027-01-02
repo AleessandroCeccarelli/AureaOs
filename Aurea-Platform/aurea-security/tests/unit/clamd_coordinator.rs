@@ -60,7 +60,7 @@ fn cancellation_storm_drains_512_queued_jobs_without_touching_objects() {
     const JOBS: usize = 512;
     let scheduler = Arc::new(ScanScheduler::new(JOBS));
     let peer = super::super::client::test_support::for_test(7001, 1000, 1000);
-    let process = process_key(peer);
+    let process = process_key(&peer);
     let admission = Arc::new((
         Mutex::new(AdmissionState {
             accepting: false,
@@ -88,7 +88,7 @@ fn cancellation_storm_drains_512_queued_jobs_without_touching_objects() {
         let cancelled = Arc::new(AtomicBool::new(true));
         let job = ScanJob {
             request,
-            peer,
+            peer: peer.clone(),
             cancelled,
             response,
         };
@@ -282,9 +282,9 @@ fn scheduler_never_exceeds_its_pending_queue_capacity() {
     let scheduler = ScanScheduler::new(1);
     let peer = peer();
 
-    assert!(scheduler.enqueue(job(1, peer)).is_ok(), "first job fits");
+    assert!(scheduler.enqueue(job(1, peer.clone())).is_ok(), "first job fits");
     let rejected = scheduler
-        .enqueue(job(2, peer))
+        .enqueue(job(2, peer.clone()))
         .expect_err("second pending job exceeds capacity");
 
     assert_eq!(
@@ -319,9 +319,9 @@ fn scheduler_rotates_between_processes_instead_of_draining_one_queue() {
     let process_a = super::super::client::test_support::for_test(1001, 1000, 1000);
     let process_b = super::super::client::test_support::for_test(1002, 1000, 1000);
 
-    assert!(scheduler.enqueue(job(1, process_a)).is_ok());
-    assert!(scheduler.enqueue(job(2, process_a)).is_ok());
-    assert!(scheduler.enqueue(job(3, process_b)).is_ok());
+    assert!(scheduler.enqueue(job(1, process_a.clone())).is_ok());
+    assert!(scheduler.enqueue(job(2, process_a.clone())).is_ok());
+    assert!(scheduler.enqueue(job(3, process_b.clone())).is_ok());
 
     let first = scheduler.dequeue().expect("first process A job");
     let second = scheduler.dequeue().expect("process B gets a turn");
