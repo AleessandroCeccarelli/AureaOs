@@ -419,9 +419,11 @@ impl ScanCoordinator {
         peer: ScanPeerIdentity,
         request: ScanRequest,
     ) -> Result<ScanTicket, ScanSubmissionError> {
+        peer.ensure_alive().map_err(ScanSubmissionError::Unauthorized)?;
         self.authorizer
             .authorize(peer.clone(), &request)
             .map_err(ScanSubmissionError::Unauthorized)?;
+        peer.ensure_alive().map_err(ScanSubmissionError::Unauthorized)?;
 
         let (response, receiver) = std::sync::mpsc::sync_channel(1);
         let cancelled = Arc::new(AtomicBool::new(false));
