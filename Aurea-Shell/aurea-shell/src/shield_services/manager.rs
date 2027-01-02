@@ -58,11 +58,11 @@ impl ShieldServicesManager {
     }
 
     /// Requests an orderly profile/preference transition through the supervisor.
-    pub(crate) fn reconfigure(
+    pub(crate) fn request_reconfigure(
         &self,
         settings: ShieldProtectionSettings,
-    ) -> io::Result<()> {
-        self.supervisor.reconfigure(settings)
+    ) -> io::Result<std::sync::mpsc::Receiver<io::Result<()>>> {
+        self.supervisor.request_reconfigure(settings)
     }
 
     /// Requests orderly IPC drain and Shield scan drain, then joins the worker.
