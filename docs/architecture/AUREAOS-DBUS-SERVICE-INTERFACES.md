@@ -139,7 +139,7 @@ connection. The adapter lives in the dedicated
 `Aurea-Shell/aurea-shell/src/runtime/permission_bus/` domain and is composed
 by the existing Desktop1 session. It derives identity from the actual unique
 D-Bus sender, uses the pidfd-backed resolver, exposes only caller-owned grant
-operations, bounds the serialized grant response to 256 records, and delegates
+operations, bounds the serialized grant response to the repository ceiling of 4096 records, and delegates
 all grant ownership checks to the single session broker. The
 application SDK client and production deployment validation remain work.
 
