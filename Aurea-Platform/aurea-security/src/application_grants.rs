@@ -22,6 +22,7 @@ use aurea_storage::{
 const ARCHIVE_ID: &str = "aurea-application-permissions";
 const ARCHIVE_SCHEMA: u32 = 1;
 const RECORD_PREFIX: &[u8] = b"grant-v1/";
+const ENDED_SESSION_PREFIX: &[u8] = b"session-ended-v1/";
 const MAX_RECORD_BYTES: u64 = 4096;
 const MAX_ARCHIVE_BYTES: u64 = 4 * 1024 * 1024;
 const MAX_GRANTS: u32 = 4096;
@@ -74,6 +75,12 @@ impl StorageGrantRepository {
     ) -> Result<RecordKey, GrantRepositoryError> {
         let mut key = Self::prefix(application_id);
         key.extend_from_slice(format!("{:032x}", grant_id.as_u128()).as_bytes());
+        RecordKey::new(key).map_err(map_storage_error)
+    }
+
+    fn ended_session_key(session_id: &str) -> Result<RecordKey, GrantRepositoryError> {
+        let mut key = ENDED_SESSION_PREFIX.to_vec();
+        key.extend_from_slice(session_id.as_bytes());
         RecordKey::new(key).map_err(map_storage_error)
     }
 
@@ -201,6 +208,15 @@ impl GrantRepository for StorageGrantRepository {
         let key = Self::key(&record.application_id, record.id)?;
         let value = Self::encode_record(&record)?;
         let mut transaction = self.archive.begin_write().map_err(map_storage_error)?;
+        if record.scope == PermissionScope::Session {
+            let session_id = record.session_id.as_deref()
+                .ok_or(GrantRepositoryError::CorruptRecord)?;
+            let ended_key = Self::ended_session_key(session_id)?;
+            if self.archive.get(&ended_key).map_err(map_storage_error)?.is_some() {
+                transaction.rollback().map_err(map_storage_error)?;
+                return Err(GrantRepositoryError::TransactionFailed);
+            }
+        }
         if !transaction
             .insert(key, value)
             .map_err(map_storage_error)?
@@ -310,6 +326,16 @@ impl GrantRepository for StorageGrantRepository {
         // inserted between the snapshot and the scan makes commit conflict,
         // so the caller can retry rather than leaving a session grant behind.
         let mut transaction = self.archive.begin_write().map_err(map_storage_error)?;
+        let ended_key = Self::ended_session_key(session_id)?;
+        // A durable tombstone and grant deletion share one atomic commit.
+        // Session-grant stores check this key against their transaction snapshot.
+        let _already_ended = !transaction
+            .insert(
+                ended_key,
+                RecordValue::new(b"ended".to_vec(), MAX_RECORD_BYTES)
+                    .map_err(map_storage_error)?,
+            )
+            .map_err(map_storage_error)?;
         let records = self
             .archive
             .scan_prefix(RECORD_PREFIX, GRANT_SCAN_LIMIT)
