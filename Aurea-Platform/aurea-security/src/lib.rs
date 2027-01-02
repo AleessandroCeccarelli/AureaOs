@@ -70,7 +70,7 @@ pub use shield::{
     ShieldAuditJournal, ShieldAuditJournalError, ShieldDependency, ShieldDependencyEventRecorder,
     ShieldDependencyHealth, ShieldDependencyHealthMonitor, ShieldPersistence,
     ShieldPersistenceError, ShieldProtectionController, ShieldProtectionEventRecorder,
-    ShieldRuntime, ShieldRuntimeConnectionError, ShieldSettingsStore, ShieldSettingsStoreError,
+    ShieldRuntime, ShieldRuntimeConnectionError, ShieldService, ShieldSettingsStore, ShieldSettingsStoreError,
     SystemdShieldRuntime,
 };
 
