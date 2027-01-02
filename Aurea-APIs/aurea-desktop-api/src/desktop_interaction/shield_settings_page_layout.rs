@@ -192,6 +192,10 @@ pub enum ShieldSettingsPageKeyOutcome {
     Ignored,
     Focus(ShieldSettingsPageControl),
     Request(super::ShieldSettingsPageRequest),
+    FocusAndRequest(
+        ShieldSettingsPageControl,
+        super::ShieldSettingsPageRequest,
+    ),
 }
 
 /// Interprets one normalized key event against the current focused control.
@@ -223,8 +227,15 @@ pub fn handle_key_event(
                 snapshot.preferences.profile(),
                 ShieldSettingsPageProfileDirection::Previous,
             );
-            ShieldSettingsPageKeyOutcome::Request(
-                super::ShieldSettingsPageRequest::SetProfile(profile_for_control(next)),
+            let profile = match next {
+                ShieldSettingsPageControl::EssentialProfile => ShieldProtectionProfile::Essential,
+                ShieldSettingsPageControl::BalancedProfile => ShieldProtectionProfile::Balanced,
+                ShieldSettingsPageControl::AdvancedProfile => ShieldProtectionProfile::Advanced,
+                ShieldSettingsPageControl::ProtectionSwitch => return ShieldSettingsPageKeyOutcome::Ignored,
+            };
+            ShieldSettingsPageKeyOutcome::FocusAndRequest(
+                next,
+                super::ShieldSettingsPageRequest::SetProfile(profile),
             )
         }
         (
@@ -248,16 +259,6 @@ pub fn handle_key_event(
             }
         }
         _ => ShieldSettingsPageKeyOutcome::Ignored,
-    }
-}
-
-/// Maps a profile focus target back to its typed profile.
-const fn profile_for_control(control: ShieldSettingsPageControl) -> ShieldProtectionProfile {
-    match control {
-        ShieldSettingsPageControl::EssentialProfile => ShieldProtectionProfile::Essential,
-        ShieldSettingsPageControl::BalancedProfile => ShieldProtectionProfile::Balanced,
-        ShieldSettingsPageControl::AdvancedProfile => ShieldProtectionProfile::Advanced,
-        ShieldSettingsPageControl::ProtectionSwitch => ShieldProtectionProfile::Balanced,
     }
 }
 
