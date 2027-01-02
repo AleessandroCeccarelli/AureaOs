@@ -19,6 +19,7 @@ mod manifest;
 mod notification_guard;
 mod permission;
 mod policy;
+pub mod wire;
 mod window_guard;
 
 pub use api_version::{ApiVersion, CURRENT_API_VERSION};
@@ -30,6 +31,8 @@ pub use permission::{
     MAX_PERMISSION_PURPOSE_BYTES, PermissionBroker, PermissionBrokerAdministration,
     PermissionBrokerError, PermissionDecision, PermissionGrantId, PermissionGrantRecord,
 };
+
+pub use wire::{capability_from_wire_id, capability_wire_id, permission_decision_from_wire_id, permission_decision_wire_id, permission_scope_from_wire_id, permission_scope_wire_id};
 
 pub use policy::{
     AUREAOS_CAPABILITY_POLICY, CapabilityPolicy, CapabilityRule, PolicyEvaluationError,
