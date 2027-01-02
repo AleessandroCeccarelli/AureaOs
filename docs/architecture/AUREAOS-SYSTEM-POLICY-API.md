@@ -5,14 +5,34 @@
 - Status: normative API contract; runtime provider conformance remains an explicit implementation requirement.
 - Canonical Rust contract: `Aurea-APIs/aurea-desktop-api/src/system_policy/`.
 - Canonical descriptor: `aurea_desktop_api::system_policy::AUREAOS_SYSTEM_POLICY`.
-- Current contract version: 2.0.0.
+- Current contract version: 2.1.0.
 
-## 1. Purpose and authority
+## 1. Purpose, authority and product independence
 
 AureaOS has one system-wide policy contract. It defines ownership, shared state,
-resource distribution, security boundaries, transport behavior and application
-consumption rules. It is not a second settings database, compositor API or
+resource distribution, security boundaries, transport behavior, application
+consumption rules and the separation between the technical foundation and
+product authority. It is not a second settings database, compositor API or
 service implementation.
+
+**AureaOS follows its own product direction.** Linux/Fedora is a pragmatic
+technical foundation selected to reuse mature kernel, driver, firmware and
+platform mechanisms. It is not a product specification, UX reference, roadmap
+authority or source of mandatory desktop conventions. AureaOS is not required
+to follow Linux desktop trends, reproduce another operating system, or pursue
+feature parity with an external product.
+
+Windows, macOS, GNOME, KDE and other products may be studied as references
+when a concrete question benefits from comparison. Their choices are neither
+binding requirements nor architectural authorities. A reference may inspire
+an idea, but the decision must be justified by AureaOS goals, user outcomes,
+security, technical quality and long-term coherence.
+
+AureaOS owns its product behavior, system policy, service lifecycle, user
+experience and public contracts. Platform mechanisms are acquired through
+narrow AureaOS-owned adapters and translated into AureaOS-owned types. The
+system may replace or extend those mechanisms without transferring product
+authority to the host distribution.
 
 The contract is immutable at runtime. There is no public constructor, mutable
 rule map, per-application override of system authority, or service-local policy
@@ -38,7 +58,7 @@ The authority model is:
 
 | Domain | Authority | Application rule |
 |---|---|---|
-| System policy | Desktop API contract | Read-only normative rules |
+| Product direction and system policy | AureaOS System Policy | Read-only normative rules |
 | Theme, palette, color scheme, contrast, motion and transparency | Appearance Service | Consume the resolved system snapshot |
 | Semantic colors, radii, materials and motion tokens | Aurea Human Interfaces | Resolve canonical semantic tokens |
 | Font catalog, family/style/weight resolution, glyph fallback and emoji resources | AureaOS Font Service | Consume catalog and typography providers |
@@ -53,8 +73,9 @@ No consumer may become an alternate owner by scanning files, reading host
 configuration directly, maintaining a shadow catalog or caching an old value
 as if it were authoritative.
 
-The canonical descriptor also publishes typed immutable rule groups for
-Aurea Human Interfaces, the Input Service, Display Service and Compositor.
+The canonical descriptor publishes typed immutable rule groups for product
+independence, appearance, typography, Human Interfaces, input, display,
+compositor, transport, security, application consumption and resources.
 Human Interfaces owns the semantic token vocabulary; Input owns device
 discovery and normalized delivery; Display owns identity and observed
 capabilities; the Compositor owns surface lifecycle, focus and window state.
@@ -172,8 +193,8 @@ an authorization token. D-Bus is not itself an identity proof; the receiving
 adapter must resolve the sender through the trusted OS identity chain.
 
 Unknown required fields, unsupported major versions, malformed requests and
-unavailable identity/policy/storage fail closed. Optional future fields may be
-ignored only where the versioned schema explicitly permits it.
+unavailable identity/policy/storage fail closed. Optional future fields may
+be ignored only where the versioned schema explicitly permits it.
 
 ## 6. Security and permission rules
 
@@ -257,22 +278,31 @@ implementation details.
 
 ## 10. Current implementation boundary
 
-The immutable policy descriptor and domain rule groups for appearance,
-typography, Human Interfaces, input, display, compositor, transport, security,
-application consumption and resources are exported from `aurea-desktop-api`. The shared
-provider lifecycle contract is also exported from the crate root. The current
-system policy contract version is 2.0.0.
+The immutable policy descriptor and domain rule groups for product
+independence, appearance, typography, Human Interfaces, input, display,
+compositor, transport, security, application consumption and resources are
+exported from `aurea-desktop-api`. The shared provider lifecycle contract is
+also exported from the crate root. The current system policy contract version
+is 2.1.0.
 
 The capability policy is assembled only inside the canonical API crate,
 rejects duplicate and incomplete rule sets, and exposes no mutation API after
 construction. The public broker constructor cannot accept a service-local
-policy: every broker instance evaluates the one canonical capability policy. Clipboard and the Appearance D-Bus adapter receive the same
-session-owned broker. The Shell creates the broker once, opens the existing durable grant
-repository once, and injects shared handles into each protected endpoint.
-Appearance reads require the `AppearanceRead` capability; changing the system
-typography preference requires `AppearanceControl` and an explicit consent
-path. Existing typography and font catalog contracts remain integration
-targets, and FontCatalog operations still need to be migrated to broker checks.
+policy: every broker instance evaluates the one canonical capability policy.
+Clipboard and the Appearance D-Bus adapter receive the same
+session-owned broker. The Shell creates the broker once, opens the existing
+durable grant repository once, and injects shared handles into each protected
+endpoint. Appearance reads require the `AppearanceRead` capability; changing
+the system typography preference requires `AppearanceControl` and an explicit
+consent path. Existing typography and font catalog contracts remain
+integration targets, and FontCatalog operations still need to be migrated to
+broker checks.
+
+The product-independence rules are normative API policy, not a claim that all
+platform dependencies have already been replaced or that every provider is
+complete. AureaOS may deliberately use a Linux facility where it is the best
+implementation mechanism while retaining ownership of product behavior and
+policy.
 
 This descriptor does not by itself enforce policy at runtime. The shared
 broker consumes the canonical immutable capability rule set, but remaining
