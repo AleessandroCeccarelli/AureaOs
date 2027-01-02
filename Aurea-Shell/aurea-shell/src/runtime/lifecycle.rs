@@ -392,7 +392,20 @@ impl ShellRuntime {
         } else {
             Ok(0)
         };
-        self.permission_session_id = None;
+        match permission_cleanup {
+            Ok(_) => {
+                self.permission_session_ended = true;
+                self.permission_cleanup_retry_at = None;
+                self.permission_session_id = None;
+                self.permission_administration = None;
+            }
+            Err(ref error) => {
+                // Keep the trusted session identity and administration handle
+                // intact on failure. Clearing them here would make a transient
+                // storage error unrecoverable during the remaining shutdown path.
+                eprintln!("AureaOS: permission cleanup remains pending during shutdown: {error}");
+            }
+        }
 
         // Dropping pending responses cancels requests that have not yet been delivered.
         self.pending_text_insertions.clear();
@@ -407,7 +420,6 @@ impl ShellRuntime {
         self.permission_consent = None;
         self.permission_consent_presentation = None;
         self.permission_consent_adapter = None;
-        self.permission_administration = None;
         permission_cleanup.map(|_| ())
 
     }
