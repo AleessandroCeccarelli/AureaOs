@@ -295,6 +295,9 @@ fn handle_authenticated_connection(
                             });
                         match scan_result {
                             Ok(result) => {
+                                if peer.ensure_alive().is_err() {
+                                    return Ok(());
+                                }
                                 let mut response = Vec::with_capacity(1 + 128);
                                 match result.verdict() {
                                     ScanVerdict::Clean => response.push(0),
