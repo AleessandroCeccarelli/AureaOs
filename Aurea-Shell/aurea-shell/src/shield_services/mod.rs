@@ -8,6 +8,7 @@
 mod manager;
 mod profile_configuration;
 mod runtime_directory;
+mod supervisor;
 
 pub(super) use manager::ShieldServicesManager;
 
