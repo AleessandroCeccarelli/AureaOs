@@ -215,6 +215,12 @@ impl PermissionBroker for PermissionBrokerService {
         &self,
         caller: &AuthenticatedApplication,
     ) -> Result<Vec<PermissionGrantRecord>, PermissionBrokerError> {
+        if !self.repository
+            .is_session_active(caller.session_id())
+            .map_err(map_repository_error)?
+        {
+            return Err(PermissionBrokerError::IdentityUnavailable);
+        }
         self.repository
             .list_for_application(caller.application_id())
             .map_err(map_repository_error)
@@ -225,6 +231,12 @@ impl PermissionBroker for PermissionBrokerService {
         caller: &AuthenticatedApplication,
         grant_id: PermissionGrantId,
     ) -> Result<(), PermissionBrokerError> {
+        if !self.repository
+            .is_session_active(caller.session_id())
+            .map_err(map_repository_error)?
+        {
+            return Err(PermissionBrokerError::IdentityUnavailable);
+        }
         let now = self.clock.now_unix_seconds()?;
         let existing = self
             .repository
