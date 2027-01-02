@@ -214,13 +214,20 @@ callers cannot mutate persistence or race socket replacement. The manager
 waits for the initial readiness handshake, and shutdown joins the supervisor
 worker. Repeated shutdown is idempotent.
 
-This is lifecycle infrastructure, not yet a user-facing live-settings
-feature. The `reconfigure` method is currently an internal Shell manager
-entry point; no Settings control or trusted settings-command channel invokes
-it yet. The dedicated Settings page therefore remains `InProgress`, and
-profile changes must not be described as available during a running session.
-The supervisor transition and rollback paths have not yet been build- or
-runtime-validated.
+The stable desktop API now defines a dedicated Shield Settings command
+capability. It carries a complete `ShieldProtectionSettings` value and waits
+for a typed completion result; it does not expose storage, scanner limits,
+broker policy, socket paths or service internals. Shell owns the matching
+receiver and dispatches queued updates on its session loop to the shared
+Shield manager, which forwards them to the serialized supervisor. A failed
+transition is reported as a failure rather than acknowledged as applied.
+
+The Settings presentation still needs to acquire and use this capability in
+its Shield page, and publish the resulting effective state and errors to the
+user. Until that page is connected, the dedicated Settings module remains
+`InProgress`; profile changes are not yet available through a completed
+user-facing workflow. The supervisor transition and rollback paths have not
+yet been build- or runtime-validated.
 
 Systemd observation uses a dedicated zbus blocking connection configured with a two-second method-call timeout. The periodic health worker also emits session diagnostics only when the degradation state changes, and emits a recovery diagnostic when dependencies become healthy again; it continues revalidation so transient outages can recover without restarting Shell.  Both `GetUnit` and the subsequent `ActiveState` property read therefore have a finite response deadline; a timeout is treated as scanner unavailability and keeps scan admission closed. ClamD transport deadlines are bounded independently of the IPC accept loop. The Unix-socket connection uses a nonblocking connect followed by a bounded poll and checks `SO_ERROR` before returning a stream; it does not rely on an unbounded blocking `UnixStream::connect`. Health PING uses a two-second connection deadline and a separate absolute two-second response deadline, with short read polling so a peer that trickles bytes cannot extend the check indefinitely. Scan connections are bounded by the remaining request wall-time budget, capped at two seconds. These limits prevent a stalled local socket connection or a slow PING response from holding the health worker indefinitely.
 
