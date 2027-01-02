@@ -17,6 +17,9 @@ use std::{
 #[derive(Debug, Clone)]
 pub(super) struct ShieldRuntimeDirectory {
     path: PathBuf,
+    // Keep both validated directory inodes pinned for the service lifetime.
+    _runtime_root: OwnedFd,
+    _directory: OwnedFd,
 }
 
 impl ShieldRuntimeDirectory {
@@ -82,6 +85,8 @@ impl ShieldRuntimeDirectory {
 
         Ok(Self {
             path: runtime_root.join("aureaos"),
+            _runtime_root: root_fd,
+            _directory: child_fd,
         })
     }
 
