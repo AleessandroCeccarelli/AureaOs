@@ -28,6 +28,7 @@ pub const DEFAULT_CONSENT_CALL_TIMEOUT: Duration = Duration::from_secs(135);
 pub enum PermissionClientError {
     BusUnavailable,
     TransportFailure,
+    InvalidRequest,
     InvalidResponse,
     ServiceUnavailable,
 }
