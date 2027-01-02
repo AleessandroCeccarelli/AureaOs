@@ -287,10 +287,14 @@ shape without evidence.
   implementation, but its event delivery is unbounded and it does not yet
   implement `VersionedProvider`.
 - The notification architecture explicitly separates the domain contract,
-  trusted service core and transport/presentation responsibilities. The
-  current inventory does not establish a production composition of the
-  authenticated notification wrapper with the service's receiving boundary;
-  the wrapper type alone is not enforcement.
+  trusted `aurea-notifications` service core, Shell session-bus transport and
+  Shell-side presentation controllers. The notification manager owns producer
+  scoping, policy, rate limiting, bounded history, expiry and lifecycle events;
+  native Wayland surface presentation remains unintegrated. The current source
+  inventory does not establish that the shared authenticated notification
+  wrapper is composed at the actual receiving boundary, so the wrapper type
+  alone is not evidence of broker enforcement. Keep notification ownership,
+  transport authentication and surface presentation as separate checks.
 - The session broker exposes session-end cleanup, but the real logind/systemd
   session lifecycle signal is still not connected. Session grant expiry must
   therefore not be described as fully integrated at runtime.
