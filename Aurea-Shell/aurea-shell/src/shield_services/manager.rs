@@ -9,7 +9,7 @@ use std::{io, path::PathBuf, sync::Arc};
 
 use aurea_desktop_api::{
     application::PermissionBroker,
-    security::{ShieldProtectionSettings, ShieldProtectionStatusController},
+    security::{ShieldProtectionPreferencesController, ShieldProtectionSettings, ShieldProtectionStatusController},
 };
 use aurea_security::ShieldPersistence;
 use aurea_storage_local::LocalStorageBackend;
@@ -23,6 +23,7 @@ pub(super) struct ShieldServicesManager {
     _runtime_directory: ShieldRuntimeDirectory,
     supervisor: ShieldSupervisorHandle,
     status: ShieldProtectionStatusController,
+    preferences: ShieldProtectionPreferencesController,
 }
 
 impl ShieldServicesManager {
@@ -37,24 +38,32 @@ impl ShieldServicesManager {
             .into_parts();
 
         let status = ShieldProtectionStatusController::new();
+        let preferences = ShieldProtectionPreferencesController::new(settings.settings());
         let supervisor = ShieldSupervisorHandle::start(
             socket_path,
             settings,
             journal,
             permissions,
             status.clone(),
+            preferences.clone(),
         )?;
 
         Ok(Self {
             _runtime_directory: runtime_directory,
             supervisor,
             status,
+            preferences,
         })
     }
 
     /// Returns the shared effective-state publication source.
     pub(crate) fn status_controller(&self) -> ShieldProtectionStatusController {
         self.status.clone()
+    }
+
+    /// Returns the revisioned persisted-preference publication source.
+    pub(crate) fn preferences_controller(&self) -> ShieldProtectionPreferencesController {
+        self.preferences.clone()
     }
 
     /// Requests an orderly profile/preference transition through the supervisor.
