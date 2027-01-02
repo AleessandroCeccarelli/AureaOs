@@ -4010,10 +4010,10 @@ the newly inserted grant in the cleanup set. Starting the transaction first
 makes any intervening archive mutation visible as a stale-snapshot conflict
 at commit. The cleanup therefore fails rather than silently reporting success
 while leaving a concurrently inserted matching session grant behind. The
-repository also commits the transaction when the scan finds no matching
-records, so the backend still checks for a concurrent mutation instead of
-returning a false zero-removal success. The caller can retry a conflict
-against a fresh snapshot.
+repository commits both application-scoped and privileged global cleanup
+transactions even when their scans find no matching records, so the backend
+still checks for concurrent mutations instead of returning a false
+zero-removal success. The caller can retry a conflict against a fresh snapshot.
 
 **Validation status:** source-level ordering and backend stale-snapshot
 semantics were reviewed. No build, formatting, unit test, CI or concurrent
