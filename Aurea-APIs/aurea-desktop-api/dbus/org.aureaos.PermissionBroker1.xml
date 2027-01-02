@@ -9,7 +9,7 @@
       A returned decision is not a reusable authorization token. Protected
       services must authenticate the actual D-Bus sender and check the active
       grant with the shared broker at each operation.
-      Grant records are (grant_id_decimal, capability, scope, session_id,
+      purpose is an untrusted explanatory statement supplied by the app;\n      trusted consent UI must label it as app-declared, never system-verified.\n      The aurea-permission-client SDK configures a 135-second default method\n      timeout to cover the Shell's 120-second consent window.\n      Grant records are (grant_id_decimal, capability, scope, session_id,
       created_unix_seconds, expires_unix_seconds, revoked_unix_seconds).
       Empty session_id and zero optional timestamps represent absence.
       ListOwnGrants is bounded to the repository ceiling of 4096 records;
