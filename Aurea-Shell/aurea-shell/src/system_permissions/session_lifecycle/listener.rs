@@ -19,7 +19,7 @@ use zbus::{
 const LOGIND_NAME: &str = "org.freedesktop.login1";
 const LOGIND_PATH: &str = "/org/freedesktop/login1";
 const LOGIND_INTERFACE: &str = "org.freedesktop.login1.Manager";
-const SIGNAL_QUEUE_CAPACITY: usize = 8;
+const SIGNAL_QUEUE_CAPACITY: usize = 64;
 
 /// Owns the system-bus subscription and its cancellation connection.
 ///
