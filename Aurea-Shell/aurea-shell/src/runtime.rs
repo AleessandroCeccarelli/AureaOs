@@ -106,6 +106,7 @@ pub struct ShellRuntime {
     shield_status: Option<aurea_desktop_api::security::ShieldProtectionStatusController>,
     shield_settings_receiver: Option<aurea_desktop_api::security::ShieldSettingsReceiver>,
     shield_settings_controller: Option<aurea_desktop_api::security::ShieldSettingsController>,
+    shield_preferences: Option<aurea_desktop_api::security::ShieldProtectionPreferencesController>,
     shield_services: Option<Arc<std::sync::Mutex<crate::shield_services::ShieldServicesManager>>>,
     last_shield_status: Option<aurea_desktop_api::security::ShieldProtectionSnapshot>,
     dock_favorites: Option<aurea_desktop_api::desktop::DockFavoritesController>,
@@ -211,11 +212,20 @@ impl ShellRuntime {
         &mut self,
         controller: aurea_desktop_api::security::ShieldSettingsController,
         receiver: aurea_desktop_api::security::ShieldSettingsReceiver,
+        preferences: aurea_desktop_api::security::ShieldProtectionPreferencesController,
         services: Arc<std::sync::Mutex<crate::shield_services::ShieldServicesManager>>,
     ) {
         self.shield_settings_controller = Some(controller);
         self.shield_settings_receiver = Some(receiver);
+        self.shield_preferences = Some(preferences);
         self.shield_services = Some(services);
+    }
+
+    /// Returns the revisioned persisted Shield preference source for Settings.
+    pub(crate) fn shield_preferences_controller(
+        &self,
+    ) -> Option<aurea_desktop_api::security::ShieldProtectionPreferencesController> {
+        self.shield_preferences.clone()
     }
 
     /// Returns the trusted in-process Settings capability for Shield preferences.
