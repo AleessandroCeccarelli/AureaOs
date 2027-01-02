@@ -237,7 +237,10 @@ fn run_with_shutdown_handler_and_keyboard_manager_and_entry(
     )) {
         Ok(manager) => {
             runtime.attach_permission_broker(manager.broker());
-            runtime.attach_permission_administration(manager.administration());
+            runtime.attach_permission_administration(
+                manager.administration(),
+                manager.session_id().to_owned(),
+            );
         },
         Err(error) => {
             eprintln!("AureaOS: application permission broker unavailable: {error}");
