@@ -261,6 +261,10 @@ impl GrantRepository for StorageGrantRepository {
             .transaction_lock
             .lock()
             .map_err(|_| GrantRepositoryError::Unavailable)?;
+        // Capture the transaction snapshot before scanning. If another
+        // process inserts a matching grant after this snapshot, commit will
+        // detect the stale archive snapshot instead of silently missing it.
+        let mut transaction = self.archive.begin_write().map_err(map_storage_error)?;
         let records = self
             .archive
             .scan_prefix(&Self::prefix(application_id), GRANT_SCAN_LIMIT)
@@ -268,7 +272,6 @@ impl GrantRepository for StorageGrantRepository {
         if records.len() > MAX_GRANTS as usize {
             return Err(GrantRepositoryError::Unavailable);
         }
-        let mut transaction = self.archive.begin_write().map_err(map_storage_error)?;
         let mut removed = 0_u64;
         for stored in records {
             let record = Self::decode_record(stored.value.as_bytes(), application_id)?;
@@ -304,6 +307,10 @@ impl GrantRepository for StorageGrantRepository {
             .transaction_lock
             .lock()
             .map_err(|_| GrantRepositoryError::Unavailable)?;
+        // Begin from a known archive snapshot before scanning. Any grant
+        // inserted between the snapshot and the scan makes commit conflict,
+        // so the caller can retry rather than leaving a session grant behind.
+        let mut transaction = self.archive.begin_write().map_err(map_storage_error)?;
         let records = self
             .archive
             .scan_prefix(RECORD_PREFIX, GRANT_SCAN_LIMIT)
@@ -311,7 +318,6 @@ impl GrantRepository for StorageGrantRepository {
         if records.len() > MAX_GRANTS as usize {
             return Err(GrantRepositoryError::Unavailable);
         }
-        let mut transaction = self.archive.begin_write().map_err(map_storage_error)?;
         let mut removed = 0_u64;
         for stored in records {
             let raw: PermissionGrantRecord = serde_json::from_slice(stored.value.as_bytes())
