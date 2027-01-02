@@ -83,7 +83,20 @@ impl ShieldSupervisor {
             return Ok(());
         }
 
-        self.stop_active()?;
+        if let Err(stop_error) = self.stop_active() {
+            return match self.spawn_service(previous) {
+                Ok(active) => {
+                    self.active = Some(active);
+                    Err(io::Error::other(format!(
+                        "Shield shutdown reported an error; previous configuration restarted: {stop_error}"
+                    )))
+                }
+                Err(restart_error) => Err(io::Error::other(format!(
+                    "Shield shutdown failed: {stop_error}; previous configuration restart also failed: {restart_error}"
+                ))),
+            };
+        }
+
         if let Err(persist_error) = self.settings.set(next) {
             return match self.spawn_service(previous) {
                 Ok(active) => {
