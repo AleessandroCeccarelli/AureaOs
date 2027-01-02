@@ -12,7 +12,8 @@ use aurea_desktop_api::application::{
     PermissionBroker, PermissionBrokerAdministration, PermissionBrokerService, PermissionConsent,
 };
 use aurea_security::{
-    RandomPermissionGrantIdGenerator, StorageGrantRepository, SystemPermissionClock,
+    LogindUnixPeerSessionProvider, RandomPermissionGrantIdGenerator, StorageGrantRepository,
+    SystemPermissionClock,
 };
 use aurea_storage_local::LocalStorageBackend;
 
@@ -20,12 +21,16 @@ use aurea_storage_local::LocalStorageBackend;
 pub struct SystemPermissionManager {
     broker: Arc<dyn PermissionBroker>,
     administration: Arc<dyn PermissionBrokerAdministration>,
+    session_id: String,
 }
 
 impl SystemPermissionManager {
     /// Opens authoritative grant storage and creates one broker for the
     /// session. Failure is propagated; callers must not create local brokers.
     pub fn start(consent: Arc<dyn PermissionConsent>) -> Result<Self, String> {
+        let session_id = LogindUnixPeerSessionProvider::connect()
+            .and_then(|provider| provider.current_session_id())
+            .map_err(|error| format!("authoritative logind session unavailable: {error:?}"))?;
         let root = grants_root().map_err(|error| error.to_string())?;
         let backend = LocalStorageBackend::new(root)
             .map_err(|error| format!("permission storage unavailable: {error:?}"))?;
@@ -44,6 +49,7 @@ impl SystemPermissionManager {
         Ok(Self {
             broker,
             administration,
+            session_id,
         })
     }
 
@@ -56,6 +62,13 @@ impl SystemPermissionManager {
     /// This handle is never passed to application-facing IPC adapters.
     pub fn administration(&self) -> Arc<dyn PermissionBrokerAdministration> {
         Arc::clone(&self.administration)
+    }
+
+    /// Removes all temporary grants associated with this Shell's verified logind session.
+    pub fn end_session(&self) -> Result<u64, String> {
+        self.administration
+            .end_session(&self.session_id)
+            .map_err(|error| format!("permission session cleanup failed: {error:?}"))
     }
 }
 
