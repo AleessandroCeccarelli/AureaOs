@@ -24,7 +24,7 @@ use crate::{AuthorizedApplicationClipboard, ClipboardService};
 
 use super::process_liveness::process_is_alive;
 
-type ProcessKey = (u32, u64);
+type ProcessKey = (u32, u32, u32, u64);
 
 /// Registry of the authorized Clipboard facade of each live application.
 pub(super) struct ApplicationSessions {
@@ -53,7 +53,12 @@ impl ApplicationSessions {
         &self,
         peer: UnixPeerCredentials,
     ) -> io::Result<Arc<AuthorizedApplicationClipboard>> {
-        let key = (peer.process_id, peer.process_start_time);
+        let key = (
+            peer.process_id,
+            peer.user_id,
+            peer.group_id,
+            peer.process_start_time,
+        );
         let mut sessions = self.lock();
         if let Some(existing) = sessions.get(&key) {
             return Ok(Arc::clone(existing));
@@ -82,7 +87,7 @@ impl ApplicationSessions {
             let mut sessions = self.lock();
             let dead: Vec<ProcessKey> = sessions
                 .keys()
-                .filter(|(pid, start)| !process_is_alive(*pid, *start))
+                .filter(|(pid, _uid, _gid, start)| !process_is_alive(*pid, *start))
                 .copied()
                 .collect();
             dead.into_iter()
