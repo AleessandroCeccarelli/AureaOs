@@ -633,6 +633,7 @@ impl ShellRuntime {
             dock_preferences,
             application_menus: None,
             dock_system_status: None,
+            shield_status: None,
             dock_favorites: None,
             applications: None,
             network_monitor: None,
