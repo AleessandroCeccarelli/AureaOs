@@ -64,6 +64,11 @@ impl SystemPermissionManager {
         Arc::clone(&self.administration)
     }
 
+    /// Returns the verified logind session identifier owned by this manager.
+    pub fn session_id(&self) -> &str {
+        &self.session_id
+    }
+
     /// Removes all temporary grants associated with this Shell's verified logind session.
     pub fn end_session(&self) -> Result<u64, String> {
         self.administration
