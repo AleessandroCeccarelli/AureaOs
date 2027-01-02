@@ -47,6 +47,7 @@ fn failure(error: NotificationError) -> fdo::Error {
             fdo::Error::LimitsExceeded("too many notifications".to_owned())
         }
         NotificationError::AccessDenied => fdo::Error::AccessDenied("not allowed".to_owned()),
+        NotificationError::Suppressed => fdo::Error::AccessDenied("notification suppressed by system policy".to_owned()),
         NotificationError::InvalidRequest => {
             fdo::Error::InvalidArgs("invalid notification".to_owned())
         }
@@ -96,20 +97,20 @@ impl NotificationsInterface {
                     .resolve_owned(replaces_id, &owner)
             })
             .flatten();
-        if let Some(old) = &replaced {
-            let _ = self.manager.dismiss_from(&source, old);
-        }
+        // Publish first: a rate limit, policy suppression or backend failure
+        // must never destroy the notification that the caller is replacing.
         let id = self
             .manager
             .publish_from(&source, mapped.request, mapped.lifetime)
             .map_err(failure)?;
         let mut ids = self.ids.lock().unwrap_or_else(PoisonError::into_inner);
-        Ok(if replaced.is_some() {
-            ids.rebind(replaces_id, id, &owner);
-            replaces_id
-        } else {
-            ids.assign(id, &owner)
-        })
+        if let Some(old) = replaced {
+            if self.manager.dismiss_from(&source, &old).is_ok() {
+                ids.rebind(replaces_id, id, &owner);
+                return Ok(replaces_id);
+            }
+        }
+        Ok(ids.assign(id, &owner))
     }
 
     fn close_notification(&self, id: u32, #[zbus(header)] header: Header<'_>) -> fdo::Result<()> {
