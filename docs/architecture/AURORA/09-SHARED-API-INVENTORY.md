@@ -3792,9 +3792,20 @@ a bearer credential. A strict decimal parser and source-level unit coverage
 for canonical values, overflow and malformed input were added. Tests have
 not been run.
 
-**Boundary still open:** the application-facing SDK/client binding is not
-implemented. The existing session startup also depends on the trusted
-installed-application catalog and OS identity chain; this adapter does not
+**Application client SDK implemented — 2 January 2027:** a dedicated
+`Aurea-APIs/aurea-permission-client/` crate is now a workspace member. Its
+`PermissionClient` owns one reusable blocking D-Bus connection and exposes
+strongly typed request/list/revoke methods. It never accepts or transmits an
+application ID; the service derives identity from the authenticated peer.
+The grant projection deliberately omits application ID because the service
+already scopes the response to the caller. The client strictly decodes
+canonical capability/scope/decision IDs, validates grant records and enforces
+the 4096-record response ceiling. Its default D-Bus method timeout is 135
+seconds, exceeding the Shell's 120-second consent-response window; callers
+may choose another timeout explicitly.
+
+**Boundary still open:** production deployment still depends on the trusted
+installed-application catalog and OS identity chain; the adapter does not
 turn an unavailable or non-authoritative identity source into authorization.
 The broker remains hosted by the Shell process, not a separate system daemon.
 
@@ -3808,6 +3819,7 @@ requires a concrete presentation-level label and treatment that clearly
 identifies the text as an application-declared statement; this is not yet
 claimed as completed UI work. Manifest-bound purpose declarations remain an
 open design decision rather than being silently inferred from arbitrary app
-strings.
+strings. The broker now records grant creation time after the consent response,
+not before the user may spend up to 120 seconds reviewing it.
 
 No build, formatting, test, CI, ISO or hardware validation was performed.
