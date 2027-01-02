@@ -167,7 +167,7 @@ impl NotificationManager {
                 delivery = NotificationDeliveryDecision::CenterOnly;
             }
             if delivery == NotificationDeliveryDecision::Suppress {
-                return Ok(id);
+                return Err(NotificationError::Suppressed);
             }
             let expires_at = match delivery {
                 NotificationDeliveryDecision::Present => {
