@@ -62,13 +62,21 @@ impl ListenerControl {
     }
 
     fn watch_session(&self, session_id: &str) -> Result<(), String> {
-        if session_id.is_empty() || session_id.len() > 128 || session_id.chars().any(char::is_control) {
+        if session_id.is_empty()
+            || session_id.len() > 128
+            || session_id.chars().any(char::is_control)
+        {
             return Err("invalid verified logind session identifier".to_owned());
         }
-        let mut watched = self.watched_session.lock()
+        let mut watched = self
+            .watched_session
+            .lock()
             .map_err(|_| "logind listener session state is unavailable".to_owned())?;
         *watched = Some(session_id.to_owned());
         drop(watched);
+
+        // Force one fresh subscription so the worker reconciles the newly
+        // assigned session against logind's authoritative current session list.
         if let Ok(active) = self.active_connection.lock() {
             if let Some(connection) = active.as_ref() {
                 let _ = connection.close();
@@ -78,7 +86,8 @@ impl ListenerControl {
     }
 
     fn watched_session(&self) -> Result<Option<String>, String> {
-        self.watched_session.lock()
+        self.watched_session
+            .lock()
             .map(|session| session.clone())
             .map_err(|_| "logind listener session state is unavailable".to_owned())
     }
@@ -140,9 +149,7 @@ impl SessionRemovedListener {
             }
         }
     }
-}
 
-impl SessionRemovedListener {
     /// Begins authoritative reconciliation for the verified session.
     pub(super) fn watch_session(&self, session_id: &str) -> Result<(), String> {
         self.control.watch_session(session_id)
@@ -239,7 +246,9 @@ fn run(
                     eprintln!("AureaOS: logind session reconciliation failed: {error}; retrying");
                     control.clear_connection();
                     let _ = connection.close();
-                    if wait_before_reconnect(&control) { return; }
+                    if wait_before_reconnect(&control) {
+                        return;
+                    }
                     continue;
                 }
             },
@@ -248,7 +257,9 @@ fn run(
                 eprintln!("AureaOS: {error}; retrying session lifecycle subscription");
                 control.clear_connection();
                 let _ = connection.close();
-                if wait_before_reconnect(&control) { return; }
+                if wait_before_reconnect(&control) {
+                    return;
+                }
                 continue;
             }
         }
@@ -281,26 +292,7 @@ fn run(
             {
                 continue;
             }
-
             if !send_session_event(&control, &sender, session_id) {
-                break;
-            }
-            if control.is_stopping() {
-                    break;
-                }
-                match sender.try_send(pending) {
-                    Ok(()) => break,
-                    Err(mpsc::TrySendError::Disconnected(_)) => {
-                        control.stop();
-                        break;
-                    }
-                    Err(mpsc::TrySendError::Full(returned)) => {
-                        pending = returned;
-                        thread::sleep(Duration::from_millis(10));
-                    }
-                }
-            }
-            if control.is_stopping() {
                 break;
             }
         }
@@ -316,24 +308,12 @@ fn run(
     }
 }
 
-fn wait_before_reconnect(control: &ListenerControl) -> bool {
-    let mut remaining = RECONNECT_DELAY;
-    while !remaining.is_zero() && !control.is_stopping() {
-        let slice = remaining.min(Duration::from_millis(100));
-        thread::sleep(slice);
-        remaining = remaining.saturating_sub(slice);
-    }
-    control.is_stopping()
-}
-
-/// Returns whether logind still knows the verified session. Only a successful
-/// authoritative ListSessions response may establish absence; bus errors are
-/// treated as unknown and cause the listener to reconnect.
 fn logind_session_exists(connection: &Connection, session_id: &str) -> Result<bool, String> {
     let manager = Proxy::new(connection, LOGIND_NAME, LOGIND_PATH, LOGIND_INTERFACE)
         .map_err(|error| format!("logind manager proxy unavailable: {error}"))?;
     let sessions: Vec<(String, u32, String, String, zbus::zvariant::OwnedObjectPath)> =
-        manager.call("ListSessions", &())
+        manager
+            .call("ListSessions", &())
             .map_err(|error| format!("logind ListSessions failed: {error}"))?;
     Ok(sessions.iter().any(|(id, _, _, _, _)| id == session_id))
 }
@@ -345,7 +325,9 @@ fn send_session_event(
 ) -> bool {
     let mut pending = session_id;
     loop {
-        if control.is_stopping() { return false; }
+        if control.is_stopping() {
+            return false;
+        }
         match sender.try_send(pending) {
             Ok(()) => return true,
             Err(mpsc::TrySendError::Disconnected(_)) => {
@@ -358,4 +340,14 @@ fn send_session_event(
             }
         }
     }
+}
+
+fn wait_before_reconnect(control: &ListenerControl) -> bool {
+    let mut remaining = RECONNECT_DELAY;
+    while !remaining.is_zero() && !control.is_stopping() {
+        let slice = remaining.min(Duration::from_millis(100));
+        thread::sleep(slice);
+        remaining = remaining.saturating_sub(slice);
+    }
+    control.is_stopping()
 }
