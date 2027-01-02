@@ -84,11 +84,19 @@ impl ShieldSupervisor {
         }
 
         self.stop_active()?;
-        self.settings
-            .set(next)
-            .map_err(|error| io::Error::other(format!(
-                "Shield preference could not be persisted: {error}"
-            )))?;
+        if let Err(persist_error) = self.settings.set(next) {
+            return match self.spawn_service(previous) {
+                Ok(active) => {
+                    self.active = Some(active);
+                    Err(io::Error::other(format!(
+                        "Shield preference could not be persisted; previous configuration restored: {persist_error}"
+                    )))
+                }
+                Err(restart_error) => Err(io::Error::other(format!(
+                    "Shield preference could not be persisted: {persist_error}; previous configuration restart also failed: {restart_error}"
+                ))),
+            };
+        }
 
         match self.spawn_service(next) {
             Ok(active) => {
