@@ -93,10 +93,14 @@ impl ShieldService {
         if let Err(degradation) = self.runtime.activate(settings) {
             // Activation may have started ClamD before a later health check
             // failed. Roll back through the same drain/ownership-aware path.
-            let _ = self.runtime.deactivate();
-            return Err(io::Error::other(format!(
-                "Shield activation failed: {degradation:?}"
-            )));
+            return match self.runtime.deactivate() {
+                Ok(()) => Err(io::Error::other(format!(
+                    "Shield activation failed: {degradation:?}"
+                ))),
+                Err(rollback) => Err(io::Error::other(format!(
+                    "Shield activation failed: {degradation:?}; rollback also failed: {rollback:?}"
+                ))),
+            };
         }
 
         let serve_result = self.server.serve_until(shutdown);
