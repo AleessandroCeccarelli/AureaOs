@@ -13,9 +13,7 @@ use aurea_desktop_api::security::{
     ShieldSettingsController,
 };
 
-use super::manager::{
-    ShieldProtectionPageManager, ShieldSettingsPageError,
-};
+use super::manager::ShieldProtectionPageManager;
 
 /// Owns one live Shield Settings page interaction session.
 pub struct ShieldProtectionPageSession {
@@ -106,8 +104,3 @@ impl ShieldProtectionPageSession {
     }
 }
 
-impl From<ShieldSettingsPageError> for bool {
-    fn from(error: ShieldSettingsPageError) -> Self {
-        matches!(error, ShieldSettingsPageError::Unavailable)
-    }
-}
