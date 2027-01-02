@@ -230,7 +230,10 @@ impl GrantRepository for InMemoryGrantRepository {
         &self,
         session_id: &str,
     ) -> Result<u64, GrantRepositoryError> {
-        if session_id.is_empty() {
+        if session_id.is_empty()
+            || session_id.len() > 128
+            || session_id.chars().any(char::is_control)
+        {
             return Err(GrantRepositoryError::CorruptRecord);
         }
         // Mark the session ended while holding the same admission barrier
