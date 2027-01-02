@@ -265,6 +265,9 @@ fn run_with_shutdown_handler_and_keyboard_manager_and_entry(
             }
         }
     });
+    if let Some(services) = shield_services.as_ref() {
+        runtime.attach_shield_status_controller(services.status_controller());
+    }
     runtime.attach_dock_preview_controller(dock_previews.clone());
     runtime.attach_dock_system_status_controller(dock_system_status.clone());
     runtime.attach_dock_favorites_controller(dock_favorites.clone());
