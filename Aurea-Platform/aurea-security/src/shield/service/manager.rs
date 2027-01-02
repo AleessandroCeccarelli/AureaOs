@@ -172,6 +172,38 @@ impl ShieldService {
         ready: impl FnOnce(Result<(), String>),
     ) -> io::Result<()> {
         status.publish(ShieldProtectionState::Starting);
+
+        // A disabled user preference is a healthy, intentionally inactive
+        // posture. Do not pass through the enabled activation path: its
+        // successful no-op deactivation must never be reported as Active.
+        if !settings.is_enabled() {
+            if let Err(degradation) = self.runtime.deactivate() {
+                let state = ShieldProtectionState::Degraded(degradation);
+                status.publish(state);
+                ready(Err(format!("Shield disabled-state reconciliation failed: {degradation:?}")));
+                return Err(io::Error::other(format!(
+                    "Shield disabled-state reconciliation failed: {degradation:?}"
+                )));
+            }
+            if let Err(error) = self.journal.record_protection_transition(
+                ShieldProtectionState::Starting,
+                ShieldProtectionState::Disabled,
+            ) {
+                status.publish(ShieldProtectionState::Degraded(
+                    ShieldProtectionDegradation::AuditEventLoss,
+                ));
+                let startup_error = io::Error::other(format!(
+                    "Shield disabled state could not be journaled: {error}"
+                ));
+                ready(Err(startup_error.to_string()));
+                return Err(startup_error);
+            }
+
+            status.publish(ShieldProtectionState::Disabled);
+            ready(Ok(()));
+            return self.server.serve_until(&shutdown);
+        }
+
         if let Err(degradation) = self.runtime.activate(settings) {
             // ClamD is system-owned; rollback closes Shield admission and
             // drains only Shield-owned scan work.
