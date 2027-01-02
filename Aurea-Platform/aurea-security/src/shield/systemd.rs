@@ -71,10 +71,20 @@ impl SystemdShieldRuntime {
         })
     }
 
-    fn observe_health(&self, dependency: ShieldDependency, state: ShieldDependencyHealth) {
+    fn observe_health(
+        &self,
+        dependency: ShieldDependency,
+        state: ShieldDependencyHealth,
+    ) -> Result<(), ShieldProtectionDegradation> {
         if let Some(health) = &self.health {
-            let _ = health.observe(dependency, state);
+            health.observe(dependency, state).map_err(|_| {
+                ShieldProtectionDegradation::AuditEventLoss
+            })?;
+            if !health.audit_recording_healthy() {
+                return Err(ShieldProtectionDegradation::AuditEventLoss);
+            }
         }
+        Ok(())
     }
 
     fn has_clamav_database(&self) -> bool {
@@ -138,12 +148,12 @@ impl ShieldRuntime for SystemdShieldRuntime {
             self.observe_health(
                 ShieldDependency::ThreatDatabase,
                 ShieldDependencyHealth::Healthy,
-            );
+            )?;
         } else {
             self.observe_health(
                 ShieldDependency::ThreatDatabase,
                 ShieldDependencyHealth::Unavailable,
-            );
+            )?;
             return Err(ShieldProtectionDegradation::ThreatDatabaseUnavailable);
         }
 
@@ -157,18 +167,18 @@ impl ShieldRuntime for SystemdShieldRuntime {
             self.observe_health(
                 ShieldDependency::Scanner,
                 ShieldDependencyHealth::Unavailable,
-            );
+            )?;
             return Err(ShieldProtectionDegradation::ScannerUnavailable);
         }
         match self.clamd.ping() {
             Ok(()) => {
-                self.observe_health(ShieldDependency::Scanner, ShieldDependencyHealth::Healthy)
+                self.observe_health(ShieldDependency::Scanner, ShieldDependencyHealth::Healthy)?
             }
             Err(_) => {
                 self.observe_health(
                     ShieldDependency::Scanner,
                     ShieldDependencyHealth::Unavailable,
-                );
+                )?;
                 return Err(ShieldProtectionDegradation::ScannerUnavailable);
             }
         }
