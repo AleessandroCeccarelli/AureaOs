@@ -273,6 +273,7 @@ fn run_with_shutdown_handler_and_keyboard_manager_and_entry(
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
             .status_controller();
+        let compositor_shield_status = status.clone();
         runtime.attach_shield_status_controller(status);
         runtime.attach_shield_settings(
             shield_settings_controller,
@@ -344,6 +345,7 @@ fn run_with_shutdown_handler_and_keyboard_manager_and_entry(
         text_insertion: text_insertion_receiver,
         clipboard: clipboard_service,
         shield_settings: shield_services.as_ref().map(|_| compositor_shield_settings),
+        shield_status: shield_services.as_ref().map(|_| compositor_shield_status),
     };
     // The legacy field bundle remains isolated in this adapter until each
     // domain has moved to its owning service contract. The worker itself now
