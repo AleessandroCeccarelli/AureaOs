@@ -172,6 +172,7 @@ impl ScanObjectResolver for ScanObjectRegistry {
         object: ScanObjectHandle,
         peer: ScanPeerIdentity,
     ) -> io::Result<OwnedFd> {
+        peer.ensure_alive()?;
         let objects = self
             .objects
             .lock()
@@ -189,7 +190,9 @@ impl ScanObjectResolver for ScanObjectRegistry {
             ));
         }
 
-        dup(&registered.descriptor).map_err(errno_to_io)
+        let descriptor = dup(&registered.descriptor).map_err(errno_to_io)?;
+        peer.ensure_alive()?;
+        Ok(descriptor)
     }
 }
 
