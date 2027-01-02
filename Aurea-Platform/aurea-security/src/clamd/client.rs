@@ -253,9 +253,17 @@ impl ClamdClient {
         stream.set_read_timeout(Some(timeout))?;
         stream.set_write_timeout(Some(timeout))?;
         stream.write_all(PING_COMMAND)?;
+        let deadline = Instant::now() + timeout;
         let mut reply = Vec::with_capacity(8);
         let mut byte = [0_u8; 1];
         loop {
+            let remaining = deadline.checked_duration_since(Instant::now()).ok_or_else(|| {
+                ClamdClientError::Io(io::Error::new(
+                    io::ErrorKind::TimedOut,
+                    "ClamD PING response exceeded its deadline",
+                ))
+            })?;
+            stream.set_read_timeout(Some(remaining.min(IO_POLL_INTERVAL)))?;
             match stream.read(&mut byte) {
                 Ok(0) => {
                     return Err(ClamdClientError::Protocol(
@@ -270,6 +278,13 @@ impl ClamdClient {
                         ));
                     }
                     reply.push(byte[0]);
+                }
+                Err(error)
+                    if error.kind() == io::ErrorKind::TimedOut
+                        || error.kind() == io::ErrorKind::WouldBlock
+                        || error.kind() == io::ErrorKind::Interrupted =>
+                {
+                    continue;
                 }
                 Err(error) => return Err(ClamdClientError::Io(error)),
             }
