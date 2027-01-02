@@ -30,6 +30,9 @@ use super::ShieldRuntimeDirectory;
 
 /// Owns the service worker for one Shell session.
 pub(super) struct ShieldServicesManager {
+    // Keep the validated private runtime directory alive for the full socket
+    // service lifetime; the IPC server owns removal of the socket itself.
+    _runtime_directory: ShieldRuntimeDirectory,
     shutdown: Arc<AtomicBool>,
     worker: Option<JoinHandle<io::Result<()>>>,
 }
@@ -127,6 +130,7 @@ impl ShieldServicesManager {
 
         match ready_receiver.recv() {
             Ok(Ok(())) => Ok(Self {
+                _runtime_directory: runtime_directory,
                 shutdown,
                 worker: Some(worker),
             }),
@@ -157,7 +161,7 @@ impl ShieldServicesManager {
         }
     }
 
-    /// Requests orderly IPC drain and ClamD deactivation, then joins the worker.
+    /// Requests orderly IPC drain and Shield scan drain, then joins the worker.
     pub(crate) fn stop(&mut self) -> io::Result<()> {
         self.shutdown.store(true, Ordering::Release);
         let Some(worker) = self.worker.take() else {
