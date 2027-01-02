@@ -31,7 +31,7 @@ use crate::{
 /// Owns the fully composed Shield IPC and scanner lifecycle.
 pub struct ShieldService {
     server: ShieldIpcServer,
-    runtime: SystemdShieldRuntime,
+    runtime: Arc<SystemdShieldRuntime>,
 }
 
 impl ShieldService {
@@ -90,8 +90,10 @@ impl ShieldService {
         // as scan and broker events. Without this monitor, the runtime could
         // observe failures without recording the corresponding security state.
         let health = Arc::new(ShieldDependencyHealthMonitor::new(journal.clone()));
-        let runtime = SystemdShieldRuntime::connect_with_health_monitor(coordinator, health)
-            .map_err(|error| io::Error::other(format!("Shield runtime connection failed: {error:?}")))?;
+        let runtime = Arc::new(
+            SystemdShieldRuntime::connect_with_health_monitor(coordinator, health)
+                .map_err(|error| io::Error::other(format!("Shield runtime connection failed: {error:?}")))?,
+        );
 
         Ok(Self { server, runtime })
     }
@@ -131,7 +133,7 @@ impl ShieldService {
     pub fn run_until(
         &self,
         settings: ShieldProtectionSettings,
-        shutdown: &AtomicBool,
+        shutdown: Arc<AtomicBool>,
     ) -> io::Result<()> {
         self.run_until_with_ready(settings, shutdown, |_| {})
     }
@@ -145,7 +147,7 @@ impl ShieldService {
     pub fn run_until_with_ready(
         &self,
         settings: ShieldProtectionSettings,
-        shutdown: &AtomicBool,
+        shutdown: Arc<AtomicBool>,
         ready: impl FnOnce(Result<(), String>),
     ) -> io::Result<()> {
         if let Err(degradation) = self.runtime.activate(settings) {
@@ -169,8 +171,8 @@ impl ShieldService {
         // new local IPC accepts. Runtime lifecycle transitions are serialized
         // by SystemdShieldRuntime.
         let (health_stop, health_stopped) = mpsc::channel::<()>();
-        let runtime = &self.runtime;
-        let shutdown_requested = shutdown;
+        let runtime = Arc::clone(&self.runtime);
+        let shutdown_requested = Arc::clone(&shutdown);
         let health_worker = match thread::Builder::new()
             .name("aurea-shield-health".to_owned())
             .spawn(move || {
@@ -240,7 +242,7 @@ impl ShieldService {
         // has started successfully; otherwise the owner could advertise a
         // healthy service whose periodic protection monitor does not exist.
         ready(Ok(()));
-        let serve_result = self.server.serve_until(shutdown);
+        let serve_result = self.server.serve_until(&shutdown);
         let _ = health_stop.send(());
         let health_join_result = health_worker.join().map_err(|_| {
             io::Error::other("Shield dependency-health worker panicked")
