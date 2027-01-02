@@ -150,12 +150,36 @@ impl ShieldRuntime for SystemdShieldRuntime {
         &self,
         settings: ShieldProtectionSettings,
     ) -> Result<(), ShieldProtectionDegradation> {
-        // A disabled user preference must never reopen scan admission. The
-        // scanner lifecycle remains owned by the system service layer.
         if !settings.is_enabled() {
             return self.deactivate();
         }
 
+        // A failed revalidation must close admission even when a previous
+        // activation had already opened it. Never leave scans running against
+        // a database or daemon whose current health is no longer established.
+        match self.activate_enabled() {
+            Ok(()) => Ok(()),
+            Err(degradation) => {
+                self.deactivate()?;
+                Err(degradation)
+            }
+        }
+    }
+
+    fn deactivate(&self) -> Result<(), ShieldProtectionDegradation> {
+        // FreshClam and ClamD are managed by the system service layer and are
+        // independent from Shield's user preference. Keep scan admission
+        // closed if outstanding work cannot be drained safely.
+        if !self.scans.pause_and_drain(SCAN_DRAIN_TIMEOUT) {
+            return Err(ShieldProtectionDegradation::ShutdownIncomplete);
+        }
+
+        Ok(())
+    }
+}
+
+impl SystemdShieldRuntime {
+    fn activate_enabled(&self) -> Result<(), ShieldProtectionDegradation> {
         // Fedora owns FreshClam independently. Shield consumes the installed
         // database but never starts, stops or reschedules the updater.
         match self.has_clamav_database() {
@@ -203,20 +227,6 @@ impl ShieldRuntime for SystemdShieldRuntime {
         if !self.scans.is_accepting() && !self.scans.resume_admission() {
             return Err(ShieldProtectionDegradation::ResourcePressure);
         }
-        Ok(())
-    }
-
-    fn deactivate(&self) -> Result<(), ShieldProtectionDegradation> {
-        // FreshClam and ClamD are managed by the system service layer and are
-        // independent from Shield's user preference. Keep scan admission
-        // closed if outstanding work cannot be drained safely.
-        if !self.scans.pause_and_drain(SCAN_DRAIN_TIMEOUT) {
-            return Err(ShieldProtectionDegradation::ShutdownIncomplete);
-        }
-
-        // ClamD lifecycle belongs to the system service manager, not the
-        // unprivileged Shell session. Shield only drains its own scan work.
-
         Ok(())
     }
 }
