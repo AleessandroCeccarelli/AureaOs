@@ -32,3 +32,4 @@ pub mod runtime;
 pub mod session;
 pub mod state;
 pub mod system_permissions;
+mod shield_services;
