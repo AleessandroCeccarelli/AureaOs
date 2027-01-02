@@ -133,35 +133,12 @@ impl ShellRuntime {
                 self.shield_services.as_ref(),
             ) {
                 receiver.process_pending(|settings| {
-                    let completion = {
-                        let services = services
-                            .lock()
-                            .unwrap_or_else(std::sync::PoisonError::into_inner);
-                        services.request_reconfigure(settings)
-                    }
-                    .map_err(|error| {
+                    let services = services
+                        .lock()
+                        .unwrap_or_else(std::sync::PoisonError::into_inner);
+                    services.request_reconfigure(settings).map_err(|error| {
                         eprintln!("AureaOS: unable to queue Shield settings transition: {error}");
-                    })?;
-                    let (result_sender, result_receiver) = std::sync::mpsc::sync_channel(1);
-                    std::thread::Builder::new()
-                        .name("aurea-shield-settings-result".to_owned())
-                        .spawn(move || {
-                            let result = completion
-                                .recv()
-                                .map_err(|error| {
-                                    eprintln!("AureaOS: Shield supervisor result unavailable: {error}");
-                                })
-                                .and_then(|result| {
-                                    result.map_err(|error| {
-                                        eprintln!("AureaOS: Shield settings transition failed: {error}");
-                                    })
-                                });
-                            let _ = result_sender.send(result);
-                        })
-                        .map_err(|error| {
-                            eprintln!("AureaOS: unable to monitor Shield settings transition: {error}");
-                        })?;
-                    Ok(result_receiver)
+                    })
                 });
             }
             self.poll_shield_protection_status();
