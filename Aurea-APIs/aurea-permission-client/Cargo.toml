@@ -1,0 +1,16 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# AureaOS — Permission Client
+# Copyright (C) 2027 Alessandro Ceccarelli
+
+[package]
+name = "aurea-permission-client"
+version = "0.1.0"
+edition = "2024"
+rust-version.workspace = true
+description = "Application-side client for the AureaOS PermissionBroker1 session service"
+license = "GPL-3.0-or-later"
+
+[dependencies]
+aurea-desktop-api = { path = "../aurea-desktop-api" }
+zbus = { version = "5", default-features = false, features = ["async-io", "blocking-api"] }
