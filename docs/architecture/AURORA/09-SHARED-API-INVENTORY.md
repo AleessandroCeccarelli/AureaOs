@@ -3838,7 +3838,14 @@ and Shell response handling exist, but the end-user consent UI is not
 implemented end-to-end and this capability must not be described as a usable
 production prompt. When the surface is implemented, it must visibly label the
 purpose as an application-declared, unverified statement. Manifest-bound
-purpose declarations remain an open design decision rather than being silently
+purpose declarations The Shell consent queue also timestamps every request against the broker's
+120-second response deadline and removes expired entries before publishing or
+advancing the visible prompt. This prevents a timed-out request from remaining
+at the queue head and blocking later prompts; dropping its response sender
+means a late UI action cannot authorize it. The SDK's 135-second default
+transport timeout remains longer than this broker wait.
+
+remain an open design decision rather than being silently
 inferred from arbitrary app strings. The authenticated identity contract
 currently carries the stable application ID and declared capabilities, but no
 trusted display name; the consent surface must therefore identify the caller
