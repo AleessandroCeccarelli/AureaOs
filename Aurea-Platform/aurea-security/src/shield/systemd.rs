@@ -11,7 +11,7 @@
 use std::{
     fs,
     sync::{
-        Arc,
+        Arc, Mutex,
         atomic::AtomicBool,
     },
     time::Duration,
@@ -41,6 +41,7 @@ pub struct SystemdShieldRuntime {
     scans: Arc<ScanCoordinator>,
     clamd: ClamdClient,
     health: Option<Arc<ShieldDependencyHealthMonitor>>,
+    lifecycle_lock: Mutex<()>,
 }
 
 impl SystemdShieldRuntime {
@@ -68,6 +69,7 @@ impl SystemdShieldRuntime {
             scans,
             clamd: ClamdClient::new(),
             health,
+            lifecycle_lock: Mutex::new(()),
         })
     }
 
@@ -150,8 +152,9 @@ impl ShieldRuntime for SystemdShieldRuntime {
         &self,
         settings: ShieldProtectionSettings,
     ) -> Result<(), ShieldProtectionDegradation> {
+        let _lifecycle = self.lifecycle_lock.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
         if !settings.is_enabled() {
-            return self.deactivate();
+            return self.deactivate_inner();
         }
 
         // A failed revalidation must close admission even when a previous
@@ -160,13 +163,20 @@ impl ShieldRuntime for SystemdShieldRuntime {
         match self.activate_enabled() {
             Ok(()) => Ok(()),
             Err(degradation) => {
-                self.deactivate()?;
+                self.deactivate_inner()?;
                 Err(degradation)
             }
         }
     }
 
     fn deactivate(&self) -> Result<(), ShieldProtectionDegradation> {
+        let _lifecycle = self.lifecycle_lock.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        self.deactivate_inner()
+    }
+}
+
+impl SystemdShieldRuntime {
+    fn deactivate_inner(&self) -> Result<(), ShieldProtectionDegradation> {
         // FreshClam and ClamD are managed by the system service layer and are
         // independent from Shield's user preference. Keep scan admission
         // closed if outstanding work cannot be drained safely.
