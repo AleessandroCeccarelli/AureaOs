@@ -238,6 +238,12 @@ impl PermissionBrokerAdministration for PermissionBrokerService {
         self.repository.list_all().map_err(map_repository_error)
     }
 
+    fn end_session(&self, session_id: &str) -> Result<u64, PermissionBrokerError> {
+        self.repository
+            .remove_all_session_grants(session_id)
+            .map_err(map_repository_error)
+    }
+
     fn revoke_application_grant(
         &self,
         application_id: &super::ApplicationId,
