@@ -3893,3 +3893,34 @@ to synchronize state outside a durable transaction.
 build, formatting, unit test, CI or runtime validation has been performed.
 The Permission Broker block remains open; schema migration/recovery policy
 and full error-path validation still require review.
+
+
+
+### Permission Broker — grant identity validation and atomic creation
+
+**Implementation update — 2 January 2027:** grant metadata validation is now
+centralized in `PermissionGrantRecord::has_valid_metadata` and shared by the
+persistent and in-memory repositories. It rejects the reserved zero grant ID,
+invalid session/persistent scope bindings, expiry values that are not later
+than creation, and revocation timestamps earlier than creation. The canonical
+decimal wire parser also rejects zero; deserialization remains non-authorizing
+and repository validation is still mandatory.
+
+A cross-process race was also identified in grant creation: a separate
+read-before-write duplicate check did not make the absence check atomic with
+the insert. Aurea Storage write transactions now expose an atomic
+`insert` operation that returns false when the key already exists in the
+transaction snapshot. The local backend implements it within the pending
+transaction, and `StorageGrantRepository` uses it instead of a separate
+archive read. A concurrent transaction based on an older snapshot is rejected
+by the backend's existing stale-snapshot conflict check, preventing an
+existing grant ID from being silently overwritten.
+
+**Schema policy:** the grant archive currently uses schema version 1. An
+unsupported schema is rejected and mapped to a fail-closed repository error;
+there is no automatic reset, downgrade, or implicit migration. A future
+migration must be an explicit, versioned operation with its own recovery and
+integrity rules. No schema migration is claimed by this update.
+
+**Validation status:** source-level changes and contracts are recorded. No
+build, formatting, unit test, CI or runtime validation has been performed.
