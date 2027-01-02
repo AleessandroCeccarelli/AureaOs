@@ -121,7 +121,7 @@ pub use quick_tiles::{
 pub use selection::DesktopSelectionController;
 pub use shield_settings_page::{
     ShieldSettingsPageController, ShieldSettingsPageError, ShieldSettingsPageOperation,
-    ShieldSettingsPageRequest, ShieldSettingsPageSnapshot,
+    ShieldSettingsPageRequest, ShieldSettingsPageRequestStatus, ShieldSettingsPageSnapshot,
 };
 pub use settings::{DesktopPosition, SettingsSection};
 pub use settings_text_field::{
