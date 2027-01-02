@@ -74,7 +74,7 @@ impl ShieldService {
             scan_recorder,
         )?);
 
-        let broker_recorder: Arc<dyn BrokerEventRecorder> = journal;
+        let broker_recorder: Arc<dyn BrokerEventRecorder> = journal.clone();
         let broker = Arc::new(ShieldScanBroker::new_with_trigger_authorizer(
             registry,
             coordinator.clone(),
@@ -121,10 +121,11 @@ impl ShieldService {
         )
     }
 
-    /// Activates ClamD, serves authenticated clients, then drains and deactivates.
+    /// Validates ClamD health, serves authenticated clients, then drains scans.
     ///
-    /// The service returns only after active IPC connections have been stopped
-    /// and the scan coordinator has drained before any Shield-owned ClamD stop.
+    /// ClamD is provisioned and lifecycle-managed by the system service layer.
+    /// Shield only opens scan admission after its prerequisites are healthy and
+    /// drains its own work when the session service stops.
     pub fn run_until(
         &self,
         settings: ShieldProtectionSettings,
@@ -133,10 +134,10 @@ impl ShieldService {
         self.run_until_with_ready(settings, shutdown, |_| {})
     }
 
-    /// Activates Shield and reports the activation boundary before serving IPC.
+    /// Validates Shield prerequisites and reports readiness before serving IPC.
     ///
     /// The readiness callback is invoked exactly once: with `Ok(())` only
-    /// after ClamD activation and health checks succeed, or with the startup
+    /// after ClamD availability and health checks succeed, or with the startup
     /// error after activation rollback has been attempted. It is intended for
     /// an owning service manager that must not advertise startup prematurely.
     pub fn run_until_with_ready(
@@ -146,8 +147,8 @@ impl ShieldService {
         ready: impl FnOnce(Result<(), String>),
     ) -> io::Result<()> {
         if let Err(degradation) = self.runtime.activate(settings) {
-            // Activation may have started ClamD before a later health check
-            // failed. Roll back through the same drain/ownership-aware path.
+            // ClamD is system-owned; rollback closes Shield admission and
+            // drains only Shield-owned scan work.
             let error = match self.runtime.deactivate() {
                 Ok(()) => io::Error::other(format!(
                     "Shield activation failed: {degradation:?}"
