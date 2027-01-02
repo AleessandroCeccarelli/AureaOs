@@ -32,6 +32,10 @@ impl SystemPermissionManager {
     /// Opens authoritative grant storage and creates one broker for the
     /// session. Failure is propagated; callers must not create local brokers.
     pub fn start(consent: Arc<dyn PermissionConsent>) -> Result<Self, String> {
+        // Subscribe before resolving the active session so a concurrent logout
+        // cannot fall into a lookup-to-subscription gap.
+        let (session_removed_listener, session_removed_events) =
+            SessionRemovedListener::start()?;
         let session_id = LogindUnixPeerSessionProvider::connect()
             .and_then(|provider| provider.current_session_id())
             .map_err(|error| format!("authoritative logind session unavailable: {error:?}"))?;
@@ -49,9 +53,6 @@ impl SystemPermissionManager {
         ));
         let administration: Arc<dyn PermissionBrokerAdministration> = broker.clone();
         let broker: Arc<dyn PermissionBroker> = broker;
-
-        let (session_removed_listener, session_removed_events) =
-            SessionRemovedListener::start(&session_id)?;
 
         Ok(Self {
             broker,
