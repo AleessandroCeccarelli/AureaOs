@@ -161,6 +161,106 @@ pub const fn control_enabled(
         && snapshot.operation != super::ShieldSettingsPageOperation::Applying
 }
 
+/// Keyboard keys relevant to the Shield Settings controls.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum ShieldSettingsPageKey {
+    ArrowPrevious,
+    ArrowNext,
+    Enter,
+    Space,
+}
+
+/// Physical key transition supplied by the input dispatcher.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum ShieldSettingsPageKeyPhase {
+    Pressed,
+    Released,
+}
+
+/// One normalized keyboard event. Repeated key-down events are identified
+/// explicitly so the page can avoid queuing duplicate security-setting changes.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct ShieldSettingsPageKeyEvent {
+    pub key: ShieldSettingsPageKey,
+    pub phase: ShieldSettingsPageKeyPhase,
+    pub repeated: bool,
+}
+
+/// Result of interpreting one keyboard event for the Shield page.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum ShieldSettingsPageKeyOutcome {
+    Ignored,
+    Focus(ShieldSettingsPageControl),
+    Request(super::ShieldSettingsPageRequest),
+}
+
+/// Interprets one normalized key event against the current focused control.
+///
+/// Key releases and auto-repeat are ignored. Arrow keys inside the profile
+/// group move to and select the adjacent profile, returning a typed request.
+/// Enter and Space activate the focused control. Tab traversal remains owned
+/// by the compositor's shared focus manager and uses tab_order().
+pub fn handle_key_event(
+    focused: ShieldSettingsPageControl,
+    event: ShieldSettingsPageKeyEvent,
+    snapshot: ShieldSettingsPageSnapshot,
+) -> ShieldSettingsPageKeyOutcome {
+    if event.phase != ShieldSettingsPageKeyPhase::Pressed
+        || event.repeated
+        || !control_enabled(focused, snapshot)
+    {
+        return ShieldSettingsPageKeyOutcome::Ignored;
+    }
+
+    match (focused, event.key) {
+        (
+            ShieldSettingsPageControl::EssentialProfile
+            | ShieldSettingsPageControl::BalancedProfile
+            | ShieldSettingsPageControl::AdvancedProfile,
+            ShieldSettingsPageKey::ArrowPrevious,
+        ) => {
+            let next = next_profile_control(
+                snapshot.preferences.profile(),
+                ShieldSettingsPageProfileDirection::Previous,
+            );
+            ShieldSettingsPageKeyOutcome::Request(
+                super::ShieldSettingsPageRequest::SetProfile(profile_for_control(next)),
+            )
+        }
+        (
+            ShieldSettingsPageControl::EssentialProfile
+            | ShieldSettingsPageControl::BalancedProfile
+            | ShieldSettingsPageControl::AdvancedProfile,
+            ShieldSettingsPageKey::ArrowNext,
+        ) => {
+            let next = next_profile_control(
+                snapshot.preferences.profile(),
+                ShieldSettingsPageProfileDirection::Next,
+            );
+            ShieldSettingsPageKeyOutcome::Request(
+                super::ShieldSettingsPageRequest::SetProfile(profile_for_control(next)),
+            )
+        }
+        (_, ShieldSettingsPageKey::Enter | ShieldSettingsPageKey::Space) => {
+            match activate_control(focused, snapshot) {
+                Some(request) => ShieldSettingsPageKeyOutcome::Request(request),
+                None => ShieldSettingsPageKeyOutcome::Ignored,
+            }
+        }
+        _ => ShieldSettingsPageKeyOutcome::Ignored,
+    }
+}
+
+/// Maps a profile focus target back to its typed profile.
+const fn profile_for_control(control: ShieldSettingsPageControl) -> ShieldProtectionProfile {
+    match control {
+        ShieldSettingsPageControl::EssentialProfile => ShieldProtectionProfile::Essential,
+        ShieldSettingsPageControl::BalancedProfile => ShieldProtectionProfile::Balanced,
+        ShieldSettingsPageControl::AdvancedProfile => ShieldProtectionProfile::Advanced,
+        ShieldSettingsPageControl::ProtectionSwitch => ShieldProtectionProfile::Balanced,
+    }
+}
+
 /// Converts keyboard activation of a focused control into typed user intent.
 ///
 /// This is deliberately separate from focus movement: arrow navigation changes
