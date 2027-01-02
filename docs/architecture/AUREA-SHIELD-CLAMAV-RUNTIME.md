@@ -136,6 +136,11 @@ the runtime has already closed scan admission and attempted to drain work, so
 the IPC endpoint can remain available while scans are rejected. Later ticks
 may restore admission only after all prerequisites pass again. Audit transition
 failure remains fail-closed and prevents admission from reopening. The
+coordinator also exposes the health of its durable scan-finding recorder:
+if persisting a detected-threat event fails, the coordinator's audit health
+becomes permanently unhealthy for that service lifetime. Every runtime
+revalidation checks this state before scanner/database health and refuses to
+reopen admission with `AuditEventLoss`, even if ClamD remains responsive. The
 maintenance callback executes on the dedicated Shield service worker, never
 on the compositor/UI event loop; its synchronous dependency checks can briefly
 delay acceptance of new IPC connections, while already accepted client
