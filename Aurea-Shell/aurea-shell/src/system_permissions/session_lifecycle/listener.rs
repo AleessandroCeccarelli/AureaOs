@@ -221,9 +221,26 @@ fn run(
             }
 
             // Backpressure is preferable to silently dropping an authoritative
-            // logout event when the bounded queue is temporarily full.
-            if sender.send(session_id).is_err() {
-                control.stop();
+            // logout event. Retry without blocking the worker indefinitely so
+            // shutdown can always interrupt a full queue.
+            let mut pending = session_id;
+            loop {
+                if control.is_stopping() {
+                    break;
+                }
+                match sender.try_send(pending) {
+                    Ok(()) => break,
+                    Err(mpsc::TrySendError::Disconnected(_)) => {
+                        control.stop();
+                        break;
+                    }
+                    Err(mpsc::TrySendError::Full(returned)) => {
+                        pending = returned;
+                        thread::sleep(Duration::from_millis(10));
+                    }
+                }
+            }
+            if control.is_stopping() {
                 break;
             }
         }
