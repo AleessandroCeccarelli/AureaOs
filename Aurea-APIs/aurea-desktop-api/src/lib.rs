@@ -157,6 +157,8 @@ pub struct CompositorCreateInfo {
     pub clipboard: std::sync::Arc<dyn clipboard::ClipboardProvider>,
     /// Trusted in-process capability for Shield protection preferences.
     pub shield_settings: Option<security::ShieldSettingsController>,
+    /// Effective Shield state, published by the Shell-owned service.
+    pub shield_status: Option<security::ShieldProtectionStatusController>,
 }
 
 /// Transitional legacy factory boundary retained for existing consumers.
