@@ -1,0 +1,111 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// AureaOS — Shield Shell service manager
+// Copyright (C) 2027 Alessandro Ceccarelli
+
+//! Owns Shield's trusted service graph and its dedicated worker thread.
+
+use std::{
+    io,
+    path::PathBuf,
+    sync::{
+        Arc,
+        atomic::{AtomicBool, Ordering},
+    },
+    thread::{self, JoinHandle},
+};
+
+use aurea_desktop_api::{
+    application::PermissionBroker,
+    security::{ScanResourceBudget, ShieldProtectionSettings},
+};
+use aurea_security::{
+    ClamdClient, DenyUnverifiedPreExecutionTriggers, ScanCoordinatorConfig,
+    ShieldBrokerPolicy, ShieldPersistence, ShieldService,
+};
+use aurea_storage_local::LocalStorageBackend;
+
+use super::ShieldRuntimeDirectory;
+
+/// Owns the service worker for one Shell session.
+pub(super) struct ShieldServicesManager {
+    shutdown: Arc<AtomicBool>,
+    worker: Option<JoinHandle<io::Result<()>>>,
+}
+
+impl ShieldServicesManager {
+    /// Opens durable state, binds the authenticated IPC service and starts it.
+    pub(super) fn start(permissions: Arc<dyn PermissionBroker>) -> io::Result<Self> {
+        let runtime_directory = ShieldRuntimeDirectory::open()?;
+        let socket_path = runtime_directory.socket_path();
+        let backend = LocalStorageBackend::new(shield_data_root()?)
+            .map_err(|error| io::Error::other(format!("Shield storage unavailable: {error:?}")))?;
+        let (settings, journal) = ShieldPersistence::open(&backend)
+            .map_err(|error| io::Error::other(format!("Shield persistence unavailable: {error}")))?
+            .into_parts();
+
+        let scan_config = ScanCoordinatorConfig::new(4, 8)
+            .map_err(|error| io::Error::other(format!("invalid Shield scan configuration: {error:?}")))?;
+        let budget = ScanResourceBudget::new(
+            5_000,
+            30_000,
+            32 * 1024 * 1024,
+            100 * 1024 * 1024,
+            100 * 1024 * 1024,
+            8,
+            2,
+        )
+        .map_err(|error| io::Error::other(format!("invalid Shield resource budget: {error:?}")))?;
+        let service = ShieldService::bind_image_catalog(
+            socket_path,
+            scan_config,
+            ShieldBrokerPolicy::new(budget),
+            Arc::new(ClamdClient::new()),
+            permissions,
+            Arc::new(DenyUnverifiedPreExecutionTriggers),
+            journal,
+        )?;
+
+        let shutdown = Arc::new(AtomicBool::new(false));
+        let worker_shutdown = Arc::clone(&shutdown);
+        let worker = thread::Builder::new()
+            .name("aurea-shield-service".to_owned())
+            .spawn(move || service.run_until(settings.settings(), &worker_shutdown))?;
+
+        Ok(Self {
+            shutdown,
+            worker: Some(worker),
+        })
+    }
+
+    /// Requests orderly IPC drain and ClamD deactivation, then joins the worker.
+    pub(super) fn stop(&mut self) -> io::Result<()> {
+        self.shutdown.store(true, Ordering::Release);
+        let Some(worker) = self.worker.take() else {
+            return Ok(());
+        };
+        worker
+            .join()
+            .map_err(|_| io::Error::other("Shield service worker panicked"))?
+    }
+}
+
+impl Drop for ShieldServicesManager {
+    fn drop(&mut self) {
+        if let Err(error) = self.stop() {
+            eprintln!("AureaOS: Shield shutdown incomplete: {error}");
+        }
+    }
+}
+
+fn shield_data_root() -> io::Result<PathBuf> {
+    let data_home = match std::env::var_os("XDG_DATA_HOME") {
+        Some(path) if !path.is_empty() => PathBuf::from(path),
+        _ => PathBuf::from(
+            std::env::var_os("HOME")
+                .ok_or_else(|| io::Error::new(io::ErrorKind::NotFound, "HOME is not set"))?,
+        )
+        .join(".local/share"),
+    };
+    Ok(data_home.join("aureaos").join("security"))
+}
