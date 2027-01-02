@@ -221,9 +221,19 @@ impl PermissionBroker for PermissionBrokerService {
         {
             return Err(PermissionBrokerError::IdentityUnavailable);
         }
-        self.repository
+        let grants = self
+            .repository
             .list_for_application(caller.application_id())
-            .map_err(map_repository_error)
+            .map_err(map_repository_error)?;
+        // Listing is read-only, but do not return a snapshot obtained across
+        // a concurrent session teardown to a caller whose session is now closed.
+        if !self.repository
+            .is_session_active(caller.session_id())
+            .map_err(map_repository_error)?
+        {
+            return Err(PermissionBrokerError::IdentityUnavailable);
+        }
+        Ok(grants)
     }
 
     fn revoke_grant(
