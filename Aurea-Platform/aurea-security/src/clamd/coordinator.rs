@@ -420,7 +420,7 @@ impl ScanCoordinator {
         request: ScanRequest,
     ) -> Result<ScanTicket, ScanSubmissionError> {
         self.authorizer
-            .authorize(peer, &request)
+            .authorize(peer.clone(), &request)
             .map_err(ScanSubmissionError::Unauthorized)?;
 
         let (response, receiver) = std::sync::mpsc::sync_channel(1);
@@ -441,7 +441,7 @@ impl ScanCoordinator {
         if !state.accepting {
             return Err(ScanSubmissionError::CoordinatorStopped);
         }
-        let process_key = process_key(peer);
+        let process_key = process_key(&peer);
         reserve_admission_slot(&mut state, process_key)?;
         let result = match self.scheduler.enqueue(job) {
             Ok(()) => Ok(ScanTicket {
@@ -505,7 +505,7 @@ impl ScanCoordinator {
     }
 }
 
-fn process_key(peer: ScanPeerIdentity) -> ProcessKey {
+fn process_key(peer: &ScanPeerIdentity) -> ProcessKey {
     (peer.pid(), peer.uid(), peer.gid())
 }
 
