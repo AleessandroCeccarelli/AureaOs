@@ -13,6 +13,8 @@ use crate::{RecordKey, RecordValue, StorageResult};
 /// has crossed the backend's durability barrier before this method returns.
 /// A backend must return an error if it cannot establish that guarantee; it
 /// must not report a successful durable commit while writes remain only buffered.
+/// Implementations must evaluate `insert` and `compare_and_put` against the
+/// transaction snapshot, and commit them atomically with all other mutations.
 pub trait StorageWriteTransaction: Send {
     fn put(&mut self, key: RecordKey, value: RecordValue) -> StorageResult<()>;
 
