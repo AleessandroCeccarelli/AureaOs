@@ -3,7 +3,7 @@
 # Aurea Notification Service
 
 **Status:** notification manager, Shell session-bus transport and Shell-side presentation controllers are implemented in source; native Wayland surface presentation is not yet integrated
-**Reviewed:** 26 December 2026
+**Reviewed:** 2 January 2027
 **Crate:** `Aurea-APIs/aurea-notifications`  
 **Italian counterpart:** [Servizio notifiche AureaOS](../it/ARCHITETTURA-SERVIZIO-NOTIFICHE.md)
 
@@ -34,15 +34,15 @@ The contracts (request, urgency, category, lifetime, actions, delivery policy, l
 - **Policy.** `NotificationPolicy` from the API decides per notification: present, keep in the center only, or suppress. Critical notifications bypass Do Not Disturb. Only notifications the policy lets through reach the presentation sink; the others stay in the center history.
 - **Ownership.** Only the producer or the system can dismiss a notification. Action identifiers are validated against the original notification; applications never supply a callback or command.
 - **Locking.** State changes happen under one lock; the sink and event subscribers are called after it is released.
-- **Authorization.** The permission broker adapter `AuthorizedNotificationProvider` already exists in `aurea-desktop-api`; binding an authenticated caller to a `ScopedNotifier` belongs to the future transport.
+- **Authorization.** The Shell D-Bus adapter resolves the actual message-header sender to a pidfd-backed `ResolvedSessionBusCaller`, checks that the installed manifest declares `Notifications`, requests a session-scoped grant through the single session `PermissionBroker` (which invokes the existing Shell consent queue when needed), verifies the active grant, and re-checks that the process is alive before deriving the notification source. The client-supplied `app_name` is ignored. Identity or broker failure denies the operation; there is no shared unverified identity fallback. `NotificationManager` still enforces producer ownership, rate limits and notification policy.
 
 ## Transport (implemented)
 
 The Shell owns one `NotificationManager` per session and exposes it on the session D-Bus as the standard `org.freedesktop.Notifications` (spec 1.2), so every application, Flatpak included, notifies through the usual Linux channel. Module: `aurea-shell/src/notification_bus/`.
 
 - **Mapping.** `Notify` is translated into a `NotificationRequest`: markup stripped, title ≤ 256 and body ≤ 2048 characters, at most 4 labeled actions, `urgency=2` downgraded to Normal for apps, category hint mapped only to Communication/Download/General, timeout mapped to a lifetime.
-- **Identity.** The sender is resolved from the bus connection through the Linux session-bus caller resolver of `aurea-security`; if it cannot be verified the call is served under a shared "unverified" identity with its own rate limit.
-- **Ids.** Numeric freedesktop ids are bound to their owner: only the owner can replace or close a notification.
+- **Identity and consent.** The sender is resolved from the actual D-Bus message header through `LinuxSessionBusCallerResolver::resolve_with_peer`; the pinned process is checked before and after broker work. The first notification request triggers the existing explicit AureaOS consent flow for a session grant. If the manifest does not declare `Notifications`, the user denies/cancels, identity cannot be verified or the broker is unavailable, the request fails closed. No unverified shared producer identity is used.
+- **Ids.** Numeric freedesktop ids are bound to their owner: only the owner can replace or close a notification. Replacement currently dismisses the previous notification before publishing the replacement; this ordering must be hardened so a failed or suppressed replacement cannot destroy the existing notification.
 - **Signals.** `NotificationClosed` (1 expired, 2 dismissed), `ActionInvoked` and `ActivationToken` (Desktop Notifications 1.3) are emitted from lifecycle events.
 - **Click to focus.** A click on a notification body invokes the `default` action. Before it, the presentation layer asks the compositor for an `xdg_activation_v1` token and hands it to `NotificationManager::provide_activation_token`; the service emits `ActivationToken(id, token)` and then `ActionInvoked(id, "default")`. `aurea-notification-client` reports both as `NotificationEvent`s for the application's own notifications only, and Terminal answers by showing the tab and calling `xdg_activation_v1.activate`. Without a token (a presenter that has none yet, or a compositor without the protocol) only the tab changes and focus is left to the compositor. `ToastRequest::Invoke` now carries an optional `activation_token`, and the shell (`apply_toast_requests`) forwards it ahead of the action; an empty token is ignored. **Pending:** the compositor must obtain the token on click and fill the field; the notification center follows the same path.
 - **Capabilities.** `body` and `actions` only.
@@ -66,5 +66,7 @@ Win+N opens (and closes) the notification center: a panel on the right edge with
 **Toast buttons.** The toast stack's button is "Dismiss all" in English ("Chiudi tutte", "Alle schließen"…): it only closes what is on screen. The center's "Clear all" empties the history.
 
 ## Not implemented yet
+
+The permission broker's dedicated `org.aureaos.PermissionBroker1` D-Bus interface and application SDK request/list/revoke client are not yet implemented. The current standard notification transport can trigger consent on first `Notify`, but applications do not yet have the complete general-purpose permission-management IPC surface. Replacement ordering and the suppressed-publication ID behavior also need correction before this transport is considered complete.
 
 Durable history, quiet-hours scheduling and grouping. The volume keys (XF86 audio raise/lower/mute) are consumed by the compositor, reported as `HardwareKey` facts and applied by the Shell (`hardware_keys`) to the default PipeWire output through `wpctl` (`aurea-system-status::WpctlVolume`, 5-point steps, changing the volume unmutes); the OSD shows the level read back from the audio service and nothing is shown if it cannot be reached. The brightness keys change the built-in display backlight in 5-point steps (never below 5 %): sysfs `/sys/class/backlight` is read (firmware, then platform, then raw device) and the change is written through systemd-logind `Session.SetBrightness`, so no root is needed; with no backlight (desktop PC) nothing happens and nothing is shown. External monitors (DDC/CI) are not handled. The `wpctl` and logind adapters have not been run on real hardware. The Fluent Airplane, Brightness High and Moon glyphs are mapped (`SymbolName::Airplane`, `DisplayBrightness`, `DoNotDisturb`) and the brightness OSD uses them; the Quick Settings tiles draw the Moon and Airplane glyphs as GPU textures over the panel (so they follow its animation; white on an active tile, dimmed when unavailable). Toasts and OSD have not yet been verified in a real session. History lives in memory only.
