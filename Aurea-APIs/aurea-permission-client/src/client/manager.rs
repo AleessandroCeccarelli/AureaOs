@@ -10,7 +10,7 @@ use std::{sync::Mutex, time::Duration};
 use aurea_desktop_api::application::{
     ApplicationCapability, PermissionDecision, PermissionScope, wire,
 };
-use zbus::{blocking::Connection, connection::Builder};
+use zbus::blocking::{Connection, connection::Builder};
 
 const BUS_NAME: &str = "org.aureaos.Desktop1";
 const OBJECT_PATH: &str = "/org/aureaos/Desktop1";
