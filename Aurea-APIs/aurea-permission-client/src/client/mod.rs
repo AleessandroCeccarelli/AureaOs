@@ -1,0 +1,1 @@
+// SPDX-License-Identifier: GPL-3.0-or-later\n//\n// AureaOS — Permission Client\n// Copyright (C) 2027 Alessandro Ceccarelli\n\n//! Permission client manager and transport adapter.\n\nmod manager;\n\npub use manager::{\n    DEFAULT_CONSENT_CALL_TIMEOUT, PermissionClient, PermissionClientError, PermissionClientGrant,\n};\n
