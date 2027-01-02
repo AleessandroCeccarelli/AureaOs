@@ -43,7 +43,11 @@ impl PermissionGrantId {
         if !value.bytes().all(|byte| byte.is_ascii_digit()) {
             return None;
         }
-        value.parse::<u128>().ok().map(Self)
+        value
+            .parse::<u128>()
+            .ok()
+            .filter(|parsed| *parsed != 0)
+            .map(Self)
     }
 }
 
@@ -153,6 +157,19 @@ impl PermissionGrantRecord {
             PermissionScope::Session => self.session_id.as_ref().is_some_and(|id| !id.is_empty()),
             PermissionScope::Persistent => self.session_id.is_none(),
         }
+    }
+
+    /// Checks every invariant required before a grant record can be stored
+    /// or trusted after deserialization.
+    pub fn has_valid_metadata(&self) -> bool {
+        self.id.as_u128() != 0
+            && self.has_valid_scope_binding()
+            && self
+                .expires_unix_seconds
+                .is_none_or(|expires| expires > self.created_unix_seconds)
+            && self
+                .revoked_unix_seconds
+                .is_none_or(|revoked| revoked >= self.created_unix_seconds)
     }
 
     /// Returns whether the record's time bounds permit use at the supplied
