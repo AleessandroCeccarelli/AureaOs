@@ -236,6 +236,11 @@ impl From<CapabilityRequestError> for PermissionBrokerError {
 pub trait PermissionBrokerAdministration: Send + Sync {
     fn list_all_grants(&self) -> Result<Vec<PermissionGrantRecord>, PermissionBrokerError>;
 
+    /// Removes every session-scoped grant bound to an ended logind session.
+    /// This privileged operation must remain inside trusted Shell composition
+    /// and must never be exposed on the application-facing D-Bus interface.
+    fn end_session(&self, session_id: &str) -> Result<u64, PermissionBrokerError>;
+
     fn revoke_application_grant(
         &self,
         application_id: &ApplicationId,
