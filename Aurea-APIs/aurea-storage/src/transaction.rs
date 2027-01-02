@@ -8,7 +8,11 @@
 use crate::{RecordKey, RecordValue, StorageResult};
 
 /// Pending mutations are applied atomically on commit; dropping an uncommitted
-/// transaction must discard them.
+/// transaction must discard them. When the owning archive is configured with
+/// `Durability::Durable`, a successful commit also means the committed state
+/// has crossed the backend's durability barrier before this method returns.
+/// A backend must return an error if it cannot establish that guarantee; it
+/// must not report a successful durable commit while writes remain only buffered.
 pub trait StorageWriteTransaction: Send {
     fn put(&mut self, key: RecordKey, value: RecordValue) -> StorageResult<()>;
     fn delete(&mut self, key: &RecordKey) -> StorageResult<()>;
