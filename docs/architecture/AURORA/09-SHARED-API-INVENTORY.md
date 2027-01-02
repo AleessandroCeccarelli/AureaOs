@@ -3797,4 +3797,17 @@ implemented. The existing session startup also depends on the trusted
 installed-application catalog and OS identity chain; this adapter does not
 turn an unavailable or non-authoritative identity source into authorization.
 The broker remains hosted by the Shell process, not a separate system daemon.
+
+**Consent-text trust boundary:** `CapabilityRequest::purpose` is supplied by
+ the requesting application, not by the trusted installed manifest. It is
+therefore untrusted explanatory text and must not be presented by the trusted
+consent surface as a system-verified reason, policy statement or guaranteed
+outcome. The public `PermissionConsentPresentation::purpose` field now carries
+this explicit contract in its source documentation. The consent UI still
+requires a concrete presentation-level label and treatment that clearly
+identifies the text as an application-declared statement; this is not yet
+claimed as completed UI work. Manifest-bound purpose declarations remain an
+open design decision rather than being silently inferred from arbitrary app
+strings.
+
 No build, formatting, test, CI, ISO or hardware validation was performed.
