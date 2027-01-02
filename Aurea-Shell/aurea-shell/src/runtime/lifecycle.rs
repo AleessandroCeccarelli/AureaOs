@@ -128,6 +128,19 @@ impl ShellRuntime {
             self.publish_dock_system_status();
             self.poll_text_insertion_results();
             self.poll_clipboard_history_panel();
+            if let (Some(receiver), Some(services)) = (
+                self.shield_settings_receiver.as_ref(),
+                self.shield_services.as_ref(),
+            ) {
+                receiver.process_pending(|settings| {
+                    let mut services = services
+                        .lock()
+                        .unwrap_or_else(std::sync::PoisonError::into_inner);
+                    services.reconfigure(settings).map_err(|error| {
+                        eprintln!("AureaOS: Shield settings transition failed: {error}");
+                    })
+                });
+            }
             self.poll_shield_protection_status();
             self.expire_notifications();
         }
