@@ -104,15 +104,6 @@ impl PartialEq for ScanPeerIdentity {
     }
 }
 impl Eq for ScanPeerIdentity {}
-pub struct ScanPeerIdentity {
-    pid: i32,
-    uid: u32,
-    gid: u32,
-    /// Process start time captured when the accepted socket is authenticated.
-    /// This prevents a later PID reuse from inheriting the connection identity.
-    process_start_time: u64,
-}
-
 impl ScanPeerIdentity {
     /// Reads immutable peer credentials from the accepted Unix IPC connection.
     pub fn from_unix_stream(stream: &UnixStream) -> io::Result<Self> {
