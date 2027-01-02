@@ -52,9 +52,33 @@ pub trait GrantRepository: Send + Sync {
         session_id: &str,
     ) -> Result<u64, GrantRepositoryError>;
 
+    /// Removes every session-scoped grant bound to one ended login session.
+    /// This operation is reserved for trusted session-lifecycle administration;
+    /// application-facing broker calls must never expose it.
+    fn remove_all_session_grants(
+        &self,
+        session_id: &str,
+    ) -> Result<u64, GrantRepositoryError>;
+
     /// Checks whether an application currently has a usable grant for a
     /// capability. Implementations must account for expiry, revocation and
     /// exact session binding (persistent grants have no session binding).
+    fn remove_all_session_grants(
+        &self,
+        session_id: &str,
+    ) -> Result<u64, GrantRepositoryError> {
+        if session_id.is_empty() {
+            return Err(GrantRepositoryError::CorruptRecord);
+        }
+        let mut records = self.lock()?;
+        let before = records.len();
+        records.retain(|_, record| {
+            record.scope != super::PermissionScope::Session
+                || record.session_id.as_deref() != Some(session_id)
+        });
+        Ok((before - records.len()) as u64)
+    }
+
     fn has_active_grant(
         &self,
         application_id: &ApplicationId,
