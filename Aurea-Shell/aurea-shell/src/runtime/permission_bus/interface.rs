@@ -16,6 +16,8 @@ use aurea_desktop_api::application::{
 use aurea_security::{LinuxSessionBusCallerResolver, ResolvedSessionBusCaller};
 use zbus::{fdo, message::Header};
 
+const MAX_GRANTS_PER_RESPONSE: usize = 256;
+
 pub(crate) struct PermissionBrokerInterface {
     resolver: Arc<LinuxSessionBusCallerResolver>,
     broker: Arc<dyn PermissionBroker>,
@@ -87,6 +89,9 @@ impl PermissionBrokerInterface {
             .broker
             .list_grants(caller.application())
             .map_err(broker_error)?;
+        if grants.len() > MAX_GRANTS_PER_RESPONSE {
+            return Err(fdo::Error::LimitsExceeded("grant inventory exceeds the bounded response limit".to_owned()));
+        }
         caller
             .ensure_process_alive()
             .map_err(|_| fdo::Error::AccessDenied("caller process is no longer alive".to_owned()))?;
