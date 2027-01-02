@@ -168,6 +168,7 @@ impl ShieldSupervisor {
         journal: Arc<ShieldAuditJournal>,
         permissions: Arc<dyn PermissionBroker>,
         status: ShieldProtectionStatusController,
+        preferences: ShieldProtectionPreferencesController,
     ) -> io::Result<Self> {
         let mut supervisor = Self {
             socket_path,
