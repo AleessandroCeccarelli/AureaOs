@@ -51,6 +51,19 @@ pub enum ShieldSettingsPageRequest {
     SetProfile(ShieldProtectionProfile),
 }
 
+/// Immediate result of submitting a page request to the bounded channel.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum ShieldSettingsPageRequestStatus {
+    /// The request was accepted and is waiting for Shell processing.
+    Accepted,
+    /// The Shield page is not currently available.
+    Unavailable,
+    /// The Shell has already published an operation in progress.
+    Applying,
+    /// Another request is already waiting for Shell processing.
+    QueueFull,
+}
+
 #[derive(Debug, Default)]
 struct PageState {
     snapshot: ShieldSettingsPageSnapshot,
@@ -92,17 +105,33 @@ impl ShieldSettingsPageController {
         self.lock().snapshot
     }
 
-    /// Queues a typed user request, rejecting rather than overwriting when full.
-    pub fn request(&self, request: ShieldSettingsPageRequest) -> bool {
+    /// Queues a typed request and returns an explicit reason when it is rejected.
+    ///
+    /// Accepted means the request is queued for Shell processing, not that the
+    /// requested preference has been persisted or applied.
+    pub fn submit_request(
+        &self,
+        request: ShieldSettingsPageRequest,
+    ) -> ShieldSettingsPageRequestStatus {
         let mut state = self.lock();
-        if !state.snapshot.available
-            || state.snapshot.operation == ShieldSettingsPageOperation::Applying
-            || state.requests.len() >= MAX_PENDING_REQUESTS
-        {
-            return false;
+        if !state.snapshot.available {
+            return ShieldSettingsPageRequestStatus::Unavailable;
+        }
+        if state.snapshot.operation == ShieldSettingsPageOperation::Applying {
+            return ShieldSettingsPageRequestStatus::Applying;
+        }
+        if state.requests.len() >= MAX_PENDING_REQUESTS {
+            return ShieldSettingsPageRequestStatus::QueueFull;
         }
         state.requests.push_back(request);
-        true
+        ShieldSettingsPageRequestStatus::Accepted
+    }
+
+    /// Compatibility convenience for callers that only need acceptance.
+    ///
+    /// Use submit_request when the presentation must distinguish rejection causes.
+    pub fn request(&self, request: ShieldSettingsPageRequest) -> bool {
+        self.submit_request(request) == ShieldSettingsPageRequestStatus::Accepted
     }
 
     /// Drains the requests for processing by the Shell owner thread.
