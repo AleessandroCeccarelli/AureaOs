@@ -3,11 +3,16 @@
 // AureaOS — Aurea Shell
 // Copyright (C) 2027 Alessandro Ceccarelli
 
-//! Bounded, owner-thread-independent subscription to logind SessionRemoved.
+//! Reconnecting, bounded subscription to logind SessionRemoved.
 
 use std::{
-    sync::mpsc::{self, Receiver, SyncSender},
+    sync::{
+        Arc, Mutex,
+        atomic::{AtomicBool, Ordering},
+        mpsc::{self, Receiver, SyncSender},
+    },
     thread::{self, JoinHandle},
+    time::Duration,
 };
 
 use zbus::{
@@ -20,60 +25,102 @@ const LOGIND_NAME: &str = "org.freedesktop.login1";
 const LOGIND_PATH: &str = "/org/freedesktop/login1";
 const LOGIND_INTERFACE: &str = "org.freedesktop.login1.Manager";
 const SIGNAL_QUEUE_CAPACITY: usize = 64;
+const RECONNECT_DELAY: Duration = Duration::from_secs(2);
 
-/// Owns the system-bus subscription and its cancellation connection.
-///
-/// The match is installed before start returns. Dropping the listener closes
-/// the shared connection, wakes the blocking iterator and joins its worker.
+/// Coordinates shutdown with whichever system-bus connection is currently active.
+struct ListenerControl {
+    stopping: AtomicBool,
+    active_connection: Mutex<Option<Connection>>,
+}
+
+impl ListenerControl {
+    fn new() -> Self {
+        Self {
+            stopping: AtomicBool::new(false),
+            active_connection: Mutex::new(None),
+        }
+    }
+
+    fn is_stopping(&self) -> bool {
+        self.stopping.load(Ordering::Acquire)
+    }
+
+    fn install_connection(&self, connection: &Connection) -> bool {
+        if self.is_stopping() {
+            return false;
+        }
+        let Ok(mut active) = self.active_connection.lock() else {
+            return false;
+        };
+        if self.is_stopping() {
+            return false;
+        }
+        *active = Some(connection.clone());
+        true
+    }
+
+    fn clear_connection(&self) {
+        if let Ok(mut active) = self.active_connection.lock() {
+            active.take();
+        }
+    }
+
+    fn stop(&self) {
+        self.stopping.store(true, Ordering::Release);
+        if let Ok(mut active) = self.active_connection.lock() {
+            if let Some(connection) = active.take() {
+                let _ = connection.close();
+            }
+        }
+    }
+}
+
+/// Owns the reconnecting logind subscription and its worker.
 pub(super) struct SessionRemovedListener {
-    shutdown_connection: Option<Connection>,
+    control: Arc<ListenerControl>,
     worker: Option<JoinHandle<()>>,
 }
 
 impl SessionRemovedListener {
     /// Subscribes to the authoritative logind session-removal signal.
+    ///
+    /// The initial match is installed before this method returns. Subsequent
+    /// system-bus failures are retried by the worker until the listener stops.
     pub(super) fn start() -> Result<(Self, Receiver<String>), String> {
-        let connection = Connection::system()
-            .map_err(|error| format!("logind system bus unavailable: {error}"))?;
-        let shutdown_connection = connection.clone();
+        let control = Arc::new(ListenerControl::new());
+        let worker_control = Arc::clone(&control);
         let (sender, receiver) = mpsc::sync_channel(SIGNAL_QUEUE_CAPACITY);
         let (ready_sender, ready_receiver) = mpsc::sync_channel(1);
         let worker = thread::Builder::new()
             .name("aurea-logind-session-lifecycle".to_owned())
-            .spawn(move || run(connection, sender, ready_sender))
+            .spawn(move || run(worker_control, sender, ready_sender))
             .map_err(|error| format!("logind session listener thread failed: {error}"))?;
 
         match ready_receiver.recv() {
             Ok(Ok(())) => Ok((
                 Self {
-                    shutdown_connection: Some(shutdown_connection),
+                    control,
                     worker: Some(worker),
                 },
                 receiver,
             )),
             Ok(Err(reason)) => {
-                let _ = shutdown_connection.close();
+                control.stop();
                 let _ = worker.join();
                 Err(reason)
             }
             Err(_) => {
-                let _ = shutdown_connection.close();
+                control.stop();
                 let _ = worker.join();
                 Err("logind session listener exited before subscription".to_owned())
             }
-        }
-    }
-
-    fn close_connection(&mut self) {
-        if let Some(connection) = self.shutdown_connection.take() {
-            let _ = connection.close();
         }
     }
 }
 
 impl Drop for SessionRemovedListener {
     fn drop(&mut self) {
-        self.close_connection();
+        self.control.stop();
         if let Some(worker) = self.worker.take() {
             let _ = worker.join();
         }
@@ -81,7 +128,7 @@ impl Drop for SessionRemovedListener {
 }
 
 fn run(
-    connection: Connection,
+    control: Arc<ListenerControl>,
     sender: SyncSender<String>,
     ready: SyncSender<Result<(), String>>,
 ) {
@@ -99,32 +146,105 @@ fn run(
         }
     };
 
-    let messages = match MessageIterator::for_match_rule(rule, &connection, Some(SIGNAL_QUEUE_CAPACITY)) {
-        Ok(messages) => messages,
-        Err(error) => {
-            let _ = ready.send(Err(format!("logind SessionRemoved subscription failed: {error}")));
+    let mut startup_reported = false;
+    while !control.is_stopping() {
+        let connection = match Connection::system() {
+            Ok(connection) => connection,
+            Err(error) => {
+                let reason = format!("logind system bus connection failed: {error}");
+                if !startup_reported {
+                    let _ = ready.send(Err(reason));
+                    return;
+                }
+                eprintln!("AureaOS: {reason}; retrying session lifecycle subscription");
+                if wait_before_reconnect(&control) {
+                    return;
+                }
+                continue;
+            }
+        };
+
+        if !control.install_connection(&connection) {
+            let _ = connection.close();
             return;
         }
-    };
 
-    if ready.send(Ok(())).is_err() {
-        return;
-    }
+        let messages = match MessageIterator::for_match_rule(
+            rule.clone(),
+            &connection,
+            Some(SIGNAL_QUEUE_CAPACITY),
+        ) {
+            Ok(messages) => messages,
+            Err(error) => {
+                control.clear_connection();
+                let _ = connection.close();
+                let reason = format!("logind SessionRemoved subscription failed: {error}");
+                if !startup_reported {
+                    let _ = ready.send(Err(reason));
+                    return;
+                }
+                eprintln!("AureaOS: {reason}; retrying session lifecycle subscription");
+                if wait_before_reconnect(&control) {
+                    return;
+                }
+                continue;
+            }
+        };
 
-    for message in messages {
-        let Ok(message) = message else {
-            break;
-        };
-        let Ok((session_id, _object_path)) = message.body().deserialize::<(String, zbus::zvariant::OwnedObjectPath)>() else {
-            continue;
-        };
-        if session_id.is_empty() || session_id.len() > 128 || session_id.chars().any(char::is_control) {
-            continue;
+        if !startup_reported {
+            if ready.send(Ok(())).is_err() {
+                control.stop();
+                control.clear_connection();
+                let _ = connection.close();
+                return;
+            }
+            startup_reported = true;
         }
-        match sender.try_send(session_id) {
-            Ok(()) => {}
-            Err(mpsc::TrySendError::Full(_)) => break,
-            Err(mpsc::TrySendError::Disconnected(_)) => return,
+
+        for message in messages {
+            if control.is_stopping() {
+                break;
+            }
+            let Ok(message) = message else {
+                break;
+            };
+            let Ok((session_id, _object_path)) =
+                message.body().deserialize::<(String, zbus::zvariant::OwnedObjectPath)>()
+            else {
+                continue;
+            };
+            if session_id.is_empty()
+                || session_id.len() > 128
+                || session_id.chars().any(char::is_control)
+            {
+                continue;
+            }
+
+            // Backpressure is preferable to silently dropping an authoritative
+            // logout event when the bounded queue is temporarily full.
+            if sender.send(session_id).is_err() {
+                control.stop();
+                break;
+            }
+        }
+
+        control.clear_connection();
+        let _ = connection.close();
+        if !control.is_stopping() {
+            eprintln!("AureaOS: logind session lifecycle connection lost; reconnecting");
+            if wait_before_reconnect(&control) {
+                return;
+            }
         }
     }
+}
+
+fn wait_before_reconnect(control: &ListenerControl) -> bool {
+    let mut remaining = RECONNECT_DELAY;
+    while !remaining.is_zero() && !control.is_stopping() {
+        let slice = remaining.min(Duration::from_millis(100));
+        thread::sleep(slice);
+        remaining = remaining.saturating_sub(slice);
+    }
+    control.is_stopping()
 }
