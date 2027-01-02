@@ -34,13 +34,25 @@ pub(super) fn attach(
         sink,
         std::sync::Arc::new(aurea_notifications::SystemClock),
     ));
-    let bus = match crate::notification_bus::NotificationBusSession::start(
-        std::sync::Arc::clone(&manager),
-        crate::notification_bus::platform::platform_caller_resolver(),
-    ) {
-        Ok(session) => Some(session),
-        Err(error) => {
-            eprintln!("AureaOS: notification service unavailable on the session bus: {error}");
+    let bus = match runtime.permission_broker() {
+        Some(broker) => match crate::notification_bus::platform::platform_caller_resolver(broker) {
+            Ok(resolver) => match crate::notification_bus::NotificationBusSession::start(
+                std::sync::Arc::clone(&manager),
+                resolver,
+            ) {
+                Ok(session) => Some(session),
+                Err(error) => {
+                    eprintln!("AureaOS: notification service unavailable on the session bus: {error}");
+                    None
+                }
+            },
+            Err(error) => {
+                eprintln!("AureaOS: notification identity authorization unavailable: {error}");
+                None
+            }
+        },
+        None => {
+            eprintln!("AureaOS: notification service disabled because the permission broker is unavailable");
             None
         }
     };
