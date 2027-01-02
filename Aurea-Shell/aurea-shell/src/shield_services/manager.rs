@@ -12,6 +12,7 @@ use std::{
         Arc,
         atomic::{AtomicBool, Ordering},
     },
+    sync::mpsc,
     thread::{self, JoinHandle},
 };
 
@@ -68,14 +69,52 @@ impl ShieldServicesManager {
 
         let shutdown = Arc::new(AtomicBool::new(false));
         let worker_shutdown = Arc::clone(&shutdown);
+        let (ready_sender, ready_receiver) = mpsc::sync_channel(1);
         let worker = thread::Builder::new()
             .name("aurea-shield-service".to_owned())
-            .spawn(move || service.run_until(settings.settings(), &worker_shutdown))?;
+            .spawn(move || {
+                service.run_until_with_ready(
+                    settings.settings(),
+                    &worker_shutdown,
+                    |result| {
+                        // The manager is waiting for this one-shot activation
+                        // result. A disconnected receiver means startup owner
+                        // has already gone away; serving still observes shutdown.
+                        let _ = ready_sender.send(result);
+                    },
+                )
+            })?;
 
-        Ok(Self {
-            shutdown,
-            worker: Some(worker),
-        })
+        match ready_receiver.recv() {
+            Ok(Ok(())) => Ok(Self {
+                shutdown,
+                worker: Some(worker),
+            }),
+            Ok(Err(error)) => {
+                let worker_result = worker
+                    .join()
+                    .map_err(|_| io::Error::other("Shield service worker panicked"))?;
+                if let Err(worker_error) = worker_result {
+                    return Err(io::Error::other(format!(
+                        "{error}; Shield worker stopped with: {worker_error}"
+                    )));
+                }
+                Err(io::Error::other(error))
+            }
+            Err(_) => {
+                let worker_result = worker
+                    .join()
+                    .map_err(|_| io::Error::other("Shield service worker panicked"))?;
+                match worker_result {
+                    Err(error) => Err(io::Error::other(format!(
+                        "Shield worker exited before reporting readiness: {error}"
+                    ))),
+                    Ok(()) => Err(io::Error::other(
+                        "Shield worker exited before reporting readiness",
+                    )),
+                }
+            }
+        }
     }
 
     /// Requests orderly IPC drain and ClamD deactivation, then joins the worker.
