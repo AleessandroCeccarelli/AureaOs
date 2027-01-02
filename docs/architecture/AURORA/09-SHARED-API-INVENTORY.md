@@ -4037,3 +4037,31 @@ claimed solved by queue cancellation alone.
 
 **Validation status:** source-level control flow reviewed. No build, test, CI,
 or concurrent runtime validation has been performed.
+
+### Permission Broker — atomic ended-session issuance barrier
+
+**Implementation update — 2 January 2027:** grant issuance now carries the
+verified session ID that initiated the request, including requests for
+persistent grants. The repository checks a durable ended-session tombstone
+before accepting the insertion. Session teardown writes that tombstone and
+removes existing session-scoped grants in the same archive transaction. Both
+operations are protected by the storage backend's transaction-snapshot conflict
+check: if issuance and teardown overlap, at most one transaction can commit
+against the old snapshot; a losing teardown must retry, while a losing issuance
+cannot create a grant after the tombstone is committed.
+
+Tombstones are scoped by the kernel boot ID as well as the logind session ID,
+so a session identifier reused after reboot does not remain blocked by an old
+boot's marker. The in-memory repository mirrors the admission barrier with a
+shared lock and ended-session set. Broker requests and operation-time active
+grant checks reject callers whose session has already been closed, including
+when the grant they would otherwise reuse is persistent.
+
+This change closes the identified late-consent issuance path at the repository
+boundary; it does not replace the requirement that Shell retry a failed
+session-cleanup transaction. Durable tombstone retention and archive capacity
+must be monitored and included in future storage lifecycle policy.
+
+**Validation status:** source-level transaction ordering and both repository
+implementations reviewed. No build, test, CI, or concurrent runtime stress
+test has been performed.
