@@ -79,7 +79,7 @@ impl ShieldServicesManager {
     }
 
     /// Requests orderly IPC drain and ClamD deactivation, then joins the worker.
-    pub(super) fn stop(&mut self) -> io::Result<()> {
+    pub(crate) fn stop(&mut self) -> io::Result<()> {
         self.shutdown.store(true, Ordering::Release);
         let Some(worker) = self.worker.take() else {
             return Ok(());
