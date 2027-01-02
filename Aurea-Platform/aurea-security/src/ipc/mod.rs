@@ -11,8 +11,8 @@ mod protocol;
 mod server;
 
 pub use broker::{
-    BrokerEventRecorder, ScanTriggerAuthorizer, ShieldBrokerError, ShieldBrokerPolicy,
-    ShieldScanBroker,
+    BrokerEventRecorder, DenyUnverifiedPreExecutionTriggers, ScanTriggerAuthorizer,
+    ShieldBrokerError, ShieldBrokerPolicy, ShieldScanBroker,
 };
 pub use client::ShieldIpcClient;
 pub use server::ShieldIpcServer;
