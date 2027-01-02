@@ -54,6 +54,65 @@ pub const fn error_panel() -> DockPresentationRect {
     rect(LEFT, 418.0, RIGHT - LEFT, 64.0)
 }
 
+/// Stable keyboard and accessibility focus targets for the page.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum ShieldSettingsPageControl {
+    ProtectionSwitch,
+    EssentialProfile,
+    BalancedProfile,
+    AdvancedProfile,
+}
+
+/// Canonical tab order. Informational status and error panels are not controls.
+pub const FOCUS_ORDER: [ShieldSettingsPageControl; 4] = [
+    ShieldSettingsPageControl::ProtectionSwitch,
+    ShieldSettingsPageControl::EssentialProfile,
+    ShieldSettingsPageControl::BalancedProfile,
+    ShieldSettingsPageControl::AdvancedProfile,
+];
+
+/// Returns the canonical hit rectangle for a focusable control.
+pub const fn control_bounds(
+    control: ShieldSettingsPageControl,
+) -> DockPresentationRect {
+    match control {
+        ShieldSettingsPageControl::ProtectionSwitch => protection_switch(),
+        ShieldSettingsPageControl::EssentialProfile => {
+            profile_option(ShieldProtectionProfile::Essential)
+        }
+        ShieldSettingsPageControl::BalancedProfile => {
+            profile_option(ShieldProtectionProfile::Balanced)
+        }
+        ShieldSettingsPageControl::AdvancedProfile => {
+            profile_option(ShieldProtectionProfile::Advanced)
+        }
+    }
+}
+
+/// Returns whether a control is currently operable from the published snapshot.
+pub const fn control_enabled(
+    control: ShieldSettingsPageControl,
+    snapshot: ShieldSettingsPageSnapshot,
+) -> bool {
+    if !snapshot.available
+        || snapshot.operation == super::ShieldSettingsPageOperation::Applying
+    {
+        return false;
+    }
+    match control {
+        ShieldSettingsPageControl::ProtectionSwitch => true,
+        ShieldSettingsPageControl::EssentialProfile => {
+            snapshot.preferences.profile() != ShieldProtectionProfile::Essential
+        }
+        ShieldSettingsPageControl::BalancedProfile => {
+            snapshot.preferences.profile() != ShieldProtectionProfile::Balanced
+        }
+        ShieldSettingsPageControl::AdvancedProfile => {
+            snapshot.preferences.profile() != ShieldProtectionProfile::Advanced
+        }
+    }
+}
+
 /// Returns the requested action only for enabled, non-busy controls.
 pub fn hit_test(
     point: (f32, f32),
