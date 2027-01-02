@@ -232,20 +232,28 @@ fn run_with_shutdown_handler_and_keyboard_manager_and_entry(
         permission_consent_adapter.clone(),
         permission_consent_controller,
     );
-    match crate::system_permissions::SystemPermissionManager::start(Arc::new(
-        permission_consent_adapter.clone(),
-    )) {
-        Ok(manager) => {
-            runtime.attach_permission_broker(manager.broker());
-            runtime.attach_permission_administration(
-                manager.administration(),
-                manager.session_id().to_owned(),
-            );
-        },
-        Err(error) => {
-            eprintln!("AureaOS: application permission broker unavailable: {error}");
-        }
-    }
+    // Retain the manager for the full Shell lifetime: it owns the logind
+    // signal worker and closes/joins it only after the runtime has stopped.
+    let _permission_manager =
+        match crate::system_permissions::SystemPermissionManager::start(Arc::new(
+            permission_consent_adapter.clone(),
+        )) {
+            Ok(mut manager) => {
+                runtime.attach_permission_broker(manager.broker());
+                runtime.attach_permission_administration(
+                    manager.administration(),
+                    manager.session_id().to_owned(),
+                );
+                if let Some(events) = manager.take_session_removed_events() {
+                    runtime.attach_permission_session_removed_events(events);
+                }
+                Some(manager)
+            }
+            Err(error) => {
+                eprintln!("AureaOS: application permission broker unavailable: {error}");
+                None
+            }
+        };
     runtime.attach_dock_preview_controller(dock_previews.clone());
     runtime.attach_dock_system_status_controller(dock_system_status.clone());
     runtime.attach_dock_favorites_controller(dock_favorites.clone());
