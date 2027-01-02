@@ -48,6 +48,8 @@ pub struct ShieldSettingsPageSnapshot {
     pub effective: ShieldProtectionState,
     pub operation: ShieldSettingsPageOperation,
     pub last_error: Option<ShieldSettingsPageError>,
+    /// True only when the most recent asynchronous page request was confirmed.
+    pub last_change_applied: bool,
     pub revision: u64,
 }
 
@@ -100,6 +102,7 @@ impl ShieldSettingsPageController {
             && state.snapshot.effective == snapshot.effective
             && state.snapshot.operation == snapshot.operation
             && state.snapshot.last_error == snapshot.last_error
+            && state.snapshot.last_change_applied == snapshot.last_change_applied
         {
             return false;
         }
@@ -159,6 +162,7 @@ impl Default for ShieldSettingsPageSnapshot {
             effective: ShieldProtectionState::Starting,
             operation: ShieldSettingsPageOperation::Idle,
             last_error: None,
+            last_change_applied: false,
             revision: 0,
         }
     }
