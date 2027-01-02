@@ -427,6 +427,7 @@ impl ScanCoordinator {
             .map_err(ScanSubmissionError::Unauthorized)?;
         peer.ensure_alive().map_err(ScanSubmissionError::Unauthorized)?;
 
+        let process_key = process_key(&peer);
         let (response, receiver) = std::sync::mpsc::sync_channel(1);
         let cancelled = Arc::new(AtomicBool::new(false));
         let job = ScanJob {
@@ -445,7 +446,6 @@ impl ScanCoordinator {
         if !state.accepting {
             return Err(ScanSubmissionError::CoordinatorStopped);
         }
-        let process_key = process_key(&peer);
         reserve_admission_slot(&mut state, process_key)?;
         let result = match self.scheduler.enqueue(job) {
             Ok(()) => Ok(ScanTicket {
