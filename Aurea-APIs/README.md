@@ -22,6 +22,7 @@ This directory contains shared Rust contracts, service cores, and narrowly scope
 - **`aurea-font-services`** — renderer-independent font catalog, resource and fallback services. AureaOS-owned and user-installed font resources are authoritative; host distribution repositories are not a source.
 - **`aurea-notifications`** — system notification service core, including identity, policy, history, expiry and presentation hand-off.
 - **`aurea-power-manager`** — modular, policy-driven power-management service core.
+- **`aurea-file-chooser-client`** — asking the user for a file through the XDG FileChooser portal, for every application.
 - **`aurea-print-client`** — printers and print jobs for every application over the local CUPS socket (IPP).
 - **`aurea-push`** — UnifiedPush distributor core, registrations and endpoint management.
 - **`aurea-quicklook`** — shared file-preview behavior and contracts.

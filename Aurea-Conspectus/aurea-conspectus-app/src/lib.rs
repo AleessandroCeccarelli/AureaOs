@@ -14,6 +14,7 @@ mod card;
 mod command;
 mod convert;
 mod document;
+mod opening;
 mod page_view;
 mod palette;
 mod print_card;

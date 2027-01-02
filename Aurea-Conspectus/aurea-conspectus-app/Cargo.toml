@@ -22,6 +22,7 @@ aurea-conspectus-pages = { path = "../aurea-conspectus-pages" }
 aurea-conspectus-viewer = { path = "../aurea-conspectus-viewer" }
 aurea-conspectus-layout = { path = "../aurea-conspectus-layout" }
 aurea-conspectus-office = { path = "../aurea-conspectus-office" }
+aurea-file-chooser-client = { path = "../../Aurea-APIs/aurea-file-chooser-client" }
 aurea-print-client = { path = "../../Aurea-APIs/aurea-print-client" }
 aurea-font-services = { path = "../../Aurea-APIs/aurea-font-services" }
 aurea-app-window = { path = "../../Aurea-APIs/aurea-app-window" }

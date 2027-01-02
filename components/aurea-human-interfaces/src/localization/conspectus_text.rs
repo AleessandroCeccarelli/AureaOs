@@ -64,6 +64,14 @@ pub enum ConspectusText {
     PrintChoosePrinter,
     /// The job was handed to the printer.
     PrintSent,
+    /// The file chooser's title.
+    OpenTitle,
+    /// The chooser's filter for what Conspectus can open.
+    OpenDocuments,
+    /// The chooser's filter that shows every file.
+    OpenAllFiles,
+    /// Opening a file is not possible (no file chooser).
+    OpenUnavailable,
     /// Marks a printer reached over the network.
     PrintNetwork,
     /// Marks a printer that cannot be reached right now.
@@ -74,7 +82,7 @@ pub enum ConspectusText {
 
 impl ConspectusText {
     /// Every identifier, for catalog completeness checks.
-    pub const ALL: [Self; 33] = [
+    pub const ALL: [Self; 37] = [
         Self::AppName,
         Self::OpenHint,
         Self::PageOf,
@@ -105,6 +113,10 @@ impl ConspectusText {
         Self::PrintBadRange,
         Self::PrintChoosePrinter,
         Self::PrintSent,
+        Self::OpenTitle,
+        Self::OpenDocuments,
+        Self::OpenAllFiles,
+        Self::OpenUnavailable,
         Self::PrintNetwork,
         Self::PrintOffline,
         Self::CannotPrintThis,
@@ -301,6 +313,38 @@ impl ConspectusText {
                 "Aucune imprimante configurée : ajoutez-en une dans Réglages Système",
                 "No hay ninguna impresora configurada: añade una en Ajustes del Sistema",
                 "Nenhuma impressora configurada: adicione uma nas Definições do Sistema",
+            ],
+            Self::OpenTitle => [
+                "Apri un documento",
+                "Open a document",
+                "Dokument öffnen",
+                "Ouvrir un document",
+                "Abrir un documento",
+                "Abrir um documento",
+            ],
+            Self::OpenDocuments => [
+                "Documenti e immagini",
+                "Documents and images",
+                "Dokumente und Bilder",
+                "Documents et images",
+                "Documentos e imágenes",
+                "Documentos e imagens",
+            ],
+            Self::OpenAllFiles => [
+                "Tutti i file",
+                "All files",
+                "Alle Dateien",
+                "Tous les fichiers",
+                "Todos los archivos",
+                "Todos os ficheiros",
+            ],
+            Self::OpenUnavailable => [
+                "La scelta del file non è disponibile",
+                "Choosing a file is not available",
+                "Die Dateiauswahl ist nicht verfügbar",
+                "Le choix du fichier n’est pas disponible",
+                "La selección de archivos no está disponible",
+                "A escolha de ficheiros não está disponível",
             ],
             Self::PrintNetwork => [
                 "in rete", "network", "Netzwerk", "réseau", "en red", "em rede",

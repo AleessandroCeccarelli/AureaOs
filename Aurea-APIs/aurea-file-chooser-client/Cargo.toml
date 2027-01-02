@@ -1,0 +1,19 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# AureaOS — File Chooser Client
+# Copyright (C) 2026 Alessandro Ceccarelli
+
+[package]
+name = "aurea-file-chooser-client"
+version = "0.1.0"
+edition = "2024"
+rust-version.workspace = true
+description = "Asks the user to pick a file through the XDG FileChooser portal, for every AureaOS application"
+license = "GPL-3.0-or-later"
+
+[dependencies]
+zbus = { version = "5", default-features = false, features = ["async-io", "blocking-api"] }
+
+[[test]]
+name = "chooser"
+path = "tests/chooser/main.rs"

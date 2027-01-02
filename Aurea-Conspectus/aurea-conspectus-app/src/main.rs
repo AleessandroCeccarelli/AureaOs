@@ -54,7 +54,10 @@ fn main() -> ExitCode {
         locale,
         Some(provider.subscribe()),
         file.as_deref(),
-    );
+    )
+    .with_chooser(Arc::new(
+        aurea_file_chooser_client::PortalFileChooser::session(),
+    ));
     match aurea_app_window_wayland::run(app) {
         Ok(()) => ExitCode::SUCCESS,
         Err(error) => {

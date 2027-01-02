@@ -291,6 +291,7 @@ dependencies = [
  "aurea-conspectus-pdf",
  "aurea-conspectus-viewer",
  "aurea-desktop-api",
+ "aurea-file-chooser-client",
  "aurea-font-client",
  "aurea-font-services",
  "aurea-human-interfaces",
@@ -401,6 +402,13 @@ version = "0.1.0"
 dependencies = [
  "aurea-drm",
  "udev",
+]
+
+[[package]]
+name = "aurea-file-chooser-client"
+version = "0.1.0"
+dependencies = [
+ "zbus",
 ]
 
 [[package]]

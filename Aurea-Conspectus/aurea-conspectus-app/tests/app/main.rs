@@ -10,6 +10,7 @@ mod card;
 mod command;
 mod document;
 mod office_support;
+mod open_window;
 mod page_view;
 mod palette;
 mod pdf_support;

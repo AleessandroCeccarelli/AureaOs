@@ -14,6 +14,7 @@ use aurea_app_window::{
     PointerEvent, ScrollDelta, WindowConfig, WindowState, edge_at,
 };
 use aurea_desktop_api::appearance::{AppearanceSnapshot, ColorScheme};
+use aurea_file_chooser_client::FileChooser;
 use aurea_human_interfaces::localization::{ConspectusText, Locale};
 use aurea_ui_paint::{Canvas, Rect};
 
@@ -23,6 +24,7 @@ use crate::{
     card::{self, PasswordAction, PasswordCard},
     command_for,
     document::{self, Opened, Outcome},
+    opening::{self, Answer, Asking},
     palette::Palette,
     print_card::{PrintAction, PrintCard},
     printing::Printing,
@@ -56,6 +58,8 @@ pub struct ConspectusApp {
     fonts: Option<Box<dyn FontFeed>>,
     converter: Converter,
     printing: Box<dyn Printing>,
+    chooser: Option<Arc<dyn FileChooser>>,
+    asking: Option<Asking>,
     print: Option<PrintCard>,
     notice: Option<(ConspectusText, Instant)>,
     locale: Locale,
@@ -89,6 +93,8 @@ impl ConspectusApp {
             fonts,
             converter,
             printing,
+            chooser: None,
+            asking: None,
             print: None,
             notice: None,
             locale,
@@ -111,6 +117,49 @@ impl ConspectusApp {
             app.apply(outcome);
         }
         app
+    }
+
+    /// Lets Ctrl+O ask the user for a file through `chooser`. Without one the
+    /// window says opening is not available instead of showing a dead key.
+    pub fn with_chooser(mut self, chooser: Arc<dyn FileChooser>) -> Self {
+        self.chooser = Some(chooser);
+        self
+    }
+
+    fn ask_for_file(&mut self) {
+        if self.asking.is_some() {
+            return;
+        }
+        match &self.chooser {
+            Some(chooser) => {
+                let request = opening::open_request(self.locale);
+                self.asking = Some(Asking::start(chooser.clone(), request));
+            }
+            None => self.tell(ConspectusText::OpenUnavailable),
+        }
+    }
+
+    fn tell(&mut self, text: ConspectusText) {
+        self.notice = Some((text, Instant::now()));
+        self.dirty = true;
+    }
+
+    fn poll_chooser(&mut self) {
+        let Some(asking) = &self.asking else { return };
+        match asking.poll() {
+            Answer::Waiting => {}
+            Answer::Cancelled => self.asking = None,
+            Answer::Failed => {
+                self.asking = None;
+                self.tell(ConspectusText::OpenUnavailable);
+            }
+            Answer::Chosen(path) => {
+                self.asking = None;
+                self.print = None;
+                let outcome = document::open(&path, &self.converter);
+                self.apply(outcome);
+            }
+        }
     }
 
     fn title(&self) -> String {
@@ -189,6 +238,10 @@ impl ConspectusApp {
             context.close();
             return;
         }
+        if command == Command::Open {
+            self.ask_for_file();
+            return;
+        }
         let Content::Document(shown) = &mut self.content else {
             return;
         };
@@ -220,7 +273,7 @@ impl ConspectusApp {
                 self.open_print();
                 return;
             }
-            Command::Close => {}
+            Command::Open | Command::Close => {}
         }
         self.dirty = true;
     }
@@ -439,6 +492,7 @@ impl App for ConspectusApp {
 
     fn tick(&mut self, context: &mut Context) {
         self.drain_appearance();
+        self.poll_chooser();
         if let Some(fonts) = &mut self.fonts
             && let Some(manager) = fonts.replacement()
             && let Ok(face) = Typography::new(manager)
