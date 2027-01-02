@@ -225,6 +225,17 @@ does not block ordinary desktop event dispatch. The supervisor remains the
 sole serializer of transitions and the original Settings caller receives
 the actual result.
 
+The transitional compositor dependency contract now carries both the
+trusted settings command capability and a clone of the effective-state
+controller. Settings consumers therefore have a paired command/read boundary:
+preference requests are submitted through the capability, while the displayed
+protection posture is read from the revisioned status snapshot. Both values
+are supplied only when the Shell successfully starts the Shield service; an
+unavailable service does not receive a pretend functional Settings binding.
+The current native worker still retains this transitional bundle without
+implementing the dedicated Settings page, so this is a completed dependency
+handoff, not a completed UI integration.
+
 The capability is currently retained in the legacy compositor dependency
 bundle, whose native adapter still retains the bundle without consuming the
 Settings capability. The dedicated Settings page and its accessible status
