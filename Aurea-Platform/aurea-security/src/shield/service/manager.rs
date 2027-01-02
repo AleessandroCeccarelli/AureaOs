@@ -19,19 +19,23 @@ use std::{
 };
 
 use aurea_desktop_api::application::PermissionBroker;
-use aurea_desktop_api::security::ShieldProtectionSettings;
+use aurea_desktop_api::security::{
+    ShieldProtectionDegradation, ShieldProtectionSettings, ShieldProtectionState,
+};
 
 use crate::{
     BrokerEventRecorder, ClamdClient, PermissionBrokerScanAuthorizer, ScanCoordinator,
     ScanCoordinatorConfig, ScanEventRecorder, ScanPeerApplicationResolver, ScanTriggerAuthorizer,
     ShieldAuditJournal, ShieldBrokerPolicy, ShieldDependencyHealthMonitor, ShieldIpcServer,
-    ShieldRuntime, ShieldScanBroker, ScanObjectRegistry, SystemdShieldRuntime,
+    ShieldProtectionEventRecorder, ShieldRuntime, ShieldScanBroker, ScanObjectRegistry,
+    SystemdShieldRuntime,
 };
 
 /// Owns the fully composed Shield IPC and scanner lifecycle.
 pub struct ShieldService {
     server: ShieldIpcServer,
     runtime: Arc<SystemdShieldRuntime>,
+    journal: Arc<ShieldAuditJournal>,
 }
 
 impl ShieldService {
@@ -95,7 +99,7 @@ impl ShieldService {
                 .map_err(|error| io::Error::other(format!("Shield runtime connection failed: {error:?}")))?,
         );
 
-        Ok(Self { server, runtime })
+        Ok(Self { server, runtime, journal })
     }
 
     /// Builds the service with the protected AureaOS image catalog as its
@@ -165,6 +169,28 @@ impl ShieldService {
             return Err(error);
         }
 
+        // Persist the effective protection posture before readiness is
+        // advertised. A scanner can be healthy while the state journal is
+        // unavailable; that must never become an apparently successful start.
+        if let Err(error) = self.journal.record_protection_transition(
+            ShieldProtectionState::Starting,
+            ShieldProtectionState::Active,
+        ) {
+            let rollback = self.runtime.deactivate();
+            let startup_error = match rollback {
+                Ok(()) => io::Error::other(format!(
+                    "Shield active state could not be journaled: {error}"
+                )),
+                Err(degradation) => io::Error::other(format!(
+                    "Shield active state could not be journaled: {error}; rollback failed: {degradation:?}"
+                )),
+            };
+            ready(Err(startup_error.to_string()));
+            return Err(startup_error);
+        }
+
+        let effective_state = Arc::new(std::sync::Mutex::new(ShieldProtectionState::Active));
+
         // Revalidate scanner health away from the IPC accept loop. Systemd
         // D-Bus and ClamD checks are synchronous and may block; keeping them on
         // a dedicated, joined worker prevents a slow dependency from starving
@@ -172,18 +198,15 @@ impl ShieldService {
         // by SystemdShieldRuntime.
         let (health_stop, health_stopped) = mpsc::channel::<()>();
         let runtime = Arc::clone(&self.runtime);
+        let journal = Arc::clone(&self.journal);
+        let effective_state_worker = Arc::clone(&effective_state);
         let shutdown_requested = Arc::clone(&shutdown);
         let health_worker = match thread::Builder::new()
             .name("aurea-shield-health".to_owned())
             .spawn(move || {
-                // Keep the service recoverable while making every protection
-                // degradation visible. Emit only state transitions so a
-                // persistent scanner outage cannot flood the session log.
-                // The external shutdown flag is checked both before and after
-                // each potentially blocking activation. This prevents a
-                // health tick already in flight from reopening scan admission
-                // after the owner has requested service shutdown.
-                let mut last_degradation: Option<String> = None;
+                // Revalidation and effective-state journaling are one ordered
+                // operation. A failed state write closes admission and asks
+                // the owning service loop to stop; it is never just a log line.
                 loop {
                     match health_stopped.recv_timeout(Duration::from_secs(5)) {
                         Err(mpsc::RecvTimeoutError::Timeout) => {
@@ -191,32 +214,44 @@ impl ShieldService {
                                 break;
                             }
 
-                            match runtime.activate(settings) {
-                                Ok(()) => {
-                                    if shutdown_requested
-                                        .load(std::sync::atomic::Ordering::Acquire)
-                                    {
-                                        let _ = runtime.deactivate();
-                                        break;
-                                    }
-                                    if last_degradation.take().is_some() {
-                                        eprintln!("AureaOS: Shield dependency health recovered");
-                                    }
+                            let next_state = match runtime.activate(settings) {
+                                Ok(()) => ShieldProtectionState::Active,
+                                Err(reason) => ShieldProtectionState::Degraded(reason),
+                            };
+
+                            if shutdown_requested
+                                .load(std::sync::atomic::Ordering::Acquire)
+                            {
+                                let _ = runtime.deactivate();
+                                break;
+                            }
+
+                            let mut current_state = effective_state_worker
+                                .lock()
+                                .unwrap_or_else(std::sync::PoisonError::into_inner);
+                            if *current_state != next_state {
+                                if let Err(error) =
+                                    journal.record_protection_transition(*current_state, next_state)
+                                {
+                                    eprintln!(
+                                        "AureaOS: Shield state journal failed; closing scan admission: {error}"
+                                    );
+                                    shutdown_requested.store(
+                                        true,
+                                        std::sync::atomic::Ordering::Release,
+                                    );
+                                    let _ = runtime.deactivate();
+                                    break;
                                 }
-                                Err(degradation) => {
-                                    let current = format!("{degradation:?}");
-                                    if last_degradation.as_deref() != Some(current.as_str()) {
-                                        eprintln!(
-                                            "AureaOS: Shield protection degraded: {current}"
-                                        );
-                                        last_degradation = Some(current);
+                                *current_state = next_state;
+                                match next_state {
+                                    ShieldProtectionState::Active => {
+                                        eprintln!("AureaOS: Shield protection recovered");
                                     }
-                                    if shutdown_requested
-                                        .load(std::sync::atomic::Ordering::Acquire)
-                                    {
-                                        let _ = runtime.deactivate();
-                                        break;
+                                    ShieldProtectionState::Degraded(reason) => {
+                                        eprintln!("AureaOS: Shield protection degraded: {reason:?}");
                                     }
+                                    _ => {}
                                 }
                             }
                         }
@@ -251,6 +286,24 @@ impl ShieldService {
             io::Error::other(format!("Shield deactivation failed: {degradation:?}"))
         });
 
-        serve_result.and(health_join_result).and(deactivate_result)
+        let previous_state = *effective_state
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let final_state = if deactivate_result.is_ok() {
+            ShieldProtectionState::Disabled
+        } else {
+            ShieldProtectionState::Degraded(ShieldProtectionDegradation::ShutdownIncomplete)
+        };
+        let state_record_result = self
+            .journal
+            .record_protection_transition(previous_state, final_state)
+            .map_err(|error| {
+                io::Error::other(format!("Shield final state could not be journaled: {error}"))
+            });
+
+        serve_result
+            .and(health_join_result)
+            .and(deactivate_result)
+            .and(state_record_result)
     }
 }
