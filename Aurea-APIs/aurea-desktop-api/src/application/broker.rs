@@ -128,13 +128,13 @@ impl PermissionBroker for PermissionBrokerService {
             return Ok(PermissionDecision::Denied);
         }
 
-        let now = self.clock.now_unix_seconds()?;
         let session_id = match request.scope {
             PermissionScope::Session => Some(caller.session_id()),
             PermissionScope::Persistent => None,
         };
 
         // Existing valid grants are reused without repeatedly prompting.
+        let now = self.clock.now_unix_seconds()?;
         if self
             .repository
             .has_active_grant(caller.application_id(), request.capability, session_id, now)
@@ -152,7 +152,10 @@ impl PermissionBroker for PermissionBrokerService {
             }
         }
 
-        self.issue_grant(caller, &request, now)?;
+        // Consent can remain open for up to two minutes. Timestamp the grant
+        // at issuance, not before the user has made that decision.
+        let issued_at = self.clock.now_unix_seconds()?;
+        self.issue_grant(caller, &request, issued_at)?;
         Ok(PermissionDecision::Granted)
     }
 
