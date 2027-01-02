@@ -14,7 +14,7 @@ use std::{
         atomic::{AtomicU64, Ordering},
         mpsc::{self, Receiver, RecvTimeoutError, SyncSender, TryRecvError},
     },
-    time::Duration,
+    time::{Duration, Instant},
 };
 
 use aurea_desktop_api::application::{
@@ -33,9 +33,15 @@ pub type PermissionConsentPresentation =
 pub struct PendingPermissionConsent {
     pub presentation: PermissionConsentPresentation,
     response: SyncSender<ConsentDecision>,
+    expires_at: Instant,
 }
 
 impl PendingPermissionConsent {
+    /// Returns whether the broker's consent wait has already expired.
+    pub fn is_expired(&self) -> bool {
+        Instant::now() >= self.expires_at
+    }
+
     /// Resolves this request exactly once. A dropped receiver means the broker
     /// timed out or shut down and the decision can no longer authorize access.
     pub fn respond(self, decision: ConsentDecision) -> Result<(), ConsentDecision> {
@@ -118,6 +124,7 @@ impl PermissionConsent for ShellPermissionConsent {
                 purpose: request.purpose.clone(),
             },
             response,
+            expires_at: Instant::now() + CONSENT_RESPONSE_TIMEOUT,
         };
         self.queue
             .sender
