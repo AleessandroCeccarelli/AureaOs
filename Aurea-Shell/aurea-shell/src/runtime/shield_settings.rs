@@ -20,6 +20,11 @@ impl ShellRuntime {
     }
 
     /// Applies queued UI intent on the Shell owner thread and publishes one snapshot.
+    ///
+    /// The first publication after dispatch exposes Applying while the session
+    /// waits asynchronously. A later lifecycle poll publishes the authoritative
+    /// Idle state and confirmed preferences, or a bounded error. The accepted
+    /// queue result is never treated as proof that the preference was applied.
     pub(crate) fn sync_shield_settings_page(&mut self) {
         let requests = self
             .shield_settings_page
