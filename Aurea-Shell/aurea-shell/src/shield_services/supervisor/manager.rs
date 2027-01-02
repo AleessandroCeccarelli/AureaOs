@@ -111,6 +111,9 @@ impl ShieldSupervisorHandle {
     }
 
     pub(super) fn stop(&mut self) -> io::Result<()> {
+        if self.worker.is_none() {
+            return Ok(());
+        }
         let (reply, result) = mpsc::sync_channel(1);
         let send_result = self.commands.send(SupervisorCommand::Shutdown { reply });
         let shutdown_result = match send_result {
