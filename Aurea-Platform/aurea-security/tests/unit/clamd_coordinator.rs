@@ -137,7 +137,7 @@ fn cancellation_storm_drains_512_queued_jobs_without_touching_objects() {
 #[test]
 fn process_quota_rejects_the_ninth_outstanding_request() {
     let mut state = admission_state();
-    let key = (2001, 1000, 1000);
+    let key = (2001, 1000, 1000, 1);
 
     for _ in 0..MAX_OUTSTANDING_PER_PROCESS {
         reserve_admission_slot(&mut state, key).expect("quota slot available");
@@ -166,7 +166,7 @@ fn concurrent_admission_race_never_grants_more_than_the_process_quota() {
     const CONTENDERS: usize = 64;
     let state = Arc::new(Mutex::new(admission_state()));
     let barrier = Arc::new(Barrier::new(CONTENDERS));
-    let key = (2501, 1000, 1000);
+    let key = (2501, 1000, 1000, 1);
     let mut contenders = Vec::with_capacity(CONTENDERS);
 
     for _ in 0..CONTENDERS {
@@ -203,8 +203,8 @@ fn concurrent_admission_race_never_grants_more_than_the_process_quota() {
 #[test]
 fn process_quotas_are_isolated_between_authenticated_processes() {
     let mut state = admission_state();
-    let process_a = (3001, 1000, 1000);
-    let process_b = (3002, 1000, 1000);
+    let process_a = (3001, 1000, 1000, 1);
+    let process_b = (3002, 1000, 1000, 1);
 
     for _ in 0..MAX_OUTSTANDING_PER_PROCESS {
         reserve_admission_slot(&mut state, process_a).expect("A fills only its own quota");
@@ -220,9 +220,27 @@ fn process_quotas_are_isolated_between_authenticated_processes() {
 }
 
 #[test]
+fn process_instances_with_reused_pid_have_independent_quotas() {
+    let mut state = admission_state();
+    let original_instance = (7001, 1000, 1000, 41);
+    let replacement_instance = (7001, 1000, 1000, 99);
+
+    for _ in 0..MAX_OUTSTANDING_PER_PROCESS {
+        reserve_admission_slot(&mut state, original_instance)
+            .expect("original process instance fills its own quota");
+    }
+    reserve_admission_slot(&mut state, replacement_instance)
+        .expect("reused PID with a new start time receives an independent quota");
+
+    assert_eq!(state.outstanding, MAX_OUTSTANDING_PER_PROCESS + 1);
+    assert_eq!(state.process_outstanding.get(&original_instance), Some(&MAX_OUTSTANDING_PER_PROCESS));
+    assert_eq!(state.process_outstanding.get(&replacement_instance), Some(&1));
+}
+
+#[test]
 fn releasing_a_completed_or_cancelled_job_restores_its_process_quota() {
     let mut state = admission_state();
-    let key = (4001, 1000, 1000);
+    let key = (4001, 1000, 1000, 1);
 
     for _ in 0..MAX_OUTSTANDING_PER_PROCESS {
         reserve_admission_slot(&mut state, key).expect("quota slot available");
@@ -240,7 +258,7 @@ fn releasing_a_completed_or_cancelled_job_restores_its_process_quota() {
 #[test]
 fn rejected_scheduler_enqueue_rolls_back_global_and_process_admission() {
     let mut state = admission_state();
-    let key = (5001, 1000, 1000);
+    let key = (5001, 1000, 1000, 1);
     let scheduler = ScanScheduler::new(1);
     scheduler.stop();
 
@@ -259,8 +277,8 @@ fn rejected_scheduler_enqueue_rolls_back_global_and_process_admission() {
 #[test]
 fn admission_accounting_survives_one_hundred_thousand_reserve_release_cycles() {
     let mut state = admission_state();
-    let process_a = (6001, 1000, 1000);
-    let process_b = (6002, 1000, 1000);
+    let process_a = (6001, 1000, 1000, 1);
+    let process_b = (6002, 1000, 1000, 1);
 
     for cycle in 0..100_000 {
         let key = if cycle % 2 == 0 { process_a } else { process_b };
