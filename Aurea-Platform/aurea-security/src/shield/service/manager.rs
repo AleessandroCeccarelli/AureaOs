@@ -173,11 +173,28 @@ impl ShieldService {
         let health_worker = match thread::Builder::new()
             .name("aurea-shield-health".to_owned())
             .spawn(move || {
+                // Keep the service recoverable while making every protection
+                // degradation visible. Emit only state transitions so a
+                // persistent scanner outage cannot flood the session log.
+                let mut last_degradation: Option<String> = None;
                 loop {
                     match health_stopped.recv_timeout(Duration::from_secs(5)) {
-                        Err(mpsc::RecvTimeoutError::Timeout) => {
-                            let _ = runtime.activate(settings);
-                        }
+                        Err(mpsc::RecvTimeoutError::Timeout) => match runtime.activate(settings) {
+                            Ok(()) => {
+                                if last_degradation.take().is_some() {
+                                    eprintln!("AureaOS: Shield dependency health recovered");
+                                }
+                            }
+                            Err(degradation) => {
+                                let current = format!("{degradation:?}");
+                                if last_degradation.as_deref() != Some(current.as_str()) {
+                                    eprintln!(
+                                        "AureaOS: Shield protection degraded: {current}"
+                                    );
+                                    last_degradation = Some(current);
+                                }
+                            }
+                        },
                         Ok(()) | Err(mpsc::RecvTimeoutError::Disconnected) => break,
                     }
                 }
