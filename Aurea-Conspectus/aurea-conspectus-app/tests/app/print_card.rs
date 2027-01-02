@@ -94,7 +94,7 @@ fn copies_stay_between_one_and_999() {
 fn tab_walks_the_controls_and_shift_tab_walks_back() {
     let mut card = three();
     let mut seen = vec![card.focus()];
-    for _ in 0..5 {
+    for _ in 0..6 {
         card.key(&key(Keysym::Tab, None));
         seen.push(card.focus());
     }
@@ -104,6 +104,7 @@ fn tab_walks_the_controls_and_shift_tab_walks_back() {
             Field::Printers,
             Field::Copies,
             Field::Range,
+            Field::Paper,
             Field::TwoSided,
             Field::Landscape,
             Field::Printers
@@ -159,7 +160,7 @@ fn every_page_is_no_range_at_all() {
 #[test]
 fn two_sided_binds_on_the_edge_that_suits_the_orientation() {
     let mut card = three();
-    for _ in 0..3 {
+    for _ in 0..4 {
         card.key(&key(Keysym::Tab, None));
     }
     card.key(&key(Keysym::space, Some(" ")));
@@ -244,4 +245,83 @@ fn network_printers_are_marked_and_unreachable_ones_cannot_be_chosen() {
 
     let english = PrintCard::new(&[network], Locale::EnglishUnitedStates);
     assert!(english.printer_labels()[0].ends_with("network"));
+}
+
+fn with_paper(name: &str, media: &[&str]) -> Printer {
+    let mut printer = printer(name, true, false);
+    printer.media = media.iter().map(|m| (*m).to_owned()).collect();
+    printer
+}
+
+fn tab_to_paper(card: &mut PrintCard) {
+    while card.focus() != Field::Paper {
+        card.key(&key(Keysym::Tab, None));
+    }
+}
+
+#[test]
+fn the_paper_is_the_printers_own_until_a_size_is_chosen() {
+    let card = PrintCard::new(&[with_paper("p", &["iso_a4_210x297mm"])], Locale::Italian);
+    assert_eq!(card.paper(), None);
+    let request = card.request("doc", 3).unwrap();
+    assert_eq!(request.media, None);
+}
+
+#[test]
+fn only_the_sizes_the_printer_lists_can_be_chosen_and_they_are_sent() {
+    let mut card = PrintCard::new(
+        &[with_paper(
+            "p",
+            &["iso_a4_210x297mm", "na_letter_8.5x11in", "iso_a3_297x420mm"],
+        )],
+        Locale::Italian,
+    );
+    tab_to_paper(&mut card);
+    card.key(&key(Keysym::Down, None));
+    assert_eq!(card.paper(), Some("A4"));
+    assert_eq!(
+        card.request("doc", 1).unwrap().media.as_deref(),
+        Some("iso_a4_210x297mm")
+    );
+    card.key(&key(Keysym::Down, None));
+    assert_eq!(card.paper(), Some("A3"));
+    card.key(&key(Keysym::Down, None));
+    assert_eq!(card.paper(), Some("Letter"));
+    assert_eq!(
+        card.request("doc", 1).unwrap().media.as_deref(),
+        Some("na_letter_8.5x11in")
+    );
+    // A5 is not listed: after Letter the choice wraps to "printer's own".
+    card.key(&key(Keysym::Down, None));
+    assert_eq!(card.paper(), None);
+    card.key(&key(Keysym::Up, None));
+    assert_eq!(card.paper(), Some("Letter"));
+}
+
+#[test]
+fn a_printer_that_lists_no_sizes_offers_no_choice() {
+    let mut card = PrintCard::new(&[printer("p", true, false)], Locale::Italian);
+    tab_to_paper(&mut card);
+    assert_eq!(card.key(&key(Keysym::Down, None)), PrintAction::Nothing);
+    assert_eq!(card.paper(), None);
+}
+
+#[test]
+fn changing_printer_drops_a_size_the_new_one_does_not_have() {
+    let mut card = PrintCard::new(
+        &[
+            with_paper("a", &["na_letter_8.5x11in"]),
+            with_paper("b", &["iso_a4_210x297mm"]),
+        ],
+        Locale::Italian,
+    );
+    tab_to_paper(&mut card);
+    card.key(&key(Keysym::Down, None));
+    assert_eq!(card.paper(), Some("Letter"));
+    while card.focus() != Field::Printers {
+        card.key(&key(Keysym::Tab, None));
+    }
+    card.key(&key(Keysym::Down, None));
+    assert_eq!(card.selected_name(), Some("b"));
+    assert_eq!(card.paper(), None);
 }

@@ -25,14 +25,16 @@ pub enum Field {
     Printers,
     Copies,
     Range,
+    Paper,
     TwoSided,
     Landscape,
 }
 
-const ORDER: [Field; 5] = [
+const ORDER: [Field; 6] = [
     Field::Printers,
     Field::Copies,
     Field::Range,
+    Field::Paper,
     Field::TwoSided,
     Field::Landscape,
 ];
@@ -47,7 +49,18 @@ pub enum PrintAction {
     Cancel,
 }
 
+/// The paper sizes the card offers, with the keyword the print service uses
+/// for the size. A size is offered only when the chosen printer lists it.
+const PAPERS: [(&str, &str, PaperSize); 5] = [
+    ("A4", "iso_a4_", PaperSize::A4),
+    ("A3", "iso_a3_", PaperSize::A3),
+    ("A5", "iso_a5_", PaperSize::A5),
+    ("Letter", "na_letter_", PaperSize::Letter),
+    ("Legal", "na_legal_", PaperSize::Legal),
+];
+
 struct Row {
+    media: Vec<String>,
     name: String,
     label: String,
     ready: bool,
@@ -61,6 +74,8 @@ pub struct PrintCard {
     first_visible: usize,
     copies: u16,
     range: String,
+    /// Index into `PAPERS`; `None` lets the printer use its own paper.
+    paper: Option<usize>,
     two_sided: bool,
     landscape: bool,
     focus: Field,
@@ -76,6 +91,7 @@ struct Layout {
     minus: Rect,
     plus: Rect,
     range: Rect,
+    paper: Rect,
     two_sided: Rect,
     landscape: Rect,
     cancel: Rect,
@@ -100,6 +116,7 @@ impl PrintCard {
                     label.push_str(ConspectusText::PrintNetwork.resolve(locale));
                 }
                 Row {
+                    media: printer.media.clone(),
                     name: printer.name.clone(),
                     label,
                     ready: usable(printer),
@@ -116,6 +133,7 @@ impl PrintCard {
             first_visible: 0,
             copies: 1,
             range: String::new(),
+            paper: None,
             two_sided: false,
             landscape: false,
             focus: Field::Printers,
@@ -175,6 +193,54 @@ impl PrintCard {
         }
         self.selected = Some(index);
         self.keep_selection_visible();
+        if self
+            .paper
+            .is_some_and(|paper| !self.papers().contains(&paper))
+        {
+            self.paper = None;
+        }
+        true
+    }
+
+    /// The paper sizes the chosen printer lists, as indexes into `PAPERS`.
+    fn papers(&self) -> Vec<usize> {
+        let Some(row) = self.selected.map(|index| &self.rows[index]) else {
+            return Vec::new();
+        };
+        (0..PAPERS.len())
+            .filter(|index| {
+                row.media
+                    .iter()
+                    .any(|keyword| keyword.starts_with(PAPERS[*index].1))
+            })
+            .collect()
+    }
+
+    /// The printer's own keyword for the chosen size.
+    fn paper_keyword(&self) -> Option<String> {
+        let index = self.paper?;
+        let row = &self.rows[self.selected?];
+        row.media
+            .iter()
+            .find(|keyword| keyword.starts_with(PAPERS[index].1))
+            .cloned()
+    }
+
+    /// The chosen size's name, or `None` for the printer's own paper.
+    pub fn paper(&self) -> Option<&'static str> {
+        self.paper.map(|index| PAPERS[index].0)
+    }
+
+    /// Steps through "printer's own paper" and the sizes it offers.
+    fn step_paper(&mut self, step: isize) -> bool {
+        let mut choices = vec![None];
+        choices.extend(self.papers().into_iter().map(Some));
+        if choices.len() == 1 {
+            return false;
+        }
+        let at = choices.iter().position(|c| *c == self.paper).unwrap_or(0) as isize;
+        let next = (at + step).rem_euclid(choices.len() as isize) as usize;
+        self.paper = choices[next];
         true
     }
 
@@ -253,6 +319,11 @@ impl PrintCard {
                 _ => PrintAction::Nothing,
             },
             Field::Range => self.range_key(key),
+            Field::Paper => match key.keysym {
+                Keysym::Down | Keysym::Right | Keysym::space => changed(self.step_paper(1)),
+                Keysym::Up | Keysym::Left => changed(self.step_paper(-1)),
+                _ => PrintAction::Nothing,
+            },
             Field::TwoSided | Field::Landscape => {
                 if key.keysym == Keysym::space {
                     if self.focus == Field::TwoSided {
@@ -309,6 +380,7 @@ impl PrintCard {
             + 20.0 + list_height // printers
             + 12.0 + CONTROL_HEIGHT // copies
             + 12.0 + CONTROL_HEIGHT // range
+            + 12.0 + CONTROL_HEIGHT // paper
             + 12.0 + CONTROL_HEIGHT // options
             + 28.0 // error line
             + BUTTON_WIDTH * 0.0 + CONTROL_HEIGHT;
@@ -344,6 +416,13 @@ impl PrintCard {
             height: CONTROL_HEIGHT,
         };
         y += CONTROL_HEIGHT + 12.0;
+        let paper = Rect {
+            x: inner + width * 0.5,
+            y,
+            width: width * 0.5,
+            height: CONTROL_HEIGHT,
+        };
+        y += CONTROL_HEIGHT + 12.0;
         let two_sided = Rect {
             x: inner,
             y,
@@ -371,6 +450,7 @@ impl PrintCard {
             minus,
             plus,
             range,
+            paper,
             two_sided,
             landscape,
             cancel,
@@ -411,6 +491,11 @@ impl PrintCard {
             self.focus = Field::Range;
             return PrintAction::Changed;
         }
+        if layout.paper.contains(x, y) {
+            self.focus = Field::Paper;
+            self.step_paper(1);
+            return PrintAction::Changed;
+        }
         if layout.two_sided.contains(x, y) {
             self.focus = Field::TwoSided;
             self.two_sided = !self.two_sided;
@@ -434,7 +519,7 @@ impl PrintCard {
         let settings = PrintSettings {
             printer: self.selected_name().map(str::to_owned),
             copies: self.copies,
-            paper: PaperSize::A4,
+            paper: self.paper.map_or(PaperSize::A4, |index| PAPERS[index].2),
             orientation: if self.landscape {
                 CoreOrientation::Landscape
             } else {
@@ -465,6 +550,7 @@ impl PrintCard {
             (true, false) => Sides::TwoSidedLongEdge,
             (true, true) => Sides::TwoSidedShortEdge,
         };
+        request.media = self.paper_keyword();
         request.scale = Scale::Fit;
         if pages.len() != page_count {
             request.page_ranges = ranges(&pages);
@@ -559,6 +645,22 @@ impl PrintCard {
         canvas.stroke_rounded_rect(layout.range, Radii::all(6.0), 1.0, ring);
         let shown = face.fit(&self.range, layout.range.width - 20.0);
         face.draw(canvas, layout.range.x + 10.0, range_y, &shown, palette.text);
+
+        let paper_y = centre(face, layout.paper);
+        let label = face.fit(text(ConspectusText::PrintPaper), width * 0.5 - 12.0);
+        face.draw(canvas, inner, paper_y, &label, palette.text);
+        canvas.fill_rounded_rect(layout.paper, Radii::all(6.0), palette.background);
+        let ring = if self.focus == Field::Paper {
+            palette.accent
+        } else {
+            palette.border
+        };
+        canvas.stroke_rounded_rect(layout.paper, Radii::all(6.0), 1.0, ring);
+        let chosen = self
+            .paper()
+            .unwrap_or_else(|| text(ConspectusText::PrintPaperAuto));
+        let shown = face.fit(chosen, layout.paper.width - 20.0);
+        face.draw(canvas, layout.paper.x + 10.0, paper_y, &shown, palette.text);
 
         checkbox(
             canvas,

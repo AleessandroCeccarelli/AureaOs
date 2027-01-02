@@ -74,6 +74,10 @@ pub enum ConspectusText {
     OpenAllFiles,
     /// Opening a file is not possible (no file chooser).
     OpenUnavailable,
+    /// The paper size field.
+    PrintPaper,
+    /// The paper choice that leaves the size to the printer.
+    PrintPaperAuto,
     /// Marks a printer reached over the network.
     PrintNetwork,
     /// Marks a printer that cannot be reached right now.
@@ -84,7 +88,7 @@ pub enum ConspectusText {
 
 impl ConspectusText {
     /// Every identifier, for catalog completeness checks.
-    pub const ALL: [Self; 38] = [
+    pub const ALL: [Self; 40] = [
         Self::AppName,
         Self::OpenHint,
         Self::PageOf,
@@ -120,6 +124,8 @@ impl ConspectusText {
         Self::OpenDocuments,
         Self::OpenAllFiles,
         Self::OpenUnavailable,
+        Self::PrintPaper,
+        Self::PrintPaperAuto,
         Self::PrintNetwork,
         Self::PrintOffline,
         Self::CannotPrintThis,
@@ -356,6 +362,15 @@ impl ConspectusText {
                 "Le choix du fichier n’est pas disponible",
                 "La selección de archivos no está disponible",
                 "A escolha de ficheiros não está disponível",
+            ],
+            Self::PrintPaper => ["Carta", "Paper", "Papier", "Papier", "Papel", "Papel"],
+            Self::PrintPaperAuto => [
+                "Automatica",
+                "Automatic",
+                "Automatisch",
+                "Automatique",
+                "Automático",
+                "Automático",
             ],
             Self::PrintNetwork => [
                 "in rete", "network", "Netzwerk", "réseau", "en red", "em rede",
