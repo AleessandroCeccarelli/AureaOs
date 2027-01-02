@@ -4063,7 +4063,9 @@ The durable archive has a 4 MiB total-size limit. On repository
 startup, the storage adapter now scans the ended-session namespace using a
 record limit derived from the archive's maximum encoded size, then removes
 tombstones whose boot-ID prefix differs from the current kernel boot ID in a
-single snapshot-checked durable transaction. Markers for the current boot are
+single snapshot-checked durable transaction. The transaction snapshot is
+captured before the namespace scan, so the deletion set is tied to the archive
+state that will be validated at commit. Markers for the current boot are
 preserved. If that scan or transaction fails, repository startup fails closed
 rather than continuing with an uncertain cleanup state.
 
