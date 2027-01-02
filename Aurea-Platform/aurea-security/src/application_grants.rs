@@ -83,29 +83,14 @@ impl StorageGrantRepository {
     ) -> Result<PermissionGrantRecord, GrantRepositoryError> {
         let record: PermissionGrantRecord =
             serde_json::from_slice(bytes).map_err(|_| GrantRepositoryError::CorruptRecord)?;
-        if &record.application_id != application_id
-            || !record.has_valid_scope_binding()
-            || record
-                .expires_unix_seconds
-                .is_some_and(|expiry| expiry <= record.created_unix_seconds)
-            || record
-                .revoked_unix_seconds
-                .is_some_and(|revoked| revoked < record.created_unix_seconds)
-        {
+        if &record.application_id != application_id || !record.has_valid_metadata() {
             return Err(GrantRepositoryError::CorruptRecord);
         }
         Ok(record)
     }
 
     fn encode_record(record: &PermissionGrantRecord) -> Result<RecordValue, GrantRepositoryError> {
-        if !record.has_valid_scope_binding()
-            || record
-                .expires_unix_seconds
-                .is_some_and(|expiry| expiry <= record.created_unix_seconds)
-            || record
-                .revoked_unix_seconds
-                .is_some_and(|revoked| revoked < record.created_unix_seconds)
-        {
+        if !record.has_valid_metadata() {
             return Err(GrantRepositoryError::CorruptRecord);
         }
         let bytes = serde_json::to_vec(record).map_err(|_| GrantRepositoryError::CorruptRecord)?;
