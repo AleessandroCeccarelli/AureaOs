@@ -343,7 +343,7 @@ impl GrantRepository for StorageGrantRepository {
         let mut transaction = self.archive.begin_write().map_err(map_storage_error)?;
         let ended_key = self.ended_session_key(session_id)?;
         // A durable tombstone and grant deletion share one atomic commit.
-        // Session-grant stores check this key against their transaction snapshot.
+        // Every grant store checks the issuing session against this marker.
         let _already_ended = !transaction
             .insert(
                 ended_key,
