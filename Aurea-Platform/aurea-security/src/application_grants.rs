@@ -266,6 +266,9 @@ impl GrantRepository for StorageGrantRepository {
         let mut removed = 0_u64;
         for stored in records {
             let record = Self::decode_record(stored.value.as_bytes(), application_id)?;
+            if Self::key(application_id, record.id)?.as_bytes() != stored.key.as_bytes() {
+                return Err(GrantRepositoryError::CorruptRecord);
+            }
             if record.scope == PermissionScope::Session
                 && record.session_id.as_deref() == Some(session_id)
             {
