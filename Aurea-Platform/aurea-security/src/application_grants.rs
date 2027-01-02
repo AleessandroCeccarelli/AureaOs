@@ -89,6 +89,10 @@ impl StorageGrantRepository {
                 .map_err(|_| GrantRepositoryError::CorruptRecord)?,
             self.boot_id
         );
+        // Capture the snapshot before scanning. The commit then validates
+        // that the complete tombstone scan and the deletion set describe the
+        // same archive state, even when another broker process is active.
+        let mut transaction = self.archive.begin_write().map_err(map_storage_error)?;
         let records = self
             .archive
             .scan_prefix(ENDED_SESSION_PREFIX, ARCHIVE_SCAN_LIMIT)
@@ -99,9 +103,9 @@ impl StorageGrantRepository {
             .map(|record| record.key)
             .collect();
         if stale_keys.is_empty() {
+            transaction.rollback().map_err(map_storage_error)?;
             return Ok(());
         }
-        let mut transaction = self.archive.begin_write().map_err(map_storage_error)?;
         for key in stale_keys {
             transaction.delete(&key).map_err(map_storage_error)?;
         }
