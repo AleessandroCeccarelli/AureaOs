@@ -3814,16 +3814,23 @@ The broker remains hosted by the Shell process, not a separate system daemon.
 therefore untrusted explanatory text and must not be presented by the trusted
 consent surface as a system-verified reason, policy statement or guaranteed
 outcome. The public `PermissionConsentPresentation::purpose` field now carries
-this explicit contract in its source documentation. The consent UI still
-requires a concrete presentation-level label and treatment that clearly
-identifies the text as an application-declared statement; this is not yet
-claimed as completed UI work. Manifest-bound purpose declarations remain an
-open design decision rather than being silently inferred from arbitrary app
-strings. The authenticated identity contract currently carries the stable
-application ID and declared capabilities, but no trusted display name; the
-consent surface must therefore identify the caller by its verified application
-ID until the installed-application catalogs carry a validated display name.
-The broker now records grant creation time after the consent response, not
-before the user may spend up to 120 seconds reviewing it.
+this explicit contract in its source documentation. The Shell already has typed `ApproveApplicationPermission` and
+`DenyApplicationPermission` interactions and validates that the response
+matches the active request ID. The shared consent snapshot is exposed through
+the compositor interaction channel. However, source search found no compositor
+renderer consuming `permission_consent()` and no concrete trusted visual
+surface displaying the request or its actions. Therefore consent transport
+and Shell response handling exist, but the end-user consent UI is not
+implemented end-to-end and this capability must not be described as a usable
+production prompt. When the surface is implemented, it must visibly label the
+purpose as an application-declared, unverified statement. Manifest-bound
+purpose declarations remain an open design decision rather than being silently
+inferred from arbitrary app strings. The authenticated identity contract
+currently carries the stable application ID and declared capabilities, but no
+trusted display name; the consent surface must therefore identify the caller
+by its verified application ID until the installed-application catalogs carry
+a validated display name. The broker now records grant creation time after
+the consent response, not before the user may spend up to 120 seconds reviewing
+it.
 
 No build, formatting, test, CI, ISO or hardware validation was performed.
