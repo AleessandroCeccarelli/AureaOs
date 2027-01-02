@@ -156,13 +156,17 @@ impl ScanPeerIdentity {
                 "Unix peer credentials do not match the accepted process snapshot",
             ));
         }
-        Ok(Self {
+        let peer = Self {
             pid: credentials.pid(),
             uid: credentials.uid(),
             gid: credentials.gid(),
             process_start_time: identity.process_start_time(),
             pidfd: Some(Arc::new(pidfd)),
-        })
+        };
+        // The procfs snapshot may have raced with peer exit/PID reuse. The
+        // kernel-issued pidfd remains authoritative and must still be live.
+        peer.ensure_alive()?;
+        Ok(peer)
     }
     pub const fn pid(&self) -> i32 {
         self.pid
