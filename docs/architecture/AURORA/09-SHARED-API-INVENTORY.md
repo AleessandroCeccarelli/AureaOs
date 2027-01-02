@@ -308,8 +308,13 @@ shape without evidence.
   contract and can retain unbounded queued catalog copies for a slow consumer.
   The implementation has no `VersionedProvider` generation envelope, and this
   audit has not established a complete cross-process authenticated service
-  path for it. Preserve the separation between read-only catalog observation
-  and mutation authority when addressing lifecycle/backpressure.
+  path for it. In addition, `IccProfileCatalog::open` deliberately starts
+  with an empty in-memory descriptor catalog: it does not restore metadata
+  from existing content-addressed profile files because a trusted manifest
+  persistence layer is not yet implemented. Thus stored profile bytes alone
+  do not make previously imported profiles discoverable after restart. Preserve
+  the separation between read-only catalog observation and mutation authority
+  when addressing lifecycle/backpressure and durable catalog recovery.
 
 ## Compositor composition contract — live consumer trace
 
