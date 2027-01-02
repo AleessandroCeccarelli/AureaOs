@@ -109,28 +109,29 @@ impl ScanPeerApplicationResolver for UnixPeerScanApplicationResolver {
         let process_id = u32::try_from(peer.pid()).map_err(|_| {
             io::Error::new(io::ErrorKind::PermissionDenied, "invalid Unix peer PID")
         })?;
+        let current = LinuxProcessIdentityResolver::new()
+            .resolve(process_id)
+            .map_err(|_| {
+                io::Error::new(
+                    io::ErrorKind::PermissionDenied,
+                    "Unix peer process identity could not be verified",
+                )
+            })?;
+        if current.uid() != peer.uid()
+            || current.gid() != peer.gid()
+            || current.process_start_time() != peer.process_start_time()
+        {
+            return Err(io::Error::new(
+                io::ErrorKind::PermissionDenied,
+                "Unix peer process instance changed after connection acceptance",
+            ));
+        }
         self.resolver
             .resolve(UnixPeerCredentials {
                 process_id,
                 user_id: peer.uid(),
                 group_id: peer.gid(),
-                process_start_time: {
-                    let identity = LinuxProcessIdentityResolver::new()
-                        .resolve(process_id)
-                        .map_err(|_| {
-                            io::Error::new(
-                                io::ErrorKind::PermissionDenied,
-                                "Unix peer process identity could not be verified",
-                            )
-                        })?;
-                    if identity.uid() != peer.uid() || identity.gid() != peer.gid() {
-                        return Err(io::Error::new(
-                            io::ErrorKind::PermissionDenied,
-                            "Unix peer credentials do not match procfs identity",
-                        ));
-                    }
-                    identity.process_start_time()
-                },
+                process_start_time: peer.process_start_time(),
             })
             .map_err(|_| {
                 io::Error::new(
