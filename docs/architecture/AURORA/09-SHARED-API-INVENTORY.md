@@ -4064,7 +4064,10 @@ reading the records, so a concurrent teardown cannot return a stale snapshot
 after the barrier has closed. Revocation remains a restrictive, idempotent
 operation; a race with teardown can at worst revoke an already-existing grant,
 never create or broaden authority. The privileged administration surface
-remains available to trusted Shell lifecycle cleanup.
+remains available to trusted Shell lifecycle cleanup. Both durable and
+in-memory repository implementations now apply the same session-ID validation
+to application-scoped cleanup, rejecting empty IDs, values over 128 bytes and
+control characters before scanning or mutating grant records.
 
 The durable archive has a 4 MiB total-size limit. On repository
 startup, the storage adapter now scans the ended-session namespace using a
