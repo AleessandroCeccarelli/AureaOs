@@ -29,6 +29,10 @@ pub struct ShieldProtectionPagePresentation {
     pub status_title: &'static str,
     pub status_label: &'static str,
     pub error_message: Option<&'static str>,
+    /// Stable profile identity for controls; the label is display-only.
+    pub profile: ShieldProtectionProfile,
+    /// Effective runtime state, including the precise degradation cause.
+    pub effective_state: ShieldProtectionState,
     pub enabled: bool,
     pub applying: bool,
     pub effectively_active: bool,
@@ -77,6 +81,8 @@ impl ShieldProtectionPagePresentation {
             status_title: ShieldProtectionText::StatusTitle.resolve(locale),
             status_label: status_label.resolve(locale),
             error_message,
+            profile: preferences.profile(),
+            effective_state: effective.state,
             enabled: preferences.is_enabled(),
             applying: page.operation() == ShieldSettingsPageOperation::Applying,
             effectively_active: page.is_effectively_active(),
