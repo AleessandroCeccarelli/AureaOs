@@ -83,6 +83,7 @@ pub trait GrantRepository: Send + Sync {
 #[derive(Debug, Default)]
 pub struct InMemoryGrantRepository {
     records: std::sync::Mutex<std::collections::HashMap<u128, PermissionGrantRecord>>,
+    ended_sessions: std::sync::Mutex<std::collections::HashSet<String>>,
 }
 
 impl InMemoryGrantRepository {
@@ -147,6 +148,15 @@ impl GrantRepository for InMemoryGrantRepository {
             return Err(GrantRepositoryError::CorruptRecord);
         }
 
+        // Lock the session barrier before the record map. Session teardown
+        // takes the same lock order, making admission and closure atomic.
+        let ended_sessions = self.ended_sessions.lock()
+            .map_err(|_| GrantRepositoryError::Unavailable)?;
+        if record.scope == super::PermissionScope::Session
+            && record.session_id.as_ref().is_some_and(|id| ended_sessions.contains(id))
+        {
+            return Err(GrantRepositoryError::TransactionFailed);
+        }
         let mut records = self.lock()?;
         let id = record.id.as_u128();
         if records.contains_key(&id) {
@@ -204,6 +214,11 @@ impl GrantRepository for InMemoryGrantRepository {
         if session_id.is_empty() {
             return Err(GrantRepositoryError::CorruptRecord);
         }
+        // Mark the session ended while holding the same admission barrier
+        // used by store(); no later session grant can pass this point.
+        let mut ended_sessions = self.ended_sessions.lock()
+            .map_err(|_| GrantRepositoryError::Unavailable)?;
+        ended_sessions.insert(session_id.to_owned());
         let mut records = self.lock()?;
         let before = records.len();
         records.retain(|_, record| {
