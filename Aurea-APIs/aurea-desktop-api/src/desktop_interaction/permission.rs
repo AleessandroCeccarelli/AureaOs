@@ -14,6 +14,9 @@ pub struct PermissionConsentPresentation {
     pub application_id: String,
     pub capability: ApplicationCapability,
     pub scope: PermissionScope,
+    /// Untrusted explanation supplied by the requesting application. The trusted
+    /// consent UI must label it as an application-declared statement and must
+    /// never present it as verified system policy or a guaranteed outcome.
     pub purpose: String,
 }
 
