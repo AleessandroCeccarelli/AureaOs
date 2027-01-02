@@ -132,20 +132,25 @@ five-second dependency revalidation on a dedicated, joined health worker,
 separate from the IPC accept loop. Systemd D-Bus and ClamD checks are
 synchronous and may block; isolating them prevents a slow dependency from
 starving new IPC accepts. The runtime serializes activation and deactivation
-transitions so the health worker cannot race service shutdown or another
-health transition. The check re-reads the database directory, observes the
-systemd unit and sends ClamD PING; it does not rely on the startup result as a
-permanent health assertion. A failed check closes scan admission and attempts
-to drain work, while the IPC endpoint remains available and scans are
-rejected. Later checks may restore admission only after all prerequisites pass
-again. The health worker is signalled and joined before final runtime
-deactivation; a worker panic is surfaced as a service error. Audit transition
-failure remains fail-closed and prevents admission from reopening. The
-coordinator also exposes the health of its durable scan-finding recorder:
-if persisting a detected-threat event fails, the coordinator's audit health
-becomes permanently unhealthy for that service lifetime. Every runtime
-revalidation checks this state before scanner/database health and refuses to
-reopen admission with `AuditEventLoss`, even if ClamD remains responsive.
+transitions with one lifecycle lock. The service and health worker share the
+same owned shutdown signal: the worker checks it before starting each
+revalidation and again immediately after a potentially blocking activation.
+If shutdown was requested during that activation, the worker closes scan
+admission and exits instead of allowing a late health tick to reopen it. The
+service joins the worker before its final deactivation, and worker panic or
+incomplete drain is surfaced as a service error. The check re-reads the
+database directory, observes the systemd unit and sends ClamD PING; it does
+not rely on the startup result as a permanent health assertion. A failed
+check closes scan admission and attempts to drain work, while the IPC endpoint
+remains available and scans are rejected. Later checks may restore admission
+only while shutdown has not been requested and only after all prerequisites
+pass again. Audit transition failure remains fail-closed and prevents
+admission from reopening. The coordinator also exposes the health of its
+durable scan-finding recorder: if persisting a detected-threat event fails,
+the coordinator's audit health becomes permanently unhealthy for that service
+lifetime. Every runtime revalidation checks this state before scanner/database
+health and refuses to reopen admission with `AuditEventLoss`, even if ClamD
+remains responsive.
 
 Systemd observation uses a dedicated zbus blocking connection configured with a two-second method-call timeout. The periodic health worker also emits session diagnostics only when the degradation state changes, and emits a recovery diagnostic when dependencies become healthy again; it continues revalidation so transient outages can recover without restarting Shell.  Both `GetUnit` and the subsequent `ActiveState` property read therefore have a finite response deadline; a timeout is treated as scanner unavailability and keeps scan admission closed. ClamD transport deadlines are bounded independently of the IPC accept loop. The Unix-socket connection uses a nonblocking connect followed by a bounded poll and checks `SO_ERROR` before returning a stream; it does not rely on an unbounded blocking `UnixStream::connect`. Health PING uses a two-second connection deadline and a separate absolute two-second response deadline, with short read polling so a peer that trickles bytes cannot extend the check indefinitely. Scan connections are bounded by the remaining request wall-time budget, capped at two seconds. These limits prevent a stalled local socket connection or a slow PING response from holding the health worker indefinitely.
 
