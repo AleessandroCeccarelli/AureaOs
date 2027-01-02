@@ -68,6 +68,7 @@ impl ShellRuntime {
             self.poll_keyboard_layout_results();
             self.receive_power_requests();
             self.poll_permission_consents();
+            self.poll_permission_session_removed();
             self.publish_permission_consent_presentation();
             self.receive_power_result();
             self.publish_power_confirmation();
