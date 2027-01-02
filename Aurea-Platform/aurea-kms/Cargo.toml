@@ -9,7 +9,7 @@ license = "GPL-3.0-or-later"
 [dependencies]
 aurea-drm = { path = "../aurea-drm" }
 calloop = "=0.14.5"
-drm = "=0.14.1"
+drm = "=0.15.0"
 # Keep the direct UAPI bindings on the patch release used by drm-ffi 0.9.1.
 drm-sys = "=0.8.1"
 # Rust-native ioctl boundary; pinned to the reviewed API generation.
