@@ -140,6 +140,8 @@ pub enum NotificationError {
     NotFound,
     AccessDenied,
     RateLimited,
+    /// The system policy intentionally withheld this notification.
+    Suppressed,
     InvalidRequest,
 }
 
