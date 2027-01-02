@@ -17,7 +17,7 @@ use std::{
 
 use zbus::{
     MatchRule,
-    blocking::{Connection, MessageIterator},
+    blocking::{Connection, MessageIterator, Proxy},
     message::Type,
 };
 
@@ -31,6 +31,7 @@ const RECONNECT_DELAY: Duration = Duration::from_secs(2);
 struct ListenerControl {
     stopping: AtomicBool,
     active_connection: Mutex<Option<Connection>>,
+    watched_session: Mutex<Option<String>>,
 }
 
 impl ListenerControl {
@@ -38,6 +39,7 @@ impl ListenerControl {
         Self {
             stopping: AtomicBool::new(false),
             active_connection: Mutex::new(None),
+            watched_session: Mutex::new(None),
         }
     }
 
@@ -57,6 +59,28 @@ impl ListenerControl {
         }
         *active = Some(connection.clone());
         true
+    }
+
+    fn watch_session(&self, session_id: &str) -> Result<(), String> {
+        if session_id.is_empty() || session_id.len() > 128 || session_id.chars().any(char::is_control) {
+            return Err("invalid verified logind session identifier".to_owned());
+        }
+        let mut watched = self.watched_session.lock()
+            .map_err(|_| "logind listener session state is unavailable".to_owned())?;
+        *watched = Some(session_id.to_owned());
+        drop(watched);
+        if let Ok(active) = self.active_connection.lock() {
+            if let Some(connection) = active.as_ref() {
+                let _ = connection.close();
+            }
+        }
+        Ok(())
+    }
+
+    fn watched_session(&self) -> Result<Option<String>, String> {
+        self.watched_session.lock()
+            .map(|session| session.clone())
+            .map_err(|_| "logind listener session state is unavailable".to_owned())
     }
 
     fn clear_connection(&self) {
@@ -115,6 +139,13 @@ impl SessionRemovedListener {
                 Err("logind session listener exited before subscription".to_owned())
             }
         }
+    }
+}
+
+impl SessionRemovedListener {
+    /// Begins authoritative reconciliation for the verified session.
+    pub(super) fn watch_session(&self, session_id: &str) -> Result<(), String> {
+        self.control.watch_session(session_id)
     }
 }
 
@@ -191,6 +222,37 @@ fn run(
             }
         };
 
+        // Reconcile after every successful (re)subscription. A successful
+        // ListSessions response that omits our verified session proves that
+        // SessionRemoved occurred while the bus subscription was unavailable.
+        match control.watched_session() {
+            Ok(Some(session_id)) => match logind_session_exists(&connection, &session_id) {
+                Ok(true) => {}
+                Ok(false) => {
+                    if !send_session_event(&control, &sender, session_id) {
+                        control.clear_connection();
+                        let _ = connection.close();
+                        return;
+                    }
+                }
+                Err(error) => {
+                    eprintln!("AureaOS: logind session reconciliation failed: {error}; retrying");
+                    control.clear_connection();
+                    let _ = connection.close();
+                    if wait_before_reconnect(&control) { return; }
+                    continue;
+                }
+            },
+            Ok(None) => {}
+            Err(error) => {
+                eprintln!("AureaOS: {error}; retrying session lifecycle subscription");
+                control.clear_connection();
+                let _ = connection.close();
+                if wait_before_reconnect(&control) { return; }
+                continue;
+            }
+        }
+
         if !startup_reported {
             if ready.send(Ok(())).is_err() {
                 control.stop();
@@ -220,12 +282,10 @@ fn run(
                 continue;
             }
 
-            // Backpressure is preferable to silently dropping an authoritative
-            // logout event. Retry without blocking the worker indefinitely so
-            // shutdown can always interrupt a full queue.
-            let mut pending = session_id;
-            loop {
-                if control.is_stopping() {
+            if !send_session_event(&control, &sender, session_id) {
+                break;
+            }
+            if control.is_stopping() {
                     break;
                 }
                 match sender.try_send(pending) {
@@ -264,4 +324,38 @@ fn wait_before_reconnect(control: &ListenerControl) -> bool {
         remaining = remaining.saturating_sub(slice);
     }
     control.is_stopping()
+}
+
+/// Returns whether logind still knows the verified session. Only a successful
+/// authoritative ListSessions response may establish absence; bus errors are
+/// treated as unknown and cause the listener to reconnect.
+fn logind_session_exists(connection: &Connection, session_id: &str) -> Result<bool, String> {
+    let manager = Proxy::new(connection, LOGIND_NAME, LOGIND_PATH, LOGIND_INTERFACE)
+        .map_err(|error| format!("logind manager proxy unavailable: {error}"))?;
+    let sessions: Vec<(String, u32, String, String, zbus::zvariant::OwnedObjectPath)> =
+        manager.call("ListSessions", &())
+            .map_err(|error| format!("logind ListSessions failed: {error}"))?;
+    Ok(sessions.iter().any(|(id, _, _, _, _)| id == session_id))
+}
+
+fn send_session_event(
+    control: &ListenerControl,
+    sender: &SyncSender<String>,
+    session_id: String,
+) -> bool {
+    let mut pending = session_id;
+    loop {
+        if control.is_stopping() { return false; }
+        match sender.try_send(pending) {
+            Ok(()) => return true,
+            Err(mpsc::TrySendError::Disconnected(_)) => {
+                control.stop();
+                return false;
+            }
+            Err(mpsc::TrySendError::Full(returned)) => {
+                pending = returned;
+                thread::sleep(Duration::from_millis(10));
+            }
+        }
+    }
 }
