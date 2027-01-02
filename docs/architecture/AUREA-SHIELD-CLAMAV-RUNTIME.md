@@ -172,9 +172,16 @@ do not advance the revision, and revision exhaustion fails closed without
 wrapping. The Shell retains the shared controller for the session and exposes
 the latest snapshot through its runtime boundary, so Settings and future
 presentation consumers can read service-confirmed posture rather than infer
-health from saved preferences or log text. This is the status data contract,
-not yet a native desktop notification channel: event-driven UI presentation,
-notification policy and accessible status surfaces remain separate work.
+health from saved preferences or log text. The Shell session loop consumes
+revision changes and publishes one system notification when protection enters
+a degraded state, then one recovery notification only after the service
+confirms `Active`. Degradation alerts use critical system urgency and include
+the typed degradation reason; recovery alerts use normal urgency. Startup and
+ordinary shutdown are silent. Each revision is consumed once, so a failed
+notification publish is logged but does not create a repeated alert storm.
+This connects Shield state changes to the existing notification service and
+policy; the visual toast/OSD sink and dedicated accessible Settings status
+surface remain independent presentation work and are not claimed complete.
 
 Systemd observation uses a dedicated zbus blocking connection configured with a two-second method-call timeout. The periodic health worker also emits session diagnostics only when the degradation state changes, and emits a recovery diagnostic when dependencies become healthy again; it continues revalidation so transient outages can recover without restarting Shell.  Both `GetUnit` and the subsequent `ActiveState` property read therefore have a finite response deadline; a timeout is treated as scanner unavailability and keeps scan admission closed. ClamD transport deadlines are bounded independently of the IPC accept loop. The Unix-socket connection uses a nonblocking connect followed by a bounded poll and checks `SO_ERROR` before returning a stream; it does not rely on an unbounded blocking `UnixStream::connect`. Health PING uses a two-second connection deadline and a separate absolute two-second response deadline, with short read polling so a peer that trickles bytes cannot extend the check indefinitely. Scan connections are bounded by the remaining request wall-time budget, capped at two seconds. These limits prevent a stalled local socket connection or a slow PING response from holding the health worker indefinitely.
 
