@@ -331,6 +331,19 @@ impl StorageWriteTransaction for LocalTransaction {
         Ok(true)
     }
 
+    fn compare_and_put(
+        &mut self,
+        key: RecordKey,
+        expected: &RecordValue,
+        replacement: RecordValue,
+    ) -> StorageResult<bool> {
+        if self.pending.get(key.as_bytes()).map(Vec::as_slice) != Some(expected.as_bytes()) {
+            return Ok(false);
+        }
+        self.put(key, replacement)?;
+        Ok(true)
+    }
+
     fn delete(&mut self, key: &RecordKey) -> StorageResult<()> {
         self.pending.remove(key.as_bytes());
         Ok(())
