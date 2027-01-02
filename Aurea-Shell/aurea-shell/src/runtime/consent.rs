@@ -25,6 +25,23 @@ impl ShellRuntime {
         self.permission_broker.clone()
     }
 
+    /// Installs the privileged permission lifecycle handle for trusted Shell code.
+    /// This authority is never exposed through application-facing IPC.
+    pub fn attach_permission_administration(
+        &mut self,
+        administration: Arc<dyn aurea_desktop_api::application::PermissionBrokerAdministration>,
+    ) {
+        self.permission_administration = Some(administration);
+    }
+
+    /// Removes session-scoped grants for one authoritative ended logind session.
+    pub fn end_permission_session(&self, session_id: &str) -> Result<u64, String> {
+        let administration = self.permission_administration.as_ref()
+            .ok_or_else(|| "permission administration is unavailable".to_owned())?;
+        administration.end_session(session_id)
+            .map_err(|error| format!("permission session cleanup failed: {error:?}"))
+    }
+
 
     /// Publishes the active permission request to the compositor-owned modal.
     pub fn attach_permission_consent_presentation_controller(
