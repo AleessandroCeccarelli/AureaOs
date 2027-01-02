@@ -64,7 +64,7 @@ impl ShieldSupervisorHandle {
             .name("aurea-shield-supervisor".to_owned())
             .spawn(move || {
                 let mut supervisor = match ShieldSupervisor::start(
-                    socket_path, settings, journal, permissions, status,
+                    socket_path, settings, journal, permissions, status, preferences,
                 ) {
                     Ok(supervisor) => {
                         let _ = ready_sender.send(Ok(()));
