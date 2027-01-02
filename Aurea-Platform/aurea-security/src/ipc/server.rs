@@ -290,7 +290,9 @@ fn handle_authenticated_connection(
                         // data without consuming bytes or relying on unstable
                         // UnixStream::peek APIs.
                         let scan_result =
-                            ticket.wait_with_cancellation_check(|| connection_is_idle(&stream));
+                            ticket.wait_with_cancellation_check(|| {
+                                peer.ensure_alive().is_ok() && connection_is_idle(&stream)
+                            });
                         match scan_result {
                             Ok(result) => {
                                 let mut response = Vec::with_capacity(1 + 128);
