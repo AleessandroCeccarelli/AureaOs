@@ -64,20 +64,25 @@ impl ShellRuntime {
             return;
         }
 
-        if let Some(events) = self.permission_session_removed_events.as_ref() {
-            match events.try_recv() {
-                Ok(session_id) => {
-                    if self.permission_session_id.as_deref() == Some(session_id.as_str()) {
-                        self.permission_session_removed = true;
-                    } else {
-                        eprintln!("AureaOS: ignored SessionRemoved for an unrelated session");
+        let listener_disconnected =
+            if let Some(events) = self.permission_session_removed_events.as_ref() {
+                match events.try_recv() {
+                    Ok(session_id) => {
+                        if self.permission_session_id.as_deref() == Some(session_id.as_str()) {
+                            self.permission_session_removed = true;
+                        } else {
+                            eprintln!("AureaOS: ignored SessionRemoved for an unrelated session");
+                        }
+                        false
                     }
+                    Err(std::sync::mpsc::TryRecvError::Disconnected) => true,
+                    Err(std::sync::mpsc::TryRecvError::Empty) => false,
                 }
-                Err(std::sync::mpsc::TryRecvError::Disconnected) => {
-                    self.permission_session_removed_events = None;
-                }
-                Err(std::sync::mpsc::TryRecvError::Empty) => {}
-            }
+            } else {
+                false
+            };
+        if listener_disconnected {
+            self.permission_session_removed_events = None;
         }
 
         if !self.permission_session_removed {
