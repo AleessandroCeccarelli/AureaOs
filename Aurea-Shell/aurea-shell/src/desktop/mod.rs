@@ -13,6 +13,7 @@ mod night_light;
 mod panels;
 mod run_dialog;
 mod settings_registry;
+pub mod settings;
 mod system_settings;
 mod trash;
 mod trash_artwork;
