@@ -150,6 +150,14 @@ impl PermissionBroker for PermissionBrokerService {
             .has_active_grant(caller.application_id(), request.capability, session_id, now)
             .map_err(map_repository_error)?
         {
+            // Recheck after the grant lookup: session teardown may have
+            // committed its tombstone while the persistent grant was read.
+            if !self.repository
+                .is_session_active(caller.session_id())
+                .map_err(map_repository_error)?
+            {
+                return Ok(PermissionDecision::Denied);
+            }
             return Ok(PermissionDecision::Granted);
         }
 
@@ -185,13 +193,21 @@ impl PermissionBroker for PermissionBrokerService {
         }
 
         let now = self.clock.now_unix_seconds()?;
-        self.repository
+        let active = self.repository
             .has_active_grant(
                 caller.application_id(),
                 capability,
                 Some(caller.session_id()),
                 now,
             )
+            .map_err(map_repository_error)?;
+        if !active {
+            return Ok(false);
+        }
+        // Keep the session check adjacent to the authorization result so a
+        // concurrent teardown cannot leave a stale positive result.
+        self.repository
+            .is_session_active(caller.session_id())
             .map_err(map_repository_error)
     }
 
