@@ -162,6 +162,7 @@ pub struct ShellRuntime {
     permission_broker: Option<Arc<dyn aurea_desktop_api::application::PermissionBroker>>,
     permission_administration:
         Option<Arc<dyn aurea_desktop_api::application::PermissionBrokerAdministration>>,
+    permission_session_id: Option<String>,
     permission_consent: Option<crate::permission_consent::PermissionConsentController>,
     permission_consent_adapter: Option<crate::permission_consent::ShellPermissionConsent>,
     permission_consent_presentation:
@@ -659,6 +660,7 @@ impl ShellRuntime {
             pending_history_pastes: VecDeque::new(),
             permission_broker: None,
             permission_administration: None,
+            permission_session_id: None,
             permission_consent: None,
             permission_consent_adapter: None,
             permission_consent_presentation: None,
