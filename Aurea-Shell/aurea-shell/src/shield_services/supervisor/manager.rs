@@ -22,7 +22,7 @@ use std::{
 
 use aurea_desktop_api::{
     application::PermissionBroker,
-    security::{ShieldProtectionSettings, ShieldProtectionStatusController},
+    security::{ShieldProtectionPreferencesController, ShieldProtectionSettings, ShieldProtectionStatusController},
 };
 use aurea_security::{
     ClamdClient, DenyUnverifiedPreExecutionTriggers, ShieldAuditJournal, ShieldService,
@@ -56,6 +56,7 @@ impl ShieldSupervisorHandle {
         journal: Arc<ShieldAuditJournal>,
         permissions: Arc<dyn PermissionBroker>,
         status: ShieldProtectionStatusController,
+        preferences: ShieldProtectionPreferencesController,
     ) -> io::Result<Self> {
         let (commands, receiver) = mpsc::channel();
         let (ready_sender, ready_receiver) = mpsc::sync_channel(1);
@@ -155,6 +156,7 @@ pub(super) struct ShieldSupervisor {
     journal: Arc<ShieldAuditJournal>,
     permissions: Arc<dyn PermissionBroker>,
     status: ShieldProtectionStatusController,
+    preferences: ShieldProtectionPreferencesController,
     active: Option<ActiveService>,
 }
 
@@ -173,6 +175,7 @@ impl ShieldSupervisor {
             journal,
             permissions,
             status,
+            preferences,
             active: None,
         };
         let current = supervisor.settings.settings();
@@ -226,6 +229,7 @@ impl ShieldSupervisor {
         match self.spawn_service(next) {
             Ok(active) => {
                 self.active = Some(active);
+                self.preferences.publish(next);
                 Ok(())
             }
             Err(start_error) => {
