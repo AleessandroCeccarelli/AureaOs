@@ -210,6 +210,7 @@ impl ShieldService {
 
         status.publish(ShieldProtectionState::Active);
         let effective_state = Arc::new(std::sync::Mutex::new(ShieldProtectionState::Active));
+        let audit_transition_failed = Arc::new(std::sync::atomic::AtomicBool::new(false));
 
         // Revalidate scanner health away from the IPC accept loop. Systemd
         // D-Bus and ClamD checks are synchronous and may block; keeping them on
@@ -220,6 +221,7 @@ impl ShieldService {
         let runtime = Arc::clone(&self.runtime);
         let journal = Arc::clone(&self.journal);
         let effective_state_worker = Arc::clone(&effective_state);
+        let audit_transition_failed_worker = Arc::clone(&audit_transition_failed);
         let shutdown_requested = Arc::clone(&shutdown);
         let health_worker = match thread::Builder::new()
             .name("aurea-shield-health".to_owned())
@@ -255,6 +257,10 @@ impl ShieldService {
                                 {
                                     eprintln!(
                                         "AureaOS: Shield state journal failed; closing scan admission: {error}"
+                                    );
+                                    audit_transition_failed_worker.store(
+                                        true,
+                                        std::sync::atomic::Ordering::Release,
                                     );
                                     shutdown_requested.store(
                                         true,
@@ -324,7 +330,9 @@ impl ShieldService {
         let previous_state = *effective_state
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
-        let final_state = if deactivate_result.is_ok() {
+        let final_state = if audit_transition_failed.load(std::sync::atomic::Ordering::Acquire) {
+            ShieldProtectionState::Degraded(ShieldProtectionDegradation::AuditEventLoss)
+        } else if deactivate_result.is_ok() {
             ShieldProtectionState::Disabled
         } else {
             ShieldProtectionState::Degraded(ShieldProtectionDegradation::ShutdownIncomplete)
