@@ -18,7 +18,10 @@ use std::{
 
 use aurea_desktop_api::{
     application::PermissionBroker,
-    security::{ScanResourceBudget, ShieldProtectionProfile, ShieldProtectionSettings},
+    security::{
+        ScanResourceBudget, ShieldProtectionProfile, ShieldProtectionSettings,
+        ShieldProtectionStatusController,
+    },
 };
 use aurea_security::{
     ClamdClient, DenyUnverifiedPreExecutionTriggers, ScanCoordinatorConfig,
@@ -35,6 +38,7 @@ pub(super) struct ShieldServicesManager {
     _runtime_directory: ShieldRuntimeDirectory,
     shutdown: Arc<AtomicBool>,
     worker: Option<JoinHandle<io::Result<()>>>,
+    status: ShieldProtectionStatusController,
 }
 
 impl ShieldServicesManager {
@@ -112,13 +116,16 @@ impl ShieldServicesManager {
 
         let shutdown = Arc::new(AtomicBool::new(false));
         let worker_shutdown = Arc::clone(&shutdown);
+        let status = ShieldProtectionStatusController::new();
+        let worker_status = status.clone();
         let (ready_sender, ready_receiver) = mpsc::sync_channel(1);
         let worker = thread::Builder::new()
             .name("aurea-shield-service".to_owned())
             .spawn(move || {
-                service.run_until_with_ready(
+                service.run_until_with_status_and_ready(
                     settings.settings(),
                     worker_shutdown,
+                    worker_status,
                     |result| {
                         // The manager is waiting for this one-shot activation
                         // result. A disconnected receiver means startup owner
@@ -133,6 +140,7 @@ impl ShieldServicesManager {
                 _runtime_directory: runtime_directory,
                 shutdown,
                 worker: Some(worker),
+                status,
             }),
             Ok(Err(error)) => {
                 let worker_result = worker
@@ -159,6 +167,11 @@ impl ShieldServicesManager {
                 }
             }
         }
+    }
+
+    /// Returns the shared effective-state publication source.
+    pub(crate) fn status_controller(&self) -> ShieldProtectionStatusController {
+        self.status.clone()
     }
 
     /// Requests orderly IPC drain and Shield scan drain, then joins the worker.
