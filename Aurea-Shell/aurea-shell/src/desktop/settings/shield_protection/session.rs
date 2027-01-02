@@ -49,6 +49,14 @@ impl ShieldProtectionPageSession {
         &self.page
     }
 
+    /// Returns an immutable localized presentation snapshot.
+    pub fn presentation(
+        &self,
+        locale: aurea_human_interfaces::localization::Locale,
+    ) -> super::presentation::ShieldProtectionPagePresentation {
+        super::presentation::ShieldProtectionPagePresentation::from_page(&self.page, locale)
+    }
+
     /// Refreshes external snapshots and collects a completed asynchronous update.
     ///
     /// This method never waits for the service worker or performs blocking I/O.
