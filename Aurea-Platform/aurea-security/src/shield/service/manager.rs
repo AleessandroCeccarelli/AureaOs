@@ -17,7 +17,7 @@ use std::{
 };
 
 use aurea_desktop_api::application::PermissionBroker;
-use aurea_desktop_api::security::{ShieldProtectionSettings, ShieldProtectionDegradation};
+use aurea_desktop_api::security::ShieldProtectionSettings;
 
 use crate::{
     BrokerEventRecorder, ClamdClient, PermissionBrokerScanAuthorizer, ScanCoordinator,
