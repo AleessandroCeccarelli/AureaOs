@@ -14,6 +14,7 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use aurea_desktop_api::notifications::{NotificationCategory, NotificationId, NotificationUrgency};
+use zbus::{fdo, message::Header};
 use aurea_notifications::{
     NotificationConfig, NotificationManager, NotificationRecord, NotificationSource,
     PresentationSink, SystemClock,
@@ -25,8 +26,8 @@ use zbus::zvariant::Value;
 
 struct FixedCaller;
 impl NotificationCallerResolver for FixedCaller {
-    fn source_for(&self, _sender: &str, category: NotificationCategory) -> NotificationSource {
-        NotificationSource::application("org.example.Test", category).unwrap()
+    fn source_for(&self, _header: &Header<'_>, category: NotificationCategory) -> fdo::Result<NotificationSource> {
+        Ok(NotificationSource::application("org.example.Test", category).unwrap())
     }
 }
 
