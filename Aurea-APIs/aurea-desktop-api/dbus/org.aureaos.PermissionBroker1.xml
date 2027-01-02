@@ -12,6 +12,8 @@
       Grant records are (grant_id_decimal, capability, scope, session_id,
       created_unix_seconds, expires_unix_seconds, revoked_unix_seconds).
       Empty session_id and zero optional timestamps represent absence.
+      ListOwnGrants is bounded to the repository ceiling of 4096 records;
+      larger/corrupt inventories fail closed rather than being truncated.
       grant_id_decimal is an opaque decimal u128 identifier, not a bearer token.
     -->
     <method name="RequestCapability">
