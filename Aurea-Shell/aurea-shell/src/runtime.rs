@@ -23,6 +23,7 @@ mod power;
 mod permission_bus;
 mod preferences;
 mod presentation;
+mod shield_settings;
 mod push;
 mod text;
 
