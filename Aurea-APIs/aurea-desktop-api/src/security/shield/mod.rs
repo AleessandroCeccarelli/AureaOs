@@ -25,4 +25,7 @@ pub use incident::{IncidentId, IncidentLifecycleState};
 pub use protection::{ShieldProtectionProfile, ShieldProtectionSettings};
 pub use response::{ResponsePlan, ResponseScope, ResponseStrategy, plan_response};
 pub use severity::SecuritySeverity;
-pub use status::{ShieldProtectionDegradation, ShieldProtectionState};
+pub use status::{
+    ShieldProtectionDegradation, ShieldProtectionSnapshot, ShieldProtectionState,
+    ShieldProtectionStatusController,
+};
