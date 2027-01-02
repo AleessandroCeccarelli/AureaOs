@@ -219,6 +219,9 @@ fn handle_authenticated_connection(
     let mut session_handles: Vec<[u8; 16]> = Vec::new();
     let result = (|| {
         loop {
+            if peer.ensure_alive().is_err() {
+                return Ok(());
+            }
             let mut header = [0_u8; BROKER_HEADER_BYTES];
             match stream.read_exact(&mut header) {
                 Ok(()) => {}
@@ -254,7 +257,7 @@ fn handle_authenticated_connection(
                     }
                     // Reject unauthorized peers before accepting SCM_RIGHTS data
                     // or allocating an entry in the object registry.
-                    if broker.authorize_peer(peer).is_err() {
+                    if broker.authorize_peer(peer.clone()).is_err() {
                         write_response(&mut stream, RESPONSE_REJECTED, &[])?;
                         return Ok(());
                     }
@@ -265,7 +268,7 @@ fn handle_authenticated_connection(
                             continue;
                         }
                     };
-                    match broker.register_object(peer, descriptor) {
+                    match broker.register_object(peer.clone(), descriptor) {
                         Ok(handle) => {
                             session_handles.push(handle);
                             let encoded = encode_handle_response(
@@ -281,7 +284,7 @@ fn handle_authenticated_connection(
                         Err(_) => write_response(&mut stream, RESPONSE_FAILED, &[])?,
                     }
                 }
-                BrokerOperation::ScanObject => match broker.submit_scan(peer, &payload) {
+                BrokerOperation::ScanObject => match broker.submit_scan(peer.clone(), &payload) {
                     Ok(ticket) => {
                         // A nonblocking poll notices EOF or unexpected client
                         // data without consuming bytes or relying on unstable
@@ -321,7 +324,7 @@ fn handle_authenticated_connection(
                     }
                     Err(_) => write_response(&mut stream, RESPONSE_REJECTED, &[])?,
                 },
-                BrokerOperation::RevokeObject => match broker.revoke_object(peer, &payload) {
+                BrokerOperation::RevokeObject => match broker.revoke_object(peer.clone(), &payload) {
                     Ok(revoked) => {
                         if revoked && payload.len() == 16 {
                             let mut handle = [0_u8; 16];
@@ -339,7 +342,7 @@ fn handle_authenticated_connection(
     // Reclaim this session's descriptors on EOF, malformed traffic or I/O
     // failure. Other sessions from the same PID remain untouched.
     for handle in session_handles {
-        let _ = broker.revoke_object(peer, &handle);
+        let _ = broker.revoke_object(peer.clone(), &handle);
     }
     result
 }
