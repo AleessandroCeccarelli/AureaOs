@@ -277,6 +277,51 @@ impl GrantRepository for StorageGrantRepository {
         Ok(removed)
     }
 
+    fn remove_all_session_grants(
+        &self,
+        session_id: &str,
+    ) -> Result<u64, GrantRepositoryError> {
+        if session_id.is_empty() {
+            return Err(GrantRepositoryError::CorruptRecord);
+        }
+        let _guard = self
+            .transaction_lock
+            .lock()
+            .map_err(|_| GrantRepositoryError::Unavailable)?;
+        let records = self
+            .archive
+            .scan_prefix(RECORD_PREFIX, GRANT_SCAN_LIMIT)
+            .map_err(map_storage_error)?;
+        if records.len() > MAX_GRANTS as usize {
+            return Err(GrantRepositoryError::Unavailable);
+        }
+        let mut transaction = self.archive.begin_write().map_err(map_storage_error)?;
+        let mut removed = 0_u64;
+        for stored in records {
+            let raw: PermissionGrantRecord = serde_json::from_slice(stored.value.as_bytes())
+                .map_err(|_| GrantRepositoryError::CorruptRecord)?;
+            let record = Self::decode_record(stored.value.as_bytes(), &raw.application_id)?;
+            if Self::key(&record.application_id, record.id)?.as_bytes() != stored.key.as_bytes() {
+                return Err(GrantRepositoryError::CorruptRecord);
+            }
+            if record.scope == PermissionScope::Session
+                && record.session_id.as_deref() == Some(session_id)
+            {
+                transaction.delete(&stored.key).map_err(map_storage_error)?;
+                removed = removed
+                    .checked_add(1)
+                    .ok_or(GrantRepositoryError::TransactionFailed)?;
+            }
+        }
+        if removed > 0 {
+            transaction.commit().map_err(map_storage_error)?;
+            self.archive.flush().map_err(map_storage_error)?;
+        } else {
+            transaction.rollback().map_err(map_storage_error)?;
+        }
+        Ok(removed)
+    }
+
     fn has_active_grant(
         &self,
         application_id: &ApplicationId,
