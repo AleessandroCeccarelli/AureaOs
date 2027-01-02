@@ -218,8 +218,11 @@ pub trait PermissionBroker: Send + Sync {
         grant_id: PermissionGrantId,
     ) -> Result<(), PermissionBrokerError>;
 
-    /// Ends the caller's authenticated session and removes its session grants.
-    /// Persistent grants must remain untouched.
+    /// Removes this application's session-scoped grants for the caller's
+    /// authenticated session. This does not terminate the login session,
+    /// close session-wide grant admission or affect other applications.
+    /// Persistent grants must remain untouched. Only the trusted
+    /// PermissionBrokerAdministration surface may end the whole login session.
     fn end_session(&self, caller: &AuthenticatedApplication) -> Result<u64, PermissionBrokerError>;
 }
 
