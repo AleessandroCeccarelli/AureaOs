@@ -38,6 +38,7 @@ pub struct ShieldProtectionPageManager {
     pending_preferences: Option<ShieldProtectionSettings>,
     last_error: Option<ShieldSettingsPageError>,
     last_change_applied: bool,
+    announcement_revision: u64,
 }
 
 impl ShieldProtectionPageManager {
@@ -54,6 +55,7 @@ impl ShieldProtectionPageManager {
             pending_preferences: None,
             last_error: None,
             last_change_applied: false,
+            announcement_revision: 0,
         }
     }
 
@@ -98,6 +100,14 @@ impl ShieldProtectionPageManager {
         self.last_change_applied
     }
 
+    /// Monotonic identity for the latest user-visible request lifecycle event.
+    ///
+    /// Renderers use this value to announce a new event exactly once, even when
+    /// two consecutive requests produce the same localized message.
+    pub const fn announcement_revision(&self) -> u64 {
+        self.announcement_revision
+    }
+
     /// Stages a preference update; callers dispatch it through the Shell capability.
     ///
     /// The page remains bound to the last persisted value until the service
@@ -116,6 +126,7 @@ impl ShieldProtectionPageManager {
         self.pending_preferences = Some(next);
         self.last_error = None;
         self.last_change_applied = false;
+        self.announcement_revision = self.announcement_revision.saturating_add(1);
         Some(next)
     }
 
@@ -128,6 +139,7 @@ impl ShieldProtectionPageManager {
             return;
         }
         self.operation = ShieldSettingsPageOperation::Idle;
+        self.announcement_revision = self.announcement_revision.saturating_add(1);
         self.last_error = match result {
             Ok(()) => {
                 if let Some(preferences) = self.pending_preferences.take() {
