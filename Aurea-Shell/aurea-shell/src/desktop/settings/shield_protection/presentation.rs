@@ -1,0 +1,85 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// AureaOS — Shield Settings presentation model
+// Copyright (C) 2027 Alessandro Ceccarelli
+
+//! Localized, immutable view data for the Shield Settings page.
+
+use aurea_desktop_api::security::{
+    ShieldProtectionProfile, ShieldProtectionState,
+};
+use aurea_human_interfaces::localization::{Locale, ShieldProtectionText};
+
+use super::manager::{
+    ShieldProtectionPageManager, ShieldSettingsPageError, ShieldSettingsPageOperation,
+};
+
+/// Complete localized view data consumed by the Settings renderer.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct ShieldProtectionPagePresentation {
+    pub title: &'static str,
+    pub description: &'static str,
+    pub protection_title: &'static str,
+    pub protection_description: &'static str,
+    pub enabled_label: &'static str,
+    pub disabled_label: &'static str,
+    pub profile_title: &'static str,
+    pub profile_description: &'static str,
+    pub profile_label: &'static str,
+    pub status_title: &'static str,
+    pub status_label: &'static str,
+    pub error_message: Option<&'static str>,
+    pub enabled: bool,
+    pub applying: bool,
+    pub effectively_active: bool,
+}
+
+impl ShieldProtectionPagePresentation {
+    /// Projects the authoritative page model into localized display data.
+    ///
+    /// Saved preference and effective service state remain distinct fields;
+    /// a requested enabled state is never presented as confirmed protection.
+    pub fn from_page(page: &ShieldProtectionPageManager, locale: Locale) -> Self {
+        let preferences = page.preferences();
+        let effective = page.effective();
+        let status_label = match effective.state {
+            ShieldProtectionState::Disabled => ShieldProtectionText::StatusDisabled,
+            ShieldProtectionState::Starting => ShieldProtectionText::StatusStarting,
+            ShieldProtectionState::Active => ShieldProtectionText::StatusActive,
+            ShieldProtectionState::Degraded(_) => ShieldProtectionText::StatusDegraded,
+            ShieldProtectionState::Stopping => ShieldProtectionText::StatusStopping,
+        };
+        let profile_label = match preferences.profile() {
+            ShieldProtectionProfile::Essential => ShieldProtectionText::Essential,
+            ShieldProtectionProfile::Balanced => ShieldProtectionText::Balanced,
+            ShieldProtectionProfile::Advanced => ShieldProtectionText::Advanced,
+        };
+        let error_message = match page.last_error() {
+            Some(ShieldSettingsPageError::Unavailable) => {
+                Some(ShieldProtectionText::Unavailable.resolve(locale))
+            }
+            Some(ShieldSettingsPageError::TransitionFailed) => {
+                Some(ShieldProtectionText::TransitionFailed.resolve(locale))
+            }
+            None => None,
+        };
+
+        Self {
+            title: ShieldProtectionText::SectionTitle.resolve(locale),
+            description: ShieldProtectionText::Description.resolve(locale),
+            protection_title: ShieldProtectionText::ProtectionTitle.resolve(locale),
+            protection_description: ShieldProtectionText::ProtectionDescription.resolve(locale),
+            enabled_label: ShieldProtectionText::Enabled.resolve(locale),
+            disabled_label: ShieldProtectionText::Disabled.resolve(locale),
+            profile_title: ShieldProtectionText::ProfileTitle.resolve(locale),
+            profile_description: ShieldProtectionText::ProfileDescription.resolve(locale),
+            profile_label: profile_label.resolve(locale),
+            status_title: ShieldProtectionText::StatusTitle.resolve(locale),
+            status_label: status_label.resolve(locale),
+            error_message,
+            enabled: preferences.is_enabled(),
+            applying: page.operation() == ShieldSettingsPageOperation::Applying,
+            effectively_active: page.is_effectively_active(),
+        }
+    }
+}
