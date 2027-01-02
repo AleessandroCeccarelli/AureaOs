@@ -171,7 +171,7 @@ impl ShieldService {
         // by SystemdShieldRuntime.
         let (health_stop, health_stopped) = mpsc::channel::<()>();
         let runtime = &self.runtime;
-        let health_worker = thread::Builder::new()
+        let health_worker = match thread::Builder::new()
             .name("aurea-shield-health".to_owned())
             .spawn(move || {
                 loop {
@@ -182,7 +182,18 @@ impl ShieldService {
                         Ok(()) | Err(mpsc::RecvTimeoutError::Disconnected) => break,
                     }
                 }
-            })?;
+            }) {
+            Ok(worker) => worker,
+            Err(error) => {
+                let rollback = self.runtime.deactivate();
+                return match rollback {
+                    Ok(()) => Err(error),
+                    Err(degradation) => Err(io::Error::other(format!(
+                        "Shield health worker creation failed: {error}; activation rollback also failed: {degradation:?}"
+                    ))),
+                };
+            }
+        };
 
         let serve_result = self.server.serve_until(shutdown);
         let _ = health_stop.send(());
