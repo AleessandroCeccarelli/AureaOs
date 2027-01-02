@@ -4055,7 +4055,9 @@ so a session identifier reused after reboot does not remain blocked by an old
 boot's marker. The in-memory repository mirrors the admission barrier with a
 shared lock and ended-session set. Broker requests and operation-time active
 grant checks reject callers whose session has already been closed, including
-when the grant they would otherwise reuse is persistent.
+when the grant they would otherwise reuse is persistent. Both active-grant
+reuse paths recheck session activity after reading the grant, so a tombstone
+committed during the lookup cannot leave a stale positive authorization result.
 
 This change closes the identified late-consent issuance path at the repository
 boundary; it does not replace the requirement that Shell retry a failed
