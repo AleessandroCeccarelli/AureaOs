@@ -298,10 +298,18 @@ shape without evidence.
 - The session broker exposes session-end cleanup, but the real logind/systemd
   session lifecycle signal is still not connected. Session grant expiry must
   therefore not be described as fully integrated at runtime.
-- Display's ICC profile provider has a domain snapshot/subscription boundary;
-  this audit has not established a generic provider lifecycle adapter or a
-  complete cross-process authenticated service path for it. The ICC manager's
-  mutation authority must remain separate from its read-only catalog provider.
+- Display's ICC catalog is implemented by
+  `aurea-color::IccProfileCatalog`, which implements both the read-only
+  `IccProfileProvider` and the separate mutating `IccProfileManager` contract.
+  Its `subscribe` method sends an initial snapshot and registers the subscriber
+  under the catalog mutex, so the initial state/change boundary is atomic.
+  Subsequent updates send complete snapshots through unbounded
+  `mpsc::channel` queues; this is not the generic bounded/coalesced invalidation
+  contract and can retain unbounded queued catalog copies for a slow consumer.
+  The implementation has no `VersionedProvider` generation envelope, and this
+  audit has not established a complete cross-process authenticated service
+  path for it. Preserve the separation between read-only catalog observation
+  and mutation authority when addressing lifecycle/backpressure.
 
 ## Compositor composition contract — live consumer trace
 
