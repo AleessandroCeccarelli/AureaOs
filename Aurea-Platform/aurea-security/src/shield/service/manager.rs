@@ -39,6 +39,15 @@ impl ShieldService {
     /// authenticated Unix peer resolver, authoritative trigger validator and
     /// already-open durable Shield audit journal. Missing dependencies are
     /// not replaced with test allow-lists or in-memory audit fallbacks.
+    ///
+    /// `permissions` must be a direct trusted handle to the same session-wide
+    /// broker authority used by Shell. This composition currently requires the
+    /// caller and broker to share a trusted process boundary; an ordinary
+    /// application-facing D-Bus proxy is not equivalent because its sender
+    /// would be Shield, not the original Unix-socket peer. A cross-process
+    /// deployment must first provide a separately authenticated contract that
+    /// binds the pinned process instance and resolved application/session to
+    /// each operation-time grant check.
     #[allow(clippy::too_many_arguments)]
     pub fn bind(
         socket_path: impl AsRef<Path>,
