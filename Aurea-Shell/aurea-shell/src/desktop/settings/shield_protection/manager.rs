@@ -34,6 +34,7 @@ pub struct ShieldProtectionPageManager {
     preferences: ShieldProtectionSettings,
     effective: ShieldProtectionSnapshot,
     operation: ShieldSettingsPageOperation,
+    pending_preferences: Option<ShieldProtectionSettings>,
     last_error: Option<ShieldSettingsPageError>,
 }
 
@@ -47,6 +48,7 @@ impl ShieldProtectionPageManager {
             preferences,
             effective,
             operation: ShieldSettingsPageOperation::Idle,
+            pending_preferences: None,
             last_error: None,
         }
     }
@@ -86,6 +88,7 @@ impl ShieldProtectionPageManager {
             return None;
         }
         self.operation = ShieldSettingsPageOperation::Applying;
+        self.pending_preferences = Some(next);
         self.last_error = None;
         Some(next)
     }
@@ -100,24 +103,21 @@ impl ShieldProtectionPageManager {
         }
         self.operation = ShieldSettingsPageOperation::Idle;
         self.last_error = match result {
-            Ok(()) => None,
+            Ok(()) => {
+                if let Some(preferences) = self.pending_preferences.take() {
+                    self.preferences = preferences;
+                }
+                None
+            }
             Err(ShieldSettingsCommandError::Unavailable) => {
+                self.pending_preferences = None;
                 Some(ShieldSettingsPageError::Unavailable)
             }
             Err(ShieldSettingsCommandError::TransitionFailed) => {
+                self.pending_preferences = None;
                 Some(ShieldSettingsPageError::TransitionFailed)
             }
         };
-    }
-
-    /// Reconciles the displayed preference after a confirmed successful update.
-    ///
-    /// The caller supplies the new persisted value only after command success;
-    /// failed transitions must leave the previous preference visible.
-    pub fn confirm_preferences(&mut self, preferences: ShieldProtectionSettings) {
-        if self.operation == ShieldSettingsPageOperation::Idle && self.last_error.is_none() {
-            self.preferences = preferences;
-        }
     }
 
     /// Refreshes the effective runtime snapshot without changing saved preferences.
