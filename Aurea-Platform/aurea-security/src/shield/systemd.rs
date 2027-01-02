@@ -18,7 +18,7 @@ use std::{
 };
 
 use aurea_desktop_api::security::{ShieldProtectionDegradation, ShieldProtectionSettings};
-use zbus::blocking::{Connection, Proxy};
+use zbus::{blocking::{Connection, Proxy}, zvariant::OwnedObjectPath};
 
 use crate::{
     ClamdClient, ScanCoordinator, ShieldDependency, ShieldDependencyHealth,
@@ -35,7 +35,7 @@ const CLAMD_UNIT: &str = "clamd@scan.service";
 const SCAN_DRAIN_TIMEOUT: Duration = Duration::from_secs(35);
 const CLAMAV_DATABASE_DIRECTORY: &str = "/var/lib/clamav";
 
-/// Controls Aurea Shield's packaged ClamAV units through systemd's native API.
+/// Observes the system-managed ClamAV unit through systemd's native API.
 pub struct SystemdShieldRuntime {
     connection: Connection,
     scans: Arc<ScanCoordinator>,
@@ -126,10 +126,8 @@ impl ShieldRuntime for SystemdShieldRuntime {
         &self,
         settings: ShieldProtectionSettings,
     ) -> Result<(), ShieldProtectionDegradation> {
-        // A disabled user preference must never start the scanner or reopen
-        // admission. Reuse the normal drain/ownership-aware deactivation path
-        // so a scanner previously started by Shield is stopped safely while
-        // an administrator-owned pre-existing scanner remains untouched.
+        // A disabled user preference must never reopen scan admission. The
+        // scanner lifecycle remains owned by the system service layer.
         if !settings.is_enabled() {
             return self.deactivate();
         }
@@ -175,7 +173,8 @@ impl ShieldRuntime for SystemdShieldRuntime {
             }
         }
 
-        // New requests are accepted only after systemd confirms ClamD active.
+        // New requests are accepted only after systemd reports ClamD active and
+        // the daemon's own protocol health check succeeds.
         if !self.scans.is_accepting() && !self.scans.resume_admission() {
             return Err(ShieldProtectionDegradation::ResourcePressure);
         }
@@ -183,9 +182,9 @@ impl ShieldRuntime for SystemdShieldRuntime {
     }
 
     fn deactivate(&self) -> Result<(), ShieldProtectionDegradation> {
-        // FreshClam is a Fedora-managed system service and is deliberately
-        // independent from Shield's enable/disable preference.
-        // Keep ClamD alive if outstanding scans cannot be drained safely.
+        // FreshClam and ClamD are managed by the system service layer and are
+        // independent from Shield's user preference. Keep scan admission
+        // closed if outstanding work cannot be drained safely.
         if !self.scans.pause_and_drain(SCAN_DRAIN_TIMEOUT) {
             return Err(ShieldProtectionDegradation::ShutdownIncomplete);
         }
