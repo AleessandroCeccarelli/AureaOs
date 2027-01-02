@@ -20,6 +20,7 @@ mod lifecycle;
 mod network;
 mod notifications;
 mod power;
+mod permission_bus;
 mod preferences;
 mod presentation;
 mod push;
