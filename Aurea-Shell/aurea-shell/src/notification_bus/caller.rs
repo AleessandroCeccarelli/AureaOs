@@ -3,62 +3,67 @@
 // AureaOS — Aurea Shell
 // Copyright (C) 2026 Alessandro Ceccarelli
 
-//! Who is calling `Notify`: the bus sender is resolved to a verified installed
-//! application by the platform. Callers that cannot be verified (a script, a
-//! command-line tool such as `notify-send`) are still served, but under one
-//! shared unverified identity with its own rate limit, never under a name they
-//! chose.
+//! Authenticates notification producers and checks their current capability.
 
 use std::sync::Arc;
 
-use aurea_desktop_api::notifications::NotificationCategory;
+use aurea_desktop_api::{
+    application::{ApplicationCapability, PermissionBroker},
+    notifications::NotificationCategory,
+};
 use aurea_notifications::NotificationSource;
 use aurea_security::LinuxSessionBusCallerResolver;
+use zbus::{fdo, message::Header};
 
-/// Application id used for callers the platform could not attribute.
-pub const UNVERIFIED_APP_ID: &str = "org.aureaos.UnverifiedNotifier";
-
-/// Resolves a D-Bus unique sender to a notification source.
+/// Authenticates and authorizes one notification operation from its D-Bus header.
 pub trait NotificationCallerResolver: Send + Sync {
-    fn source_for(&self, sender: &str, category: NotificationCategory) -> NotificationSource;
+    fn source_for(
+        &self,
+        header: &Header<'_>,
+        category: NotificationCategory,
+    ) -> fdo::Result<NotificationSource>;
 }
 
-/// Production resolver backed by the platform's bus caller resolver.
+/// Production resolver: trusted OS identity plus the session-wide permission broker.
 pub struct PlatformCallerResolver {
     resolver: LinuxSessionBusCallerResolver,
+    broker: Arc<dyn PermissionBroker>,
 }
 
 impl PlatformCallerResolver {
-    pub fn new(resolver: LinuxSessionBusCallerResolver) -> Arc<Self> {
-        Arc::new(Self { resolver })
+    pub fn new(
+        resolver: LinuxSessionBusCallerResolver,
+        broker: Arc<dyn PermissionBroker>,
+    ) -> Arc<Self> {
+        Arc::new(Self { resolver, broker })
     }
 }
 
 impl NotificationCallerResolver for PlatformCallerResolver {
-    fn source_for(&self, sender: &str, category: NotificationCategory) -> NotificationSource {
-        self.resolver
-            .resolve(sender)
-            .ok()
-            .and_then(|application| {
-                NotificationSource::application(application.application_id().as_str(), category)
-            })
-            .unwrap_or_else(|| unverified(category))
-    }
-}
-
-/// The shared identity of unverified callers.
-pub fn unverified(category: NotificationCategory) -> NotificationSource {
-    NotificationSource::application(UNVERIFIED_APP_ID, category)
-        .expect("the unverified notifier id is a valid application id")
-}
-
-/// Serves every caller under the shared unverified identity. Used when the
-/// platform identity sources (logind, installed-application manifest) are not
-/// available, for example on a development machine.
-pub struct UnverifiedCallerResolver;
-
-impl NotificationCallerResolver for UnverifiedCallerResolver {
-    fn source_for(&self, _sender: &str, category: NotificationCategory) -> NotificationSource {
-        unverified(category)
+    fn source_for(
+        &self,
+        header: &Header<'_>,
+        category: NotificationCategory,
+    ) -> fdo::Result<NotificationSource> {
+        let sender = header
+            .sender()
+            .ok_or_else(|| fdo::Error::AccessDenied("missing D-Bus sender".to_owned()))?;
+        let caller = self
+            .resolver
+            .resolve(sender.as_str())
+            .map_err(|_| fdo::Error::AccessDenied("caller identity could not be verified".to_owned()))?;
+        if !caller.declares(ApplicationCapability::Notifications) {
+            return Err(fdo::Error::AccessDenied("notifications capability is not declared".to_owned()));
+        }
+        match self
+            .broker
+            .has_active_grant(&caller, ApplicationCapability::Notifications)
+        {
+            Ok(true) => {}
+            Ok(false) => return Err(fdo::Error::AccessDenied("notifications capability is not granted".to_owned())),
+            Err(_) => return Err(fdo::Error::Failed("permission broker unavailable".to_owned())),
+        }
+        NotificationSource::application(caller.application_id().as_str(), category)
+            .ok_or_else(|| fdo::Error::AccessDenied("invalid application identity".to_owned()))
     }
 }
