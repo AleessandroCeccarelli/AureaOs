@@ -169,8 +169,16 @@ pub enum ShieldRuntimeConnectionError {
 impl ShieldRuntime for SystemdShieldRuntime {
     fn activate(
         &self,
-        _settings: ShieldProtectionSettings,
+        settings: ShieldProtectionSettings,
     ) -> Result<(), ShieldProtectionDegradation> {
+        // A disabled user preference must never start the scanner or reopen
+        // admission. Reuse the normal drain/ownership-aware deactivation path
+        // so a scanner previously started by Shield is stopped safely while
+        // an administrator-owned pre-existing scanner remains untouched.
+        if !settings.is_enabled() {
+            return self.deactivate();
+        }
+
         // Fedora owns FreshClam independently. Shield consumes the installed
         // database but never starts, stops or reschedules the updater.
         if self.has_clamav_database() {
