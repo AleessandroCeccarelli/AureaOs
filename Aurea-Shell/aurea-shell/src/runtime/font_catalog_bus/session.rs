@@ -17,7 +17,11 @@ use aurea_text_services::FontServices;
 use zbus::blocking::connection::Builder;
 
 use crate::{appearance::AppearanceManager, runtime::font_catalog::FontDescriptorPreparer};
-use super::{interface::FontCatalogInterface, signals::DesktopSignalWorker};
+use super::{
+    interface::FontCatalogInterface,
+    permission_interface::PermissionBrokerInterface,
+    signals::DesktopSignalWorker,
+};
 use crate::runtime::appearance_bus::AppearanceInterface;
 
 const BUS_NAME: &str = "org.aureaos.Desktop1";
@@ -47,6 +51,9 @@ impl DesktopBusSession {
         let font_interface = FontCatalogInterface::new(
             Arc::clone(&font_provider), preparer, Arc::clone(&resolver), Arc::clone(&broker),
         );
+        let permission_interface = PermissionBrokerInterface::new(
+            Arc::clone(&resolver), Arc::clone(&broker),
+        );
         let appearance_interface = AppearanceInterface::new(
             appearance.clone(), manager, resolver, broker,
         );
@@ -59,6 +66,8 @@ impl DesktopBusSession {
             .map_err(|error| format!("FontCatalog1 interface rejected: {error}"))?
             .serve_at(OBJECT_PATH, appearance_interface)
             .map_err(|error| format!("Appearance1 interface rejected: {error}"))?
+            .serve_at(OBJECT_PATH, permission_interface)
+            .map_err(|error| format!("PermissionBroker1 interface rejected: {error}"))?
             .build()
             .map_err(|error| format!("desktop bus name unavailable: {error}"))?;
 
