@@ -155,6 +155,8 @@ pub struct CompositorCreateInfo {
     pub tiling_settings: tiling::TilingSettingsController,
     pub text_insertion: text_services::TextInsertionReceiver,
     pub clipboard: std::sync::Arc<dyn clipboard::ClipboardProvider>,
+    /// Trusted in-process capability for Shield protection preferences.
+    pub shield_settings: Option<security::ShieldSettingsController>,
 }
 
 /// Transitional legacy factory boundary retained for existing consumers.
