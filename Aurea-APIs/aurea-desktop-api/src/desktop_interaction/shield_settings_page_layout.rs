@@ -202,6 +202,61 @@ pub const fn control_semantics(
     }
 }
 
+/// Semantic role for non-interactive Shield page regions.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum ShieldSettingsPageRegionRole {
+    RadioGroup,
+    Status,
+    Alert,
+}
+
+/// Accessibility metadata for a named page region.
+///
+/// The renderer maps Status and Alert to the corresponding platform live-region
+/// behavior. A RadioGroup owns the three profile radio controls and their
+/// single Tab stop.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct ShieldSettingsPageRegionSemantics {
+    pub role: ShieldSettingsPageRegionRole,
+    pub accessible_name: &'static str,
+    pub busy: bool,
+    pub live: bool,
+}
+
+/// Builds profile-group semantics using the localized group name from the Shell.
+pub const fn profile_group_semantics(
+    accessible_name: &'static str,
+    snapshot: ShieldSettingsPageSnapshot,
+) -> ShieldSettingsPageRegionSemantics {
+    ShieldSettingsPageRegionSemantics {
+        role: ShieldSettingsPageRegionRole::RadioGroup,
+        accessible_name,
+        busy: snapshot.operation == super::ShieldSettingsPageOperation::Applying,
+        live: false,
+    }
+}
+
+/// Builds the effective status region semantics.
+///
+/// Status updates are polite; errors are assertive and must not be announced
+/// as ordinary status changes.
+pub const fn status_region_semantics(
+    accessible_name: &'static str,
+    snapshot: ShieldSettingsPageSnapshot,
+    is_error: bool,
+) -> ShieldSettingsPageRegionSemantics {
+    ShieldSettingsPageRegionSemantics {
+        role: if is_error {
+            ShieldSettingsPageRegionRole::Alert
+        } else {
+            ShieldSettingsPageRegionRole::Status
+        },
+        accessible_name,
+        busy: snapshot.operation == super::ShieldSettingsPageOperation::Applying,
+        live: true,
+    }
+}
+
 /// Returns whether a control is enabled for keyboard and accessibility interaction.
 ///
 /// The selected profile remains enabled and focusable: it is the checked radio
