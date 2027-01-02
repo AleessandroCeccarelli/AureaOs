@@ -58,6 +58,10 @@ impl<A: App + 'static> Host<A> {
     pub(crate) fn seat_removed(&mut self) {
         self.drop_keyboard();
         self.drop_pointer();
+        if let Some(drag_drop) = self.drag_drop.as_mut() {
+            drag_drop.detach_seat();
+        }
+        self.drops = Default::default();
         if let Some(binding) = self.seat.take()
             && binding.seat.version() >= 5
         {

@@ -7,12 +7,17 @@
 
 use std::collections::HashMap;
 
+use aurea_wayland_drag_drop::{ManagerData, WaylandDragDropClient};
+
 use aurea_app_window::{App, Context, Event, ScaleTracker};
 use calloop::LoopHandle;
 use wayland_client::{
-    QueueHandle,
+    Connection, QueueHandle,
     globals::GlobalList,
-    protocol::{wl_compositor::WlCompositor, wl_output::WlOutput, wl_shm::WlShm},
+    protocol::{
+        wl_compositor::WlCompositor, wl_data_device_manager::WlDataDeviceManager,
+        wl_output::WlOutput, wl_shm::WlShm,
+    },
 };
 use wayland_protocols::xdg::{
     decoration::zv1::client::zxdg_decoration_manager_v1::ZxdgDecorationManagerV1,
@@ -20,8 +25,9 @@ use wayland_protocols::xdg::{
 };
 
 use crate::{
-    cursor_shape::CursorShape, error::RunError, keyboard::KeyboardInput, pointer::PointerInput,
-    scaling::SurfaceScaling, seat::SeatBinding, shm::ShmBuffers, window::XdgWindow,
+    cursor_shape::CursorShape, drop::DropState, error::RunError, keyboard::KeyboardInput,
+    pointer::PointerInput, scaling::SurfaceScaling, seat::SeatBinding, shm::ShmBuffers,
+    window::XdgWindow,
 };
 
 /// `wl_compositor` v6 states the preferred buffer scale itself.
@@ -49,10 +55,15 @@ pub struct Host<A: App + 'static> {
     pub frame_pending: bool,
     pub exit: bool,
     pub last_input_serial: Option<u32>,
+    pub connection: Connection,
+    /// Present when the compositor offers `wl_data_device_manager`.
+    pub drag_drop: Option<WaylandDragDropClient>,
+    pub drops: DropState,
 }
 
 impl<A: App + 'static> Host<A> {
     pub fn new(
+        connection: Connection,
         globals: &GlobalList,
         qh: &QueueHandle<Self>,
         loop_handle: LoopHandle<'static, Self>,
@@ -71,6 +82,10 @@ impl<A: App + 'static> Host<A> {
         let decorations: Option<ZxdgDecorationManagerV1> = globals.bind(qh, 1..=1, ()).ok();
         let window = XdgWindow::create(&compositor, &wm_base, decorations.as_ref(), qh, &config);
         let scaling = SurfaceScaling::bind(globals, &window.surface, qh);
+        let drag_drop = globals
+            .bind::<WlDataDeviceManager, _, _>(qh, 1..=3, ManagerData)
+            .ok()
+            .map(WaylandDragDropClient::new);
         let mut host = Self {
             app,
             window,
@@ -91,6 +106,9 @@ impl<A: App + 'static> Host<A> {
             frame_pending: false,
             exit: false,
             last_input_serial: None,
+            connection,
+            drag_drop,
+            drops: DropState::default(),
         };
         host.bind_initial_globals(globals, qh);
         Ok(host)

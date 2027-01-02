@@ -13,6 +13,7 @@
 
 mod connection;
 mod cursor_shape;
+mod drop;
 mod error;
 mod globals;
 mod host;

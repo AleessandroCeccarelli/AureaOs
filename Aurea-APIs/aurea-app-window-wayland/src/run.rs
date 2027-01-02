@@ -28,10 +28,11 @@ pub fn run<A: App + 'static>(app: A) -> Result<(), RunError> {
     let mut event_loop: EventLoop<Host<A>> =
         EventLoop::try_new().map_err(|error| RunError::new("event loop", error))?;
 
-    let mut host = Host::new(&globals, &qh, event_loop.handle(), app)?;
+    let mut host = Host::new(connection.clone(), &globals, &qh, event_loop.handle(), app)?;
     let mut pump = ConnectionPump::new(connection, queue);
     pump.watch(&event_loop.handle())?;
     pump.dispatch_pending(&mut host)?;
+    host.process_drops();
 
     if let Some(interval) = tick {
         event_loop
@@ -51,6 +52,7 @@ pub fn run<A: App + 'static>(app: A) -> Result<(), RunError> {
             .dispatch(WAIT, &mut host)
             .map_err(|error| RunError::new("event loop", error))?;
         pump.pump(&mut host)?;
+        host.process_drops();
     }
     Ok(())
 }

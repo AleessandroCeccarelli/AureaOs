@@ -226,6 +226,8 @@ name = "aurea-app-window-wayland"
 version = "0.1.0"
 dependencies = [
  "aurea-app-window",
+ "aurea-desktop-api",
+ "aurea-wayland-drag-drop",
  "calloop",
  "libc",
  "memmap2",

@@ -64,6 +64,8 @@ pub enum ConspectusText {
     PrintChoosePrinter,
     /// The job was handed to the printer.
     PrintSent,
+    /// Shown while a file is dragged over the window.
+    DropToOpen,
     /// The file chooser's title.
     OpenTitle,
     /// The chooser's filter for what Conspectus can open.
@@ -82,7 +84,7 @@ pub enum ConspectusText {
 
 impl ConspectusText {
     /// Every identifier, for catalog completeness checks.
-    pub const ALL: [Self; 37] = [
+    pub const ALL: [Self; 38] = [
         Self::AppName,
         Self::OpenHint,
         Self::PageOf,
@@ -113,6 +115,7 @@ impl ConspectusText {
         Self::PrintBadRange,
         Self::PrintChoosePrinter,
         Self::PrintSent,
+        Self::DropToOpen,
         Self::OpenTitle,
         Self::OpenDocuments,
         Self::OpenAllFiles,
@@ -149,12 +152,12 @@ impl ConspectusText {
                 "Conspectus",
             ],
             Self::OpenHint => [
-                "Apri un file per leggerlo",
-                "Open a file to read it",
-                "Öffnen Sie eine Datei, um sie zu lesen",
-                "Ouvrez un fichier pour le lire",
-                "Abre un archivo para leerlo",
-                "Abra um ficheiro para o ler",
+                "Trascina qui un file o premi Ctrl+O",
+                "Drop a file here or press Ctrl+O",
+                "Datei hierher ziehen oder Strg+O drücken",
+                "Déposez un fichier ici ou appuyez sur Ctrl+O",
+                "Suelta un archivo aquí o pulsa Ctrl+O",
+                "Largue um ficheiro aqui ou prima Ctrl+O",
             ],
             Self::PageOf => [
                 "{page} / {count}",
@@ -313,6 +316,14 @@ impl ConspectusText {
                 "Aucune imprimante configurée : ajoutez-en une dans Réglages Système",
                 "No hay ninguna impresora configurada: añade una en Ajustes del Sistema",
                 "Nenhuma impressora configurada: adicione uma nas Definições do Sistema",
+            ],
+            Self::DropToOpen => [
+                "Rilascia per aprire",
+                "Drop to open",
+                "Zum Öffnen loslassen",
+                "Relâchez pour ouvrir",
+                "Suelta para abrir",
+                "Largue para abrir",
             ],
             Self::OpenTitle => [
                 "Apri un documento",

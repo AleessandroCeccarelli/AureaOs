@@ -48,6 +48,9 @@ impl<A: App + 'static> Host<A> {
         match interface {
             "wl_seat" if self.seat.is_none() => {
                 let seat = registry.bind::<WlSeat, _, _>(name, version.min(SEAT_VERSION), qh, ());
+                if let Some(drag_drop) = self.drag_drop.as_mut() {
+                    drag_drop.attach_seat(qh, &seat);
+                }
                 self.seat = Some(SeatBinding { name, seat });
             }
             "wl_output" => {

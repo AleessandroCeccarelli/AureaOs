@@ -41,9 +41,11 @@ fn the_two_schemes_differ() {
 
 #[test]
 fn reduced_transparency_removes_the_scrim_and_the_shadow() {
-    let mut appearance = AppearanceSnapshot::default();
-    appearance.color_scheme = ColorScheme::Light;
-    appearance.reduced_transparency = false;
+    let mut appearance = AppearanceSnapshot {
+        color_scheme: ColorScheme::Light,
+        reduced_transparency: false,
+        ..AppearanceSnapshot::default()
+    };
     let normal = Palette::for_appearance(&appearance);
     assert!(normal.scrim.alpha > 0 && normal.shadow.alpha > 0);
 

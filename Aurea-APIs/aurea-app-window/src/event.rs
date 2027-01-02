@@ -23,4 +23,11 @@ pub enum Event {
     Modifiers(Modifiers),
     Pointer(PointerEvent),
     Scroll(ScrollDelta),
+    /// A drag that carries files is over the window (`true`) or has left it,
+    /// been dropped or been cancelled (`false`). Show that dropping opens.
+    DropHover(bool),
+    /// Files were dropped on the window: local paths, as many as the drag
+    /// carried (bounded by the system's file list limit). The drag is
+    /// accepted only when it carries files, so this is never empty.
+    FilesDropped(Vec<std::path::PathBuf>),
 }

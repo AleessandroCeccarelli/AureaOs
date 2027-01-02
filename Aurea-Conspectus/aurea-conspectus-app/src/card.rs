@@ -302,3 +302,32 @@ fn button(
         ink,
     );
 }
+
+/// Shown over the window while a drag carrying files is above it: the page
+/// dims, an accent frame marks the window as the target, and a card says
+/// that dropping opens the file.
+pub fn paint_drop_hint(
+    canvas: &mut Canvas,
+    face: &mut Typography,
+    palette: &Palette,
+    area: Rect,
+    text: &str,
+) {
+    canvas.set_clip(Some(area));
+    canvas.fill_rect(area, palette.scrim);
+    let frame = Rect {
+        x: area.x + 10.0,
+        y: area.y + 10.0,
+        width: (area.width - 20.0).max(1.0),
+        height: (area.height - 20.0).max(1.0),
+    };
+    canvas.stroke_rounded_rect(frame, Radii::all(12.0), 3.0, palette.accent);
+    let label = face.fit(text, (area.width - 80.0).max(40.0));
+    let width = face.measure(&label) + 48.0;
+    let height = face.line_height() + 32.0;
+    let card = centered(area, width, height);
+    paint_card_surface(canvas, palette, card);
+    let baseline = card.y + (card.height - face.line_height()) / 2.0 + face.ascent();
+    face.draw(canvas, card.x + 24.0, baseline, &label, palette.text);
+    canvas.set_clip(None);
+}

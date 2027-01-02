@@ -199,3 +199,45 @@ fn without_a_chooser_the_key_says_so_instead_of_doing_nothing() {
     ctrl_o(&mut app);
     assert_ne!(before, pixels(&mut app));
 }
+
+#[test]
+fn a_file_dropped_on_the_window_opens() {
+    let file = Scratch::pdf("dropped.pdf");
+    let Some(mut app) = empty_window(None) else {
+        return;
+    };
+    let _ = title_after_ticks(&mut app);
+    app.event(
+        Event::FilesDropped(vec![file.0.clone()]),
+        &mut Context::new(),
+    );
+    assert_eq!(title_after_ticks(&mut app).as_deref(), Some("dropped.pdf"));
+}
+
+#[test]
+fn a_drag_over_the_window_shows_a_hint_until_it_leaves() {
+    let Some(mut app) = empty_window(None) else {
+        return;
+    };
+    let plain = pixels(&mut app);
+    app.event(Event::DropHover(true), &mut Context::new());
+    let hovering = pixels(&mut app);
+    assert_ne!(plain, hovering, "the window shows it will open the file");
+    app.event(Event::DropHover(false), &mut Context::new());
+    assert_eq!(plain, pixels(&mut app), "the hint is gone again");
+}
+
+#[test]
+fn dropping_an_unreadable_file_says_so_instead_of_staying_blank() {
+    let Some(mut app) = empty_window(None) else {
+        return;
+    };
+    let _ = title_after_ticks(&mut app);
+    let plain = pixels(&mut app);
+    app.event(
+        Event::FilesDropped(vec![PathBuf::from("/nonexistent/missing.pdf")]),
+        &mut Context::new(),
+    );
+    assert_eq!(title_after_ticks(&mut app).as_deref(), Some("missing.pdf"));
+    assert_ne!(plain, pixels(&mut app));
+}

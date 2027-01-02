@@ -13,6 +13,8 @@ license = "GPL-3.0-or-later"
 
 [dependencies]
 aurea-app-window = { path = "../aurea-app-window" }
+aurea-desktop-api = { path = "../aurea-desktop-api" }
+aurea-wayland-drag-drop = { path = "../aurea-wayland-drag-drop" }
 wayland-client = "=0.31.15"
 wayland-protocols = { version = "=0.32.13", features = ["client", "staging", "unstable"] }
 calloop = "=0.14.5"

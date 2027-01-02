@@ -60,6 +60,7 @@ pub struct ConspectusApp {
     printing: Box<dyn Printing>,
     chooser: Option<Arc<dyn FileChooser>>,
     asking: Option<Asking>,
+    dropping: bool,
     print: Option<PrintCard>,
     notice: Option<(ConspectusText, Instant)>,
     locale: Locale,
@@ -95,6 +96,7 @@ impl ConspectusApp {
             printing,
             chooser: None,
             asking: None,
+            dropping: false,
             print: None,
             notice: None,
             locale,
@@ -142,6 +144,15 @@ impl ConspectusApp {
     fn tell(&mut self, text: ConspectusText) {
         self.notice = Some((text, Instant::now()));
         self.dirty = true;
+    }
+
+    /// Opens what was dropped on the window: the first file of the drag.
+    fn open_dropped(&mut self, paths: Vec<std::path::PathBuf>) {
+        if let Some(path) = paths.first() {
+            self.print = None;
+            let outcome = document::open(path, &self.converter);
+            self.apply(outcome);
+        }
     }
 
     fn poll_chooser(&mut self) {
@@ -487,6 +498,16 @@ impl App for ConspectusApp {
             }) => self.pointer_button(time_ms, x as f32, y as f32, context),
             Event::Pointer(PointerEvent::Button { .. }) => {}
             Event::Scroll(delta) => self.scroll(delta),
+            Event::DropHover(over) => {
+                if self.dropping != over {
+                    self.dropping = over;
+                    self.dirty = true;
+                }
+            }
+            Event::FilesDropped(paths) => {
+                self.dropping = false;
+                self.open_dropped(paths);
+            }
         }
     }
 
@@ -592,6 +613,16 @@ impl App for ConspectusApp {
                 &self.palette,
                 self.locale,
                 area,
+            );
+        }
+
+        if self.dropping {
+            card::paint_drop_hint(
+                &mut canvas,
+                &mut self.face,
+                &self.palette,
+                area,
+                ConspectusText::DropToOpen.resolve(self.locale),
             );
         }
 
