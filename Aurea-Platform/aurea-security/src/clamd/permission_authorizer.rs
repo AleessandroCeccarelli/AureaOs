@@ -104,6 +104,32 @@ impl UnixPeerScanApplicationResolver {
     pub fn new(resolver: AuthenticatedUnixCallerResolver) -> Self {
         Self { resolver }
     }
+
+    /// Opens the trusted AureaOS image application catalog and logind session
+    /// resolver used for first-party native applications.
+    ///
+    /// Applications not represented by the protected image manifest are
+    /// rejected. RPM/Flatpak attribution must be added through an explicitly
+    /// trusted composite catalog before those deployments can use Shield.
+    pub fn open_image_catalog() -> io::Result<Self> {
+        use crate::{
+            ImageInstalledApplicationCatalog, LinuxInstalledUnixApplicationResolver,
+            LogindUnixPeerSessionProvider,
+        };
+
+        let sessions = LogindUnixPeerSessionProvider::connect().map_err(|error| {
+            io::Error::other(format!("logind session provider unavailable: {error:?}"))
+        })?;
+        let catalog = ImageInstalledApplicationCatalog::open().map_err(|error| {
+            io::Error::other(format!("AureaOS image application catalog unavailable: {error}"))
+        })?;
+        let applications = LinuxInstalledUnixApplicationResolver::new(Box::new(catalog));
+        let resolver = AuthenticatedUnixCallerResolver::new(
+            Box::new(sessions),
+            Box::new(applications),
+        );
+        Ok(Self::new(resolver))
+    }
 }
 
 impl ScanPeerApplicationResolver for UnixPeerScanApplicationResolver {
