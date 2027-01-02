@@ -34,6 +34,8 @@ pub struct ShieldProtectionPagePresentation {
     pub status_label: &'static str,
     /// Localized progress text shown while a preference is being applied.
     pub applying_label: &'static str,
+    /// Polite live-region text for the latest request lifecycle transition.
+    pub announcement_message: Option<&'static str>,
     pub error_message: Option<&'static str>,
     /// Cause-specific explanation when effective protection is degraded.
     pub degradation_message: Option<&'static str>,
@@ -82,6 +84,18 @@ impl ShieldProtectionPagePresentation {
             }
             _ => None,
         };
+        let announcement_message = if page.operation() == ShieldSettingsPageOperation::Applying {
+            Some(ShieldProtectionText::Applying.resolve(locale))
+        } else if let Some(error) = page.last_error() {
+            Some(match error {
+                ShieldSettingsPageError::Unavailable => ShieldProtectionText::Unavailable.resolve(locale),
+                ShieldSettingsPageError::TransitionFailed => ShieldProtectionText::TransitionFailed.resolve(locale),
+            })
+        } else if page.last_change_applied() {
+            Some(ShieldProtectionText::ChangeApplied.resolve(locale))
+        } else {
+            None
+        };
         let error_message = match page.last_error() {
             Some(ShieldSettingsPageError::Unavailable) => {
                 Some(ShieldProtectionText::Unavailable.resolve(locale))
@@ -108,6 +122,7 @@ impl ShieldProtectionPagePresentation {
             status_title: ShieldProtectionText::StatusTitle.resolve(locale),
             status_label: status_label.resolve(locale),
             applying_label: ShieldProtectionText::Applying.resolve(locale),
+            announcement_message,
             error_message,
             degradation_message,
             profile: preferences.profile(),
