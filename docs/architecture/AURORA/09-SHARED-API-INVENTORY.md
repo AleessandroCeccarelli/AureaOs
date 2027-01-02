@@ -3924,3 +3924,27 @@ integrity rules. No schema migration is claimed by this update.
 
 **Validation status:** source-level changes and contracts are recorded. No
 build, formatting, unit test, CI or runtime validation has been performed.
+
+
+
+### Permission Broker — keyed lookup integrity and concurrent revocation
+
+**Implementation update — 2 January 2027:** single-grant reads and revocations
+now verify that the decoded record ID matches the ID encoded in the requested
+storage key. A valid payload under a mismatched key is treated as corruption;
+it cannot be returned as another grant or mutated through a forged lookup.
+
+A second cross-process race was identified in revocation. A plain read followed
+by a later unconditional write could overwrite a concurrent revocation with
+stale metadata. Aurea Storage transactions now provide
+`compare_and_put`: the replacement is accepted only when the transaction
+snapshot still contains the exact value previously read. The local backend
+implements this comparison within its transaction snapshot and the grant
+repository uses it for revocation. If another process changed the record
+before the transaction began, the compare fails and the broker can re-read
+authoritative state to reconcile the already-revoked result. Stale transactions
+that race after snapshot creation remain protected by commit conflict detection.
+
+**Validation status:** the key-integrity and compare-and-put changes are
+committed, but no build, formatting, unit test, CI or runtime validation has
+been performed.
