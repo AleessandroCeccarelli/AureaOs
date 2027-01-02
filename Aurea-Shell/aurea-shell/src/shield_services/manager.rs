@@ -58,8 +58,7 @@ impl ShieldServicesManager {
             super::profile_configuration::ShieldProfileConfiguration::from_profile(
                 settings.settings().profile(),
             )?;
-        let scan_config = profile_configuration.scan_config();
-        let broker_policy = profile_configuration.broker_policy();
+        let (scan_config, broker_policy) = profile_configuration.into_parts();
 
         let service = ShieldService::bind_image_catalog(
             socket_path,
