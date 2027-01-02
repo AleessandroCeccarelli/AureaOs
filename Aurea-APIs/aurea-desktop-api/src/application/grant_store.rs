@@ -142,12 +142,7 @@ impl GrantRepository for InMemoryGrantRepository {
     }
 
     fn store(&self, record: PermissionGrantRecord) -> Result<(), GrantRepositoryError> {
-        if !record.has_valid_scope_binding()
-            || record.revoked_unix_seconds.is_some()
-            || record
-                .expires_unix_seconds
-                .is_some_and(|expires| expires <= record.created_unix_seconds)
-        {
+        if !record.has_valid_metadata() || record.revoked_unix_seconds.is_some() {
             return Err(GrantRepositoryError::CorruptRecord);
         }
 
@@ -228,7 +223,7 @@ impl GrantRepository for InMemoryGrantRepository {
         Ok(records.values().any(|record| {
             &record.application_id == application_id
                 && record.capability == capability
-                && record.has_valid_scope_binding()
+                && record.has_valid_metadata()
                 && record.is_within_time_window(now_unix_seconds)
                 && match record.scope {
                     super::PermissionScope::Persistent => true,
