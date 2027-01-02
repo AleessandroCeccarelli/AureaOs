@@ -160,6 +160,8 @@ pub struct ShellRuntime {
         Option<aurea_desktop_api::desktop_interaction::ClipboardHistoryPanelController>,
     pending_history_pastes: VecDeque<(Instant, TextInsertionResponse)>,
     permission_broker: Option<Arc<dyn aurea_desktop_api::application::PermissionBroker>>,
+    permission_administration:
+        Option<Arc<dyn aurea_desktop_api::application::PermissionBrokerAdministration>>,
     permission_consent: Option<crate::permission_consent::PermissionConsentController>,
     permission_consent_adapter: Option<crate::permission_consent::ShellPermissionConsent>,
     permission_consent_presentation:
