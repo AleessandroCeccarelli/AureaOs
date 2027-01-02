@@ -563,7 +563,7 @@ fn worker_loop(
             ))
         } else {
             client
-                .scan_cancellable(&job.request, job.peer, resolver.as_ref(), &job.cancelled)
+                .scan_cancellable(&job.request, job.peer.clone(), resolver.as_ref(), &job.cancelled)
                 .map_err(ScanExecutionError::Engine)
         };
 
@@ -582,7 +582,7 @@ fn worker_loop(
         let mut state = lock
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
-        release_admission_slot(&mut state, process_key(job.peer));
+        release_admission_slot(&mut state, process_key(&job.peer));
         if state.outstanding == 0 {
             changed.notify_all();
         }
