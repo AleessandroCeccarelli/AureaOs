@@ -3986,3 +3986,15 @@ background retry or success inference is claimed.
 **Validation status:** this records the semantics of the current writer,
 repository and broker paths. No build, formatting, unit test, CI, crash-injection
 or power-loss validation has been performed.
+
+### Permission Broker — grant ID wire-contract test alignment
+
+**Implementation update — 2 January 2027:** the permission wire test contained
+an obsolete assertion that accepted the reserved zero grant ID, while the
+current canonical decimal parser correctly rejects zero. The test now asserts
+that zero is invalid, matching the parser and the persistent grant metadata
+invariant. This is a test-contract correction only; no runtime behavior was
+changed by this commit.
+
+**Validation status:** the assertion was updated but the test suite has not
+been executed. No build, formatting, CI or runtime validation is claimed.
