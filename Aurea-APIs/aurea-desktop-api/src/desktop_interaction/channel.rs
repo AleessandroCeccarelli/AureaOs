@@ -26,6 +26,7 @@ pub struct DesktopInteractionSender {
     clipboard_history_panel: ClipboardHistoryPanelController,
     notification_toasts: NotificationToastController,
     notification_settings: NotificationSettingsController,
+    shield_settings_page: ShieldSettingsPageController,
     settings_text_field: SettingsTextFieldController,
     quick_tiles: QuickTilesController,
     quick_sliders: QuickSlidersController,
@@ -170,6 +171,11 @@ impl DesktopInteractionSender {
 
     pub fn notification_settings_controller(&self) -> NotificationSettingsController {
         self.notification_settings.clone()
+    }
+
+    /// Returns the shared Shield Settings snapshot and request controller.
+    pub fn shield_settings_page_controller(&self) -> ShieldSettingsPageController {
+        self.shield_settings_page.clone()
     }
 
     pub fn settings_text_field_controller(&self) -> SettingsTextFieldController {
@@ -566,6 +572,7 @@ pub fn desktop_interaction_channel() -> (DesktopInteractionSender, DesktopIntera
     let clipboard_history_panel = ClipboardHistoryPanelController::default();
     let notification_toasts = NotificationToastController::default();
     let notification_settings = NotificationSettingsController::default();
+    let shield_settings_page = ShieldSettingsPageController::default();
     let settings_text_field = SettingsTextFieldController::default();
     let quick_tiles = QuickTilesController::default();
     let quick_sliders = QuickSlidersController::default();
@@ -595,6 +602,7 @@ pub fn desktop_interaction_channel() -> (DesktopInteractionSender, DesktopIntera
             clipboard_history_panel: clipboard_history_panel.clone(),
             notification_toasts: notification_toasts.clone(),
             notification_settings: notification_settings.clone(),
+            shield_settings_page: shield_settings_page.clone(),
             settings_text_field: settings_text_field.clone(),
             quick_tiles: quick_tiles.clone(),
             quick_sliders: quick_sliders.clone(),
@@ -619,6 +627,7 @@ pub fn desktop_interaction_channel() -> (DesktopInteractionSender, DesktopIntera
             clipboard_history_panel,
             notification_toasts,
             notification_settings,
+            shield_settings_page,
             settings_text_field,
             quick_tiles,
             quick_sliders,
