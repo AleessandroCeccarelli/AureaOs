@@ -79,6 +79,7 @@ impl ShellRuntime {
             effective: model.effective().state,
             operation,
             last_error,
+            last_change_applied: model.last_change_applied(),
             revision: 0,
         });
     }
