@@ -117,6 +117,12 @@ impl PermissionBroker for PermissionBrokerService {
         request: CapabilityRequest,
     ) -> Result<PermissionDecision, PermissionBrokerError> {
         request.validate()?;
+        if !self.repository
+            .is_session_active(caller.session_id())
+            .map_err(map_repository_error)?
+        {
+            return Ok(PermissionDecision::Denied);
+        }
 
         let outcome = self
             .policy
@@ -169,6 +175,12 @@ impl PermissionBroker for PermissionBrokerService {
         capability: super::ApplicationCapability,
     ) -> Result<bool, PermissionBrokerError> {
         if !self.policy.permits_existing_grant(caller, capability) {
+            return Ok(false);
+        }
+        if !self.repository
+            .is_session_active(caller.session_id())
+            .map_err(map_repository_error)?
+        {
             return Ok(false);
         }
 
