@@ -4018,3 +4018,22 @@ zero-removal success. The caller can retry a conflict against a fresh snapshot.
 **Validation status:** source-level ordering and backend stale-snapshot
 semantics were reviewed. No build, formatting, unit test, CI or concurrent
 runtime stress test has been performed.
+
+### Permission Broker — consent queue closure on session removal
+
+**Implementation update — 2 January 2027:** when Shell observes removal of
+its verified logind session, the Shell consent controller closes admission
+under a gate shared with the broker-facing adapter and cancels requests still
+waiting in the controller queue. The runtime also cancels prompts already
+moved into its presentation queue, clears the visible prompt and stops polling
+for new consent requests. This prevents a pending or newly queued prompt from
+being approved after the Shell has processed session removal.
+
+This is a UI/request-queue lifecycle safeguard, not yet a complete atomic
+barrier between a broker request that has already received approval and the
+persistent grant write. That remaining race requires repository-level session
+termination state coordinated atomically with grant insertion; it must not be
+claimed solved by queue cancellation alone.
+
+**Validation status:** source-level control flow reviewed. No build, test, CI,
+or concurrent runtime validation has been performed.
