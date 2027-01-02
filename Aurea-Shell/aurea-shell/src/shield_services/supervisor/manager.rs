@@ -31,6 +31,95 @@ use aurea_security::{
 
 use super::super::profile_configuration::ShieldProfileConfiguration;
 
+
+enum SupervisorCommand {
+    Reconfigure {
+        settings: ShieldProtectionSettings,
+        reply: mpsc::SyncSender<io::Result<()>>,
+    },
+    Shutdown {
+        reply: mpsc::SyncSender<io::Result<()>>,
+    },
+}
+
+/// Thread-safe command endpoint; the supervisor remains the sole state owner.
+#[derive(Clone)]
+pub(super) struct ShieldSupervisorHandle {
+    commands: mpsc::Sender<SupervisorCommand>,
+}
+
+impl ShieldSupervisorHandle {
+    pub(super) fn start(
+        socket_path: PathBuf,
+        settings: ShieldSettingsStore,
+        journal: Arc<ShieldAuditJournal>,
+        permissions: Arc<dyn PermissionBroker>,
+        status: ShieldProtectionStatusController,
+    ) -> io::Result<Self> {
+        let (commands, receiver) = mpsc::channel();
+        let (ready_sender, ready_receiver) = mpsc::sync_channel(1);
+        thread::Builder::new()
+            .name("aurea-shield-supervisor".to_owned())
+            .spawn(move || {
+                let mut supervisor = match ShieldSupervisor::start(
+                    socket_path, settings, journal, permissions, status,
+                ) {
+                    Ok(supervisor) => {
+                        let _ = ready_sender.send(Ok(()));
+                        supervisor
+                    }
+                    Err(error) => {
+                        let _ = ready_sender.send(Err(error.to_string()));
+                        return;
+                    }
+                };
+
+                while let Ok(command) = receiver.recv() {
+                    match command {
+                        SupervisorCommand::Reconfigure { settings, reply } => {
+                            let _ = reply.send(supervisor.reconfigure(settings));
+                        }
+                        SupervisorCommand::Shutdown { reply } => {
+                            let result = supervisor.stop();
+                            let _ = reply.send(result);
+                            break;
+                        }
+                    }
+                }
+            })?;
+
+        match ready_receiver.recv() {
+            Ok(Ok(())) => Ok(Self { commands }),
+            Ok(Err(error)) => Err(io::Error::other(format!(
+                "Shield supervisor startup failed: {error}"
+            ))),
+            Err(_) => Err(io::Error::other(
+                "Shield supervisor exited before reporting readiness",
+            )),
+        }
+    }
+
+    pub(super) fn reconfigure(&self, settings: ShieldProtectionSettings) -> io::Result<()> {
+        let (reply, result) = mpsc::sync_channel(1);
+        self.commands
+            .send(SupervisorCommand::Reconfigure { settings, reply })
+            .map_err(|_| io::Error::other("Shield supervisor is unavailable"))?;
+        result
+            .recv()
+            .map_err(|_| io::Error::other("Shield supervisor dropped the reconfiguration result"))?
+    }
+
+    pub(super) fn stop(&self) -> io::Result<()> {
+        let (reply, result) = mpsc::sync_channel(1);
+        self.commands
+            .send(SupervisorCommand::Shutdown { reply })
+            .map_err(|_| io::Error::other("Shield supervisor is unavailable"))?;
+        result
+            .recv()
+            .map_err(|_| io::Error::other("Shield supervisor dropped the shutdown result"))?
+    }
+}
+
 struct ActiveService {
     shutdown: Arc<AtomicBool>,
     worker: JoinHandle<io::Result<()>>,
