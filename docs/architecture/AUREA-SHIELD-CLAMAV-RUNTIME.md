@@ -2,7 +2,7 @@
 
 # Aurea Shield — ClamAV runtime integration
 
-- Status (2027-01-02): Fedora 45 packaged ClamAV 1.4.7 remains the selected host engine; the private ClamAV 1.5.5 RPM and its private services are retired. The bounded Rust ClamD INSTREAM adapter, process-pinned Shield IPC transport, scan coordinator, object registry and broker facade are implemented. A trusted `ShieldService` composition manager now binds those components to an injected session-wide `PermissionBroker`, authenticated Unix peer resolver, authoritative trigger authorizer, durable audit journal and systemd lifecycle adapter. This is a composition owner, not a deployed daemon: the repository still has no non-test Shield service entrypoint or systemd unit. Production activation remains blocked on a safe same-process or separately authenticated cross-process bridge to the Shell-hosted session-wide permission broker, concrete trusted peer/session/application resolver providers, a concrete authoritative `ScanTriggerAuthorizer`, durable storage/service identity wiring, Fedora ClamD provisioning and permissions, SELinux policy, and live runtime validation. Do not enable ClamD for Shield or describe scanning as operational until those gates are closed. SCM_RIGHTS remains part of application-to-broker descriptor registration; it is no longer used for broker-to-ClamD transport.
+- Status (2027-01-02): Fedora 45 packaged ClamAV 1.4.7 remains the selected host engine; the private ClamAV 1.5.5 RPM and its private services are retired. The bounded Rust ClamD INSTREAM adapter, process-pinned Shield IPC transport, scan coordinator, object registry and broker facade are implemented. A trusted `ShieldService` composition manager now binds those components to an injected session-wide `PermissionBroker`, authenticated Unix peer resolver, authoritative trigger authorizer, durable audit journal and systemd lifecycle adapter. This is a composition owner, not a deployed daemon: the repository still has no non-test Shield service entrypoint or systemd unit. Production activation remains blocked on a safe same-process or separately authenticated cross-process bridge to the Shell-hosted session-wide permission broker, concrete trusted peer/session/application resolver providers, a production authoritative execution-intent `ScanTriggerAuthorizer`, durable storage/service identity wiring, Fedora ClamD provisioning and permissions, SELinux policy, and live runtime validation. Do not enable ClamD for Shield or describe scanning as operational until those gates are closed. SCM_RIGHTS remains part of application-to-broker descriptor registration; it is no longer used for broker-to-ClamD transport.
 - Date: 2026-12-12.
 
 ## Live ISO packaging boundary
@@ -221,9 +221,14 @@ claiming `FirstExecution`, `ExecutableChanged`, `DownloadCompleted` or
 `PackageInstalled` are rejected unless a trusted validator is configured and
 corroborates the exact peer, object handle and trigger against authoritative
 platform state. The default broker constructors have no trigger validator and
-therefore fail closed for those priority-elevating triggers. No client claim can
-grant itself PreExecution priority. A concrete execution-intent event source
-and its integration into the service composition remain release gates.
+therefore fail closed for those priority-elevating triggers. `DenyUnverifiedPreExecutionTriggers` is now available as an explicit fail-closed
+policy for a composition that needs a concrete validator before an execution-
+intent source exists: it rejects every priority-elevating trigger, while
+explicit user requests and intelligence-generation revalidation continue
+through their normal grant and resource-budget checks. It is not an execution-
+intent validator and must not be mistaken for pre-execution protection. No
+client claim can grant itself PreExecution priority. A trusted execution-intent
+event source and its integration remain release gates.
 ## 9. Implementation gates
 
 1. Run `python3 tools/security/configure-fedora-clamd.sh --check` to inspect `/etc/clamd.d/scan.conf`; after reviewing the report, use `sudo python3 tools/security/configure-fedora-clamd.sh --apply` to add only missing required directives. The script refuses conflicting/duplicate active values, TCP listeners, symlink/non-regular configuration files and concurrent edits; it creates a metadata-preserving backup and does not start or enable any service.
