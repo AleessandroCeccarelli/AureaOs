@@ -32,6 +32,7 @@ pub mod quick_sliders_layout;
 mod quick_tiles;
 pub mod quick_tiles_layout;
 mod selection;
+mod shield_settings_page;
 mod settings;
 pub mod settings_sidebar_layout;
 mod settings_text_field;
@@ -117,6 +118,10 @@ pub use quick_tiles::{
     QuickTile, QuickTileRequest, QuickTileState, QuickTilesController, QuickTilesSnapshot,
 };
 pub use selection::DesktopSelectionController;
+pub use shield_settings_page::{
+    ShieldSettingsPageController, ShieldSettingsPageError, ShieldSettingsPageOperation,
+    ShieldSettingsPageRequest, ShieldSettingsPageSnapshot,
+};
 pub use settings::{DesktopPosition, SettingsSection};
 pub use settings_text_field::{
     SETTINGS_TEXT_FIELD_MAX_CHARS, SettingsField, SettingsTextFieldController,
