@@ -215,8 +215,9 @@ waits for the initial readiness handshake, and shutdown joins the supervisor
 worker. Repeated shutdown is idempotent.
 
 The stable desktop API now defines a dedicated Shield Settings command
-capability. It carries a complete `ShieldProtectionSettings` value and waits
-for a typed completion result; it does not expose storage, scanner limits,
+capability. It queues a complete `ShieldProtectionSettings` value without
+blocking the caller and returns a receiver for the typed completion result;
+it does not expose storage, scanner limits,
 broker policy, socket paths or service internals. Shell owns the matching
 receiver and dispatches queued updates on its session loop to the shared
 Shield manager, which forwards them to the serialized supervisor. A failed
