@@ -3998,3 +3998,20 @@ changed by this commit.
 
 **Validation status:** the assertion was updated but the test suite has not
 been executed. No build, formatting, CI or runtime validation is claimed.
+
+### Permission Broker — session cleanup snapshot ordering
+
+**Implementation update — 2 January 2027:** both application-scoped and
+privileged global session-grant cleanup now begin the storage write transaction
+before scanning the archive for matching session records. Previously, a grant
+could be inserted after the scan but before the transaction snapshot was
+created; that newer snapshot could then commit successfully without including
+the newly inserted grant in the cleanup set. Starting the transaction first
+makes any intervening archive mutation visible as a stale-snapshot conflict
+at commit. The cleanup therefore fails rather than silently reporting success
+while leaving a concurrently inserted matching session grant behind. The
+caller can retry the operation against a fresh snapshot.
+
+**Validation status:** source-level ordering and backend stale-snapshot
+semantics were reviewed. No build, formatting, unit test, CI or concurrent
+runtime stress test has been performed.
