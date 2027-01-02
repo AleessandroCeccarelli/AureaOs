@@ -9,7 +9,7 @@
 use std::{io, path::PathBuf, sync::Arc};
 
 use aurea_desktop_api::application::{
-    PermissionBroker, PermissionBrokerService, PermissionConsent,
+    PermissionBroker, PermissionBrokerAdministration, PermissionBrokerService, PermissionConsent,
 };
 use aurea_security::{
     RandomPermissionGrantIdGenerator, StorageGrantRepository, SystemPermissionClock,
@@ -19,6 +19,7 @@ use aurea_storage_local::LocalStorageBackend;
 /// Owns the sole application permission broker for one desktop session.
 pub struct SystemPermissionManager {
     broker: Arc<dyn PermissionBroker>,
+    administration: Arc<dyn PermissionBrokerAdministration>,
 }
 
 impl SystemPermissionManager {
@@ -31,21 +32,31 @@ impl SystemPermissionManager {
         let repository = StorageGrantRepository::open(&backend)
             .map_err(|error| format!("permission grants unavailable: {error:?}"))?;
 
-        let broker = PermissionBrokerService::new(
+        let broker = Arc::new(PermissionBrokerService::new(
             Arc::new(repository),
             Arc::new(SystemPermissionClock),
             Arc::new(RandomPermissionGrantIdGenerator),
             consent,
-        );
+        ));
+        let administration: Arc<dyn PermissionBrokerAdministration> = Arc::clone(&broker)
+            as Arc<dyn PermissionBrokerAdministration>;
+        let broker: Arc<dyn PermissionBroker> = broker;
 
         Ok(Self {
-            broker: Arc::new(broker),
+            broker,
+            administration,
         })
     }
 
     /// Clones the shared broker handle; it does not create another authority.
     pub fn broker(&self) -> Arc<dyn PermissionBroker> {
         Arc::clone(&self.broker)
+    }
+
+    /// Clones the privileged lifecycle handle for trusted Shell session teardown.
+    /// This handle is never passed to application-facing IPC adapters.
+    pub fn administration(&self) -> Arc<dyn PermissionBrokerAdministration> {
+        Arc::clone(&self.administration)
     }
 }
 
