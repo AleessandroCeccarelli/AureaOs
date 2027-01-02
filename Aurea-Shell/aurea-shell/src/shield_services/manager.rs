@@ -3,45 +3,30 @@
 // AureaOS — Shield Shell service manager
 // Copyright (C) 2027 Alessandro Ceccarelli
 
-//! Owns Shield's trusted service graph and its dedicated worker thread.
+//! Owns the session runtime directory and delegates Shield lifecycle to its supervisor.
 
-use std::{
-    io,
-    path::PathBuf,
-    sync::{
-        Arc,
-        atomic::{AtomicBool, Ordering},
-    },
-    sync::mpsc,
-    thread::{self, JoinHandle},
-};
+use std::{io, path::PathBuf, sync::Arc};
 
 use aurea_desktop_api::{
     application::PermissionBroker,
-    security::{
-        ShieldProtectionSettings,
-        ShieldProtectionStatusController,
-    },
+    security::{ShieldProtectionSettings, ShieldProtectionStatusController},
 };
-use aurea_security::{
-    ClamdClient, DenyUnverifiedPreExecutionTriggers, ShieldPersistence, ShieldService,
-};
+use aurea_security::ShieldPersistence;
 use aurea_storage_local::LocalStorageBackend;
 
-use super::ShieldRuntimeDirectory;
+use super::{ShieldRuntimeDirectory, supervisor::ShieldSupervisor};
 
-/// Owns the service worker for one Shell session.
+/// Owns Shield's session-scoped runtime resources.
 pub(super) struct ShieldServicesManager {
     // Keep the validated private runtime directory alive for the full socket
     // service lifetime; the IPC server owns removal of the socket itself.
     _runtime_directory: ShieldRuntimeDirectory,
-    shutdown: Arc<AtomicBool>,
-    worker: Option<JoinHandle<io::Result<()>>>,
+    supervisor: ShieldSupervisor,
     status: ShieldProtectionStatusController,
 }
 
 impl ShieldServicesManager {
-    /// Opens durable state, binds the authenticated IPC service and starts it.
+    /// Opens durable state and starts the supervisor-managed service.
     pub(super) fn start(permissions: Arc<dyn PermissionBroker>) -> io::Result<Self> {
         let runtime_directory = ShieldRuntimeDirectory::open()?;
         let socket_path = runtime_directory.socket_path();
@@ -51,78 +36,20 @@ impl ShieldServicesManager {
             .map_err(|error| io::Error::other(format!("Shield persistence unavailable: {error}")))?
             .into_parts();
 
-        // Keep profile-to-resource policy in one dedicated composition module.
-        // The same builder will be reused by the session supervisor when it
-        // reconstructs Shield after a confirmed settings change.
-        let profile_configuration =
-            super::profile_configuration::ShieldProfileConfiguration::from_profile(
-                settings.settings().profile(),
-            )?;
-        let (scan_config, broker_policy) = profile_configuration.into_parts();
-
-        let service = ShieldService::bind_image_catalog(
+        let status = ShieldProtectionStatusController::new();
+        let supervisor = ShieldSupervisor::start(
             socket_path,
-            scan_config,
-            broker_policy,
-            Arc::new(ClamdClient::new()),
-            permissions,
-            Arc::new(DenyUnverifiedPreExecutionTriggers),
+            settings,
             journal,
+            permissions,
+            status.clone(),
         )?;
 
-        let shutdown = Arc::new(AtomicBool::new(false));
-        let worker_shutdown = Arc::clone(&shutdown);
-        let status = ShieldProtectionStatusController::new();
-        let worker_status = status.clone();
-        let (ready_sender, ready_receiver) = mpsc::sync_channel(1);
-        let worker = thread::Builder::new()
-            .name("aurea-shield-service".to_owned())
-            .spawn(move || {
-                service.run_until_with_status_and_ready(
-                    settings.settings(),
-                    worker_shutdown,
-                    worker_status,
-                    |result| {
-                        // The manager is waiting for this one-shot activation
-                        // result. A disconnected receiver means startup owner
-                        // has already gone away; serving still observes shutdown.
-                        let _ = ready_sender.send(result);
-                    },
-                )
-            })?;
-
-        match ready_receiver.recv() {
-            Ok(Ok(())) => Ok(Self {
-                _runtime_directory: runtime_directory,
-                shutdown,
-                worker: Some(worker),
-                status,
-            }),
-            Ok(Err(error)) => {
-                let worker_result = worker
-                    .join()
-                    .map_err(|_| io::Error::other("Shield service worker panicked"))?;
-                if let Err(worker_error) = worker_result {
-                    return Err(io::Error::other(format!(
-                        "{error}; Shield worker stopped with: {worker_error}"
-                    )));
-                }
-                Err(io::Error::other(error))
-            }
-            Err(_) => {
-                let worker_result = worker
-                    .join()
-                    .map_err(|_| io::Error::other("Shield service worker panicked"))?;
-                match worker_result {
-                    Err(error) => Err(io::Error::other(format!(
-                        "Shield worker exited before reporting readiness: {error}"
-                    ))),
-                    Ok(()) => Err(io::Error::other(
-                        "Shield worker exited before reporting readiness",
-                    )),
-                }
-            }
-        }
+        Ok(Self {
+            _runtime_directory: runtime_directory,
+            supervisor,
+            status,
+        })
     }
 
     /// Returns the shared effective-state publication source.
@@ -130,15 +57,17 @@ impl ShieldServicesManager {
         self.status.clone()
     }
 
+    /// Requests an orderly profile/preference transition through the supervisor.
+    pub(crate) fn reconfigure(
+        &mut self,
+        settings: ShieldProtectionSettings,
+    ) -> io::Result<()> {
+        self.supervisor.reconfigure(settings)
+    }
+
     /// Requests orderly IPC drain and Shield scan drain, then joins the worker.
     pub(crate) fn stop(&mut self) -> io::Result<()> {
-        self.shutdown.store(true, Ordering::Release);
-        let Some(worker) = self.worker.take() else {
-            return Ok(());
-        };
-        worker
-            .join()
-            .map_err(|_| io::Error::other("Shield service worker panicked"))?
+        self.supervisor.stop()
     }
 }
 
