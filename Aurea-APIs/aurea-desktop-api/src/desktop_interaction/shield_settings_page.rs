@@ -16,7 +16,7 @@ use crate::security::{
     ShieldProtectionProfile, ShieldProtectionSettings, ShieldProtectionState,
 };
 
-const MAX_PENDING_REQUESTS: usize = 8;
+const MAX_PENDING_REQUESTS: usize = 1;
 
 /// Page-level operation currently being applied by the Shell.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
@@ -95,7 +95,10 @@ impl ShieldSettingsPageController {
     /// Queues a typed user request, rejecting rather than overwriting when full.
     pub fn request(&self, request: ShieldSettingsPageRequest) -> bool {
         let mut state = self.lock();
-        if state.requests.len() >= MAX_PENDING_REQUESTS {
+        if !state.snapshot.available
+            || state.snapshot.operation == ShieldSettingsPageOperation::Applying
+            || state.requests.len() >= MAX_PENDING_REQUESTS
+        {
             return false;
         }
         state.requests.push_back(request);
