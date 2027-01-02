@@ -90,6 +90,33 @@ impl ShieldService {
         Ok(Self { server, runtime })
     }
 
+    /// Builds the service with the protected AureaOS image catalog as its
+    /// peer identity source. Only first-party image-installed applications
+    /// represented by that manifest can be attributed; other package sources
+    /// remain denied until a trusted catalog backend is supplied explicitly.
+    #[allow(clippy::too_many_arguments)]
+    pub fn bind_image_catalog(
+        socket_path: impl AsRef<Path>,
+        scan_config: ScanCoordinatorConfig,
+        broker_policy: ShieldBrokerPolicy,
+        clamd: Arc<ClamdClient>,
+        permissions: Arc<dyn PermissionBroker>,
+        trigger_authorizer: Arc<dyn ScanTriggerAuthorizer>,
+        journal: Arc<ShieldAuditJournal>,
+    ) -> io::Result<Self> {
+        let peer_resolver = crate::UnixPeerScanApplicationResolver::open_image_catalog()?;
+        Self::bind(
+            socket_path,
+            scan_config,
+            broker_policy,
+            clamd,
+            Box::new(peer_resolver),
+            permissions,
+            trigger_authorizer,
+            journal,
+        )
+    }
+
     /// Activates ClamD, serves authenticated clients, then drains and deactivates.
     ///
     /// The service returns only after active IPC connections have been stopped
