@@ -234,7 +234,7 @@ fn run_with_shutdown_handler_and_keyboard_manager_and_entry(
     );
     // Retain the manager for the full Shell lifetime: it owns the logind
     // signal worker and closes/joins it only after the runtime has stopped.
-    let _permission_manager =
+    let permission_manager =
         match crate::system_permissions::SystemPermissionManager::start(Arc::new(
             permission_consent_adapter.clone(),
         )) {
@@ -254,6 +254,17 @@ fn run_with_shutdown_handler_and_keyboard_manager_and_entry(
                 None
             }
         };
+    // Shield shares the exact session-wide permission authority owned by Shell.
+    // It is started only when that authority is available; no local fallback broker is created.
+    let mut shield_services = permission_manager.as_ref().and_then(|manager| {
+        match crate::shield_services::ShieldServicesManager::start(manager.broker()) {
+            Ok(services) => Some(services),
+            Err(error) => {
+                eprintln!("AureaOS: Shield service unavailable: {error}");
+                None
+            }
+        }
+    });
     runtime.attach_dock_preview_controller(dock_previews.clone());
     runtime.attach_dock_system_status_controller(dock_system_status.clone());
     runtime.attach_dock_favorites_controller(dock_favorites.clone());
@@ -444,6 +455,12 @@ fn run_with_shutdown_handler_and_keyboard_manager_and_entry(
 
     runtime_result?;
     compositor_result?;
+
+    // Shield must drain its authenticated IPC clients and stop before the
+    // session permission authority is dropped.
+    if let Some(services) = shield_services.as_mut() {
+        services.stop()?;
+    }
 
     // Shell reaches Stopped only after the compositor worker has returned
     // successfully from its terminal teardown path.
