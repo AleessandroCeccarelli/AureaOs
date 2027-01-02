@@ -256,9 +256,11 @@ fn run_with_shutdown_handler_and_keyboard_manager_and_entry(
         };
     // Shield shares the exact session-wide permission authority owned by Shell.
     // It is started only when that authority is available; no local fallback broker is created.
-    let mut shield_services = permission_manager.as_ref().and_then(|manager| {
+    let (shield_settings_controller, shield_settings_receiver) =
+        aurea_desktop_api::security::shield_settings_channel();
+    let shield_services = permission_manager.as_ref().and_then(|manager| {
         match crate::shield_services::ShieldServicesManager::start(manager.broker()) {
-            Ok(services) => Some(services),
+            Ok(services) => Some(Arc::new(std::sync::Mutex::new(services))),
             Err(error) => {
                 eprintln!("AureaOS: Shield service unavailable: {error}");
                 None
@@ -266,7 +268,12 @@ fn run_with_shutdown_handler_and_keyboard_manager_and_entry(
         }
     });
     if let Some(services) = shield_services.as_ref() {
-        runtime.attach_shield_status_controller(services.status_controller());
+        let status = services
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .status_controller();
+        runtime.attach_shield_status_controller(status);
+        runtime.attach_shield_settings(shield_settings_receiver, Arc::clone(services));
     }
     runtime.attach_dock_preview_controller(dock_previews.clone());
     runtime.attach_dock_system_status_controller(dock_system_status.clone());
@@ -461,8 +468,11 @@ fn run_with_shutdown_handler_and_keyboard_manager_and_entry(
 
     // Shield must drain its authenticated IPC clients and stop before the
     // session permission authority is dropped.
-    if let Some(services) = shield_services.as_mut() {
-        services.stop()?;
+    if let Some(services) = shield_services.as_ref() {
+        services
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .stop()?;
     }
 
     // Shell reaches Stopped only after the compositor worker has returned
