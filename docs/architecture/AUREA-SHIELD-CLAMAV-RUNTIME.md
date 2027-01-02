@@ -215,20 +215,24 @@ waits for the initial readiness handshake, and shutdown joins the supervisor
 worker. Repeated shutdown is idempotent.
 
 The stable desktop API now defines a dedicated Shield Settings command
-capability. It queues a complete `ShieldProtectionSettings` value without
-blocking the caller and returns a receiver for the typed completion result;
-it does not expose storage, scanner limits,
-broker policy, socket paths or service internals. Shell owns the matching
-receiver and dispatches queued updates on its session loop to the shared
-Shield manager, which forwards them to the serialized supervisor. A failed
-transition is reported as a failure rather than acknowledged as applied.
+capability. It queues a complete `ShieldProtectionSettings` value and returns
+a receiver for the typed completion result; it does not expose storage,
+scanner limits, broker policy, socket paths or service internals. Shell owns
+the matching receiver and dispatches queued updates on its session loop. The
+session loop only queues each request to the supervisor and monitors its
+completion on a separate worker, so draining/rebuilding the scanner graph
+does not block ordinary desktop event dispatch. The supervisor remains the
+sole serializer of transitions and the original Settings caller receives
+the actual result.
 
-The Settings presentation still needs to acquire and use this capability in
-its Shield page, and publish the resulting effective state and errors to the
-user. Until that page is connected, the dedicated Settings module remains
-`InProgress`; profile changes are not yet available through a completed
-user-facing workflow. The supervisor transition and rollback paths have not
-yet been build- or runtime-validated.
+The capability is currently retained in the legacy compositor dependency
+bundle, whose native adapter still retains the bundle without consuming the
+Settings capability. The dedicated Settings page and its accessible status
+surface do not yet exist as a connected consumer. Until that page is
+connected to the command capability and effective Shield snapshot, the
+module remains `InProgress`; profile changes are not available through a
+completed user-facing workflow. The supervisor transition and rollback
+paths have not yet been build- or runtime-validated.
 
 Systemd observation uses a dedicated zbus blocking connection configured with a two-second method-call timeout. The periodic health worker also emits session diagnostics only when the degradation state changes, and emits a recovery diagnostic when dependencies become healthy again; it continues revalidation so transient outages can recover without restarting Shell.  Both `GetUnit` and the subsequent `ActiveState` property read therefore have a finite response deadline; a timeout is treated as scanner unavailability and keeps scan admission closed. ClamD transport deadlines are bounded independently of the IPC accept loop. The Unix-socket connection uses a nonblocking connect followed by a bounded poll and checks `SO_ERROR` before returning a stream; it does not rely on an unbounded blocking `UnixStream::connect`. Health PING uses a two-second connection deadline and a separate absolute two-second response deadline, with short read polling so a peer that trickles bytes cannot extend the check indefinitely. Scan connections are bounded by the remaining request wall-time budget, capped at two seconds. These limits prevent a stalled local socket connection or a slow PING response from holding the health worker indefinitely.
 
