@@ -53,7 +53,11 @@ pub trait GrantRepository: Send + Sync {
         revoked_unix_seconds: u64,
     ) -> Result<bool, GrantRepositoryError>;
 
-    /// Removes session-scoped grants belonging to a completed session.
+    /// Removes session-scoped grants for this application and session.
+    ///
+    /// This is application-scoped cleanup only: it does not mark the login
+    /// session ended and does not close grant issuance for other applications.
+    /// Use remove_all_session_grants for trusted global session teardown.
     fn remove_session_grants(
         &self,
         application_id: &ApplicationId,
