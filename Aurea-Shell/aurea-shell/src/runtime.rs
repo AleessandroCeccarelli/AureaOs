@@ -107,6 +107,7 @@ pub struct ShellRuntime {
     shield_settings_receiver: Option<aurea_desktop_api::security::ShieldSettingsReceiver>,
     shield_settings_controller: Option<aurea_desktop_api::security::ShieldSettingsController>,
     shield_preferences: Option<aurea_desktop_api::security::ShieldProtectionPreferencesController>,
+    shield_page_session: Option<crate::desktop::settings::shield_protection::ShieldProtectionPageSession>,
     shield_services: Option<Arc<std::sync::Mutex<crate::shield_services::ShieldServicesManager>>>,
     last_shield_status: Option<aurea_desktop_api::security::ShieldProtectionSnapshot>,
     dock_favorites: Option<aurea_desktop_api::desktop::DockFavoritesController>,
@@ -217,8 +218,35 @@ impl ShellRuntime {
     ) {
         self.shield_settings_controller = Some(controller);
         self.shield_settings_receiver = Some(receiver);
-        self.shield_preferences = Some(preferences);
+        self.shield_preferences = Some(preferences.clone());
         self.shield_services = Some(services);
+        self.initialize_shield_page_session(preferences);
+    }
+
+    fn initialize_shield_page_session(
+        &mut self,
+        preferences: aurea_desktop_api::security::ShieldProtectionPreferencesController,
+    ) {
+        let (Some(settings), Some(status)) = (
+            self.shield_settings_controller.clone(),
+            self.shield_status.clone(),
+        ) else {
+            return;
+        };
+        self.shield_page_session = Some(
+            crate::desktop::settings::shield_protection::ShieldProtectionPageSession::new(
+                settings,
+                preferences,
+                status,
+            ),
+        );
+    }
+
+    /// Returns the live Shield page coordinator to the Settings presentation layer.
+    pub(crate) fn shield_page_session(
+        &mut self,
+    ) -> Option<&mut crate::desktop::settings::shield_protection::ShieldProtectionPageSession> {
+        self.shield_page_session.as_mut()
     }
 
     /// Returns the revisioned persisted Shield preference source for Settings.
@@ -396,7 +424,10 @@ impl ShellRuntime {
         controller: aurea_desktop_api::security::ShieldProtectionStatusController,
     ) {
         self.last_shield_status = Some(controller.snapshot());
-        self.shield_status = Some(controller);
+        self.shield_status = Some(controller.clone());
+        if let Some(preferences) = self.shield_preferences.clone() {
+            self.initialize_shield_page_session(preferences);
+        }
     }
 
     /// Returns the latest confirmed effective Shield state, when Shield is available.
