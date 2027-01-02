@@ -258,6 +258,7 @@ fn run_with_shutdown_handler_and_keyboard_manager_and_entry(
     // It is started only when that authority is available; no local fallback broker is created.
     let (shield_settings_controller, shield_settings_receiver) =
         aurea_desktop_api::security::shield_settings_channel();
+    let compositor_shield_settings = shield_settings_controller.clone();
     let shield_services = permission_manager.as_ref().and_then(|manager| {
         match crate::shield_services::ShieldServicesManager::start(manager.broker()) {
             Ok(services) => Some(Arc::new(std::sync::Mutex::new(services))),
@@ -342,6 +343,7 @@ fn run_with_shutdown_handler_and_keyboard_manager_and_entry(
         tiling_settings,
         text_insertion: text_insertion_receiver,
         clipboard: clipboard_service,
+        shield_settings: shield_services.as_ref().map(|_| compositor_shield_settings),
     };
     // The legacy field bundle remains isolated in this adapter until each
     // domain has moved to its owning service contract. The worker itself now
