@@ -40,9 +40,14 @@ impl ShellRuntime {
     }
 
     fn publish_shield_settings_page(&self) {
-        let (Some(controller), Some(page)) =
-            (self.shield_settings_page.as_ref(), self.shield_page_session.as_ref())
-        else {
+        let Some(controller) = self.shield_settings_page.as_ref() else {
+            return;
+        };
+        let Some(page) = self.shield_page_session.as_ref() else {
+            controller.publish(aurea_desktop_api::desktop_interaction::ShieldSettingsPageSnapshot {
+                last_error: Some(aurea_desktop_api::desktop_interaction::ShieldSettingsPageError::Unavailable),
+                ..Default::default()
+            });
             return;
         };
         let model = page.page();
@@ -64,6 +69,7 @@ impl ShellRuntime {
             None => None,
         };
         controller.publish(aurea_desktop_api::desktop_interaction::ShieldSettingsPageSnapshot {
+            available: true,
             preferences: model.preferences(),
             effective: model.effective().state,
             operation,
