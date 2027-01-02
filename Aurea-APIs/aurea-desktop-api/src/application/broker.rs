@@ -32,8 +32,10 @@ pub trait GrantIdGenerator: Send + Sync {
 
 /// AureaOS-owned user-consent surface adapter.
 ///
-/// The implementation must display the verified application name, requested
-/// capability, purpose and lifetime. It must not infer approval from a
+/// The implementation must display the authenticated application identity,
+/// requested capability, the application's explicitly untrusted purpose
+/// statement and the requested lifetime. It must not present app-supplied
+/// purpose text as system-verified, and must never infer approval from a
 /// dismissed or unavailable dialog.
 pub trait PermissionConsent: Send + Sync {
     fn request_consent(
