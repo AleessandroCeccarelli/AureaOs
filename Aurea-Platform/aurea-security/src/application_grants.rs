@@ -334,12 +334,9 @@ impl GrantRepository for StorageGrantRepository {
                     .ok_or(GrantRepositoryError::TransactionFailed)?;
             }
         }
-        if removed > 0 {
-            // Durable commit is the persistence boundary for this archive.
-            transaction.commit().map_err(map_storage_error)?;
-        } else {
-            transaction.rollback().map_err(map_storage_error)?;
-        }
+        // Validate the snapshot even when no records matched. A concurrent
+        // session-grant insertion must cause a conflict, not a false success.
+        transaction.commit().map_err(map_storage_error)?;
         Ok(removed)
     }
 
