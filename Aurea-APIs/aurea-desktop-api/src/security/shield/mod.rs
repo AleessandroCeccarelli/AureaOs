@@ -8,6 +8,7 @@
 //! These types describe evidence and proposed responses. They do not collect
 //! telemetry, authorize callers, block operations or execute remediation.
 
+mod commands;
 mod confidence;
 mod event;
 mod incident;
@@ -16,6 +17,7 @@ mod response;
 mod severity;
 mod status;
 
+pub use commands::{ShieldSettingsCommandError, ShieldSettingsController, ShieldSettingsReceiver, shield_settings_channel};
 pub use confidence::DetectionConfidence;
 pub use event::{
     EvidenceReference, MAX_SECURITY_EVENT_EVIDENCE, SecurityEvent, SecurityEventError,
