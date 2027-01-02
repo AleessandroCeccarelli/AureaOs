@@ -101,7 +101,9 @@ impl ShieldSettingsStore {
         let mut transaction = self.archive.begin_write()?;
         transaction.put(key, value)?;
         transaction.commit()?;
-        self.archive.flush()?;
+        // Durable transaction commit is the publication boundary. Avoid a
+        // second flush that could report failure after the new value is
+        // already committed, leaving persisted and in-memory state divergent.
         self.settings = settings;
         Ok(())
     }
